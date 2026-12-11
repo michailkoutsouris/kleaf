@@ -34,7 +34,6 @@ const upsertServiceAppointment = z
     scheduledStart: dateString.min(1),
     scheduledEnd: dateString.optional().nullable(),
     bayLabel: shortText.optional().nullable(),
-    assignedTechnicianName: shortText.optional().nullable(),
     status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
     appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
     notes: longText.optional().nullable(),

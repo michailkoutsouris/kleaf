@@ -395,12 +395,12 @@ export async function generateSampleBusiness(service: LocalService, path: string
     { lineType: "labor", productServiceId: labour.id, quantity: rng.int(1, 3), unitPrice: 40 },
     { lineType: "part", inventoryItemId: rng.pick([pads, filter, bulbs]).id, quantity: 1, unitPrice: 20 },
   ];
-  const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, status: "in_progress", items: repairLines() });
+  const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, technicianId: mechanic.publicId, status: "in_progress", items: repairLines() });
   await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
   await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card", issueDate: day(0) });
-  await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, status: "in_progress", items: repairLines() });
+  await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: otherMechanic.publicId, status: "in_progress", items: repairLines() });
   const convertedOrder = await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId });
-  await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, status: "draft", items: repairLines() });
+  await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: convertedOrder.technicianId, status: "draft", items: repairLines() });
   await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "wash", notes: "Πελάτης χωρίς ραντεβού" });
   const parking = await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "parking" });
   await write("checkInLog.closeEntry", { id: parking.id, expectedVersion: parking.version });

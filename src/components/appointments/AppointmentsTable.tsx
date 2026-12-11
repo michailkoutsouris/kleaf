@@ -126,7 +126,6 @@ export default function AppointmentsTable({
       appointment.customerPhone,
       appointment.customerEmail,
       appointment.bayLabel,
-      appointment.assignedTechnicianName,
       appointment.notes,
       serviceName(appointment),
       personName(appointment),
@@ -210,7 +209,8 @@ export default function AppointmentsTable({
         id: "personnel",
         accessorFn: (appointment) => personName(appointment) ?? "",
         cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
-        meta: { label: t("Staff member") },
+        // The workshop calls the staff member on a visit its technician.
+        meta: { label: workshop ? t("Technician") : t("Staff member") },
       },
       {
         id: "type",
@@ -240,12 +240,6 @@ export default function AppointmentsTable({
         },
         filterFn: arrIncludesExact,
         meta: { label: t("Status"), variant: "multiSelect", options: APPOINTMENT_STATUS.options() },
-      },
-      {
-        id: "technician",
-        accessorFn: (appointment) => appointment.assignedTechnicianName ?? "",
-        cell: ({ getValue }) => getValue<string>() || <DataTablePlaceholder />,
-        meta: { label: t("Technician") },
       },
       rowActionsColumn<ServiceAppointmentRecord>(
         (appointment) => {
@@ -278,7 +272,7 @@ export default function AppointmentsTable({
 
   const preset = vehicleListPreset(
     related,
-    workshop ? { contact: false, service: false, personnel: false } : { type: false, technician: false },
+    workshop ? { contact: false, service: false } : { type: false },
   );
   const table = useDataTable({
     data: appointments,

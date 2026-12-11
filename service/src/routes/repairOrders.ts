@@ -20,6 +20,7 @@ import {
   customers,
   inventoryItems,
   inventoryStockMovements,
+  personnel,
   productsServices,
   repairOrderItems,
   repairOrders,
@@ -305,6 +306,9 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       customer = await findLive(tx, customers, String(args.customerId));
       if (!customer) throw new HttpError(404, "Customer not found");
     }
+    // Any staff member on file, so an order keeps a technician who has since left.
+    const technician = args.technicianId ? await findLive(tx, personnel, String(args.technicianId)) : null;
+    if (args.technicianId && !technician) throw new HttpError(404, "Staff member not found");
     const customerPublicId = customer?.publicId ?? vehicle.customerId ?? null;
     customer ??= customerPublicId ? await findLive(tx, customers, customerPublicId) : null;
 
@@ -324,7 +328,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       complaint: toOptionalString(args.complaint),
       diagnosis: toOptionalString(args.diagnosis),
       recommendation: toOptionalString(args.recommendation),
-      technicianName: toOptionalString(args.technicianName),
+      technicianId: technician?.publicId ?? null,
       serialNumber: toOptionalString(args.serialNumber),
       isWarrantyWork: Boolean(args.isWarrantyWork),
       notes: toOptionalString(args.notes),

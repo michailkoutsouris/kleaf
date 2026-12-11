@@ -89,7 +89,8 @@ export type RepairOrderRecord = {
   complaint?: string;
   diagnosis?: string;
   recommendation?: string;
-  technicianName?: string;
+  /** The staff member doing the work (PER-). */
+  technicianId?: string | null;
   serialNumber?: string | null;
   isWarrantyWork?: boolean;
   customerSaleId?: string;
@@ -261,7 +262,7 @@ type RepairOrderSavePayload = {
   complaint?: string;
   diagnosis?: string;
   recommendation?: string;
-  technicianName?: string;
+  technicianId?: string;
   serialNumber?: string;
   isWarrantyWork?: boolean;
   discountAmount?: number;
@@ -326,7 +327,7 @@ export async function saveRepairOrder(
     complaint: payload.complaint,
     diagnosis: payload.diagnosis,
     recommendation: payload.recommendation,
-    technicianName: payload.technicianName,
+    technicianId: payload.technicianId,
     serialNumber: payload.serialNumber,
     isWarrantyWork: payload.isWarrantyWork,
     discountAmount: payload.discountAmount,

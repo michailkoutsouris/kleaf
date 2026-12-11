@@ -267,3 +267,35 @@ describe("staff member changes in History", () => {
     });
   });
 });
+
+describe("work naming a staff member", () => {
+  it("keeps a repair order's technician by id and refuses one not on file", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const person = await saveStaff(service, {});
+    const vehicle = await call(service, "vehicles.upsertVehicle", { ownership: "customer", make: "Fiat", model: "Panda", licensePlate: "IKX-1234", clientMutationId: crypto.randomUUID() });
+    const order = await call(service, "repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, technicianId: person.publicId, clientMutationId: crypto.randomUUID() });
+    expect(order.technicianId).toBe(person.publicId);
+    await expect(
+      call(service, "repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, technicianId: "PER-ZZZZZZZZ", clientMutationId: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("blocks deleting a staff member with an upcoming appointment, and a cascade unlinks them from open repair orders", async () => {
+    const { service } = await freshBusinessFile();
+    await addLocation(service);
+    const person = await saveStaff(service, {});
+    const vehicle = await call(service, "vehicles.upsertVehicle", { ownership: "customer", make: "Fiat", model: "Panda", licensePlate: "IKX-1234", clientMutationId: crypto.randomUUID() });
+    const order = await call(service, "repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, technicianId: person.publicId, clientMutationId: crypto.randomUUID() });
+    const appointment = await call(service, "serviceAppointments.upsertServiceAppointment", {
+      personnelId: person.publicId, scheduledStart: `${addDays(new Date().toISOString().slice(0, 10), 30)}T10:00`, durationMinutes: 30, status: "scheduled", clientMutationId: crypto.randomUUID(),
+    });
+
+    await expect(call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() }))
+      .rejects.toMatchObject({ code: "DELETE_BLOCKED" });
+
+    await call(service, "serviceAppointments.deleteServiceAppointment", { id: appointment.publicId, clientMutationId: crypto.randomUUID() });
+    await call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() });
+    expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).technicianId).toBeNull();
+  });
+});

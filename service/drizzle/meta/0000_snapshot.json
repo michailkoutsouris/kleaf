@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3af28c21-b445-4789-bf0e-2e08cf482004",
+  "id": "ce3b1605-ec6d-4298-af67-9b570c4c2f72",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -7509,8 +7509,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "technician_name": {
-          "name": "technician_name",
+        "technician_id": {
+          "name": "technician_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -7864,13 +7864,6 @@
         },
         "location_id": {
           "name": "location_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "assigned_technician_name": {
-          "name": "assigned_technician_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

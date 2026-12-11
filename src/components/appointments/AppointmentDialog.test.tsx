@@ -34,7 +34,6 @@ const diagnosis: ServiceAppointmentRecord = {
   scheduledStart: "2030-07-22T10:00",
   status: "scheduled",
   appointmentType: "diagnosis",
-  assignedTechnicianName: "Nikos",
   createdAt: 0,
   version: 3,
 };
@@ -51,7 +50,7 @@ describe("AppointmentDialog", () => {
 
     await waitFor(() =>
       expect(saveMock).toHaveBeenCalledWith(
-        expect.objectContaining({ appointmentType: "diagnosis", vehicleId: "VEH-AAAABBBB", assignedTechnicianName: "Nikos" }),
+        expect.objectContaining({ appointmentType: "diagnosis", vehicleId: "VEH-AAAABBBB", personnelId: "PER-AAAABBBB" }),
         { id: "APT-AAAABBBB", expectedVersion: 3 },
       ),
     );

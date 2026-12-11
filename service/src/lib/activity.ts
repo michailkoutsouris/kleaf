@@ -673,11 +673,33 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   personnel: {
     type: "personnel",
     table: "personnel",
-    // A staff member: undoing its creation waits until its shifts are gone.
+    // A staff member: undoing its creation waits until nothing names them.
     reversible: true,
     label: (r) => firstOf(r.fullName, r.publicId),
-    blockRefs: [{ table: "work_shifts", column: "personnel_public_id", label: "Shift" }],
+    blockRefs: [
+      { table: "work_shifts", column: "personnel_public_id", label: "Shift" },
+      { table: "service_appointments", column: "personnel_public_id", label: "Appointment" },
+      { table: "repair_orders", column: "technician_id", label: "Repair order" },
+    ],
     cascadeRefs: [],
+    // Worked shifts and closed orders keep naming a deleted staff member; work still ahead does not.
+    deleteBlockers: [
+      {
+        key: "appointments",
+        label: "Upcoming appointment",
+        kind: "manual",
+        table: "service_appointments",
+        where: `personnel_public_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+      },
+      {
+        key: "open_ros",
+        label: "Open repair order",
+        kind: "cascade",
+        table: "repair_orders",
+        where: `technician_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
+        cascade: { op: "unlink", columns: ["technician_id"] },
+      },
+    ],
   },
 
   work_shift: {

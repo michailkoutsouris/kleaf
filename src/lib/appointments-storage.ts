@@ -25,7 +25,6 @@ export type ServiceAppointmentRecord = {
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
-  assignedTechnicianName?: string;
   status: ServiceAppointmentStatus;
   appointmentType: ServiceAppointmentType;
   notes?: string;
@@ -53,7 +52,6 @@ export type ServiceAppointmentSavePayload = {
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
-  assignedTechnicianName?: string;
   status: ServiceAppointmentStatus;
   appointmentType: ServiceAppointmentType;
   notes?: string;
@@ -80,7 +78,6 @@ export function appointmentSaveFields(appointment: ServiceAppointmentRecord): Se
     scheduledStart: appointment.scheduledStart,
     scheduledEnd: appointment.scheduledEnd,
     bayLabel: appointment.bayLabel,
-    assignedTechnicianName: appointment.assignedTechnicianName,
     status: appointment.status,
     appointmentType: appointment.appointmentType,
     notes: appointment.notes,
@@ -111,7 +108,6 @@ export async function saveServiceAppointment(
     scheduledStart: payload.scheduledStart,
     scheduledEnd: payload.scheduledEnd,
     bayLabel: payload.bayLabel,
-    assignedTechnicianName: payload.assignedTechnicianName,
     status: payload.status,
     appointmentType: payload.appointmentType,
     notes: payload.notes,

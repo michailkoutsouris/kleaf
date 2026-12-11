@@ -1230,7 +1230,6 @@ export const repairOrderSchema = z.object({
   complaint: z.string().max(2000).trim().optional(),
   diagnosis: z.string().max(2000).trim().optional(),
   recommendation: z.string().max(2000).trim().optional(),
-  technicianName: z.string().max(200).trim().optional(),
   discountAmount: z
     .number()
     .min(0, "Discount cannot be negative")
@@ -1268,7 +1267,6 @@ export const serviceAppointmentSchema = z
         "Invalid date/time",
       ),
     bayLabel: z.string().max(60).trim().optional(),
-    assignedTechnicianName: z.string().max(200).trim().optional(),
     status: z.enum(APPOINTMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid status" }),
     }),

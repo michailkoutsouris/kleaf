@@ -277,7 +277,7 @@ export const repairOrders = sqliteTable(
     complaint: text(),
     diagnosis: text(),
     recommendation: text(),
-    technicianName: text(),
+    technicianId: text(), // PER- publicId of the staff member doing the work
     customerSaleId: text(),
     subtotalAmount: money(),
     discountAmount: money(),
@@ -386,7 +386,6 @@ export const serviceAppointments = sqliteTable(
     scheduledEndUtc: integer({ mode: "timestamp_ms" }),
     bayLabel: text(),
     locationId: text(), // LOC- publicId; mandatory on create
-    assignedTechnicianName: text(),
     status: text().notNull(),
     appointmentType: text().notNull(),
     notes: text(),

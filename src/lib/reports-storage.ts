@@ -9,7 +9,7 @@ import { api } from "@/lib/rpc-api";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
 export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";
-export type ReportDimensionKind = "text" | "time" | "fk-supplier" | "fk-customer";
+export type ReportDimensionKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
 
 export interface ReportMetricDef {
   field: string;

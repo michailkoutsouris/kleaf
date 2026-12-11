@@ -24,7 +24,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, inventorySuppliers, roundTo, savedReports, type SavedReport } from "../local/schema";
+import { customers, inventorySuppliers, personnel, roundTo, savedReports, type SavedReport } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -34,7 +34,7 @@ import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../l
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
 type DateFormat = "text" | "epoch-ms";
 type Agg = "sum" | "avg" | "min" | "max" | "count";
-type DimKind = "text" | "time" | "fk-supplier" | "fk-customer";
+type DimKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
 
 interface MetricDef {
   label: string;
@@ -68,6 +68,7 @@ const qty = (label: string, expr = "", aggs: Agg[] = ["sum", "avg", "min", "max"
 
 const supplierDim = (column = "supplier_id"): DimDef => ({ label: "Supplier", kind: "fk-supplier", column });
 const customerDim = (column = "customer_id"): DimDef => ({ label: "Customer", kind: "fk-customer", column });
+const personnelDim = (label: string, column: string): DimDef => ({ label, kind: "fk-personnel", column });
 const textDim = (label: string, column: string): DimDef => ({ label, kind: "text", column });
 
 // The count metric is universal and field-independent (COUNT(*)).
@@ -164,7 +165,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dims: {
       status: textDim("Status", "status"),
       customer: customerDim(),
-      technician: textDim("Technician", "technician_name"),
+      technician: personnelDim("Technician", "technician_id"),
     },
   },
   rental_agreements: {
@@ -305,6 +306,12 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
       .from(customers)
       .where(and(inArray(customers.publicId, unique)));
     for (const r of rows) out.set(r.publicId, customerDisplayName(r) || r.publicId);
+  } else if (kind === "fk-personnel") {
+    const rows = await db
+      .select({ publicId: personnel.publicId, fullName: personnel.fullName })
+      .from(personnel)
+      .where(inArray(personnel.publicId, unique));
+    for (const r of rows) out.set(r.publicId, r.fullName || r.publicId);
   }
   return out;
 }
@@ -416,7 +423,7 @@ const getReportData = defineHandler(async ({ db, session, args }) => {
 
   // Resolve FK dimension keys to display names in one batch.
   const labels =
-    group.kind === "fk-supplier" || group.kind === "fk-customer"
+    group.kind.startsWith("fk-")
       ? await resolveFkLabels(db, group.kind, raw.map((r) => String(r.report_dim ?? "")))
       : new Map<string, string>();
 

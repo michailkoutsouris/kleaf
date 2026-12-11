@@ -40,8 +40,8 @@ type Props = {
   appointment?: ServiceAppointmentRecord;
   /**
    * Opened from Vehicles: the visit's vehicle, workshop type and technician
-   * are shown, and the service and staff member (which the schedule needs)
-   * are optional and kept as they are. Every field is saved either way, so
+   * (the staff member, picked as such) are shown, and the service (which the
+   * schedule needs) is optional and kept as it is. Every field is saved either way, so
    * neither place resets what only the other shows.
    */
   workshop?: boolean;
@@ -83,7 +83,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [resource, setResource] = useState("");
-  const [technicianName, setTechnicianName] = useState("");
   const [status, setStatus] = useState<ServiceAppointmentStatus>("scheduled");
   const [appointmentType, setAppointmentType] = useState<ServiceAppointmentType>("service");
   const [notes, setNotes] = useState("");
@@ -152,7 +151,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
         (newWorkshopVisit ? undefined : new Date(start.getTime() + duration * 60_000)),
     );
     setResource(appointment?.bayLabel ?? "");
-    setTechnicianName(appointment?.assignedTechnicianName ?? "");
     setStatus(appointment?.status ?? "scheduled");
     setAppointmentType(appointment?.appointmentType ?? "service");
     setNotes(appointment?.notes ?? "");
@@ -179,7 +177,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   }, [vehicleId, vehicle.records, appointment, customerId]);
 
   const sidecarActions: SidecarAction[] = workshop
-    ? [customer.quickAdd, vehicle.quickAdd, location.quickAdd]
+    ? [customer.quickAdd, vehicle.quickAdd, staff.quickAdd, location.quickAdd]
     : [customer.quickAdd, staff.quickAdd, location.quickAdd];
 
   // The confirmation of the appointment as saved, for the customer: a PDF, an email draft or a printout.
@@ -234,7 +232,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       scheduledStart: startAt ? toDateTimeValue(startAt) : "",
       scheduledEnd: endAt ? toDateTimeValue(endAt) : undefined,
       bayLabel: resource.trim() || undefined,
-      assignedTechnicianName: technicianName.trim() || undefined,
       status,
       appointmentType,
       notes: notes.trim() || undefined,
@@ -260,7 +257,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           scheduledStart: validation.data.scheduledStart,
           scheduledEnd: validation.data.scheduledEnd,
           bayLabel: validation.data.bayLabel,
-          assignedTechnicianName: validation.data.assignedTechnicianName,
           status: validation.data.status,
           appointmentType: validation.data.appointmentType,
           notes: validation.data.notes,
@@ -393,16 +389,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           <FieldSection title={t("Workshop")}>
             <FieldRow>
               {resourceField}
-              <Field>
-                <FieldLabel htmlFor={`${uid}-technician`}>{t("Technician")}</FieldLabel>
-                <Input
-                  id={`${uid}-technician`}
-                  value={technicianName}
-                  onChange={(event) => setTechnicianName(event.target.value)}
-                  maxLength={200}
-                  placeholder={t("Technician name")}
-                />
-              </Field>
+              <EntityPicker {...staff.picker} label={t("Technician")} clearable noneLabel={t("Not Set")} placeholder={t("Not Set")} />
             </FieldRow>
             {locationField}
           </FieldSection>

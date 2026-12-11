@@ -46,7 +46,7 @@ const upsertRepairOrder = z
     complaint: longText.optional().nullable(),
     diagnosis: longText.optional().nullable(),
     recommendation: longText.optional().nullable(),
-    technicianName: shortText.optional().nullable(),
+    technicianId: optionalIdArg,
     serialNumber: z.string().max(120).optional().nullable(),
     isWarrantyWork: z.boolean().optional(),
     notes: longText.optional().nullable(),

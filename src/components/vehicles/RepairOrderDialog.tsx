@@ -158,7 +158,7 @@ const RepairOrderDialog = ({
   const [complaint, setComplaint] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
   const [recommendation, setRecommendation] = useState("");
-  const [technicianName, setTechnicianName] = useState("");
+  const [technicianId, setTechnicianId] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
   const [isWarrantyWork, setIsWarrantyWork] = useState(false);
   const [warrantyInfo, setWarrantyInfo] = useState<string | null>(null);
@@ -211,13 +211,7 @@ const RepairOrderDialog = ({
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
   const allVehicles = vehicle.records;
   const allCustomers = customer.records;
-  // The technician is stored by name for now; the picker works on the person.
-  const technician = useStaffPicker({
-    value: "",
-    onChange: (id) => setTechnicianName(technician.records.find((person) => person.id === id)?.fullName ?? ""),
-  });
-  const technicianId =
-    technician.records.find((person) => person.fullName.toLowerCase() === technicianName.trim().toLowerCase())?.id ?? "";
+  const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const allProducts = useMemo(
     () => [
@@ -264,7 +258,7 @@ const RepairOrderDialog = ({
       setComplaint(repairOrder.complaint ?? "");
       setDiagnosis(repairOrder.diagnosis ?? "");
       setRecommendation(repairOrder.recommendation ?? "");
-      setTechnicianName(repairOrder.technicianName ?? "");
+      setTechnicianId(repairOrder.technicianId ?? "");
       setSerialNumber(repairOrder.serialNumber ?? "");
       setIsWarrantyWork(Boolean(repairOrder.isWarrantyWork));
       setWarrantyInfo(null);
@@ -296,7 +290,7 @@ const RepairOrderDialog = ({
       setComplaint("");
       setDiagnosis("");
       setRecommendation("");
-      setTechnicianName("");
+      setTechnicianId("");
       setSerialNumber("");
       setIsWarrantyWork(false);
       setWarrantyInfo(null);
@@ -429,7 +423,6 @@ const RepairOrderDialog = ({
       complaint: complaint.trim() || undefined,
       diagnosis: diagnosis.trim() || undefined,
       recommendation: recommendation.trim() || undefined,
-      technicianName: technicianName.trim() || undefined,
       discountAmount: toNumber(discountAmount),
       notes: notes.trim() || undefined,
       items,
@@ -459,7 +452,7 @@ const RepairOrderDialog = ({
           complaint: validation.data.complaint,
           diagnosis: validation.data.diagnosis,
           recommendation: validation.data.recommendation,
-          technicianName: validation.data.technicianName,
+          technicianId: technicianId || undefined,
           serialNumber: serialNumber.trim() || undefined,
           isWarrantyWork,
           discountAmount: validation.data.discountAmount,
@@ -585,9 +578,7 @@ const RepairOrderDialog = ({
           <FieldRow>
             <EntityPicker
               {...technician.picker}
-              value={technicianId}
-              // A name kept from before the staff list (or a person no longer active) still reads.
-              placeholder={technicianName || t("Not Set")}
+              placeholder={t("Not Set")}
               id={`${uid}-repair-order-technician`}
               label={t("Technician")}
               clearable

@@ -274,7 +274,6 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         scheduledStartUtc: utcRange.start,
         scheduledEndUtc: utcRange.end,
         bayLabel: toOptionalString(args.bayLabel),
-        assignedTechnicianName: assignedPerson?.fullName ?? toOptionalString(args.assignedTechnicianName),
         status,
         // Left out, an edit keeps the type it had.
         appointmentType: String(args.appointmentType ?? existing?.appointmentType ?? "service"),
@@ -382,7 +381,7 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
           openedAt: session.today,
           mileageAtService: vehicle?.mileage ?? null,
           complaint: existing.notes,
-          technicianName: existing.assignedTechnicianName,
+          technicianId: existing.personnelPublicId,
           isActive: true,
         },
       });

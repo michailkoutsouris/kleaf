@@ -21,7 +21,11 @@ import {
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
+import type { Personnel } from "@/lib/personnel-storage";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   completeRepairOrder,
   deleteRepairOrder,
@@ -68,6 +72,11 @@ const RepairOrdersTable = ({
     { name: (order) => order.publicId },
   );
   const vehiclesByPublicId = useVehicleLookup(vehicles);
+  const { data: staff } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {});
+  const technicianName = useMemo(() => {
+    const names = new Map((staff ?? []).map((person) => [person.id, staffDisplay(person, language).name]));
+    return (order: RepairOrderRecord) => (order.technicianId ? names.get(order.technicianId) : undefined);
+  }, [staff, language]);
 
   // Invoicing is its own dialog: without it (a vehicle's page) the status can't be picked here.
   const actionsHere = useMemo(() => (onSendForInvoicing ? ["complete", "invoice"] : ["complete"]), [onSendForInvoicing]);
@@ -129,7 +138,7 @@ const RepairOrdersTable = ({
             order.publicId,
             order.complaint,
             order.diagnosis,
-            order.technicianName,
+            technicianName(order),
             ...vehicleSearchFields(vehiclesByPublicId, order),
           ],
         },
@@ -215,7 +224,7 @@ const RepairOrdersTable = ({
         { buttons: 3 },
       ),
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask, language],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask, language, technicianName],
   );
 
   const preset = vehicleListPreset(related);
