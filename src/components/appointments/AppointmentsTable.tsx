@@ -26,12 +26,13 @@ import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
 import {
+  convertAppointmentToRepairOrder,
   deleteServiceAppointment,
   updateServiceAppointmentStatus,
   type ServiceAppointmentRecord,
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
-import { convertAppointmentToRepairOrder, type VehicleRecord } from "@/lib/vehicles-storage";
+import type { VehicleRecord } from "@/lib/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "@/components/appointments/appointment-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/components/vehicles/vehicle-columns";
 

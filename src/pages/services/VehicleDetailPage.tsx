@@ -20,10 +20,10 @@ import type { Customer } from "@/lib/storage";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
-  ServiceAppointmentRecord,
   VehicleRecord,
   VehicleSalesListingRecord,
 } from "@/lib/vehicles-storage";
+import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import RepairOrdersTable from "@/components/vehicles/RepairOrdersTable";
 import RepairOrderDialog from "@/components/vehicles/RepairOrderDialog";
