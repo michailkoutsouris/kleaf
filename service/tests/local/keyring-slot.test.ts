@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import { readBackup } from "../../src/local/backup";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService } from "../../src/local/service";
 import { freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
 type Service = ReturnType<typeof createLocalService>;

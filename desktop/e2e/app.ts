@@ -6,8 +6,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
+import { SHELL_ENV } from "../env";
+import { APP_ORIGIN, BUILD } from "../layout.mjs";
+import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
+
 /** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
-export const MAIN = process.env.KLEAF_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+export const MAIN = process.env.KLEAF_MAIN || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
@@ -47,7 +52,12 @@ export async function launch(
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
     // Hidden windows, so a run doesn't take over the screen; KLEAF_FOREGROUND=1 shows them.
-    env: { ...process.env, KLEAF_USER_DATA_DIR: userData, ...(process.env.KLEAF_FOREGROUND === "1" ? {} : { KLEAF_BACKGROUND_WINDOWS: "1" }), ...env },
+    env: {
+      ...process.env,
+      [SHELL_ENV.userDataDir]: userData,
+      ...(process.env.KLEAF_FOREGROUND === "1" ? {} : { [SHELL_ENV.backgroundWindows]: "1" }),
+      ...env,
+    },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
@@ -66,7 +76,7 @@ export async function launch(
 export function startAgain(userData: string, args: string[]) {
   const [command, ...before] = PACKAGED ? [PACKAGED] : [createRequire(import.meta.url)("electron") as string, MAIN];
   const run = spawnSync(command, [...before, ...args], {
-    env: { ...process.env, KLEAF_USER_DATA_DIR: userData },
+    env: { ...process.env, [SHELL_ENV.userDataDir]: userData },
     timeout: 60_000,
   });
   if (run.status !== 0) throw new Error(`The second start exited with ${run.status ?? run.signal}: ${run.stderr}`);
@@ -83,8 +93,8 @@ export async function recordErrorBoxes(app: ElectronApplication) {
 }
 
 /** Changes desktop-settings.json, the app's settings on this computer, before a launch. */
-export async function seedSettings(userData: string, change: (saved: Record<string, unknown>) => Record<string, unknown>) {
-  const file = join(userData, "desktop-settings.json");
+export async function seedSettings(userData: string, change: (saved: DesktopSettings) => DesktopSettings) {
+  const file = join(userData, SETTINGS_FILE_NAME);
   await mkdir(userData, { recursive: true });
   const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await writeFile(file, JSON.stringify(change(saved)));
@@ -206,7 +216,7 @@ export async function addCustomer(page: Page, fullName: string) {
 }
 
 export async function goTo(page: Page, path: string) {
-  await page.goto(`app://kleaf${path}`);
+  await page.goto(`${APP_ORIGIN}${path}`);
 }
 
 /** Chooses the business currency (an ISO 4217 code) in Settings and saves it if it changed. */
@@ -326,14 +336,18 @@ export function openBusinessDatabase(file: string, databaseKey: string) {
 
 /** The raw database key, as Settings reveals it after the passphrase is typed again. */
 export async function revealedKey(page: Page): Promise<string> {
-  const { body } = await page.evaluate(
-    (passphrase) =>
-      (window as never as { kleafDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).kleafDesktop.revealKey(
-        passphrase,
-      ),
-    PASSPHRASE,
-  );
+  const { body } = await callDesktop(page, "revealKey", PASSPHRASE);
+  if (!("databaseKey" in body)) throw new Error(`The key was not revealed: ${body.message}`);
   return body.databaseKey;
+}
+
+/** Calls the preload API in `page`, as the window does, typed by the contract. */
+export function callDesktop<K extends DesktopCall>(page: Page, name: K, ...args: DesktopCalls[K][0]): Promise<DesktopCalls[K][1]> {
+  type Api = Record<string, (...values: unknown[]) => unknown>;
+  return page.evaluate(
+    ([global, call, values]) => (window as unknown as Record<string, Api>)[global][call](...values),
+    [DESKTOP_GLOBAL, name, args as unknown[]] as const,
+  ) as Promise<DesktopCalls[K][1]>;
 }
 
 /** Calls an RPC from the window, as the app's own client does. */

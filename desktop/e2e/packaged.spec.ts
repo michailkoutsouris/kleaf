@@ -17,6 +17,7 @@ import {
   answerOpenDialog,
   answerSaveDialog,
   appProcesses,
+  callDesktop,
   chooseBusinessCountry,
   clickMenu,
   createBusinessFile,
@@ -26,10 +27,12 @@ import {
   PACKAGED,
   PASSPHRASE,
   recordMeasurements,
+  revealedKey,
   storedAvatar,
   unlock,
   workspace,
 } from "./app";
+import { SHELL_ENV } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -238,9 +241,7 @@ test("the shipped business file runs with WAL, full synchronous commits, memory-
   const path = join(space.dir, "Settings.kleaf");
   await createBusinessFile(app, page, path);
 
-  const { body } = await page.evaluate(() =>
-    (window as never as { kleafDesktop: { status(): Promise<{ body: { connections: Record<string, Record<string, unknown>> } }> } }).kleafDesktop.status(),
-  );
+  const { connections } = await callDesktop(page, "status");
   const shipped = {
     journalMode: "wal",
     synchronous: 2, // FULL
@@ -252,8 +253,8 @@ test("the shipped business file runs with WAL, full synchronous commits, memory-
     hmacAlgorithm: "2",
     kdfAlgorithm: "2",
   };
-  expect(body.connections.writer).toMatchObject({ ...shipped, queryOnly: 0 });
-  expect(body.connections.reader).toMatchObject({ ...shipped, queryOnly: 1 });
+  expect(connections?.writer).toMatchObject({ ...shipped, queryOnly: 0 });
+  expect(connections?.reader).toMatchObject({ ...shipped, queryOnly: 1 });
   // Encrypted from the first byte: no SQLite header in the clear.
   const header = (await readFile(join(path, "business.db"))).subarray(0, 16).toString("latin1");
   expect(header).not.toBe("SQLite format 3\0");
@@ -270,7 +271,7 @@ test("the shipped business file runs with WAL, full synchronous commits, memory-
       glibc: (process.report.getReport() as { header: { glibcVersionRuntime?: string } }).header.glibcVersionRuntime ?? null,
     };
   });
-  await recordMeasurements({ runtime, database: body.connections.writer });
+  await recordMeasurements({ runtime, database: connections?.writer });
   // The addon loaded in the local service from the target's own prebuild, and from no other.
   if (PACKAGED) expect(runtime.prebuilds).toEqual([`${runtime.platform}-${runtime.arch}.node`]);
 });
@@ -283,9 +284,7 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
   await createBusinessFile(app, page, path);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Read By SQLCipher");
-  const { body } = await page.evaluate((passphrase) =>
-    (window as never as { kleafDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).kleafDesktop.revealKey(passphrase),
-  PASSPHRASE);
+  const databaseKey = await revealedKey(page);
   // docs/open-with-sqlcipher.md: lock first, work on a copy, key it first, SQLCipher 4 settings.
   await clickMenu(app, "lock");
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
@@ -293,7 +292,7 @@ test("a standard SQLCipher tool opens a copy of the business file with its revea
   await copyFile(join(path, "business.db"), copy);
   const version = execFileSync(sqlcipher!, [":memory:"], { input: "PRAGMA cipher_version;\n", encoding: "utf8" }).trim();
   const run = spawnSync(sqlcipher!, [copy], {
-    input: `PRAGMA key = "x'${body.databaseKey}'";\nPRAGMA cipher_compatibility = 4;\nSELECT full_name FROM customers;\n`,
+    input: `PRAGMA key = "x'${databaseKey}'";\nPRAGMA cipher_compatibility = 4;\nSELECT full_name FROM customers;\n`,
     encoding: "utf8",
   });
   const opened = run.stdout.includes("Read By SQLCipher");
@@ -364,7 +363,7 @@ function fileManagerView(path: string, other: string) {
 /** Opens `path` from the file manager: a double-click on macOS, "Open in kleaf" on Windows, "Open With kleaf" on Linux. */
 function openFromFileManager(path: string, userData: string) {
   // The new start hands the business file over to the app already running on this user data.
-  const env = { ...process.env, KLEAF_USER_DATA_DIR: userData, KLEAF_PATH: path };
+  const env = { ...process.env, [SHELL_ENV.userDataDir]: userData, KLEAF_PATH: path };
   if (process.platform === "win32") {
     powershell(
       `${EXPLORER_ITEM}

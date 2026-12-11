@@ -9,35 +9,16 @@ import { RpcError, toRpcError } from "../lib/rpc-error";
 import type { CountrySetup } from "./business-settings";
 import type { Connector } from "./connector";
 import { handleApiRequest, type ApiResponse } from "./http-adapter";
-import type { KeyringSecret, LocalService, UnlockSecret } from "./service";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
+import type { KeyringSecret, LocalChange, LocalService, UnlockSecret } from "./service";
 
-export type ServiceRequest =
-  | { op: "api"; method: string; path: string; body: string }
-  | { op: "status" }
-  | { op: "create"; path: string; passphrase: string; setup: CountrySetup }
-  | { op: "open"; path: string }
-  | { op: "unlock"; secret: UnlockSecret | KeyringSecret }
-  | { op: "lock" }
-  | { op: "backupStatus" }
-  | { op: "setBackupFolder"; path: string }
-  | { op: "backUp" }
-  | { op: "restore"; backupPath: string; secret: UnlockSecret; path: string }
-  | { op: "changePassphrase"; current: UnlockSecret; newPassphrase: string }
-  | { op: "reissueRecoveryKey"; passphrase: string }
-  | { op: "confirmRecoveryKey"; recoveryKey: string }
-  | { op: "checkPassphrase"; passphrase: string }
-  | { op: "revealKey"; passphrase: string }
-  | { op: "addKeyringSlot"; passphrase: string }
-  | { op: "removeKeyringSlot" }
-  | { op: "connectorStatus" }
-  | { op: "connector"; on: boolean };
-
-export function createProcessAdapter(service: LocalService, connector?: Connector) {
+/** The lifecycle operations only the main process may start, each taking its request's fields. */
+function lifecycleOperations(service: LocalService, connector?: Connector) {
   const requireConnector = () => {
     if (!connector) throw new RpcError({ status: 501, code: "CONNECTOR_UNSUPPORTED", message: "The local connector is not available here." });
     return connector;
   };
-  const lifecycle = {
+  return {
     // The database settings (no records, no key) let the packaged app's tests read back what ships.
     status: async () => {
       const { path, locked, connections, keyringSlot } = service.status();
@@ -65,14 +46,39 @@ export function createProcessAdapter(service: LocalService, connector?: Connecto
       await (r.on ? requireConnector().start() : connector?.stop());
       return { on: Boolean(connector?.address()) };
     },
+    /** One RPC by name, as the window would call it: the main process's own reads (Needs attention). */
+    rpc: (r: { name: RpcName; args?: unknown }) => service.dispatch(r.name, r.args ?? {}, "desktop"),
   };
+}
 
+type Lifecycle = ReturnType<typeof lifecycleOperations>;
+type LifecycleOp = keyof Lifecycle;
+
+/**
+ * What the main process sends: a lifecycle operation with its fields, or
+ * `api`, a request of the window's app protocol (`/api/rpc/<name>`, `/api/files/<id>`).
+ */
+export type ServiceRequest =
+  | { op: "api"; method: string; path: string; body: string }
+  | { [Op in LifecycleOp]: { op: Op } & (Parameters<Lifecycle[Op]> extends [infer R] ? R : unknown) }[LifecycleOp];
+export type ServiceOp = ServiceRequest["op"];
+/** An operation's result: the body of its 200 reply. */
+export type ServiceResult<Op extends ServiceOp> = Op extends LifecycleOp ? Awaited<ReturnType<Lifecycle[Op]>> extends infer R ? (R extends void ? null : R) : never : unknown;
+/** A refusal: its status and the RpcError's JSON. */
+export type ServiceRefusal = { status: number; body: ReturnType<RpcError["toJSON"]> };
+/** Every reply is an ApiResponse: a 200's body is the operation's result, any other's a refusal's. */
+export type ServiceReply<Op extends ServiceOp> = { status: number; body: ServiceResult<Op>; contentType?: string } | ServiceRefusal;
+/** What the utility process posts to the main process: a reply to request `id`, or a committed change. */
+export type ServiceMessage = { id: number; reply: ApiResponse } | { change: LocalChange };
+
+export function createProcessAdapter(service: LocalService, connector?: Connector) {
+  const lifecycle = lifecycleOperations(service, connector);
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {
     if (request.op === "api") return handleApiRequest(service, request, "desktop");
-    const run = Object.hasOwn(lifecycle, request.op) ? lifecycle[request.op as keyof typeof lifecycle] : undefined;
+    const run = Object.hasOwn(lifecycle, request.op) ? (lifecycle[request.op] as (r: ServiceRequest) => unknown) : undefined;
     if (!run) return { status: 404, body: { status: 404, code: "NOT_FOUND", message: "Unknown operation" } };
     try {
-      return { status: 200, body: (await run(request as never)) ?? null };
+      return { status: 200, body: (await run(request)) ?? null };
     } catch (error) {
       const failure = toRpcError(error, `[desktop] ${request.op}`);
       return { status: failure.status, body: failure.toJSON() };

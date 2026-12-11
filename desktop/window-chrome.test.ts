@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, TRAFFIC_LIGHT_POSITION, windowControls, windowState } from "./window-chrome";
+import { TRAFFIC_LIGHT_POSITION } from "../src/shared/shell-chrome";
+import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
 
 const fakeWindow = (state: { maximized?: boolean; fullScreen?: boolean } = {}) => ({
   minimize: vi.fn(),
@@ -20,8 +21,7 @@ describe("the frameless window", () => {
   });
 
   it("lets the tests draw the top bar's own buttons on macOS", () => {
-    expect(windowControls("darwin", "custom")).toBe("custom");
-    expect(windowControls("darwin", "anything else")).toBe("native");
+    expect(windowControls("darwin", true)).toBe("custom");
   });
 
   it("has no native title bar with either kind of buttons", () => {

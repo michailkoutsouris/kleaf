@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { mailtoUrl, parseEmailDraft } from "./email-draft";
+import { mailtoUrl } from "../src/shared/mailto";
+import { parseEmailDraft } from "./email-draft";
 
 const draft = {
   fileName: "Appointment confirmation APT-1.pdf",

@@ -6,7 +6,8 @@ import { onTestFinished } from "vitest";
 
 import { openConnection } from "../../src/local/database";
 import { ARGON2_FLOOR, parseEnvelope, unwrapWithPassphrase } from "../../src/local/envelope";
-import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService } from "../../src/local/service";
 import type { CountrySetup } from "../../src/local/business-settings";
 
 export const PASSPHRASE = "correct horse battery staple";

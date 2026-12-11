@@ -30,6 +30,7 @@ import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
 import presetFile from "../../data/country-presets.json" with { type: "json" };
+import { APP_ORIGIN } from "../layout.mjs";
 
 const EDIT = "Edit customer";
 
@@ -251,7 +252,7 @@ test("saving a customer in one window refreshes the customer list in another, wi
 
   await addCustomer(page, "Seen In Both Windows");
   await expect(second.getByText("Seen In Both Windows").first()).toBeVisible();
-  expect(calls).toContain("app://kleaf/api/rpc/customers.listCustomers");
+  expect(calls).toContain(`${APP_ORIGIN}/api/rpc/customers.listCustomers`);
   expect(await second.evaluate(() => (window as never as { sameDocument?: boolean }).sameDocument)).toBe(true);
 });
 
@@ -353,8 +354,8 @@ test("renderers are isolated and sandboxed, and API calls reach the service only
 
   const api = requests.filter((url) => url.includes("/api/"));
   expect(api.length).toBeGreaterThan(0);
-  expect(api.filter((url) => !url.startsWith("app://kleaf/api/"))).toEqual([]);
-  expect(requests.filter((url) => !url.startsWith("app://kleaf/"))).toEqual([]);
+  expect(api.filter((url) => !url.startsWith(`${APP_ORIGIN}/api/`))).toEqual([]);
+  expect(requests.filter((url) => !url.startsWith(`${APP_ORIGIN}/`))).toEqual([]);
 
   // No process of the app listens on TCP, apart from the two debugging ports
   // Playwright's launcher itself opens in the main process.

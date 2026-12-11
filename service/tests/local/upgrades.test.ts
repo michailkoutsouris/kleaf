@@ -12,7 +12,8 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
-import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService, type LocalService } from "../../src/local/service";
 import { fingerprint, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 // The file system is where a backup is held back mid-write: `rename` can wait; by default it is the real one.

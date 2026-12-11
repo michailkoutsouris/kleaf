@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { toast } from "@/lib/toast";
-import { desktopErrorText, type KleafDesktop, type UpdateState } from "@/lib/desktop";
+import { desktopErrorText } from "@/lib/desktop";
+import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
 

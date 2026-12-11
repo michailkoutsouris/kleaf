@@ -78,10 +78,13 @@ function deriveArgon2(passphrase: string, salt: Uint8Array, params: Argon2Params
   });
 }
 
+/** For WebCrypto: every array here is backed by an ArrayBuffer, which the DOM's typings (the window's and the shell's checks) insist on. */
+const bytes = (array: Uint8Array) => array as Uint8Array<ArrayBuffer>;
+
 async function deriveHkdf(secret: Uint8Array, salt: Uint8Array, slot: "recovery" | "keyring") {
-  const ikm = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
+  const ikm = await crypto.subtle.importKey("raw", bytes(secret), "HKDF", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt, info: encoder.encode(`kleaf ${slot} slot v1`) },
+    { name: "HKDF", hash: "SHA-256", salt: bytes(salt), info: encoder.encode(`kleaf ${slot} slot v1`) },
     ikm,
     256,
   );
@@ -89,20 +92,20 @@ async function deriveHkdf(secret: Uint8Array, salt: Uint8Array, slot: "recovery"
 }
 
 async function wrap(kek: Uint8Array, dataKey: Uint8Array, additionalData: Uint8Array, salt: Uint8Array) {
-  const key = await crypto.subtle.importKey("raw", kek, "AES-GCM", false, ["encrypt"]);
+  const key = await crypto.subtle.importKey("raw", bytes(kek), "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, dataKey);
+  const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: bytes(additionalData) }, key, bytes(dataKey));
   kek.fill(0);
   return { salt: toBase64(salt), iv: toBase64(iv), wrappedKey: toBase64(new Uint8Array(wrapped)) };
 }
 
 /** Null when the key-encryption key is wrong (the GCM tag does not verify). */
 async function unwrap(kek: Uint8Array, slot: WrappedKey, additionalData: Uint8Array) {
-  const key = await crypto.subtle.importKey("raw", kek, "AES-GCM", false, ["decrypt"]);
+  const key = await crypto.subtle.importKey("raw", bytes(kek), "AES-GCM", false, ["decrypt"]);
   kek.fill(0);
   try {
     const plain = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: fromBase64(slot.iv), additionalData },
+      { name: "AES-GCM", iv: fromBase64(slot.iv), additionalData: bytes(additionalData) },
       key,
       fromBase64(slot.wrappedKey),
     );
@@ -116,7 +119,7 @@ async function unwrap(kek: Uint8Array, slot: WrappedKey, additionalData: Uint8Ar
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 async function checksum(secret: Uint8Array) {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", secret)).slice(0, 3);
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes(secret))).slice(0, 3);
 }
 
 async function formatRecoveryKey(secret: Uint8Array) {

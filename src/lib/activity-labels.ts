@@ -1,6 +1,8 @@
 // History's words for a logged change: what happened and to which kind of record. The History
 // page and the notices of an agent's changes (desktop/agent-notice.ts) both use them, each with
 // its own `t`: the window's, or the main process's in the same language.
+import type { AgentActivity } from "../shared/desktop-contract";
+
 type Translate = (key: string) => string;
 
 export const ENTITY_TYPE_LABELS: Record<string, string> = {
@@ -47,11 +49,6 @@ export const activityEntityLabel = (type: string, t: Translate) => t(ENTITY_TYPE
 
 export const ACTION_LABELS = { create: "Created", update: "Updated", delete: "Deleted", reverse: "Reversed" } as const;
 
-/** Changes one agent made, oldest first, as the desktop shell hands them to the window. */
-export type AgentActivity = {
-  agent: string;
-  changes: { id: string; action: string; entityType: string; entityLabel: string | null }[];
-};
 
 /** An agent's changes as one notice: a title, and the first three changes as History words them. */
 export function agentActivityText({ agent, changes }: AgentActivity, t: Translate) {

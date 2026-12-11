@@ -7,7 +7,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, PASSPHRASE, unlock, workspace } from "./app";
+import { callDesktop, clickMenu, createBusinessFile, goTo, launch, PASSPHRASE, unlock, workspace } from "./app";
 
 const KEYRING_RUNNING = Boolean(process.env.KLEAF_E2E_KEYRING);
 
@@ -41,7 +41,7 @@ test("Remember on this computer is hidden without a real desktop keyring", async
 
   await expect(page.getByRole("button", { name: "Change passphrase" })).toBeVisible();
   // What the main process found, so the hidden switch below is not just a settings page still loading.
-  const found = await page.evaluate(() => (window as { kleafDesktop?: { keyringSettings(): unknown } }).kleafDesktop!.keyringSettings());
+  const found = await callDesktop(page, "keyringSettings");
   expect(found).toEqual({ status: 200, body: { offered: false, on: false } });
   await expect(page.getByText("Remember on this computer")).toHaveCount(0);
   await expect(rememberSwitch(page)).toHaveCount(0);

@@ -21,6 +21,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 
 import { addCustomer, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { SHELL_ENV } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -126,7 +127,7 @@ const SELF_UPDATING = process.platform !== "win32";
 test("a Windows copy asks the release feed nothing and reports no update check", async () => {
   test.skip(SELF_UPDATING, "Only Windows copies do not update themselves");
   feed = await fakeReleaseFeed("999.0.0");
-  ({ app, page } = await launch(space.userData, { KLEAF_UPDATE_FEED: feed.url }, [], { updates: true }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Test.kleaf"));
   await goTo(page, "/settings/organization?tab=settings-about");
   const about = page.getByRole("region", { name: "About kleaf" });
@@ -138,7 +139,7 @@ test("a Windows copy asks the release feed nothing and reports no update check",
 test("checks the release feed at launch, downloads the update in the background, and backs up the business file before Restart to update installs it", async () => {
   test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("999.0.0");
-  ({ app, page } = await launch(space.userData, { KLEAF_UPDATE_FEED: feed.url }, [], { updates: true }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }, [], { updates: true }));
   const folder = join(space.dir, "Backup drive");
   await mkdir(folder);
   await createBusinessFile(app, page, join(space.dir, "Update Test.kleaf"), folder);
@@ -186,7 +187,7 @@ test("checks the release feed at launch, downloads the update in the background,
 test("with the update check off kleaf asks the release feed nothing, and turning it off breaks off a download at once", async () => {
   test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("999.0.0", { slow: true });
-  ({ app, page } = await launch(space.userData, { KLEAF_UPDATE_FEED: feed.url }, [], { updates: true }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Off.kleaf"));
 
   // The download trickles in; turning the check off stops it.
@@ -204,7 +205,7 @@ test("with the update check off kleaf asks the release feed nothing, and turning
 
   // The setting stays off: the next launch asks the feed nothing.
   await app.close();
-  ({ app, page } = await launch(space.userData, { KLEAF_UPDATE_FEED: feed.url }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }));
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await page.waitForTimeout(3_000);
@@ -215,7 +216,7 @@ test("with the update check off kleaf asks the release feed nothing, and turning
 test("the update session reaches the release feed and nothing else, only while the check is on, and the windows reach neither", async () => {
   test.skip(!SELF_UPDATING, "A Windows copy does not update itself");
   feed = await fakeReleaseFeed("0.0.1"); // nothing newer: no download
-  ({ app, page } = await launch(space.userData, { KLEAF_UPDATE_FEED: feed.url }, [], { updates: true }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Session.kleaf"));
   await expect.poll(() => feed!.requests.length).toBeGreaterThan(0);
   const viaUpdateSession = (url: string) =>

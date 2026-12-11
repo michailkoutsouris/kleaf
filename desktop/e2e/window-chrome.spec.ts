@@ -7,6 +7,8 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { join } from "node:path";
 
 import { createBusinessFile, launch, unlock, workspace } from "./app";
+import { SHELL_ENV } from "../env";
+import { APP_ORIGIN } from "../layout.mjs";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -118,7 +120,7 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   }
 
   // A dialog over the bar must take its own clicks, not drag the window.
-  await page.goto("app://kleaf/operations/customers");
+  await page.goto(`${APP_ORIGIN}/operations/customers`);
   await page.getByRole("button", { name: "Add Customer" }).first().click();
   await expect(page.getByRole("dialog", { name: "Add Customer" })).toBeVisible();
   expect(await appRegion(page, "[role=dialog]")).toBe("no-drag");
@@ -130,7 +132,7 @@ test("the window's own buttons minimise, maximise, restore and close the window,
   // On Linux it needs a window manager too (desktop/ci/display.sh gives the runner's screen one).
   test.skip(process.env.KLEAF_FOREGROUND !== "1", "needs a foreground window (KLEAF_FOREGROUND=1)");
   let page: Page;
-  ({ app, page } = await launch(space.userData, { KLEAF_WINDOW_CONTROLS: "custom" }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.windowControls]: "custom" }));
   const running = app;
   expect(fills(await windowInfo(running))).toBe(true);
 

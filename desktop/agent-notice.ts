@@ -3,7 +3,7 @@
 // in a burst are gathered for a moment and handed on grouped by agent. main.ts
 // gives them to every window (a toast, kept in the notification history) and,
 // while no kleaf window has the focus, to the operating system as a notification.
-import type { AgentActivity } from "../src/lib/activity-labels";
+import type { AgentActivity } from "../src/shared/desktop-contract";
 import { changeSourceAgent } from "../src/shared/agent-access";
 import type { LocalChange } from "../service/src/local/service";
 

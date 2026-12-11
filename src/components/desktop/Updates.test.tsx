@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AboutSettingsCard } from "@/components/AboutDialog";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
-import type { KleafDesktop, UpdateState } from "@/lib/desktop";
+import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { setLanguage } from "@/lib/i18n";
 
 const toast = vi.fn();

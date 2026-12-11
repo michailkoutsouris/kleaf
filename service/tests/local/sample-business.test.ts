@@ -16,7 +16,8 @@ import {
   SAMPLE_TIME_ZONE,
   SAMPLE_TODAY,
 } from "../../src/local/sample-business";
-import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService, type LocalService } from "../../src/local/service";
 import { tempFolder } from "./helpers";
 
 /** The Greek preset's tax-ID rule, read from the preset data: nine digits, the last a weighted mod-11 check digit. */

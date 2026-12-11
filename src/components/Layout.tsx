@@ -26,6 +26,7 @@ import { BookmarkIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import { desktop } from "@/lib/desktop";
+import { ariaShortcut } from "@/shared/desktop-contract";
 import { blurHiddenAmounts } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
@@ -234,7 +235,7 @@ const LockButton = desktopOnly(function LockButton({ api }: DesktopProps) {
       size="icon"
       className="shrink-0"
       aria-label={t("Lock")}
-      aria-keyshortcuts="Control+L Meta+L"
+      aria-keyshortcuts={ariaShortcut("lock", { mac: true })}
       onClick={() => void api.lock()}
     >
       <LockIcon aria-hidden="true" />

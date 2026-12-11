@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { downloadBlob } from "@/lib/download";
-import { desktop, desktopErrorText, mailtoHref, succeeded } from "@/lib/desktop";
+import { desktop, desktopErrorText } from "@/lib/desktop";
+import { mailtoUrl } from "@/shared/mailto";
+import { succeeded } from "@/shared/desktop-contract";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { t } from "@/lib/i18n";
 import type { PrintedDocument } from "@/lib/printed-document";
@@ -55,7 +57,7 @@ export function useDocumentActions() {
         // The dev web build has no desktop shell: download the PDF and open the draft in the browser's mail handler.
         if (!desktop) {
           downloadBlob(fileName, pdf);
-          window.location.href = mailtoHref({ to, subject, body });
+          window.location.href = mailtoUrl({ to, subject, body });
           return;
         }
         const reply = await desktop.emailDraft({ fileName, to, subject, body, data: new Uint8Array(await pdf.arrayBuffer()) });

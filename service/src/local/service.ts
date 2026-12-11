@@ -19,7 +19,9 @@ import { type CountrySetup, countrySettings, createSettings, readSettings } from
 import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
 import { HttpError } from "../session";
 import { formatArgsError, rpcSchemas } from "../validation";
-import { BACKUP_EXTENSION, checkRestoredDatabase, readBackup, writeBackup } from "./backup";
+import { isLongEnough } from "../../../src/shared/passphrase";
+import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
+import { checkRestoredDatabase, readBackup, writeBackup } from "./backup";
 import {
   connectionSettings,
   exclusive,
@@ -47,19 +49,6 @@ import {
 import { createAgentAccess } from "./agents";
 import { markBusinessFileFolder } from "./folder-look";
 import { checkBusinessFile, readMigrations, schemaVersion, upgrade } from "./upgrade";
-
-/**
- * A business file is a folder holding these (plus the database's -wal/-shm
- * while open). `backups` exists once a backup folder is chosen.
- */
-export const BUSINESS_FILE = {
-  database: "business.db",
-  envelope: "key-envelope.json",
-  backups: "backups.json",
-} as const;
-
-/** How many automatic backups are kept; older ones are deleted. */
-export const AUTOMATIC_BACKUPS_KEPT = 14;
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle", import.meta.url).href);
 
@@ -153,6 +142,9 @@ function backupFailure(error: unknown) {
 const requirePassphrase = (passphrase: string) => {
   if (!passphrase) {
     throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
+  }
+  if (!isLongEnough(passphrase)) {
+    throw new RpcError({ status: 400, code: "PASSPHRASE_TOO_SHORT", message: "Use at least 8 characters." });
   }
 };
 
@@ -298,7 +290,7 @@ export function createLocalService(
     let record: BackupRecord;
     try {
       if (!folder) throw noBackupFolder();
-      const name = `${basename(selected.path).replace(/\.kleaf$/, "")} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
+      const name = `${businessFileName(selected.path)} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
       let target = join(folder, name + BACKUP_EXTENSION);
       for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
       await writeBackup(connections.reader, selected.envelope, target, at);

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRemember, type SafeStorageApi } from "./keyring";
+import type { ServiceCall } from "./reply";
 
 const PASSPHRASE = "correct horse battery staple";
 const BUSINESS_FILE = "/home/owner/My business.kleaf";
@@ -75,7 +76,7 @@ afterEach(() => rm(folder, { recursive: true, force: true }));
 
 /** One run of the app: a fresh shell over the same user-data folder. */
 function shell(service: ReturnType<typeof fakeService>, safeStorage = fakeSafeStorage(), platform: NodeJS.Platform = "linux") {
-  return createRemember({ call: service.call, safeStorage, platform, file: join(folder, "keyring.json") });
+  return createRemember({ call: service.call as unknown as ServiceCall, safeStorage, platform, file: join(folder, "keyring.json") });
 }
 
 describe("when Remember on this computer is offered", () => {
@@ -141,7 +142,7 @@ describe("turning it on and off", () => {
   it("removes the slot again when the secret can't be kept", async () => {
     const service = fakeService();
     const remember = createRemember({
-      call: service.call,
+      call: service.call as unknown as ServiceCall,
       safeStorage: fakeSafeStorage(),
       platform: "linux",
       file: join(folder, "missing folder", "keyring.json"),

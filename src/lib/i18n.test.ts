@@ -94,15 +94,6 @@ describe("language switching", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it("tells the desktop shell, whose own dialogs follow it", () => {
-    const setDesktopLanguage = vi.fn();
-    vi.stubGlobal("kleafDesktop", { setLanguage: setDesktopLanguage });
-
-    setLanguage("fr");
-
-    expect(setDesktopLanguage).toHaveBeenCalledWith("fr");
-  });
-
   // The computer's preferred languages (navigator.languages) apply only until
   // a language is chosen; a computer language that doesn't ship falls back to English.
   it.each([

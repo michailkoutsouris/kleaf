@@ -6,13 +6,8 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
-import {
-  desktopErrorText,
-  showRestoreScreen,
-  type BackupRecord,
-  type BackupStatus,
-  type KleafDesktop,
-} from "@/lib/desktop";
+import { desktopErrorText, showRestoreScreen } from "@/lib/desktop";
+import type { BackupRecord, BackupStatus, KleafDesktop } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
 
 function lastBackupText(last: BackupRecord | null) {
@@ -28,7 +23,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [busy, setBusy] = useState<"backup" | "folder" | null>(null);
 
-  const refresh = useCallback(async () => setStatus((await api.backupStatus()).body), [api]);
+  const refresh = useCallback(async () => setStatus(await api.backupStatus()), [api]);
   useEffect(() => {
     void refresh();
   }, [refresh]);

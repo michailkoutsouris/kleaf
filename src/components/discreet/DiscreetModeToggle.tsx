@@ -10,7 +10,8 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { PasswordInput } from "@/components/ui/password-input";
 import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
-import { desktopErrorText, succeeded, type KleafDesktop } from "@/lib/desktop";
+import { desktopErrorText } from "@/lib/desktop";
+import { succeeded, type KleafDesktop } from "@/shared/desktop-contract";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 import { requestDiscreetOff } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet } from "@/lib/formats";
 

@@ -20,7 +20,6 @@ import { parseEnvelope, type KeyEnvelope } from "./envelope";
 import { upgrade, type Migrations } from "./upgrade";
 
 export const BACKUP_FORMAT_VERSION = 1;
-export const BACKUP_EXTENSION = ".kleaf-backup";
 
 const MAGIC = Buffer.from("KLEAF-BACKUP\n");
 const PREFIX_BYTES = MAGIC.length + 8;

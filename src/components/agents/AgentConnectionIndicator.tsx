@@ -14,7 +14,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { agentActivityText } from "@/lib/activity-labels";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 import { formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";

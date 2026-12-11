@@ -5,7 +5,8 @@ import { basename, join } from "node:path";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 // The file system is the boundary an interrupted backup is simulated at:

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "@/components/settings/AgentAccessSettingsCard";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 const createAgentGrantMock = vi.hoisted(() => vi.fn());
 const revokeAgentGrantMock = vi.hoisted(() => vi.fn());

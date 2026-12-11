@@ -7,7 +7,8 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { holdToConfirm, addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
+import { holdToConfirm, addCustomer, callDesktop, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
+import { APP_ORIGIN } from "../layout.mjs";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
 const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
@@ -136,7 +137,7 @@ test("copying text goes through the shell, since the window itself may not write
     expect(
       await page.evaluate(() => navigator.clipboard.writeText("From the window").then(() => "written", (e: Error) => e.name)),
     ).toBe("NotAllowedError");
-    await page.evaluate(() => (window as never as { kleafDesktop: { copyText(t: string): Promise<void> } }).kleafDesktop.copyText("LOC-COPY1"));
+    await callDesktop(page, "copyText", "LOC-COPY1");
     expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe("LOC-COPY1");
   } finally {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before);
@@ -239,7 +240,7 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
   const withAddress = new Set(network.filter((entry) => entry.includes(" ")).map((entry) => entry.split(" ")[0]));
   // Not outbound: a request for the app's own origin. Linux asks for its spellchecker dictionary once at the
   // address the network policy gave it, which is under that origin and reaches no host (desktop/network-policy.ts).
-  const outbound = (entry: string) => !entry.startsWith("URL_REQUEST app://kleaf/") && (entry.includes(" ") || !withAddress.has(entry));
+  const outbound = (entry: string) => !entry.startsWith(`URL_REQUEST ${APP_ORIGIN}/`) && (entry.includes(" ") || !withAddress.has(entry));
   return { network: [...new Set(network)].filter(outbound), sockets: [...sockets] };
 }
 

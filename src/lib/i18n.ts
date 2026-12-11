@@ -34,8 +34,6 @@ const applyLanguageToDocument = (lang: Language): void => {
 
   document.documentElement.lang = lang;
   document.documentElement.setAttribute("data-language", lang);
-  // The desktop shell's own dialogs and notification follow it (desktop/messages.ts).
-  (globalThis as { kleafDesktop?: { setLanguage?(language: string): void } }).kleafDesktop?.setLanguage?.(lang);
 };
 
 // The first of the computer's preferred languages that ships, e.g. "de" for de-AT.

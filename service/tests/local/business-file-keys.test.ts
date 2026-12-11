@@ -8,7 +8,8 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
-import { BUSINESS_FILE, createLocalService, type LocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService, type LocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
 // Pass-through, so a test can make the step that puts a new key envelope in place fail.
@@ -80,6 +81,10 @@ describe("changing the passphrase", () => {
     });
     await expect(service.changePassphrase({ passphrase: PASSPHRASE }, "")).rejects.toMatchObject({
       code: "PASSPHRASE_REQUIRED",
+    });
+    // The window's rule, enforced here too: a script can't set a shorter passphrase.
+    await expect(service.changePassphrase({ passphrase: PASSPHRASE }, "short")).rejects.toMatchObject({
+      code: "PASSPHRASE_TOO_SHORT",
     });
     expect(await readEnvelope(path)).toEqual(before);
 

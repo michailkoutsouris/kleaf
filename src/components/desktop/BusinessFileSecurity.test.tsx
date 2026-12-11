@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { BusinessFileKeysSection, BusinessFileSecuritySection } from "@/components/desktop/BusinessFileSecurity";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));

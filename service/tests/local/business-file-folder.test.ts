@@ -7,7 +7,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BUSINESS_FILE } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
 
 /** A business file made by `create`, and one made by `restore` from its backup. */

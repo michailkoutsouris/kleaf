@@ -10,7 +10,9 @@
     "noEmit": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    // layout.mjs, the build layout node reads without a TypeScript step: types inferred, not checked.
+    "allowJs": true
   },
   "include": ["*.ts", "e2e/*.ts", "ci/*.ts"],
   // It imports the service sources, which `cd service && bun run typecheck` checks

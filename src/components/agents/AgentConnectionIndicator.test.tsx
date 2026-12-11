@@ -3,8 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
-import type { AgentActivity } from "@/lib/activity-labels";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { AgentActivity } from "@/shared/desktop-contract";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 const grants = vi.hoisted(() => ({ rows: [] as Array<{ agentName: string; enabled: boolean; connected: boolean; lastUsedAt?: number }> }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants.rows, dataUpdatedAt: 1 }) }));

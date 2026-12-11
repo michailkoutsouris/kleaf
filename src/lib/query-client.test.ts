@@ -9,7 +9,7 @@ describe("a change announced by the local service", () => {
   it("refreshes every read for records, only the notification center for a notification, only the grants for an agent", async () => {
     vi.resetModules();
     let announce: (change?: { kind: string; changeSource: string }) => void = () => {};
-    vi.stubGlobal("kleafDesktop", { onChanged: (callback: typeof announce) => ((announce = callback), () => {}) });
+    vi.stubGlobal("kleafDesktop", { onChanged: (callback: typeof announce) => ((announce = callback), () => {}), setLanguage: () => {} });
     const { queryClient: client } = await import("@/lib/query-client");
     const keys = NAMES.map((name) => rpcQueryKey(name, { q: "any" }));
     const invalidated = () => keys.map((key) => client.getQueryState(key)?.isInvalidated);

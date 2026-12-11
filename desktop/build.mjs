@@ -13,6 +13,7 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { desktopBundles } from "./bundles.mjs";
+import { APP_NAME, BUILD, peerCheckFile } from "./layout.mjs";
 
 const app = process.argv[2];
 const root = app ?? ".";
@@ -25,20 +26,20 @@ await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(opti
 // the service: an addon it loads, or on Windows a program it starts.
 // macOS builds both architectures, Linux and Windows their own.
 const nativeArches = { darwin: ["arm64", "x64"] }[process.platform] ?? [process.arch];
-const peerCheck = process.platform === "win32" ? "agent-pipe.exe" : "peer-user.node";
+const peerCheck = peerCheckFile(process.platform);
 for (const arch of nativeArches) execFileSync("bun", ["service/native/build.ts", "--arch", arch], { stdio: "inherit" });
 
 if (app) {
-  await cp("dist", join(app, "dist"), { recursive: true });
+  await cp(BUILD.dist, join(app, BUILD.dist), { recursive: true });
   // Beside the service bundle, as in the repository: electron-builder keeps the target's and
   // unpacks it from the ASAR archive. The bridge goes into the package's resources from
   // service/build/native (electron-builder.config.ts).
   for (const arch of nativeArches) {
-    const target = `service/build/native/${process.platform}-${arch}`;
+    const target = `${BUILD.native}/${process.platform}-${arch}`;
     await mkdir(join(app, target), { recursive: true });
     await cp(join(target, peerCheck), join(app, target, peerCheck));
   }
-  await cp("service/drizzle", join(app, "service/drizzle"), { recursive: true });
+  await cp(BUILD.migrations, join(app, BUILD.migrations), { recursive: true });
 
   // SQLite3 Multiple Ciphers, installed under the better-sqlite3 alias: its
   // JavaScript and its Node-API prebuilds, never a local compile. The builder
@@ -52,16 +53,17 @@ if (app) {
   const { name, version, license, main, exports } = sqlite;
   await writeFile(join(to, "package.json"), JSON.stringify({ name, version, license, main, exports }, null, 2));
 
-  const { license: appLicense } = JSON.parse(await readFile("package.json", "utf8"));
+  // The version: package.json's, unless a build sets APP_VERSION (CI's older-version builds).
+  const { license: appLicense, version: appVersion } = JSON.parse(await readFile("package.json", "utf8"));
   await writeFile(
     join(app, "package.json"),
     JSON.stringify(
       {
-        name: "kleaf",
-        version: process.env.APP_VERSION || "0.1.0",
+        name: APP_NAME,
+        version: process.env.APP_VERSION || appVersion,
         // Product name, description, author and homepage: electron-builder.config.ts (extraMetadata).
         license: appLicense,
-        main: "desktop/build/main.cjs",
+        main: BUILD.main,
         dependencies: { "better-sqlite3": `npm:${name}@${version}` },
       },
       null,

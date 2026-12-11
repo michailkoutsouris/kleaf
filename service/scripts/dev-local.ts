@@ -14,7 +14,8 @@ import { join, resolve } from "node:path";
 
 import { DEV_PASSPHRASE, unlockForDev } from "../src/local/dev-unlock";
 import { createHttpAdapter } from "../src/local/http-adapter";
-import { BUSINESS_FILE, createLocalService } from "../src/local/service";
+import { BUSINESS_FILE } from "../../src/shared/business-file";
+import { createLocalService } from "../src/local/service";
 
 const path = resolve(process.env.KLEAF_BUSINESS_FILE || "dev-business.kleaf");
 const port = Number(process.env.PORT || 8787);

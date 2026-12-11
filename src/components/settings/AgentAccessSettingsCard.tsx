@@ -33,7 +33,8 @@ import {
 import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
-import { desktopErrorText, type KleafDesktop, type LocalConnectorState } from "@/lib/desktop";
+import { desktopErrorText } from "@/lib/desktop";
+import type { KleafDesktop, LocalConnectorState } from "@/shared/desktop-contract";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";

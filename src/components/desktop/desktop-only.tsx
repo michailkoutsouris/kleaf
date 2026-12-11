@@ -3,7 +3,8 @@
 // branch on `desktop`. Tests pass their own `api`.
 import type { ComponentType } from "react";
 
-import { desktop, type KleafDesktop } from "@/lib/desktop";
+import { desktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 export type DesktopProps = { api: KleafDesktop };
 

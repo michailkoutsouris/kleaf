@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { BackupStatus } from "@/lib/desktop";
+import type { BackupStatus } from "@/shared/desktop-contract";
 
 // The preload API is the boundary: the main process and the local service sit behind it.
 const fake = vi.hoisted(() => {
@@ -11,7 +11,7 @@ const fake = vi.hoisted(() => {
     state,
     showRestoreScreen: vi.fn(),
     desktop: {
-      backupStatus: vi.fn(async () => ({ status: 200, body: state.status })),
+      backupStatus: vi.fn(async () => state.status),
       backUp: vi.fn(),
       chooseBackupFolder: vi.fn(),
     },

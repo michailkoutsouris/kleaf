@@ -3,7 +3,8 @@ import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desk
 import { Button } from "@/components/ui/button";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { BugIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
-import { desktop, type KleafDesktop, type UpdateState } from "@/lib/desktop";
+import { desktop } from "@/lib/desktop";
+import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";

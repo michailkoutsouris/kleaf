@@ -12,21 +12,17 @@
 // Windows the installer is unsigned, so nothing proves who published an update,
 // and a copy from the Microsoft Store is updated by the Store. Those copies ask
 // the release feed nothing and install nothing.
-import { refuse, type Reply } from "./reply";
+import type { UpdateChannel, UpdateState } from "../src/shared/desktop-contract";
+import { ok, refuse } from "./reply";
+import { updateCheckOf, type DesktopSettings } from "./settings";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** The last check of the release feed: when it ran, and whether it (and any download) succeeded. */
-export type LastCheck = { at: string; ok: boolean };
-/** Who installs updates: this app from GitHub Releases, the Microsoft Store, or the person by hand. */
-export type UpdateChannel = "github" | "store" | "manual";
 /** The channel of this copy: the Store's package, an unsigned Windows installer, or a copy that updates itself. */
 export const updateChannel = (platform: NodeJS.Platform, windowsStore: boolean): UpdateChannel =>
   windowsStore ? "store" : platform === "win32" ? "manual" : "github";
-/** `ready` is the downloaded version waiting for a restart. */
-export type UpdateState = { on: boolean; lastCheck: LastCheck | null; ready: string | null; channel: UpdateChannel };
 /** What desktop-settings.json keeps about updates. */
-export type UpdateSettings = { updateCheck?: boolean; lastUpdateCheck?: LastCheck };
+export type UpdateSettings = Pick<DesktopSettings, "updateCheck" | "lastUpdateCheck">;
 export type UpdateError = { code: string; message: string };
 
 /** The part of electron-updater's AppUpdater the shell uses. */
@@ -80,12 +76,12 @@ export function createUpdates({
   });
 
   const selfUpdating = channel === "github";
-  const isOn = async () => selfUpdating && (await settings.read()).updateCheck !== false;
+  const isOn = async () => selfUpdating && updateCheckOf(await settings.read());
 
   async function state(): Promise<UpdateState> {
     if (!selfUpdating) return { on: false, lastCheck: null, ready: null, channel };
     const saved = await settings.read();
-    return { on: saved.updateCheck !== false, lastCheck: saved.lastUpdateCheck ?? null, ready, channel };
+    return { on: updateCheckOf(saved), lastCheck: saved.lastUpdateCheck ?? null, ready, channel };
   }
 
   async function record(ok: boolean) {
@@ -153,13 +149,13 @@ export function createUpdates({
     },
 
     /** Backs up and locks the open business file, then installs the downloaded update and restarts. */
-    async restart(): Promise<Reply> {
+    async restart() {
       if (!ready) return refuse(409, "NO_UPDATE_READY", "No update has been downloaded.");
       const refused = await prepare();
       if (refused) return refuse(409, refused.code, refused.message);
       installing = true;
       updater.quitAndInstall(true, true); // silently on Windows, then the new version starts
-      return { status: 200, body: null };
+      return ok(null);
     },
   };
 }

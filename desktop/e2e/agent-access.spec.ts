@@ -11,6 +11,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
+import { SHELL_ENV } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 const WINDOWS = process.platform === "win32";
@@ -63,7 +64,7 @@ function agent(bridge: string, env: Record<string, string>) {
 test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
   const connectorDir = join(space.dir, "connector");
   const socket = join(connectorDir, "agent.sock");
-  ({ app, page } = await launch(space.userData, { KLEAF_CONNECTOR_DIR: connectorDir }));
+  ({ app, page } = await launch(space.userData, { [SHELL_ENV.connectorDir]: connectorDir }));
   await createBusinessFile(app, page, join(space.dir, "Agents.kleaf"));
   // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
   if (!WINDOWS) expect(existsSync(socket)).toBe(false);
@@ -82,7 +83,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await dialog.getByRole("button", { name: "Create grant" }).click();
   const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["kleaf"];
   expect(config.env.KLEAF_GRANT).toMatch(/^kleaf_/);
-  expect(config.env.KLEAF_CONNECTOR_DIR).toBe(connectorDir);
+  expect(config.env[SHELL_ENV.connectorDir]).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
   if (!WINDOWS) {
     expect(statSync(socket).isSocket()).toBe(true);

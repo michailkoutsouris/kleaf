@@ -14,10 +14,8 @@ import {
   SettingsSection,
 } from "@/components/ui/settings-panel";
 import { toast } from "@/lib/toast";
-import {
-  desktopErrorText,
-  IDLE_PERIOD_MINUTES,
-} from "@/lib/desktop";
+import { desktopErrorText } from "@/lib/desktop";
+import { IDLE_PERIOD_MINUTES } from "@/lib/idle-periods";
 import { formatNumber } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 

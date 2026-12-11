@@ -4,7 +4,8 @@
 // packaged app against a local fake release feed is desktop/e2e/updates.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createUpdates, updateChannel, type UpdateChannel, type UpdateSettings, type Updater } from "./updates";
+import type { UpdateChannel } from "../src/shared/desktop-contract";
+import { createUpdates, updateChannel, type UpdateSettings, type Updater } from "./updates";
 
 const DAY = 24 * 60 * 60 * 1000;
 

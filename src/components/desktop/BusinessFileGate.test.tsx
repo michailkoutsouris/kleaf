@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
-import type { BusinessFileStatus, KleafDesktop } from "@/lib/desktop";
+import type { BusinessFileStatus, KleafDesktop } from "@/shared/desktop-contract";
 
 const PATH = "/home/owner/My business.kleaf";
 
@@ -16,7 +16,7 @@ function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KleafDesktop> = 
     return { status: 200, body: null };
   };
   return {
-    status: vi.fn(async () => ({ status: 200, body: status })),
+    status: vi.fn(async () => status),
     onStateChanged: vi.fn(() => () => undefined),
     unlock: vi.fn(unlocked),
     unlockWithKeyring: vi.fn(unlocked),
@@ -39,7 +39,7 @@ describe("a window that loads with the business file already open", () => {
     splash.id = "boot-loader";
     document.body.append(splash);
     const api = fakeDesktop(false, {
-      status: vi.fn(async () => ({ status: 200, body: { path: PATH, locked: false, keyringUnlock: false } })),
+      status: vi.fn(async () => ({ path: PATH, locked: false, keyringUnlock: false })),
     });
     await renderGate(api);
 
@@ -90,7 +90,7 @@ describe("the unlock screen with Remember on this computer", () => {
 /** First run: no business file yet. `create` answers with a recovery key. */
 const firstRun = () =>
   fakeDesktop(false, {
-    status: vi.fn(async () => ({ status: 200, body: { path: null, locked: true, keyringUnlock: false } })),
+    status: vi.fn(async () => ({ path: null, locked: true, keyringUnlock: false })),
     create: vi.fn(async () => ({ status: 200, body: { recoveryKey: "AAAA-BBBB" } })),
   });
 
@@ -263,14 +263,11 @@ describe("a business file this version can't use", () => {
   it("when the last business file could not even be opened at start, shows why instead of a new setup", async () => {
     const api = fakeDesktop(false, {
       status: vi.fn(async () => ({
-        status: 200,
-        body: {
-          path: PATH,
-          locked: true,
-          problem: {
-            code: "BUSINESS_FILE_DAMAGED",
-            message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
-          },
+        path: PATH,
+        locked: true,
+        problem: {
+          code: "BUSINESS_FILE_DAMAGED",
+          message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
         },
       })),
     });

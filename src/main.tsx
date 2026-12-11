@@ -9,5 +9,8 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./index.css";
+import { applyShellChrome } from "./shared/shell-chrome";
+
+applyShellChrome(document.documentElement);
 
 createRoot(document.getElementById("root")!).render(<App />);

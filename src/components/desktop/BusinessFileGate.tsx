@@ -32,26 +32,15 @@ import { hasTrafficLights, useWindowState, WindowControls } from "./WindowContro
 import { GateBackdrop } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
-import {
-  desktop,
-  desktopErrorText,
-  onShowRestoreScreen,
-  succeeded,
-  type BusinessFileStatus,
-  type DesktopError,
-  type KleafDesktop,
-  passphraseProblems,
-} from "@/lib/desktop";
+import { businessFileName } from "@/shared/business-file";
+import { desktop, desktopErrorText, onShowRestoreScreen } from "@/lib/desktop";
+import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDesktop } from "@/shared/desktop-contract";
+import { passphraseProblems } from "@/lib/passphrase";
 import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
 import { motionMs, prefersReducedMotion } from "@/lib/motion";
 import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
 import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
-const fileName = (path: string) =>
-  path
-    .split(/[\\/]/)
-    .pop()!
-    .replace(/\.kleaf$/, "");
 
 const introPages = [
   [
@@ -415,7 +404,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
   return (
     <Screen
       title={t(FILE_PROBLEMS[problem.code!])}
-      fileLabel={fileName(path)}
+      fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
       pattern={5}
       primaryAction={
@@ -807,7 +796,7 @@ function UnlockScreen({
   return (
     <Screen
       title={t("Unlock your business file")}
-      fileLabel={fileName(path)}
+      fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
       busy={busy || keyringBusy}
       primaryAction={
@@ -850,7 +839,7 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | "restored-backup-folder" | null>(null);
 
-  const refresh = useCallback(async () => setStatus((await api.status()).body), [api]);
+  const refresh = useCallback(async () => setStatus(await api.status()), [api]);
   useEffect(() => {
     void refresh();
     return api.onStateChanged(() => void refresh());

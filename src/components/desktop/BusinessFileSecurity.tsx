@@ -15,13 +15,9 @@ import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import {
-  desktopErrorText,
-  succeeded,
-  type KeyringSettings,
-  type KleafDesktop,
-  passphraseProblems,
-} from "@/lib/desktop";
+import { desktopErrorText } from "@/lib/desktop";
+import { succeeded, type KeyringSettings, type KleafDesktop } from "@/shared/desktop-contract";
+import { passphraseProblems } from "@/lib/passphrase";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { Alert, AlertDescription } from "@/components/ui/alert";

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { IdlePeriodSettingsCard } from "@/components/settings/IdlePeriodSettingsCard";
-import type { KleafDesktop } from "@/lib/desktop";
+import type { KleafDesktop } from "@/shared/desktop-contract";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {

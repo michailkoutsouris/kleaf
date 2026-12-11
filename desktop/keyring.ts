@@ -15,10 +15,9 @@
 import type { SafeStorage } from "electron";
 
 import { createJsonFile } from "../service/src/lib/state-file";
-import { refuse as refused, type Reply } from "./reply";
+import { ok, refuse as refused, served, type ServiceCall } from "./reply";
 
 export type SafeStorageApi = Pick<SafeStorage, "getSelectedStorageBackend" | "encryptStringAsync" | "decryptStringAsync">;
-type Call = (request: { op: string } & Record<string, unknown>) => Promise<Reply>;
 /** A business file's keyring entry: which keyring encrypted the secret, and the encrypted secret (base64). */
 type Entry = { keyring: string; secret: string };
 
@@ -32,7 +31,6 @@ const damaged = () =>
     "KEYRING_FILE_DAMAGED",
     "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.",
   );
-const OK: Reply = { status: 200, body: null };
 
 export function createRemember({
   call,
@@ -40,7 +38,7 @@ export function createRemember({
   platform,
   file,
 }: {
-  call: Call;
+  call: ServiceCall;
   safeStorage: SafeStorageApi;
   platform: NodeJS.Platform;
   /** The keyring entries' file in the user-data folder. */
@@ -67,7 +65,10 @@ export function createRemember({
     });
 
   /** The service's selected business file and whether its envelope has a keyring slot. */
-  const selected = async () => (await call({ op: "status" })).body as { path: string | null; keyringSlot: boolean };
+  const selected = async () => {
+    const reply = await call({ op: "status" });
+    return served(reply) ? reply.body : { path: null, keyringSlot: false };
+  };
 
   return {
     /** Settings: offered with a real keyring; on when this business file is remembered with this keyring. */
@@ -81,17 +82,17 @@ export function createRemember({
     },
 
     /** Adds the keyring slot (the passphrase proves it) and keeps its secret, encrypted by the keyring. */
-    async turnOn(passphrase: string): Promise<Reply> {
+    async turnOn(passphrase: string) {
       const keyring = await identify();
       const { path } = await selected();
       if (!keyring || !path) return unavailable();
       const reply = await call({ op: "addKeyringSlot", passphrase });
-      if (reply.status !== 200) return reply;
+      if (!served(reply)) return reply;
       try {
-        const secret = await safeStorage.encryptStringAsync((reply.body as { keyringSecret: string }).keyringSecret);
+        const secret = await safeStorage.encryptStringAsync(reply.body.keyringSecret);
         // A damaged entries file is replaced: none of its entries can open anything.
         await entries.write({ ...(await readEntries()), [path]: { keyring, secret: secret.toString("base64") } });
-        return OK;
+        return ok(null);
       } catch (error) {
         console.error("[desktop] the keyring entry could not be saved:", error);
         await call({ op: "removeKeyringSlot" }); // a slot nobody can open is no use
@@ -100,13 +101,13 @@ export function createRemember({
     },
 
     /** Removes the slot first (that is what opens the file), then deletes the keyring entry. */
-    async turnOff(): Promise<Reply> {
+    async turnOff() {
       const { path } = await selected();
       const reply = await call({ op: "removeKeyringSlot" });
       if (reply.status !== 200 || !path) return reply;
       const { [path]: _deleted, ...rest } = (await readEntries()) ?? {};
       await entries.write(rest);
-      return OK;
+      return ok(null);
     },
 
     /**
@@ -121,7 +122,7 @@ export function createRemember({
     },
 
     /** Unlocks with the kept secret, or says why the passphrase is needed instead. */
-    async unlock(): Promise<Reply> {
+    async unlock() {
       const { path } = await selected();
       const all = await readEntries();
       const keyring = await identify();

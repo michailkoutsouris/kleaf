@@ -179,12 +179,12 @@
        from the window's other edges. The panel's head is the page's title
        row (an 80px band at rest) that pins as a 48px strip when the page
        scrolls.
-       The page and its header share one centered content column. */
-    --titlebar-h: 3rem;
-    /* The window chrome: one of our own window buttons (Windows, Linux),
-       and the room macOS's traffic lights take at the bar's left. */
+       The page and its header share one centered content column.
+       --titlebar-h and --traffic-lights-w (the room macOS's traffic lights
+       take at the bar's left) come from src/shared/shell-chrome.ts, which
+       the main process positions the window buttons by.
+       One of our own window buttons (Windows, Linux): */
     --window-control-w: 2.875rem;
-    --traffic-lights-w: 5.25rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
     /* The notification center, open: beside the page panel on a wide window,

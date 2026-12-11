@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import { readFileSync } from "node:fs";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 
@@ -7,8 +8,10 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
-  // APP_VERSION: from the environment (a release build sets it), else a local .env file.
-  const appVersion = process.env.APP_VERSION || env.APP_VERSION || "dev";
+  // The version is package.json's; APP_VERSION (the environment or a local .env file) overrides it
+  // for builds that must claim another one (CI's older-version packages).
+  const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+  const appVersion = process.env.APP_VERSION || env.APP_VERSION || version;
 
   return {
     define: {

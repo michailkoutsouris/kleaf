@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { ARGON2_FLOOR, calibrateArgon2 } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
-import { BUSINESS_FILE, createLocalService } from "../../src/local/service";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { createLocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 const list = (service: { dispatch: Function }) =>
