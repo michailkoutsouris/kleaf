@@ -12,13 +12,13 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { XIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { getLanguage, t } from "@/lib/i18n";
-import type { InvoiceLanguage } from "@/lib/invoices-storage";
+import type { Language } from "@/shared/i18n-core";
 import { reminderDocument, type PaymentReminder } from "@/lib/reminder-document";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
 export function PaymentReminderDialog({ customer, onClose }: { customer: { id: string; name: string }; onClose: () => void }) {
-  const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage);
+  const [language, setLanguage] = useState<Language>(getLanguage);
   const { data: reminder } = useRpcQuery<PaymentReminder>(api.receivables.getReminder, { customerId: customer.id, language });
 
   return (

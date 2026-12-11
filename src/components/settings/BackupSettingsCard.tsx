@@ -71,8 +71,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
       aria-label={t("Backups")}
       title={t("Backups")}
       description={t(
-        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close kleaf, it writes one to the backup folder and keeps the last {{count}}.",
-      ).replace("{{count}}", String(AUTOMATIC_BACKUPS_KEPT))}
+        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close kleaf, it writes one to the backup folder and keeps the last {{count}}.", { count: AUTOMATIC_BACKUPS_KEPT })}
       actions={
         <Button
           variant="ghost"

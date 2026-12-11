@@ -190,7 +190,7 @@ const CustomerDetailPage = () => {
               <MetricTile
                 title={t("Avg. Purchase")}
                 value={formatAmount(customer.averagePurchaseValue)}
-                hint={t("{{count}} purchases").replace("{{count}}", formatNumber(sales.length))}
+                hint={t("{{count}} purchases", { count: formatNumber(sales.length) })}
                 icon={SparkleIcon}
                 onSelect={() => setHistoryOpen(true)}
               />

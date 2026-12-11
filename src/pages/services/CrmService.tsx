@@ -674,9 +674,7 @@ export default function CrmService() {
               filters={filterSections}
               filterValues={filters}
               onFiltersChange={setFilters}
-              summary={t("Showing {{shown}} of {{total}} leads")
-                .replace("{{shown}}", String(filteredLeads.length))
-                .replace("{{total}}", String(leadList.length))}
+              summary={t("Showing {{shown}} of {{total}} leads", { shown: filteredLeads.length, total: leadList.length })}
             />
 
             {filteredLeads.length === 0 ? (

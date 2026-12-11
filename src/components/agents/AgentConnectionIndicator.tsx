@@ -88,12 +88,12 @@ export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndi
   const names = connected.map((grant) => grant.agentName).join(", ");
   // The label is the button's name: the agent last used and how long ago, or the attached agents, or the connector's state.
   const named = latest?.agentName ?? (names || null);
-  const label = !on ? t("MCP off") : named ? t("MCP: {{names}}").replace("{{names}}", named) : t("MCP ready");
+  const label = !on ? t("MCP off") : named ? t("MCP: {{names}}", { names: named }) : t("MCP ready");
   const when = on && lastUsedAt !== null ? formatTimeAgo(lastUsedAt, now, "short") : null;
   const status = [
-    !on ? t("The local connector is off") : connected.length ? t("Connected: {{names}}").replace("{{names}}", names) : t("No agent is connected"),
+    !on ? t("The local connector is off") : connected.length ? t("Connected: {{names}}", { names }) : t("No agent is connected"),
     latest && lastUsedAt !== null
-      ? t("Last used by {{name}} {{when}}").replace("{{name}}", latest.agentName).replace("{{when}}", formatTimeAgo(lastUsedAt, now))
+      ? t("Last used by {{name}} {{when}}", { name: latest.agentName, when: formatTimeAgo(lastUsedAt, now) })
       : null,
   ]
     .filter(Boolean)

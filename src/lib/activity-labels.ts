@@ -2,8 +2,7 @@
 // page and the notices of an agent's changes (desktop/agent-notice.ts) both use them, each with
 // its own `t`: the window's, or the main process's in the same language.
 import type { AgentActivity } from "../shared/desktop-contract";
-
-type Translate = (key: string) => string;
+import type { Translate } from "../shared/i18n-core";
 
 export const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: "Customer",
@@ -54,8 +53,8 @@ export const ACTION_LABELS = { create: "Created", update: "Updated", delete: "De
 export function agentActivityText({ agent, changes }: AgentActivity, t: Translate) {
   const title =
     changes.length === 1
-      ? t("{{name}} made a change").replace("{{name}}", agent)
-      : t("{{name}} made {{count}} changes").replace("{{name}}", agent).replace("{{count}}", String(changes.length));
+      ? t("{{name}} made a change", { name: agent })
+      : t("{{name}} made {{count}} changes", { name: agent, count: changes.length });
   const lines = changes
     .slice(0, 3)
     .map((change) =>
@@ -63,6 +62,6 @@ export function agentActivityText({ agent, changes }: AgentActivity, t: Translat
         .filter(Boolean)
         .join(" · "),
     );
-  if (changes.length > 3) lines.push(t("and {{count}} more").replace("{{count}}", String(changes.length - 3)));
+  if (changes.length > 3) lines.push(t("and {{count}} more", { count: changes.length - 3 }));
   return { title, body: lines.join("; ") };
 }

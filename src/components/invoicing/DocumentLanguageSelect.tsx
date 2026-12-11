@@ -1,6 +1,6 @@
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DOCUMENT_LANGUAGE_OPTIONS } from "@/lib/invoice-format";
-import type { DocumentLanguage } from "@/shared/document-wording";
+import type { Language } from "@/shared/i18n-core";
 
 /** The language a document (invoice, quote, reminder) is written in. The caller gives the label. */
 export function DocumentLanguageSelect({
@@ -10,14 +10,14 @@ export function DocumentLanguageSelect({
   disabled,
   "aria-label": ariaLabel,
 }: {
-  value: DocumentLanguage;
-  onChange: (language: DocumentLanguage) => void;
+  value: Language;
+  onChange: (language: Language) => void;
   id?: string;
   disabled?: boolean;
   "aria-label"?: string;
 }) {
   return (
-    <Select value={value} onValueChange={(next) => onChange(next as DocumentLanguage)} disabled={disabled}>
+    <Select value={value} onValueChange={(next) => onChange(next as Language)} disabled={disabled}>
       <SelectTrigger id={id} aria-label={ariaLabel}>
         <SelectValue />
       </SelectTrigger>

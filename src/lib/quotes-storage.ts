@@ -3,7 +3,7 @@
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import type { DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
-import type { DocumentLanguage } from "@/shared/document-wording";
+import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { QUOTE_STATUSES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -49,7 +49,7 @@ export type QuoteRecord = {
   /** The validity notice it was issued with (when first saved), or none. */
   notice?: DocumentNotice;
   /** The language the quote is written in. */
-  language?: DocumentLanguage;
+  language?: Language;
   items?: QuoteLine[];
   /** Product names on the quote — returned by listQuotes for the table column. */
   itemNames?: string[];
@@ -62,7 +62,7 @@ export type QuoteSavePayload = {
   customerId?: string;
   issueDate?: string;
   validUntil?: string;
-  language?: DocumentLanguage;
+  language?: Language;
   notes?: string;
   items: Array<{
     catalogItemId: string;

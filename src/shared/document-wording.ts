@@ -6,19 +6,15 @@
 // document titles (business-documents.ts), not from here. A translator edits
 // the language's block; every block has the same keys.
 
-export const DOCUMENT_LANGUAGES = ["el", "en", "de", "fr", "es", "it"] as const;
-export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number];
-
-export const isDocumentLanguage = (value: unknown): value is DocumentLanguage =>
-  typeof value === "string" && (DOCUMENT_LANGUAGES as readonly string[]).includes(value);
+import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 
 /**
  * A document's language: `value` when it is a document language, else
  * `fallback` (the window passes the interface language, which is the
  * computer's when it ships), else English.
  */
-export const documentLanguage = (value: unknown, fallback?: unknown): DocumentLanguage =>
-  isDocumentLanguage(value) ? value : isDocumentLanguage(fallback) ? fallback : "en";
+export const documentLanguage = (value: unknown, fallback?: unknown): Language =>
+  isLanguage(value) ? value : isLanguage(fallback) ? fallback : FALLBACK_LANGUAGE;
 
 const en = {
   // The labels each document snapshots as it is issued.
@@ -527,7 +523,7 @@ const it: DocumentWording = {
   },
 };
 
-const WORDING: Record<DocumentLanguage, DocumentWording> = { el, en, de, fr, es, it };
+const WORDING: Record<Language, DocumentWording> = { el, en, de, fr, es, it };
 
 /** A document's wording in `language`; an unknown one reads as English (documentLanguage). */
 export const documentWording = (language: unknown): DocumentWording => WORDING[documentLanguage(language)];

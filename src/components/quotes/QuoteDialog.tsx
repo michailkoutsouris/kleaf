@@ -36,7 +36,8 @@ import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { documentLanguage, type DocumentLanguage } from "@/shared/document-wording";
+import { documentLanguage } from "@/shared/document-wording";
+import type { Language } from "@/shared/i18n-core";
 
 type CatalogOption = {
   id: string;
@@ -83,7 +84,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
-  const [language, setLanguage] = useState<DocumentLanguage>(getLanguage());
+  const [language, setLanguage] = useState<Language>(getLanguage());
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
   const [busy, setBusy] = useState(false);

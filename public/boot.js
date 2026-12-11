@@ -3,7 +3,6 @@
   var root = document.documentElement;
   var theme = null;
   var borderRadius = null;
-  var language = null;
 
   try {
     // Preferences belong to this computer (there are no user accounts).
@@ -17,24 +16,9 @@
     if (visualPreferences) {
       theme = visualPreferences.theme;
       borderRadius = visualPreferences.borderRadius;
-      language = visualPreferences.language;
-    }
-
-    // The shipped languages, as registered in src/lib/i18n.ts.
-    var shipped = ["el", "en", "de", "fr", "es", "it"];
-    if (shipped.indexOf(language) < 0) {
-      language = window.localStorage.getItem("language");
-    }
-
-    // Until a language is chosen, src/lib/i18n.ts starts from the computer's.
-    if (shipped.indexOf(language) >= 0) {
-      root.lang = language;
-      root.setAttribute("data-language", language);
-      window.sessionStorage.setItem("language", language);
-      window.localStorage.setItem("language", language);
     }
   } catch (_error) {
-    language = root.lang || "en";
+    // No stored preferences: the defaults below apply.
   }
 
   var prefersDark = false;
@@ -49,11 +33,9 @@
 // Initialize title with page name based on current path and language
 function updateTitle() {
   const path = window.location.pathname;
-  // Get language from localStorage, or from HTML lang attribute, default to "el"
+  // The language src/lib/i18n.ts starts in: the chosen one, else the computer's.
   const language =
-    localStorage.getItem("language") ||
-    document.documentElement.lang ||
-    "el";
+    localStorage.getItem("language") || navigator.language.split("-")[0];
 
   // English titles
   const titlesEn = {

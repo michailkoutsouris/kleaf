@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { agentActivityText } from "../src/lib/activity-labels";
+import { interpolate, type Translate } from "../src/shared/i18n-core";
 import { createAgentNotice } from "./agent-notice";
 
 const entry = (id: string) => ({ id, action: "create", entityType: "customer", entityLabel: id });
@@ -40,7 +41,7 @@ describe("agent notices", () => {
   });
 
   it("words a notice as History does, with at most three changes", () => {
-    const t = (key: string) => key;
+    const t: Translate = (key, params) => interpolate(key, params);
     const one = agentActivityText({ agent: "Claude", changes: [{ id: "1", action: "create", entityType: "customer", entityLabel: "Maria" }] }, t);
     expect(one).toEqual({ title: "Claude made a change", body: "Created · Customer · Maria" });
     const many = agentActivityText(

@@ -21,7 +21,8 @@ import { toast } from "@/lib/toast";
 import { businessToday } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { invoiceDocument, isDraftInvoice } from "@/lib/invoice-document";
-import type { InvoiceLanguage, InvoicePaymentMethod, InvoiceRecord } from "@/lib/invoices-storage";
+import type { InvoicePaymentMethod, InvoiceRecord } from "@/lib/invoices-storage";
+import type { Language } from "@/shared/i18n-core";
 import { toastLinks } from "@/lib/toast-actions";
 
 export type InvoiceDraftValues = {
@@ -29,7 +30,7 @@ export type InvoiceDraftValues = {
   kind?: "invoice" | "receipt";
   /** Saved unnumbered, to issue later. */
   draft: boolean;
-  language: InvoiceLanguage;
+  language: Language;
   issueDate: string;
   dueDate?: string;
   notes?: string;
@@ -72,7 +73,7 @@ const InvoiceDraftDialog = ({
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
   const [created, setCreated] = useState<InvoiceRecord | null>(null);
-  const [language, setLanguage] = useState<InvoiceLanguage>(getLanguage);
+  const [language, setLanguage] = useState<Language>(getLanguage);
   const [issueDate, setIssueDate] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");

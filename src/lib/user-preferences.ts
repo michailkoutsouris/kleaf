@@ -1,17 +1,14 @@
-import type { Language } from "@/lib/i18n";
-
 export type ThemePreference = "light" | "dark" | "system";
 export type BorderRadiusPreference = "rounded" | "sharp";
 
+// The interface language is kept by src/lib/i18n.ts, not here.
 export type UserPreferenceValues = {
   theme: ThemePreference;
-  language: Language;
   borderRadius: BorderRadiusPreference;
 };
 
 export const DEFAULT_USER_PREFERENCES: UserPreferenceValues = {
   theme: "light",
-  language: "el",
   borderRadius: "rounded",
 };
 

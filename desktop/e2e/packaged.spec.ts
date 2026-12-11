@@ -492,7 +492,7 @@ test("measures printing the recovery key and the keyring backend on Linux, and f
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   const unlockScreen = await accessibility(page);
   // The unlock screen again in the dark theme, applied at start from this computer's preference.
-  await page.evaluate(() => localStorage.setItem("kleaf:visual-preferences", JSON.stringify({ theme: "dark", language: "en" })));
+  await page.evaluate(() => localStorage.setItem("kleaf:visual-preferences", JSON.stringify({ theme: "dark" })));
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();

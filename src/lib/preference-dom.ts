@@ -1,15 +1,12 @@
-import { isLanguage, setLanguage, type Language } from "@/lib/i18n";
 import { resolveThemeIsDark } from "@/lib/user-preferences";
 
 type VisualPreferenceSource = {
   theme?: string | null;
-  language?: string | null;
   borderRadius?: string | null;
 };
 
 export type CachedVisualPreferences = {
   theme: string | null;
-  language: Language;
   borderRadius: string | null;
   updatedAt: number;
 };
@@ -17,14 +14,11 @@ export type CachedVisualPreferences = {
 const VISUAL_PREFERENCES_STORAGE_KEY = "kleaf:visual-preferences";
 const VISUAL_SETTLE_MS = 250;
 
-const normalizeVisualLanguage = (language?: string | null): Language =>
-  isLanguage(language) ? language : "el";
-
 /**
  * Synchronously read the boot-time visual preference cache from localStorage.
  *
  * This is the same cache the boot script (`public/boot.js`) reads to
- * pre-apply theme/border-radius/language classes before React mounts. We expose
+ * pre-apply the theme and border-radius classes before React mounts. We expose
  * it here so React state can initialize from the same source — that way the
  * snapshot in `UserPreferencesSyncProvider` matches the DOM from t=0 instead
  * of starting at `DEFAULT_USER_PREFERENCES` and then transitioning, which is
@@ -46,7 +40,6 @@ export function readVisualPreferencesCache(): CachedVisualPreferences | null {
     }
     return {
       theme: typeof parsed.theme === "string" ? parsed.theme : null,
-      language: normalizeVisualLanguage(parsed.language),
       borderRadius:
         typeof parsed.borderRadius === "string" ? parsed.borderRadius : null,
       updatedAt:
@@ -75,7 +68,6 @@ function cacheVisualPreferences(preferences: VisualPreferenceSource) {
       VISUAL_PREFERENCES_STORAGE_KEY,
       JSON.stringify({
         theme: preferences.theme ?? null,
-        language: normalizeVisualLanguage(preferences.language),
         borderRadius: preferences.borderRadius ?? null,
         updatedAt: Date.now(),
       }),
@@ -85,7 +77,7 @@ function cacheVisualPreferences(preferences: VisualPreferenceSource) {
   }
 }
 
-type VisualField = "theme" | "language" | "borderRadius";
+type VisualField = "theme" | "borderRadius";
 
 /**
  * Apply visual preferences to `<html>` and refresh the boot cache.
@@ -108,12 +100,9 @@ export function applyVisualPreferences(
   const apply = (field: VisualField) => !fields || fields.includes(field);
 
   const root = document.documentElement;
-  const language = normalizeVisualLanguage(preferences.language);
   const nextIsDark = resolveThemeIsDark(preferences.theme);
   const nextIsSharp = preferences.borderRadius === "sharp";
   const hasVisualChange =
-    (apply("language") &&
-      (root.lang !== language || root.dataset.language !== language)) ||
     (apply("borderRadius") &&
       root.classList.contains("sharp") !== nextIsSharp) ||
     (apply("theme") &&
@@ -122,9 +111,6 @@ export function applyVisualPreferences(
 
   if (hasVisualChange) {
     markVisualPreferencesSettling(root);
-  }
-  if (apply("language")) {
-    setLanguage(language);
   }
   if (apply("borderRadius")) {
     root.classList.toggle("sharp", nextIsSharp);

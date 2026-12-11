@@ -60,17 +60,17 @@ const home = (platform: string | undefined, ...parts: string[]) =>
 /** The steps, two to four, in the person's language. */
 export function clientSteps(client: McpClient, platform: string | undefined): string[] {
   const name = clientName(client);
-  const open = (...parts: string[]) => t("Open {{path}}, or create it.").replace("{{path}}", home(platform, ...parts));
-  const add = (key: string) => t("Add the kleaf entry below under {{key}}, next to any servers already there, and save the file.").replace("{{key}}", key);
-  const restart = t("Restart {{client}}.").replace("{{client}}", client === "vscode" ? "VS Code" : name);
-  const check = t("Start a new {{client}} session and run /mcp to check that kleaf is connected.").replace("{{client}}", name);
+  const open = (...parts: string[]) => t("Open {{path}}, or create it.", { path: home(platform, ...parts) });
+  const add = (key: string) => t("Add the kleaf entry below under {{key}}, next to any servers already there, and save the file.", { key });
+  const restart = t("Restart {{client}}.", { client: client === "vscode" ? "VS Code" : name });
+  const check = t("Start a new {{client}} session and run /mcp to check that kleaf is connected.", { client: name });
   switch (client) {
     case "claude-desktop": {
       const path =
         { darwin: "~/Library/Application Support/Claude/claude_desktop_config.json", win32: "%APPDATA%\\Claude\\claude_desktop_config.json" }[platform ?? ""] ??
         "claude_desktop_config.json";
       return [
-        t("In Claude Desktop, open Settings > Developer and choose Edit Config. It opens {{path}}.").replace("{{path}}", path),
+        t("In Claude Desktop, open Settings > Developer and choose Edit Config. It opens {{path}}.", { path }),
         add("mcpServers"),
         t("Quit Claude Desktop completely and open it again."),
       ];

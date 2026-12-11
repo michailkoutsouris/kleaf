@@ -85,7 +85,7 @@ export function purchaseOrderActions(
   }: PurchaseOrderActionOptions,
 ) {
   const statusLabel = order ? PO_STATUS.label(order.status) : "";
-  const unavailable = t("Not available for a {{status}} order.").replace("{{status}}", statusLabel);
+  const unavailable = t("Not available for a {{status}} order.", { status: statusLabel });
 
   const orderActions: Array<ActionsMenuOption & { run: () => void }> = order
     ? [

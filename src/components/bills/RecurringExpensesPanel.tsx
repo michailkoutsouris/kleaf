@@ -275,13 +275,13 @@ export default function RecurringExpensesPanel({
             <span className="text-control font-semibold">{t("Recurring expenses")}</span>
             {dueCount > 0 ? (
               <Badge tone="warning" icon={null}>
-                {t("{{count}} due").replace("{{count}}", String(dueCount))}
+                {t("{{count}} due", { count: dueCount })}
               </Badge>
             ) : data !== undefined ? (
               <span className="truncate text-control text-muted-foreground">
                 {expenses.length === 0
                   ? t("Rent, utilities, subscriptions: create each period's bill in one click.")
-                  : t("{{count}} set up, none due").replace("{{count}}", String(expenses.length))}
+                  : t("{{count}} set up, none due", { count: expenses.length })}
               </span>
             ) : null}
           </DisclosureButton>

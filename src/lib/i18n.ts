@@ -1,19 +1,24 @@
 import { useSyncExternalStore } from "react";
 
+import {
+  isLanguage,
+  pickLanguage,
+  translate,
+  type Language,
+  type TranslationParams,
+} from "../shared/i18n-core";
+
 import { translationTable } from "./translations";
 
-export type Language = keyof typeof translationTable;
+export { isLanguage, LANGUAGE_CODES, type Language, type TranslationParams } from "../shared/i18n-core";
 
 /**
- * Every shipped language in picker order, by its own name, with its
- * native-speaker review. The picker marks a language beta while its review is
- * `pending`; once a native speaker's corrections are merged, replace that with
- * `reviewed` naming the reviewer and the date.
+ * Every shipped language by its own name, with its native-speaker review. The
+ * picker marks a language beta while its review is `pending`; once a native
+ * speaker's corrections are merged, replace that with `reviewed` naming the
+ * reviewer and the date.
  */
-export const LANGUAGES: Record<
-  Language,
-  { name: string; review: { reviewed: string } | { pending: string } }
-> = {
+export const LANGUAGES: Record<Language, { name: string; review: { reviewed: string } | { pending: string } }> = {
   el: { name: "Ελληνικά", review: { reviewed: "Greek is the app's original language." } },
   en: { name: "English", review: { reviewed: "English is the source text." } },
   de: { name: "Deutsch", review: { pending: "Drafted with AI; no native-speaker review yet." } },
@@ -22,125 +27,47 @@ export const LANGUAGES: Record<
   it: { name: "Italiano", review: { pending: "Drafted with AI; no native-speaker review yet." } },
 };
 
-export const isLanguage = (value: string | null | undefined): value is Language =>
-  value != null && Object.prototype.hasOwnProperty.call(translationTable, value);
+// The one place the chosen language is kept. Nothing is stored until the user
+// chooses, so until then the app follows the computer's language.
+const STORAGE_KEY = "language";
+const CHANGE_EVENT = "languageChanged";
 
-// Store current language in sessionStorage (per-tab during active session)
-// Falls back to localStorage for "remember me" functionality
-const applyLanguageToDocument = (lang: Language): void => {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  document.documentElement.lang = lang;
-  document.documentElement.setAttribute("data-language", lang);
+const applyToDocument = (language: Language): void => {
+  document.documentElement.lang = language;
+  document.documentElement.setAttribute("data-language", language);
 };
 
-// The first of the computer's preferred languages that ships, e.g. "de" for de-AT.
-const computerLanguage = (): Language | undefined =>
-  navigator.languages.map((tag) => tag.split("-")[0].toLowerCase()).find(isLanguage);
-
-let currentLanguage: Language = (() => {
-  if (typeof window !== "undefined") {
-    // First check sessionStorage (active session, per-tab)
-    const sessionStored = sessionStorage.getItem("language");
-    if (isLanguage(sessionStored)) {
-      applyLanguageToDocument(sessionStored);
-      return sessionStored;
-    }
-    // Then check localStorage (remember-me across sessions)
-    const stored = localStorage.getItem("language");
-    // A computer language that doesn't ship falls back to English, the source text.
-    const resolved = isLanguage(stored) ? stored : (computerLanguage() ?? "en");
-    applyLanguageToDocument(resolved);
-    return resolved;
-  }
-  return "en";
-})();
+let currentLanguage: Language = pickLanguage([localStorage.getItem(STORAGE_KEY), ...navigator.languages]);
+applyToDocument(currentLanguage);
 
 export const getLanguage = (): Language => currentLanguage;
 
-export const setLanguage = (lang: Language): void => {
-  if (lang === currentLanguage) return;
-  currentLanguage = lang;
-  applyLanguageToDocument(lang);
-  if (typeof window !== "undefined") {
-    // Store in sessionStorage (per-tab)
-    sessionStorage.setItem("language", lang);
-    // Also store in localStorage for remember-me
-    localStorage.setItem("language", lang);
-    // Dispatch custom event to notify about language change
-    window.dispatchEvent(new Event("languageChanged"));
-  }
+export const setLanguage = (language: Language): void => {
+  if (language === currentLanguage) return;
+  currentLanguage = language;
+  applyToDocument(language);
+  localStorage.setItem(STORAGE_KEY, language);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 };
 
-/**
- * Subscribe to language changes (the `languageChanged` window event). Returns an
- * unsubscribe fn — the contract `useSyncExternalStore` expects.
- */
+/** Calls `onChange` after each language switch; returns the unsubscribe function. */
 export const subscribeLanguage = (onChange: () => void): (() => void) => {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener("languageChanged", onChange);
-  return () => window.removeEventListener("languageChanged", onChange);
+  window.addEventListener(CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(CHANGE_EVENT, onChange);
 };
 
 /**
- * Reactive language hook. Components that render translated text via `t()` but
- * are `memo`'d (e.g. the sidebar nav items) won't re-render on a language switch
- * because their props don't change — calling `useLanguage()` subscribes them to
- * language changes so they re-render immediately, no page refresh needed.
+ * The interface language, re-rendering the caller when it switches. App
+ * re-renders the tree on a switch; a memoised component or a `useMemo` that
+ * holds translated text takes this value too (as a dependency), or it keeps
+ * the old language's words.
  */
-export const useLanguage = (): Language =>
-  useSyncExternalStore(subscribeLanguage, getLanguage, () => "en" as Language);
-
-export const t = (key: string): string => {
-  return translationTable[currentLanguage]?.[key] || key;
-};
+export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguage, getLanguage);
 
 /**
- * Per language other than English, the English keys it has no entry for
- * (untranslated) and the keys English doesn't have (extra).
+ * `key` (the English source text) in `language`, the interface language by
+ * default, with each `{{name}}` slot filled from `params`. A key with no
+ * entry shows as written.
  */
-export const translationKeyParity = (
-  tables: Record<string, Record<string, string>> = translationTable,
-): Record<string, { missing: string[]; extra: string[] }> => {
-  const english = new Set(Object.keys(tables.en));
-  return Object.fromEntries(
-    Object.entries(tables)
-      .filter(([lang]) => lang !== "en")
-      .map(([lang, table]) => {
-        const keys = new Set(Object.keys(table));
-        return [
-          lang,
-          {
-            missing: [...english].filter((key) => !keys.has(key)),
-            extra: [...keys].filter((key) => !english.has(key)),
-          },
-        ];
-      }),
-  );
-};
-
-// The {{name}} and {name} slots that callers fill in after t().
-const placeholdersOf = (text: string): string =>
-  (text.match(/\{\{\w+\}\}|\{\w+\}/g) ?? []).sort().join(" ");
-
-/**
- * Per language other than English, the keys whose text does not carry exactly
- * the placeholders of the English text. Missing keys are left to the parity check.
- */
-export const translationPlaceholderMismatches = (
-  tables: Record<string, Record<string, string>> = translationTable,
-): Record<string, string[]> =>
-  Object.fromEntries(
-    Object.entries(tables)
-      .filter(([lang]) => lang !== "en")
-      .map(([lang, table]) => [
-        lang,
-        Object.keys(tables.en).filter(
-          (key) =>
-            table[key] !== undefined &&
-            placeholdersOf(table[key]) !== placeholdersOf(tables.en[key]),
-        ),
-      ]),
-  );
+export const t = (key: string, params?: TranslationParams, language: Language = currentLanguage): string =>
+  translate(translationTable, language, key, params);

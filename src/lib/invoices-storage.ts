@@ -1,7 +1,7 @@
 import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
 import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
-import type { DocumentLanguage } from "@/shared/document-wording";
+import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -32,7 +32,6 @@ export type DeliveryDetails = {
   deliveredAt?: number | null;
 };
 
-export type InvoiceLanguage = DocumentLanguage;
 export type InvoicePaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export type InvoicePartySnapshot = {
@@ -136,7 +135,7 @@ export type InvoiceRecord = {
   relatedInvoicePublicId?: string | null;
   // Delivery notes: transport data + issued/in_transit/delivered lifecycle.
   deliveryDetails?: DeliveryDetails | null;
-  language: InvoiceLanguage;
+  language: Language;
   issueDate: string;
   dueDate?: string;
   currency: string;
@@ -162,7 +161,7 @@ export type InvoiceRecord = {
 type InvoiceDraftOptions = {
   /** Saved unnumbered, for issueInvoice to issue later. */
   draft?: boolean;
-  language?: InvoiceLanguage;
+  language?: Language;
   issueDate?: string;
   dueDate?: string;
   notes?: string;
@@ -260,7 +259,7 @@ export type DeliveryNoteOptions = {
   dispatchDate?: string;
   dispatchTime?: string;
   notes?: string;
-  language?: InvoiceLanguage;
+  language?: Language;
   issueDate?: string;
 };
 
@@ -318,7 +317,7 @@ export async function deleteInvoice(id: string) {
 
 export async function updateInvoiceLanguage(
   id: string,
-  language: InvoiceLanguage,
+  language: Language,
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.updateInvoiceLanguage,

@@ -9,7 +9,7 @@ import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 
-export const readyText = (version: string) => t("kleaf {{version}} is ready to install.").replace("{{version}}", version);
+export const readyText = (version: string) => t("kleaf {{version}} is ready to install.", { version });
 
 /** Who installs this copy's updates when it is not the app itself; null when it is (or while unknown). */
 export function channelNote(state: UpdateState | undefined) {

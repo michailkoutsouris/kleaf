@@ -23,7 +23,8 @@ import { createIdleLock, isPersonInput } from "./idle-lock";
 import { registerIpc } from "./ipc";
 import { createRemember } from "./keyring";
 import { APP_HOST, APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile } from "./layout.mjs";
-import { pickLanguage, translate } from "./messages";
+import type { Language, Translate } from "../src/shared/i18n-core";
+import { message, pickLanguage } from "./messages";
 import { applyNetworkPolicy, applyUpdatePolicy, CONTENT_SECURITY_POLICY, isUpdateRequest, testFeed, UPDATE_PARTITION } from "./network-policy";
 import { served, type Reply } from "./reply";
 import { createServiceClient } from "./service-client";
@@ -54,8 +55,8 @@ app.setPath("userData", ENV.userDataDir || join(app.getPath("appData"), APP_NAME
 const settings = desktopSettings(app.getPath("userData"));
 
 /** The interface language of the main process's dialogs, menu and notifications: the window's. */
-let language = "en";
-const t = (key: string) => translate(language, key);
+let language: Language = "en";
+const t: Translate = (key, params) => message(language, key, params);
 
 let quitting = false;
 const service = createServiceClient({

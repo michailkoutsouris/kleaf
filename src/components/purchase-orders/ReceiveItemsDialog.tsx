@@ -289,10 +289,7 @@ const ReceiveItemsDialog = ({
               receipt (everything arrived) is one press of the primary button. */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-control text-muted-foreground" aria-live="polite">
-              {t("{{units}} to receive now, on {{lines}} of {{total}} lines")
-                .replace("{{units}}", String(totalToReceive))
-                .replace("{{lines}}", String(itemsWithQuantity.length))
-                .replace("{{total}}", String(items.length))}
+              {t("{{units}} to receive now, on {{lines}} of {{total}} lines", { units: totalToReceive, lines: itemsWithQuantity.length, total: items.length })}
             </p>
             <div className="flex gap-1">
               <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>

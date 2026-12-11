@@ -47,14 +47,10 @@ function getCustomerSegmentCriteria(
   switch (segment) {
     case "vip":
       return t(
-        "Customers with more than {{amount}} in total purchases.",
-      ).replace("{{amount}}", amountThreshold);
+        "Customers with more than {{amount}} in total purchases.", { amount: amountThreshold });
     case "regular":
       return t(
-        "Customers with at least {{visits}} visits while total purchases stay at or below {{amount}}.",
-      )
-        .replace("{{visits}}", visitThreshold)
-        .replace("{{amount}}", amountThreshold);
+        "Customers with at least {{visits}} visits while total purchases stay at or below {{amount}}.", { visits: visitThreshold, amount: amountThreshold });
     case "inactive":
       return t(
         "Shown for customers already marked inactive. This label is not assigned by the current automatic sales rules.",
@@ -62,10 +58,7 @@ function getCustomerSegmentCriteria(
     case "new":
     default:
       return t(
-        "Customers with fewer than {{visits}} visits and total purchases up to {{amount}}.",
-      )
-        .replace("{{visits}}", visitThreshold)
-        .replace("{{amount}}", amountThreshold);
+        "Customers with fewer than {{visits}} visits and total purchases up to {{amount}}.", { visits: visitThreshold, amount: amountThreshold });
   }
 }
 

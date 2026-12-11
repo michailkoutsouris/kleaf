@@ -239,7 +239,7 @@ const RegisterClosureService = () => {
       title: t("Total Declared Sales"),
       variant: "hero",
       value: formatMetricAmount(metrics.totalDeclaredSales),
-      hint: t("Closed {{count}} of 7 days").replace("{{count}}", String(closedDays.filter(Boolean).length)),
+      hint: t("Closed {{count}} of 7 days", { count: closedDays.filter(Boolean).length }),
       chart: <DayChecks days={closedDays} />,
       series: series.declared,
       icon: CoinsIcon,
@@ -276,7 +276,7 @@ const RegisterClosureService = () => {
       title: t("Total Cash Mismatch"),
       variant: "attention",
       value: formatMetricAmount(metrics.totalCashMismatch),
-      hint: t("{{count}} with a mismatch").replace("{{count}}", String(mismatchedClosures.length)),
+      hint: t("{{count}} with a mismatch", { count: mismatchedClosures.length }),
       items: mismatchedClosures.map((closure) => ({
         key: closure.id,
         label: formatDate(closure.date),

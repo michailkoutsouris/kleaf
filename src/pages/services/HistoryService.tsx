@@ -513,9 +513,7 @@ const HistoryService = () => {
           filters={filterSections}
           filterValues={filters}
           onFiltersChange={setFilters}
-          summary={t("Showing {{shown}} of {{total}} actions")
-            .replace("{{shown}}", String(filteredEntries.length))
-            .replace("{{total}}", String(entries.length))}
+          summary={t("Showing {{shown}} of {{total}} actions", { shown: filteredEntries.length, total: entries.length })}
         />
         {filteredEntries.length === 0 ? (
           <Card>

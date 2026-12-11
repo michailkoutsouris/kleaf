@@ -19,7 +19,29 @@ const app = process.argv[2];
 const root = app ?? ".";
 if (app) await rm(app, { recursive: true, force: true });
 
-await Promise.all(desktopBundles(root, Boolean(app)).map((options) => build(options)));
+const [main, ...others] = desktopBundles(root, Boolean(app));
+await Promise.all(others.map((options) => build(options)));
+
+// The main process shows a few dozen of the window's strings, so its bundle
+// carries only those keys: the ones that appear as a string in the main
+// process or in the service whose replies it shows. A first build with an
+// empty table finds them.
+const TRANSLATIONS = /src[\\/]lib[\\/]translations[\\/]index\.ts$/;
+const withTable = (table) => ({
+  name: "main-translations",
+  setup: (bundle) => bundle.onLoad({ filter: TRANSLATIONS }, () => ({ contents: `export const translationTable = ${JSON.stringify(table)};`, loader: "js" })),
+});
+const stringsIn = (code) => new Set([...code.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map(([, text]) => { try { return JSON.parse(`"${text}"`); } catch { return ""; } }));
+const [probe, full] = await Promise.all([
+  build({ ...main, write: false, plugins: [withTable({})] }),
+  build({ entryPoints: ["src/lib/translations/index.ts"], bundle: true, write: false, format: "esm", logLevel: "warning" }),
+]);
+const shown = new Set([...stringsIn(probe.outputFiles[0].text), ...stringsIn(await readFile(others.at(-1).outfile, "utf8"))]);
+const { translationTable } = await import(`data:text/javascript;base64,${Buffer.from(full.outputFiles[0].text).toString("base64")}`);
+const mainTable = Object.fromEntries(
+  Object.entries(translationTable).map(([language, texts]) => [language, Object.fromEntries(Object.entries(texts).filter(([key]) => shown.has(key)))]),
+);
+await build({ ...main, plugins: [withTable(mainTable)] });
 
 // The local connector's native parts (service/native/build.ts): the bridge an
 // agent's client starts, kleaf-mcp, and what checks a connecting peer's user for

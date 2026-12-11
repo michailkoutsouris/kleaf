@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * The text carries the meaning; the bars are decoration.
  */
 function StepProgress({ step, total, action, className }: { step: number; total: number; action?: React.ReactNode; className?: string }) {
-  const label = t("Step {{step}} of {{total}}").replace("{{step}}", String(step)).replace("{{total}}", String(total));
+  const label = t("Step {{step}} of {{total}}", { step: step, total: total });
   return (
     <div className={cn("space-y-2", className)}>
       <div className="flex items-center justify-between gap-2">

@@ -26,6 +26,7 @@ import { isIdlePeriod } from "./settings";
 import type { createUpdates } from "./updates";
 import { isMenuCommand, isWindowCommand, runWindowCommand, windowState } from "./window-chrome";
 import { broadcast, fromApp, isAppUrl } from "./windows";
+import type { Translate } from "../src/shared/i18n-core";
 
 type Handlers = {
   [K in keyof DesktopCalls]: (
@@ -66,7 +67,7 @@ export function registerIpc(deps: {
   connectorDir?: string;
   windowChrome: WindowChrome;
   setLanguage(value: string): void;
-  t: (key: string) => string;
+  t: Translate;
 }) {
   const { call, session, remember, updates, t } = deps;
   /** The backup each window picked to restore, so the renderer never names a path. */

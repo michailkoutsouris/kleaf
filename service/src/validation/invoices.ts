@@ -3,7 +3,7 @@
 // source lookups (sale/RO/listing/rental) and payment-method defaults, so
 // paymentMethod stays a bounded string; language is one the document wording
 // has (src/shared/document-wording.ts), and none means Greek, as before.
-import { DOCUMENT_LANGUAGES } from "../../../src/shared/document-wording";
+import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {
   dateString,
   idArg,
@@ -19,7 +19,7 @@ import {
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
-const language = z.enum(DOCUMENT_LANGUAGES).optional().nullable();
+const language = z.enum(LANGUAGE_CODES).optional().nullable();
 const paymentMethod = z.string().max(50).optional().nullable();
 
 /** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
@@ -92,7 +92,7 @@ export const invoicesSchemas = {
     .object({ ...mutationBase, id: idArg })
     .passthrough(),
   "invoices.updateInvoiceLanguage": z
-    .object({ ...mutationBase, id: idArg, language: z.enum(DOCUMENT_LANGUAGES) })
+    .object({ ...mutationBase, id: idArg, language: z.enum(LANGUAGE_CODES) })
     .passthrough(),
   // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
   "invoices.createCustomerSaleInvoice": z

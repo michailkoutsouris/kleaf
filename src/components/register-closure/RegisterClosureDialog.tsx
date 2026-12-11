@@ -567,8 +567,7 @@ const RegisterClosureDialog = ({
               <WarningIcon aria-hidden />
               <AlertDescription>
                 {t(
-                  "Saving will record {{count}} reconciliation warning(s)",
-                ).replace("{{count}}", String(liveWarnings.length))}
+                  "Saving will record {{count}} reconciliation warning(s)", { count: liveWarnings.length })}
               </AlertDescription>
             </Alert>
           ) : null}

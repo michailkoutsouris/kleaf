@@ -24,7 +24,7 @@ export function appointmentConfirmation({
   const start = new Date(appointment.scheduledStart);
   const date = formatDate(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const name = addressee?.trim() || appointment.customerName?.trim();
-  const greeting = name ? t("Hello {{name}},").replace("{{name}}", name) : undefined;
+  const greeting = name ? t("Hello {{name}},", { name }) : undefined;
   const message = t("Your appointment is confirmed.");
   const details = (
     [

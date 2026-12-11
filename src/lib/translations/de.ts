@@ -251,7 +251,6 @@ export const de: Record<string, string> = {
   "Good afternoon": "Guten Tag",
   "Good evening": "Guten Abend",
   "Services": "Dienstleistungen",
-  "Operations": "Betrieb",
   "Accommodation": "Unterkünfte",
   "Total Bookings": "Buchungen gesamt",
   "Tourist or city tax": "Kurtaxe oder Übernachtungssteuer",
@@ -700,7 +699,6 @@ export const de: Record<string, string> = {
   "Add Contact": "Kontakt hinzufügen",
   "Primary Contact": "Hauptansprechpartner",
   "Primary": "Primär",
-  "Greece": "Griechenland",
   "Contact name": "Name des Kontakts",
   "Enter supplier name": "Lieferantennamen eingeben",
   "Enter legal/registered name if different": "Rechtlichen/eingetragenen Namen eingeben, falls abweichend",
@@ -726,7 +724,6 @@ export const de: Record<string, string> = {
   "Custom": "Benutzerdefiniert",
   "bank_transfer": "Banküberweisung",
   "cash": "Bargeld",
-  "check": "Scheck",
   "other": "Sonstige",
   "Supplier updated successfully": "Lieferant erfolgreich aktualisiert",
   "Supplier added successfully": "Lieferant erfolgreich hinzugefügt",
@@ -882,7 +879,6 @@ export const de: Record<string, string> = {
   "Click 'Add Supplier' to link suppliers to this item": "Klicken Sie auf 'Lieferant hinzufügen', um Lieferanten mit diesem Artikel zu verknüpfen",
   "Code": "Code",
   "Collapse sidebar": "Seitenleiste einklappen",
-  "Core": "Basis",
   "Create a purchase order once suppliers and items are ready.": "Erstellen Sie eine Bestellung, sobald Lieferanten und Artikel bereitstehen.",
   "Create your first inventory item to start tracking stock movements.": "Erstellen Sie Ihren ersten Lagerartikel, um Lagerbewegungen zu verfolgen.",
   "Delete Category": "Kategorie löschen",
@@ -1009,7 +1005,6 @@ export const de: Record<string, string> = {
   "Base Register Amount": "Kassen-Grundbetrag",
   "Enter number": "Hausnummer eingeben",
   "Enter region": "Region eingeben",
-  "from": "von",
   "This record changed elsewhere. Your unsaved changes were kept for review.": "Dieser Datensatz wurde an anderer Stelle geändert. Ihre nicht gespeicherten Änderungen wurden zur Prüfung beibehalten.",
   "Reload current values": "Aktuelle Werte neu laden",
   "Vehicles": "Fahrzeuge",
@@ -1916,7 +1911,7 @@ export const de: Record<string, string> = {
   "Delete shift": "Schicht löschen",
   "No shifts this week.": "Keine Schichten in dieser Woche.",
   "Week total": "Wochensumme",
-  Shift: "Schicht",
+  "Shift": "Schicht",
   "Shift saved": "Schicht gespeichert",
   "Shift deleted": "Schicht gelöscht",
   "Couldn't save the shift": "Die Schicht konnte nicht gespeichert werden",
@@ -1941,8 +1936,7 @@ export const de: Record<string, string> = {
   "Lots: number x qty, comma-separated": "Chargen: Nummer x Menge, kommagetrennt",
   "Accountant export": "Export für den Steuerberater",
   "Download CSVs": "CSV-Dateien herunterladen",
-  "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.":
-    "Umsatzjournal, Ausgabenjournal, Steuerübersicht und Arbeitsstunden als CSV-Dateien für die Software Ihres Steuerberaters. Sie wählen, wo jede Datei gespeichert wird; nichts wird gesendet.",
+  "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.": "Umsatzjournal, Ausgabenjournal, Steuerübersicht und Arbeitsstunden als CSV-Dateien für die Software Ihres Steuerberaters. Sie wählen, wo jede Datei gespeichert wird; nichts wird gesendet.",
   "Column separator": "Spaltentrennzeichen",
   "Decimal mark": "Dezimaltrennzeichen",
   "Comma (,)": "Komma (,)",
@@ -2263,8 +2257,6 @@ export const de: Record<string, string> = {
   "kleaf may not write to the backup folder.": "kleaf darf nicht in den Sicherungsordner schreiben.",
   "Report an issue": "Problem melden",
   "Releases": "Versionen",
-
-  // Desktop app: automatic updates from GitHub Releases (ADR-0004)
   "Updates": "Updates",
   "At launch and once a day, kleaf asks the project's GitHub Releases for a newer version. The request reveals the app version and your IP address to GitHub, and no business data.": "Beim Start und einmal täglich fragt kleaf die GitHub Releases des Projekts nach einer neueren Version. Die Anfrage verrät GitHub die App-Version und Ihre IP-Adresse, aber keine Geschäftsdaten.",
   "Check for updates automatically": "Automatisch nach Updates suchen",
@@ -2312,8 +2304,6 @@ export const de: Record<string, string> = {
   "Regional format": "Regionales Format",
   "Follow the computer": "Wie der Computer",
   "Example:": "Beispiel:",
-
-  // Desktop app: Remember on this computer (Linux keyring)
   "Remember on this computer": "Auf diesem Computer merken",
   "Unlock this business file without the passphrase when kleaf starts. Your desktop keyring keeps the key.": "Entsperrt diese Geschäftsdatei ohne die Passphrase, wenn kleaf startet. Der Schlüsselbund Ihrer Arbeitsumgebung verwahrt den Schlüssel.",
   "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.": "Das ist eine Bequemlichkeit, die etwas Schutz gegen Tempo eintauscht. Der Schlüsselbund Ihrer Arbeitsumgebung verwahrt den Schlüssel. Daher kann jeder, der diese Arbeitssitzung benutzen kann, und jedes Programm, das Sie ausführen, diese Geschäftsdatei ohne die Passphrase öffnen. Lassen Sie es auf gemeinsam genutzten oder nicht vertrauenswürdigen Computern ausgeschaltet.",
@@ -2327,7 +2317,6 @@ export const de: Record<string, string> = {
   "Your desktop keyring has changed since you turned on Remember on this computer.": "Der Schlüsselbund Ihrer Arbeitsumgebung hat sich geändert, seit Sie „Auf diesem Computer merken“ eingeschaltet haben.",
   "The keyring no longer opens this business file.": "Der Schlüsselbund öffnet diese Geschäftsdatei nicht mehr.",
   "After a lock, kleaf needs the passphrase until it restarts.": "Nach einer Sperre braucht kleaf die Passphrase, bis es neu gestartet wird.",
-  // Customer import (ImportDialog, src/lib/import-file.ts, History)
   "Choose a CSV or Excel (.xlsx) file.": "Wählen Sie eine CSV- oder Excel-Datei (.xlsx) aus.",
   "This file is larger than {{size}} MB. Split it into smaller files and import each one.": "Diese Datei ist größer als {{size}} MB. Teilen Sie sie in kleinere Dateien auf und importieren Sie jede einzeln.",
   "This file has more than {{rows}} rows. Split it into smaller files and import each one.": "Diese Datei hat mehr als {{rows}} Zeilen. Teilen Sie sie in kleinere Dateien auf und importieren Sie jede einzeln.",
@@ -2409,8 +2398,6 @@ export const de: Record<string, string> = {
   "This staff member's topics, prices and durations now apply to the schedule.": "Die Terminleistungen, Preise und Dauern dieses Personalmitglieds gelten jetzt im Terminplan.",
   "The staff calendar was updated.": "Der Kalender des Personals wurde aktualisiert.",
   "This doesn't look like a valid {{label}}. Check it for typos; you can still save it.": "{{label}}: Der Wert sieht nicht gültig aus. Prüfen Sie ihn auf Tippfehler; speichern können Sie ihn trotzdem.",
-
-  // Agent access (local connector, agent grants)
   "Agent access": "Agentenzugriff",
   "An AI agent you run yourself can work with this business file through the local connector, with a grant you create here. Each grant has its own switches for what its agent may do. Nothing leaves this computer through kleaf.": "Ein KI-Agent, den Sie selbst ausführen, kann über den lokalen Connector mit dieser Geschäftsdatei arbeiten, mit einer Berechtigung, die Sie hier erstellen. Jede Berechtigung hat eigene Schalter dafür, was ihr Agent tun darf. Über kleaf verlässt nichts diesen Computer.",
   "Create agent grant": "Agentenberechtigung erstellen",
@@ -2459,15 +2446,11 @@ export const de: Record<string, string> = {
   "History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.": "Der Verlauf zeigt, was der Agent tut, als MCP: {{name}}. Die Berechtigung gilt, bis Sie sie widerrufen.",
   "Create grant": "Berechtigung erstellen",
   "Turn the local connector on or off.": "Schalten Sie den lokalen Connector ein oder aus.",
-
-  // Inventory: the count-due list
   "Counts due": "Fällige Zählungen",
   "Last counted": "Zuletzt gezählt",
   "Never counted": "Nie gezählt",
   "No counts due": "Keine Zählungen fällig",
   "Every stocked item was counted in the last 90 days.": "Jeder Lagerartikel wurde in den letzten 90 Tagen gezählt.",
-
-  // Supplier, catalog and opening stock imports (ImportDialog, History)
   "Import suppliers": "Lieferanten importieren",
   "Match each supplier field to a column of your file, or leave it out.": "Ordnen Sie jedes Lieferantenfeld einer Spalte Ihrer Datei zu oder lassen Sie es weg.",
   "Suppliers to import: {{count}}": "Zu importierende Lieferanten: {{count}}",
@@ -2554,7 +2537,6 @@ export const de: Record<string, string> = {
   "Automatic entries turned off": "Automatische Einträge ausgeschaltet",
   "Couldn't change the setting": "Die Einstellung konnte nicht geändert werden",
   "Check-in entry": "Fahrzeugannahme-Eintrag",
-  // Recorded fiscal documents
   "Recorded fiscal documents": "Erfasste Steuerbelege",
   "Tax documents you issued outside kleaf, through the tax authority's app, a provider or a fiscal device. kleaf does not send or check them.": "Steuerbelege, die Sie außerhalb von kleaf ausgestellt haben, über die App der Steuerbehörde, einen Anbieter oder ein Fiskalgerät. kleaf sendet oder prüft sie nicht.",
   "Entered by you, not verified": "Von Ihnen eingetragen, nicht geprüft",
@@ -2583,7 +2565,6 @@ export const de: Record<string, string> = {
   "Turn off for a list whose prices are before tax, such as a wholesale list.": "Deaktivieren Sie diese Option für eine Liste mit Preisen vor Steuern, etwa eine Großhandelsliste.",
   "Tax included": "Inkl. Steuern",
   "Tax excluded": "Ohne Steuern",
-  // Business documents: document series, drafts and issuing
   "Document series": "Belegnummernkreise",
   "Each kind of business document numbers from its own series. A new prefix or yearly restart applies from the next document.": "Jede Belegart wird in ihrem eigenen Nummernkreis nummeriert. Ein neues Präfix oder der jährliche Neubeginn gilt ab dem nächsten Beleg.",
   "New documents take the next number in their series.": "Neue Belege erhalten die nächste Nummer ihres Nummernkreises.",
@@ -2625,8 +2606,6 @@ export const de: Record<string, string> = {
   "Enter the passphrase.": "Geben Sie die Passphrase ein.",
   "Enter the recovery key.": "Geben Sie den Wiederherstellungsschlüssel ein.",
   "That document can't be saved.": "Dieses Dokument kann nicht gespeichert werden.",
-
-  // Form validation messages (src/lib/validation.ts)
   "Please select a valid country": "Bitte wählen Sie ein gültiges Land",
   "Invalid phone number": "Ungültige Telefonnummer",
   "Country must not exceed 100 characters": "Land darf 100 Zeichen nicht überschreiten",
@@ -2654,23 +2633,15 @@ export const de: Record<string, string> = {
   "VAT rate cannot exceed 100%": "MwSt.-Satz darf 100 % nicht überschreiten",
   "Unit label is required": "Einheitenbezeichnung ist erforderlich",
   "Unit label must not exceed 50 characters": "Einheitenbezeichnung darf 50 Zeichen nicht überschreiten",
-
-  // A list whose refresh failed (StaleDataNotice)
   "This list couldn't be refreshed. It shows what was loaded last.": "Diese Liste konnte nicht aktualisiert werden. Sie zeigt den zuletzt geladenen Stand.",
-
-  // Appointment durations (AppointmentDurationsSettings)
   "Appointment durations": "Termindauern",
   "Appointment durations saved": "Termindauern gespeichert",
   "Save durations": "Dauern speichern",
-
-  // Bank account on documents (PaymentSettingsCard)
   "Payable documents now print your bank account and their payment reference.": "Zahlbare Belege drucken jetzt Ihr Bankkonto und ihre Zahlungsreferenz.",
   "Documents no longer print your bank account.": "Belege drucken Ihr Bankkonto nicht mehr.",
   "Bank account": "Bankkonto",
   "Invoices and receipts print this account and the document's RF payment reference, for customers who pay by bank transfer.": "Rechnungen und Quittungen drucken dieses Konto und die RF-Zahlungsreferenz des Belegs, für Kunden, die per Überweisung zahlen.",
   "The account customers pay into.": "Das Konto, auf das Kunden zahlen.",
-
-  // The shell: sidebar groups, the page head and the window's own title bar.
   "Purchasing": "Einkauf",
   "Workshop": "Werkstatt",
   "Stays": "Aufenthalte",
@@ -2810,7 +2781,6 @@ export const de: Record<string, string> = {
   "Team": "Team",
   "When": "Wann",
   "appointment topics": "Terminleistungen",
-  // ── Stage 2, batch 5: Workshop and Settings
   "Automatic update checks turned off": "Automatische Update-Prüfung ausgeschaltet",
   "Automatic update checks turned on": "Automatische Update-Prüfung eingeschaltet",
   "Discard changes": "Änderungen verwerfen",
@@ -2842,7 +2812,6 @@ export const de: Record<string, string> = {
   "This vehicle has not been rented out yet.": "Dieses Fahrzeug wurde noch nicht vermietet.",
   "Vehicle details": "Fahrzeugdaten",
   "Work": "Arbeiten",
-  // Metric tiles
   "7 days": "7 Tage",
   "30 days": "30 Tage",
   "Change the period of {{title}}": "Zeitraum ändern: {{title}}",
@@ -2855,7 +2824,6 @@ export const de: Record<string, string> = {
   "All time": "Gesamter Zeitraum",
   "New records start here": "Neue Einträge beginnen hier",
   "{{count}} purchases": "{{count}} Käufe",
-  // Needs attention: where each item is resolved (worker/src/routes/reminders.ts)
   "Open inventory": "Lager öffnen",
   "Open customer": "Kunden öffnen",
   "View sales": "Verkäufe anzeigen",
@@ -2863,10 +2831,8 @@ export const de: Record<string, string> = {
   "Open appointments": "Termine öffnen",
   "Open lots": "Chargen öffnen",
   "Open lead": "Lead öffnen",
-  // The top bar's notification bell (components/notifications/NotificationBell.tsx)
   "Notifications": "Benachrichtigungen",
   "{{count}} unread": "{{count}} ungelesen",
-  // Toast actions and the toast's Dismiss (lib/toast-actions.ts, components/ui/toaster.tsx)
   "Open supplier": "Lieferanten öffnen",
   "Open vehicle": "Fahrzeug öffnen",
   "Open catalog": "Katalog öffnen",
@@ -2884,7 +2850,6 @@ export const de: Record<string, string> = {
   "Open listings": "Inserate öffnen",
   "Open check-in log": "Fahrzeugannahme öffnen",
   "Dismiss": "Schließen",
-  // The notification center (components/notifications/NotificationCenter.tsx)
   "Mark all read": "Alle als gelesen markieren",
   "Unread": "Ungelesen",
   "No notifications": "Keine Benachrichtigungen",
@@ -2981,4 +2946,5 @@ export const de: Record<string, string> = {
   "Still used by {{records}}. Remove or reassign those first.": "Wird noch verwendet von: {{records}}. Entfernen oder ändern Sie diese zuerst.",
   "Approve this order first.": "Genehmigen Sie diese Bestellung zuerst.",
   "Direct": "Direkt",
+  "View": "Ansicht",
 };

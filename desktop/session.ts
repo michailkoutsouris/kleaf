@@ -16,6 +16,7 @@ import { served, type Reply, type ServiceCall } from "./reply";
 import type { DesktopSettings } from "./settings";
 import type { UpdateError } from "./updates";
 import { broadcast, closeOthers, loadStart, reloadAll } from "./windows";
+import type { Translate } from "../src/shared/i18n-core";
 
 export function createSession({
   call,
@@ -29,7 +30,7 @@ export function createSession({
   settings: { read(): Promise<DesktopSettings>; update(change: Partial<DesktopSettings>): Promise<void> };
   remember: ReturnType<typeof createRemember>;
   idleLock: ReturnType<typeof createIdleLock>;
-  t: (key: string) => string;
+  t: Translate;
   /** After an unlock: the Needs attention notification. */
   afterFirstUnlock(): void;
 }) {

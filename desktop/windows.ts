@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
 import { desktopChannel, MENU_COMMANDS, type DesktopEvents, type MenuCommand, type WindowControls } from "../src/shared/desktop-contract";
+import type { Translate } from "../src/shared/i18n-core";
 import { WINDOW_SIZE } from "../src/shared/shell-chrome";
 import { APP_NAME, APP_ORIGIN, BUILD } from "./layout.mjs";
 import { SPELLCHECK } from "./network-policy";
@@ -100,7 +101,7 @@ export function buildMenu({
   run,
 }: {
   platform: NodeJS.Platform;
-  t: (key: string) => string;
+  t: Translate;
   /** The app's own commands; the others are Electron roles. */
   run: Record<Exclude<MenuCommand, "quit" | "zoom-in" | "zoom-out" | "reset-zoom" | "toggle-full-screen">, () => void>;
 }) {
@@ -118,7 +119,7 @@ export function buildMenu({
   return Menu.buildFromTemplate([
     ...(isMac ? [{ role: "appMenu" as const }] : []),
     {
-      label: "File",
+      label: t("File"),
       submenu: [
         item("new-window"),
         item("open-business-file"),
@@ -131,7 +132,7 @@ export function buildMenu({
     { role: "editMenu" },
     {
       // The view menu's own items, with ids so the app's menu button can run them.
-      label: "View",
+      label: t("View"),
       submenu: [
         { role: "reload" },
         { role: "forceReload" },

@@ -25,10 +25,7 @@ export type ImportTable = { columns: string[]; rows: string[][] };
 
 const refuse = (message: string, values: Record<string, string | number> = {}) =>
   new ImportFileError(
-    Object.entries(values).reduce(
-      (text, [name, value]) => text.replace(`{{${name}}}`, typeof value === "number" ? formatNumber(value) : value),
-      t(message),
-    ),
+    t(message, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, typeof value === "number" ? formatNumber(value) : value]))),
   );
 const tooManyRows = () =>
   refuse("This file has more than {{rows}} rows. Split it into smaller files and import each one.", {

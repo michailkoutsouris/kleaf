@@ -143,7 +143,7 @@ export function NeedsAttentionCard() {
                         })
                       }
                     >
-                      {open ? t("Show fewer") : t("Show all {{count}}").replace("{{count}}", String(group.reminders.length))}
+                      {open ? t("Show fewer") : t("Show all {{count}}", { count: group.reminders.length })}
                     </Button>
                   ) : null}
                 </section>

@@ -3,9 +3,11 @@
 // it is empty. Later unlocks in the same run stay quiet. The notification is
 // the operating system's own: nothing leaves the computer.
 
+import type { Translate } from "../src/shared/i18n-core";
+
 /** The notification's text, through the main process's `t`. */
-export const attentionText = (count: number, t: (key: string) => string) =>
-  count === 1 ? t("1 item needs attention") : t("{{count}} items need attention").replace("{{count}}", String(count));
+export const attentionText = (count: number, t: Translate) =>
+  count === 1 ? t("1 item needs attention") : t("{{count}} items need attention", { count });
 
 export function createAttentionNotice({ count, show }: { count: () => Promise<number>; show: (count: number) => void }) {
   let unlockedOnce = false;

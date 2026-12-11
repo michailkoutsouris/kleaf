@@ -5,15 +5,15 @@ import { describe, expect, it } from "vitest";
 
 import { en } from "../src/lib/translations/en";
 import { MENU_COMMANDS } from "../src/shared/desktop-contract";
-import { pickLanguage, translate } from "./messages";
+import { message, pickLanguage } from "./messages";
 
 describe("the main process's messages", () => {
   it("are in the interface language, and in English where it has no text", () => {
-    expect(translate("el", "Choose a backup first.")).toBe("Επιλέξτε πρώτα ένα αντίγραφο ασφαλείας.");
-    expect(translate("de", "The automatic backup failed")).not.toBe("The automatic backup failed");
-    expect(translate("en", "The automatic backup failed")).toBe("The automatic backup failed");
-    expect(translate("pt", "The automatic backup failed")).toBe("The automatic backup failed");
-    expect(translate("el", "Not a key at all")).toBe("Not a key at all");
+    expect(message("el", "Choose a backup first.")).toBe("Επιλέξτε πρώτα ένα αντίγραφο ασφαλείας.");
+    expect(message("de", "The automatic backup failed")).not.toBe("The automatic backup failed");
+    expect(message("en", "The automatic backup failed")).toBe("The automatic backup failed");
+    expect(message("el", "Not a key at all")).toBe("Not a key at all");
+    expect(message("el", "{{count}} items need attention", { count: 4 })).toBe("4 εγγραφές χρειάζονται προσοχή");
   });
 
   it("take the window's language, else the computer's first one that ships, else English", () => {
@@ -23,7 +23,7 @@ describe("the main process's messages", () => {
   });
 
   it("each have their English key in the translation files", () => {
-    const sources = ["main.ts", "ipc.ts", "session.ts", "service-client.ts", "attention-notice.ts", "keyring.ts", "updates.ts"].map((file) =>
+    const sources = ["main.ts", "ipc.ts", "session.ts", "service-client.ts", "attention-notice.ts", "keyring.ts", "updates.ts", "windows.ts"].map((file) =>
       readFileSync(new URL(file, import.meta.url), "utf8"),
     );
     const shown = sources.flatMap((source) => [

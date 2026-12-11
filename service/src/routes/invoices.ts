@@ -8,7 +8,8 @@
 import { and, eq } from "drizzle-orm";
 
 import { documentTitle, ISSUER_DETAILS, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerDetail } from "../../../src/shared/business-documents";
-import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
+import { documentLanguage as resolveDocumentLanguage, documentWording } from "../../../src/shared/document-wording";
+import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
@@ -46,7 +47,6 @@ import { vehicleHeadline } from "./vehicles";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
-export type Language = DocumentLanguage;
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export interface LineSnapshot {
@@ -148,7 +148,7 @@ export const documentLanguage = async (db: Db, value: unknown): Promise<Language
 function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
   if (!metadata?.length) return metadata;
   const keyOf = new Map<string, keyof ReturnType<typeof documentWording>["source"]>();
-  for (const each of DOCUMENT_LANGUAGES) {
+  for (const each of LANGUAGE_CODES) {
     for (const [key, label] of Object.entries(documentWording(each).source)) keyOf.set(label, key as never);
   }
   const target = documentWording(language).source;

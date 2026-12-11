@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getLanguage, isLanguage, setLanguage, type Language } from "@/lib/i18n";
+import { setLanguage, useLanguage, type Language } from "@/lib/i18n";
 import {
   applyVisualPreferences,
   readVisualPreferencesCache,
@@ -27,10 +27,7 @@ import {
 // paints with them before React mounts. Nothing is sent to the local service.
 
 /** Preference fields that can be changed independently. */
-export type UserPreferenceField =
-  | "theme"
-  | "language"
-  | "borderRadius";
+export type UserPreferenceField = "theme" | "language" | "borderRadius";
 
 type PreferenceMutationResult = { success: boolean; error?: string };
 
@@ -40,6 +37,7 @@ type PreferenceTransitionOrigin = {
 };
 
 type UserPreferencesSyncContextValue = UserPreferenceValues & {
+  language: Language;
   isDark: boolean;
   isSharp: boolean;
   /** Fields with a write in flight. Saving is synchronous, so always empty. */
@@ -75,10 +73,6 @@ function normalizeBorderRadiusPreference(
   return value === "sharp" ? "sharp" : DEFAULT_USER_PREFERENCES.borderRadius;
 }
 
-function normalizeLanguagePreference(value?: string | null): Language {
-  return isLanguage(value) ? value : DEFAULT_USER_PREFERENCES.language;
-}
-
 /**
  * Start from what the boot script (`public/boot.js`) already applied, so
  * React state matches the DOM from the first render.
@@ -87,8 +81,6 @@ function readInitialPreferences(): UserPreferenceValues {
   const cached = readVisualPreferencesCache();
   return {
     theme: normalizeThemePreference(cached?.theme),
-    // The language t() already renders in (i18n remembers it on its own).
-    language: getLanguage(),
     borderRadius: normalizeBorderRadiusPreference(cached?.borderRadius),
   };
 }
@@ -99,6 +91,7 @@ export function UserPreferencesSyncProvider({
   children: ReactNode;
 }) {
   const [snapshot, setSnapshot] = useState<UserPreferenceValues>(readInitialPreferences);
+  const language = useLanguage();
   const snapshotRef = useRef(snapshot);
 
   useEffect(() => {
@@ -116,8 +109,6 @@ export function UserPreferencesSyncProvider({
       const current = snapshotRef.current;
       const next: UserPreferenceValues = {
         theme: patch.theme !== undefined ? normalizeThemePreference(patch.theme) : current.theme,
-        language:
-          patch.language !== undefined ? normalizeLanguagePreference(patch.language) : current.language,
         borderRadius:
           patch.borderRadius !== undefined
             ? normalizeBorderRadiusPreference(patch.borderRadius)
@@ -125,7 +116,7 @@ export function UserPreferencesSyncProvider({
       };
       // Push only the visual fields that changed, so an unrelated change never
       // re-applies a stale theme; the cache is refreshed from all of them.
-      const fields = (["theme", "language", "borderRadius"] as const).filter(
+      const fields = (["theme", "borderRadius"] as const).filter(
         (field) => current[field] !== next[field],
       );
       applyVisualPreferences(next, { fields });
@@ -162,16 +153,10 @@ export function UserPreferencesSyncProvider({
     [commitPreferencePatch],
   );
 
-  const setLanguagePreference = useCallback(
-    async (language: Language) => {
-      if (language === snapshotRef.current.language) {
-        return { success: true } satisfies PreferenceMutationResult;
-      }
-      setLanguage(language);
-      return commitPreferencePatch({ language });
-    },
-    [commitPreferencePatch],
-  );
+  const setLanguagePreference = useCallback(async (next: Language) => {
+    setLanguage(next);
+    return { success: true } satisfies PreferenceMutationResult;
+  }, []);
 
   const setBorderRadiusPreference = useCallback(
     async (borderRadius: BorderRadiusPreference) => {
@@ -187,7 +172,7 @@ export function UserPreferencesSyncProvider({
   const value = useMemo<UserPreferencesSyncContextValue>(
     () => ({
       theme: snapshot.theme,
-      language: snapshot.language,
+      language,
       borderRadius: snapshot.borderRadius,
       isDark: resolveThemeIsDark(snapshot.theme),
       isSharp: snapshot.borderRadius === "sharp",
@@ -201,7 +186,7 @@ export function UserPreferencesSyncProvider({
       setLanguagePreference,
       setThemePreference,
       snapshot.borderRadius,
-      snapshot.language,
+      language,
       snapshot.theme,
     ],
   );

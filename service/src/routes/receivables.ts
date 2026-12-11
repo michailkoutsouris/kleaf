@@ -6,7 +6,8 @@ import { and, eq } from "drizzle-orm";
 
 import { formatDocumentMoney } from "../../../src/shared/currency";
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
+import { documentWording } from "../../../src/shared/document-wording";
+import type { Language } from "../../../src/shared/i18n-core";
 
 import { customers, customerSales, roundTo } from "../local/schema";
 import { HttpError } from "../session";
@@ -111,7 +112,7 @@ const getReminder = defineHandler(async ({ db, session, args }) => {
   const outstanding = round(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
   if (outstanding <= 0) throw new HttpError(409, "This customer has no outstanding balance");
 
-  const language = args.language as DocumentLanguage;
+  const language = args.language as Language;
   const wording = documentWording(language).reminder;
   const currency = (await readSettings(db)).currency;
   const amount = formatDocumentMoney(outstanding, currency, language);

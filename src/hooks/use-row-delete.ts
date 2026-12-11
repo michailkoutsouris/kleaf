@@ -26,7 +26,7 @@ export function refusalText(error: unknown): string {
     const rows = manual.length ? manual : blockers;
     if (rows.length) {
       const records = rows.map((b) => `${b.count} × ${t(b.label)}`).join(", ");
-      return t("Still used by {{records}}. Remove or reassign those first.").replace("{{records}}", records);
+      return t("Still used by {{records}}. Remove or reassign those first.", { records });
     }
   }
   return error instanceof Error ? t(error.message) : t("Failed to delete");

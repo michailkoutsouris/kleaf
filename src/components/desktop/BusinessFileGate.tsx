@@ -693,8 +693,7 @@ function BackupFolderScreen({
     <Screen
       title={t("Choose a backup folder")}
       description={t(
-        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last {{count}}. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
-      ).replace("{{count}}", String(AUTOMATIC_BACKUPS_KEPT))}
+        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last {{count}}. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.", { count: AUTOMATIC_BACKUPS_KEPT })}
       secondaryAction={{ label: t("Not now"), hint: t("You can choose or change it later in Settings."), onClick: onDone }}
       busy={busy}
       pattern={restored ? 7 : 4}

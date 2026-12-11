@@ -202,7 +202,7 @@ export const OPENING_STOCK_IMPORT: ImportKind = {
 const NOT_IMPORTED = "none";
 const ITEM_TYPES = { product: "Product", service: "Service" } as const;
 
-const columnLabel = (name: string, index: number) => name.trim() || t("Column {{number}}").replace("{{number}}", String(index + 1));
+const columnLabel = (name: string, index: number) => name.trim() || t("Column {{number}}", { number: index + 1 });
 const comparable = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Each field whose name a column has (in English or the UI language) takes that column. */
@@ -325,7 +325,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     setBusy(true);
     try {
       const { imported } = await kind.run(request());
-      toast({ title: t(kind.imported), description: t(kind.added).replace("{{count}}", String(imported)), actions: [toastLinks.history()] });
+      toast({ title: t(kind.imported), description: t(kind.added, { count: imported }), actions: [toastLinks.history()] });
       close();
     } catch (error) {
       const failed = (error as { details?: { errors?: ImportRowError[] } }).details?.errors;
@@ -377,15 +377,12 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
             {checked && !file ? <FieldError id={`${uid}-import-file-error`}>{t("Choose a file to continue.")}</FieldError> : null}
             {file ? (
               <p className="text-control text-foreground">
-                {t("Chosen: {{name}}. Choose another file to replace it.").replace("{{name}}", file.name)}
+                {t("Chosen: {{name}}. Choose another file to replace it.", { name: file.name })}
               </p>
             ) : null}
             <FieldHint id={`${uid}-import-file-hint`}>
               {t(
-                "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.",
-              )
-                .replace("{{size}}", formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024))
-                .replace("{{rows}}", formatNumber(IMPORT_LIMITS.rows))}
+                "Choose a CSV file (UTF-8, separated by commas or semicolons) or an Excel workbook (.xlsx) of up to {{size}} MB and {{rows}} rows. Its first row must name the columns.", { size: formatNumber(IMPORT_LIMITS.bytes / 1024 / 1024), rows: formatNumber(IMPORT_LIMITS.rows) })}
             </FieldHint>
           </Field>
         ) : null}
@@ -461,7 +458,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
 
         {step === 3 && preview ? (
           <>
-            <p className="text-sm font-medium text-foreground">{t(kind.toImport).replace("{{count}}", String(preview.records.length))}</p>
+            <p className="text-sm font-medium text-foreground">{t(kind.toImport, { count: preview.records.length })}</p>
             {preview.errors.length > 0 ? (
               <div className="space-y-2">
                 <SectionHeader

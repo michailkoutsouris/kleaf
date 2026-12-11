@@ -194,7 +194,7 @@ const MetricTile = (props: MetricTileProps) => {
             type="button"
             variant="quiet"
             className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs"
-            aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
+            aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}", { title })}`}
             onClick={() =>
               setPeriod(
                 available[(available.indexOf(current) + 1) % available.length],
@@ -239,7 +239,7 @@ const MetricTile = (props: MetricTileProps) => {
                   ))}
                   {items.length > shown!.length ? (
                     <li className="text-muted-foreground">
-                      {t("{{count}} more").replace("{{count}}", numberFormat().format(items.length - shown!.length))}
+                      {t("{{count}} more", { count: numberFormat().format(items.length - shown!.length) })}
                     </li>
                   ) : null}
                 </ul>
@@ -344,13 +344,10 @@ function seriesPeriods(
 }
 
 /** "of 120": a progress tile's unit, the whole its figure is part of (already formatted). */
-const ofTotal = (total: string) => t("of {{total}}").replace("{{total}}", total);
+const ofTotal = (total: string) => t("of {{total}}", { total });
 
 /** "35% of the total": a part's share, for a tile whose chart does not print it. */
 const shareOfTotal = (part: number, total: number) =>
-  t("{{share}} of the total").replace(
-    "{{share}}",
-    numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
-  );
+  t("{{share}} of the total", { share: numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0) });
 
 export { comparedPeriod, MetricTile, ofTotal, seriesPeriods, shareOfTotal };

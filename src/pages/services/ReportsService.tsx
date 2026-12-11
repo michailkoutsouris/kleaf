@@ -56,6 +56,10 @@ type ReportsPageMetrics = {
   averageTransaction: number;
 };
 
+// Ordinals differ by language ("1er trimestre", "1ο Τρίμηνο"), so each quarter is its own key.
+const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
+
+
 const SalesService = () => {
   const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
@@ -278,9 +282,9 @@ const SalesService = () => {
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {[1, 2, 3, 4].map((quarter) => (
-          <SelectItem key={quarter} value={String(quarter)}>
-            {t(`Quarter ${quarter}`)}
+        {QUARTERS.map((label, index) => (
+          <SelectItem key={label} value={String(index + 1)}>
+            {t(label)}
           </SelectItem>
         ))}
       </SelectContent>

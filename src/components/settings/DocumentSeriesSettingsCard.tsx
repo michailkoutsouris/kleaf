@@ -79,13 +79,13 @@ export function DocumentSeriesSettingsCard() {
                     value={entry.prefix}
                     maxLength={16}
                     onChange={(e) => change(entry.kind, { prefix: e.target.value })}
-                    aria-label={t("{{kind}} prefix").replace("{{kind}}", kind)}
+                    aria-label={t("{{kind}} prefix", { kind })}
                   />
                   <div className="flex shrink-0 items-center gap-2 text-sm">
                     <Switch
                       checked={entry.yearlyReset}
                       onCheckedChange={(yearlyReset) => change(entry.kind, { yearlyReset })}
-                      aria-label={t("{{kind}}: restart numbering each year").replace("{{kind}}", kind)}
+                      aria-label={t("{{kind}}: restart numbering each year", { kind })}
                     />
                     <span aria-hidden="true">{t("Restart numbering each year")}</span>
                   </div>

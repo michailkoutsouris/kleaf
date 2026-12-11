@@ -1,14 +1,15 @@
 import { formatDate, formatMoney, formatNumber, numberFormat, NUMERIC_DATE } from "@/lib/formats";
-import type { InvoiceDocumentKind, InvoiceLanguage } from "@/lib/invoices-storage";
+import type { InvoiceDocumentKind } from "@/lib/invoices-storage";
+import type { Language } from "@/shared/i18n-core";
 import { LANGUAGES } from "@/lib/i18n";
 import type { BusinessDocumentKind } from "@/shared/business-documents";
-import { DOCUMENT_LANGUAGES } from "@/shared/document-wording";
+import { LANGUAGE_CODES } from "@/shared/i18n-core";
 import { defineVocabulary } from "@/lib/vocabulary";
 import type { EnumEntry } from "@/shared/vocabulary";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
 
 /** The languages a document can be issued in, each by its own name, for a language picker. */
-export const DOCUMENT_LANGUAGE_OPTIONS = DOCUMENT_LANGUAGES.map((value) => ({ value, label: LANGUAGES[value].name }));
+export const DOCUMENT_LANGUAGE_OPTIONS = LANGUAGE_CODES.map((value) => ({ value, label: LANGUAGES[value].name }));
 
 const INVOICE_KIND_ENTRIES = {
   invoice: { label: "Invoice" },
@@ -38,19 +39,19 @@ export const DELIVERY_STATUS = defineVocabulary(DELIVERY_STATUSES.entries);
 export function formatInvoiceMoney(
   value: number | undefined,
   currency: string | undefined,
-  language: InvoiceLanguage,
+  language: Language,
 ) {
   return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
 }
 
 /** A tax rate (24 for 24%) in the document's language. */
-export function formatInvoicePercent(rate: number, language: InvoiceLanguage) {
+export function formatInvoicePercent(rate: number, language: Language) {
   return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
 }
 
 export function formatInvoiceDate(
   value: string | undefined,
-  language: InvoiceLanguage,
+  language: Language,
 ) {
   if (!value) return "—";
   const date = new Date(value);
@@ -191,7 +192,7 @@ function greekWords(value: number): string {
 }
 
 /** The currency's name for this amount in the document's language ("British pounds", "λίρες Αγγλίας"). */
-function currencyWord(currency: string, language: InvoiceLanguage, amount: number) {
+function currencyWord(currency: string, language: Language, amount: number) {
   // A code Intl doesn't know prints as itself: the words line still names the currency.
   try {
     const parts = numberFormat({ style: "currency", currency, currencyDisplay: "name" }, language).formatToParts(amount);
@@ -205,7 +206,7 @@ function currencyWord(currency: string, language: InvoiceLanguage, amount: numbe
  * The payable amount in words, for a Greek or English document (a Greek
  * invoice's ολογράφως line); null in a language with no number words here.
  */
-export function formatInvoiceTotalInWords(payable: number | undefined, currency: string, language: InvoiceLanguage): string | null {
+export function formatInvoiceTotalInWords(payable: number | undefined, currency: string, language: Language): string | null {
   if (language !== "el" && language !== "en") return null;
   const amount = Math.max(0, Number(payable ?? 0));
   const whole = Math.floor(amount);

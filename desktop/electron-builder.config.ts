@@ -13,6 +13,7 @@ import electronChecksums from "electron/checksums.json";
 import { devDependencies } from "../package.json";
 import { PROJECT_URL } from "../src/lib/project-links";
 import { BUSINESS_FILE_EXTENSION } from "../src/shared/business-file";
+import { FALLBACK_LANGUAGE, LANGUAGE_CODES } from "../src/shared/i18n-core";
 import { darkBackgroundHex } from "../src/shared/shell-chrome";
 import { fuseProblems, isMacBundle, RELEASE_FUSES } from "./fuses";
 import { APP_ID, APP_NAME, BUILD, BUSINESS_FILE_UTI, bridgeFile, packagedApp, peerCheckFile, STORE } from "./layout.mjs";
@@ -125,8 +126,10 @@ const config: Configuration = {
     displayName: APP_NAME,
     // What paints before the app does: the dark theme's background.
     backgroundColor: darkBackgroundHex(readFileSync("src/index.css", "utf8")),
-    // The interface languages; the first is the package's default.
-    languages: ["en-US", "el-GR", "de-DE", "fr-FR", "es-ES", "it-IT"],
+    // The interface languages with their likeliest region (en-US, el-GR, ...); the first, English, is the package's default.
+    languages: [FALLBACK_LANGUAGE, ...LANGUAGE_CODES.filter((code) => code !== FALLBACK_LANGUAGE)].map(
+      (code) => `${code}-${new Intl.Locale(code).maximize().region}`,
+    ),
     // The MCP bridge as the command kleaf-mcp.exe (desktop/resources/appx-extensions.xml); the path is
     // read from the staged app's folder. The alias needs Windows 10 1709; 1809 is the oldest Windows 10 still serviced.
     customExtensionsPath: "../../resources/appx-extensions.xml",

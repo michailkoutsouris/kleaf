@@ -75,7 +75,7 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
     setRevokeBusy(true);
     try {
       await revokeAgentGrant(grant.id);
-      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer use this business file.").replace("{{name}}", grant.agentName) });
+      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer use this business file.", { name: grant.agentName }) });
       setRevoking(null);
     } catch (error) {
       toast({ title: t("Couldn't revoke the agent grant"), description: errorText(error), variant: "destructive" });
@@ -163,7 +163,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
   const [advanced, setAdvanced] = useState(false);
   const bodyId = useId();
   const areasId = useId();
-  const named = (text: string) => text.replace("{{name}}", grant.agentName);
+  const named = { name: grant.agentName };
 
   const save = async (switches: Partial<AgentGrantSwitches>) => {
     setSaving(true);
@@ -176,7 +176,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
     }
   };
   const toggle = (label: string, checked: boolean, switches: (on: boolean) => Partial<AgentGrantSwitches>, className?: string) => (
-    <Switch aria-label={named(label)} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} className={className} />
+    <Switch aria-label={label} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} className={className} />
   );
 
   return (
@@ -195,29 +195,29 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           </DisclosureButton>
         }
         description={[
-          t("Created {{date}}").replace("{{date}}", formatDate(grant.createdAt)),
-          grant.lastUsedAt ? t("Last used {{when}}").replace("{{when}}", formatTimeAgo(grant.lastUsedAt)) : null,
-          grant.clientLabel ? t("Last connected from {{client}}").replace("{{client}}", grant.clientLabel) : null,
+          t("Created {{date}}", { date: formatDate(grant.createdAt) }),
+          grant.lastUsedAt ? t("Last used {{when}}", { when: formatTimeAgo(grant.lastUsedAt) }) : null,
+          grant.clientLabel ? t("Last connected from {{client}}", { client: grant.clientLabel }) : null,
           grant.changesTotal
-            ? t("Changes: {{count}}, today {{today}}").replace("{{count}}", String(grant.changesTotal)).replace("{{today}}", String(grant.changesToday))
+            ? t("Changes: {{count}}, today {{today}}", { count: grant.changesTotal, today: grant.changesToday })
             : null,
         ]
           .filter(Boolean)
           .join(" · ")}
       >
-        {toggle(t("{{name}} is on"), grant.enabled, (enabled) => ({ enabled }))}
+        {toggle(t("{{name}} is on", named), grant.enabled, (enabled) => ({ enabled }))}
       </SettingsRow>
 
       <CollapsibleRegion open={open}>
         <div id={bodyId}>
           <SettingsRow title={t("Read records")} description={t("Search and list records in the areas switched on below.")}>
-            {toggle(t("{{name}} may read records"), grant.canRead, (canRead) => ({ canRead }))}
+            {toggle(t("{{name}} may read records", named), grant.canRead, (canRead) => ({ canRead }))}
           </SettingsRow>
           <SettingsRow
             title={t("Add and change records")}
             description={t("A change applies at once. History shows it under this agent's name, and you can reverse it there. An agent can never delete a record.")}
           >
-            {toggle(t("{{name}} may add and change records"), grant.canChange, (canChange) => ({ canChange }))}
+            {toggle(t("{{name}} may add and change records", named), grant.canChange, (canChange) => ({ canChange }))}
           </SettingsRow>
           <SettingsRow
             title={t("See prices")}
@@ -225,7 +225,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
               "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
             )}
           >
-            {toggle(t("{{name}} may see prices"), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
+            {toggle(t("{{name}} may see prices", named), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
           </SettingsRow>
 
           <SettingsRow
@@ -236,14 +236,12 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
                 open={advanced}
                 onToggle={() => setAdvanced((shown) => !shown)}
                 controls={areasId}
-                aria-label={named(t("Advanced settings for {{name}}"))}
+                aria-label={t("Advanced settings for {{name}}", named)}
               >
                 {t("Advanced")}
               </DisclosureButton>
             }
-            description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.")
-              .replace("{{count}}", String(grant.areas.length))
-              .replace("{{total}}", String(AGENT_AREAS.length))}
+            description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.", { count: grant.areas.length, total: AGENT_AREAS.length })}
           />
           <CollapsibleRegion open={advanced}>
             <div id={areasId} className="border-b border-border">
@@ -253,7 +251,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
                   <SettingsRow key={area} title={title} className="relative border-b-0 bg-fill-sunken/60">
                     {/* Static, so the switch's own hit area (::before) spans the row. */}
                     {toggle(
-                      `{{name}}: ${title}`,
+                      `${grant.agentName}: ${title}`,
                       grant.areas.includes(area),
                       (on) => ({ areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))) }),
                       "static before:inset-0",
@@ -268,7 +266,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
             <Button
               variant="danger"
               className="w-60 shrink-0"
-              aria-label={t("Revoke {{name}}").replace("{{name}}", grant.agentName)}
+              aria-label={t("Revoke {{name}}", { name: grant.agentName })}
               onClick={onRevoke}
             >
               <TrashIcon />
@@ -318,7 +316,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
   if (token) {
     return (
       <FormDialogShell open onClose={onClose}
-        title={setup ? t("Connect {{name}}").replace("{{name}}", agentName.trim()) : t("The agent's token")}
+        title={setup ? t("Connect {{name}}", { name: agentName.trim() }) : t("The agent's token")}
         description={
           setup
             ? t("The token is shown only now: connect the agent before you close this.")
@@ -396,10 +394,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
           </div>
         </Field>
         <p className="text-sm text-muted-foreground">
-          {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.").replace(
-            "{{name}}",
-            agentName.trim() || t("Agent name"),
-          )}
+          {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.", { name: agentName.trim() || t("Agent name") })}
         </p>
       </div>
       <FormDialogFooter>

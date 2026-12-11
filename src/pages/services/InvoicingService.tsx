@@ -50,10 +50,10 @@ import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
 import type {
-  InvoiceLanguage,
   InvoiceRecord,
   InvoiceSourceType,
 } from "@/lib/invoices-storage";
+import type { Language } from "@/shared/i18n-core";
 import {
   createCreditNote,
   deleteInvoice,
@@ -87,7 +87,7 @@ const InvoicingService = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
-    Record<string, InvoiceLanguage>
+    Record<string, Language>
   >({});
   const [languageUpdatingId, setLanguageUpdatingId] = useState<string | null>(
     null,
@@ -199,7 +199,7 @@ const InvoicingService = () => {
 
   const handleLanguageChange = async (
     invoice: InvoiceRecord,
-    language: InvoiceLanguage,
+    language: Language,
   ) => {
     if (
       (languageOverrides[invoice.publicId] ?? invoice.language) === language
