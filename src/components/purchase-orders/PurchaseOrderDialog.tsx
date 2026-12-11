@@ -535,7 +535,6 @@ const PurchaseOrderDialog = ({
                           <MoneyInput
                             id={`${uid}-po-line-price-${lineId}`}
                             currencyCode={currency}
-                            min="0"
                             value={item.unitPrice}
                             onChange={(e) => handleItemChange(lineId, "unitPrice", e.target.value)}
                             disabled={isReadOnly}
@@ -636,7 +635,6 @@ const PurchaseOrderDialog = ({
                 <MoneyInput
                   id={`${uid}-shippingCost`}
                   currencyCode={currency}
-                  min="0"
                   value={shippingCost}
                   onChange={(e) => setShippingCost(e.target.value)}
                   disabled={isReadOnly}
@@ -648,7 +646,6 @@ const PurchaseOrderDialog = ({
                 <MoneyInput
                   id={`${uid}-discountAmount`}
                   currencyCode={currency}
-                  min="0"
                   value={discountAmount}
                   onChange={(e) => setDiscountAmount(e.target.value)}
                   disabled={isReadOnly}

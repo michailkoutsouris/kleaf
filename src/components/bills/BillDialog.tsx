@@ -13,7 +13,6 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -53,7 +52,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     records: suppliers,
   });
   const fields = useFieldRegistry();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
 
   useFormFill(open, [bill], () => {
     setErrors({});
@@ -169,14 +167,11 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               <FieldLabel htmlFor={`${uid}-amount`} required>{t("Amount")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-amount`}
-                currencyCode={organizationCurrency}
                 value={amount}
                 onChange={(event) => {
                   setAmount(event.target.value);
                   if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
                 }}
-                min="0"
-                step="0.01"
                 disabled={fromOrder}
                 aria-required="true"
                 aria-invalid={errors.amount ? true : undefined}

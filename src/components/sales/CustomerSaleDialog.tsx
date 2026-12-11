@@ -510,7 +510,6 @@ const CustomerSaleDialog = ({
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-price-${index}`}
-                          currencyCode={organizationCurrency}
                           min="0.0001"
                           value={row.unitPrice}
                           onChange={(e) => {
@@ -525,8 +524,6 @@ const CustomerSaleDialog = ({
                         <FieldLabel htmlFor={`${uid}-sale-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
                           id={`${uid}-sale-line-discount-${index}`}
-                          currencyCode={organizationCurrency}
-                          min="0"
                           value={row.discountAmount}
                           onChange={(e) => {
                             updateItemRow(index, { discountAmount: e.target.value });
@@ -698,9 +695,7 @@ const CustomerSaleDialog = ({
                 <FieldLabel htmlFor={`${uid}-sale-paid-amount`}>{t("Amount paid so far")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-sale-paid-amount`}
-                  currencyCode={organizationCurrency}
                   inputMode="decimal"
-                  min="0"
                   value={paidAmountInput}
                   onChange={(e) => setPaidAmountInput(e.target.value)}
                 />

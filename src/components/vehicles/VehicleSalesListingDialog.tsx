@@ -22,7 +22,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -74,7 +73,6 @@ const VehicleSalesListingDialog = ({
   const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
-  const { currencyCode } = useOrganizationCurrency();
   const [submitting, setSubmitting] = useState(false);
   const [vehicleError, setVehicleError] = useState(false);
   const isEdit = Boolean(listing);
@@ -235,9 +233,6 @@ const VehicleSalesListingDialog = ({
               <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking Price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-asking-price`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={askingPrice}
                 onChange={(event) => setAskingPrice(event.target.value)}
               />
@@ -246,9 +241,6 @@ const VehicleSalesListingDialog = ({
               <FieldLabel htmlFor={`${uid}-listing-minimum-price`}>{t("Minimum Price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-minimum-price`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={minimumPrice}
                 onChange={(event) => setMinimumPrice(event.target.value)}
               />
@@ -291,9 +283,6 @@ const VehicleSalesListingDialog = ({
               <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition Cost")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-listing-acquisition-cost`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={acquisitionCost}
                 onChange={(event) => setAcquisitionCost(event.target.value)}
               />

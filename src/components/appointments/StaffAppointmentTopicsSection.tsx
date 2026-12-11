@@ -152,8 +152,6 @@ export function StaffAppointmentTopicsSection({
                         </span>
                       </CheckboxRow>
                       <MoneyInput
-                        min={0}
-                        step={0.01}
                         disabled={!selected}
                         value={override.price ?? ""}
                         placeholder={String(topicPrice(topic))}

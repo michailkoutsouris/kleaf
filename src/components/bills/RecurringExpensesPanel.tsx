@@ -327,9 +327,6 @@ export default function RecurringExpensesPanel({
             <FieldLabel htmlFor={`${uid}-recurring-amount`}>{t("Amount")}</FieldLabel>
             <MoneyInput
               id={`${uid}-recurring-amount`}
-              currencyCode={currencyCode}
-              min="0"
-              step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />

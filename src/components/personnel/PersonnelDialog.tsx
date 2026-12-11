@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Textarea } from "@/components/ui/textarea";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
@@ -63,7 +62,6 @@ const PersonnelDialog = ({
   const uid = useId();
   const { countryAlpha2 } = useBusiness();
   const fields = useFieldRegistry();
-  const { currencyCode } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -413,9 +411,6 @@ const PersonnelDialog = ({
               <FieldLabel htmlFor={`${uid}-personnel-salary`}>{t("Salary Amount")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-personnel-salary`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={salaryAmount}
                 onChange={(event) => setSalaryAmount(event.target.value)}
               />
@@ -424,9 +419,6 @@ const PersonnelDialog = ({
               <FieldLabel htmlFor={`${uid}-personnel-hourly-rate`}>{t("Hourly Rate")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-personnel-hourly-rate`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={hourlyRate}
                 onChange={(event) => setHourlyRate(event.target.value)}
               />

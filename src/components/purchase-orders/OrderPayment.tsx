@@ -224,10 +224,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
             <FieldLabel htmlFor={`${uid}-part-payment-amount`}>{t("Amount paid")}</FieldLabel>
             <MoneyInput
               id={`${uid}-part-payment-amount`}
-              currencyCode={currencyCode}
-              min="0"
               max={String(max)}
-              step="0.01"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               disabled={busy}

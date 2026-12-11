@@ -87,7 +87,6 @@ export function FinancialSettingsCard() {
             value={baseAmount}
             onChange={(event) => setBaseAmount(Number(event.target.value))}
             disabled={saving}
-            min="0"
             step="10"
             aria-label={t("Base Register Amount")}
           />

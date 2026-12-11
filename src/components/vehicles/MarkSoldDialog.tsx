@@ -9,7 +9,6 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
@@ -32,7 +31,6 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
   const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
-  const { currencyCode } = useOrganizationCurrency();
   const [customerError, setCustomerError] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
@@ -103,9 +101,6 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
             </FieldLabel>
             <MoneyInput
               id={`${uid}-mark-sold-price`}
-              currencyCode={currencyCode}
-              min="0"
-              step="0.01"
               value={soldPrice}
               onChange={(event) => setSoldPrice(event.target.value)}
             />

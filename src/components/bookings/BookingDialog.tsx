@@ -374,7 +374,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-totalPrice`}
                   currencyCode={currency}
-                  min="0"
                   value={totalPrice}
                   onChange={(e) => setTotalPrice(e.target.value)}
                   placeholder={t("Enter total amount")}
@@ -385,7 +384,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-touristTax`}
                   currencyCode={currency}
-                  min="0"
                   value={touristTax}
                   onChange={(e) => setTouristTax(e.target.value)}
                   placeholder={t("Enter the tax for this stay")}
@@ -401,7 +399,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-guestServiceFee`}
                   currencyCode={currency}
-                  min="0"
                   value={guestServiceFee}
                   onChange={(e) => setGuestServiceFee(e.target.value)}
                   placeholder={t("Enter guest service fee")}
@@ -412,7 +409,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-hostServiceFee`}
                   currencyCode={currency}
-                  min="0"
                   value={hostServiceFee}
                   onChange={(e) => setHostServiceFee(e.target.value)}
                   placeholder={t("Enter host service fee")}
@@ -426,7 +422,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-grossRevenue`}
                   currencyCode={currency}
-                  min="0"
                   value={grossRevenue}
                   onChange={(e) => setGrossRevenue(e.target.value)}
                   placeholder={t("Enter gross revenue")}
@@ -437,7 +432,6 @@ const BookingDialog = ({
                 <MoneyInput
                   id={`${uid}-netAmount`}
                   currencyCode={currency}
-                  min="0"
                   value={netAmount}
                   onChange={(e) => setNetAmount(e.target.value)}
                   placeholder={t("Enter net amount")}

@@ -519,8 +519,6 @@ const InventoryItemDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-costPrice`}
-                currencyCode={organizationCurrency}
-                min="0"
                 value={costPrice}
                 onChange={(e) => {
                   setCostPrice(e.target.value);
@@ -537,8 +535,6 @@ const InventoryItemDialog = ({
               <FieldLabel htmlFor={`${uid}-sellingPrice`}>{t("Selling Price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-sellingPrice`}
-                currencyCode={organizationCurrency}
-                min="0"
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
                 aria-describedby={margin !== null ? `${uid}-sellingPrice-margin` : undefined}
@@ -559,8 +555,6 @@ const InventoryItemDialog = ({
               <FieldLabel htmlFor={`${uid}-wholesalePrice`}>{t("Wholesale Price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-wholesalePrice`}
-                currencyCode={organizationCurrency}
-                min="0"
                 value={wholesalePrice}
                 onChange={(e) => setWholesalePrice(e.target.value)}
               />

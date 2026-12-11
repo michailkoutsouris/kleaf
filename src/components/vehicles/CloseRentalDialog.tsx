@@ -9,7 +9,6 @@ import { NOTES_MAX } from "@/shared/field-limits";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
@@ -34,7 +33,6 @@ function toNumberOrUndefined(value: string): number | undefined {
 const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode } = useOrganizationCurrency();
   const [actualReturnAt, setActualReturnAt] = useState("");
   const [returnMileage, setReturnMileage] = useState("");
   const [finalAmount, setFinalAmount] = useState("");
@@ -85,9 +83,6 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
             <FieldLabel htmlFor={`${uid}-amount`}>{t("Total Amount")}</FieldLabel>
             <MoneyInput
               id={`${uid}-amount`}
-              currencyCode={currencyCode}
-              min="0"
-              step="0.01"
               value={finalAmount}
               onChange={(event) => setFinalAmount(event.target.value)}
             />

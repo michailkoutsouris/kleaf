@@ -179,7 +179,6 @@ export function LeadDialog({
                     ({ ...current, valueEstimate: event.target.value }),
                   )}
                 placeholder="0.00"
-                min="0"
               />
             </Field>
             <DatePickerField

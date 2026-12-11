@@ -11,7 +11,6 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -63,7 +62,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
-  const { currencyCode } = useOrganizationCurrency();
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<RentalField, string>>>({});
   const clearError = (field: RentalField) =>
@@ -296,9 +294,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-rental-daily-rate`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={dailyRate}
                 onChange={(event) => setDailyRate(event.target.value)}
               />
@@ -307,9 +302,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               <FieldLabel htmlFor={`${uid}-rental-deposit`}>{t("Deposit")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-rental-deposit`}
-                currencyCode={currencyCode}
-                min="0"
-                step="0.01"
                 value={depositAmount}
                 onChange={(event) => setDepositAmount(event.target.value)}
               />

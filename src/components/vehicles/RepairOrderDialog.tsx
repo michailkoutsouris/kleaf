@@ -700,9 +700,6 @@ const RepairOrderDialog = ({
                       <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit price")}</FieldLabel>
                       <MoneyInput
                         id={`${uid}-repair-line-price-${index}`}
-                        currencyCode={currencyCode}
-                        min="0"
-                        step="0.01"
                         value={line.unitPrice}
                         onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
                       />
@@ -711,9 +708,6 @@ const RepairOrderDialog = ({
                       <FieldLabel htmlFor={`${uid}-repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                       <MoneyInput
                         id={`${uid}-repair-line-discount-${index}`}
-                        currencyCode={currencyCode}
-                        min="0"
-                        step="0.01"
                         value={line.discountAmount}
                         onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
                       />
@@ -787,9 +781,6 @@ const RepairOrderDialog = ({
                 <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-repair-order-discount`}
-                  currencyCode={currencyCode}
-                  min="0"
-                  step="0.01"
                   value={discountAmount}
                   onChange={(event) => setDiscountAmount(event.target.value)}
                 />

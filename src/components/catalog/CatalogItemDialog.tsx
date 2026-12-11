@@ -25,7 +25,6 @@ import { t, useLanguage } from "@/lib/i18n";
 import { NACE_SECTOR } from "@/lib/naceSectors";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import ProductComponentsManager from "./ProductComponentsManager";
 import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
@@ -110,7 +109,6 @@ const CatalogItemDialog = ({
   const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings } = useTaxSettings();
   const [formState, setFormState] = useState<FormState>(defaultState);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -407,9 +405,6 @@ const CatalogItemDialog = ({
               <FieldLabel htmlFor={`${uid}-defaultPrice`}>{t("Default price")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-defaultPrice`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 value={formState.defaultPrice}
                 onChange={(event) =>
                   handleInputChange("defaultPrice", event.target.value)

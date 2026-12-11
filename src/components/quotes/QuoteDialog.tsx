@@ -369,8 +369,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         </FieldLabel>
                         <MoneyInput
                           id={`${uid}-quote-line-price-${index}`}
-                          currencyCode={currencyCode}
-                          min="0"
                           step="any"
                           value={row.unitPrice}
                           onChange={(e) => {
@@ -385,8 +383,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                         <FieldLabel htmlFor={`${uid}-quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
                         <MoneyInput
                           id={`${uid}-quote-line-discount-${index}`}
-                          currencyCode={currencyCode}
-                          min="0"
                           step="any"
                           value={row.discountAmount}
                           onChange={(e) => updateRow(index, { discountAmount: e.target.value })}

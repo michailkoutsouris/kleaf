@@ -9,7 +9,6 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { t } from "@/lib/i18n";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 
@@ -56,7 +55,6 @@ export function SupplierLinkCard({
   disabled?: boolean;
 }) {
   const uid = useId();
-  const { currencyCode } = useOrganizationCurrency();
   const pick = (patch: Partial<SupplierLinkDraft>) => {
     onChange(patch);
     onCommit?.(patch);
@@ -113,8 +111,6 @@ export function SupplierLinkCard({
           <FieldLabel htmlFor={`${uid}-cost`}>{t("Cost Price")}</FieldLabel>
           <MoneyInput
             id={`${uid}-cost`}
-            currencyCode={currencyCode}
-            min="0"
             value={link.costPrice || ""}
             onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value, parseFloat) })}
             onBlur={commit}
