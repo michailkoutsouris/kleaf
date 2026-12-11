@@ -30,6 +30,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { DEFAULT_UNIT } from "@/shared/units";
 import { MODULES } from "@/lib/modules";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -124,7 +125,7 @@ const InventoryItemDialog = ({
     ],
     [categories, extraCategories],
   );
-  const [unit, setUnit] = useState("pcs");
+  const [unit, setUnit] = useState(DEFAULT_UNIT);
   const unitOptions = getUnitSelectOptions(getInventoryUnitOptions(), unit);
   const [status, setStatus] = useState<InventoryItemStatus>("active");
   const [location, setLocation] = useState("");
@@ -193,7 +194,7 @@ const InventoryItemDialog = ({
       setName("");
       setDescription("");
       setCategoryId("");
-      setUnit("pcs");
+      setUnit(DEFAULT_UNIT);
       setStatus("active");
       setLocation("");
       setLocationId("");

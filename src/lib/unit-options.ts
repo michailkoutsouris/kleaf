@@ -9,7 +9,7 @@ interface UnitOption {
 }
 
 const INVENTORY_UNIT_OPTIONS: UnitOption[] = [
-  { value: "pcs", labelKey: "Pieces", aliases: ["pcs", "piece", "pieces", "τεμ", "τεμ."] },
+  { value: DEFAULT_UNIT, labelKey: "Pieces", aliases: ["pcs", "piece", "pieces", "τεμ", "τεμ."] },
   { value: "kg", labelKey: "Kilograms", aliases: ["kg", "kgs", "kilogram", "kilograms", "κιλο", "κιλά"] },
   { value: "g", labelKey: "Grams", aliases: ["g", "gr", "gram", "grams", "γραμ", "γραμμάρια"] },
   { value: "l", labelKey: "Liters", aliases: ["l", "lt", "liter", "liters", "λίτρο", "λίτρα"] },

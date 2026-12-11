@@ -52,6 +52,7 @@ import {
   normalizeCatalogUnitValue,
 } from "@/lib/unit-options";
 import { roundMoney } from "@/shared/tax-engine";
+import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
 
 type CatalogDialogSubmitPayload = CatalogItemFormValues & {
@@ -84,7 +85,7 @@ const defaultState: FormState = {
   customName: "",
   defaultPrice: "",
   taxGroupId: "",
-  unitLabel: "pcs",
+  unitLabel: DEFAULT_UNIT,
   notes: "",
 };
 
@@ -160,7 +161,7 @@ const CatalogItemDialog = ({
         customName: template.templateName,
         defaultPrice: "",
         taxGroupId: "",
-        unitLabel: normalizeCatalogUnitValue(template.unitLabel, "pcs"),
+        unitLabel: normalizeCatalogUnitValue(template.unitLabel, DEFAULT_UNIT),
         notes: template.description ?? "",
       });
     } else if (mode === "edit" && item) {
@@ -169,7 +170,7 @@ const CatalogItemDialog = ({
         customName: item.customName,
         defaultPrice: item.defaultPrice.toString(),
         taxGroupId: item.taxGroupId ?? "",
-        unitLabel: normalizeCatalogUnitValue(item.unitLabel, "pcs"),
+        unitLabel: normalizeCatalogUnitValue(item.unitLabel, DEFAULT_UNIT),
         notes: item.notes ?? "",
       });
       setIsMadeInHouse(Boolean(item.isMadeInHouse));
@@ -226,7 +227,7 @@ const CatalogItemDialog = ({
         formState.unitLabel.trim() ||
         template?.unitLabel ||
         item?.unitLabel ||
-        "pcs",
+        DEFAULT_UNIT,
       notes: formState.notes.trim() || undefined,
     });
 

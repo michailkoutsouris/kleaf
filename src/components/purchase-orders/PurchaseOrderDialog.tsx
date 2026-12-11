@@ -267,27 +267,35 @@ const PurchaseOrderDialog = ({
 
     setIsLoading(true);
     try {
+      // The header both an order and an expense save; an expense has no lines.
+      const header = {
+        supplierId,
+        orderDate,
+        expectedDate: expectedDate || undefined,
+        shippingCost: Number(shippingCost) || 0,
+        discountAmount: Number(discountAmount) || 0,
+        currency: (currency ?? "").trim() || organizationCurrency,
+        paymentMethod: paymentMethod.trim() || undefined,
+        // An expense keeps its payment status; payment is managed on Expenses.
+        paymentStatus,
+        shippingAddress: shippingAddress.trim() || undefined,
+        notes: notes.trim() || undefined,
+        internalNotes: internalNotes.trim() || undefined,
+      };
+
       if (isEditingExpense) {
-        const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } = {
+        const expense = validateInput(purchaseOrderSchema.omit({ items: true }), header);
+        if (!expense.success || !expense.data) {
+          toast({ title: t("Validation error"), description: expense.error, variant: "destructive" });
+          return;
+        }
+        await savePurchaseOrder({
           id: order?.id,
           version: order?.version,
-          supplierId,
-          orderDate,
-          expectedDate: expectedDate || undefined,
-          shippingCost: Number(shippingCost) || 0,
-          discountAmount: Number(discountAmount) || 0,
-          currency: (currency ?? "").trim() || organizationCurrency,
-          paymentMethod: paymentMethod.trim() || undefined,
-          // Preserve the existing payment status; payment is managed on Expenses.
-          paymentStatus,
-          shippingAddress: shippingAddress.trim() || undefined,
-          notes: notes.trim() || undefined,
-          internalNotes: internalNotes.trim() || undefined,
+          ...expense.data,
           locationId: locationId || undefined,
           items: [],
-        };
-
-        await savePurchaseOrder(orderData);
+        });
         toast({
           title: t("Changes saved"),
           description: t("Purchase order saved successfully"),
@@ -299,17 +307,7 @@ const PurchaseOrderDialog = ({
       }
 
       const validation = validateInput(purchaseOrderSchema, {
-        supplierId,
-        orderDate,
-        expectedDate: expectedDate || undefined,
-        shippingCost: Number(shippingCost) || 0,
-        discountAmount: Number(discountAmount) || 0,
-        currency: (currency ?? "").trim() || organizationCurrency,
-        paymentMethod: paymentMethod.trim() || undefined,
-        paymentStatus,
-        shippingAddress: shippingAddress.trim() || undefined,
-        notes: notes.trim() || undefined,
-        internalNotes: internalNotes.trim() || undefined,
+        ...header,
         items: items.map((item) => ({
           itemId: item.itemId,
           description: (item.description || "").trim() || undefined,
