@@ -207,9 +207,6 @@ export default function RecurringExpensesPanel({
         enableSorting: false,
         meta: { label: t("Next due") },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<RecurringExpenseRecord>((expense) => (
         <>
           <IconActionButton
@@ -229,7 +226,7 @@ export default function RecurringExpensesPanel({
           </IconActionButton>
         </>
       )),
-    );
+    ];
 
     return defs;
   }, [busyId, today, currencyCode, remove.ask, language]);

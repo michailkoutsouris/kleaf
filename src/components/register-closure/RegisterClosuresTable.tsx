@@ -332,9 +332,6 @@ const RegisterClosuresTable = ({
         enableSorting: false,
         meta: { label: t("Notes"), truncate: true },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<ClosureRow>((row) => {
         const { suggestion } = row;
         if (suggestion) {
@@ -369,7 +366,7 @@ const RegisterClosuresTable = ({
           </>
         );
       }),
-    );
+    ];
     return defs;
   }, [locationNames, onEdit, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language, timeZone]);
 

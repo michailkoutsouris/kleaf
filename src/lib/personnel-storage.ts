@@ -59,7 +59,8 @@ export interface Personnel {
   version?: number;
 }
 
-const JOB_TITLE_FIELDS = [
+/** The fields one official job title fills: they are set and cleared together. */
+export const JOB_TITLE_FIELDS = [
   "officialTitleUri",
   "officialTitleCode",
   "officialTitleLabelEn",

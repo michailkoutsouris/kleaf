@@ -238,9 +238,6 @@ const InventoryItemsTable = ({
           options: INVENTORY_ITEM_STATUS.options(),
         },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<InventoryItem>(
         (item) => (
           // The two frequent actions, then the rest behind More actions.
@@ -262,7 +259,7 @@ const InventoryItemsTable = ({
         ),
         { buttons: 3 },
       ),
-    );
+    ];
 
     return defs;
   }, [

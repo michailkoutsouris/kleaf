@@ -299,9 +299,6 @@ const ProductsServices = () => {
         enableSorting: false,
         meta: { label: t("Unit") },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<ProductServiceTemplate>(
         (row) => (
           <>
@@ -312,7 +309,7 @@ const ProductsServices = () => {
         ),
         { buttons: 1 },
       ),
-    );
+    ];
 
     return defs;
   }, [uiLanguage]);

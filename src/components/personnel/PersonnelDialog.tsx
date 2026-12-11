@@ -11,7 +11,7 @@ import {
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input, NumberInput } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import {
@@ -29,7 +29,7 @@ import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
-import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
+import { JOB_TITLE_FIELDS, savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
 import { maxLengths, personnelSchema } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 import { errorToast } from "@/lib/errors";
@@ -78,7 +78,6 @@ const PersonnelDialog = ({
     useState<PersonnelStatus>("active");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [weeklyHours, setWeeklyHours] = useState("");
   const [payType, setPayType] = useState<PersonnelPayType | "">("");
   const [salaryAmount, setSalaryAmount] = useState("");
   const [hourlyRate, setHourlyRate] = useState("");
@@ -108,11 +107,6 @@ const PersonnelDialog = ({
     setEmploymentStatus(personnel?.employmentStatus ?? "active");
     setStartDate(personnel?.startDate ?? "");
     setEndDate(personnel?.endDate ?? "");
-    setWeeklyHours(
-      personnel?.weeklyHours !== null && personnel?.weeklyHours !== undefined
-        ? String(personnel.weeklyHours)
-        : "",
-    );
     setPayType(personnel?.payType ?? "");
     setSalaryAmount(
       personnel?.salaryAmount !== null && personnel?.salaryAmount !== undefined
@@ -149,7 +143,6 @@ const PersonnelDialog = ({
       employmentStatus,
       startDate: startDate || undefined,
       endDate: endDate || undefined,
-      weeklyHours: optionalNumber(weeklyHours),
       payType: payType || undefined,
       salaryAmount: optionalNumber(salaryAmount),
       hourlyRate: optionalNumber(hourlyRate),
@@ -172,16 +165,7 @@ const PersonnelDialog = ({
       const payload = {
         ...data,
         // The job title is optional: without one, any earlier title is cleared.
-        ...(selectedTitle
-          ? {}
-          : {
-              officialTitleUri: null,
-              officialTitleCode: null,
-              officialTitleLabelEn: null,
-              officialTitleLabelEl: null,
-              iscoCode: null,
-              iscoGroup: null,
-            }),
+        ...(selectedTitle ? {} : Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, null]))),
         locationId: locationId || undefined,
       };
       if (personnel) {
@@ -348,7 +332,7 @@ const PersonnelDialog = ({
               maxLength={MAX.department}
             />
           </Field>
-          <FieldRow columns={3}>
+          <FieldRow>
             <DatePickerField
               label={t("Start Date")}
               value={startDate}
@@ -361,18 +345,6 @@ const PersonnelDialog = ({
               onChange={setEndDate}
               placeholder={t("Pick a date")}
             />
-            <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-weekly-hours`}>{t("Weekly Hours")}</FieldLabel>
-              <NumberInput
-                id={`${uid}-personnel-weekly-hours`}
-                inputMode="decimal"
-                min="0"
-                max="168"
-                step="0.25"
-                value={weeklyHours}
-                onChange={(event) => setWeeklyHours(event.target.value)}
-              />
-            </Field>
           </FieldRow>
         </FieldSection>
 

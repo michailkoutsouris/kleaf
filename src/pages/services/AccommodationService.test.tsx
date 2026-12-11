@@ -146,7 +146,10 @@ describe("/operations/accommodation", () => {
     });
   });
 
-  it("opens the whole list from a metric tile, clearing the table's filters", async () => {
+  it("opens the list on the confirmed bookings from the Confirmed tile, clearing the table's filters", async () => {
+    useRpcQueryMock.mockReturnValue({
+      data: { bookings: [...BOOKINGS_FIXTURES.slice(0, 2), { ...BOOKINGS_FIXTURES[2], bookingStatus: "cancelled" }] },
+    });
     const user = userEvent.setup();
     render(<AccommodationService />, { wrapper: MemoryRouter });
     await user.type(
@@ -157,7 +160,8 @@ describe("/operations/accommodation", () => {
 
     await user.click(screen.getByText("Confirmed", { exact: true }).closest("button")!);
 
-    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 2 of 3")).toBeInTheDocument();
+    expect(screen.queryByText("Gamma Studio")).not.toBeInTheDocument();
   });
 
   it("keeps cached bookings visible while the accommodation page syncs in the background", () => {

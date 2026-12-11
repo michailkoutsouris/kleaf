@@ -22,10 +22,11 @@ const oilChange = {
 } as StoreCatalogItem;
 
 describe("appointment durations", () => {
-  it("saves each appointment topic's default duration", async () => {
+  it("saves the appointment topic durations that changed, and only those", async () => {
     const user = userEvent.setup();
     updateCatalogItem.mockResolvedValue({});
-    render(<AppointmentDurationsSettings services={[oilChange]} />);
+    const tyres = { ...oilChange, id: "PSV-2", customName: "Tyres" } as StoreCatalogItem;
+    render(<AppointmentDurationsSettings services={[oilChange, tyres]} />);
 
     expect(screen.getByRole("heading", { name: "Appointment durations" })).toBeInTheDocument();
     const minutes = screen.getByRole("spinbutton", { name: "Duration of Oil change in minutes" });
@@ -33,6 +34,7 @@ describe("appointment durations", () => {
     await user.click(screen.getByRole("button", { name: "Save durations" }));
 
     await waitFor(() => expect(updateCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ id: "PSV-1" }), { appointmentDurationMinutes: 60 }));
+    expect(updateCatalogItem).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Appointment durations saved" }));
   });
 });

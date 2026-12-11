@@ -146,9 +146,6 @@ const LocationsTable = ({
           row.original.isDefault ? t("Default") : <DataTablePlaceholder />,
         meta: { label: t("Default") },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<LocationRecord>(
         (row) => (
           <>
@@ -169,7 +166,7 @@ const LocationsTable = ({
         ),
         { buttons: 2 },
       ),
-    );
+    ];
 
     return defs;
   }, [onEdit, remove.ask, language]);

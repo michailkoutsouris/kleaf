@@ -94,15 +94,13 @@ const CalendarService = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
 
-  const queryArgs = useMemo(() => range, [range]);
-
   // A new range keeps the previous range's events on screen until it loads.
   const {
     data: calendarData,
     isPending: isInitialLoading,
     error: calendarError,
     refetch: reloadCalendar,
-  } = useRpcQuery(api.calendar.listCalendarPageData, queryArgs, { placeholderData: keepPreviousData });
+  } = useRpcQuery(api.calendar.listCalendarPageData, range, { placeholderData: keepPreviousData });
 
   const data = calendarData as CalendarPageData | undefined;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
@@ -197,10 +195,6 @@ const CalendarService = () => {
     [calendars],
   );
 
-  const handleShowAllCalendarsChange = useCallback((checked: boolean) => {
-    setShowAllCalendars(checked);
-  }, []);
-
   const openAddEvent = useCallback((preset?: EventDialogPreset) => {
     setEditingEvent(undefined);
     setDialogPreset(preset);
@@ -240,23 +234,19 @@ const CalendarService = () => {
     selection.view.calendar.unselect();
   };
 
+  /** The record a FullCalendar event was built from. */
+  const recordOf = (event: EventClickArg["event"]) => event.extendedProps.rawEvent as CalendarEventRecord | undefined;
+
   const handleEventClick = (arg: EventClickArg) => {
-    const rawEvent = arg.event.extendedProps.rawEvent as
-      | CalendarEventRecord
-      | undefined;
-    if (rawEvent) {
-      setSelectedEvent(rawEvent);
-    }
+    const rawEvent = recordOf(arg.event);
+    if (rawEvent) setSelectedEvent(rawEvent);
   };
 
-  const persistMovedEvent = async (
-    rawEvent: CalendarEventRecord,
-    start: Date | null,
-    end: Date | null,
-    allDay: boolean,
-    revert: () => void,
-  ) => {
-    if (rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
+  // A drag or a resize: only a one-off custom event moves; anything else snaps back.
+  const handleEventMoved = async ({ event, revert }: EventDropArg | EventResizeDoneArg) => {
+    const rawEvent = recordOf(event);
+    const start = event.start;
+    if (!rawEvent || rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
       revert();
       return;
     }
@@ -269,6 +259,7 @@ const CalendarService = () => {
       });
       return;
     }
+    const { end, allDay } = event;
     try {
       await saveCalendarEvent({
         id: rawEvent.recordId,
@@ -291,40 +282,6 @@ const CalendarService = () => {
       revert();
       errorToast(t("Couldn't save event"), error, "Please try again.");
     }
-  };
-
-  const handleEventDrop = (arg: EventDropArg) => {
-    const rawEvent = arg.event.extendedProps.rawEvent as
-      | CalendarEventRecord
-      | undefined;
-    if (!rawEvent) {
-      arg.revert();
-      return;
-    }
-    void persistMovedEvent(
-      rawEvent,
-      arg.event.start,
-      arg.event.end,
-      arg.event.allDay,
-      arg.revert,
-    );
-  };
-
-  const handleEventResize = (arg: EventResizeDoneArg) => {
-    const rawEvent = arg.event.extendedProps.rawEvent as
-      | CalendarEventRecord
-      | undefined;
-    if (!rawEvent) {
-      arg.revert();
-      return;
-    }
-    void persistMovedEvent(
-      rawEvent,
-      arg.event.start,
-      arg.event.end,
-      arg.event.allDay,
-      arg.revert,
-    );
   };
 
   useSetPageActions(
@@ -373,7 +330,7 @@ const CalendarService = () => {
                   <Switch
                     id="calendar-show-all"
                     checked={showAllCalendars}
-                    onCheckedChange={handleShowAllCalendarsChange}
+                    onCheckedChange={setShowAllCalendars}
                   />
                 </FieldToggle>
                 {layout.hasLayout ? (
@@ -450,14 +407,14 @@ const CalendarService = () => {
               eventMinHeight={22}
               eventShortHeight={30}
               allDayText={t("All-day")}
-              noEventsText={t("Nothing scheduled this week.")}
+              noEventsText={t("Nothing scheduled.")}
               moreLinkText={(count) => `+${formatNumber(count)}`}
               events={fullCalendarEvents}
               datesSet={handleDatesSet}
               select={handleSelect}
               eventClick={handleEventClick}
-              eventDrop={handleEventDrop}
-              eventResize={handleEventResize}
+              eventDrop={(arg) => void handleEventMoved(arg)}
+              eventResize={(arg) => void handleEventMoved(arg)}
               eventDidMount={dressEvent}
               eventDisplay="block"
               displayEventTime

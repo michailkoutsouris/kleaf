@@ -1173,7 +1173,6 @@ export const personnelSchema = z
         (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
         "Invalid end date",
       ),
-    weeklyHours: z.number().min(0).max(168).optional(),
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
     salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),

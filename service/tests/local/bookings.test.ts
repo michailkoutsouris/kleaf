@@ -49,6 +49,14 @@ describe("saving a booking", () => {
     expect(booking.id).toBe(booking.publicId);
   });
 
+  it("keeps a booking's status and booking day when an edit does not name them", async () => {
+    const { service } = await freshBusinessFile();
+    const booking = await mutate(service, "bookings.upsertBooking", { ...STAY, bookingStatus: "cancelled" });
+    const { bookingDate: _day, ...edit } = STAY;
+    const edited = await mutate(service, "bookings.upsertBooking", { ...edit, id: booking.id, guestName: "Jane Guest", expectedVersion: booking.version });
+    expect(edited).toMatchObject({ guestName: "Jane Guest", bookingStatus: "cancelled", bookingDate: "2026-07-01" });
+  });
+
   it("refuses a guest country it does not know", async () => {
     const { service } = await freshBusinessFile();
     await expect(mutate(service, "bookings.upsertBooking", { ...STAY, guestCountry: "Wakanda" })).rejects.toMatchObject({

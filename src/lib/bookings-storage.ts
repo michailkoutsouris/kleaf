@@ -57,7 +57,7 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     guestServiceFee: booking.guestServiceFee ?? undefined,
     hostServiceFee: booking.hostServiceFee ?? undefined,
     grossRevenue: booking.grossRevenue ?? undefined,
-    bookingStatus: booking.bookingStatus || "confirmed",
+    bookingStatus: booking.bookingStatus,
     bookingDate: booking.bookingDate,
     // An edit saves on the version it was opened at: a newer save from another window refuses it.
     expectedVersion: booking.id ? booking.version : undefined,

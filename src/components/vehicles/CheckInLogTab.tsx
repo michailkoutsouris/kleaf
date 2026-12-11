@@ -199,9 +199,6 @@ export function CheckInLogTab({
         enableSorting: false,
         meta: { label: t("Notes"), truncate: true },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<CheckInEntry>((entry) => (
         <>
           <IconActionButton
@@ -220,7 +217,7 @@ export function CheckInLogTab({
           </IconActionButton>
         </>
       )),
-    );
+    ];
 
     return defs;
   }, [checkOut, remove.ask, language]);

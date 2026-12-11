@@ -57,7 +57,6 @@ function buildPayload(args: Record<string, unknown>, businessCountry: string) {
   const checkInDate = toOptionalString(args.checkInDate);
   const checkOutDate = toOptionalString(args.checkOutDate);
   if (!checkInDate || !checkOutDate) throw new HttpError(400, "Check-in and check-out dates are required");
-  const bookingDate = toOptionalString(args.bookingDate) ?? checkInDate;
   const guestCountry = toOptionalAlpha3Country(args.guestCountry, "Guest country");
   return {
     platform: toOptionalString(args.platform),
@@ -80,8 +79,8 @@ function buildPayload(args: Record<string, unknown>, businessCountry: string) {
     guestServiceFee: optNum(args.guestServiceFee),
     hostServiceFee: optNum(args.hostServiceFee),
     grossRevenue: optNum(args.grossRevenue),
-    bookingStatus: toOptionalString(args.bookingStatus) ?? "confirmed",
-    bookingDate,
+    bookingStatus: toOptionalString(args.bookingStatus),
+    bookingDate: toOptionalString(args.bookingDate),
   };
 }
 
@@ -103,13 +102,16 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
     const currency = payload.currency ?? existing?.currency ?? ((await readSettings(tx)).currency);
     // So does its platform; a new one saved without one is direct, the platform it then reads as.
     const platform = payload.platform ?? existing?.platform ?? DEFAULT_BOOKING_PLATFORM;
+    // An edit that does not name its status or booking day keeps them; a new booking is confirmed, booked on check-in day.
+    const bookingStatus = payload.bookingStatus ?? existing?.bookingStatus ?? "confirmed";
+    const bookingDate = payload.bookingDate ?? existing?.bookingDate ?? payload.checkInDate;
     let after: Booking;
     if (existing) {
-      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency, platform });
+      after = await updateVersioned(tx, bookings, existing, expectedVersion, { ...payload, currency, platform, bookingStatus, bookingDate });
     } else {
       const now = Date.now();
       const publicId = safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "bookings");
-      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency, platform }).returning();
+      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency, platform, bookingStatus, bookingDate }).returning();
     }
     await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
     return { result: bookingResponse(after) };

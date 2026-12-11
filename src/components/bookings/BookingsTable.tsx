@@ -16,7 +16,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { Badge } from "@/components/ui/badge";
-import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
+import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { dateValueOf, formatDate, formatMoney, parseDateValue } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/bookings-storage";
@@ -196,9 +196,14 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
           options: platforms,
         },
       },
-    ];
-
-    defs.push(
+      {
+        // Filter-only: the Confirmed tile opens the list on it.
+        id: "bookingStatus",
+        accessorFn: (booking) => booking.bookingStatus,
+        enableHiding: false,
+        filterFn: arrIncludesExact,
+        meta: { label: t("Status"), variant: "multiSelect", options: BOOKING_STATUS.options() },
+      },
       rowActionsColumn<Booking>(
         (row) => (
           <>
@@ -219,7 +224,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         ),
         { buttons: 2 },
       ),
-    );
+    ];
 
     return defs;
   }, [bookings, onEdit, touristTaxLabel, language]);
@@ -229,7 +234,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
     columns,
     getRowId: (row) => row.id,
     initialState: {
-      columnVisibility: { search: false },
+      columnVisibility: { search: false, bookingStatus: false },
     },
   });
 

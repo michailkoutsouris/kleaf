@@ -19,7 +19,8 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { formatDate as formatLocaleDate } from "@/lib/formats";
+import { formatDate } from "@/lib/formats";
+import { formatPhoneDisplayValue } from "@/shared/phone";
 import { t, useLanguage } from "@/lib/i18n";
 import { deletePersonnel, type Personnel } from "@/lib/personnel-storage";
 
@@ -29,16 +30,6 @@ interface PersonnelTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const formatDate = (date: string | null | undefined) => {
-  if (!date) {
-    return "";
-  }
-  return formatLocaleDate(date);
-};
-
-const formatPhoneHref = (phone: string) =>
-  `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 const PersonnelTable = ({
   personnel,
@@ -171,34 +162,18 @@ const PersonnelTable = ({
       {
         id: "email",
         accessorFn: (person) => person.email ?? "",
-        cell: ({ row }) =>
-          row.original.email ? (
-            <a
-              href={`mailto:${row.original.email}`}
-              className="hover:text-accent-text hover:underline"
-            >
-              {row.original.email}
-            </a>
-          ) : (
-            <DataTablePlaceholder />
-          ),
-        meta: { label: t("Email") },
+        cell: ({ row }) => row.original.email || <DataTablePlaceholder />,
+        meta: { label: t("Email"), truncate: true },
       },
       {
         id: "phone",
         accessorFn: (person) => person.phone ?? "",
         cell: ({ row }) =>
           row.original.phone ? (
-            <a
-              href={formatPhoneHref(row.original.phone)}
-              className="tabular-nums hover:text-accent-text hover:underline"
-            >
-              {row.original.phone}
-            </a>
+            <span className="whitespace-nowrap">{formatPhoneDisplayValue(row.original.phone) || row.original.phone}</span>
           ) : (
             <DataTablePlaceholder />
           ),
-        enableSorting: false,
         meta: { label: t("Phone") },
       },
       {
@@ -223,9 +198,6 @@ const PersonnelTable = ({
           ),
         meta: { label: t("End Date") },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<Personnel>(
         (row) => (
           <>
@@ -248,7 +220,7 @@ const PersonnelTable = ({
         ),
         { buttons: 2 },
       ),
-    );
+    ];
 
     return defs;
   }, [language, onEdit, remove.ask]);

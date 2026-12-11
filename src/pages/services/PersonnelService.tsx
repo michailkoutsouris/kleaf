@@ -27,11 +27,6 @@ const PersonnelService = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<Personnel | undefined>();
   const [initialTitle, setInitialTitle] = useState<OfficialJobTitle | null>(null);
-  const personnelNameSort = useMemo(
-    () => (left: Personnel, right: Personnel) =>
-      left.fullName.localeCompare(right.fullName),
-    [],
-  );
   const {
     data: pageData,
     isPending: isInitialLoading,
@@ -39,10 +34,8 @@ const PersonnelService = () => {
     refetch: reloadPersonnel,
   } = useRpcQuery(api.pageData.getPersonnelPageData, {});
   const personnelRows = pageData?.personnel as Personnel[] | undefined;
-  const personnel = useMemo(
-    () => [...(personnelRows ?? [])].sort(personnelNameSort),
-    [personnelRows, personnelNameSort],
-  );
+  // The service's order (active first, then by name); the table sorts on its own.
+  const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
 
   // The counts are the service's; the contracts ending soon come as ids, the soonest first.
   const metrics = useMemo(() => {

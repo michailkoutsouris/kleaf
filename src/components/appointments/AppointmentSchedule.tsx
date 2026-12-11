@@ -72,6 +72,9 @@ type Props = {
   schedule: ScheduleSettings;
 };
 
+/** A slot that started less than this ago still takes a booking: the minute in progress is not the past. */
+const PAST_GRACE_MS = 60_000;
+
 type ScheduleColumn = {
   key: string;
   date: Date;
@@ -563,7 +566,7 @@ function ScheduleGrid({
       0,
       0,
     );
-    if (!reason && start.getTime() < Date.now() - 60_000) reason = "past";
+    if (!reason && start.getTime() < Date.now() - PAST_GRACE_MS) reason = "past";
     const bufferMinutes = Math.max(0, bookingPolicy.bufferMinutes);
     if (
       !reason &&
@@ -831,7 +834,7 @@ function ScheduleGrid({
       0,
       0,
     );
-    if (start.getTime() < Date.now() - 60_000) {
+    if (start.getTime() < Date.now() - PAST_GRACE_MS) {
       setQuickCreateTarget(null);
       return;
     }
@@ -1339,25 +1342,17 @@ export function AppointmentSchedule({
   const weekPerson =
     visiblePersonnel.find((person) => person.id === weekStaffId) ??
     selectedPeople[0];
+  // A column is one person on one day, wherever the schedule shows them.
+  const column = (person: Personnel, columnDate: Date): ScheduleColumn => ({
+    key: `${person.id}:${dateKey(columnDate)}`,
+    date: columnDate,
+    person,
+    locationId: locationId === "all" ? person.locationId ?? undefined : locationId,
+  });
   const columns: ScheduleColumn[] =
     view === "week" && weekPerson
-      ? Array.from({ length: 7 }, (_, index) => {
-          const columnDate = addDays(startOfWeek(date), index);
-          return {
-            key: `${weekPerson.id}:${dateKey(columnDate)}`,
-            date: columnDate,
-            person: weekPerson,
-            locationId:
-              locationId === "all" ? weekPerson.locationId ?? undefined : locationId,
-          };
-        })
-      : selectedPeople.map((person) => ({
-          key: `${person.id}:${dateKey(date)}`,
-          date,
-          person,
-          locationId:
-            locationId === "all" ? person.locationId ?? undefined : locationId,
-        }));
+      ? Array.from({ length: 7 }, (_, index) => column(weekPerson, addDays(startOfWeek(date), index)))
+      : selectedPeople.map((person) => column(person, date));
   const visibleAppointments =
     locationId === "all"
       ? appointments
@@ -1385,7 +1380,7 @@ export function AppointmentSchedule({
       : formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="kleaf-schedule-toolbar">
         <div className="kleaf-schedule-datebar">
           <DateNavigator

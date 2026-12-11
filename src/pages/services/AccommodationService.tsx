@@ -109,7 +109,7 @@ const AccommodationService = () => {
               unit={ofTotal(formatNumber(metrics.totalBookings))}
               chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
               icon={CheckCircleIcon}
-              onSelect={() => setFilterRequest([])}
+              onSelect={() => setFilterRequest([{ id: "bookingStatus", value: ["confirmed"] }])}
             />
           </div>
         }

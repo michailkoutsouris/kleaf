@@ -23,6 +23,8 @@ export function AppointmentDurationsSettings({ services }: Props) {
   const [draft, setDraft] = useState<Record<string, { duration: number }>>({});
   const [saving, setSaving] = useState(false);
 
+  // A refetch that changes no topic keeps what the owner is typing.
+  const saved = eligible.map((service) => `${service.id}:${service.version}`).join();
   useEffect(() => {
     setDraft(
       Object.fromEntries(
@@ -32,17 +34,17 @@ export function AppointmentDurationsSettings({ services }: Props) {
         ]),
       ),
     );
-  }, [services]);
+  }, [saved]);
 
-  const changed = eligible.some(
-    (service) => (draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES) !== (service.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES),
-  );
+  const isChanged = (service: StoreCatalogItem) =>
+    (draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES) !== (service.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES);
+  const changed = eligible.some(isChanged);
 
   const save = async () => {
     setSaving(true);
     try {
       await Promise.all(
-        eligible.map((service) =>
+        eligible.filter(isChanged).map((service) =>
           updateCatalogItem(service, {
             appointmentDurationMinutes: appointmentMinutes(draft[service.id]?.duration) ?? APPOINTMENT_MINUTES.min,
           }),

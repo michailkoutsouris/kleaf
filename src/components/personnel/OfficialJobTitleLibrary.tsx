@@ -88,9 +88,6 @@ const OfficialJobTitleLibrary = ({
         enableSorting: false,
         enableHiding: false,
       },
-    ];
-
-    defs.push(
       rowActionsColumn<OfficialJobTitle>(
         (row) => (
           <IconActionButton aria-label={t("Add Personnel")} onClick={() => onAddWithTitle(row)}>
@@ -99,7 +96,7 @@ const OfficialJobTitleLibrary = ({
         ),
         { buttons: 1 },
       ),
-    );
+    ];
 
     return defs;
   }, [language, onAddWithTitle]);

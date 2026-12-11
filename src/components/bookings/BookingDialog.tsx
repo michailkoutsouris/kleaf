@@ -184,7 +184,8 @@ const BookingDialog = ({
         hostServiceFee: data.hostServiceFee,
         grossRevenue: data.grossRevenue,
         netAmount: data.netAmount,
-        bookingDate: businessToday(timeZone),
+        // The day it was booked is set once, when it is first saved.
+        ...(booking ? {} : { bookingDate: businessToday(timeZone) }),
       } satisfies Partial<Booking>;
 
       setSaving(true);

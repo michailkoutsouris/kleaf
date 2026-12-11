@@ -5,9 +5,9 @@ import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { InsetList, ListRow } from "@/components/ui/list";
-import { PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { CalendarXIcon, PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
-import { SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
+import { SettingsEmptyState, SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { formatDate, parseDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
@@ -56,10 +56,10 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
         </Button>
       }
     >
-      <SettingsPanel>
-        {availability.length === 0 ? (
-          <p className="py-4 text-control text-muted-foreground px-5">{t("No staff closures configured.")}</p>
-        ) : (
+      {availability.length === 0 ? (
+        <SettingsEmptyState icon={CalendarXIcon}>{t("No staff closures configured.")}</SettingsEmptyState>
+      ) : (
+        <SettingsPanel>
           <InsetList bare>
             {availability.map((entry) => (
               <ListRow
@@ -75,8 +75,8 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
               />
             ))}
           </InsetList>
-        )}
-      </SettingsPanel>
+        </SettingsPanel>
+      )}
     </SettingsSection>
   );
 }

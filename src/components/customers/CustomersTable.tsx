@@ -161,9 +161,6 @@ const CustomersTable = ({
           options: CUSTOMER_SEGMENT.options(),
         },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<Customer>(
         (customer) => (
           <>
@@ -180,7 +177,7 @@ const CustomersTable = ({
         ),
         { buttons: 3 },
       ),
-    );
+    ];
     return defs;
   }, [onEdit, currencyCode, remove.ask, language]);
 
