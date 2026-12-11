@@ -29,7 +29,7 @@ import { en } from "../../src/lib/translations/en";
 import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
-import presetFile from "../../data/country-presets.json";
+import presetFile from "../../data/country-presets.json" with { type: "json" };
 
 const EDIT = "Edit customer";
 
