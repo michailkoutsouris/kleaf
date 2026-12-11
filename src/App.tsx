@@ -32,7 +32,7 @@ const AccommodationService = lazy(
   () => import("@/features/accommodation/AccommodationService"),
 );
 const InventoryService = lazy(
-  () => import("./pages/services/InventoryService"),
+  () => import("@/features/inventory/InventoryService"),
 );
 const CustomerService = lazy(() => import("./pages/services/CustomerService"));
 const CustomerDetailPage = lazy(
@@ -57,12 +57,12 @@ const RegisterClosureService = lazy(
 const PersonnelService = lazy(
   () => import("@/features/personnel/PersonnelService"),
 );
-const VehiclesService = lazy(() => import("./pages/services/VehiclesService"));
+const VehiclesService = lazy(() => import("@/features/vehicles/VehiclesService"));
 const VehicleDetailPage = lazy(
-  () => import("./pages/services/VehicleDetailPage"),
+  () => import("@/features/vehicles/VehicleDetailPage"),
 );
 const AppointmentsService = lazy(
-  () => import("./pages/services/AppointmentsService"),
+  () => import("@/features/appointments/AppointmentsService"),
 );
 const QuotesService = lazy(
   () => import("@/features/quotes/QuotesService"),

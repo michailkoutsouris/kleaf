@@ -38,7 +38,7 @@ export interface Personnel {
   startDate?: string | null;
   endDate?: string | null;
   weeklyHours?: number | null;
-  workingHours?: import("@/lib/appointment-scheduling").StaffWorkingHours;
+  workingHours?: import("@/features/appointments/appointment-scheduling").StaffWorkingHours;
   bookableServiceIds?: string[];
   bookableServiceOverrides?: PersonnelAppointmentTopicOverrides;
   calendarColor?: string | null;

@@ -25,7 +25,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
-import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";

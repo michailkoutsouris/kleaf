@@ -1094,7 +1094,7 @@ repair order, stock movement, sale or invoice; only
 for the appointment's vehicle and customer, at its location (else the
 vehicle's), and the appointment moves to in progress. Repeating it returns that
 order. The confirmation for the customer is a letter built in the window
-(`src/lib/appointment-confirmation.ts`) with `DocumentActions` (see "Printed
+(`src/features/appointments/appointment-confirmation.ts`) with `DocumentActions` (see "Printed
 documents"). Nothing is emailed. Tests:
 `service/tests/local/appointments.test.ts`
 and the confirmation case in `desktop/e2e/offline.spec.ts`.

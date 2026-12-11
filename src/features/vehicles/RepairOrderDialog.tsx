@@ -1,0 +1,839 @@
+import { useEffect, useMemo, useState, useId } from "react";
+import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
+
+import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
+import { useLocationPicker } from "@/features/locations/location-picker";
+import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useStaffPicker } from "@/features/personnel/staff-picker";
+import { useVehiclePicker } from "./vehicle-picker";
+import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
+import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input, NumberInput } from "@/components/ui/input";
+import {
+  LineItemActions,
+  LineItemFields,
+  LineItemList,
+  LineItemRow,
+  LineItemTotal,
+  LineItemTotalRow,
+  LineItemTotals,
+} from "@/components/ui/line-items";
+import { MoneyInput } from "@/components/ui/money-input";
+import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { labelValue, t, useLanguage } from "@/lib/i18n";
+import { MODULES } from "@/lib/modules";
+import type { Customer } from "@/lib/customers-storage";
+import type { InventoryCategory, InventoryItem } from "@/features/inventory/inventory-storage";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { maxLengths, repairOrderSchema } from "@/lib/validation";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
+import { lookupSerial } from "@/features/inventory/tracking-storage";
+import { Switch } from "@/components/ui/switch";
+import {
+  saveRepairOrder,
+  type RepairOrderLineType,
+  type RepairOrderRecord,
+  type VehicleRecord,
+} from "./vehicles-storage";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { ProductPicker } from "@/components/ui/product-picker";
+import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatMoney } from "@/lib/formats";
+import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
+import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(repairOrderSchema);
+
+type ProductServiceOption = {
+  id: string;
+  customName: string;
+  defaultPrice?: number;
+  taxGroupId?: string | null;
+};
+
+type InventoryItemOption = {
+  id: string;
+  itemName?: string;
+  name?: string;
+  retailPrice?: number;
+  sellingPrice?: number;
+  costPrice?: number;
+  currentStock?: number;
+  taxGroupId?: string | null;
+};
+
+
+interface RepairOrderDialogProps {
+  open: boolean;
+  onClose: () => void;
+  repairOrder?: RepairOrderRecord;
+  vehicles: VehicleRecord[];
+  customers: Customer[];
+  productsServices: ProductServiceOption[];
+  inventoryItems: InventoryItemOption[];
+}
+
+type LineFormShape = {
+  publicId?: string;
+  lineType: RepairOrderLineType;
+  productServiceId: string;
+  inventoryItemId: string;
+  description: string;
+  quantity: string;
+  unitPrice: string;
+  discountAmount: string;
+  /** The line's own tax group; "" takes the automatic one. */
+  taxGroupId: string;
+  notes: string;
+  /** The line's rarely changed fields are open (the form only). */
+  showMore?: boolean;
+};
+
+const emptyLine: LineFormShape = {
+  lineType: "labor",
+  productServiceId: "",
+  inventoryItemId: "",
+  description: "",
+  quantity: "1",
+  unitPrice: "0",
+  discountAmount: "0",
+  taxGroupId: "",
+  notes: "",
+};
+
+/** A part line's fields from its inventory item: name, and the item's retail price if it has one. */
+function partPatch(publicId: string, found: InventoryItemOption | undefined, price: string) {
+  const unitPrice =
+    typeof found?.retailPrice === "number" ? found.retailPrice : typeof found?.sellingPrice === "number" ? found.sellingPrice : undefined;
+  return {
+    inventoryItemId: publicId,
+    productServiceId: "",
+    description: found?.itemName ?? found?.name ?? "",
+    unitPrice: unitPrice === undefined ? price : String(unitPrice),
+  };
+}
+
+function toNumber(value: string): number {
+  if (!value.trim()) return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const RepairOrderDialog = ({
+  open,
+  onClose,
+  repairOrder,
+  vehicles,
+  customers,
+  productsServices,
+  inventoryItems,
+}: RepairOrderDialogProps) => {
+  const { timeZone } = useBusiness();
+  const language = useLanguage();
+  const uid = useId();
+  const form = useFormErrors<"vehicleId">();
+  const { currencyCode } = useOrganizationCurrency();
+  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
+  const isEdit = Boolean(repairOrder);
+  const [submitting, setSubmitting] = useState(false);
+
+  const [vehicleId, setVehicleId] = useState("");
+  const [customerId, setCustomerId] = useState("");
+  const [extraProducts, setExtraProducts] = useState<ProductServiceOption[]>([]);
+  const [status, setStatus] = useState<RepairOrderRecord["status"]>("estimate");
+  const [openedAt, setOpenedAt] = useState("");
+  const [mileageAtService, setMileageAtService] = useState("");
+  const [complaint, setComplaint] = useState("");
+  const [diagnosis, setDiagnosis] = useState("");
+  const [recommendation, setRecommendation] = useState("");
+  const [technicianId, setTechnicianId] = useState("");
+  const [serialNumber, setSerialNumber] = useState("");
+  const [isWarrantyWork, setIsWarrantyWork] = useState(false);
+  const [warrantyInfo, setWarrantyInfo] = useState<string | null>(null);
+  const [discountAmount, setDiscountAmount] = useState("0");
+  const [notes, setNotes] = useState("");
+  const [locationId, setLocationId] = useState("");
+  const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
+  const [extraInventory, setExtraInventory] = useState<InventoryItemOption[]>([]);
+  const allInventory = useMemo(
+    () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => item.id === extra.id))],
+    [inventoryItems, extraInventory],
+  );
+  // Categories for the "New inventory item" quick-add.
+  const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, { enabled: open });
+
+  // Serial-register warranty check: prefills the warranty flag when the unit
+  // is known and its warranty is still active.
+  const checkWarranty = async () => {
+    const serial = serialNumber.trim();
+    if (!serial) return;
+    try {
+      const result = await lookupSerial(serial);
+      const match = result.matches[0];
+      if (!match) {
+        setWarrantyInfo(t("Serial not found in the register"));
+        return;
+      }
+      if (match.warrantyUntil) {
+        const active = match.warrantyActive === true;
+        setWarrantyInfo(
+          `${match.itemName} · ${active ? t("Warranty active until") : t("Warranty expired on")} ${match.warrantyUntil}`,
+        );
+        setIsWarrantyWork(active);
+      } else {
+        setWarrantyInfo(`${match.itemName} · ${t("No warranty")}`);
+      }
+    } catch (error) {
+      setWarrantyInfo(null);
+      errorToast(t("Couldn't look up the serial"), error);
+    }
+  };
+
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (next) => {
+      setVehicleId(next);
+      form.clear("vehicleId");
+    },
+    records: vehicles,
+  });
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
+  const allVehicles = vehicle.records;
+  const allCustomers = customer.records;
+  const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
+  const allProducts = useMemo(
+    () => [
+      ...productsServices,
+      ...extraProducts.filter((e) => !productsServices.some((p) => p.id === e.id)),
+    ],
+    [productsServices, extraProducts],
+  );
+
+  const serviceItems = useMemo(
+    () =>
+      allProducts.map((item) => ({
+        id: item.id,
+        name: item.customName,
+        details: [typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currencyCode)],
+      })),
+    [allProducts, currencyCode],
+  );
+
+  const partItems = useMemo(
+    () =>
+      allInventory.map((item) => {
+        const price = item.retailPrice ?? item.sellingPrice;
+        return {
+          id: item.id,
+          name: item.itemName ?? item.name ?? item.id,
+          details: [
+            typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
+            typeof price === "number" && formatMoney(price, currencyCode),
+          ],
+        };
+      }),
+    [allInventory, currencyCode, language],
+  );
+
+  useFormFill(open, [repairOrder], () => {
+    form.reset();
+    if (repairOrder) {
+      setVehicleId(repairOrder.vehicleId ?? "");
+      setCustomerId(repairOrder.customerId ?? "");
+      setStatus(repairOrder.status);
+      setOpenedAt(repairOrder.openedAt ?? "");
+      setMileageAtService(typeof repairOrder.mileageAtService === "number" ? String(repairOrder.mileageAtService) : "");
+      setComplaint(repairOrder.complaint ?? "");
+      setDiagnosis(repairOrder.diagnosis ?? "");
+      setRecommendation(repairOrder.recommendation ?? "");
+      setTechnicianId(repairOrder.technicianId ?? "");
+      setSerialNumber(repairOrder.serialNumber ?? "");
+      setIsWarrantyWork(Boolean(repairOrder.isWarrantyWork));
+      setWarrantyInfo(null);
+      setDiscountAmount(typeof repairOrder.discountAmount === "number" ? String(repairOrder.discountAmount) : "0");
+      setNotes(repairOrder.notes ?? "");
+      setLocationId(repairOrder.locationId ?? "");
+      setLines(
+        repairOrder.items.length === 0
+          ? [{ ...emptyLine }]
+          : repairOrder.items.map((item) => ({
+              publicId: item.publicId,
+              lineType: item.lineType,
+              productServiceId: item.productServiceId ?? "",
+              inventoryItemId: item.inventoryItemId ?? "",
+              description: item.description ?? "",
+              quantity: String(item.quantity ?? 1),
+              unitPrice: String(item.unitPrice ?? 0),
+              discountAmount: String(item.discountAmount ?? 0),
+              taxGroupId: item.taxGroupId ?? "",
+              notes: item.notes ?? "",
+            })),
+      );
+    } else {
+      setVehicleId("");
+      setCustomerId("");
+      setStatus("estimate");
+      setOpenedAt(businessToday(timeZone));
+      setMileageAtService("");
+      setComplaint("");
+      setDiagnosis("");
+      setRecommendation("");
+      setTechnicianId("");
+      setSerialNumber("");
+      setIsWarrantyWork(false);
+      setWarrantyInfo(null);
+      setDiscountAmount("0");
+      setNotes("");
+      setLocationId("");
+      setLines([{ ...emptyLine }]);
+    }
+  });
+
+  // Auto-populate customer + mileage from selected vehicle
+  useEffect(() => {
+    if (!vehicleId || repairOrder) return;
+    const vehicle = allVehicles.find((v) => v.publicId === vehicleId);
+    if (vehicle?.customerId && !customerId) {
+      setCustomerId(vehicle.customerId);
+    }
+    if (vehicle?.mileage && !mileageAtService) {
+      setMileageAtService(String(vehicle.mileage));
+    }
+  }, [vehicleId, allVehicles, repairOrder, customerId, mileageAtService]);
+
+  // Each line through the tax engine as the local service saves it: its group
+  // is the line's, else the customer's, else the catalog item's, else the
+  // business default; its price follows the business default basis.
+  const customerTaxGroup = allCustomers.find((c) => c.id === customerId)?.taxGroupId;
+  const productTaxGroup = (line: LineFormShape) =>
+    line.lineType === "labor"
+      ? allProducts.find((ps) => ps.id === line.productServiceId)?.taxGroupId
+      : allInventory.find((item) => item.id === line.inventoryItemId)?.taxGroupId;
+  const automaticTaxGroup = (line: LineFormShape) =>
+    lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
+  const totals = (() => {
+    const amounts = lines.map((line) =>
+      Math.max(0, roundMoney(toNumber(line.quantity) * toNumber(line.unitPrice) - toNumber(line.discountAmount))),
+    );
+    // The order's own discount is spread over the lines before tax, as the server does.
+    const shares = spreadDiscount(amounts, toNumber(discountAmount));
+    const taxed = lines.map((line, index) =>
+      lineTaxes(
+        roundMoney(amounts[index]! - shares[index]!),
+        pricesIncludeTax,
+        line.taxGroupId,
+        customerTaxGroup,
+        productTaxGroup(line),
+      ),
+    );
+    // Totals are the sums of the rounded lines.
+    return {
+      // Each line's own figure, before the order's discount.
+      lineGross: lines.map(
+        (line, index) =>
+          lineTaxes(amounts[index]!, pricesIncludeTax, line.taxGroupId, customerTaxGroup, productTaxGroup(line)).gross,
+      ),
+      subtotal: roundMoney(taxed.reduce((sum, l) => sum + l.net, 0)),
+      vat: roundMoney(taxed.reduce((sum, l) => sum + l.tax, 0)),
+      total: roundMoney(taxed.reduce((sum, l) => sum + l.gross, 0)),
+    };
+  })();
+
+  const updateLine = (index: number, patch: Partial<LineFormShape>) => {
+    setLines((prev) => {
+      const next = [...prev];
+      next[index] = { ...next[index], ...patch };
+      return next;
+    });
+  };
+
+  const handleProductServicePick = (index: number, publicId: string | undefined) => {
+    if (!publicId) {
+      updateLine(index, { productServiceId: "" });
+      return;
+    }
+    const found = allProducts.find((ps) => ps.id === publicId);
+    updateLine(index, {
+      productServiceId: publicId,
+      inventoryItemId: "",
+      description: found?.customName ?? "",
+      unitPrice: typeof found?.defaultPrice === "number" ? String(found.defaultPrice) : lines[index].unitPrice,
+    });
+  };
+
+  const handleInventoryPick = (index: number, publicId: string | undefined) => {
+    if (!publicId) {
+      updateLine(index, { inventoryItemId: "" });
+      return;
+    }
+    updateLine(index, partPatch(publicId, allInventory.find((it) => it.id === publicId), lines[index].unitPrice));
+  };
+
+  // A part made from the quick-add fills the first blank line, else a new one.
+  const handlePartCreated = (created?: InventoryItem) => {
+    if (!created) return;
+    setExtraInventory((prev) => (prev.some((item) => item.id === created.id) ? prev : [...prev, created]));
+    setLines((prev) => {
+      const at = prev.findIndex((line) => !line.inventoryItemId && !line.productServiceId && !line.description.trim());
+      const base = at >= 0 ? prev[at] : emptyLine;
+      const line = { ...base, lineType: "part" as const, ...partPatch(created.id, created, base.unitPrice) };
+      return at >= 0 ? prev.map((existing, i) => (i === at ? line : existing)) : [...prev, line];
+    });
+  };
+
+  const onSubmit = async () => {
+    const items = lines
+      .map((line) => ({
+        publicId: line.publicId,
+        lineType: line.lineType,
+        productServiceId: line.lineType === "labor" && line.productServiceId ? line.productServiceId : undefined,
+        inventoryItemId: line.lineType === "part" && line.inventoryItemId ? line.inventoryItemId : undefined,
+        description: line.description.trim() || undefined,
+        quantity: toNumber(line.quantity),
+        unitPrice: toNumber(line.unitPrice),
+        discountAmount: toNumber(line.discountAmount),
+        taxGroupId: line.taxGroupId || undefined,
+        notes: line.notes.trim() || undefined,
+      }))
+      // A saved line stays even when blank (one an agent added, say): only a new blank line is dropped.
+      .filter((line) => line.publicId || line.description || line.productServiceId || line.inventoryItemId);
+
+    const data = form.check(repairOrderSchema, {
+      vehicleId,
+      customerId: customerId || null,
+      status,
+      openedAt: openedAt || undefined,
+      mileageAtService: mileageAtService ? toNumber(mileageAtService) : undefined,
+      complaint: complaint.trim() || undefined,
+      diagnosis: diagnosis.trim() || undefined,
+      recommendation: recommendation.trim() || undefined,
+      discountAmount: toNumber(discountAmount),
+      notes: notes.trim() || undefined,
+      items,
+    });
+    if (!data) return;
+
+    setSubmitting(true);
+    try {
+      const validatedItems = (data.items ?? []).map((item, index) => ({
+        ...item,
+        publicId: items[index]?.publicId,
+      }));
+      await saveRepairOrder(
+        {
+          vehicleId: data.vehicleId,
+          customerId: data.customerId ?? null,
+          status: data.status,
+          openedAt: data.openedAt,
+          mileageAtService: data.mileageAtService,
+          complaint: data.complaint,
+          diagnosis: data.diagnosis,
+          recommendation: data.recommendation,
+          technicianId: technicianId || undefined,
+          serialNumber: serialNumber.trim() || undefined,
+          isWarrantyWork,
+          discountAmount: data.discountAmount,
+          notes: data.notes,
+          locationId: locationId || undefined,
+          items: validatedItems as never,
+        },
+        repairOrder,
+      );
+      toast({
+        title: t("Changes saved"),
+        description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("repair-orders")],
+      });
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sidecarActions: SidecarAction[] = [
+    customer.quickAdd,
+    vehicle.quickAdd,
+    {
+      id: "catalog",
+      label: t("New product / service"),
+      icon: MODULES["products-services"].icon,
+      render: ({ close }) => (
+        <CatalogItemDialog
+          open
+          mode="create"
+          manualMode
+          onClose={close}
+          onSaved={(created) => {
+            setExtraProducts((prev) =>
+              prev.some((p) => p.id === created.id)
+                ? prev
+                : [
+                    ...prev,
+                    {
+                      id: created.id,
+                      customName: created.customName,
+                      defaultPrice: created.defaultPrice,
+                      taxGroupId: created.taxGroupId,
+                    },
+                  ],
+            );
+          }}
+        />
+      ),
+    },
+    {
+      id: "inventory-item",
+      label: t("New inventory item"),
+      icon: MODULES.inventory.icon,
+      render: ({ close }) => (
+        <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={handlePartCreated} />
+      ),
+    },
+    technician.quickAdd,
+    location.quickAdd,
+  ];
+
+  const removeLine = (index: number) =>
+    setLines((prev) => (prev.length === 1 ? [{ ...emptyLine }] : prev.filter((_, i) => i !== index)));
+
+  return (
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
+      <div>
+        <FieldSection title={t("Job")}>
+          <FieldRow>
+            <EntityPicker
+              {...vehicle.picker}
+              id={`${uid}-repair-order-vehicle`}
+              name="vehicleId"
+              label={t("Vehicle")}
+              required
+              error={form.errors.vehicleId}
+            />
+            <EntityPicker {...customer.picker} id={`${uid}-repair-order-customer`} label={t("Customer")} clearable />
+          </FieldRow>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-repair-order-status`} required>
+                {t("Status")}
+              </FieldLabel>
+              <Select value={status} onValueChange={(value) => setStatus(value as RepairOrderRecord["status"])}>
+                <SelectTrigger id={`${uid}-repair-order-status`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* Completing and invoicing are their own actions in the repair order list. */}
+                  <SelectOptions
+                    options={REPAIR_ORDER_STATUS.options(
+                      statusesOutOfReach(REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES.values, repairOrder?.status ?? null),
+                    )}
+                  />
+                </SelectContent>
+              </Select>
+            </Field>
+            <DatePickerField
+              label={t("Opened")}
+              value={openedAt}
+              onChange={setOpenedAt}
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-repair-order-mileage`}>{t("Mileage")}</FieldLabel>
+              <NumberInput
+                id={`${uid}-repair-order-mileage`}
+                inputMode="numeric"
+                value={mileageAtService}
+                onChange={(event) => setMileageAtService(event.target.value)}
+              />
+            </Field>
+          </FieldRow>
+          <FieldRow>
+            <EntityPicker
+              {...technician.picker}
+              placeholder={t("Not Set")}
+              id={`${uid}-repair-order-technician`}
+              label={t("Technician")}
+              clearable
+              noneLabel={t("Not Set")}
+            />
+            <EntityPicker {...location.picker} id={`${uid}-repair-order-location`} label={t("Location")} required />
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Work")}>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-repair-order-complaint`}>{t("Complaint")}</FieldLabel>
+            <Textarea
+              id={`${uid}-repair-order-complaint`}
+              rows={2}
+              value={complaint}
+              onChange={(event) => setComplaint(event.target.value)}
+              maxLength={MAX.complaint}
+            />
+          </Field>
+          <FieldRow>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-repair-order-diagnosis`}>{t("Diagnosis")}</FieldLabel>
+              <Textarea
+                id={`${uid}-repair-order-diagnosis`}
+                rows={3}
+                value={diagnosis}
+                onChange={(event) => setDiagnosis(event.target.value)}
+                maxLength={MAX.diagnosis}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-repair-order-recommendation`}>{t("Recommendation")}</FieldLabel>
+              <Textarea
+                id={`${uid}-repair-order-recommendation`}
+                rows={3}
+                value={recommendation}
+                onChange={(event) => setRecommendation(event.target.value)}
+                maxLength={MAX.recommendation}
+              />
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Items")} stacked>
+          <LineItemList>
+            {lines.map((line, index) => {
+              const moreId = `${uid}-repair-line-more-${index}`;
+              return (
+                <LineItemRow key={index}>
+                  <LineItemFields>
+                    <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
+                      <Field>
+                        <FieldLabel htmlFor={`${uid}-repair-line-type-${index}`}>{t("Type")}</FieldLabel>
+                        <Select
+                          value={line.lineType}
+                          onValueChange={(value) =>
+                            updateLine(index, {
+                              lineType: value as RepairOrderLineType,
+                              productServiceId: "",
+                              inventoryItemId: "",
+                            })
+                          }
+                        >
+                          <SelectTrigger id={`${uid}-repair-line-type-${index}`}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="labor">{t("Labor")}</SelectItem>
+                            <SelectItem value="part">{t("Part")}</SelectItem>
+                            <SelectItem value="misc">{t("Misc")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      {line.lineType === "labor" ? (
+                        <ProductPicker
+                          id={`${uid}-repair-line-item-${index}`}
+                          label={t("Service")}
+                          items={serviceItems}
+                          value={line.productServiceId}
+                          onChange={(next) => handleProductServicePick(index, next)}
+                          placeholder={t("Pick a service")}
+                          clearable
+                          noneLabel={t("Free text")}
+                        />
+                      ) : line.lineType === "part" ? (
+                        <ProductPicker
+                          id={`${uid}-repair-line-item-${index}`}
+                          label={t("Part")}
+                          items={partItems}
+                          value={line.inventoryItemId}
+                          onChange={(next) => handleInventoryPick(index, next)}
+                          placeholder={t("Pick a part")}
+                          clearable
+                          noneLabel={t("Free text")}
+                        />
+                      ) : (
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Description")}</FieldLabel>
+                          <Input
+                            id={`${uid}-repair-line-item-${index}`}
+                            value={line.description}
+                            onChange={(event) => updateLine(index, { description: event.target.value })}
+                            // A line left blank stays blank; its document words it this way.
+                            placeholder={t("Repair work")}
+                          />
+                        </Field>
+                      )}
+                    </div>
+                    <Field>
+                      <FieldLabel htmlFor={`${uid}-repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
+                      <NumberInput
+                        id={`${uid}-repair-line-quantity-${index}`}
+                        inputMode="decimal"
+                        min="0"
+                        step="0.01"
+                        value={line.quantity}
+                        onChange={(event) => updateLine(index, { quantity: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit price")}</FieldLabel>
+                      <MoneyInput
+                        id={`${uid}-repair-line-price-${index}`}
+                        value={line.unitPrice}
+                        onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${uid}-repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                      <MoneyInput
+                        id={`${uid}-repair-line-discount-${index}`}
+                        value={line.discountAmount}
+                        onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
+                      />
+                    </Field>
+                    <LineItemTotal>{formatMoney(totals.lineGross[index] ?? 0, currencyCode)}</LineItemTotal>
+                    <LineItemActions>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("More options")}
+                        aria-expanded={Boolean(line.showMore)}
+                        aria-controls={moreId}
+                        data-state={line.showMore ? "on" : "off"}
+                        onClick={() => updateLine(index, { showMore: !line.showMore })}
+                      >
+                        <SlidersHorizontalIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="icon-sm"
+                        onClick={() => removeLine(index)}
+                        aria-label={t("Remove line")}
+                      >
+                        <TrashIcon />
+                      </Button>
+                    </LineItemActions>
+                  </LineItemFields>
+
+                  <CollapsibleRegion open={Boolean(line.showMore)}>
+                    <FieldRow id={moreId}>
+                      {line.lineType !== "misc" ? (
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-repair-line-description-${index}`}>{t("Description")}</FieldLabel>
+                          <Input
+                            id={`${uid}-repair-line-description-${index}`}
+                            value={line.description}
+                            onChange={(event) => updateLine(index, { description: event.target.value })}
+                          />
+                        </Field>
+                      ) : null}
+                      <Field>
+                        <FieldLabel htmlFor={`${uid}-repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                        <TaxGroupSelect
+                          id={`${uid}-repair-line-tax-group-${index}`}
+                          value={line.taxGroupId}
+                          onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
+                          inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(line)))}
+                        />
+                      </Field>
+                    </FieldRow>
+                  </CollapsibleRegion>
+                </LineItemRow>
+              );
+            })}
+          </LineItemList>
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
+                <PlusIcon />
+                {t("Add line")}
+              </Button>
+              <Field className="w-36">
+                <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-repair-order-discount`}
+                  value={discountAmount}
+                  onChange={(event) => setDiscountAmount(event.target.value)}
+                />
+              </Field>
+            </div>
+            <LineItemTotals>
+              {toNumber(discountAmount) ? (
+                <LineItemTotalRow
+                  label={t("Discount")}
+                  value={`-${formatMoney(toNumber(discountAmount), currencyCode)}`}
+                />
+              ) : null}
+              <LineItemTotalRow label={t("Subtotal")} value={formatMoney(totals.subtotal, currencyCode)} />
+              <LineItemTotalRow label={t("Tax")} value={formatMoney(totals.vat, currencyCode)} />
+              <LineItemTotalRow
+                total
+                label={t("Total Amount")}
+                value={formatMoney(totals.total, currencyCode)}
+              />
+            </LineItemTotals>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Warranty")}>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-ro-serial`}>{t("Unit serial number")}</FieldLabel>
+            <Input
+              id={`${uid}-ro-serial`}
+              value={serialNumber}
+              onChange={(event) => {
+                setSerialNumber(event.target.value);
+                setWarrantyInfo(null);
+              }}
+              onBlur={() => void checkWarranty()}
+              placeholder={t("Optional — checks the serial register")}
+            />
+            {warrantyInfo ? <FieldHint>{warrantyInfo}</FieldHint> : null}
+          </Field>
+          <FieldToggle label={t("Warranty work")} htmlFor={`${uid}-ro-warranty`}>
+            <Switch id={`${uid}-ro-warranty`} checked={isWarrantyWork} onCheckedChange={setIsWarrantyWork} />
+          </FieldToggle>
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Textarea
+            aria-label={t("Notes")}
+            rows={2}
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            maxLength={MAX.notes}
+          />
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+};
+
+export default RepairOrderDialog;

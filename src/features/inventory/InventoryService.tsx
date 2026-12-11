@@ -1,0 +1,458 @@
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { modulePath, useLinkedRecord, useQuickCreate } from "@/lib/modules";
+import { useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatNumber } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
+import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
+import type { InventoryItem, InventoryCategory } from "./inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import InventoryItemsTable from "./InventoryItemsTable";
+import { useTableCsv } from "@/components/ui/data-table/table-csv";
+import InventoryItemDialog from "./InventoryItemDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { OPENING_STOCK_IMPORT } from "./opening-stock-import";
+import CategoriesManager from "./CategoriesManager";
+import StockMovementsTable from "./StockMovementsTable";
+import StockAdjustmentDialog from "./StockAdjustmentDialog";
+import StockCountDialog from "./StockCountDialog";
+import { CountDueTable } from "./CountDueTable";
+import StockTransferDialog from "./StockTransferDialog";
+import { TrackingDialog } from "./TrackingDialog";
+import { createReplenishmentDraft } from "@/lib/purchase-orders-storage";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { Meter } from "@/components/ui/metric-charts";
+import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { errorToast } from "@/lib/errors";
+
+type InventoryPageMetrics = {
+  totalItems: number;
+  activeItems: number;
+  lowStockItems: MetricItem[];
+  outOfStockItems: number;
+  inventoryValue: number;
+};
+
+const InventoryService = () => {
+  const { timeZone } = useBusiness();
+  const language = useLanguage();
+  const navigate = useNavigate();
+  const [replenishing, setReplenishing] = useState(false);
+  const [itemDialogOpen, setItemDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<InventoryItem | undefined>(
+    undefined,
+  );
+  const [adjustStockDialogOpen, setAdjustStockDialogOpen] = useState(false);
+  const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(
+    null,
+  );
+  const [countStockDialogOpen, setCountStockDialogOpen] = useState(false);
+  const [countingItem, setCountingItem] = useState<InventoryItem | null>(null);
+  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
+  const [transferringItem, setTransferringItem] = useState<InventoryItem | null>(null);
+
+  useQuickCreate({
+    item: () => {
+      setEditingItem(undefined);
+      setItemDialogOpen(true);
+    },
+  });
+
+  const inventorySupplierSort = useMemo(
+    () => (left: InventorySupplier, right: InventorySupplier) =>
+      left.name.localeCompare(right.name),
+    [],
+  );
+  const inventoryCategorySort = useMemo(
+    () => (left: InventoryCategory, right: InventoryCategory) => {
+      const sortDelta = Number(left.sortOrder ?? 0) - Number(right.sortOrder ?? 0);
+      return sortDelta !== 0 ? sortDelta : left.name.localeCompare(right.name);
+    },
+    [],
+  );
+  const inventoryItemSort = useMemo(
+    () => (left: InventoryItem, right: InventoryItem) =>
+      left.name.localeCompare(right.name),
+    [],
+  );
+  // ── Server data (stale-while-revalidate) ───────────────────────────
+  const {
+    data: suppliersData,
+    isPending: suppliersInitialLoading,
+    error: supplierServerError,
+    refetch: reloadSuppliers,
+  } = useRpcQuery<InventorySupplier[]>(
+    api.inventory.listInventorySuppliers,
+    {},
+  );
+  const {
+    data: categoriesData,
+    isPending: categoriesInitialLoading,
+    error: categoryServerError,
+    refetch: reloadCategories,
+  } = useRpcQuery<InventoryCategory[]>(
+    api.inventory.listInventoryCategories,
+    {},
+  );
+  const {
+    data: itemsData,
+    isPending: itemsInitialLoading,
+    error: itemServerError,
+    refetch: reloadItems,
+  } = useRpcQuery<InventoryItem[]>(
+    api.inventory.listInventoryItems,
+    {},
+  );
+
+  const suppliers = useMemo(
+    () => [...(suppliersData ?? [])].sort(inventorySupplierSort),
+    [suppliersData, inventorySupplierSort],
+  );
+  const categories = useMemo(
+    () => [...(categoriesData ?? [])].sort(inventoryCategorySort),
+    [categoriesData, inventoryCategorySort],
+  );
+  const items = useMemo(
+    () => [...(itemsData ?? [])].sort(inventoryItemSort),
+    [itemsData, inventoryItemSort],
+  );
+
+  const inventoryInitialLoading =
+    suppliersInitialLoading || categoriesInitialLoading || itemsInitialLoading;
+  const hasResolvedInventoryPage =
+    suppliersData !== undefined &&
+    categoriesData !== undefined &&
+    itemsData !== undefined;
+  const inventoryServerError =
+    supplierServerError || categoryServerError || itemServerError;
+
+  // The movement log names the item each movement moved.
+  const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
+
+  const handleAddItem = () => {
+    setEditingItem(undefined);
+    setItemDialogOpen(true);
+  };
+
+  const handleEditItem = (item: InventoryItem) => {
+    setEditingItem(item);
+    setItemDialogOpen(true);
+  };
+
+  const handleCloseItemDialog = () => {
+    setItemDialogOpen(false);
+    setEditingItem(undefined);
+  };
+
+  const handleAdjustStock = (item: InventoryItem) => {
+    setAdjustingItem(item);
+    setAdjustStockDialogOpen(true);
+  };
+
+  const handleCountStock = (item: InventoryItem) => {
+    setCountingItem(item);
+    setCountStockDialogOpen(true);
+  };
+
+  const handleCountDueItem = (itemId: string) => {
+    const item = items.find((candidate) => candidate.id === itemId);
+    if (item) handleCountStock(item);
+  };
+
+  const handleCloseAdjustStock = () => {
+    setAdjustStockDialogOpen(false);
+    setAdjustingItem(null);
+  };
+
+  const handleCloseCountStock = () => {
+    setCountStockDialogOpen(false);
+    setCountingItem(null);
+  };
+
+  const handleTransferStock = (item: InventoryItem) => {
+    setTransferringItem(item);
+    setTransferDialogOpen(true);
+  };
+
+  const [trackingItem, setTrackingItem] = useState<InventoryItem | null>(null);
+  const handleViewTracking = (item: InventoryItem) => setTrackingItem(item);
+
+  // A link to one item's lots (Needs attention's expiring lots) opens them.
+  useLinkedRecord("inventory", items, (item) => item.id, (item) => setTrackingItem(item));
+
+  const handleCloseTransfer = () => {
+    setTransferDialogOpen(false);
+    setTransferringItem(null);
+  };
+
+  const csv = useTableCsv<InventoryItem>();
+
+  // Low stock is the server's rule (service/src/local/stock.ts isLowStock), sent on each item.
+  const lowStockCount = useMemo(() => items.filter((item) => item.lowStock).length, [items]);
+
+  const handleReplenish = useCallback(async () => {
+    setReplenishing(true);
+    try {
+      const result = await createReplenishmentDraft();
+      if (result.ordersCreated === 0) {
+        toast(
+          result.skipped.length > 0
+            ? {
+                title: t("Nothing to replenish"),
+                description: t("Low-stock items have no preferred supplier set."),
+                variant: "warning",
+                actions: [toastLinks.inventory()],
+              }
+            : { title: t("Nothing to replenish"), description: t("No items are below their reorder point."), variant: "info" },
+        );
+      } else {
+        toast({
+          title: t("Draft purchase orders created"),
+          description: [
+            result.ordersCreated === 1 ? t("1 draft") : t("{{count}} drafts", { count: result.ordersCreated }),
+            result.skipped.length > 0 ? t("{{count}} skipped (no supplier)", { count: result.skipped.length }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          actions: [toastLinks.orders()],
+        });
+        navigate(modulePath("suppliers-orders"));
+      }
+    } catch (error) {
+      errorToast(t("Couldn't create replenishment orders"), error, "Please try again.");
+    } finally {
+      setReplenishing(false);
+    }
+  }, [navigate]);
+
+  // Outline buttons first, the page's one primary action last.
+  useSetPageActions(
+    <>
+      {lowStockCount > 0 ? (
+        <Button variant="ghost" onClick={handleReplenish} loading={replenishing}>
+          <TruckIcon />
+          {`${t("Replenish")} (${lowStockCount})`}
+        </Button>
+      ) : null}
+      <Button
+        variant="ghost"
+        onClick={() => csv.download(`kleaf-inventory-${businessToday(timeZone)}.csv`)}
+        disabled={!csv.ready}
+      >
+        <DownloadIcon />
+        {t("Export CSV")}
+      </Button>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
+        <UploadIcon />
+        {t("Import opening stock")}
+      </Button>
+      <Button onClick={handleAddItem}>
+        <AnimatedAddIcon />
+        {t("Add item")}
+      </Button>
+    </>,
+  );
+
+  const metrics = useMemo<InventoryPageMetrics>(() => {
+    return {
+      totalItems: items.length,
+      activeItems: items.filter((item) => item.status === "active").length,
+      // The items to reorder, the emptiest first.
+      lowStockItems: items
+        .flatMap((item) =>
+          item.lowStock
+            ? [{ item, stock: Number(item.currentStock ?? 0), minimum: Number(item.minimumStock ?? 0) }]
+            : [],
+        )
+        .sort((left, right) => left.stock - right.stock)
+        .map(({ item, stock, minimum }) => ({
+          key: item.id,
+          label: item.name,
+          detail: t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(minimum) }),
+        })),
+      outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
+      inventoryValue: items.reduce((sum, item) => {
+        return sum + item.currentStock * item.costPrice;
+      }, 0),
+    };
+  }, [items, language]);
+
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const [tab, setTab] = useState("items");
+  // A tile opens the items tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const showItems = (filters: ColumnFiltersState) => {
+    setTab("items");
+    setFilterRequest(filters);
+  };
+
+  // The list recipe (DESIGN.md) on a tabbed page. Each state has one home:
+  // the shell draws loading and a failed first load, the zero state invites
+  // the first item, and each table owns its "no match" line.
+  return (
+    <>
+      <ServicePageShell
+        title={t("Inventory")}
+        state={inventoryInitialLoading ? "loading" : Boolean(inventoryServerError) && !hasResolvedInventoryPage ? "error" : "ready"}
+        onRetry={() => {
+          void reloadSuppliers();
+          void reloadCategories();
+          void reloadItems();
+        }}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              variant="progress"
+              title={t("Active Items")}
+              value={formatNumber(metrics.activeItems)}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
+              icon={CubeIcon}
+              onSelect={() => showItems([{ id: "status", value: ["active"] }])}
+            />
+            <MetricTile
+              variant="attention"
+              title={t("Low stock")}
+              value={formatNumber(metrics.lowStockItems.length)}
+              items={metrics.lowStockItems}
+              hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
+              icon={TrendDownIcon}
+              onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Out of stock")}
+              value={formatNumber(metrics.outOfStockItems)}
+              unit={ofTotal(formatNumber(metrics.totalItems))}
+              chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
+              icon={WarningIcon}
+              onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
+            />
+            <MetricTile
+              variant="status"
+              title={t("Inventory Value")}
+              value={formatCurrency(metrics.inventoryValue)}
+              hint={t("At cost")}
+              icon={FolderOpenIcon}
+              onSelect={() => showItems([])}
+            />
+          </div>
+        }
+      >
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList macroKeys>
+            <TabsTrigger value="items" count={metrics.totalItems}>
+              {t("Inventory Items")}
+            </TabsTrigger>
+            <TabsTrigger value="categories" count={categories.length}>
+              {t("Categories")}
+            </TabsTrigger>
+            <TabsTrigger value="movements">{t("Stock movements")}</TabsTrigger>
+            <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
+          </TabsList>
+
+          {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
+
+          {/* The items tab has no section label: the tab already names the list. */}
+          <TabsContent value="items">
+            {hasResolvedInventoryPage && items.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="inventory" />}
+                title={t("No inventory items yet")}
+                description={t(
+                  "Create your first inventory item to start tracking stock movements.",
+                )}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setImportOpen(true)}>
+                      <UploadIcon />
+                      {t("Import opening stock")}
+                    </Button>
+                    <Button onClick={handleAddItem}>
+                      <PlusIcon />
+                      {t("Add item")}
+                    </Button>
+                  </>
+                }
+              />
+            ) : (
+              <InventoryItemsTable
+                items={items}
+                categories={categories}
+                onEdit={handleEditItem}
+                onAdjustStock={handleAdjustStock}
+                onCountStock={handleCountStock}
+                onTransferStock={handleTransferStock}
+                onViewTracking={handleViewTracking}
+                filterRequest={filterRequest}
+                instanceRef={csv.ref}
+              />
+            )}
+          </TabsContent>
+
+          {/* The categories tab's header (with its Add action) is the manager's own. */}
+          <TabsContent value="categories">
+            <CategoriesManager categories={categories} />
+          </TabsContent>
+
+          <TabsContent value="movements">
+            <StockMovementsTable itemNames={itemNames} />
+          </TabsContent>
+
+          <TabsContent value="counts-due">
+            <CountDueTable onCount={handleCountDueItem} />
+          </TabsContent>
+        </Tabs>
+      </ServicePageShell>
+
+      <ImportDialog definition={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <InventoryItemDialog
+        open={itemDialogOpen}
+        onClose={handleCloseItemDialog}
+        item={editingItem}
+        categories={categories}
+        availableSuppliers={suppliers}
+      />
+
+      <StockAdjustmentDialog
+        open={adjustStockDialogOpen}
+        onClose={handleCloseAdjustStock}
+        item={adjustingItem}
+      />
+
+      <StockCountDialog
+        open={countStockDialogOpen}
+        onClose={handleCloseCountStock}
+        item={countingItem}
+      />
+
+      <TrackingDialog
+        open={trackingItem !== null}
+        onClose={() => setTrackingItem(null)}
+        item={trackingItem}
+      />
+
+      <StockTransferDialog
+        open={transferDialogOpen}
+        onClose={handleCloseTransfer}
+        item={transferringItem}
+      />
+    </>
+  );
+};
+
+export default InventoryService;

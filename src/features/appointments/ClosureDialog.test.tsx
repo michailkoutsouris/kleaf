@@ -1,0 +1,127 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import ClosureDialog from "./ClosureDialog";
+import type { Personnel } from "@/features/personnel/personnel-storage";
+import type { StaffAvailabilityRecord } from "./staff-availability-storage";
+import { holdToConfirm } from "@/test/hold-to-confirm";
+
+const save = vi.fn();
+const overlapping = vi.fn();
+
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
+vi.mock("./staff-availability-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./staff-availability-storage")>()),
+  saveStaffAvailability: (...args: unknown[]) => save(...args),
+  listOverlappingAppointments: (...args: unknown[]) => overlapping(...args),
+}));
+
+beforeAll(() => {
+  Object.assign(HTMLElement.prototype, {
+    hasPointerCapture: () => false,
+    setPointerCapture: () => {},
+    releasePointerCapture: () => {},
+    scrollIntoView: () => {},
+  });
+});
+
+beforeEach(() => {
+  save.mockReset().mockResolvedValue({});
+  overlapping.mockReset().mockResolvedValue([]);
+});
+
+const person = (id: string, firstName: string) =>
+  ({ id, publicId: id, firstName, lastName: "Staff", fullName: `${firstName} Staff`, employmentType: "full_time", employmentStatus: "active", createdAt: 0 }) as Personnel;
+const personnel = [person("PER-MARIA001", "Maria"), person("PER-ELENI001", "Eleni")];
+
+const closure: StaffAvailabilityRecord = {
+  id: "SAV-1",
+  version: 2,
+  personnelIds: ["PER-MARIA001"],
+  everyone: false,
+  kind: "off",
+  startDate: "2030-07-22",
+  endDate: "2030-07-22",
+  allDay: true,
+};
+
+const pickStaff = async (user: ReturnType<typeof userEvent.setup>, ...names: string[]) => {
+  await user.click(screen.getByRole("combobox", { name: /Staff members/ }));
+  const list = screen.getByRole("listbox", { name: /Staff members/ });
+  for (const name of names) await user.click(within(list).getByRole("option", { name }));
+  await user.keyboard("{Escape}");
+};
+
+describe("ClosureDialog", () => {
+  it("saves one entry for several staff members", async () => {
+    const user = userEvent.setup();
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />);
+
+    await pickStaff(user, "Eleni Staff");
+    expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent("Maria Staff, Eleni Staff");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "SAV-1", version: 2, personnelIds: ["PER-MARIA001", "PER-ELENI001"], everyone: false }),
+      ),
+    );
+  });
+
+  it("hides a deleted staff member still on a shared entry, and keeps them on it when saved", async () => {
+    const user = userEvent.setup();
+    render(<ClosureDialog open onClose={vi.fn()} closure={{ ...closure, personnelIds: ["PER-GONE0001", "PER-MARIA001"] }} personnel={personnel} />);
+
+    expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Maria Staff$/);
+    await pickStaff(user, "Eleni Staff");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ personnelIds: ["PER-GONE0001", "PER-MARIA001", "PER-ELENI001"] })),
+    );
+  });
+
+  it("saves time off for everyone, which stands alone", async () => {
+    const user = userEvent.setup();
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />);
+
+    await pickStaff(user, "Everyone");
+    expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Everyone$/);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ personnelIds: [], everyone: true })));
+  });
+
+  it("asks for a staff member, or everyone", async () => {
+    const user = userEvent.setup();
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />);
+
+    await pickStaff(user, "Maria Staff");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Choose a staff member before saving the closure.")).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("lists the appointments the time off falls on, and still saves when held", async () => {
+    const user = userEvent.setup();
+    overlapping.mockResolvedValue([
+      { id: "APT-1", personnelId: "PER-MARIA001", customerName: "Morning Client", scheduledStart: "2030-07-22T09:00", scheduledEnd: "2030-07-22T10:00" },
+    ]);
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    const warning = await screen.findByRole("alertdialog", { name: "Appointments during this closure" });
+    expect(overlapping).toHaveBeenCalledWith(expect.objectContaining({ personnelIds: ["PER-MARIA001"], kind: "off", allDay: true }));
+    expect(within(warning).getByText("Morning Client")).toBeInTheDocument();
+    expect(within(warning).getByText(/Maria Staff/)).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+
+    await holdToConfirm(within(warning).getByRole("button", { name: "Hold to save" }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: "SAV-1", personnelIds: ["PER-MARIA001"] })));
+    expect(overlapping).toHaveBeenCalledTimes(1);
+  });
+});

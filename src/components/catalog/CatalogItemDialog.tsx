@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createCatalogItem, updateCatalogItem, type CatalogItemFormValues, type ManualTemplatePayload, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "@/lib/catalog-storage";
-import type { InventoryCategory } from "@/lib/inventory-storage";
+import type { InventoryCategory } from "@/features/inventory/inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
@@ -36,7 +36,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
-import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
 import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";

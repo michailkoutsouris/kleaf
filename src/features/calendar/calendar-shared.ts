@@ -1,9 +1,9 @@
 // What the calendar page and its dialogs share: the views (the remembered one
 // is the calendarView preference), the default colours, and the date strings the form fields work in.
-import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
+import { APPOINTMENT_STATUS } from "@/features/appointments/appointment-ui";
 import { BOOKING_STATUS } from "@/features/accommodation/booking-ui";
 import { CUSTOMER_SEGMENT } from "@/components/customers/customer-ui";
-import { LISTING_STATUS, RENTAL_STATUS } from "@/components/vehicles/vehicle-ui";
+import { LISTING_STATUS, RENTAL_STATUS } from "@/features/vehicles/vehicle-ui";
 import type { CalendarEventRecord, CalendarSourceId, CalendarSourceRecord } from "./calendar-events";
 import { t } from "@/lib/i18n";
 import type { Vocabulary } from "@/lib/vocabulary";

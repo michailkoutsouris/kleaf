@@ -8,7 +8,7 @@
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
-import type { ScheduleSettings } from "@/lib/appointment-scheduling";
+import type { ScheduleSettings } from "@/features/appointments/appointment-scheduling";
 import type { DocumentSeries, DocumentValidity } from "@/shared/business-documents";
 import type { TaxCode, TaxGroup } from "@/shared/tax-engine";
 

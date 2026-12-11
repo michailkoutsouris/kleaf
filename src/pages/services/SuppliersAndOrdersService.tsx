@@ -12,7 +12,7 @@ import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import type { Bill, PurchaseOrder } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
-import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
+import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
 import SuppliersTable from "@/components/suppliers/SuppliersTable";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";

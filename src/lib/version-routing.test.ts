@@ -48,7 +48,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a staff member's time off",
     rpc: "staffAvailability.upsertStaffAvailability",
     save: async (version) =>
-      (await import("./staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, version }),
+      (await import("@/features/appointments/staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, version }),
   },
   {
     name: "a supplier",
@@ -58,7 +58,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "an inventory item",
     rpc: "inventory.upsertInventoryItem",
-    save: async (version) => (await import("./inventory-storage")).saveInventoryItem({ id: "ITM-1", sku: "B-1", name: "Bolt", version }),
+    save: async (version) => (await import("@/features/inventory/inventory-storage")).saveInventoryItem({ id: "ITM-1", sku: "B-1", name: "Bolt", version }),
   },
   {
     name: "a purchase order",
@@ -113,27 +113,27 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "an inventory category",
     rpc: "inventory.upsertInventoryCategory",
-    save: async (version) => (await import("./inventory-storage")).saveInventoryCategory({ id: "CTG-1", name: "Oils", version }),
+    save: async (version) => (await import("@/features/inventory/inventory-storage")).saveInventoryCategory({ id: "CTG-1", name: "Oils", version }),
   },
   {
     name: "a vehicle",
     rpc: "vehicles.upsertVehicle",
-    save: async (version) => (await import("./vehicles-storage")).saveVehicle({ ownership: "customer", licensePlate: "AB-1" } as Parameters<typeof import("./vehicles-storage").saveVehicle>[0], { publicId: "VEH-1", version }),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).saveVehicle({ ownership: "customer", licensePlate: "AB-1" } as Parameters<typeof import("@/features/vehicles/vehicles-storage").saveVehicle>[0], { publicId: "VEH-1", version }),
   },
   {
     name: "a repair order's status",
     rpc: "repairOrders.updateRepairOrderStatus",
-    save: async (version) => (await import("./vehicles-storage")).updateRepairOrderStatus({ publicId: "ROR-1", version }, "in_progress"),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).updateRepairOrderStatus({ publicId: "ROR-1", version }, "in_progress"),
   },
   {
     name: "a rental's status",
     rpc: "rentalAgreements.updateRentalAgreementStatus",
-    save: async (version) => (await import("./vehicles-storage")).updateRentalAgreementStatus({ publicId: "RNT-1", version }, "active"),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).updateRentalAgreementStatus({ publicId: "RNT-1", version }, "active"),
   },
   {
     name: "a listing's status",
     rpc: "vehicleSalesListings.updateVehicleSalesListingStatus",
-    save: async (version) => (await import("./vehicles-storage")).updateVehicleSalesListingStatus({ publicId: "VSL-1", version }, "reserved"),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).updateVehicleSalesListingStatus({ publicId: "VSL-1", version }, "reserved"),
   },
   // A status change or other action names its record by id alone: the version is what tells the service
   // which state the person acted on.
@@ -177,12 +177,12 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "an appointment's status",
     rpc: "serviceAppointments.updateServiceAppointmentStatus",
-    save: async (version) => (await import("./appointments-storage")).updateServiceAppointmentStatus("APT-1", version, "confirmed"),
+    save: async (version) => (await import("@/features/appointments/appointments-storage")).updateServiceAppointmentStatus("APT-1", version, "confirmed"),
   },
   {
     name: "an appointment turned into a repair order",
     rpc: "serviceAppointments.convertAppointmentToRepairOrder",
-    save: async (version) => (await import("./appointments-storage")).convertAppointmentToRepairOrder("APT-1", version),
+    save: async (version) => (await import("@/features/appointments/appointments-storage")).convertAppointmentToRepairOrder("APT-1", version),
   },
   {
     name: "an invoice's issue",
@@ -212,12 +212,12 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a repair order's completion",
     rpc: "repairOrders.completeRepairOrder",
-    save: async (version) => (await import("./vehicles-storage")).completeRepairOrder("ROR-1", version),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).completeRepairOrder("ROR-1", version),
   },
   {
     name: "a check-in entry's close",
     rpc: "checkInLog.closeEntry",
-    save: async (version) => (await import("./vehicles-storage")).closeCheckInEntry("VCI-1", version),
+    save: async (version) => (await import("@/features/vehicles/vehicles-storage")).closeCheckInEntry("VCI-1", version),
   },
   {
     name: "a customer's avatar",

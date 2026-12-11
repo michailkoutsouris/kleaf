@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
-import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
+import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
 import {
   paymentSidecarAction,
   usePaymentActions,
@@ -41,7 +41,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
-import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
+import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";

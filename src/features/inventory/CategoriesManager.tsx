@@ -1,0 +1,164 @@
+import { useMemo, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+
+import { Button } from "@/components/ui/button";
+import { SectionHeader } from "@/components/ui/section-header";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import {
+  DataTableNumericText,
+  DataTablePlaceholder,
+  DataTablePrimaryText,
+  DataTableSecondaryText,
+} from "@/components/ui/data-table-content";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { deleteInventoryCategory, type InventoryCategory } from "./inventory-storage";
+import { useRowDelete } from "@/hooks/use-row-delete";
+import { formatNumber } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
+import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import CategoryDialog from "./CategoryDialog";
+import { ZeroState } from "@/components/ui/state";
+
+interface CategoriesManagerProps {
+  categories: InventoryCategory[];
+}
+
+const CategoriesManager = ({
+  categories,
+}: CategoriesManagerProps) => {
+  const language = useLanguage();
+  const [categoryDialog, setCategoryDialog] = useState<{
+    open: boolean;
+    category?: InventoryCategory;
+  }>({ open: false });
+  const remove = useRowDelete<InventoryCategory>(
+    categories,
+    (category, { cascade }) => deleteInventoryCategory(category.id, cascade),
+    { rowId: (category) => category.id, name: (category) => category.name, entityType: "inventory_category" },
+  );
+
+  const openCreate = () => setCategoryDialog({ open: true });
+  const closeCategoryDialog = () => setCategoryDialog({ open: false });
+
+  const columns = useMemo<ColumnDef<InventoryCategory>[]>(
+    () => [
+      {
+        id: "name",
+        accessorKey: "name",
+        cell: ({ row }) => (
+          <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
+        ),
+        enableSorting: false,
+        enableHiding: false,
+        meta: { label: t("Category name") },
+      },
+      {
+        id: "description",
+        accessorKey: "description",
+        cell: ({ row }) =>
+          row.original.description ? (
+            <DataTableSecondaryText>{row.original.description}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        enableSorting: false,
+        meta: { label: t("Description"), truncate: true },
+      },
+      {
+        id: "itemCount",
+        accessorKey: "itemCount",
+        cell: ({ row }) => (
+          <DataTableNumericText>{formatNumber(row.original.itemCount ?? 0)}</DataTableNumericText>
+        ),
+        enableSorting: false,
+        meta: { label: t("Items"), align: "right" },
+      },
+      rowActionsColumn<InventoryCategory>((category) => {
+        const hasItems = category.itemCount !== undefined && category.itemCount > 0;
+        return (
+          <>
+            <IconActionButton
+              onClick={() => setCategoryDialog({ open: true, category })}
+              aria-label={t("Edit category")}
+            >
+              <PencilIcon />
+            </IconActionButton>
+            <IconActionButton
+              tone="danger"
+              onClick={() => remove.ask(category)}
+              disabled={hasItems}
+              // Its name is also its tooltip: a category in use says why it stays.
+              aria-label={hasItems ? t("Cannot delete category with items") : t("Delete category")}
+            >
+              <TrashIcon />
+            </IconActionButton>
+          </>
+        );
+      }),
+    ],
+    [language],
+  );
+
+  const table = useDataTable({
+    data: categories,
+    columns,
+    getRowId: (row) => row.id,
+  });
+
+  // The tab's one header: its label, and the action that adds to this list.
+  return (
+    <>
+      <SectionHeader
+        className="pt-1"
+        actions={
+          categories.length > 0 ? (
+            <Button variant="outline" onClick={openCreate}>
+              <PlusIcon />
+              {t("Add Category")}
+            </Button>
+          ) : null
+        }
+      />
+      {categories.length === 0 ? (
+        <ZeroState
+          icon={<StaticModuleIcon module="inventory" />}
+          title={t("No categories yet")}
+          description={t(
+            "Add categories to organize your inventory items and keep product lists easy to scan.",
+          )}
+          action={
+            <Button onClick={openCreate}>
+              <PlusIcon />
+              {t("Add Category")}
+            </Button>
+          }
+        />
+      ) : (
+        <DataTable
+          table={table}
+          onRowClick={(category) => setCategoryDialog({ open: true, category })}
+          pendingRowIds={remove.pendingRowIds}
+        />
+      )}
+
+      <CategoryDialog
+        open={categoryDialog.open}
+        category={categoryDialog.category}
+        sortOrder={categories.length}
+        onClose={closeCategoryDialog}
+      />
+
+      <DeleteConfirmDialog
+        {...remove.dialogProps}
+        title={t("Delete category")}
+        description={t("This category will be permanently deleted. Items in this category won't be affected.")}
+      />
+    </>
+  );
+};
+
+export default CategoriesManager;

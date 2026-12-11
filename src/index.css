@@ -12,8 +12,8 @@
 @import "./components/command-palette.css";
 @import "./components/ui/calendar.css";
 @import "./features/calendar/calendar.css";
-@import "./components/appointments/appointment-schedule.css";
-@import "./components/appointments/staff-schedule.css";
+@import "./features/appointments/appointment-schedule.css";
+@import "./features/appointments/staff-schedule.css";
 @import "./components/settings/preferences.css";
 @import "./components/documents/documents.css";
 

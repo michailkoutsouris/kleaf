@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductComponentsManager from "@/components/catalog/ProductComponentsManager";
-import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 
 const { toast } = vi.hoisted(() => ({

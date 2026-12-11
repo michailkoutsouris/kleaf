@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import PurchaseOrderDialog from "@/components/purchase-orders/PurchaseOrderDialog";
-import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const { toast } = vi.hoisted(() => ({

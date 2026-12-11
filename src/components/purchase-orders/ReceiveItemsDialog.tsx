@@ -19,7 +19,7 @@ import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icon
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { parseLots, parseSerials } from "@/lib/tracking-entry";
+import { parseLots, parseSerials } from "@/features/inventory/tracking-entry";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-storage";
