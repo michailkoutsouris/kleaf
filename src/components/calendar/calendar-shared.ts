@@ -28,8 +28,6 @@ export const CALENDAR_VIEW_VALUES = new Set<CalendarView>(
   VIEW_OPTIONS.map((view) => view.value),
 );
 
-/** A staff member's colour until one is chosen (their dot, their schedule column). */
-
 export function toDateInputValue(value: Date | string | undefined) {
   if (!value) {
     return "";

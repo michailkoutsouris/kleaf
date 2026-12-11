@@ -116,7 +116,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       clearError("staff");
     },
     // Only those who can do the service picked (or anything, when they list none).
-    filter: (person) => !serviceId || !person.bookableServiceIds?.length || person.bookableServiceIds.includes(serviceId),
+    filter: (person) => !serviceId || staffOffersTopic(person, serviceId),
   });
   const location = useLocationPicker({
     value: locationId,

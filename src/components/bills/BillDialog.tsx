@@ -22,17 +22,8 @@ import { saveBill, type Bill } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { billSchema, validateInput } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
-import { afterBusinessToday, businessToday } from "@/lib/formats";
+import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
-
-const parseDateString = (dateStr: string): string | null => {
-  if (!dateStr || !dateStr.trim()) {
-    return null;
-  }
-
-  const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-  return match ? match[0] : null;
-};
 
 interface BillDialogProps {
   open: boolean;
@@ -71,7 +62,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       setSupplierId(String(bill.supplierId));
       setName(bill.name ?? "");
       setAmount(bill.amount.toString());
-      setBillDate(parseDateString(bill.date) || "");
+      setBillDate(dateValueOf(bill.date));
       return;
     }
 

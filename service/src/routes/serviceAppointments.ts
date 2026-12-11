@@ -117,7 +117,7 @@ const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
  * A staff member's free slots on the internal schedule, day by day from
  * `from` (today by default) through `to`: their working hours (on the
  * business's hours as fallback) on the slot grid, minus business closures,
- * their closure rules, breaks and live appointments, and minus slots already
+ * their time off (staffAvailability), breaks and live appointments, and minus slots already
  * past in the business time zone. The duration is the topic's (with the
  * staff member's override, rounded as the schedule says), or `durationMinutes`.
  */

@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
+import { dateValueOf, formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill } from "@/lib/purchase-orders-storage";
@@ -42,12 +42,6 @@ interface BillsTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const parseDateString = (dateStr: string): string | null => {
-  if (!dateStr?.trim()) return null;
-  const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-  return match ? match[0] : null;
-};
 
 // The list recipe (DESIGN.md): single-line rows that open the bill, three row
 // actions at most, and every state drawn by the table. The page owns the
@@ -92,7 +86,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
 
   const formatDateLabel = useCallback(
     (rawDate: string) => {
-      const parsedDate = parseDateString(rawDate);
+      const parsedDate = dateValueOf(rawDate);
       if (!parsedDate) return "-";
       return formatDate(new Date(`${parsedDate}T00:00:00`), {
         day: "2-digit",
@@ -138,7 +132,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       {
         id: "date",
         accessorFn: (bill) =>
-          new Date(parseDateString(bill.date) || "1970-01-01").getTime(),
+          new Date(dateValueOf(bill.date) || "1970-01-01").getTime(),
         cell: ({ row }) => (
           <DataTableDateText>{formatDateLabel(row.original.date)}</DataTableDateText>
         ),

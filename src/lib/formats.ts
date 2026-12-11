@@ -258,10 +258,10 @@ export const parseDateTimeValue = (value: string | null | undefined): Date | und
   return match ? new Date(`${match[1]}T${match[2]}:${match[3]}:00`) : undefined;
 };
 
-/** A stored local date-time (seconds or not) as a date-time value; "" for none. */
 /** The date value ("YYYY-MM-DD") a stored date or timestamp starts with, or "" when it has none. */
 export const dateValueOf = (stored: string | null | undefined): string => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
 
+/** A stored local date-time (seconds or not) as a date-time value; "" for none. */
 export const dateTimeValueOf = (stored: string | null | undefined): string => {
   const date = parseDateTimeValue(stored);
   return date ? toDateTimeValue(date) : "";

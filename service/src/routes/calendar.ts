@@ -1,7 +1,7 @@
 // The calendar on the business file: custom events (with recurrence), local
 // calendars and the read-only projection of records from other modules.
 
-import { normalizeRecurrence, RECURRENCE_LIMITS, type RecurrenceFrequency, type RecurrenceRule } from "../../../src/shared/recurrence";
+import { normalizeRecurrence, nthRecurrenceDate, RECURRENCE_LIMITS, type RecurrenceRule } from "../../../src/shared/recurrence";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -10,7 +10,7 @@ import { runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { dateInTimeZone } from "../../../src/shared/business-dates";
+import { computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
@@ -81,23 +81,6 @@ function allDayEndMs(start: string, end: string | null | undefined) {
 function formatOccurrenceDate(date: Date, allDay: boolean) {
   return allDay ? dateInTimeZone("UTC", date) : date.toISOString(); // an all-day occurrence is a UTC-midnight calendar date
 }
-function addMonths(date: Date, months: number) {
-  const next = new Date(date);
-  const day = next.getDate();
-  next.setDate(1);
-  next.setMonth(next.getMonth() + months);
-  const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
-  next.setDate(Math.min(day, lastDay));
-  return next;
-}
-function addRecurrenceInterval(date: Date, frequency: RecurrenceFrequency, interval: number) {
-  const next = new Date(date);
-  if (frequency === "daily") { next.setDate(next.getDate() + interval); return next; }
-  if (frequency === "weekly") { next.setDate(next.getDate() + interval * 7); return next; }
-  if (frequency === "monthly") return addMonths(next, interval);
-  next.setFullYear(next.getFullYear() + interval);
-  return next;
-}
 function occurrenceEndDate(occurrenceStart: Date, startAt: string, endAt: string | null | undefined, allDay: boolean) {
   const startMs = dateMs(startAt) ?? occurrenceStart.getTime();
   const endMs = allDay ? allDayEndMs(startAt, endAt) : dateMs(endAt) ?? startMs + 60 * 60 * 1000;
@@ -153,21 +136,25 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   if (!recurrence) return [buildCustomEvent(row, calendars)];
   const startDate = new Date(row.startAt);
   if (Number.isNaN(startDate.getTime())) return [];
+  const allDay = Boolean(row.allDay);
+  // An all-day event is a UTC-midnight calendar date; a timed one repeats at its local time of day.
+  const firstDate = dateInTimeZone(allDay ? "UTC" : computerTimeZone(), startDate);
+  const startOn = (date: string) =>
+    allDay
+      ? new Date(`${date}T00:00:00Z`)
+      : new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)),
+          startDate.getHours(), startDate.getMinutes(), startDate.getSeconds(), startDate.getMilliseconds());
   const events: CalendarEventProjection[] = [];
   const toMs = dateMs(to);
-  const untilMs = dateMs(recurrence.until);
-  const interval = recurrence.interval;
   const maxOccurrences = recurrence.count ?? RECURRENCE_LIMITS.count.max;
-  let occurrenceStart = startDate;
   for (let i = 0; i < maxOccurrences; i += 1) {
-    if (untilMs !== null && occurrenceStart.getTime() > untilMs) break;
+    const date = nthRecurrenceDate(recurrence, firstDate, i);
+    if (recurrence.until && date > recurrence.until) break;
+    const occurrenceStart = startOn(date);
     if (toMs !== null && occurrenceStart.getTime() >= toMs) break;
-    const occurrenceEnd = occurrenceEndDate(occurrenceStart, row.startAt, row.endAt, Boolean(row.allDay));
+    const occurrenceEnd = occurrenceEndDate(occurrenceStart, row.startAt, row.endAt, allDay);
     const event = buildCustomEvent(row, calendars, { start: occurrenceStart, end: occurrenceEnd });
     if (eventOverlapsRange(event, from, to)) events.push(event);
-    const nextStart = addRecurrenceInterval(occurrenceStart, recurrence.frequency, interval);
-    if (nextStart.getTime() <= occurrenceStart.getTime()) break;
-    occurrenceStart = nextStart;
   }
   return events;
 }

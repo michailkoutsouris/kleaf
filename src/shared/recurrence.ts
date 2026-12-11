@@ -1,7 +1,7 @@
 // How a record repeats, for calendar events and staff availability alike: one
 // rule shape, one set of frequencies and one set of limits, checked the same
 // way by the window's forms and the local service.
-import { addDays } from "./business-dates";
+import { addDays, addMonths } from "./business-dates";
 import { RECURRENCE_FREQUENCIES } from "./vocabularies";
 import { isEnumValue, type EnumValue } from "./vocabulary";
 
@@ -80,4 +80,16 @@ export function recurrenceOccursOn(rule: RecurrenceRule, first: string, date: st
     if (patternHits(rule, first, day) && ++seen > rule.count) return false;
   }
   return true;
+}
+
+/**
+ * The date of the `n`th repeat (0 is `first`) of a rule without weekdays,
+ * stepped from `first` each time so a month-end start stays at month end:
+ * the dates `recurrenceOccursOn` accepts, limits aside.
+ */
+export function nthRecurrenceDate(rule: RecurrenceRule, first: string, n: number): string {
+  const steps = n * rule.interval;
+  if (rule.frequency === "daily") return addDays(first, steps);
+  if (rule.frequency === "weekly") return addDays(first, steps * 7);
+  return addMonths(first, rule.frequency === "monthly" ? steps : steps * 12);
 }

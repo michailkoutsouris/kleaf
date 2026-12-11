@@ -30,8 +30,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
 
-/** The "YYYY-MM-DD" part of a stored date, or "" when there is none. */
-
 interface BookingDialogProps {
   open: boolean;
   onClose: () => void;

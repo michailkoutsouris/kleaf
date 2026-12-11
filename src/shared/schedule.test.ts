@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { appointmentMinutes, availabilityOn, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
-import { recurrenceOccursOn } from "./recurrence";
+import { nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
   it("keeps a duration within 5 minutes and a day, and refuses anything shorter", () => {
@@ -42,6 +42,15 @@ describe("a repeat", () => {
     expect(recurrenceOccursOn({ frequency: "monthly", interval: 1 }, "2026-01-31", "2026-02-28")).toBe(true);
     expect(recurrenceOccursOn({ frequency: "monthly", interval: 1, until: "2026-03-30" }, "2026-01-31", "2026-03-31")).toBe(false);
     expect(recurrenceOccursOn({ frequency: "yearly", interval: 1 }, "2026-07-01", "2027-07-01")).toBe(true);
+  });
+
+  it("steps to the same dates a calendar event repeats on, a month-end start staying at month end", () => {
+    const monthly = { frequency: "monthly" as const, interval: 1 };
+    const dates = [0, 1, 2].map((n) => nthRecurrenceDate(monthly, "2026-01-31", n));
+    expect(dates).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(dates.every((date) => recurrenceOccursOn(monthly, "2026-01-31", date))).toBe(true);
+    expect(nthRecurrenceDate({ frequency: "yearly", interval: 1 }, "2028-02-29", 1)).toBe("2029-02-28");
+    expect(nthRecurrenceDate({ frequency: "weekly", interval: 2 }, "2026-07-01", 1)).toBe("2026-07-15");
   });
 });
 

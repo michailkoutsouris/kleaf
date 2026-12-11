@@ -301,6 +301,22 @@ describe("recurring events", () => {
     ]);
     expect(occurrences.every((e) => !e.editable)).toBe(true);
   });
+
+  it("keep a month-end start at month end, and repeat on their end date", async () => {
+    const { service } = await freshBusinessFile();
+    const rent = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Rent", startAt: "2026-01-31", allDay: true,
+      recurrence: { frequency: "monthly", interval: 1, count: 3 },
+    });
+    const review = await write(service, "calendar.upsertCalendarEvent", {
+      title: "Review", startAt: new Date(2026, 6, 6, 9).toISOString(),
+      recurrence: { frequency: "weekly", interval: 1, until: "2026-07-13" },
+    });
+    const data = await page(service, { from: "2026-01-01", to: "2026-09-01" });
+    const starts = (id: string) => data.events.filter((e) => e.recordId === id).map((e) => e.start);
+    expect(starts(rent.recordId)).toEqual(["2026-01-31", "2026-02-28", "2026-03-31"]);
+    expect(starts(review.recordId)).toEqual([new Date(2026, 6, 6, 9).toISOString(), new Date(2026, 6, 13, 9).toISOString()]);
+  });
 });
 
 describe("calendar changes in History", () => {
