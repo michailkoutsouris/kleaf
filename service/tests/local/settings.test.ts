@@ -72,8 +72,11 @@ describe("business file settings", () => {
     expect(db.all("SELECT count(*) AS n FROM activity_log")).toEqual([{ n: 3 }]);
 
     await expect(
-      changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 3 }),
-    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 3, currentVersion: 4 } });
+      changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 1 }),
+    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 4 } });
+    await expect(
+      changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 1, currency: "EUR", expectedVersion: 5 }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
     await expect(
       changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 1 }),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
@@ -87,6 +90,51 @@ describe("business file settings", () => {
     expect(await call(service, "settings.getSettings")).toMatchObject({
       baseRegisterAmount: 300,
       procurement: { poApprovalThreshold: 1000 },
+    });
+  });
+
+  it("are independent sections: saves of different sections from the same old version both apply, the same section conflicts", async () => {
+    const { service } = await freshBusinessFile();
+    const { version } = await call(service, "settings.getSettings");
+
+    // Two windows read version 1; each saves a different section.
+    await mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, expectedVersion: version });
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 750, expectedVersion: version });
+    await mutate(service, "settings.updateScheduleSettings", { slotMinutes: 15, expectedVersion: version });
+    await mutate(service, "settings.updateSettings", { baseRegisterAmount: 80, currency: "EUR", expectedVersion: version });
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      baseRegisterAmount: 80,
+      payment: { beneficiary: "Example Workshop Ltd" },
+      procurement: { poApprovalThreshold: 750 },
+      schedule: { slotMinutes: 15 },
+      version: 5,
+    });
+
+    // A save of a section that changed after the version the window read is refused.
+    await expect(
+      mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: "Stale Ltd", expectedVersion: version }),
+    ).rejects.toMatchObject({ status: 409, code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 5 } });
+    await expect(
+      mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 1, expectedVersion: 2 }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    expect((await call(service, "settings.getSettings")).payment.beneficiary).toBe("Example Workshop Ltd");
+  });
+
+  it("count an undone settings change as a change to what it put back", async () => {
+    const { service } = await freshBusinessFile();
+    await changeSettings(service, "settings.updatePaymentSettings", PAYMENT);
+    const { version: read } = await call(service, "settings.getSettings");
+    const [entry] = (await call(service, "activity.list")).entries as Array<{ id: string }>;
+    await mutate(service, "activity.reverse", { id: entry.id });
+
+    // The window still shows the payment details the undo took away.
+    await expect(
+      mutate(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: "Renamed Ltd", expectedVersion: read }),
+    ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
+    await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 5, expectedVersion: read });
+    expect(await call(service, "settings.getSettings")).toMatchObject({
+      payment: { iban: null },
+      procurement: { poApprovalThreshold: 5 },
     });
   });
 

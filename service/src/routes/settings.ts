@@ -18,8 +18,9 @@ import {
   type PaymentSettings,
 } from "../local/business-settings";
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
-import { updateSingleton } from "../local/entity-store";
-import { settings, type Settings } from "../local/schema";
+import { updateSingleton, versionConflict } from "../local/entity-store";
+import { eq } from "drizzle-orm";
+import { activityLog, settings, type Settings } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
@@ -40,20 +41,53 @@ function isValidIban(raw: string): boolean {
 
 export const getSettings = defineHandler(async ({ db }) => settingsView(await findSettingsRow(db)));
 
+/** A settings row as History keeps it: snake_case columns, `data` as stored. */
+type SettingsSnapshot = { version?: number; base_register_amount?: unknown; currency?: unknown; data?: unknown };
+
+/** One section's content: a data key, or "general" (the base register amount and the currency). */
+function sectionOf(row: SettingsSnapshot, section: string) {
+  if (section === "general") return JSON.stringify([Number(row.base_register_amount), row.currency ?? null]);
+  const data = (typeof row.data === "string" ? JSON.parse(row.data) : row.data) as Record<string, unknown> | null;
+  return JSON.stringify(data?.[section] ?? null);
+}
+
+/** The settings row as it was at `version`, from History's snapshots of every settings change; null when none holds it. */
+async function settingsAt(tx: LocalMutationExecutionContext["tx"], version: number): Promise<SettingsSnapshot | null> {
+  const entries = await tx
+    .select({ before: activityLog.before, after: activityLog.after })
+    .from(activityLog)
+    .where(eq(activityLog.entityType, "settings"));
+  const snapshots = entries.flatMap(({ before, after }) => [before, after]) as Array<SettingsSnapshot | null>;
+  return snapshots.find((row) => row?.version === version) ?? null;
+}
+
 /**
- * One settings write, run inside runMutation: a version-checked
- * update of the business file's settings row, recorded in History. `change` gives the columns to set from the current row;
+ * One settings write, run inside runMutation, recorded in History. Sections
+ * are independent: a caller that read an older version (expectedVersion) is
+ * refused as a conflict only when one of its own `sections` changed since,
+ * so two windows saving different sections both apply. A section is the data
+ * key the write sets ("general" for the base register amount and the
+ * currency). `change` gives the columns to set from the current row;
  * `result` shapes the reply.
  */
 const writeSettings =
   (
     { session, args }: LocalRpcCtx,
+    sections: readonly string[],
     change: (existing: Settings) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
     result: (after: Settings) => Record<string, unknown>,
   ) =>
   async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
     const existing = await findSettingsRow(tx);
-    await updateSingleton(tx, settings, existing, expectedVersion, change(existing));
+    if (expectedVersion == null || expectedVersion > existing.version) throw versionConflict(existing, expectedVersion);
+    if (expectedVersion < existing.version) {
+      const read = await settingsAt(tx, expectedVersion);
+      const now: SettingsSnapshot = { base_register_amount: existing.baseRegisterAmount, currency: existing.currency, data: existing.data };
+      if (!read || sections.some((section) => sectionOf(read, section) !== sectionOf(now, section))) {
+        throw versionConflict(existing, expectedVersion);
+      }
+    }
+    await updateSingleton(tx, settings, existing, existing.version, change(existing));
     const after = await findSettingsRow(tx);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
     return {
@@ -75,6 +109,7 @@ const updateSettings = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["general"],
       () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
       (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
     ),
@@ -94,6 +129,7 @@ const updatePaymentSettings = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["payment"],
       (existing) => withData(existing, "payment", payment),
       (row) => ({ payment: readPaymentSettings(row) }),
     ),
@@ -110,6 +146,7 @@ const updateProcurementSettings = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["procurement"],
       (existing) => withData(existing, "procurement", { poApprovalThreshold: threshold }),
       (row) => ({ procurement: readProcurementSettings(row) }),
     ),
@@ -121,6 +158,7 @@ const updateTimeZone = defineHandler(async (ctx) =>
   runMutation(ctx,
     writeSettings(
       ctx,
+      ["timeZone"],
       (existing) => withData(existing, "timeZone", ctx.args.timeZone),
       (row) => ({ timeZone: readTimeZone(row) }),
     ),
@@ -165,6 +203,7 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["schedule"],
       (existing) => ({
         data: {
           ...((existing.data as Record<string, unknown>) ?? {}),
@@ -187,6 +226,7 @@ const updateCountrySettings = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      Object.keys(change),
       (existing) => {
         const data = { ...((existing.data as Record<string, unknown>) ?? {}), ...change };
         requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
@@ -203,6 +243,7 @@ const saveDocumentSeries = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["documentSeries"],
       (existing) => {
         const saved = ((existing.data as { documentSeries?: Record<string, unknown> } | null)?.documentSeries) ?? {};
         return withData(existing, "documentSeries", { ...saved, [kind]: { prefix, yearlyReset } });
@@ -231,6 +272,7 @@ const saveTaxCode = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      ["taxCodes"],
       (existing) => {
         const data = (existing.data as Record<string, unknown>) ?? {};
         return withData(existing, "taxCodes", putById(data.taxCodes, { id, label, rate, kind, note, applyOnTop }));
@@ -246,6 +288,7 @@ const saveTaxGroup = defineHandler(async (ctx) => {
   return runMutation(ctx,
     writeSettings(
       ctx,
+      isDefault ? ["taxGroups", "defaultTaxGroup"] : ["taxGroups"],
       (existing) => {
         const current = (existing.data as Record<string, unknown>) ?? {};
         const data = {

@@ -545,7 +545,13 @@ rules and what the country preset seeded are one `settings` row, created
 with the business file (holding the computer's time zone and the preset's
 settings; every business file has it, and `settings.getSettings` returns the
 defaults for anything not saved); undoing a settings change from History restores its previous
-values.
+values. Its sections are independent (`writeSettings` in `routes/settings.ts`):
+each save names the sections it sets (a data key, or "general" for the base
+register amount and the currency) and the settings version the caller read,
+and is refused as a conflict only when one of those sections differs now from
+what it was at that version (History's snapshots of the settings row give it),
+so two windows saving different sections both apply. The business profile is
+its own row with its own version.
 
 The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
 business file: items, the owner's own templates, bundles, inventory components

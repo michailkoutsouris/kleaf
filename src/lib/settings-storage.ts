@@ -1,9 +1,10 @@
 // Every write to the business file's settings, one function per section. Read
 // them with useSettings() (src/context/BusinessContext.tsx). Each write changes
 // only its own section on the service, and names the settings version this
-// window shows: a save over a change made elsewhere is refused as a conflict
-// (the conflict dialog offers to reapply it) instead of saved on settings the
-// owner never saw.
+// window shows. Sections are independent: a save over a change made elsewhere
+// to the SAME section is refused as a conflict (the conflict dialog offers to
+// reapply it) instead of saved on settings the owner never saw; a change to
+// another section does not stand in its way.
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";

@@ -81,8 +81,8 @@ export function assertVersion(row: { publicId: string; version: number; deletedA
 
 type Versioned = { publicId?: string; version: number; deletedAt?: number | null };
 
-/** The conflict a write gets when the record it read is deleted, or gone. */
-const versionConflict = (row: Versioned | null, expectedVersion?: number) =>
+/** The conflict a write gets when the record it read changed, is deleted, or gone. */
+export const versionConflict = (row: Versioned | null, expectedVersion?: number) =>
   new RpcError({
     status: 409,
     code: "VERSION_CONFLICT",
