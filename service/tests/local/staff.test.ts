@@ -306,6 +306,10 @@ describe("work naming a staff member", () => {
     const left = (await call(service, "staffAvailability.listStaffAvailability", {})).map((entry: { id: string }) => entry.id);
     expect(left).not.toContain(timeOff.id);
     expect(left).toContain(shared.id);
+    // The shared entry still saves while it names them.
+    await expect(call(service, "staffAvailability.upsertStaffAvailability", {
+      id: shared.id, expectedVersion: shared.version, personnelIds: [person.publicId, colleague.publicId], kind: "off", startDate: "2030-03-04", endDate: "2030-03-05", allDay: true, clientMutationId: crypto.randomUUID(),
+    })).resolves.toMatchObject({ endDate: "2030-03-05" });
 
     // Undoing their creation waits while the shared time off names them; undoing the delete brings their own back.
     const entries = (await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; entityPublicId: string }>;

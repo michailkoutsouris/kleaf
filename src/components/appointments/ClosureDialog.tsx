@@ -108,6 +108,10 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     onChange: (id) => pickStaff([...staffIds.filter((value) => value !== EVERYONE), id]),
     records: personnel,
   });
+  // A deleted staff member stays on a shared entry (undoing the delete brings
+  // them back) but is neither shown nor picked; saving keeps them on it.
+  const onFile = (id: string) => id === EVERYONE || staff.records.some((record) => record.id === id);
+  const shownStaffIds = staffIds.filter(onFile);
   const staffOptions = [{ value: EVERYONE, label: t("Everyone"), leftAdornment: <UsersThreeIcon /> }, ...staff.picker.options];
   const nameOf = (id: string | null) => {
     const person = id ? staff.records.find((record) => record.id === id) : undefined;
@@ -122,13 +126,13 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const submit = async () => {
     const data = form.check(
       closureSchema,
-      { personnelIds: staffIds, startDate, endDate: spans ? endDate : startDate, startTime, endTime, allDay: shownAllDay, notes },
+      { personnelIds: shownStaffIds, startDate, endDate: spans ? endDate : startDate, startTime, endTime, allDay: shownAllDay, notes },
       { also: { repeatUntil: recurrenceError(recurrence) } },
     );
     if (!data) return;
     const everyone = data.personnelIds.includes(EVERYONE);
     const entry = {
-      personnelIds: everyone ? [] : data.personnelIds,
+      personnelIds: everyone ? [] : [...(closure?.personnelIds.filter((id) => !onFile(id)) ?? []), ...data.personnelIds],
       everyone,
       kind,
       startDate: data.startDate,
@@ -274,7 +278,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
                 {...staff.picker}
                 multiple
                 options={staffOptions}
-                value={staffIds}
+                value={shownStaffIds}
                 onChange={pickStaff}
                 placeholder={t("Pick staff members")}
                 name="personnelIds"

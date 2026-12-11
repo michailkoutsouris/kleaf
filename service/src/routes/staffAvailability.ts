@@ -82,16 +82,22 @@ function entryFields(args: Record<string, any>) {
   };
 }
 
-/** The staff an entry is for, each a live staff member: none when it is for everyone. */
-async function entryStaff(db: Db, args: Record<string, any>): Promise<{ personnelPublicIds: string[]; everyone: boolean }> {
+/**
+ * The staff an entry is for, none when it is for everyone. Each must be a live
+ * staff member, except one the entry already names: deleting a staff member
+ * leaves a shared entry naming them (undoing the delete brings them back), and
+ * the entry must stay editable.
+ */
+async function entryStaff(db: Db, args: Record<string, any>, named: readonly string[] = []): Promise<{ personnelPublicIds: string[]; everyone: boolean }> {
   if (args.everyone === true) return { personnelPublicIds: [], everyone: true };
   const ids = [...new Set(((args.personnelIds ?? []) as unknown[]).map((id) => normalizePublicId(String(id))))];
   if (ids.length === 0) throw new HttpError(400, "Choose a staff member, or everyone");
+  const added = ids.filter((id) => !named.includes(id));
   const live = await db
     .select({ publicId: personnel.publicId })
     .from(personnel)
-    .where(and(inArray(personnel.publicId, ids), isNull(personnel.deletedAt)));
-  if (live.length !== ids.length) throw new HttpError(404, "Staff member not found");
+    .where(and(inArray(personnel.publicId, added), isNull(personnel.deletedAt)));
+  if (live.length !== added.length) throw new HttpError(404, "Staff member not found");
   return { personnelPublicIds: ids, everyone: false };
 }
 
@@ -99,7 +105,7 @@ const upsertStaffAvailability = defineHandler(async ({ pool, session, args }) =>
   const fields = entryFields(args);
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, staffAvailability, args.id, expectedVersion) : null;
-    const payload = { ...fields, ...(await entryStaff(tx, args)) };
+    const payload = { ...fields, ...(await entryStaff(tx, args, existing?.personnelPublicIds)) };
     let saved: StaffAvailabilityRow;
     if (existing) {
       saved = await updateVersioned(tx, staffAvailability, existing, expectedVersion, payload);
@@ -124,7 +130,7 @@ const upsertStaffAvailability = defineHandler(async ({ pool, session, args }) =>
  * staff it is for, on the minutes it covers), before it is saved: the
  * dialog lists them as a warning and saving still goes ahead.
  */
-const listOverlappingAppointments = defineHandler(async ({ db, args }) => {
+const listOverlappingAppointments = defineHandler(async ({ db, session, args }) => {
   const fields = entryFields(args);
   if (fields.kind !== "off") return [];
   const entry: StaffAvailability = {
@@ -138,6 +144,8 @@ const listOverlappingAppointments = defineHandler(async ({ db, args }) => {
       if (!row.personnelPublicId || !availabilityFor(entry, row.personnelPublicId)) return false;
       if (!UPCOMING_APPOINTMENT_STATUSES.includes(row.status as (typeof UPCOMING_APPOINTMENT_STATUSES)[number])) return false;
       const date = row.scheduledStart.slice(0, 10);
+      // A past appointment never marked done is not a clash worth warning about.
+      if (date < session.today) return false;
       const covered = availabilityOn(entry, date);
       const time = row.scheduledStart.slice(11, 16);
       if (!covered || !TIME_RE.test(time)) return false;

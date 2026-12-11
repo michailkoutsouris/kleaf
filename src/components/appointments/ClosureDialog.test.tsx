@@ -70,6 +70,19 @@ describe("ClosureDialog", () => {
     );
   });
 
+  it("hides a deleted staff member still on a shared entry, and keeps them on it when saved", async () => {
+    const user = userEvent.setup();
+    render(<ClosureDialog open onClose={vi.fn()} closure={{ ...closure, personnelIds: ["PER-GONE0001", "PER-MARIA001"] }} personnel={personnel} />);
+
+    expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Maria Staff$/);
+    await pickStaff(user, "Eleni Staff");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.objectContaining({ personnelIds: ["PER-GONE0001", "PER-MARIA001", "PER-ELENI001"] })),
+    );
+  });
+
   it("saves time off for everyone, which stands alone", async () => {
     const user = userEvent.setup();
     render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />);

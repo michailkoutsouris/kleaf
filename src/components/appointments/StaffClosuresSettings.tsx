@@ -65,7 +65,7 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
               <ListRow
                 key={entry.id}
                 className="py-2 pr-2 pl-5"
-                title={entry.everyone ? t("Everyone") : entry.personnelIds.map((id) => nameById.get(id) ?? id).join(", ")}
+                title={entry.everyone ? t("Everyone") : entry.personnelIds.flatMap((id) => nameById.get(id) ?? []).join(", ")}
                 description={entrySummary(entry)}
                 trailing={
                   <IconActionButton onClick={() => onEdit(entry)} aria-label={t("Edit closure")}>

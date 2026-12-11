@@ -340,6 +340,8 @@ describe("a staff member's availability on the internal schedule", () => {
     await book(service, staffId, "11:00", "12:00", { customerName: "Late Client" });
     await book(service, colleague.publicId, "09:00", "10:00", { customerName: "Colleague Client" });
     await book(service, staffId, "10:00", "11:00", { status: "cancelled" });
+    // Long past and never marked done: not warned about.
+    await book(service, staffId, "", "", { customerName: "Past Client", scheduledStart: "2020-07-20T09:00", scheduledEnd: "2020-07-20T10:00" });
     const draft = { kind: "off", startDate: MONDAY, endDate: MONDAY, allDay: false, startTime: "09:30", endTime: "10:30" };
     const overlapping = (args: Record<string, unknown>) =>
       call(service, "staffAvailability.listOverlappingAppointments", { ...draft, ...args });
@@ -353,6 +355,8 @@ describe("a staff member's availability on the internal schedule", () => {
     // A weekly repeat falls on Monday too.
     expect(await overlapping({ personnelIds: [staffId], startDate: "2030-07-15", endDate: "2030-07-15", allDay: true, recurrence: { frequency: "weekly", interval: 1 } }))
       .toHaveLength(2);
+    expect((await overlapping({ personnelIds: [staffId], startDate: "2020-07-20", endDate: "2020-07-20", allDay: true, recurrence: { frequency: "weekly", interval: 1 } }))
+      .map((a: any) => a.customerName)).toEqual(["Morning Client", "Late Client"]);
 
     // The warning doesn't stop the save.
     await expect(timeOff(service, staffId, { ...draft, personnelIds: [staffId] })).resolves.toMatchObject({ id: expect.stringMatching(/^SAV-/) });

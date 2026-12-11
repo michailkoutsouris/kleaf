@@ -1,5 +1,6 @@
-// Argument schemas for the read-only page
-// aggregations. Most take no args; the Appointments and Vehicles pages the first weekday of their 'This week' tile; getProductsServicesPageData forwards its
+// Argument schemas for the read-only page aggregations. Most take no args;
+// the Appointments and Vehicles pages take the first weekday of their
+// 'This week' tile (weekStartsOn); getProductsServicesPageData forwards its
 // template search to catalog.listTemplates, the procurement page takes an
 // include flag, and the palette's record search its query.
 import { DEFAULT_WEEK_STARTS_ON } from "../../../src/shared/schedule";

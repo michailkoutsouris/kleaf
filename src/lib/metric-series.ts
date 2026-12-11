@@ -146,7 +146,7 @@ export function thisWeekBars(
   const { start } = calendarWeek(today, weekStartsOn());
   const due = dueThisWeek(appointments, today, weekStartsOn());
   return {
-    values: dailySeries(due, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(start, 6) }),
+    values: dailySeries(due, (appointment) => appointment.scheduledStart?.slice(0, 10), { timeZone, days: 7, end: addDays(start, 6) }),
     current: daysBetween(start, today),
   };
 }
