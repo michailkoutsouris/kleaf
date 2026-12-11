@@ -2,10 +2,10 @@
 // from a window that missed another window's change is refused instead of
 // silently overwriting it.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Booking } from "./bookings-storage";
+import type { Booking } from "@/features/accommodation/bookings-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
 import type { Customer } from "./customers-storage";
-import type { Personnel } from "./personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 const rpcQueryMock = vi.hoisted(() => vi.fn());
@@ -20,7 +20,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a quote",
     rpc: "quotes.upsertQuote",
-    save: async (version) => (await import("./quotes-storage")).saveQuote({ id: "QUO-1", version, items: [] }),
+    save: async (version) => (await import("@/features/quotes/quotes-storage")).saveQuote({ id: "QUO-1", version, items: [] }),
   },
   {
     name: "a location",
@@ -42,7 +42,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a shift",
     rpc: "shifts.upsertShift",
     save: async (version) =>
-      (await import("./shifts-storage")).saveShift({ id: "SHF-1", personnelId: "PER-1", date: "2026-11-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, version }),
+      (await import("@/features/personnel/shifts-storage")).saveShift({ id: "SHF-1", personnelId: "PER-1", date: "2026-11-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, version }),
   },
   {
     name: "a staff member's time off",
@@ -91,12 +91,12 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a member of staff",
     rpc: "personnel.upsertPersonnel",
     save: async (version) =>
-      (await import("./personnel-storage")).updatePersonnel({ id: "PER-1", firstName: "Ann", lastName: "Lee", version } as Personnel, { notes: "Days" }),
+      (await import("@/features/personnel/personnel-storage")).updatePersonnel({ id: "PER-1", firstName: "Ann", lastName: "Lee", version } as Personnel, { notes: "Days" }),
   },
   {
     name: "a booking",
     rpc: "bookings.upsertBooking",
-    save: async (version) => (await import("./bookings-storage")).updateBooking({ id: "BKG-1", version } as Booking, { guestName: "Ann" }),
+    save: async (version) => (await import("@/features/accommodation/bookings-storage")).updateBooking({ id: "BKG-1", version } as Booking, { guestName: "Ann" }),
   },
   {
     name: "a register closure",
@@ -202,12 +202,12 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a quote's status",
     rpc: "quotes.updateQuoteStatus",
-    save: async (version) => (await import("./quotes-storage")).updateQuoteStatus("QUO-1", version, "sent"),
+    save: async (version) => (await import("@/features/quotes/quotes-storage")).updateQuoteStatus("QUO-1", version, "sent"),
   },
   {
     name: "a quote turned into a sale",
     rpc: "quotes.convertToSale",
-    save: async (version) => (await import("./quotes-storage")).convertQuoteToSale("QUO-1", version),
+    save: async (version) => (await import("@/features/quotes/quotes-storage")).convertQuoteToSale("QUO-1", version),
   },
   {
     name: "a repair order's completion",
@@ -239,7 +239,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a calendar event",
     rpc: "calendar.upsertCalendarEvent",
     save: async (version) =>
-      (await import("./calendar-storage")).saveCalendarEvent({ id: "CAL-1", expectedVersion: version, title: "Visit", startAt: "2026-12-01T09:00", allDay: false }),
+      (await import("@/features/calendar/calendar-storage")).saveCalendarEvent({ id: "CAL-1", expectedVersion: version, title: "Visit", startAt: "2026-12-01T09:00", allDay: false }),
   },
   {
     // A settings section is saved at the settings version the window shows (its cached read).

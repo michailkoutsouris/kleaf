@@ -723,11 +723,11 @@ a draft prints the live profile. A profile missing an issued document's details
 (`missingIssuerDetails`, the check invoices refuse to issue on) is not frozen:
 the quote keeps printing the live profile until its next move. The quote view's "For the
 customer" group is `DocumentActions` with one `quoteDocument`
-(`src/lib/quote-document.ts`: the business file's quote title in the
+(`src/features/quotes/quote-document.ts`: the business file's quote title in the
 quote's language, else the interface's, with the quote's number, business
 profile, customer, lines, totals, validity, the draft's subject and body; see
 "Printed documents" below). Nothing is sent. Tests:
-`service/tests/local/quotes.test.ts`, `src/lib/quote-document.test.ts`, `src/components/documents/quote-pdf.test.tsx`
+`service/tests/local/quotes.test.ts`, `src/features/quotes/quote-document.test.ts`, `src/components/documents/quote-pdf.test.tsx`
 and the quote case in `desktop/e2e/offline.spec.ts`.
 
 **Printed documents** (`src/components/documents/`). Every document the
@@ -931,7 +931,7 @@ processed emails, booking documents) are not in the business file, so a
 deletion touches only the booking; the myDATA submission flags and their
 delete guard went with them. Bookings are in History and undo there. Tests:
 `service/tests/local/bookings.test.ts`, the booking case in `calendar.test.ts`,
-`src/components/bookings/BookingDialog.test.tsx`
+`src/features/accommodation/BookingDialog.test.tsx`
 and `desktop/e2e/bookings.spec.ts`.
 
 **The dashboard and Needs attention** (`routes/pageData.ts`,
@@ -1045,13 +1045,13 @@ on the business file (customers, sales, register closures, appointments,
 bookings, rentals and sales listings so far). An operation event carries
 data only: `label` (its kind, an English key such as `Sale` or `Rental`),
 `title` (the record's name) and `link` (see "Links"); the window words
-`label · title` (`withEventTitle` in `src/lib/calendar-events.ts`). Leads (`LED-`) move through new,
+`label · title` (`withEventTitle` in `src/features/calendar/calendar-events.ts`). Leads (`LED-`) move through new,
 contacted, offer, won and lost, each stage change logged as a lead activity
 (`LDA-`); `crm.convertLead` creates one customer in the business country
 (none for Other; a repeated conversion returns it) and `crm.listDueFollowUps({ onOrBefore })` lists open leads due
 by that day, soonest first. Events, local calendars, leads and lead
 activities are in History and undo there. The calendar file export
-(`src/lib/calendar-export.ts`) is a browser-style download, so it goes
+(`src/features/calendar/calendar-export.ts`) is a browser-style download, so it goes
 through the native save dialog. Tests: `service/tests/local/calendar.test.ts`,
 `crm.test.ts`, `desktop/e2e/calendar-crm.spec.ts`.
 

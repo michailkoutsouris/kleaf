@@ -2,8 +2,8 @@ import { useId, useState } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { STAFF_AVAILABILITY_KIND } from "@/components/appointments/appointment-ui";
-import { staffDisplay } from "@/components/personnel/personnel-ui";
-import { useStaffPicker } from "@/components/personnel/staff-picker";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -21,7 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import {
   deleteStaffAvailability,
   listOverlappingAppointments,

@@ -4,7 +4,7 @@ import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } fro
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
-import { useStaffPicker } from "@/components/personnel/staff-picker";
+import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import { Button } from "@/components/ui/button";

@@ -7,7 +7,7 @@ import presetFile from "../../../data/country-presets.json";
 import "@/test/pdf-fonts";
 import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
 import { setFormatOverride } from "@/lib/formats";
-import { quoteDocument } from "@/lib/quote-document";
+import { quoteDocument } from "@/features/quotes/quote-document";
 import { readPdf } from "@/test/pdf-text";
 
 afterEach(() => setFormatOverride(null));

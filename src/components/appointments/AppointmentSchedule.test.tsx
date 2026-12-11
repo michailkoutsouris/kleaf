@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
 import { setFormatOverride } from "@/lib/formats";
 import type { LocationRecord } from "@/features/locations/locations-storage";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";
 

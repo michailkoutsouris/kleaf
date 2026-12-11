@@ -10,7 +10,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverrides } from "@/lib/personnel-storage";
+import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverrides } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CheckboxRow, toggleId } from "@/components/ui/list";

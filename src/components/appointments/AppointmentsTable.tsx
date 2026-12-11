@@ -23,9 +23,9 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { formatDate } from "@/lib/formats";
-import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import {
   convertAppointmentToRepairOrder,

@@ -12,8 +12,8 @@ import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { invoiceDocument } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
-import { quoteDocument } from "@/lib/quote-document";
-import type { QuoteRecord } from "@/lib/quotes-storage";
+import { quoteDocument } from "@/features/quotes/quote-document";
+import type { QuoteRecord } from "@/features/quotes/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import { pdfText } from "@/test/pdf-text";
 

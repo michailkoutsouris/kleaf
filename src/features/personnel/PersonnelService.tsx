@@ -1,0 +1,183 @@
+import { useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
+
+import OfficialJobTitleLibrary from "./OfficialJobTitleLibrary";
+import PersonnelDialog from "./PersonnelDialog";
+import PersonnelTable from "./PersonnelTable";
+import { ShiftsSection } from "./ShiftsSection";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { Button } from "@/components/ui/button";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { formatDate, formatNumber } from "@/lib/formats";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { t } from "@/lib/i18n";
+import type { OfficialJobTitle } from "./official-job-titles";
+import type { Personnel } from "./personnel-storage";
+import { api } from "@/lib/rpc-api";
+
+const PersonnelService = () => {
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingPersonnel, setEditingPersonnel] = useState<Personnel | undefined>();
+  const [initialTitle, setInitialTitle] = useState<OfficialJobTitle | null>(null);
+  const {
+    data: pageData,
+    isPending: isInitialLoading,
+    error: personnelServerError,
+    refetch: reloadPersonnel,
+  } = useRpcQuery(api.pageData.getPersonnelPageData, {});
+  const personnelRows = pageData?.personnel as Personnel[] | undefined;
+  // The service's order (active first, then by name); the table sorts on its own.
+  const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
+
+  // The counts are the service's; the contracts ending soon come as ids, the soonest first.
+  const metrics = useMemo(() => {
+    const counts = pageData?.metrics;
+    const byId = new Map(personnel.map((person) => [person.id, person]));
+    return {
+      totalPersonnel: counts?.totalPersonnel ?? 0,
+      activePersonnel: counts?.activePersonnel ?? 0,
+      onLeavePersonnel: counts?.onLeavePersonnel ?? 0,
+      endingSoon: (counts?.contractsEndingSoon ?? []).flatMap((id) => byId.get(id) ?? []),
+    };
+  }, [pageData?.metrics, personnel]);
+  const hasResolvedPersonnelPage = personnelRows !== undefined;
+  const [tab, setTab] = useState("team");
+  // A tile opens the team tab with the filters it stands for (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const showTeam = (filters: ColumnFiltersState) => {
+    setTab("team");
+    setFilterRequest(filters);
+  };
+
+  const handleAddPersonnel = (title?: OfficialJobTitle) => {
+    setEditingPersonnel(undefined);
+    setInitialTitle(title ?? null);
+    setDialogOpen(true);
+  };
+
+  const handleEditPersonnel = (person: Personnel) => {
+    setEditingPersonnel(person);
+    setInitialTitle(null);
+    setDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setDialogOpen(false);
+    setEditingPersonnel(undefined);
+    setInitialTitle(null);
+  };
+
+  useSetPageActions(
+    <Button onClick={() => handleAddPersonnel()}>
+      <AnimatedAddIcon />
+      {t("Add Personnel")}
+    </Button>,
+  );
+
+  // The list recipe (DESIGN.md) on a tabbed page: the team is the page's list;
+  // what each person can be booked for, the hours they worked and the job
+  // title library are one tab away.
+  return (
+    <>
+      <ServicePageShell
+        title={t("Working Personnel")}
+        state={isInitialLoading ? "loading" : Boolean(personnelServerError) && !hasResolvedPersonnelPage ? "error" : "ready"}
+        onRetry={() => void reloadPersonnel()}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Total Personnel")}
+              value={formatNumber(metrics.totalPersonnel)}
+              icon={UsersThreeIcon}
+              onSelect={() => showTeam([])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Active Personnel")}
+              value={formatNumber(metrics.activePersonnel)}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
+              icon={UserCheckIcon}
+              onSelect={() => showTeam([{ id: "employment", value: ["active"] }])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("On leave")}
+              value={formatNumber(metrics.onLeavePersonnel)}
+              unit={ofTotal(formatNumber(metrics.totalPersonnel))}
+              chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}
+              icon={CalendarDotsIcon}
+              onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
+            />
+            <MetricTile
+              variant="attention"
+              title={t("Ending Soon")}
+              value={formatNumber(metrics.endingSoon.length)}
+              hint={t("Next 30 days")}
+              items={metrics.endingSoon.map((person) => ({
+                key: person.id,
+                label: person.fullName,
+                detail: formatDate(person.endDate, { day: "numeric", month: "short" }),
+              }))}
+              icon={WarningCircleIcon}
+            />
+          </div>
+        }
+      >
+        {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList macroKeys>
+            <TabsTrigger value="team" count={personnel.length}>
+              {t("Team")}
+            </TabsTrigger>
+            <TabsTrigger value="shifts">{t("Shifts")}</TabsTrigger>
+            <TabsTrigger value="job-titles">{t("Job titles")}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="team">
+            {hasResolvedPersonnelPage && personnel.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="personnel" />}
+                title={t("No personnel yet")}
+                description={t("Add your first personnel record with an official ESCO title.")}
+                action={
+                  <Button onClick={() => handleAddPersonnel()}>
+                    <PlusIcon />
+                    {t("Add Personnel")}
+                  </Button>
+                }
+              />
+            ) : (
+              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={filterRequest} />
+            )}
+          </TabsContent>
+
+          <TabsContent value="shifts">
+            <ShiftsSection personnel={personnel} />
+          </TabsContent>
+
+          <TabsContent value="job-titles">
+            <OfficialJobTitleLibrary onAddWithTitle={handleAddPersonnel} />
+          </TabsContent>
+        </Tabs>
+      </ServicePageShell>
+
+      <PersonnelDialog
+        open={dialogOpen}
+        onClose={handleCloseDialog}
+        personnel={editingPersonnel}
+        initialTitle={initialTitle}
+      />
+    </>
+  );
+};
+
+export default PersonnelService;

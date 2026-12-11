@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getPreference, setPreference } from "@/lib/preferences";
 import type { AppointmentSchedulePreference } from "@/shared/preferences";
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
-import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { Toggle } from "@/components/ui/toggle";
 import { locationLabel } from "@/features/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
@@ -25,7 +25,7 @@ import { normalizeSlotMinutes, type ScheduleInteractionMode } from "@/lib/appoin
 import { formatDate, weekStartsOn } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import {
   appointmentSaveFields,

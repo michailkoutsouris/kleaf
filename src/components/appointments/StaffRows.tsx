@@ -3,9 +3,9 @@ import { useMemo, type ReactNode } from "react";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { CalendarDotsIcon } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
-import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 
 type Props = {
   personnel: Personnel[];

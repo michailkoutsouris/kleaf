@@ -29,7 +29,7 @@ const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
 );
 const AccommodationService = lazy(
-  () => import("./pages/services/AccommodationService"),
+  () => import("@/features/accommodation/AccommodationService"),
 );
 const InventoryService = lazy(
   () => import("./pages/services/InventoryService"),
@@ -52,10 +52,10 @@ const SupplierDetailPage = lazy(
   () => import("./pages/services/SupplierDetailPage"),
 );
 const RegisterClosureService = lazy(
-  () => import("./pages/services/RegisterClosureService"),
+  () => import("@/features/register-closure/RegisterClosureService"),
 );
 const PersonnelService = lazy(
-  () => import("./pages/services/PersonnelService"),
+  () => import("@/features/personnel/PersonnelService"),
 );
 const VehiclesService = lazy(() => import("./pages/services/VehiclesService"));
 const VehicleDetailPage = lazy(
@@ -65,13 +65,13 @@ const AppointmentsService = lazy(
   () => import("./pages/services/AppointmentsService"),
 );
 const QuotesService = lazy(
-  () => import("./pages/services/QuotesService"),
+  () => import("@/features/quotes/QuotesService"),
 );
 const CrmService = lazy(() => import("@/features/crm/CrmService"));
 const InvoicingService = lazy(
   () => import("./pages/services/InvoicingService"),
 );
-const CalendarService = lazy(() => import("./pages/services/CalendarService"));
+const CalendarService = lazy(() => import("@/features/calendar/CalendarService"));
 const HistoryService = lazy(() => import("@/features/history/HistoryService"));
 const ProductsServices = lazy(() => import("./pages/ProductsServices"));
 

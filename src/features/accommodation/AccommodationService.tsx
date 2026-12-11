@@ -1,0 +1,144 @@
+import { useState, useMemo } from "react";
+import { useQuickCreate } from "@/lib/modules";
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useBusiness } from "@/context/BusinessContext";
+import { formatNumber } from "@/lib/formats";
+
+import { Button } from "@/components/ui/button";
+import { t } from "@/lib/i18n";
+import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
+import type { Booking } from "./bookings-storage";
+import BookingsTable from "./BookingsTable";
+import BookingDialog from "./BookingDialog";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { DayBars, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
+import { dailySeries, monthlySeries } from "@/lib/metric-series";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import {
+  ServicePageShell,
+} from "@/components/services/ServicePageShell";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { PageSkeleton } from "@/components/ui/skeleton";
+
+type AccommodationPageData = {
+  bookings: Booking[];
+  metrics: { totalBookings: number; confirmedBookings: number };
+};
+
+const AccommodationService = () => {
+  // A tile opens the list below it unfiltered (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
+  const [editingBooking, setEditingBooking] = useState<Booking | undefined>(
+    undefined
+  );
+
+  // ── Server data (stale-while-revalidate) ────────────────────────────
+  const { data, isPending: isLoading, isError, refetch } = useRpcQuery<AccommodationPageData>(
+    api.pageData.getAccommodationPageData,
+    {},
+  );
+
+  const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
+  const metrics = data?.metrics ?? { totalBookings: 0, confirmedBookings: 0 };
+  const { timeZone } = useBusiness();
+  const bookingSeries = useMemo(
+    () => ({
+      byDay: dailySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
+      byMonth: monthlySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
+    }),
+    [bookings, timeZone],
+  );
+
+  const handleAddBooking = () => {
+    setEditingBooking(undefined);
+    setBookingDialogOpen(true);
+  };
+  useQuickCreate({ booking: handleAddBooking });
+
+  const handleEditBooking = (booking: Booking) => {
+    setEditingBooking(booking);
+    setBookingDialogOpen(true);
+  };
+
+  const handleCloseBookingDialog = () => {
+    setBookingDialogOpen(false);
+    setEditingBooking(undefined);
+  };
+
+  useSetPageActions(
+    <Button onClick={handleAddBooking}>
+      <AnimatedAddIcon />
+      {t("Add Booking")}
+    </Button>,
+  );
+
+  // The list recipe (DESIGN.md): title and action in the page head, tiles, then
+  // the table with its own toolbar; each state has one home.
+  return (
+    <>
+      <ServicePageShell
+        title={t("Accommodation")}
+        onRetry={() => void refetch()}
+        state={isLoading ? "loading" : isError && data === undefined ? "error" : "ready"}
+        skeleton={<PageSkeleton metrics={2} />}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Total Bookings")}
+              periods={{
+                all: {
+                  value: formatNumber(metrics.totalBookings),
+                  hint: t("By month"),
+                  chart: <DayBars values={bookingSeries.byMonth.slice(-12)} />,
+                },
+                // Bookings made in the period, by booking date.
+                ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
+              }}
+              icon={FileTextIcon}
+              onSelect={() => setFilterRequest([])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Confirmed")}
+              value={formatNumber(metrics.confirmedBookings)}
+              unit={ofTotal(formatNumber(metrics.totalBookings))}
+              chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
+              icon={CheckCircleIcon}
+              onSelect={() => setFilterRequest([{ id: "bookingStatus", value: ["confirmed"] }])}
+            />
+          </div>
+        }
+      >
+        {isError && bookings.length > 0 ? <StaleDataNotice /> : null}
+        {data !== undefined && bookings.length === 0 ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="accommodation" />}
+            title={t("No bookings available")}
+            description={t("Add your first booking to start tracking guest stays and revenue.")}
+            action={
+              <Button onClick={handleAddBooking}>
+                <PlusIcon />
+                {t("Add Booking")}
+              </Button>
+            }
+          />
+        ) : (
+          <BookingsTable bookings={bookings} onEdit={handleEditBooking} filterRequest={filterRequest} />
+        )}
+      </ServicePageShell>
+
+      <BookingDialog
+        open={bookingDialogOpen}
+        onClose={handleCloseBookingDialog}
+        booking={editingBooking}
+      />
+    </>
+  );
+};
+
+export default AccommodationService;

@@ -27,7 +27,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Customer } from "@/lib/customers-storage";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";

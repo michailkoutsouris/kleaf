@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { STAFF_AVAILABILITY_KIND } from "@/components/appointments/appointment-ui";
-import { staffDisplay } from "@/components/personnel/personnel-ui";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { InsetList, ListRow } from "@/components/ui/list";
@@ -10,7 +10,7 @@ import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
 import { SettingsEmptyState, SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { formatDate, parseDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 
 type Props = {

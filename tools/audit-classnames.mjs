@@ -82,7 +82,7 @@ const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
 // Reviewed deviations that are deliberate — suppressed to keep the report
 // actionable. Re-review before extending this list.
 const KNOWN_EXCEPTIONS = new Set([
-  "src/pages/services/CalendarService.tsx", // toolbar month title, not a section header
+  "src/features/calendar/CalendarService.tsx", // toolbar month title, not a section header
 ]);
 
 const findings = [];

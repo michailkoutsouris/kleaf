@@ -4,7 +4,7 @@ export const DEFAULT_CALENDAR_COLOR = "#64748b";
 /**
  * The built-in calendars: one per module whose records the calendar shows, and
  * Custom Events. The service sends only their ids (and whether they start
- * shown); the window words and colours them (src/lib/calendar-events.ts).
+ * shown); the window words and colours them (src/features/calendar/calendar-events.ts).
  */
 export const BUILT_IN_CALENDARS = [
   { id: "accommodation", defaultVisible: true },

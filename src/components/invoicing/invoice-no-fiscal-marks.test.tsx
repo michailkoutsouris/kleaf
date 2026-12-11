@@ -18,8 +18,8 @@ import { invoiceDocument } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 import type { PaymentSettings } from "@/lib/payment-details";
 import type { PrintedDocument } from "@/lib/printed-document";
-import { quoteDocument } from "@/lib/quote-document";
-import type { QuoteRecord } from "@/lib/quotes-storage";
+import { quoteDocument } from "@/features/quotes/quote-document";
+import type { QuoteRecord } from "@/features/quotes/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import { pdfText } from "@/test/pdf-text";
 

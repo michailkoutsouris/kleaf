@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ClosureDialog from "@/components/appointments/ClosureDialog";
-import type { Personnel } from "@/lib/personnel-storage";
+import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { DEFAULT_STAFF_COLOR, staffDisplay } from "@/components/personnel/personnel-ui";
+import { DEFAULT_STAFF_COLOR, staffDisplay } from "@/features/personnel/personnel-ui";
 import { Button } from "@/components/ui/button";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";
@@ -17,7 +17,7 @@ import {
 } from "@/lib/appointment-scheduling";
 import { weekdayName, weekdaysInOrder } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
-import { updatePersonnel, type Personnel } from "@/lib/personnel-storage";
+import { updatePersonnel, type Personnel } from "@/features/personnel/personnel-storage";
 import { CheckboxRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
 
