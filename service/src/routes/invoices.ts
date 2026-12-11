@@ -7,7 +7,7 @@
 // emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq } from "drizzle-orm";
 
-import { documentTitle, ISSUER_DETAILS, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerDetail } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerDetail } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording } from "../../../src/shared/document-wording";
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -73,24 +73,6 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
 const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 export const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
-
-/** `country`: the business country's two-letter code. */
-export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined) {
-  const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
-  return {
-    name: org.companyName || "",
-    taxId: org.taxId || undefined,
-    taxOffice: org.taxOffice || undefined,
-    gemiNumber: org.gemiNumber || undefined,
-    gemiOffice: org.gemiOffice || undefined,
-    profession: org.businessProfession || undefined,
-    address: street,
-    city: org.city || undefined,
-    postalCode: org.postalCode || undefined,
-    region: org.region || undefined,
-    country,
-  };
-}
 
 /** The customer fields a document copies. */
 export type CustomerDetails = Pick<

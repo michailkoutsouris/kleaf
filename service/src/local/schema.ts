@@ -12,6 +12,7 @@ import {
   type SQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
+import type { IssuerSnapshot } from "../../../src/shared/business-documents";
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
 import type { PaymentMethod, PurchaseOrderKind } from "../../../src/shared/vocabularies";
@@ -933,6 +934,8 @@ export const quotes = sqliteTable(
     notice: text({ mode: "json" }),
     // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
     language: text(),
+    // The issuer as it was when the quote left draft (IssuerSnapshot); null on a draft, which prints the live profile.
+    issuerSnapshot: text({ mode: "json" }).$type<IssuerSnapshot>(),
   },
   (t) => [
     uniqueIndex("quotes_public").on(t.publicId),

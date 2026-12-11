@@ -1,7 +1,7 @@
 // Quotes domain — client storage (server-authoritative writes + reads via
 // useRpcQuery(api.quotes.listQuotes)).
 import { rpcMutation } from "@/lib/rpc-client";
-import type { DocumentNotice } from "@/shared/business-documents";
+import type { DocumentNotice, IssuerSnapshot } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
 import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
@@ -50,6 +50,8 @@ export type QuoteRecord = {
   notice?: DocumentNotice;
   /** The language the quote is written in. */
   language?: Language;
+  /** The issuer frozen when the quote left draft; none on a draft, which prints the live profile. */
+  issuerSnapshot?: IssuerSnapshot | null;
   items?: QuoteLine[];
   /** Product names on the quote — returned by listQuotes for the table column. */
   itemNames?: string[];

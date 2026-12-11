@@ -966,6 +966,7 @@ CREATE TABLE `quotes` (
 	`document_number` text,
 	`notice` text,
 	`language` text,
+	`issuer_snapshot` text,
 	FOREIGN KEY (`customer_public_id`) REFERENCES `customers`(`public_id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`accepted_sale_public_id`) REFERENCES `customer_sales`(`public_id`) ON UPDATE no action ON DELETE no action
 );

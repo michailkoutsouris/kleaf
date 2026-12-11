@@ -134,6 +134,36 @@ async function widgetQuote() {
   return { ...file, steel, quote, saleMovements };
 }
 
+describe("a quote's issuer", () => {
+  it("is frozen when the quote is sent, as an invoice's is, kept through acceptance, and live again back in draft", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const profile = { companyName: "Old Name", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563", taxId: "094014201" };
+    await mutate(service, "businessProfile.saveBusinessProfile", profile);
+    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
+    expect(quote.issuerSnapshot).toBeNull();
+    const move = async (status: string) =>
+      mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status });
+    const rename = async (companyName: string) =>
+      mutate(service, "businessProfile.saveBusinessProfile", {
+        ...profile, companyName, expectedVersion: (await call(service, "businessProfile.getBusinessProfile")).version,
+      });
+
+    const frozen = { name: "Old Name", taxId: "094014201", address: "Ermou 1", city: "Athens", postalCode: "10563" };
+    expect((await move("sent")).issuerSnapshot).toMatchObject(frozen);
+    await rename("New Name");
+    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject(frozen);
+
+    await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
+    expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject(frozen);
+
+    const other = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
+    const moveOther = async (status: string) =>
+      mutate(service, "quotes.updateQuoteStatus", { id: other.id, expectedVersion: await versionOf(service, "quotes.getQuote", other.id), status });
+    expect((await moveOther("sent")).issuerSnapshot).toMatchObject({ name: "New Name" });
+    expect((await moveOther("draft")).issuerSnapshot).toBeNull();
+  });
+});
+
 describe("a quote's language (SPE-9)", () => {
   it("defaults to the business country's first language", async () => {
     for (const [country, language] of [["GR", "el"], ["DE", "de"], ["FR", "fr"]] as const) {

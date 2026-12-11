@@ -698,7 +698,11 @@ with the quote's own actions. `updateQuoteStatus` takes sent and declined;
 with the sale save itself (`createSale` in `routes/customerSales.ts`) inside
 the same write transaction, so stock, the customer's totals and the quote's
 link commit together. An accepted quote returns its sale for any client
-mutation id and can't be edited or deleted. The quote view's "For the
+mutation id and can't be edited or deleted. A quote that leaves draft (sent,
+or accepted straight away) freezes its issuer in `issuerSnapshot` with the
+same `buildIssuerSnapshot` an issued invoice uses (`src/shared/business-documents.ts`);
+later profile changes never touch it, and moving it back to draft clears it, so
+a draft prints the live profile. The quote view's "For the
 customer" group is `DocumentActions` with one `quoteDocument`
 (`src/lib/quote-document.ts`: the business file's quote title in the
 quote's language, else the interface's, with the quote's number, business
@@ -800,7 +804,8 @@ postal code and, where the business country has a tax-ID format, tax ID, and
 is refused otherwise with `BUSINESS_PROFILE_INCOMPLETE` (`details.missing`,
 named in the window's toast with a way to the business profile); it numbers
 the document in its kind's series and copies the issuer details onto it
-(`issuerSnapshot`), which later profile changes never touch. Undoing an issue
+(`issuerSnapshot`, `buildIssuerSnapshot` in `src/shared/business-documents.ts`),
+which later profile changes never touch. Undoing an issue
 in History cancels the document, keeping its number. The business file keeps
 document numbers unique per series and one live document per source, so a
 repeated client mutation id or sale returns the document it issued and uses

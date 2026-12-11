@@ -90,6 +90,35 @@ export const ISSUER_DETAILS = {
 
 export type IssuerDetail = keyof typeof ISSUER_DETAILS;
 
+/** The business profile's issuer details as stored (businessProfile); any may be blank. */
+export type IssuerProfile = Partial<
+  Record<
+    "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region",
+    string | null
+  >
+>;
+
+/** The issuer as a document prints it, frozen on an issued invoice and a quote that left draft. */
+export type IssuerSnapshot = ReturnType<typeof buildIssuerSnapshot>;
+
+/** `country`: the business country's two-letter code. */
+export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefined) {
+  const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
+  return {
+    name: org.companyName || "",
+    taxId: org.taxId || undefined,
+    taxOffice: org.taxOffice || undefined,
+    gemiNumber: org.gemiNumber || undefined,
+    gemiOffice: org.gemiOffice || undefined,
+    profession: org.businessProfession || undefined,
+    address: street,
+    city: org.city || undefined,
+    postalCode: org.postalCode || undefined,
+    region: org.region || undefined,
+    country,
+  };
+}
+
 export type DocumentValidity = {
   requiresCertifiedChannel: boolean | null;
   notice: { text: Wording; canTurnOff: boolean; on: boolean } | null;

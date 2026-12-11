@@ -5,6 +5,7 @@ import { setFormatOverride } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 import { quoteDocument } from "@/lib/quote-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
+import { buildIssuerSnapshot } from "@/shared/business-documents";
 
 afterEach(() => {
   setFormatOverride(null);
@@ -98,6 +99,25 @@ describe("a quote as a document for the customer", () => {
         "Kleaf Workshop",
       ].join("\n"),
     );
+  });
+
+  it("prints a sent quote's frozen issuer, not the profile as it is now; a draft prints the live profile", () => {
+    const frozen = buildIssuerSnapshot(
+      { companyName: "Old Name Ltd", taxId: "GB000000001", businessProfession: "Repairs", street: "Low Road", streetNumber: "9", postalCode: "E1 6AN", city: "London" },
+      "GB",
+    );
+    const sent = quoteDocument({ ...QUOTE, issuerSnapshot: frozen }, PROFILE, TITLES);
+    expect(sent.parties[0]).toMatchObject({
+      name: "Old Name Ltd",
+      lines: ["Low Road 9, E1 6AN London"],
+      details: [
+        ["Profession", "Repairs"],
+        ["VAT / Tax ID", "GB000000001"],
+      ],
+    });
+
+    const draft = quoteDocument({ ...QUOTE, status: "draft", issuerSnapshot: null }, PROFILE, TITLES);
+    expect(draft.parties[0]).toMatchObject({ name: "Kleaf Workshop", lines: ["High Street 1, SW1A 1AA London"] });
   });
 
   it("leaves out what the quote and the business profile don't have", () => {

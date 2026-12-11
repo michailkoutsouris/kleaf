@@ -5,14 +5,9 @@ import { formatDate, formatMoney, formatNumber } from "@/lib/formats";
 import { getLanguage } from "@/lib/i18n";
 import { joined, pdfFileName, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "@/lib/quotes-storage";
-import { documentTitle, noticeText, type DocumentTitles } from "@/shared/business-documents";
+import { buildIssuerSnapshot, documentTitle, noticeText, type DocumentTitles, type IssuerProfile } from "@/shared/business-documents";
 import { documentLanguage, documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
-
-/** The business profile's issuer details (businessProfile.getBusinessProfile); any may be blank. */
-export type IssuerProfile = Partial<
-  Record<"companyName" | "taxId" | "taxOffice" | "businessProfession" | "street" | "streetNumber" | "postalCode" | "city" | "region", string | null>
->;
 
 /** Its number in the quote series, or its id while it has none. */
 export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "id">) => quote.documentNumber ?? quote.id;
@@ -21,6 +16,8 @@ export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "
 const businessDay = (day: string) => formatDate(new Date(`${day}T00:00:00`));
 
 /**
+ * `profile` is the live business profile (businessProfile.getBusinessProfile):
+ * a draft prints it, a quote that left draft prints the issuer it froze then.
  * `titles` are the business file's document titles (settings `documentTitles`,
  * from its country preset): the quote's title is the one in the quote's language.
  */
@@ -32,7 +29,8 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
   const wording = documentWording(language);
   const { labels, template } = wording;
   const title = joined([documentTitle(titles, "quote", language), number]);
-  const name = profile?.companyName?.trim() ?? "";
+  const issuer = quote.issuerSnapshot ?? buildIssuerSnapshot(profile ?? {}, undefined);
+  const name = issuer.name.trim();
   const customerName = quote.customerName?.trim() ?? "";
   const to = quote.customerEmail?.trim() ?? "";
   const validUntil = quote.validUntil ? businessDay(quote.validUntil) : null;
@@ -52,12 +50,12 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       {
         title: labels.issuer,
         name: name || "—",
-        lines: [joined([joined([profile?.street, profile?.streetNumber]), joined([profile?.postalCode, profile?.city]), profile?.region], ", ")].filter(Boolean),
+        lines: [joined([issuer.address, joined([issuer.postalCode, issuer.city]), issuer.region], ", ")].filter(Boolean),
         details: name
           ? presentRows([
-              [labels.profession, profile?.businessProfession?.trim()],
-              [labels.taxId, profile?.taxId?.trim()],
-              [labels.taxOffice, profile?.taxOffice?.trim()],
+              [labels.profession, issuer.profession?.trim()],
+              [labels.taxId, issuer.taxId?.trim()],
+              [labels.taxOffice, issuer.taxOffice?.trim()],
             ])
           : [],
       },

@@ -5,6 +5,7 @@
 // transaction and links the two.
 import { and, eq } from "drizzle-orm";
 
+import { buildIssuerSnapshot } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -21,6 +22,7 @@ import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
 import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
+import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -35,6 +37,16 @@ const qty = (v: unknown, f = 1) => {
   const n = Number(v);
   return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
 };
+
+/**
+ * The issuer a quote prints once it leaves draft: frozen then, as an issued
+ * invoice's is (the same snapshot), and kept through later moves; back in
+ * draft it prints the live profile again.
+ */
+async function issuerFor(db: Db, quote: Quote, status: string) {
+  if (status === "draft") return null;
+  return quote.issuerSnapshot ?? buildIssuerSnapshot((await findProfile(db)) ?? {}, (await readDocumentSettings(db)).country);
+}
 
 async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]> {
   return (await db.select().from(quoteItems).where(and(eq(quoteItems.quotePublicId, quotePublicId))))
@@ -94,6 +106,7 @@ async function mapQuote(
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
     language: documentLanguage(quote.language), // always stored: upsert sets it
+    issuerSnapshot: quote.issuerSnapshot ?? null,
     version: quote.version,
     items,
   };
@@ -227,7 +240,7 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
-      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status });
+      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status, issuerSnapshot: await issuerFor(tx, quote, status) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       const result = await mapQuote(tx, saved);
       return { result};
@@ -283,7 +296,9 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
         notes: `From quote ${quote.publicId}`,
       });
 
-      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status: "accepted", acceptedSalePublicId: salePublicId });
+      const saved = await updateVersioned(tx, quotes, quote, expectedVersion, {
+        status: "accepted", acceptedSalePublicId: salePublicId, issuerSnapshot: await issuerFor(tx, quote, "accepted"),
+      });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {
         result: { quoteId: quote.publicId, saleId: salePublicId, status: "accepted" },
