@@ -40,7 +40,9 @@ export function DocumentSeriesSettingsCard() {
       });
     await save(
       async () => {
-        for (const entry of changed) await saveDocumentSeries(entry);
+        // Each write after the first names the version the one before it saved.
+        let version: number | undefined;
+        for (const entry of changed) ({ version } = await saveDocumentSeries(entry, version));
       },
       { description: t("New documents take the next number in their series.") },
     );

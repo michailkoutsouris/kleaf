@@ -21,7 +21,11 @@ vi.mock("@/lib/settings-storage", () => ({
   saveDocumentSeries: (...args: unknown[]) => saveDocumentSeriesMock(...args),
 }));
 
-beforeEach(() => saveDocumentSeriesMock.mockReset().mockResolvedValue(undefined));
+let savedVersion = 0;
+beforeEach(() => {
+  savedVersion = 7;
+  saveDocumentSeriesMock.mockReset().mockImplementation(async () => ({ version: ++savedVersion }));
+});
 
 describe("Document series settings", () => {
   it("lists every kind's series with its prefix and yearly restart", () => {
@@ -40,7 +44,7 @@ describe("Document series settings", () => {
     }
   });
 
-  it("saves the series the owner changed", async () => {
+  it("saves every series the owner changed, each at the version the one before it saved", async () => {
     const user = userEvent.setup();
     render(<DocumentSeriesSettingsCard />);
 
@@ -51,8 +55,8 @@ describe("Document series settings", () => {
     await user.click(screen.getByRole("button", { name: "Save series" }));
 
     expect(saveDocumentSeriesMock.mock.calls).toEqual([
-      [{ kind: "invoice", prefix: "A/26", yearlyReset: false }],
-      [{ kind: "quote", prefix: "QUO", yearlyReset: true }],
+      [{ kind: "invoice", prefix: "A/26", yearlyReset: false }, undefined],
+      [{ kind: "quote", prefix: "QUO", yearlyReset: true }, 8],
     ]);
   });
 });

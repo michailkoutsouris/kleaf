@@ -270,6 +270,9 @@ export const dateTimeValueOf = (stored: string | null | undefined): string => {
 /** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
 export const businessTodayDate = (timeZone: string): Date => new Date(`${businessToday(timeZone)}T00:00:00`);
 
+/** A date picker's `disabledDates` for a date that cannot be in the future: any day after the business's today. */
+export const afterBusinessToday = (timeZone: string) => (day: Date) => day > businessTodayDate(timeZone);
+
 // ── Amounts ─────────────────────────────────────────────────────────────────
 
 /**

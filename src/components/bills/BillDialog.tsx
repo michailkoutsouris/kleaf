@@ -22,7 +22,7 @@ import { saveBill, type Bill } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { billSchema, validateInput } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday } from "@/lib/formats";
+import { afterBusinessToday, businessToday } from "@/lib/formats";
 
 const parseDateString = (dateStr: string): string | null => {
   if (!dateStr || !dateStr.trim()) {
@@ -208,7 +208,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 setBillDate(value);
                 if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
               }}
-              disabledDates={(date) => date > new Date()}
+              disabledDates={afterBusinessToday(timeZone)}
             />
           </FieldRow>
           {fromOrder ? (

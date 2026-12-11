@@ -91,4 +91,11 @@ describe("tableCsv", () => {
     expect(headers).toEqual(["Name", "Status", "Price", "Shout", "Notes"]);
     expect(rows[0]).toEqual(["Item 24", "Active", "24.50", "ITEM 24", "note 24"]);
   });
+
+  it("writes amounts in the business currency's decimals", () => {
+    let table: Table<Row> | null = null;
+    render(<Harness onTable={(instance) => (table = instance)} />);
+    expect(tableCsv(table!, undefined, "JPY").rows[0][2]).toBe("25");
+    expect(tableCsv(table!, undefined, "KWD").rows[0][2]).toBe("24.500");
+  });
 });

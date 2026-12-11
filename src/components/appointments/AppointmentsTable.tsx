@@ -20,7 +20,9 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessDate, businessToday, formatDate } from "@/lib/formats";
+import { addDays, addMonths } from "@/shared/business-dates";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
@@ -68,6 +70,7 @@ export default function AppointmentsTable({
   services = NONE,
 }: Props) {
   const language = useLanguage();
+  const { timeZone } = useBusiness();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
     appointments,
@@ -144,14 +147,12 @@ export default function AppointmentsTable({
         filterFn: (row, _columnId, value) => {
           const [range] = (value ?? []) as string[];
           if (!range) return true;
-          const start = new Date();
-          start.setHours(0, 0, 0, 0);
-          const end = new Date(start);
-          if (range === "today") end.setDate(end.getDate() + 1);
-          if (range === "week") end.setDate(end.getDate() + 7);
-          if (range === "month") end.setMonth(end.getMonth() + 1);
-          const scheduled = new Date(row.original.scheduledStart);
-          return scheduled >= start && scheduled < end;
+          // Business days, like the rest of the page, not the computer's.
+          const start = businessToday(timeZone);
+          const end =
+            range === "today" ? addDays(start, 1) : range === "week" ? addDays(start, 7) : range === "month" ? addMonths(start, 1) : start;
+          const day = businessDate(row.original.scheduledStart, timeZone);
+          return day >= start && day < end;
         },
         meta: {
           label: t("Date range"),
@@ -253,7 +254,7 @@ export default function AppointmentsTable({
         { buttons: workshop ? 3 : 2 },
       ),
     ];
-  }, [actingId, language, onEdit, personnelById, remove.ask, servicesById, vehiclesByPublicId, workshop]);
+  }, [actingId, language, onEdit, personnelById, remove.ask, servicesById, timeZone, vehiclesByPublicId, workshop]);
 
   const preset = vehicleListPreset(
     related,

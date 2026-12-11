@@ -20,9 +20,13 @@ const shownSettingsVersion = async () =>
     })
   ).version;
 
-/** One settings section write, at the settings version the window shows. */
-const saveSettingsChange = async <T = unknown>(rpc: RpcName, args: object): Promise<T> =>
-  rpcMutation<T>(rpc, { expectedVersion: await shownSettingsVersion(), ...args });
+/**
+ * One settings section write, at the settings version the window shows, or at
+ * `version` when the caller chains writes: the cache only catches up after the
+ * refresh, so a second write in a row passes the version the first returned.
+ */
+const saveSettingsChange = async <T = unknown>(rpc: RpcName, args: object, version?: number): Promise<T & { version: number }> =>
+  rpcMutation<T & { version: number }>(rpc, { expectedVersion: version ?? (await shownSettingsVersion()), ...args });
 
 /** The base register amount and the business currency, at the settings version the form was loaded at. */
 export const saveSettings = ({ baseRegisterAmount, currency, version }: { baseRegisterAmount: number; currency: string; version: number }) =>
@@ -66,7 +70,8 @@ export const saveScheduleSettings = (changes: Partial<ScheduleSettings>) =>
   saveSettingsChange(api.settings.updateScheduleSettings, changes);
 
 /** One document kind's prefix and yearly restart. */
-export const saveDocumentSeries = (series: DocumentSeries) => saveSettingsChange(api.settings.saveDocumentSeries, series);
+export const saveDocumentSeries = (series: DocumentSeries, version?: number) =>
+  saveSettingsChange(api.settings.saveDocumentSeries, series, version);
 
 /** Turns a notice the owner can turn off (Other's neutral one) on or off for documents issued from now on. */
 export const switchDocumentNotice = (validity: DocumentValidity & { notice: NonNullable<DocumentValidity["notice"]> }, on: boolean) =>

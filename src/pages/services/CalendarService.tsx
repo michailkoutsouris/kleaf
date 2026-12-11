@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPreference, setPreference } from "@/lib/preferences";
 import FullCalendar from "@fullcalendar/react";
+import { keepPreviousData } from "@tanstack/react-query";
 import type {
   DateSelectArg,
   DatesSetArg,
@@ -83,9 +84,6 @@ const CalendarService = () => {
   >([]);
   const [showAllCalendars, setShowAllCalendars] = useState(false);
   const seenCalendarIds = useRef(new Set<CalendarSourceId>());
-  const [stableData, setStableData] = useState<CalendarPageData>();
-  const [hasLoadedCalendarPageData, setHasLoadedCalendarPageData] =
-    useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEventRecord>();
@@ -97,27 +95,20 @@ const CalendarService = () => {
 
   const queryArgs = useMemo(() => range, [range]);
 
+  // A new range keeps the previous range's events on screen until it loads.
   const {
     data: calendarData,
     isPending: isInitialLoading,
     error: calendarError,
     refetch: reloadCalendar,
-  } = useRpcQuery(api.calendar.listCalendarPageData, queryArgs);
+  } = useRpcQuery(api.calendar.listCalendarPageData, queryArgs, { placeholderData: keepPreviousData });
 
-  useEffect(() => {
-    if (calendarData !== undefined) {
-      setStableData(calendarData as CalendarPageData);
-      setHasLoadedCalendarPageData(true);
-    }
-  }, [calendarData]);
-
-  const data = (calendarData as CalendarPageData | undefined) ?? stableData;
+  const data = calendarData as CalendarPageData | undefined;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
   const language = useLanguage();
   // `language`: the titles are worded in the window's language.
   const events = useMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events, language]);
-  const hasResolved =
-    hasLoadedCalendarPageData || calendarData !== undefined;
+  const hasResolved = data !== undefined;
   const allCalendarIds = useMemo(
     () => calendars.map((calendar) => calendar.id),
     [calendars],

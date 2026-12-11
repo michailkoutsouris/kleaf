@@ -17,7 +17,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { afterBusinessToday, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/components/locations/location-picker";
@@ -281,12 +281,6 @@ const RegisterClosureDialog = ({
     otherClosuresOnDate,
   ]);
 
-  const disableFutureDates = (d: Date) => {
-    const today = new Date();
-    today.setHours(23, 59, 59, 999);
-    return d > today;
-  };
-
   const onSubmit = async (data: RegisterClosureInput) => {
     setLoading(true);
     try {
@@ -386,7 +380,7 @@ const RegisterClosureDialog = ({
               value={date}
               onChange={(next) => change("date", next ?? "")}
               required
-              disabledDates={disableFutureDates}
+              disabledDates={afterBusinessToday(timeZone)}
             />
 
             <EntityPicker

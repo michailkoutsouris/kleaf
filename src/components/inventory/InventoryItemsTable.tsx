@@ -8,7 +8,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
-import { csvAmount, formatNumber } from "@/lib/formats";
+import { formatNumber } from "@/lib/formats";
 import { deleteInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus } from "@/lib/inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
@@ -212,7 +212,8 @@ const InventoryItemsTable = ({
       },
       {
         id: "sellingPrice",
-        accessorFn: (item) => item.sellingPrice ?? 0,
+        // No price is an empty CSV cell, not 0.
+        accessorFn: (item) => item.sellingPrice || null,
         cell: ({ row }) => (
           (row.original.sellingPrice ?? 0) > 0 ? (
             <DataTableAmountText>{formatCurrency(row.original.sellingPrice)}</DataTableAmountText>
@@ -220,11 +221,7 @@ const InventoryItemsTable = ({
             <DataTablePlaceholder />
           )
         ),
-        meta: {
-          label: t("Selling Price"),
-          align: "right",
-          exportValue: (item) => ((item.sellingPrice ?? 0) > 0 ? csvAmount(item.sellingPrice, currencyCode) : ""),
-        },
+        meta: { label: t("Selling Price"), align: "right", money: true },
       },
       {
         id: "status",

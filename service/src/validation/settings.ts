@@ -77,7 +77,7 @@ export const settingsSchemas = {
         .nullable(),
     })
     .passthrough(),
-  // The internal schedule's rules (settings.data.schedule); timeZone is the one business time zone.
+  // The internal schedule's rules (settings.data.schedule).
   "settings.updateScheduleSettings": z
     .object({
       ...mutationBase,

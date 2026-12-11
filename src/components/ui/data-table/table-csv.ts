@@ -1,7 +1,9 @@
 import type { Column, Row, Table } from "@tanstack/react-table";
 import { useState } from "react";
 
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { downloadCsv, type CsvCell } from "@/lib/csv-export";
+import { csvAmount } from "@/lib/formats";
 
 import "./types";
 
@@ -10,7 +12,8 @@ import "./types";
    (the header's text, never the actions or the expand button), the rows
    left after the filters, in the current sort, every page. A column's
    value is its `meta.exportValue`, else its accessor's value: an option's
-   label for a coded value, an amount as 0.00 (`meta.money`). */
+   label for a coded value, an amount in its currency's decimals
+   (`meta.money`, the business currency). */
 
 /** The text a column's header shows (`meta.headerLabel`, else `meta.label`, else a plain string header). */
 export function columnHeaderText<TData>(column: Column<TData, unknown>): string {
@@ -22,27 +25,28 @@ function exportedColumn<TData>(column: Column<TData, unknown>): boolean {
   return column.id !== "actions" && Boolean(column.accessorFn || column.columnDef.meta?.exportValue);
 }
 
-function cellValue<TData>(column: Column<TData, unknown>, row: Row<TData>): CsvCell {
+function cellValue<TData>(column: Column<TData, unknown>, row: Row<TData>, currencyCode: string | null): CsvCell {
   const meta = column.columnDef.meta;
   if (meta?.exportValue) return meta.exportValue(row.original);
   const value = row.getValue<unknown>(column.id);
   const option = meta?.options?.find((candidate) => candidate.value === value);
   if (option) return option.label;
-  if (typeof value === "number") return meta?.money ? value.toFixed(2) : value;
+  if (typeof value === "number") return meta?.money ? csvAmount(value, currencyCode) : value;
   return typeof value === "string" ? value : "";
 }
 
-/** `include` drops rows that are on screen but are not records (a suggestion, a draft). */
+/** `include` drops rows that are on screen but are not records (a suggestion, a draft). `currencyCode` is the business currency. */
 export function tableCsv<TData>(
   table: Table<TData>,
   include?: (row: TData) => boolean,
+  currencyCode: string | null = null,
 ): { headers: string[]; rows: CsvCell[][] } {
   const columns = table.getVisibleLeafColumns().filter(exportedColumn);
   // The sorted model is the filtered rows in their current order, before paging.
   const rows = table.getSortedRowModel().rows.filter((row) => !include || include(row.original));
   return {
     headers: columns.map(columnHeaderText),
-    rows: rows.map((row) => columns.map((column) => cellValue(column, row))),
+    rows: rows.map((row) => columns.map((column) => cellValue(column, row, currencyCode))),
   };
 }
 
@@ -50,8 +54,9 @@ export function downloadTableCsv<TData>(
   table: Table<TData>,
   filename: string,
   include?: (row: TData) => boolean,
+  currencyCode: string | null = null,
 ): void {
-  const { headers, rows } = tableCsv(table, include);
+  const { headers, rows } = tableCsv(table, include, currencyCode);
   downloadCsv(filename, headers, rows);
 }
 
@@ -62,11 +67,12 @@ export function downloadTableCsv<TData>(
  */
 export function useTableCsv<TData>(include?: (row: TData) => boolean) {
   const [table, setTable] = useState<Table<TData> | null>(null);
+  const { currencyCode } = useOrganizationCurrency();
   return {
     ref: setTable,
     ready: table !== null,
     download: (filename: string) => {
-      if (table) downloadTableCsv(table, filename, include);
+      if (table) downloadTableCsv(table, filename, include, currencyCode);
     },
   };
 }

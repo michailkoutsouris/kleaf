@@ -129,7 +129,7 @@ const updateTimeZone = defineHandler(async (ctx) =>
 /**
  * The internal schedule's rules (slot length, buffer, back-to-back rule,
  * anchoring, duration rounding, opening hours and business closures), merged over the saved ones: a field left out keeps its
- * value. `timeZone` sets the one business time zone, as updateTimeZone does.
+ * value.
  */
 const updateScheduleSettings = defineHandler(async (ctx) => {
   const { args } = ctx;

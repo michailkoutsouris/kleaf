@@ -48,7 +48,7 @@ import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
-import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
+import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
 type VehiclesPageData = {
   vehicles: VehicleRecord[];
@@ -96,7 +96,7 @@ const VehicleDetailPage = () => {
   );
   const upcomingAppointments = linkedAppointments.filter(
     (appointment) =>
-      (appointment.status === "scheduled" || appointment.status === "confirmed") &&
+      UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled") &&
       Date.parse(appointment.scheduledStart) >= Date.now(),
   ).length;
   const linkedListings = useMemo(
