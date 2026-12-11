@@ -1,6 +1,7 @@
 // Personnel hours capture. Worked shifts per person with server-computed
-// hours (start→end minus break; end past midnight rolls to the next day). Exports feed the accountant (hours CSV in the accountant
-// export package) — full payroll is an explicit NON-GOAL. On the business file.
+// hours (start→end minus break; end past midnight rolls to the next day).
+// Exports feed the accountant (hours CSV in the accountant export package);
+// full payroll is an explicit NON-GOAL. On the business file.
 import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";

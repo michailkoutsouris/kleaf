@@ -555,7 +555,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-// ── approval workflow (Tier 2): orders at/over the org threshold need an
+// ── approval workflow: orders at/over the business's threshold need an
 //    approval before they can advance or receive stock ─────────────────────
 
 function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt">, threshold: number | null): boolean {
@@ -819,7 +819,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
 });
 
 /**
- * Replenishment (Tier 1): create DRAFT purchase orders from low-stock items,
+ * Replenishment: create DRAFT purchase orders from low-stock items,
  * grouped by preferred (primary) supplier. Each line orders `reorderQuantity`
  * (or the shortfall to minimum, min 1) at the item's cost price. Items with no
  * primary supplier are skipped and reported back. Nothing is received/costed

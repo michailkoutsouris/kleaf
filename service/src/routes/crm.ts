@@ -1,4 +1,4 @@
-// CRM-lite (Tier 2 #4): leads pipeline + per-lead activity timeline.
+// CRM-lite: leads pipeline + per-lead activity timeline.
 //
 //  - Fixed pipeline: new → contacted → offer → won | lost. Stage changes are
 //    auto-logged on the lead's timeline; won/lost stamp their timestamps.

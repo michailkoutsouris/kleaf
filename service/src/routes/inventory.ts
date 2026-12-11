@@ -91,7 +91,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
       if (parentId && !parent) throw new HttpError(404, "Parent category not found");
       // A parent that is the category itself or one of its own subcategories would make a loop.
       for (let ancestor = parent, seen = new Set<string>(); requestedId && ancestor && !seen.has(ancestor.publicId); ) {
-        if (ancestor.publicId === requestedId) throw new HttpError(409, "A category cannot be its own parent");
+        if (ancestor.publicId === requestedId) throw new HttpError(409, "A category cannot sit under itself or one of its subcategories");
         seen.add(ancestor.publicId);
         ancestor = ancestor.parentCategoryId ? await findLive(tx, inventoryCategories, ancestor.parentCategoryId) : null;
       }

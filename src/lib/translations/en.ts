@@ -1713,6 +1713,7 @@ export const en: Record<string, string> = {
     "Edit repeating events from the event dialog.",
   "Custom Events": "Custom Events",
   "Operations Calendar": "Operations Calendar",
+  "Operations Calendars": "Operations Calendars",
 
   // Toast notification descriptions and unified titles
   "Your updates have been saved.": "Your updates have been saved.",

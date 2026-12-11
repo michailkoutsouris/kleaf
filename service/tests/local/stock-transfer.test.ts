@@ -79,6 +79,28 @@ describe("a stock transfer", () => {
     ]);
   });
 
+  it("copies the tax group to a new destination item, but not the source's bin, storage notes or reserved stock", async () => {
+    const { service, path, item, transfer } = await twoLocations();
+    const taxGroupId = "vat-24";
+    await mutate(service, "settings.updateCountrySettings", {
+      taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 24, kind: "standard", note: {}, applyOnTop: false }],
+      taxGroups: [{ id: taxGroupId, label: { en: "VAT 24%" }, codes: ["vat"] }],
+    });
+    const db = await inspect(path, { writable: true });
+    db.run(
+      "UPDATE inventory_items SET tax_group_id = ?, warehouse_location = 'Aisle 3', storage_notes = 'Keep dry', reserved_stock = 2 WHERE public_id = ?",
+      taxGroupId,
+      item.id,
+    );
+
+    const result = await transfer({ quantity: 4 });
+
+    const destination = await call(service, "inventory.getInventoryItem", { id: result.destinationItemId });
+    expect(destination).toMatchObject({ taxGroupId, reservedStock: 0 });
+    expect(destination.location).toBeUndefined();
+    expect(destination.notes).toBeUndefined();
+  });
+
   it("adds to the item already at the destination on the next transfer", async () => {
     const { transfer } = await twoLocations();
     const first = await transfer({ quantity: 4 });

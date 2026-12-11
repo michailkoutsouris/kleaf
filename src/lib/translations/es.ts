@@ -1400,6 +1400,7 @@ export const es: Record<string, string> = {
   "Edit repeating events from the event dialog.": "Edite los eventos recurrentes desde el cuadro de diálogo del evento.",
   "Custom Events": "Eventos personalizados",
   "Operations Calendar": "Calendario de operaciones",
+  "Operations Calendars": "Calendarios de operaciones",
   "Your updates have been saved.": "Sus cambios se han guardado.",
   "The item has been removed.": "El elemento se ha eliminado.",
   "The invoice has been created successfully.": "La factura se ha creado correctamente.",

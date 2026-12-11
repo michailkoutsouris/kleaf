@@ -2505,6 +2505,7 @@ export const el: Record<string, string> = {
     "Επεξεργαστείτε τα επαναλαμβανόμενα γεγονότα από το παράθυρο γεγονότος.",
   "Custom Events": "Προσαρμοσμένα Γεγονότα",
   "Operations Calendar": "Ημερολόγιο λειτουργιών",
+  "Operations Calendars": "Ημερολόγια λειτουργιών",
 
   // Toast notification descriptions and unified titles
   "Your updates have been saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",

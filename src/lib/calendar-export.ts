@@ -213,7 +213,7 @@ export function downloadCalendarExport(args: {
     ),
   );
   downloadBlob(
-    "kleaf-operation-calendars.zip",
+    `kleaf-${sanitizeFileSegment(t("Operations Calendars"))}.zip`,
     new Blob([zipped as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
   );
   return files.length;
