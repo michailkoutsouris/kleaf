@@ -8,7 +8,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { formatISO, subDays, subMonths } from "date-fns";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
@@ -107,6 +107,7 @@ const RegisterClosuresTable = ({
   filterRequest,
   instanceRef,
 }: RegisterClosuresTableProps) => {
+  const language = useLanguage();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();
@@ -132,7 +133,7 @@ const RegisterClosuresTable = ({
       { value: "6m", label: t("Last 6 months") },
       { value: "1y", label: t("Last year") },
     ],
-    [],
+    [language],
   );
 
   // ── Suggestion toggle (Display dropdown) ─────────────────────────
@@ -401,7 +402,7 @@ const RegisterClosuresTable = ({
       }),
     );
     return defs;
-  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask]);
+  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language]);
 
   const table = useDataTable({
     data: rows,

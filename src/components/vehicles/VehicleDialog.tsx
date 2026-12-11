@@ -24,7 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
 import {
   validateInput,
@@ -86,6 +86,7 @@ const VehicleDialog = ({
   onSaved,
   defaultOwnership,
 }: VehicleDialogProps) => {
+  const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
   const isEdit = Boolean(vehicle);
@@ -159,7 +160,7 @@ const VehicleDialog = ({
       });
     }
     return list;
-  }, [knownModels, model]);
+  }, [knownModels, model, language]);
 
   const colorOptions = useMemo(
     () =>
@@ -169,7 +170,7 @@ const VehicleDialog = ({
         leftAdornment: <ColorDot color={entry.hex} />,
         keywords: [entry.label, entry.value],
       })),
-    [],
+    [language],
   );
 
   useFormFill(open, [vehicle, defaultOwnership], () => {

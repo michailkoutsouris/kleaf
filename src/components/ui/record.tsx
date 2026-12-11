@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FactList } from "@/components/ui/page-header";
 import { formatAddressDisplay } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 
 /* ── A record's identity: a customer, a supplier, a vehicle ────────────
    The same pieces wherever the record shows: its picture (or what stands
@@ -74,7 +74,7 @@ function AddressFacts({
   postalCode?: string | null;
   country?: string | null;
 }) {
-  const countryLabel = formatCountryDisplayName(country, getLanguage());
+  const countryLabel = formatCountryDisplayName(country, useLanguage());
   // The country is its own fact, so the line stops before it.
   const line = formatAddressDisplay({ address, city, postalCode });
   return (

@@ -16,7 +16,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
@@ -43,6 +43,7 @@ const searchFields = (item: StoreCatalogItem) => [
 const AppointmentTopicsManager = ({
   items,
 }: AppointmentTopicsManagerProps) => {
+  const language = useLanguage();
   const [actingId, setActingId] = useState<string | null>(null);
   const { formatAmount: formatPrice } = useOrganizationCurrency();
 
@@ -138,7 +139,7 @@ const AppointmentTopicsManager = ({
         { buttons: 2 },
       ),
     ],
-    [actingId, formatPrice],
+    [actingId, formatPrice, language],
   );
 
   const table = useDataTable({

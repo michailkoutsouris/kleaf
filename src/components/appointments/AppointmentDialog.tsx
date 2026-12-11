@@ -16,7 +16,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import type { StoreCatalogItem } from "@/lib/storage";
 import { serviceAppointmentSchema, validateInput } from "@/lib/validation";
 import {
@@ -69,6 +69,7 @@ type ErrorKey = "service" | "staff" | "location" | "start";
 
 /** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
 export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
+  const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
   const [submitting, setSubmitting] = useState(false);
@@ -130,7 +131,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           )}`,
           keywords: [service.customName, service.categoryLabel],
         })),
-    [eligibleServices, selectedPerson?.bookableServiceIds, selectedPerson?.bookableServiceOverrides],
+    [eligibleServices, selectedPerson?.bookableServiceIds, selectedPerson?.bookableServiceOverrides, language],
   );
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   deletePersonnel,
   type Personnel,
@@ -52,7 +52,7 @@ const PersonnelTable = ({
     rowId: (person) => person.id,
     name: (person) => person.fullName,
   });
-  const language = getLanguage();
+  const language = useLanguage();
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
     const titleOf = (person: Personnel) =>

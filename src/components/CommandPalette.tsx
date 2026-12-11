@@ -10,7 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 import { useNavigate } from "react-router-dom";
@@ -48,6 +48,7 @@ const ENTITY_RESULT_LIMIT = 5;
 const optionId = (index: number) => `command-palette-option-${index}`;
 
 const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
+  const language = useLanguage();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -397,7 +398,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
         },
       },
     ],
-    [navigate, onOpenChange],
+    [navigate, onOpenChange, language],
   );
 
   // Entity search results, grouped per business record type. Already matched
@@ -510,7 +511,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     catalogRows,
     vehicleRows,
     navigate,
-    onOpenChange,
+    onOpenChange, language,
   ]);
 
   // Filter commands based on search; entity results render below them.

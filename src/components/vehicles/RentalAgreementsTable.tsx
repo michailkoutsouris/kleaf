@@ -19,7 +19,7 @@ import {
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteRentalAgreement,
   updateRentalAgreementStatus,
@@ -64,6 +64,7 @@ const RentalAgreementsTable = ({
   related = false,
   emptyLabel,
 }: RentalAgreementsTableProps) => {
+  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RentalAgreementRecord>(
@@ -203,7 +204,7 @@ const RentalAgreementsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, remove.ask],
+    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, remove.ask, language],
   );
 
   const preset = vehicleListPreset(related, { paymentStatus: false });

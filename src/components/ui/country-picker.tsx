@@ -3,7 +3,7 @@ import { countries } from "country-data-list";
 
 import { CountryFlag } from "@/components/ui/country-flag";
 import { EntityPicker, type EntityPickerProps } from "@/components/ui/entity-picker";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { formatCountryDisplayName, getCountrySearchAliases, normalizeCountryToAlpha3 } from "@/shared/country";
 
 type Country = {
@@ -37,7 +37,7 @@ type CountryPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder
  * stay searchable by their English and local aliases.
  */
 export function CountryPicker({ value, placeholder, ...props }: CountryPickerProps) {
-  const language = getLanguage(); // memo key: names follow the interface language
+  const language = useLanguage();
   const options = React.useMemo(
     () =>
       COUNTRIES.map((country) => ({

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { EntityPicker, type EntityPickerProps } from "@/components/ui/entity-picker";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 
 /** A product, service or inventory item as the product picker lists it. */
 export interface ProductPickerItem {
@@ -22,6 +22,7 @@ type ProductPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder
  * To add on pick, pass no `value` and act in `onChange`.
  */
 export function ProductPicker({ items, placeholder, ...props }: ProductPickerProps) {
+  const language = useLanguage();
   const options = useMemo(
     () =>
       items.map((item) => ({
@@ -29,7 +30,7 @@ export function ProductPicker({ items, placeholder, ...props }: ProductPickerPro
         label: item.name,
         description: [item.code, ...(item.details ?? []), item.inactive && t("Inactive")].filter(Boolean).join(" · ") || undefined,
       })),
-    [items],
+    [items, language],
   );
   return (
     <EntityPicker

@@ -23,7 +23,7 @@ import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";
 import { businessDate, formatDate, hiddenAmount, isDiscreet, useBusinessTimeZone } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -231,6 +231,7 @@ const dayLabel = (day: string) => {
 };
 
 const HistoryService = () => {
+  const language = useLanguage();
   const { data, isPending, error, refetch } = useRpcQuery<{ entries?: ActivityEntry[] }>(
     api.activity.list,
     { limit: 200 },
@@ -266,7 +267,7 @@ const HistoryService = () => {
       sections.push({ key: "entityType", title: t("Type"), options: typeOptions });
     }
     return sections;
-  }, [entries]);
+  }, [entries, language]);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

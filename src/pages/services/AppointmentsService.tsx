@@ -31,7 +31,7 @@ import {
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import {
   type Customer,
@@ -76,6 +76,7 @@ function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
 }
 
 const AppointmentsService = () => {
+  const language = useLanguage();
 
   useEffect(() => {
     document.title = `kleaf - ${t("Appointments")}`;
@@ -237,7 +238,7 @@ const AppointmentsService = () => {
         {t("Add Appointment")}
       </Button>
     ) : null;
-  }, [activeTab]);
+  }, [activeTab, language]);
 
   useSetPageActions(addAction);
 

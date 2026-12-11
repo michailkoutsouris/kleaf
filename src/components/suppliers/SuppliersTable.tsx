@@ -11,7 +11,7 @@ import {
   SUPPLIER_TYPE,
 } from "@/components/suppliers/supplier-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteInventorySupplier,
   type InventorySupplier,
@@ -56,6 +56,7 @@ const SuppliersTable = ({
   onEdit,
   filterRequest,
 }: SuppliersTableProps) => {
+  const language = useLanguage();
   const navigate = useNavigate();
   const remove = useRowDelete<InventorySupplier>(
     suppliers,
@@ -74,7 +75,7 @@ const SuppliersTable = ({
       { value: "1", label: `1+ ${t("Stars")}` },
       { value: "0", label: t("No Rating") },
     ],
-    [],
+    [language],
   );
 
   const tableColumns = useMemo<ColumnDef<InventorySupplier>[]>(
@@ -195,7 +196,7 @@ const SuppliersTable = ({
         { buttons: 3 },
       ),
     ],
-    [onEdit, ratingFilterOptions, remove.ask],
+    [onEdit, ratingFilterOptions, remove.ask, language],
   );
 
   const supplierTable = useDataTable({

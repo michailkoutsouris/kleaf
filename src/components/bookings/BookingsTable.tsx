@@ -22,7 +22,7 @@ import { formatDate, formatMoney } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
 /** The YYYY-MM-DD date of a stored booking date, or null when there is none. */
@@ -37,6 +37,7 @@ interface BookingsTableProps {
 }
 
 const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) => {
+  const language = useLanguage();
   const touristTaxLabel = useTouristTaxLabel();
   const remove = useRowDelete<Booking>(bookings, (booking) => deleteBooking(booking.id), {
     rowId: (booking) => String(booking.id),
@@ -226,7 +227,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
     );
 
     return defs;
-  }, [bookings, onEdit, touristTaxLabel]);
+  }, [bookings, onEdit, touristTaxLabel, language]);
 
   const table = useDataTable({
     data: bookings,

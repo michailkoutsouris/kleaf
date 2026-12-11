@@ -13,7 +13,7 @@ import {
 } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { deleteCustomer, type Customer } from "@/lib/storage";
 import {
   formatPhoneDisplayValue,
@@ -50,6 +50,7 @@ const CustomersTable = ({
   onEdit,
   filterRequest,
 }: CustomersTableProps) => {
+  const language = useLanguage();
   const navigate = useNavigate();
   const { formatAmount, currencyCode } = useOrganizationCurrency();
   const remove = useRowDelete<Customer>(
@@ -183,7 +184,7 @@ const CustomersTable = ({
       ),
     );
     return defs;
-  }, [onEdit, currencyCode, remove.ask]);
+  }, [onEdit, currencyCode, remove.ask, language]);
 
   const customerTable = useDataTable({
     data: customers,

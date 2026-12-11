@@ -29,7 +29,7 @@ import {
   timeToMinutes,
 } from "@/lib/appointment-scheduling";
 import { formatDate, weekStartsOn } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel, StoreCatalogItem } from "@/lib/storage";
 import {
@@ -1348,7 +1348,6 @@ export function AppointmentSchedule({
   onCreate,
   onCreateClosure,
 }: Props) {
-  useLanguage();
   const activePersonnel = useMemo(
     () => personnel.filter((person) => person.employmentStatus === "active"),
     [personnel],

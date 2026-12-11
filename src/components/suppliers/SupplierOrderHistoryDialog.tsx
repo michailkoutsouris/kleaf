@@ -24,7 +24,7 @@ import {
   formatSupplierCurrency,
   formatSupplierDate,
 } from "@/components/suppliers/supplier-ui";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
 import { formatMoney } from "@/lib/formats";
 import { Figure } from "@/components/ui/figure";
@@ -96,6 +96,7 @@ function SupplierOrdersTable({
   /** The orders are still being read: skeleton rows under the header. */
   loading?: boolean;
 }) {
+  const language = useLanguage();
   const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
       {
@@ -141,7 +142,7 @@ function SupplierOrdersTable({
         meta: { label: t("Total"), align: "right" },
       },
     ],
-    [supplierCurrency],
+    [supplierCurrency, language],
   );
 
   const table = useDataTable({

@@ -832,7 +832,7 @@ function UnlockScreen({
 }
 
 export function DesktopGate({ api, children }: { api: KleafDesktop; children: ReactNode }) {
-  useLanguage();
+  useLanguage(); // the gate's screens sit above the app shell that re-renders on a language switch
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [creationAttempt, setCreationAttempt] = useState(0);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);

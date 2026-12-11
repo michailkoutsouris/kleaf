@@ -19,7 +19,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
 import { type InventoryStockMovement } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { ClockIcon } from "@/components/ui/phosphor-icons";
@@ -83,6 +83,7 @@ const movementNote = (movement: InventoryStockMovement) =>
     : undefined);
 
 const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
+  const language = useLanguage();
   const {
     data: movementsData,
     isPending: isLoading,
@@ -224,7 +225,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         meta: { label: t("Notes"), truncate: true },
       },
     ],
-    [itemNames, itemId],
+    [itemNames, itemId, language],
   );
 
   const table = useDataTable({

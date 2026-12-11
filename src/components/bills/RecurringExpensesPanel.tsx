@@ -34,7 +34,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   deleteRecurringExpense,
@@ -63,6 +63,7 @@ interface RecurringExpensesPanelProps {
 export default function RecurringExpensesPanel({
   suppliers,
 }: RecurringExpensesPanelProps) {
+  const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -249,7 +250,7 @@ export default function RecurringExpensesPanel({
     );
 
     return defs;
-  }, [busyId, today, currencyCode, remove.ask]);
+  }, [busyId, today, currencyCode, remove.ask, language]);
 
   const table = useDataTable({
     data: expenses,

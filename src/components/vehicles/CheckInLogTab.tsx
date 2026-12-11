@@ -37,7 +37,7 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -83,6 +83,7 @@ export function CheckInLogTab({
   checkInOpen: boolean;
   onCheckInOpenChange: (open: boolean) => void;
 }) {
+  const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
   const [plate, setPlate] = useState("");
@@ -262,7 +263,7 @@ export function CheckInLogTab({
     );
 
     return defs;
-  }, [checkOut, remove.ask]);
+  }, [checkOut, remove.ask, language]);
 
   const table = useDataTable({
     data: allEntries,

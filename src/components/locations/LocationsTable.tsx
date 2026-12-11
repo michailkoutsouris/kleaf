@@ -8,7 +8,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { PencilIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -43,6 +43,7 @@ const LocationsTable = ({
   filterRequest,
   instanceRef,
 }: LocationsTableProps) => {
+  const language = useLanguage();
   const remove = useRowDelete<LocationRecord>(
     locations,
     (location, { cascade }) => deleteLocation(location.publicId, { cascade }),
@@ -171,7 +172,7 @@ const LocationsTable = ({
     );
 
     return defs;
-  }, [onEdit, remove.ask]);
+  }, [onEdit, remove.ask, language]);
 
   const table = useDataTable({
     data: locations,

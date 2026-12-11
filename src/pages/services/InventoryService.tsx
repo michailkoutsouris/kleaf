@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessToday, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import {
   type InventoryItem,
@@ -46,6 +46,7 @@ type InventoryPageMetrics = {
 };
 
 const InventoryService = () => {
+  const language = useLanguage();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
@@ -316,7 +317,7 @@ const InventoryService = () => {
         return sum + item.currentStock * item.costPrice;
       }, 0),
     };
-  }, [items]);
+  }, [items, language]);
 
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();

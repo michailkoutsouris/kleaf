@@ -38,7 +38,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatMoney, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber } from "@/lib/quote-document";
@@ -52,6 +52,7 @@ import {
 import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
 
 const QuotesService = () => {
+  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
@@ -99,7 +100,7 @@ const QuotesService = () => {
     // "" is a customer-less quote's value, as the column's accessor gives it.
     if (hasNoCustomer) options.push({ value: "", label: t("No customer") });
     return options;
-  }, [quotes]);
+  }, [quotes, language]);
 
   const productOptions = useMemo(() => {
     const products = new Set<string>();
@@ -314,7 +315,7 @@ const QuotesService = () => {
         { buttons: 3 },
       ),
     ],
-    [currencyCode, customerOptions, productOptions, busyId, remove.ask],
+    [currencyCode, customerOptions, productOptions, busyId, remove.ask, language],
   );
 
   const quoteTable = useDataTable({

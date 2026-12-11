@@ -101,6 +101,7 @@ describe("translation files", () => {
 // Every key a t() call names exists, and every key is shown somewhere: as a
 // t() argument, or as a string in a label map, list or message the code passes
 // on to t(). Comments, types, comparisons, imports and class names don't count.
+// And no useMemo keeps translated text past a language switch.
 describe("translation keys", () => {
   const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "service/src"], { encoding: "utf8" })
     .split("\0")
@@ -129,9 +130,19 @@ describe("translation keys", () => {
 
   const called = new Map<string, string>();
   const shown = new Set<string>();
+  const frozen: string[] = [];
   for (const path of sources) {
-    const file = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+    const text = readFileSync(path, "utf8");
+    const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+    const languageNames = new Set([...text.matchAll(/const (\w+) = useLanguage\(\);/g)].map(([, name]) => name));
+    const callsT = (node: ts.Node): boolean => isT(node) || Boolean(ts.forEachChild(node, (child) => callsT(child) || undefined));
     const visit = (node: ts.Node, inT: boolean) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "useMemo") {
+        const [compute, deps] = node.arguments;
+        if (compute && deps && ts.isArrayLiteralExpression(deps) && callsT(compute) && !deps.elements.some((dep) => languageNames.has(dep.getText()))) {
+          frozen.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
+      }
       if (isText(node)) {
         if (inT) called.set(node.text, `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
         if (inT || !notText(node)) shown.add(node.text);
@@ -150,6 +161,11 @@ describe("translation keys", () => {
 
   it("named by a t() call are all in the English file", () => {
     expect([...called].filter(([key]) => !(key in english)).map(([key, where]) => `${where} ${key}`)).toEqual([]);
+  });
+
+  // A memo holding translated text would keep the old language's words after a switch.
+  it("are never frozen in a useMemo that ignores the interface language", () => {
+    expect(frozen).toEqual([]);
   });
 
   it("are all used by the code", () => {

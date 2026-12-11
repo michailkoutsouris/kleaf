@@ -35,7 +35,7 @@ import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   updateInventorySupplierAvatar,
   type InventorySupplier,
@@ -476,6 +476,7 @@ function SuppliedProductsTable({
   currency?: string;
   loading: boolean;
 }) {
+  const language = useLanguage();
   const columns = useMemo<ColumnDef<ProductSupplierLink>[]>(
     () => [
       {
@@ -509,7 +510,7 @@ function SuppliedProductsTable({
         meta: { label: t("Unit cost"), align: "right" },
       },
     ],
-    [currency],
+    [currency, language],
   );
   const table = useDataTable({ data: products, columns, getRowId: (row) => row.id });
 

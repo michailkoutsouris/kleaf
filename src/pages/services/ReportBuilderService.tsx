@@ -61,7 +61,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -300,6 +300,7 @@ function ReportChart({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
+  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
 
   const {
@@ -378,7 +379,7 @@ export default function ReportBuilderService() {
     if (!metricDef) return t("Value");
     if (metricDef.field === "__count") return t("Number of records");
     return `${t(AGG_LABELS[state?.agg ?? "sum"])} · ${t(metricDef.label)}`;
-  }, [metricDef, state?.agg]);
+  }, [metricDef, state?.agg, language]);
   const groupLabel = groupDim ? t(groupDim.label) : t("Group");
 
   const summary = useMemo(() => {
@@ -403,7 +404,7 @@ export default function ReportBuilderService() {
     if (active.length) lines.push({ label: t("Filters"), value: active.map((f) => `${f.field}=${f.value}`).join(", ") });
     if (state.from || state.to) lines.push({ label: t("Date range"), value: `${state.from || "…"} → ${state.to || "…"}` });
     return lines;
-  }, [source, state, valueLabel, groupLabel]);
+  }, [source, state, valueLabel, groupLabel, language]);
 
   const patch = (next: Partial<BuilderState>) =>
     setState((prev) => (prev ? { ...prev, ...next } : prev));

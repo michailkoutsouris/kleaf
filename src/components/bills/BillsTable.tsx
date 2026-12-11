@@ -22,7 +22,7 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill, type InventorySupplier } from "@/lib/storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
@@ -52,6 +52,7 @@ const parseDateString = (dateStr: string): string | null => {
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
 const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
+  const language = useLanguage();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const remove = useRowDelete<Bill>(
     bills,
@@ -242,7 +243,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       moneyFormatter,
       onEdit,
       remove.ask,
-      suppliers,
+      suppliers, language,
     ],
   );
 

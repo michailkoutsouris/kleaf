@@ -213,7 +213,7 @@ const CalendarService = () => {
         })),
       },
     ],
-    [calendarEventCounts, calendars, showAllCalendars],
+    [calendarEventCounts, calendars, showAllCalendars, language],
   );
 
   const handleCalendarFiltersChange = useCallback(

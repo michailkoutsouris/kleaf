@@ -20,7 +20,7 @@ import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 
 interface OfficialJobTitleLibraryProps {
   onAddWithTitle: (title: OfficialJobTitle) => void;
@@ -42,7 +42,7 @@ const MAJOR_GROUPS = [
 const OfficialJobTitleLibrary = ({
   onAddWithTitle,
 }: OfficialJobTitleLibraryProps) => {
-  const language = getLanguage();
+  const language = useLanguage();
 
   const columns = useMemo<ColumnDef<OfficialJobTitle>[]>(() => {
     const labelOf = (title: OfficialJobTitle) =>

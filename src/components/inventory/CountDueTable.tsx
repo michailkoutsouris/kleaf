@@ -15,7 +15,7 @@ import {
 import { ClipboardTextIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { formatDate, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { ZeroState } from "@/components/ui/state";
@@ -32,6 +32,7 @@ export interface CountDueItem {
 
 /** Items due for a cycle count (never counted, or not in 90 days), longest-waiting first. */
 export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }) {
+  const language = useLanguage();
   const { data, isPending, error, refetch } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
   const items = useMemo(() => data ?? [], [data]);
 
@@ -77,7 +78,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         size: 148,
       },
     ],
-    [onCount],
+    [onCount, language],
   );
 
   const table = useDataTable({

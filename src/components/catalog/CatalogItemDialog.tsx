@@ -28,7 +28,7 @@ import {
 } from "@/lib/storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { NACE_SECTOR } from "@/lib/naceSectors";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -113,6 +113,7 @@ const CatalogItemDialog = ({
   onClose,
   onSaved,
 }: CatalogItemDialogProps) => {
+  const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -153,7 +154,7 @@ const CatalogItemDialog = ({
       { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <span className="font-mono">{source.categoryCode}</span> : null },
       { label: t("Sector"), value: mode === "create" && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
-  }, [item, mode, template]);
+  }, [item, mode, template, language]);
 
   useFormFill(open, [item, manualMode, mode, template], () => {
     setFormState(defaultState);

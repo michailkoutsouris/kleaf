@@ -34,7 +34,7 @@ import {
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMoney } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
@@ -178,6 +178,7 @@ const PurchaseOrdersTable = ({
   onRetry,
   filterRequest,
 }: PurchaseOrdersTableProps) => {
+  const language = useLanguage();
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
     null,
   );
@@ -446,7 +447,7 @@ const PurchaseOrdersTable = ({
       ),
     ],
     // The handlers read only setters, toast and these, so the cells stay current.
-    [approvalThreshold, busyId, onEdit, onReceive, suppliers],
+    [approvalThreshold, busyId, onEdit, onReceive, suppliers, language],
   );
 
   const table = useDataTable({

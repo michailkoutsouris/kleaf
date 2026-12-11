@@ -325,7 +325,7 @@ const CustomerSalesReport = ({
     customers,
     onEditSale,
     moreActions,
-    onSendForInvoicing,
+    onSendForInvoicing, language,
   ]);
 
   const table = useDataTable({

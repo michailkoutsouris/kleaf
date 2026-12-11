@@ -21,7 +21,7 @@ import {
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteVehicleSalesListing,
   updateVehicleSalesListingStatus,
@@ -64,6 +64,7 @@ const VehicleSalesListingsTable = ({
   emptyLabel,
   filterRequest,
 }: VehicleSalesListingsTableProps) => {
+  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
@@ -186,7 +187,7 @@ const VehicleSalesListingsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, remove.ask],
+    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, remove.ask, language],
   );
 
   const preset = vehicleListPreset(related, { acquisitionCost: false });

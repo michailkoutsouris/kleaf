@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { formatMoney } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
@@ -45,6 +45,7 @@ export function ReceivablesSection({
   onRetry?: () => void;
   currency: string | null;
 }) {
+  const language = useLanguage();
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
 
   const money = (v: number) => formatMoney(v, currency);
@@ -54,7 +55,7 @@ export function ReceivablesSection({
         ...row,
         customerName: row.customerPublicId ? row.customerName || "—" : t("Walk-in"),
       })),
-    [aging],
+    [aging, language],
   );
   const totals = aging?.totals;
 

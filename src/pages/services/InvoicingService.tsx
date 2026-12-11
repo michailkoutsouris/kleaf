@@ -48,7 +48,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoice-format";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import type {
   InvoiceRecord,
   InvoiceSourceType,
@@ -83,6 +83,7 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
   Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
 
 const InvoicingService = () => {
+  const uiLanguage = useLanguage();
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -491,7 +492,7 @@ const InvoicingService = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [documents.busy, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask],
+    [documents.busy, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask, uiLanguage],
   );
 
   const invoiceTable = useDataTable({

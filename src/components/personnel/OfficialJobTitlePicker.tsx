@@ -6,7 +6,7 @@ import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
-import { getLanguage, t } from "@/lib/i18n";
+import { t, useLanguage, type Language } from "@/lib/i18n";
 
 interface OfficialJobTitlePickerProps extends PickerFieldProps {
   value?: string;
@@ -14,7 +14,7 @@ interface OfficialJobTitlePickerProps extends PickerFieldProps {
   disabled?: boolean;
 }
 
-const buildJobTitleOptions = (language: ReturnType<typeof getLanguage>) => {
+const buildJobTitleOptions = (language: Language) => {
   return OFFICIAL_JOB_TITLES.map<EntityPickerOption>((title) => {
     const label = language === "el" ? title.labelEl : title.labelEn;
     const alternateLabel = language === "el" ? title.labelEn : title.labelEl;
@@ -40,7 +40,7 @@ export function OfficialJobTitlePicker({
   disabled,
   ...field
 }: OfficialJobTitlePickerProps) {
-  const language = getLanguage();
+  const language = useLanguage();
   const options = React.useMemo(() => buildJobTitleOptions(language), [language]);
 
   return (

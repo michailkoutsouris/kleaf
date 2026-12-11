@@ -18,7 +18,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteVehicle,
   type VehicleRecord,
@@ -47,6 +47,7 @@ const VehiclesTable = ({
   onEdit,
   filterRequest,
 }: VehiclesTableProps) => {
+  const language = useLanguage();
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
@@ -213,7 +214,7 @@ const VehiclesTable = ({
         { buttons: 2 },
       ),
     ],
-    [customerByPublicId, onEdit, remove.ask],
+    [customerByPublicId, onEdit, remove.ask, language],
   );
 
   const table = useDataTable({

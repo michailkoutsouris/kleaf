@@ -20,7 +20,7 @@ import {
 } from "@/lib/storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
@@ -33,6 +33,7 @@ interface CategoriesManagerProps {
 const CategoriesManager = ({
   categories,
 }: CategoriesManagerProps) => {
+  const language = useLanguage();
   const [categoryDialog, setCategoryDialog] = useState<{
     open: boolean;
     category?: InventoryCategory;
@@ -102,7 +103,7 @@ const CategoriesManager = ({
         );
       }),
     ],
-    [],
+    [language],
   );
 
   const table = useDataTable({

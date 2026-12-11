@@ -32,7 +32,7 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { CATALOG_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import {
@@ -70,6 +70,7 @@ type ProductsPageMetrics = {
 };
 
 const ProductsServices = () => {
+  const uiLanguage = useLanguage();
 
   useEffect(() => {
     const appName = "kleaf";
@@ -112,7 +113,7 @@ const ProductsServices = () => {
         options: NACE_SECTOR.options(),
       },
     ],
-    [],
+    [uiLanguage],
   );
 
   useEffect(() => {
@@ -370,7 +371,7 @@ const ProductsServices = () => {
     );
 
     return defs;
-  }, []);
+  }, [uiLanguage]);
 
   const templateTableInstance = useDataTable({
     data: filteredTemplates,
@@ -512,7 +513,7 @@ const ProductsServices = () => {
     );
 
     return defs;
-  }, [currencyCode, togglingId, remove.ask]);
+  }, [currencyCode, togglingId, remove.ask, uiLanguage]);
 
   const catalogTableInstance = useDataTable({
     data: catalog,

@@ -16,7 +16,7 @@ import {
   type InventoryItemStatus,
 } from "@/lib/storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "@/components/inventory/InventoryItemActionsMenu";
@@ -71,6 +71,7 @@ const InventoryItemsTable = ({
   filterRequest,
   instanceRef,
 }: InventoryItemsTableProps) => {
+  const language = useLanguage();
   const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
   const remove = useRowDelete<InventoryItem>(
     items,
@@ -280,7 +281,7 @@ const InventoryItemsTable = ({
     onTransferStock,
     onViewTracking,
     currencyCode,
-    remove.ask,
+    remove.ask, language,
   ]);
 
   const table = useDataTable({

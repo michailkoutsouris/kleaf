@@ -20,7 +20,7 @@ import {
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import {
   completeRepairOrder,
   deleteRepairOrder,
@@ -60,6 +60,7 @@ const RepairOrdersTable = ({
   emptyLabel,
   filterRequest,
 }: RepairOrdersTableProps) => {
+  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RepairOrderRecord>(
@@ -215,7 +216,7 @@ const RepairOrdersTable = ({
         { buttons: 3 },
       ),
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask, language],
   );
 
   const preset = vehicleListPreset(related);

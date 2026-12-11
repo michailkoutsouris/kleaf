@@ -20,6 +20,7 @@ const translations = {
 
 vi.mock("@/lib/i18n", () => ({
   getLanguage: () => i18nState.language,
+  useLanguage: () => i18nState.language,
   t: (key: keyof (typeof translations)["en"]) =>
     translations[i18nState.language][key] || key,
 }));

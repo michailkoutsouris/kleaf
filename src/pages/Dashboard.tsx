@@ -24,7 +24,7 @@ import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
@@ -203,6 +203,7 @@ const DashboardSkeleton = () => (
 // the few figures of the day, then where sales are going. The day's frequent
 // tasks start from the buttons beside the greeting.
 const Dashboard = () => {
+  const language = useLanguage();
   const navigate = useNavigate();
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
@@ -320,7 +321,7 @@ const Dashboard = () => {
     [sales, businessTimeZone],
   );
 
-  const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale]);
+  const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale, language]);
 
   const salesTrendData = useMemo(
     () => buildSeasonalWeekdaySeries(sales, seasonTimeframe, dayLabels).map(({ label, revenue }) => ({ label, value: revenue })),
