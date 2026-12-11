@@ -15,7 +15,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
@@ -61,7 +61,7 @@ const upsertPurchaseOrder = z
     notes: longText.optional().nullable(),
     internalNotes: longText.optional().nullable(),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
-    paymentMethod: z.string().max(50).optional().nullable(),
+    paymentMethod: z.enum(PAYMENT_METHODS.values).optional().nullable(),
     paymentReference: shortText.optional().nullable(),
     shippingAddress: shortText.optional().nullable(),
     shippingCost: money.optional().nullable(),

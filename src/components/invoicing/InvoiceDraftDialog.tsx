@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
-import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
+import { PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -23,7 +23,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { invoiceDocument, isDraftInvoice } from "@/lib/invoice-document";
-import type { InvoicePaymentMethod, InvoiceRecord } from "@/lib/invoices-storage";
+import type { InvoiceRecord } from "@/lib/invoices-storage";
+import type { PaymentMethod } from "@/shared/vocabularies";
 import type { Language } from "@/shared/i18n-core";
 import { toastLinks } from "@/lib/toast-actions";
 
@@ -36,7 +37,7 @@ export type InvoiceDraftValues = {
   issueDate: string;
   dueDate?: string;
   notes?: string;
-  paymentMethod?: InvoicePaymentMethod;
+  paymentMethod?: PaymentMethod;
 };
 
 interface InvoiceDraftDialogProps {
@@ -49,7 +50,7 @@ interface InvoiceDraftDialogProps {
   /** The issue date the document starts from and follows (the sale's or return's day); today when none. */
   issueDate?: string;
   /** The payment method the document starts from; none for a source that records its own (a sale). */
-  paymentMethod?: InvoicePaymentMethod;
+  paymentMethod?: PaymentMethod;
   /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
   documentKind?: "invoice" | "receipt";
   quickAdd?: SidecarAction[];
@@ -200,12 +201,12 @@ const InvoiceDraftDialog = ({
               {paymentMethod ? (
                 <Field>
                   <FieldLabel>{t("Payment method")}</FieldLabel>
-                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}>
+                  <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectOptions options={SALE_PAYMENT_METHOD.options()} />
+                      <SelectOptions options={PAYMENT_METHOD.options()} />
                     </SelectContent>
                   </Select>
                 </Field>

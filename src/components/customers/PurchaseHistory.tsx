@@ -18,7 +18,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
-import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
+import { PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { customerDisplayName } from "@/shared/customer-name";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
@@ -80,7 +80,7 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
                     {formatAmount(sale.amount)}
                   </TableCell>
                   <TableCell className="capitalize align-top pr-0">
-                    {SALE_PAYMENT_METHOD.label(sale.paymentMethod) || t("N/A")}
+                    {PAYMENT_METHOD.label(sale.paymentMethod) || t("N/A")}
                   </TableCell>
                 </TableRow>
               );

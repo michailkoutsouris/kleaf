@@ -12,7 +12,7 @@ import { documentLanguage as resolveDocumentLanguage, documentWording } from "..
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { DELIVERY_PURPOSES } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -47,7 +47,6 @@ import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
-export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export interface LineSnapshot {
   id: string; description: string; quantity: number; unit: string;
@@ -447,7 +446,7 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
       documentKind: (args.kind as "invoice" | "receipt" | undefined) ?? saleDocumentKind(customer), language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, dueDate: args.dueDate,
-      currency, paymentMethod: sale.paymentMethod as PaymentMethod | undefined,
+      currency, paymentMethod: sale.paymentMethod,
       customer, lineItems: lines,
       sourceMetadata: [{ label: documentWording(language).source.saleId, value: sale.publicId }],
       notes: args.notes ?? sale.notes ?? undefined,
@@ -692,7 +691,7 @@ const createCreditNote = defineHandler(async ({ pool, session, args }) =>
       language,
       issueDate: args.issueDate,
       currency: original.currency,
-      paymentMethod: (original.paymentMethod as PaymentMethod | null) ?? undefined,
+      paymentMethod: original.paymentMethod ?? undefined,
       lineItems: lines,
       sourceMetadata: [{
         label: documentWording(language).source.creditsDocument,

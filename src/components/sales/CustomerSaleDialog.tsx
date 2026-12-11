@@ -25,9 +25,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
+import { PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
-import type { PaymentStatus, SalePaymentMethod } from "@/shared/vocabularies";
+import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -109,7 +109,7 @@ const CustomerSaleDialog = ({
   const [customerId, setCustomerId] = useState("");
   const [date, setDate] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
-  const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>("cash");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("paid");
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
@@ -168,7 +168,7 @@ const CustomerSaleDialog = ({
     if (sale) {
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
-      setPaymentMethod((sale.paymentMethod || "cash") as SalePaymentMethod);
+      setPaymentMethod(sale.paymentMethod);
       setPaymentStatus(sale.paymentStatus ?? "paid");
       setPaidAmountInput(
         sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
@@ -607,12 +607,12 @@ const CustomerSaleDialog = ({
           <FieldRow>
             <Field>
               <FieldLabel>{t("Payment method")}</FieldLabel>
-              <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as SalePaymentMethod)}>
+              <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as PaymentMethod)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectOptions options={SALE_PAYMENT_METHOD.options()} />
+                  <SelectOptions options={PAYMENT_METHOD.options()} />
                 </SelectContent>
               </Select>
             </Field>

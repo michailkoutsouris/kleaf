@@ -34,12 +34,20 @@ describe("argument bounds", () => {
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
-  it("take a sale's payment method only from the sale methods", async () => {
+  it("take every payment method (sale, quote, invoice, purchase order) only from the one vocabulary", async () => {
     const { service } = await freshBusinessFile();
     await expect(
       write(service, "customerSales.upsertCustomerSale", { date: "2026-03-01", paymentMethod: "bank_transfer", items: [] }),
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR", message: expect.stringContaining("paymentMethod") });
     await expect(write(service, "quotes.convertToSale", { id: "QUO-1", paymentMethod: "cheque" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("paymentMethod"),
+    });
+    await expect(write(service, "invoices.createRepairOrderInvoice", { id: "ROR-1", paymentMethod: "bank_transfer" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("paymentMethod"),
+    });
+    await expect(write(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: "SUP-1", paymentMethod: "bank_transfer" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
       message: expect.stringContaining("paymentMethod"),
     });

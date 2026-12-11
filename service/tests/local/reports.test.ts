@@ -113,7 +113,7 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "amount", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO customer_sales (id, created_at, public_id, sale_date, amount) VALUES (?, 0, ?, ?, ?)`,
+        `INSERT INTO customer_sales (id, created_at, public_id, sale_date, amount, payment_method) VALUES (?, 0, ?, ?, ?, 'cash')`,
         crypto.randomUUID(), `SAL-M000000${n}`, date, amount,
       ),
   },

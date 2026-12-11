@@ -41,7 +41,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
+import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
@@ -88,7 +88,7 @@ type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "create
  * record took its own. Returns the sale's public id.
  */
 export async function recordSale(db: Db, sale: {
-  customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: string; notes: string; lines: SaleLine[];
+  customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: PaymentMethod; notes: string; lines: SaleLine[];
 }) {
   const now = Date.now();
   const salePublicId = allocatePublicId(db, "customerSales");
@@ -237,7 +237,7 @@ type SaleFields = {
   customerId?: string;
   saleDate: string;
   amount: number;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paidAmount: number;
   notes?: string;
@@ -249,7 +249,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     (existing.customerId ?? undefined) !== a.customerId ||
     (existing.saleDate ?? "") !== a.saleDate ||
     Number(existing.amount ?? 0) !== a.amount ||
-    (existing.paymentMethod ?? "cash") !== a.paymentMethod ||
+    existing.paymentMethod !== a.paymentMethod ||
     (existing.paymentStatus ?? "paid") !== a.paymentStatus ||
     Number(existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
     (existing.notes ?? undefined) !== a.notes
@@ -377,7 +377,7 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
     customerId: customer?.publicId,
     saleDate: String(args.date),
     amount: prepared.total,
-    paymentMethod: String(args.paymentMethod),
+    paymentMethod: args.paymentMethod,
     paymentStatus,
     paidAmount,
     notes: toOptionalString(args.notes),
@@ -510,7 +510,7 @@ export const listCustomerSales = defineHandler(async ({ db, session }) => {
         // A document's totals are the sums of its rounded lines.
         netAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.netAmount ?? i.lineTotal ?? 0), 0)),
         taxAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.taxAmount ?? 0), 0)),
-        paymentMethod: sale.paymentMethod ?? "cash",
+        paymentMethod: sale.paymentMethod,
         paymentStatus: (sale.paymentStatus ?? "paid") as PaymentStatus,
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,

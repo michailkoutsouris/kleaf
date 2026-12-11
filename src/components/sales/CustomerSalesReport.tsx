@@ -33,7 +33,7 @@ import type { CustomerSaleRecord } from "@/lib/sales-storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
-import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
+import { PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -253,13 +253,13 @@ const CustomerSalesReport = ({
         cell: ({ row }) => {
           const sale = row.original;
           const method = sale.paymentMethod;
-          const PaymentIcon = SALE_PAYMENT_METHOD.icon(method);
+          const PaymentIcon = PAYMENT_METHOD.icon(method);
           return (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               {PaymentIcon ? (
                 <PaymentIcon aria-hidden className="h-4 w-4 text-muted-foreground" />
               ) : null}
-              <span className="capitalize">{SALE_PAYMENT_METHOD.label(method)}</span>
+              <span className="capitalize">{PAYMENT_METHOD.label(method)}</span>
             </span>
           );
         },
@@ -277,7 +277,7 @@ const CustomerSalesReport = ({
           // Short in the header, whole in the filter.
           headerLabel: t("Payment"),
           variant: "multiSelect",
-          options: SALE_PAYMENT_METHOD.options(),
+          options: PAYMENT_METHOD.options(),
         },
       },
       {

@@ -13,7 +13,7 @@ import {
   quantity,
   z,
 } from "./common";
-import { PAYMENT_STATUSES, SALE_PAYMENT_METHODS } from "../../../src/shared/vocabularies";
+import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const saleItem = z
@@ -46,7 +46,7 @@ const upsertCustomerSale = z
     // Handler does String(args.date) with no missing-value guard — a missing
     // date would persist the literal "undefined", so require it here.
     date: dateString.min(1),
-    paymentMethod: z.enum(SALE_PAYMENT_METHODS.values),
+    paymentMethod: z.enum(PAYMENT_METHODS.values),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional(),
     paidAmount: money.optional(),
     notes: mediumText.optional().nullable(),

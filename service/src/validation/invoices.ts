@@ -16,11 +16,11 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { DELIVERY_PURPOSES, DELIVERY_STATUSES, SALE_PAYMENT_METHODS } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, DELIVERY_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const language = z.enum(LANGUAGE_CODES).optional().nullable();
-const paymentMethod = z.enum(SALE_PAYMENT_METHODS.values).optional().nullable();
+const paymentMethod = z.enum(PAYMENT_METHODS.values).optional().nullable();
 
 /** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
 const draft = z.boolean().optional().nullable();

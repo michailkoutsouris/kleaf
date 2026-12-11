@@ -3,7 +3,7 @@ import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-doc
 import type { LineTax } from "@/shared/tax-engine";
 import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
+import type { DELIVERY_PURPOSES, DELIVERY_STATUSES, PaymentMethod } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 
 export type InvoiceSourceType =
@@ -31,8 +31,6 @@ export type DeliveryDetails = {
   status?: DeliveryStatus | null;
   deliveredAt?: number | null;
 };
-
-export type InvoicePaymentMethod = "cash" | "card" | "transfer" | "other";
 
 export type InvoicePartySnapshot = {
   name?: string;
@@ -108,7 +106,7 @@ export type InvoiceLabels = {
   notes: string;
   sourceMetadata: string;
   currency: string;
-  paymentMethods: Record<InvoicePaymentMethod, string>;
+  paymentMethods: Record<PaymentMethod, string>;
 };
 
 type InvoiceSourceMetadataItem = {
@@ -139,7 +137,7 @@ export type InvoiceRecord = {
   issueDate: string;
   dueDate?: string;
   currency: string;
-  paymentMethod?: InvoicePaymentMethod;
+  paymentMethod?: PaymentMethod;
   issuerSnapshot: InvoicePartySnapshot;
   customerSnapshot: InvoicePartySnapshot;
   lineItems: InvoiceLineItem[];
@@ -190,7 +188,7 @@ export async function createCustomerSaleInvoice(
 
 export async function createRepairOrderInvoice(
   id: string,
-  options: InvoiceDraftOptions & { paymentMethod?: InvoicePaymentMethod },
+  options: InvoiceDraftOptions & { paymentMethod?: PaymentMethod },
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.createRepairOrderInvoice,
@@ -205,7 +203,7 @@ export async function createVehicleSaleInvoice(
     soldToCustomerId?: string;
     soldPrice?: number;
     soldAt?: string;
-    paymentMethod?: InvoicePaymentMethod;
+    paymentMethod?: PaymentMethod;
     /** The listing's tax group for this sale; none keeps the listing's (else the buyer's, else the business default). */
     taxGroupId?: string | null;
     invoiceId?: string;
@@ -227,7 +225,7 @@ export async function createVehicleRentalInvoice(
     returnMileage?: number;
     finalAmount?: number;
     damageNotes?: string;
-    paymentMethod?: InvoicePaymentMethod;
+    paymentMethod?: PaymentMethod;
     invoiceId?: string;
     customerSaleId?: string;
     customerSaleItemId?: string;

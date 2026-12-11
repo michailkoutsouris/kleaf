@@ -10,7 +10,7 @@ import { publicIdWith } from "@/shared/public-ids";
 import type { InventoryItem } from "@/lib/inventory-storage";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
+import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 
 
@@ -23,7 +23,6 @@ export type VehicleSalesListingStatus = EnumValue<typeof LISTING_STATUSES>;
 export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
 export type RentalAgreementStatus = EnumValue<typeof RENTAL_STATUSES>;
 export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
-export type CustomerSalePaymentMethod = EnumValue<typeof SALE_PAYMENT_METHODS>;
 
 export type VehicleRecord = {
   id: string;

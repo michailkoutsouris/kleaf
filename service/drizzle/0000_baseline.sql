@@ -193,7 +193,7 @@ CREATE TABLE `customer_sales` (
 	`customer_id` text,
 	`sale_date` text,
 	`amount` real,
-	`payment_method` text,
+	`payment_method` text NOT NULL,
 	`payment_status` text,
 	`paid_amount` real,
 	`notes` text,

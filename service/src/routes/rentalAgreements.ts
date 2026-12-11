@@ -8,7 +8,7 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { RENTAL_MACHINE } from "../../../src/shared/vocabularies";
+import { RENTAL_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
@@ -64,7 +64,7 @@ const rentalTotals = ({ gross, taxGroupId: _used, ...taxed }: TaxedLine, taxGrou
  */
 export async function returnRental(db: Db, session: LocalSession, args: Record<string, any>, a: {
   rental: Rental; vehicle: Vehicle; customer: Customer; actualReturnAt: string;
-  returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: string; expectedVersion?: number;
+  returnMileage?: number; finalAmount?: number; damageNotes?: string; paymentMethod: PaymentMethod; expectedVersion?: number;
 }): Promise<Rental> {
   const { rental: existing, vehicle, customer } = a;
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;

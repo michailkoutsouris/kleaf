@@ -28,7 +28,7 @@ type SaleLike = {
   deletedAt?: number | null;
   saleDate?: string | null;
   amount?: number | null;
-  paymentMethod?: string | null;
+  paymentMethod: string;
 };
 
 /**
@@ -52,7 +52,7 @@ export function buildRegisterClosureViews(
     const e = salesByDate.get(date) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
     const amount = Number(sale.amount ?? 0);
     e.totalSales += amount;
-    if ((sale.paymentMethod ?? "cash") === "cash") e.cashSales += amount;
+    if (sale.paymentMethod === "cash") e.cashSales += amount;
     else e.cardSales += amount;
     salesByDate.set(date, e);
   }

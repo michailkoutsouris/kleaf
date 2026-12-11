@@ -11,6 +11,7 @@ import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
+  type PaymentMethod,
   type PaymentStatus,
   type PurchaseOrderKind,
   type PurchaseOrderStatus,
@@ -360,7 +361,7 @@ export type NewPurchaseOrder = {
   internalNotes?: string | null;
   paymentStatus?: unknown;
   paidAmount?: number;
-  paymentMethod?: string | null;
+  paymentMethod?: PaymentMethod | null;
   paymentReference?: string | null;
   shippingAddress?: string | null;
   shippingCost?: number;
@@ -460,7 +461,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           internalNotes: toOptionalString(args.internalNotes),
           paymentStatus: args.paymentStatus,
           paidAmount: args.paidAmount,
-          paymentMethod: toOptionalString(args.paymentMethod),
+          paymentMethod: args.paymentMethod ?? null,
           paymentReference: toOptionalString(args.paymentReference),
           shippingAddress: toOptionalString(args.shippingAddress),
           shippingCost: money(args.shippingCost, 0),
@@ -485,7 +486,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       if (args.currency !== undefined) set.currency = normalizeCurrencyCode(args.currency);
       if (args.paymentStatus !== undefined) set.paymentStatus = args.paymentStatus;
       if (args.paymentMethod !== undefined) {
-        set.paymentMethod = toOptionalString(args.paymentMethod);
+        set.paymentMethod = args.paymentMethod ?? null;
       }
       if (args.paymentReference !== undefined) {
         set.paymentReference = toOptionalString(args.paymentReference);

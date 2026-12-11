@@ -244,14 +244,14 @@ export const SUPPLIER_DEFAULTS = { type: "wholesaler", paymentTerms: "net_30", p
 
 // ── Sales and documents ─────────────────────────────────────────────────────
 
-/** How a sale (and the invoice made from it) was paid. */
-export const SALE_PAYMENT_METHODS = defineEnum({
+/** How a sale, invoice, quote or purchase order is paid: one vocabulary for all of them (a supplier's preferred method is SUPPLIER_PAYMENT_METHODS). */
+export const PAYMENT_METHODS = defineEnum({
   cash: { label: "Cash" },
   card: { label: "Card" },
   transfer: { label: "Bank transfer" },
   other: { label: "Other" },
 });
-export type SalePaymentMethod = EnumValue<typeof SALE_PAYMENT_METHODS>;
+export type PaymentMethod = EnumValue<typeof PAYMENT_METHODS>;
 
 // Sent is the status that waits on someone, so it alone takes the accent.
 export const QUOTE_STATUSES = defineEnum({

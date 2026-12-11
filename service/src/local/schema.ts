@@ -14,7 +14,7 @@ import {
 import type { AgentArea } from "../../../src/shared/agent-access";
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
-import type { PurchaseOrderKind } from "../../../src/shared/vocabularies";
+import type { PaymentMethod, PurchaseOrderKind } from "../../../src/shared/vocabularies";
 
 /**
  * The business file's tables in Drizzle's SQLite dialect (ADR-0002). Types:
@@ -157,7 +157,7 @@ export const customerSales = sqliteTable(
     customerId: text(),
     saleDate: text(),
     amount: money(),
-    paymentMethod: text(),
+    paymentMethod: text().$type<PaymentMethod>().notNull(),
     paymentStatus: text(),
     paidAmount: money(),
     notes: text(),
@@ -1039,7 +1039,7 @@ export const invoices = sqliteTable(
     issueDate: text().notNull(),
     dueDate: text(),
     currency: text().notNull(),
-    paymentMethod: text(),
+    paymentMethod: text().$type<PaymentMethod>(),
     issuerSnapshot: text({ mode: "json" }).notNull(),
     customerSnapshot: text({ mode: "json" }).notNull(),
     lineItems: text({ mode: "json" }).notNull(),
@@ -1337,7 +1337,7 @@ export const purchaseOrders = sqliteTable(
     notes: text(),
     internalNotes: text(),
     paymentStatus: text(),
-    paymentMethod: text(),
+    paymentMethod: text().$type<PaymentMethod>(),
     paymentReference: text(),
     shippingAddress: text(),
     subtotal: money(),

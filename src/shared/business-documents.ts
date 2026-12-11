@@ -1,7 +1,8 @@
 // The five kinds of business document and their document series, shared by
-// the local service and the window. It imports nothing, so the worker can
+// the local service and the window. It imports only types, so the worker can
 // import it too. Today's eight Greek document kinds map onto these five: every
 // kind of invoice is an invoice, a retail or service receipt is a receipt.
+import type { PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
@@ -67,7 +68,7 @@ export const SOURCE_PAYMENT_METHOD = {
   vehicle_repair_order: "cash",
   vehicle_sale_listing: "transfer",
   vehicle_rental: "card",
-} as const;
+} as const satisfies Record<string, PaymentMethod>;
 
 /** Wording by language code. */
 type Wording = Record<string, string>;

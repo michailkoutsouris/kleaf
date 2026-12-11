@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "89f7ea97-39f7-413b-b93d-bdb01f61971b",
+  "id": "8ab9cbd7-7fc1-45cd-a635-e881119954ab",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -1331,7 +1331,7 @@
           "name": "payment_method",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "payment_status": {

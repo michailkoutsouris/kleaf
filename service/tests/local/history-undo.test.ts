@@ -144,7 +144,7 @@ describe("undoing a customer change from History", () => {
     const [created] = await history();
     const seed = await inspect(path, { writable: true });
     seed.run(
-      "INSERT INTO customer_sales (id, created_at, public_id, customer_id) VALUES (?, ?, 'SAL-AAAA0001', ?)",
+      "INSERT INTO customer_sales (id, created_at, public_id, customer_id, payment_method) VALUES (?, ?, 'SAL-AAAA0001', ?, 'cash')",
       crypto.randomUUID(),
       Date.now(),
       id,

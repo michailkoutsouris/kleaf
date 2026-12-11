@@ -3,7 +3,7 @@ import * as z from "zod";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
-import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import { MILEAGE_MAX, NOTES_MAX } from "../shared/field-limits";
 import {
@@ -111,8 +111,8 @@ const currencyCodeSchema = z
   });
 
 
-const customerSalePaymentMethodSchema = z.enum(
-  SALE_PAYMENT_METHODS.values,
+const paymentMethodSchema = z.enum(
+  PAYMENT_METHODS.values,
   {
     errorMap: () => ({ message: "Invalid payment method" }),
   },
@@ -396,7 +396,7 @@ export const purchaseOrderSchema = z.object({
   shippingCost: z.number().min(0).max(MONEY_MAX),
   discountAmount: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
-  paymentMethod: z.string().max(50).trim().optional(),
+  paymentMethod: paymentMethodSchema.optional(),
   paymentStatus: purchaseOrderPaymentStatusSchema,
   shippingAddress: z.string().max(1000).trim().optional(),
   notes: notesField,
@@ -546,7 +546,7 @@ export const customerSaleSchema = z.object({
   date: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  paymentMethod: customerSalePaymentMethodSchema,
+  paymentMethod: paymentMethodSchema,
   notes: notesField,
   items: z
     .array(

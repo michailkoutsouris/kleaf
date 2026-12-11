@@ -1,6 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, RecurringExpenseCadence } from "@/shared/vocabularies";
+import type { PAYMENT_STATUSES, PaymentMethod, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, RecurringExpenseCadence } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 
@@ -80,7 +80,7 @@ export interface PurchaseOrder {
    paidAmount?: number;
   currency: string;
   paymentStatus: PurchaseOrderPaymentStatus;
-  paymentMethod?: string;
+  paymentMethod?: PaymentMethod;
   paymentReference?: string;
   shippingAddress?: string;
   notes?: string;

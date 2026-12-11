@@ -10,7 +10,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
-import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
+import { REPAIR_ORDER_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -221,7 +221,7 @@ export async function consumePartStock(db: Db, args: {
  * invoices.createRepairOrderInvoice, which issues the document beside it.
  */
 export async function insertRepairOrderSale(db: Db, a: {
-  ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: string; items: RepairOrderItem[];
+  ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
   return recordSale(db, {
     customerId: a.customerPublicId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,

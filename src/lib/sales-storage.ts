@@ -1,5 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { LineTax } from "@/shared/tax-engine";
+import type { PaymentMethod } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 import type { PurchaseOrderPaymentStatus } from "@/lib/purchase-orders-storage";
@@ -24,7 +25,7 @@ export interface CustomerSaleRecord {
   /** Sums of the lines' rounded net and tax. */
   netAmount?: number;
   taxAmount?: number;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   paymentStatus?: PurchaseOrderPaymentStatus;
   paidAmount?: number;
   notes?: string;
@@ -110,7 +111,7 @@ export const deleteRegisterClosure = async (id: string): Promise<void> => {
 type CustomerSaleMutationPayload = {
   customerId: string | null;
   date: string;
-  paymentMethod: string;
+  paymentMethod: PaymentMethod;
   paymentStatus?: "paid" | "partial" | "unpaid";
   paidAmount?: number;
   notes?: string;

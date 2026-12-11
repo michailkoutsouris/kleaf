@@ -6,7 +6,7 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { LISTING_MACHINE } from "../../../src/shared/vocabularies";
+import { LISTING_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
@@ -35,7 +35,7 @@ type Customer = typeof customers.$inferSelect;
  * transaction.
  */
 export async function sellListing(db: Db, session: LocalSession, args: Record<string, any>, a: {
-  listing: Listing; vehicle: Vehicle; customer: Customer; soldPrice: number; soldAt: string; paymentMethod: string; expectedVersion?: number;
+  listing: Listing; vehicle: Vehicle; customer: Customer; soldPrice: number; soldAt: string; paymentMethod: PaymentMethod; expectedVersion?: number;
 }): Promise<Listing> {
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
