@@ -24,7 +24,7 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   let page;
   ({ app, page } = await launch(space.userData));
   const oldRecoveryKey = await createBusinessFile(app, page, join(space.dir, "Keys Test.kleaf"));
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   const dialog = page.getByRole("dialog");
 
   // Change the passphrase: a wrong current one is refused clearly first.
@@ -72,10 +72,10 @@ test("settings change the passphrase, issue a new recovery key and reveal the da
   await page.getByRole("button", { name: "Unlock" }).click();
   // The locked window keeps its route, so the URL alone does not say it unlocked.
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
-  await expect(page).toHaveURL(/\/settings\/organization\?tab=settings-security$/);
+  await expect(page).toHaveURL(/\/settings\/organization\?tab=security$/);
 
   await clickMenu(app, "lock");
   await unlock(page, NEW_PASSPHRASE);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
-  await expect(page).toHaveURL(/\/settings\/organization\?tab=settings-security$/);
+  await expect(page).toHaveURL(/\/settings\/organization\?tab=security$/);
 });

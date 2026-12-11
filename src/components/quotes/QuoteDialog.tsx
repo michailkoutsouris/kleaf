@@ -32,7 +32,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -264,7 +264,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
     {
       id: "catalog",
       label: t("New product / service"),
-      icon: OPERATION_MODULE_ICONS["products-services"],
+      icon: MODULES["products-services"].icon,
       render: ({ close }) => (
         <CatalogItemDialog
           open

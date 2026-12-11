@@ -156,7 +156,7 @@ const AppointmentTopicsManager = ({
     <div className="space-y-4">
       {items.length === 0 ? (
         <ZeroState
-          icon={<StaticModuleIcon module="sales" />}
+          icon={<StaticModuleIcon module="appointments" />}
           title={t("No appointment topics yet")}
           description={t(
             "Add products or services first, then make them available for appointments.",

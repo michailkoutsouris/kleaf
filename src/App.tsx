@@ -4,7 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import {
   BrowserRouter,
@@ -15,6 +15,7 @@ import {
 } from "react-router-dom";
 import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
+import { DASHBOARD_PATH, MODULES, recordRoute, type ModuleId, type RecordModuleId } from "@/lib/modules";
 import { useFormatLocale } from "@/lib/formats";
 import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
 import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
@@ -110,66 +111,52 @@ const AppLayoutRoute = () => {
   );
 };
 
+// Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
+const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {
+  dashboard: Dashboard,
+  sales: ReportsService,
+  invoicing: InvoicingService,
+  quotes: QuotesService,
+  customers: CustomerService,
+  crm: CrmService,
+  "register-closure": RegisterClosureService,
+  "products-services": ProductsServices,
+  inventory: InventoryService,
+  "suppliers-orders": SuppliersAndOrdersService,
+  calendar: CalendarService,
+  appointments: AppointmentsService,
+  vehicles: VehiclesService,
+  accommodation: AccommodationService,
+  reports: ReportBuilderService,
+  history: HistoryService,
+  personnel: PersonnelService,
+  locations: LocationsService,
+  settings: OrganizationSettings,
+};
+const RECORD_PAGES: Partial<Record<RecordModuleId, LazyExoticComponent<ComponentType>>> = {
+  customers: CustomerDetailPage,
+  "suppliers-orders": SupplierDetailPage,
+  vehicles: VehicleDetailPage,
+};
+
 const AppRoutes = () => {
   return (
     <Suspense fallback={<RouteChunkFallback />}>
       <Routes>
-      {/* App root redirects to dashboard */}
-      <Route index element={<Navigate to="/dashboard" replace />} />
+      <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
 
       {/* App pages share one persistent <Layout> shell. The sidebar, navbar
           and command palette mount once and stay mounted across navigations;
           pages render into the inner `<Outlet />`. */}
       <Route element={<AppLayoutRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route
-          path="/settings/organization"
-          element={<OrganizationSettings />}
-        />
-        <Route
-          path="/operations/products-services"
-          element={<ProductsServices />}
-        />
-        <Route
-          path="/operations/accommodation"
-          element={<AccommodationService />}
-        />
-        <Route path="/operations/inventory" element={<InventoryService />} />
-        <Route path="/operations/customers" element={<CustomerService />} />
-        <Route
-          path="/operations/customers/customer/:customerId"
-          element={<CustomerDetailPage />}
-        />
-        <Route path="/operations/personnel" element={<PersonnelService />} />
-        <Route path="/operations/reports" element={<ReportBuilderService />} />
-        <Route path="/operations/locations" element={<LocationsService />} />
-        <Route path="/operations/sales" element={<ReportsService />} />
-        <Route path="/operations/quotes" element={<QuotesService />} />
-        <Route path="/operations/crm" element={<CrmService />} />
-        <Route path="/operations/invoicing" element={<InvoicingService />} />
-        <Route
-          path="/operations/suppliers-orders"
-          element={<SuppliersAndOrdersService />}
-        />
-        <Route
-          path="/operations/suppliers-orders/supplier/:supplierId"
-          element={<SupplierDetailPage />}
-        />
-        <Route
-          path="/operations/register-closure"
-          element={<RegisterClosureService />}
-        />
-        <Route path="/operations/vehicles" element={<VehiclesService />} />
-        <Route
-          path="/operations/vehicles/vehicle/:vehicleId"
-          element={<VehicleDetailPage />}
-        />
-        <Route
-          path="/operations/appointments"
-          element={<AppointmentsService />}
-        />
-        <Route path="/operations/calendar" element={<CalendarService />} />
-        <Route path="/operations/history" element={<HistoryService />} />
+        {(Object.keys(PAGES) as ModuleId[]).map((id) => {
+          const Page = PAGES[id];
+          return <Route key={id} path={MODULES[id].path} element={<Page />} />;
+        })}
+        {(Object.keys(RECORD_PAGES) as RecordModuleId[]).map((id) => {
+          const Page = RECORD_PAGES[id]!;
+          return <Route key={id} path={recordRoute(id)} element={<Page />} />;
+        })}
         {/* An address with no page says so inside the shell: the sidebar is the way out. */}
         <Route path="*" element={<NotFound />} />
       </Route>
@@ -205,16 +192,15 @@ const App = () => (
       <TooltipProvider>
         <TooltipLayer />
         <UserPreferencesSyncProvider>
-          <BusinessFileGate>
-            <UpdateReadyNotice />
-            <BrowserRouter
-              future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-            >
-              {/* Inside the gate and the router: toast actions navigate, and locking clears them. */}
+          {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <BusinessFileGate>
+              <UpdateReadyNotice />
+              {/* Inside the gate: locking clears the toasts. */}
               <Toaster />
               <PreferenceAwareAppShell />
-            </BrowserRouter>
-          </BusinessFileGate>
+            </BusinessFileGate>
+          </BrowserRouter>
         </UserPreferencesSyncProvider>
       </TooltipProvider>
     </IconContext.Provider>

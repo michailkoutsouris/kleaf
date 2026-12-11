@@ -153,7 +153,7 @@ test("Report an issue opens the public tracker's new-issue page in the system br
   });
   const opened = () => app!.evaluate(() => (globalThis as never as { opened: string[] }).opened);
 
-  await goTo(page, "/settings/organization?tab=settings-about");
+  await goTo(page, "/settings/organization?tab=about");
   const about = page.getByRole("region", { name: "About kleaf" });
   await expect(about).toContainText("https://github.com/michailkoutsouris/kleaf/releases");
   const version = (await about.locator("[data-settings-row]", { hasText: /^Version/ }).locator(":scope > :last-child").textContent())!;
@@ -295,11 +295,11 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     );
     expect(printed).toBeGreaterThan(1_000);
 
-    await goTo(page, "/settings/organization?tab=settings-about");
+    await goTo(page, "/settings/organization?tab=about");
     await expect(page.getByRole("region", { name: "About kleaf" })).toContainText("releases");
 
     // Back up, then restore that backup into a new business file.
-    await goTo(page, "/settings/organization?tab=settings-security");
+    await goTo(page, "/settings/organization?tab=security");
     const backups = page.getByRole("region", { name: "Backups" });
     await backups.getByRole("button", { name: "Back up now" }).click();
     await expect(backups.getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one

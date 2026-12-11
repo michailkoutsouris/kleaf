@@ -48,7 +48,7 @@ import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { sanitizeText } from "@/lib/sanitize";
 import {
   catalogItemSchema,
@@ -339,7 +339,7 @@ const CatalogItemDialog = ({
       ? [{
           id: "inventory-item",
           label: t("New inventory item"),
-          icon: OPERATION_MODULE_ICONS.inventory,
+          icon: MODULES.inventory.icon,
           render: ({ close }) => (
             <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={(created) => created && refreshLists()} />
           ),

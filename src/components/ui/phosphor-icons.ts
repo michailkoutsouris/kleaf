@@ -25,6 +25,7 @@ export { CalendarBlankIcon } from "@phosphor-icons/react/dist/csr/CalendarBlank"
 export { CalendarCheckIcon } from "@phosphor-icons/react/dist/csr/CalendarCheck";
 export { CalendarDotsIcon } from "@phosphor-icons/react/dist/csr/CalendarDots";
 export { CalendarIcon } from "@phosphor-icons/react/dist/csr/Calendar";
+export { CalendarPlusIcon } from "@phosphor-icons/react/dist/csr/CalendarPlus";
 export { CalendarXIcon } from "@phosphor-icons/react/dist/csr/CalendarX";
 export { CarIcon } from "@phosphor-icons/react/dist/csr/Car";
 export { CardsThreeIcon } from "@phosphor-icons/react/dist/csr/CardsThree";

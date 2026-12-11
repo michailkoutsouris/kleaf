@@ -41,7 +41,7 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   await rpc("recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
   await rpc("recurringExpenses.upsertRecurringExpense", { name: "Insurance", amount: 300, cadence: "yearly", nextDueDate: "2099-01-01" });
 
-  await goTo(page, "/operations/suppliers-orders?tab=bills");
+  await goTo(page, "/operations/suppliers-orders?tab=expenses");
   const tab = page.getByRole("tabpanel", { name: "Expenses" });
   // The recurring expenses' table, then the expense ledger.
   const recurringTable = tab.getByRole("table").first();

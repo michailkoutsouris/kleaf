@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import type { ColumnFiltersState } from "@tanstack/react-table";
@@ -39,12 +39,6 @@ const CustomerService = () => {
   const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
     undefined
   );
-
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Customers");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
 
   // ── Server data (stale-while-revalidate) ───────────────────────────
   const {

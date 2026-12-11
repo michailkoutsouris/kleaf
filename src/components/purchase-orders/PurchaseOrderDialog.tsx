@@ -33,7 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
@@ -461,7 +461,7 @@ const PurchaseOrderDialog = ({
     {
       id: "inventory-item",
       label: t("New inventory item"),
-      icon: OPERATION_MODULE_ICONS["inventory"],
+      icon: MODULES["inventory"].icon,
       render: ({ close }) => (
         <InventoryItemDialog
           open

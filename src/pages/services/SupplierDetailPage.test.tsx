@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { recordRoute } from "@/lib/modules";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -83,7 +84,7 @@ const renderPage = () =>
       <MemoryRouter initialEntries={["/operations/suppliers-orders/supplier/SUP-AAAABBBB"]}>
         <Routes>
           <Route
-            path="/operations/suppliers-orders/supplier/:supplierId"
+            path={recordRoute("suppliers-orders")}
             element={<SupplierDetailPage />}
           />
         </Routes>

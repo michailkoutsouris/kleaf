@@ -4,7 +4,7 @@ import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { InventorySupplier } from "@/lib/storage";
@@ -61,7 +61,7 @@ export function supplierQuickAdd(onSaved: (created: InventorySupplier) => void):
   return {
     id: "supplier",
     label: t("New supplier"),
-    icon: OPERATION_MODULE_ICONS["suppliers-orders"],
+    icon: MODULES["suppliers-orders"].icon,
     render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && onSaved(created)} />,
   };
 }

@@ -32,7 +32,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { type Customer, type InventoryCategory, type InventoryItem } from "@/lib/storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -489,7 +489,7 @@ const RepairOrderDialog = ({
     {
       id: "catalog",
       label: t("New product / service"),
-      icon: OPERATION_MODULE_ICONS["products-services"],
+      icon: MODULES["products-services"].icon,
       render: ({ close }) => (
         <CatalogItemDialog
           open
@@ -517,7 +517,7 @@ const RepairOrderDialog = ({
     {
       id: "inventory-item",
       label: t("New inventory item"),
-      icon: OPERATION_MODULE_ICONS.inventory,
+      icon: MODULES.inventory.icon,
       render: ({ close }) => (
         <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={handlePartCreated} />
       ),

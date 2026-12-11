@@ -4,7 +4,7 @@ import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picke
 import VehicleDialog from "@/components/vehicles/VehicleDialog";
 import { formatVehicleHeadline } from "@/components/vehicles/vehicle-ui";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { VehicleOwnership, VehicleRecord } from "@/lib/vehicles-storage";
@@ -53,7 +53,7 @@ export function useVehiclePicker({ value, onChange, records, ownership }: Vehicl
     quickAdd: {
       id: "vehicle",
       label: t("New vehicle"),
-      icon: OPERATION_MODULE_ICONS.vehicles,
+      icon: MODULES.vehicles.icon,
       render: ({ close }) => (
         <VehicleDialog
           open

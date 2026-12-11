@@ -102,7 +102,7 @@ async function fakeReleaseFeed(version: string, { slow = false } = {}) {
 /** About's "Last update check" line. */
 async function lastUpdateCheck() {
   const prior = new URL(page.url());
-  await goTo(page, "/settings/organization?tab=settings-about");
+  await goTo(page, "/settings/organization?tab=about");
   const about = page.getByRole("region", { name: "About kleaf" });
   const line = about.locator("[data-settings-row]", { hasText: "Last update check" }).locator(":scope > :last-child");
   await expect(line).not.toBeEmpty();
@@ -129,7 +129,7 @@ test("a Windows copy asks the release feed nothing and reports no update check",
   feed = await fakeReleaseFeed("999.0.0");
   ({ app, page } = await launch(space.userData, { [SHELL_ENV.updateFeed]: feed.url }, [], { updates: true }));
   await createBusinessFile(app, page, join(space.dir, "Update Test.kleaf"));
-  await goTo(page, "/settings/organization?tab=settings-about");
+  await goTo(page, "/settings/organization?tab=about");
   const about = page.getByRole("region", { name: "About kleaf" });
   await expect(about).toBeVisible();
   await expect(about.getByText("Last update check")).toHaveCount(0);
@@ -192,7 +192,7 @@ test("with the update check off kleaf asks the release feed nothing, and turning
 
   // The download trickles in; turning the check off stops it.
   await expect.poll(feed.installerRequested).toBe(true);
-  await goTo(page, "/settings/organization?tab=settings-computer");
+  await goTo(page, "/settings/organization?tab=computer");
   const toggle = page.getByRole("switch", { name: "Check for updates automatically" });
   await expect(toggle).toBeChecked();
   await toggle.click();
@@ -229,7 +229,7 @@ test("the update session reaches the release feed and nothing else, only while t
   const fromWindow = await app.evaluate(({ session }, address) => session.defaultSession.fetch(address).then(() => "reached", (e: Error) => e.message), `${feed.url}latest.yml`);
   expect(fromWindow).toMatch(/ERR_BLOCKED_BY_CLIENT/);
 
-  await goTo(page, "/settings/organization?tab=settings-computer");
+  await goTo(page, "/settings/organization?tab=computer");
   await page.getByRole("switch", { name: "Check for updates automatically" }).click();
   await expect(page.getByRole("switch", { name: "Check for updates automatically" })).not.toBeChecked();
   expect(await viaUpdateSession(`${feed.url}latest.yml`)).toMatch(/ERR_BLOCKED_BY_CLIENT/);

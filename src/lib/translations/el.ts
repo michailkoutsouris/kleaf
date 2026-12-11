@@ -643,7 +643,6 @@ export const el: Record<string, string> = {
   "Quick Actions": "Γρήγορες Ενέργειες",
   "View overview and statistics": "Προβολή επισκόπησης και στατιστικών",
   "Manage accommodation bookings": "Διαχείριση κρατήσεων καταλυμάτων",
-  "Track sales and revenue": "Παρακολούθηση πωλήσεων και εσόδων",
   "Manage expenses and bills": "Διαχείριση εξόδων και λογαριασμών",
   "Create a new booking": "Δημιουργία νέας κράτησης",
   "Record a new sale": "Καταγραφή νέας πώλησης",

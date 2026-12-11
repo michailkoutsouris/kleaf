@@ -644,7 +644,6 @@ export const de: Record<string, string> = {
   "Quick Actions": "Schnellaktionen",
   "View overview and statistics": "Übersicht und Statistiken anzeigen",
   "Manage accommodation bookings": "Unterkunftsbuchungen verwalten",
-  "Track sales and revenue": "Verkäufe und Umsätze verfolgen",
   "Manage expenses and bills": "Ausgaben und Eingangsrechnungen verwalten",
   "Create a new booking": "Neue Buchung erstellen",
   "Record a new sale": "Neuen Verkauf erfassen",

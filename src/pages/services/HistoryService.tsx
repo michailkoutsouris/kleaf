@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -27,7 +27,8 @@ import { t, useLanguage } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
-import { toastLinks } from "@/lib/toast-actions";
+import { resolveLink } from "@/lib/toast-actions";
+import type { LinkTarget } from "@/shared/links";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 
@@ -70,35 +71,35 @@ interface ReverseAnalysis {
 const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
 
 // Where a row with nothing to unfold leads: the record's own page, else its list.
-const RECORD_PATHS: Record<string, (id: string) => string> = {
-  customer: (id) => toastLinks.customer(id).to,
-  inventory_supplier: (id) => toastLinks.supplier(id).to,
-  vehicle: (id) => toastLinks.vehicle(id).to,
-  invoice: (id) => toastLinks.invoice(id).to,
-  lead: (id) => toastLinks.lead(id).to,
-  inventory_item: () => toastLinks.inventory().to,
-  inventory_category: () => toastLinks.inventory().to,
-  inventory_serial: () => toastLinks.inventory().to,
-  product_service: () => toastLinks.catalog().to,
-  product_component: () => toastLinks.catalog().to,
-  bundle_component: () => toastLinks.catalog().to,
-  product_supplier: () => toastLinks.catalog().to,
-  customer_sale: () => toastLinks.sales().to,
-  purchase_order: () => toastLinks.orders().to,
-  recurring_expense: () => toastLinks.expenses().to,
-  service_appointment: () => toastLinks.appointments().to,
-  booking: () => toastLinks.bookings().to,
-  register_closure: () => toastLinks.registerClosures().to,
-  personnel: () => toastLinks.personnel().to,
-  work_shift: () => toastLinks.personnel().to,
-  location: () => toastLinks.locations().to,
-  quote: () => toastLinks.quotes().to,
-  calendar_event: () => toastLinks.calendar().to,
-  calendar_source: () => toastLinks.calendar().to,
-  repair_order: () => toastLinks.vehicleTab("repair-orders").to,
-  rental_agreement: () => toastLinks.vehicleTab("rentals").to,
-  vehicle_sales_listing: () => toastLinks.vehicleTab("listings").to,
-  vehicle_check_in: () => toastLinks.vehicleTab("check-in-log").to,
+const ENTITY_LINKS: Record<string, LinkTarget> = {
+  customer: "customer",
+  inventory_supplier: "supplier",
+  vehicle: "vehicle",
+  invoice: "invoice",
+  lead: "lead",
+  inventory_item: "inventory",
+  inventory_category: "inventory",
+  inventory_serial: "inventory",
+  product_service: "catalog",
+  product_component: "catalog",
+  bundle_component: "catalog",
+  product_supplier: "catalog",
+  customer_sale: "sales",
+  purchase_order: "orders",
+  recurring_expense: "expenses",
+  service_appointment: "appointments",
+  booking: "bookings",
+  register_closure: "registerClosures",
+  personnel: "personnel",
+  work_shift: "personnel",
+  location: "locations",
+  quote: "quotes",
+  calendar_event: "calendar",
+  calendar_source: "calendar",
+  repair_order: "repairOrders",
+  rental_agreement: "rentals",
+  vehicle_sales_listing: "listings",
+  vehicle_check_in: "checkInLog",
 };
 
 // The glyph tells the actions apart; only a deletion takes a colour, so a log
@@ -303,10 +304,6 @@ const HistoryService = () => {
   const [analyzing, setAnalyzing] = useState(false);
   const [reversing, setReversing] = useState(false);
 
-  useEffect(() => {
-    document.title = `kleaf - ${t("History")}`;
-  }, []);
-
   const openReverse = async (entry: ActivityEntry) => {
     setTarget(entry);
     setAnalysis(null);
@@ -386,7 +383,8 @@ const HistoryService = () => {
         if (!next.delete(entry.id)) next.add(entry.id);
         return next;
       });
-    const recordPath = entry.entityPublicId ? RECORD_PATHS[entry.entityType]?.(entry.entityPublicId) : undefined;
+    const linkTarget = ENTITY_LINKS[entry.entityType];
+    const recordPath = entry.entityPublicId && linkTarget ? resolveLink({ to: linkTarget, id: entry.entityPublicId }).to : undefined;
     // A click on the row: an edit unfolds its changes, a deletion offers its reversal, the rest open the record.
     const rowAction =
       diffs.length > 0

@@ -19,9 +19,8 @@ import { formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { modulePath } from "@/lib/modules";
 import { cn } from "@/lib/utils";
-
-export const AGENTS_SETTINGS_PATH = "/settings/organization?tab=settings-agents";
 
 /** How long the light stays green after an agent's call, and how long it pulses. */
 const ACTIVE_MS = 60_000;
@@ -106,7 +105,7 @@ export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndi
       data-state={state}
       className={cn("min-w-0 max-w-[20rem] shrink gap-2 px-2.5", TONE_TEXT[STATE_TONE[state]])}
       tooltip={status}
-      onClick={() => navigate(AGENTS_SETTINGS_PATH)}
+      onClick={() => navigate(modulePath("settings", "agents"))}
     >
       {/* The status light: grey off, amber listening, green for a minute after an agent's call, pulsing while calls come. */}
       <ColorDot tone={STATE_TONE[state]} className={cn(state === "working" && "motion-safe:animate-pulse")} />

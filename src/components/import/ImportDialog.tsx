@@ -14,7 +14,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
-import type { OperationModuleId } from "@/lib/operation-modules";
+import type { ModuleId } from "@/lib/modules";
 import {
   CUSTOMER_IMPORT_FIELDS,
   importCatalogItems,
@@ -36,7 +36,7 @@ type ImportField = { field: string; label: string; required?: boolean };
 
 /** One kind of record the wizard imports. Labels and texts are translation keys. */
 export interface ImportKind {
-  module: OperationModuleId;
+  module: ModuleId;
   title: string;
   intro: string;
   fields: readonly ImportField[];

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -26,9 +27,9 @@ function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KleafDesktop> = 
 
 async function renderGate(api: KleafDesktop) {
   render(
-    <UserPreferencesSyncProvider><DesktopGate api={api}>
+    <MemoryRouter><UserPreferencesSyncProvider><DesktopGate api={api}>
       <p>The records</p>
-    </DesktopGate></UserPreferencesSyncProvider>,
+    </DesktopGate></UserPreferencesSyncProvider></MemoryRouter>,
   );
   return userEvent.setup();
 }

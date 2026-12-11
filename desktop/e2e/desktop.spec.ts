@@ -169,7 +169,7 @@ test("the idle period is set in settings, applies at once, locks the app once it
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Idle Test.kleaf"));
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   const idlePeriod = page.getByRole("combobox", { name: "Idle period" });
   await expect(idlePeriod).toHaveText("15 minutes");
   await idlePeriod.click();
@@ -189,7 +189,7 @@ test("the idle period is set in settings, applies at once, locks the app once it
   await app.close();
   ({ app, page } = await launch(space.userData));
   await unlock(page);
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await expect(page.getByRole("combobox", { name: "Idle period" })).toHaveText("1 minute");
 });
 

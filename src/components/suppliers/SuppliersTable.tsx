@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { recordPath } from "@/lib/modules";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
 import { ClipboardTextIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -43,9 +44,6 @@ interface SuppliersTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const getSupplierDetailPath = (supplierId: string) =>
-  `/operations/suppliers-orders/supplier/${supplierId}`;
 
 // The list recipe (DESIGN.md): one table of single-line rows that open the
 // supplier's page, three row actions, and every state drawn by the table. The
@@ -225,7 +223,7 @@ const SuppliersTable = ({
       <DataTable
         table={supplierTable} filterRequest={filterRequest}
         pendingRowIds={remove.pendingRowIds}
-        onRowClick={(supplier) => navigate(getSupplierDetailPath(supplier.id))}
+        onRowClick={(supplier) => navigate(recordPath("suppliers-orders", supplier.id))}
       >
         <DataTableToolbar table={supplierTable} />
       </DataTable>

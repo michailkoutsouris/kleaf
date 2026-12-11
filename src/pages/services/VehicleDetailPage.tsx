@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { MODULES, recordPath } from "@/lib/modules";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
@@ -72,12 +73,8 @@ type VehiclesPageData = {
 };
 
 const VehicleDetailPage = () => {
-  const { vehicleId } = useParams<{ vehicleId: string }>();
+  const { id: vehicleId } = useParams();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    document.title = `kleaf - ${t("Vehicle")}`;
-  }, []);
 
   const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
   // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
@@ -131,7 +128,7 @@ const VehicleDetailPage = () => {
   // Two levels (DESIGN.md, "Detail page"): the module, then the record.
   const breadcrumbs = (
     <Breadcrumbs
-      items={[{ label: t("Vehicles"), to: "/operations/vehicles" }, ...(vehicle ? [{ label: headline }] : [])]}
+      items={[{ label: t(MODULES.vehicles.label), to: MODULES.vehicles.path }, ...(vehicle ? [{ label: headline }] : [])]}
     />
   );
 
@@ -145,7 +142,7 @@ const VehicleDetailPage = () => {
   );
 
   const backToList = (
-    <Button onClick={() => navigate("/operations/vehicles")}>
+    <Button onClick={() => navigate(MODULES.vehicles.path)}>
       <ArrowLeftIcon />
       {t("Back to Vehicles")}
     </Button>
@@ -202,7 +199,7 @@ const VehicleDetailPage = () => {
                     {
                       label: t("Customer"),
                       value: (
-                        <Link to={`/operations/customers/customer/${owner.id}`} className={RECORD_LINK_CLASS}>
+                        <Link to={recordPath("customers", owner.id)} className={RECORD_LINK_CLASS}>
                           {customerDisplayName(owner)}
                         </Link>
                       ),

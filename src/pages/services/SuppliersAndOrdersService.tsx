@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { MODULES, useModuleTab, useQuickCreate } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,22 +51,7 @@ type ProcurementPageMetrics = {
 
 const SuppliersAndOrdersService = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
-  const initialTab =
-    requestedTab === "orders" || requestedTab === "bills"
-      ? requestedTab
-      : "suppliers";
-  const [activeTab, setActiveTab] = useState(initialTab);
-
-  useEffect(() => {
-    if (
-      requestedTab === "orders" ||
-      requestedTab === "suppliers" ||
-      requestedTab === "bills"
-    ) {
-      setActiveTab(requestedTab);
-    }
-  }, [requestedTab]);
+  const [activeTab, handleTabChange] = useModuleTab("suppliers-orders");
 
   const {
     data: expensesData,
@@ -76,7 +62,7 @@ const SuppliersAndOrdersService = () => {
     suppliers?: InventorySupplier[];
     bills?: Bill[];
   }>(api.pageData.getExpensesPageData, {}, {
-    enabled: activeTab === "bills",
+    enabled: activeTab === "expenses",
   });
   const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
   const billSuppliers = useMemo(
@@ -86,18 +72,6 @@ const SuppliersAndOrdersService = () => {
 
   const [isBillDialogOpen, setIsBillDialogOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Bill | undefined>(undefined);
-
-  const handleTabChange = (next: string) => {
-    setActiveTab(next);
-    const nextParams = new URLSearchParams(searchParams);
-    // The tab is in the address, so a reload or a link lands on it.
-    if (next === "orders" || next === "bills") {
-      nextParams.set("tab", next);
-    } else {
-      nextParams.delete("tab");
-    }
-    setSearchParams(nextParams, { replace: true });
-  };
 
   const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -125,54 +99,21 @@ const SuppliersAndOrdersService = () => {
     [],
   );
 
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Suppliers & Orders");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
-
-  useEffect(() => {
-    const handleAddSupplier = () => {
+  // The dashboard's and the palette's quick actions open these forms on arrival.
+  useQuickCreate({
+    supplier: () => {
       setEditingSupplier(undefined);
       setSupplierDialogOpen(true);
-    };
-    const handleAddOrder = () => {
+    },
+    order: () => {
       setEditingOrder(undefined);
       setOrderDialogOpen(true);
-    };
-
-    const handleAddBill = () => {
+    },
+    bill: () => {
       setEditingBill(undefined);
       setIsBillDialogOpen(true);
-    };
-
-    window.addEventListener("kleaf:add-supplier", handleAddSupplier);
-    window.addEventListener("kleaf:add-purchase-order", handleAddOrder);
-    window.addEventListener("kleaf:add-bill", handleAddBill);
-
-    return () => {
-      window.removeEventListener("kleaf:add-supplier", handleAddSupplier);
-      window.removeEventListener("kleaf:add-purchase-order", handleAddOrder);
-      window.removeEventListener("kleaf:add-bill", handleAddBill);
-    };
-  }, []);
-
-  // Arriving from a quick action (the dashboard's New Order or Add Bill) opens
-  // that form at once; the request is then dropped so going back does not reopen it.
-  const location = useLocation();
-  const navigate = useNavigate();
-  const requestedForm = (location.state as { create?: "order" | "bill" } | null)?.create;
-  useEffect(() => {
-    if (!requestedForm) return;
-    if (requestedForm === "order") {
-      setEditingOrder(undefined);
-      setOrderDialogOpen(true);
-    } else {
-      setEditingBill(undefined);
-      setIsBillDialogOpen(true);
-    }
-    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-  }, [requestedForm, navigate, location.pathname, location.search]);
+    },
+  });
 
   // ── Server data (stale-while-revalidate) ───────────────────────────
   const {
@@ -302,7 +243,7 @@ const SuppliersAndOrdersService = () => {
   const requestedBillStatus = searchParams.get("status");
   useEffect(() => {
     if (!requestedBillStatus) return;
-    setFilterRequest({ tab: "bills", filters: [{ id: "status", value: requestedBillStatus.split(",") }] });
+    setFilterRequest({ tab: "expenses", filters: [{ id: "status", value: requestedBillStatus.split(",") }] });
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("status");
     setSearchParams(nextParams, { replace: true });
@@ -396,9 +337,9 @@ const SuppliersAndOrdersService = () => {
           onValueChange={handleTabChange}
         >
           <TabsList macroKeys>
-            <TabsTrigger value="suppliers">{t("Suppliers")}</TabsTrigger>
-            <TabsTrigger value="orders">{t("Purchase orders")}</TabsTrigger>
-            <TabsTrigger value="bills">{t("Expenses")}</TabsTrigger>
+            {MODULES["suppliers-orders"].tabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id}>{t(tab.label)}</TabsTrigger>
+            ))}
           </TabsList>
 
           {/* Stale suppliers feed every tab (orders and expenses name them), so the notice sits above the panels. */}
@@ -464,7 +405,7 @@ const SuppliersAndOrdersService = () => {
           </TabsContent>
 
           {/* Expenses: every live purchase order as a bill; an expense is named by its title. */}
-          <TabsContent value="bills">
+          <TabsContent value="expenses">
             <RecurringExpensesPanel suppliers={billSuppliers} />
             {expensesData !== undefined && bills.length === 0 ? (
               <ZeroState
@@ -489,7 +430,7 @@ const SuppliersAndOrdersService = () => {
                   setEditingBill(bill);
                   setIsBillDialogOpen(true);
                 }}
-                filterRequest={filterRequest?.tab === "bills" ? filterRequest.filters : undefined}
+                filterRequest={filterRequest?.tab === "expenses" ? filterRequest.filters : undefined}
               />
             )}
           </TabsContent>

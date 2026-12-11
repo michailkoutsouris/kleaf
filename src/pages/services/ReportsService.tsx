@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuickCreate } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 
 import { saleBuyerNames } from "@/components/customers/customer-ui";
@@ -59,7 +60,6 @@ type ReportsPageMetrics = {
 // Ordinals differ by language ("1er trimestre", "1ο Τρίμηνο"), so each quarter is its own key.
 const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 
-
 const SalesService = () => {
   const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
@@ -76,12 +76,6 @@ const SalesService = () => {
   }>({ open: false, sale: null });
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
-
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Sales");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
@@ -171,6 +165,7 @@ const SalesService = () => {
   const handleAddSale = useCallback(() => {
     setSaleDialog({ open: true });
   }, []);
+  useQuickCreate({ sale: handleAddSale });
 
   const handleEditSale = useCallback(
     (sale: CustomerSaleRecord) => {

@@ -4,7 +4,7 @@ import { LocationDialog } from "@/components/locations/LocationDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
@@ -49,7 +49,7 @@ export function useLocationPicker({ value, onChange, excludeId }: LocationPicker
     quickAdd: {
       id: "location",
       label: t("New location"),
-      icon: OPERATION_MODULE_ICONS.locations,
+      icon: MODULES.locations.icon,
       render: ({ close }) => (
         <LocationDialog
           open

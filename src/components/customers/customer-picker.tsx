@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import type { Customer } from "@/lib/storage";
 import { useCustomers } from "@/components/customers/customer-data";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
@@ -43,7 +43,7 @@ export function useCustomerPicker({ value, onChange, records }: CustomerPickerAr
     quickAdd: {
       id: "customer",
       label: t("New customer"),
-      icon: OPERATION_MODULE_ICONS.customers,
+      icon: MODULES.customers.icon,
       render: ({ close }) => (
         <CustomerDialog
           open

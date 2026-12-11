@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { MODULES, useModuleTab, type ModuleTabId } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { useSearchParams } from "react-router-dom";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
@@ -86,32 +86,11 @@ type VehiclesPageData = {
   };
 };
 
-// The address keeps the tab, so a reload or a link lands on it.
-type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "listings" | "check-in-log";
-export const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
-
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
 
-  useEffect(() => {
-    document.title = `kleaf - ${t("Vehicles")}`;
-  }, []);
-
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab") ?? "";
-  const initialTab: TabValue = VALID_TABS.includes(requestedTab as TabValue) ? (requestedTab as TabValue) : "vehicles";
-  const [activeTab, setActiveTab] = useState<TabValue>(initialTab);
-
-  const handleTabChange = (next: string) => {
-    setActiveTab(next as TabValue);
-    const nextParams = new URLSearchParams(searchParams);
-    if (next === "vehicles") {
-      nextParams.delete("tab");
-    } else {
-      nextParams.set("tab", next);
-    }
-    setSearchParams(nextParams, { replace: true });
-  };
+  // The address keeps the tab, so a reload or a link lands on it.
+  const [activeTab, handleTabChange] = useModuleTab("vehicles");
 
   // ── Server data (stale-while-revalidate) ──────────────────────────
   const {
@@ -249,7 +228,7 @@ const VehiclesService = () => {
   };
 
   // ── The tab's one primary action, in the page head ─────────────────
-  const ADD_ACTIONS: Record<TabValue, { label: string; onClick: () => void }> = {
+  const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { label: string; onClick: () => void }> = {
     vehicles: { label: t("Add Vehicle"), onClick: openAddVehicle },
     "repair-orders": { label: t("Add Repair Order"), onClick: openAddRepairOrder },
     appointments: { label: t("Add Appointment"), onClick: openAddAppointment },
@@ -268,7 +247,7 @@ const VehiclesService = () => {
 
   // One home per state (DESIGN.md, "List page"): the shell draws the first
   // load and a failed one; an empty list invites its first record.
-  const zeroState = (title: string, description: string, tab: TabValue) => (
+  const zeroState = (title: string, description: string, tab: ModuleTabId<"vehicles">) => (
     <ZeroState
       icon={<StaticModuleIcon module="vehicles" />}
       title={title}
@@ -340,12 +319,9 @@ const VehiclesService = () => {
       >
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList macroKeys>
-            <TabsTrigger value="vehicles">{t("Vehicles")}</TabsTrigger>
-            <TabsTrigger value="repair-orders">{t("Repair orders")}</TabsTrigger>
-            <TabsTrigger value="appointments">{t("Appointments")}</TabsTrigger>
-            <TabsTrigger value="rentals">{t("Rentals")}</TabsTrigger>
-            <TabsTrigger value="listings">{t("Sales Listings")}</TabsTrigger>
-            <TabsTrigger value="check-in-log">{t("Check-in log")}</TabsTrigger>
+            {MODULES.vehicles.tabs.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id}>{t(tab.label)}</TabsTrigger>
+            ))}
           </TabsList>
 
           {pageError && hasResolved ? <StaleDataNotice /> : null}

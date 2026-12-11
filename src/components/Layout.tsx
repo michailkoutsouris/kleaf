@@ -33,12 +33,14 @@ import { t, useLanguage } from "@/lib/i18n";
 import { installKeyboardLayer, useMacroLabel } from "@/lib/keyboard-macros";
 import {
   DASHBOARD_PATH,
+  MODULES,
+  moduleForPath,
   NAV_GROUPS,
   NAV_MODULES,
   isNavItemActive,
   type NavGroup,
   type NavItem,
-} from "@/lib/navigation";
+} from "@/lib/modules";
 import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +52,7 @@ import { cn } from "@/lib/utils";
  *   the left (after the traffic lights on macOS), the search in the centre
  *   (the command palette), the notification bell on the right, then the
  *   window buttons on Windows and Linux. It drags the window.
- * - The sidebar lists every module, grouped (lib/navigation.ts), so any screen
+ * - The sidebar lists every module, grouped (lib/modules.ts), so any screen
  *   is one click away. The top bar's toggle hides it altogether. A group folds
  *   to its heading; folded, it still shows the page you are on.
  * - The panel is the page's own scroll container. Its head carries the page's
@@ -244,9 +246,15 @@ const LockButton = desktopOnly(function LockButton({ api }: DesktopProps) {
 });
 
 const Layout = ({ children }: LayoutProps) => {
-  useLanguage(); // re-render the persistent shell on language change (no refresh)
+  const language = useLanguage(); // re-render the persistent shell on language change (no refresh)
   const location = useLocation();
   const navigate = useNavigate();
+
+  // The window's title names the page's module (a record's page, its list's), in the window's language.
+  const pageModule = moduleForPath(location.pathname);
+  useEffect(() => {
+    document.title = pageModule ? `kleaf - ${t(MODULES[pageModule].label)}` : "kleaf";
+  }, [pageModule, language]);
   const pageActions = usePageActions();
   const heading = usePageHeading();
   const windowState = useWindowState();

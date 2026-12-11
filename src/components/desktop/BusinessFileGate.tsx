@@ -4,7 +4,9 @@
 // backup, or the unlock screen. Lock reloads every window (main process), so
 // the gate is also what a locked window shows.
 //
+import { useNavigate } from "react-router-dom";
 import { PassphraseField, UnlockSecretField } from "@/components/ui/secret-text";
+import { DASHBOARD_PATH } from "@/lib/modules";
 import {
   createContext,
   useContext,
@@ -833,6 +835,7 @@ function UnlockScreen({
 
 export function DesktopGate({ api, children }: { api: KleafDesktop; children: ReactNode }) {
   useLanguage(); // the gate's screens sit above the app shell that re-renders on a language switch
+  const navigate = useNavigate();
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [creationAttempt, setCreationAttempt] = useState(0);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
@@ -868,7 +871,7 @@ export function DesktopGate({ api, children }: { api: KleafDesktop; children: Re
         onDone={() => {
           setRecoveryKey(null);
           // A new business file starts on the dashboard, whatever route the window had.
-          window.history.replaceState(null, "", "/");
+          navigate(DASHBOARD_PATH, { replace: true });
           setScreen(null);
         }}
       />

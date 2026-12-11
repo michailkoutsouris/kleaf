@@ -9,7 +9,8 @@ import { compactTick } from "@/components/ui/chart";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
-import { CashRegisterIcon, ClipboardTextIcon, CoinsIcon, PlusIcon, ReceiptIcon, ShoppingBagIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import { CoinsIcon, PlusIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import { modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import {
@@ -77,13 +78,9 @@ const currentSeason = (): SeasonTimeframe => {
   return SEASONS.find(({ value }) => SEASON_MONTHS[value].includes(month))?.value ?? "fall";
 };
 
-// Where the day's frequent tasks start. The purchasing ones open their form on arrival.
-const QUICK_ACTIONS = [
-  { label: "Record a sale", icon: ShoppingBagIcon, to: "/operations/sales" },
-  { label: "Close the register", icon: CashRegisterIcon, to: "/operations/register-closure" },
-  { label: "New Order", icon: ClipboardTextIcon, to: "/operations/suppliers-orders?tab=orders", create: "order" },
-  { label: "Add Bill", icon: ReceiptIcon, to: "/operations/suppliers-orders?tab=bills", create: "bill" },
-] as const;
+// Where the day's frequent tasks start; each opens its form on arrival.
+const QUICK_ACTIONS: QuickCreateId[] = ["sale", "closure", "order", "bill"];
+const REGISTER_CLOSURE_PATH = modulePath("register-closure");
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -365,16 +362,15 @@ const Dashboard = () => {
   // The quick actions are the page's actions: they sit in the page head and stay in its pinned strip.
   useSetPageActions(
     <>
-      {QUICK_ACTIONS.map((action) => (
-        <Button
-          key={action.label}
-          variant="ghost"
-          onClick={() => navigate(action.to, "create" in action ? { state: { create: action.create } } : undefined)}
-        >
-          <action.icon />
-          {t(action.label)}
-        </Button>
-      ))}
+      {QUICK_ACTIONS.map((id) => {
+        const { label, icon: Icon } = QUICK_CREATE[id];
+        return (
+          <Button key={id} variant="ghost" onClick={() => navigate(quickCreate(id).to, { state: quickCreate(id).state })}>
+            <Icon />
+            {t(label)}
+          </Button>
+        );
+      })}
     </>,
   );
 
@@ -402,13 +398,13 @@ const Dashboard = () => {
               action={
                 <>
                   <Button asChild variant="outline">
-                    <Link to="/operations/suppliers-orders?tab=bills" state={{ create: "bill" }}>
+                    <Link {...quickCreate("bill")}>
                       <PlusIcon />
                       {t("Add Bill")}
                     </Link>
                   </Button>
                   <Button asChild>
-                    <Link to="/operations/register-closure">
+                    <Link {...quickCreate("closure")}>
                       <PlusIcon />
                       {t("Add Sale")}
                     </Link>
@@ -426,7 +422,7 @@ const Dashboard = () => {
                   title={t("Sales")}
                   periods={sellingPeriods}
                   icon={ShoppingCartIcon}
-                  to="/operations/register-closure"
+                  to={REGISTER_CLOSURE_PATH}
                 />
                 <MetricTile
                   variant="compare"
@@ -436,7 +432,7 @@ const Dashboard = () => {
                   // No change chip: the month so far against a whole month would read as a fall.
                   chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This month"), t("Last month")]} />}
                   icon={TrendUpIcon}
-                  to="/operations/register-closure"
+                  to={REGISTER_CLOSURE_PATH}
                 />
                 <MetricTile
                   variant="breakdown"
@@ -460,7 +456,7 @@ const Dashboard = () => {
                     />
                   }
                   icon={CoinsIcon}
-                  to="/operations/suppliers-orders?tab=bills&status=unpaid,partial"
+                  to={`${modulePath("suppliers-orders", "expenses")}&status=unpaid,partial`}
                 />
                 <MetricTile
                   title={t("All time income")}
@@ -468,7 +464,7 @@ const Dashboard = () => {
                   hint={t("By month")}
                   chart={<Sparkline values={monthlyIncome} />}
                   icon={StorefrontIcon}
-                  to="/operations/register-closure"
+                  to={REGISTER_CLOSURE_PATH}
                 />
               </div>
 

@@ -5,7 +5,8 @@ import { DEFAULT_STAFF_COLOR } from "@/components/calendar/calendar-shared";
 import { Toggle } from "@/components/ui/toggle";
 import { locationLabel } from "@/components/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
-import { CalendarCheckIcon, CalendarBlankIcon, CalendarIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { CalendarCheckIcon, CalendarBlankIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -932,7 +933,7 @@ function ScheduleGrid({
     return (
       <div className="kleaf-schedule-frame">
         <EmptyState
-          icon={<CalendarIcon />}
+          icon={<StaticModuleIcon module="appointments" />}
           title={t("No staff selected")}
           description={t("Select at least one staff member to view the schedule.")}
         />

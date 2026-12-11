@@ -503,7 +503,7 @@ it opens.
   edge: it sits on the window's canvas. Hidden, it slides away and leaves
   nothing behind (no icon rail): the panel takes the window's width. The
   choice is remembered on this computer. It lists every module,
-  grouped (`src/lib/navigation.ts`): Dashboard; Sales (Sales, Invoicing,
+  grouped (`src/lib/modules.ts`): Dashboard; Sales (Sales, Invoicing,
   Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
   Inventory); Purchasing (Suppliers & Orders); Schedule (Calendar,
   Appointments); Workshop (Vehicles); Stays (Accommodation); Business

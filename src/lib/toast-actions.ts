@@ -4,48 +4,49 @@
 // one place that turns it into an in-app route, using only routes and query
 // parameters the pages already read, and the button's label (an English key:
 // the toast and the notification center translate it when they show it, so
-// history follows the window's language).
+// history follows the window's language). Addresses come from lib/modules.ts.
 import type { Link, LinkTarget } from "@/shared/links";
 import type { LinkAction, ToastAction } from "@/lib/toast";
+import { modulePath, recordPath, type ModuleTabId, type RecordModuleId } from "@/lib/modules";
 
 type Resolved = { label: string; to: string };
 const page = (label: string, to: string) => (): Resolved => ({ label, to });
-const record = (label: string, to: (id: string) => string) => (id: string): Resolved => ({ label, to: to(id) });
+const record = (label: string, module: RecordModuleId) => (id: string): Resolved => ({ label, to: recordPath(module, id) });
 
 const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
-  customer: record("Open customer", (id) => `/operations/customers/customer/${id}`),
-  supplier: record("Open supplier", (id) => `/operations/suppliers-orders/supplier/${id}`),
-  vehicle: record("Open vehicle", (id) => `/operations/vehicles/vehicle/${id}`),
-  invoice: record("View invoice", (id) => `/operations/invoicing?invoice=${id}`),
-  lead: record("Open lead", (id) => `/operations/crm?lead=${id}`),
+  customer: record("Open customer", "customers"),
+  supplier: record("Open supplier", "suppliers-orders"),
+  vehicle: record("Open vehicle", "vehicles"),
+  invoice: record("View invoice", "invoicing"),
+  lead: record("Open lead", "crm"),
   // The item's lot register, on Inventory.
-  lots: record("Open lots", (id) => `/operations/inventory?lots=${id}`),
-  inventory: page("Open inventory", "/operations/inventory"),
-  catalog: page("Open catalog", "/operations/products-services"),
-  orders: page("Open orders", "/operations/suppliers-orders?tab=orders"),
-  expenses: page("Open expenses", "/operations/suppliers-orders?tab=bills"),
-  sales: page("View sales", "/operations/sales"),
-  quotes: page("Open quotes", "/operations/quotes"),
-  appointments: page("Open appointments", "/operations/appointments"),
-  calendar: page("Open calendar", "/operations/calendar"),
-  personnel: page("Open personnel", "/operations/personnel"),
-  locations: page("Open locations", "/operations/locations"),
-  registerClosures: page("Open register closures", "/operations/register-closure"),
-  reports: page("Open reports", "/operations/reports"),
-  bookings: page("Open bookings", "/operations/accommodation"),
-  history: page("Open History", "/operations/history"),
+  lots: record("Open lots", "inventory"),
+  inventory: page("Open inventory", modulePath("inventory")),
+  catalog: page("Open catalog", modulePath("products-services")),
+  orders: page("Open orders", modulePath("suppliers-orders", "orders")),
+  expenses: page("Open expenses", modulePath("suppliers-orders", "expenses")),
+  sales: page("View sales", modulePath("sales")),
+  quotes: page("Open quotes", modulePath("quotes")),
+  appointments: page("Open appointments", modulePath("appointments")),
+  calendar: page("Open calendar", modulePath("calendar")),
+  personnel: page("Open personnel", modulePath("personnel")),
+  locations: page("Open locations", modulePath("locations")),
+  registerClosures: page("Open register closures", modulePath("register-closure")),
+  reports: page("Open reports", modulePath("reports")),
+  bookings: page("Open bookings", modulePath("accommodation")),
+  history: page("Open History", modulePath("history")),
   // Settings with About open: the version, the last update check and Restart to update.
-  about: page("About kleaf", "/settings/organization?tab=settings-about"),
-  businessProfile: page("Business profile", "/settings/organization"),
-  repairOrders: page("Open repair orders", "/operations/vehicles?tab=repair-orders"),
-  workshopAppointments: page("Open appointments", "/operations/vehicles?tab=appointments"),
-  rentals: page("Open rentals", "/operations/vehicles?tab=rentals"),
-  listings: page("Open listings", "/operations/vehicles?tab=listings"),
-  checkInLog: page("Open check-in log", "/operations/vehicles?tab=check-in-log"),
+  about: page("About kleaf", modulePath("settings", "about")),
+  businessProfile: page("Business profile", modulePath("settings")),
+  repairOrders: page("Open repair orders", modulePath("vehicles", "repair-orders")),
+  workshopAppointments: page("Open appointments", modulePath("vehicles", "appointments")),
+  rentals: page("Open rentals", modulePath("vehicles", "rentals")),
+  listings: page("Open listings", modulePath("vehicles", "listings")),
+  checkInLog: page("Open check-in log", modulePath("vehicles", "check-in-log")),
 };
 
 /** A link's in-app route and label. */
-export const resolveLink = ({ to, id = "" }: Link): Resolved => TARGETS[to](encodeURIComponent(id));
+export const resolveLink = ({ to, id = "" }: Link): Resolved => TARGETS[to](id);
 
 /** A toast action that follows `link`; the notification history keeps the link, not the route. */
 const follow = (link: Link): LinkAction => ({ ...resolveLink(link), link });
@@ -56,7 +57,7 @@ const VEHICLE_TABS = {
   rentals: "rentals",
   listings: "listings",
   "check-in-log": "checkInLog",
-} as const satisfies Record<string, LinkTarget>;
+} as const satisfies Partial<Record<ModuleTabId<"vehicles">, LinkTarget>>;
 
 export const toastLinks = {
   customer: (customerId: string) => follow({ to: "customer", id: customerId }),

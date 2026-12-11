@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { isQuoteOpen, QUOTE_STATUS } from "@/components/quotes/quote-status";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -59,10 +59,6 @@ const QuotesService = () => {
   });
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
-
-  useEffect(() => {
-    document.title = `kleaf - ${t("Quotes")}`;
-  }, []);
 
   const { data, isPending, error, refetch } = useRpcQuery<QuoteRecord[]>(
     api.quotes.listQuotes,

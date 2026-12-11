@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -132,7 +133,7 @@ describe("/operations/register-closure", () => {
 
   it("projects the refreshed register closure metrics using the page currency", () => {
 
-    render(<RegisterClosureService />);
+    render(<RegisterClosureService />, { wrapper: MemoryRouter });
 
     expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
     expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
@@ -158,7 +159,7 @@ describe("/operations/register-closure", () => {
       },
     });
 
-    render(<RegisterClosureService />);
+    render(<RegisterClosureService />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("register-closures-table")).toBeInTheDocument();
     expect(
@@ -172,7 +173,7 @@ describe("/operations/register-closure", () => {
       isPending: true,
     });
 
-    render(<RegisterClosureService />);
+    render(<RegisterClosureService />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("Total Cash Sales")).not.toBeInTheDocument();

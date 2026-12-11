@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { MODULES } from "@/lib/modules";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, SparkleIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
@@ -33,7 +34,7 @@ import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 const CustomerDetailPage = () => {
   const { formatAmount } = useOrganizationCurrency();
   const navigate = useNavigate();
-  const { customerId } = useParams();
+  const { id: customerId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -52,12 +53,6 @@ const CustomerDetailPage = () => {
     (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
   const locale = formatLocale(); // memo key: formats changed
-
-  useEffect(() => {
-    document.title = customer
-      ? `kleaf - ${customerDisplayName(customer)}`
-      : `kleaf - ${t("Customers")}`;
-  }, [customer]);
 
   const chartData = useMemo(() => {
     const byDate = new Map<string, { label: string; revenue: number }>();
@@ -86,7 +81,7 @@ const CustomerDetailPage = () => {
   const breadcrumb = (
     <Breadcrumbs
       items={[
-        { label: t("Customers"), to: "/operations/customers" },
+        { label: t(MODULES.customers.label), to: MODULES.customers.path },
         ...(customer ? [{ label: customerDisplayName(customer) }] : []),
       ]}
     />
@@ -120,7 +115,7 @@ const CustomerDetailPage = () => {
       title={t("No customer found")}
       description={t("This customer record could not be located.")}
       action={
-      <Button onClick={() => navigate("/operations/customers")}>
+      <Button onClick={() => navigate(MODULES.customers.path)}>
         <ArrowLeftIcon />
         {t("Back to customers")}
       </Button>

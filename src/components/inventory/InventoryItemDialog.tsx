@@ -35,7 +35,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
@@ -413,7 +413,7 @@ const InventoryItemDialog = ({
     {
       id: "category",
       label: t("New category"),
-      icon: OPERATION_MODULE_ICONS.inventory,
+      icon: MODULES.inventory.icon,
       render: ({ close }) => (
         <CategoryDialog
           open

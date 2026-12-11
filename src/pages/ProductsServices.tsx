@@ -38,7 +38,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import {
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
-import { SECTION_IDENTITY_ICONS } from "@/lib/section-icons";
+import { MODULES } from "@/lib/modules";
 import {
   type ProductServiceItemType,
   type ProductServiceTemplate,
@@ -57,7 +57,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 const TEMPLATE_LIMIT = 2000;
-const ProductsServicesIcon = SECTION_IDENTITY_ICONS.productsServices;
+const ProductsServicesIcon = MODULES["products-services"].icon;
 
 type TemplateFilter = "all" | ProductServiceItemType;
 
@@ -73,11 +73,6 @@ type ProductsPageMetrics = {
 const ProductsServices = () => {
   const uiLanguage = useLanguage();
 
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Products & Services");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
   const [templateQuery, setTemplateQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [templateFilters, setTemplateFilters] = useState<FilterValues>({

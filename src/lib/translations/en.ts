@@ -644,7 +644,6 @@ export const en: Record<string, string> = {
   "Quick Actions": "Quick Actions",
   "View overview and statistics": "View overview and statistics",
   "Manage accommodation bookings": "Manage accommodation bookings",
-  "Track sales and revenue": "Track sales and revenue",
   "Manage expenses and bills": "Manage expenses and bills",
   "Create a new booking": "Create a new booking",
   "Record a new sale": "Record a new sale",

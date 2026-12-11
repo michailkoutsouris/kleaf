@@ -33,6 +33,7 @@
 import { useSyncExternalStore } from "react";
 
 import { desktop } from "@/lib/desktop";
+import { DASHBOARD_PATH } from "@/lib/modules";
 
 export type MasterKey = "alt" | "meta" | "control";
 
@@ -382,7 +383,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
 
     if (event.code === DASHBOARD_CODE) {
       event.preventDefault();
-      actions.navigate("/dashboard");
+      actions.navigate(DASHBOARD_PATH);
       return;
     }
 

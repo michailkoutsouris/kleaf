@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -84,7 +85,7 @@ describe("/operations/accommodation", () => {
   it("filters All Bookings by search/listing/platform and updates showing count", async () => {
     const user = userEvent.setup();
 
-    render(<AccommodationService />);
+    render(<AccommodationService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     const bookingsTable = screen.getByRole("table");
@@ -147,7 +148,7 @@ describe("/operations/accommodation", () => {
 
   it("opens the whole list from a metric tile, clearing the table's filters", async () => {
     const user = userEvent.setup();
-    render(<AccommodationService />);
+    render(<AccommodationService />, { wrapper: MemoryRouter });
     await user.type(
       await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
       "beta",
@@ -168,7 +169,7 @@ describe("/operations/accommodation", () => {
       isPending: false,
     });
 
-    render(<AccommodationService />);
+    render(<AccommodationService />, { wrapper: MemoryRouter });
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
@@ -183,7 +184,7 @@ describe("/operations/accommodation", () => {
   it("sorts All Bookings by listing name in both directions", async () => {
     const user = userEvent.setup();
 
-    render(<AccommodationService />);
+    render(<AccommodationService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 

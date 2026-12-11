@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { MODULES, useModuleTab } from "@/lib/modules";
 
 import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -61,7 +61,7 @@ const EMPTY_PROFILE: BusinessProfile = {
 
 const OrganizationSettings = () => {
   // The open section is in the address (?tab=), so a link can land on it.
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [tab, setTab] = useModuleTab("settings");
 
   // Business profile: the issuer details, read and saved through the local service.
   const { data: savedProfile } = useRpcQuery<BusinessProfile & { version: number }>(
@@ -170,33 +170,23 @@ const OrganizationSettings = () => {
 
   const registry = businessRegistryLabels(savedSettings?.businessRegistry);
 
-  const groups = [
-    { id: "settings-business", label: t("Business") },
-    { id: "settings-documents", label: t("Documents and taxes") },
-    { id: "settings-computer", label: t("This computer") },
-    { id: "settings-security", label: t("Security and data") },
-    ...(desktop ? [{ id: "settings-agents", label: t("Agents") }] : []),
-    { id: "settings-about", label: t("About") },
-  ];
-  const requestedTab = searchParams.get("tab");
-  const selectedTab = groups.find(group => group.id === requestedTab)?.id ?? groups[0].id;
+  // Agents need the desktop app's local connector: the web dev build has no such section.
+  const groups = MODULES.settings.tabs.filter(({ id }) => desktop || id !== "agents");
+  const selectedTab = groups.some(({ id }) => id === tab) ? tab : groups[0].id;
 
   return (
     <ServicePageShell title={t("Settings")} className="kleaf-settings-page">
       <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
-        onValueChange={tab => setSearchParams(params => {
-          params.set("tab", tab);
-          return params;
-        }, { replace: true })}
+        onValueChange={setTab}
       >
         <TabsList macroKeys aria-label={t("Settings sections")}>
           {groups.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id} title={label}>
-              {label}
+            <TabsTrigger key={id} value={id} title={t(label)}>
+              {t(label)}
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="settings-business" keepMounted>
+        <TabsContent value="business" keepMounted>
           {/* ── Business profile ───────────────────────────────────── */}
           <SettingsSection
             title={t("Business profile")}
@@ -292,7 +282,7 @@ const OrganizationSettings = () => {
           <BusinessTimeZoneSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-documents" keepMounted>
+        <TabsContent value="documents" keepMounted>
           {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
 
@@ -310,7 +300,7 @@ const OrganizationSettings = () => {
         </TabsContent>
 
 
-        <TabsContent value="settings-computer" keepMounted>
+        <TabsContent value="computer" keepMounted>
           {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />
 
@@ -318,7 +308,7 @@ const OrganizationSettings = () => {
           <UpdateSettingsCard />
         </TabsContent>
 
-        <TabsContent value="settings-security" keepMounted>
+        <TabsContent value="security" keepMounted>
           {/* ── Passphrase and keyring (desktop app) ─ */}
           <BusinessFileSecurity />
 
@@ -333,11 +323,11 @@ const OrganizationSettings = () => {
         </TabsContent>
         {/* ── Agents: the local connector and each agent's grant (desktop app only) ── */}
         {desktop ? (
-          <TabsContent value="settings-agents" keepMounted>
+          <TabsContent value="agents" keepMounted>
             <AgentAccessSettingsCard />
           </TabsContent>
         ) : null}
-        <TabsContent value="settings-about">
+        <TabsContent value="about">
           <AboutSettingsCard />
         </TabsContent>
       </Tabs>

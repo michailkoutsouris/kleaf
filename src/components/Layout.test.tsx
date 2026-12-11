@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import Layout from "@/components/Layout";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import { NAV_MODULES } from "@/lib/navigation";
+import { NAV_MODULES } from "@/lib/modules";
 
 const SIDEBAR_COLLAPSED_KEY = "kleaf_sidebar_collapsed";
 const CLOSED_GROUPS_KEY = "kleaf_nav_closed_groups";

@@ -69,7 +69,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
   // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
   if (!WINDOWS) expect(existsSync(socket)).toBe(false);
 
-  await goTo(page, "/settings/organization?tab=settings-agents");
+  await goTo(page, "/settings/organization?tab=agents");
   const section = page.getByRole("region", { name: "Agent access" });
   const connector = section.getByRole("switch", { name: "Local connector" });
   await expect(connector).not.toBeChecked();

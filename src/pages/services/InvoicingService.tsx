@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { modulePath, useLinkedRecord } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -86,7 +87,6 @@ const InvoicingService = () => {
   const uiLanguage = useLanguage();
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, Language>
   >({});
@@ -103,10 +103,6 @@ const InvoicingService = () => {
   const [crediting, setCrediting] = useState(false);
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
-
-  useEffect(() => {
-    document.title = `kleaf - ${t("Invoicing")}`;
-  }, []);
 
   const {
     data: invoicesData,
@@ -138,7 +134,6 @@ const InvoicingService = () => {
     () => [...((invoicesData ?? []) as InvoiceRecord[])].sort((left, right) => byIssueDate(right, left)),
     [invoicesData],
   );
-  const selectedPublicId = searchParams.get("invoice");
   const hasResolved = invoicesData !== undefined;
 
   // The language picked while its change is saving; the wording comes from the saved document.
@@ -184,13 +179,9 @@ const InvoicingService = () => {
     };
   }, [invoices, businessCurrency, businessTimeZone]);
 
-  const handlePreview = (invoice: InvoiceRecord) => {
-    const displayInvoice = getDisplayInvoice(invoice);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.set("invoice", invoice.publicId);
-    setSearchParams(nextParams, { replace: true });
-    setPreviewInvoice(displayInvoice);
-  };
+  const handlePreview = (invoice: InvoiceRecord) => setPreviewInvoice(getDisplayInvoice(invoice));
+  // A link to one invoice (a toast, a notification, History) opens its preview.
+  useLinkedRecord("invoicing", invoices, (invoice) => invoice.publicId, handlePreview);
 
   // Save PDF, Email draft and Print, from the row, its menu and the preview.
   const documents = useDocumentActions();
@@ -292,11 +283,6 @@ const InvoicingService = () => {
     invoices,
     async (invoice) => {
       await deleteInvoice(invoice.publicId);
-      if (selectedPublicId === invoice.publicId) {
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.delete("invoice");
-        setSearchParams(nextParams, { replace: true });
-      }
     },
     { name: (invoice) => invoice.publicId },
   );
@@ -492,7 +478,7 @@ const InvoicingService = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [documents.busy, languageOverrides, creditedPublicIds, searchParams, paymentSettings, remove.ask, uiLanguage],
+    [documents.busy, languageOverrides, creditedPublicIds, paymentSettings, remove.ask, uiLanguage],
   );
 
   const invoiceTable = useDataTable({
@@ -564,7 +550,7 @@ const InvoicingService = () => {
               "Send a sale, repair order, vehicle sale or rental for invoicing to generate the first invoice.",
             )}
             action={
-              <Button variant="outline" onClick={() => navigate("/operations/sales")}>
+              <Button variant="outline" onClick={() => navigate(modulePath("sales"))}>
                 <ReceiptIcon />
                 {t("Go to Sales")}
               </Button>

@@ -5,7 +5,7 @@ import {
   useState,
   type DragEvent,
   type FormEvent, useId } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLinkedRecord } from "@/lib/modules";
 
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -326,20 +326,11 @@ export default function CrmService() {
     [serverLeads, stageOverrides],
   );
 
-  useEffect(() => {
-    document.title = `kleaf - ${t("CRM")}`;
-  }, []);
-
   // A link to one lead (Needs attention's due follow-ups) opens it to edit.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const linkedLeadId = searchParams.get("lead");
-  useEffect(() => {
-    const linked = linkedLeadId ? serverLeads.find((lead) => lead.id === linkedLeadId) : undefined;
-    if (!linked) return;
+  useLinkedRecord("crm", serverLeads, (lead) => lead.id, (lead) => {
     setTitleError(undefined);
-    setForm(formFromLead(linked));
-    setSearchParams({}, { replace: true });
-  }, [linkedLeadId, serverLeads, setSearchParams]);
+    setForm(formFromLead(lead));
+  });
 
   useEffect(() => {
     setStageOverrides((current) => {

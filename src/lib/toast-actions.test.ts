@@ -2,7 +2,7 @@
 // the page reads: a mistyped Vehicles tab once sent listing reminders to Rentals.
 import { describe, expect, it } from "vitest";
 
-import { VALID_TABS } from "@/pages/services/VehiclesService";
+import { MODULES } from "@/lib/modules";
 import { LINK_TARGETS, RECORD_LINK_TARGETS } from "@/shared/links";
 
 import { resolveLink } from "./toast-actions";
@@ -23,7 +23,7 @@ describe("resolveLink", () => {
     (to) => {
       const route = new URL(resolveLink({ to }).to, "http://app");
       expect(route.pathname).toBe("/operations/vehicles");
-      expect(VALID_TABS).toContain(route.searchParams.get("tab"));
+      expect(MODULES.vehicles.tabs.map((tab) => tab.id)).toContain(route.searchParams.get("tab"));
     },
   );
 

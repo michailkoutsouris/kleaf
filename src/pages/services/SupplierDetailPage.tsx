@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { MODULES } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
@@ -53,10 +54,9 @@ import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
-
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
-  const { supplierId } = useParams();
+  const { id: supplierId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const parsedSupplierId = supplierId?.trim() ?? "";
@@ -103,13 +103,6 @@ const SupplierDetailPage = () => {
   const isLoading = hasValidSupplierId && supplierInitialLoading;
   const hasResolvedSupplierDetail = supplierQueryData !== undefined;
   const locale = formatLocale(); // memo key: formats changed
-
-  useEffect(() => {
-    document.title = supplier
-      ? `kleaf - ${supplier.name}`
-      : `kleaf - ${t("Suppliers")}`;
-  }, [supplier]);
-
 
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
     if (!contacts.length) return null;
@@ -170,7 +163,7 @@ const SupplierDetailPage = () => {
   const breadcrumb = (
     <Breadcrumbs
       items={[
-        { label: t("Suppliers & Orders"), to: "/operations/suppliers-orders" },
+        { label: t(MODULES["suppliers-orders"].label), to: MODULES["suppliers-orders"].path },
         ...(supplier ? [{ label: supplier.name }] : []),
       ]}
     />
@@ -203,7 +196,7 @@ const SupplierDetailPage = () => {
       title={t("No supplier found")}
       description={t("This supplier record could not be located.")}
       action={
-      <Button onClick={() => navigate("/operations/suppliers-orders")}>
+      <Button onClick={() => navigate(MODULES["suppliers-orders"].path)}>
         <ArrowLeftIcon />
         {t("Back to suppliers")}
       </Button>

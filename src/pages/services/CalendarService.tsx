@@ -102,10 +102,6 @@ const CalendarService = () => {
   const [calendarLayoutTick, setCalendarLayoutTick] = useState(0);
 
   useEffect(() => {
-    document.title = `kleaf - ${t("Calendar")}`;
-  }, []);
-
-  useEffect(() => {
     const storedView = readStoredCalendarView();
     if (!storedView) {
       persistCalendarView(currentView);

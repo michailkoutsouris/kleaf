@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { recordPath } from "@/lib/modules";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
 import { PencilIcon, ShoppingCartIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -41,9 +42,6 @@ interface CustomersTableProps {
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
-
-const getCustomerDetailPath = (customerId: string) =>
-  `/operations/customers/customer/${customerId}`;
 
 const CustomersTable = ({
   customers,
@@ -203,7 +201,7 @@ const CustomersTable = ({
         table={customerTable}
         pendingRowIds={remove.pendingRowIds}
         filterRequest={filterRequest}
-        onRowClick={(customer) => navigate(getCustomerDetailPath(customer.id))}
+        onRowClick={(customer) => navigate(recordPath("customers", customer.id))}
       >
         <DataTableToolbar table={customerTable} />
       </DataTable>

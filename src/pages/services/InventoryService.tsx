@@ -1,6 +1,7 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { modulePath, useLinkedRecord, useQuickCreate } from "@/lib/modules";
+import { useState, useMemo, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { businessToday, formatNumber } from "@/lib/formats";
@@ -63,21 +64,12 @@ const InventoryService = () => {
   const [transferDialogOpen, setTransferDialogOpen] = useState(false);
   const [transferringItem, setTransferringItem] = useState<InventoryItem | null>(null);
 
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Inventory");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
-
-  useEffect(() => {
-    const handleAddItem = () => {
+  useQuickCreate({
+    item: () => {
       setEditingItem(undefined);
       setItemDialogOpen(true);
-    };
-    window.addEventListener("kleaf:add-inventory-item", handleAddItem);
-    return () =>
-      window.removeEventListener("kleaf:add-inventory-item", handleAddItem);
-  }, []);
+    },
+  });
 
   const inventorySupplierSort = useMemo(
     () => (left: InventorySupplier, right: InventorySupplier) =>
@@ -199,14 +191,7 @@ const InventoryService = () => {
   const handleViewTracking = (item: InventoryItem) => setTrackingItem(item);
 
   // A link to one item's lots (Needs attention's expiring lots) opens them.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const linkedLotsItemId = searchParams.get("lots");
-  useEffect(() => {
-    const linked = linkedLotsItemId ? items.find((item) => item.id === linkedLotsItemId) : undefined;
-    if (!linked) return;
-    setTrackingItem(linked);
-    setSearchParams({}, { replace: true });
-  }, [linkedLotsItemId, items, setSearchParams]);
+  useLinkedRecord("inventory", items, (item) => item.id, (item) => setTrackingItem(item));
 
   const handleCloseTransfer = () => {
     setTransferDialogOpen(false);
@@ -253,7 +238,7 @@ const InventoryService = () => {
             .join(" · "),
           actions: [toastLinks.orders()],
         });
-        navigate("/operations/suppliers-orders");
+        navigate(modulePath("suppliers-orders"));
       }
     } catch (error) {
       toast({
@@ -319,7 +304,6 @@ const InventoryService = () => {
       }, 0),
     };
   }, [items, language]);
-
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
   const [tab, setTab] = useState("items");

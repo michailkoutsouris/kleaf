@@ -40,7 +40,7 @@ import {
   type StoreCatalogItem,
   type CustomerSaleRecord,
 } from "@/lib/storage";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -442,7 +442,7 @@ const CustomerSaleDialog = ({
     {
       id: "catalog",
       label: t("New product / service"),
-      icon: OPERATION_MODULE_ICONS["products-services"],
+      icon: MODULES["products-services"].icon,
       render: ({ close }) => (
         <CatalogItemDialog
           open

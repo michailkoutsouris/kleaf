@@ -3,6 +3,7 @@
 // method and notes, issued or saved as a draft, then the document as it
 // prints. A source with questions of its own (the rental's return, the
 // vehicle's buyer and price) asks them in `children`, above the document's.
+import { recordPath } from "@/lib/modules";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -124,7 +125,7 @@ const InvoiceDraftDialog = ({
 
   const viewInvoice = () => {
     if (!created) return;
-    navigate(`/operations/invoicing?invoice=${created.publicId}`);
+    navigate(recordPath("invoicing", created.publicId));
     onClose();
   };
 

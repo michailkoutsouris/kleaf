@@ -5,7 +5,7 @@ import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
-import { OPERATION_MODULE_ICONS } from "@/lib/operation-icons";
+import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { type Personnel } from "@/lib/storage";
@@ -59,7 +59,7 @@ export function useStaffPicker({ value, onChange, records, filter }: StaffPicker
     quickAdd: {
       id: "personnel",
       label: t("New staff member"),
-      icon: OPERATION_MODULE_ICONS.personnel,
+      icon: MODULES.personnel.icon,
       render: ({ close }) => (
         <PersonnelDialog
           open

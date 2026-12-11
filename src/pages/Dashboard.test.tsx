@@ -85,6 +85,6 @@ describe("the dashboard's outstanding payments", () => {
     page.bills = [{ id: "POR-1", supplierId: "SUP-1", amount: 10, currency: null, paidAmount: 0, status: "unpaid", date: "2026-11-01" }];
     renderDashboard();
     const link = screen.getByText("Outstanding payments").closest(".kleaf-metric-tile")!.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe("/operations/suppliers-orders?tab=bills&status=unpaid,partial");
+    expect(link.getAttribute("href")).toBe("/operations/suppliers-orders?tab=expenses&status=unpaid,partial");
   });
 });

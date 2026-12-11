@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
@@ -72,10 +72,6 @@ const PersonnelService = () => {
     [],
   );
   const personnelListArgs = useMemo(() => ({}), []);
-
-  useEffect(() => {
-    document.title = `kleaf - ${t("Working Personnel")}`;
-  }, []);
 
   const {
     data: personnelRows,

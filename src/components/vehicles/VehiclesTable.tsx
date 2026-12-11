@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { recordPath } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -233,7 +234,7 @@ const VehiclesTable = ({
         table={table} filterRequest={filterRequest}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(vehicle) =>
-          navigate(`/operations/vehicles/vehicle/${vehicle.publicId}`)
+          navigate(recordPath("vehicles", vehicle.publicId))
         }
       >
         <DataTableToolbar table={table} />

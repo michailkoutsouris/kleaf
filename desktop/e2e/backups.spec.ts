@@ -52,7 +52,7 @@ test("setup asks for the backup folder; settings show the last backup, back up n
   mkdirSync(folder);
   await createBusinessFile(app, page, join(space.dir, "Settings Test.kleaf"), folder);
 
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   const section = backupsSection(page);
   await expect(section.getByText(folder)).toBeVisible();
   await expect(section.getByText("No backup yet")).toBeVisible();
@@ -82,7 +82,7 @@ test("closing writes the day's automatic backup once, and a failed one is shown,
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
   await expect.poll(shown).toEqual([expect.objectContaining({ message: "The automatic backup failed" })]);
   await unlock(page);
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await expect(backupsSection(page).getByText(/^Failed/)).toBeVisible();
   await expect(backupsSection(page).getByText(/can't be found/)).toBeVisible();
 
@@ -95,7 +95,7 @@ test("closing writes the day's automatic backup once, and a failed one is shown,
   ({ app, page } = await launch(space.userData));
   await unlock(page);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await expect(backupsSection(page).getByText(/^Succeeded .*\(automatic\)$/)).toBeVisible();
   await app.close();
   expect(backups(folder)).toHaveLength(1);
@@ -110,7 +110,7 @@ test("the first-run screen restores a backup with the recovery key into a new bu
   const recoveryKey = await createBusinessFile(app, page, original, folder);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Restored Customer");
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await backupsSection(page).getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection(page).getByText(/^Succeeded/)).toBeVisible();
   await app.close();
@@ -155,7 +155,7 @@ test("settings offer restoring a backup inside the app, into a new business file
   await createBusinessFile(app, page, original, folder);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "In The Backup");
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await backupsSection(page).getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection(page).getByText(/^Succeeded/)).toBeVisible();
   const [backup] = backups(folder);
@@ -163,7 +163,7 @@ test("settings offer restoring a backup inside the app, into a new business file
   await addCustomer(page, "After The Backup");
 
   // Going back returns to the app as it was.
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await backupsSection(page).getByRole("button", { name: "Restore a backup" }).click();
   await expect(page.getByRole("heading", { name: "Restore a backup" })).toBeVisible();
   await page.getByRole("button", { name: "Back", exact: true }).click();

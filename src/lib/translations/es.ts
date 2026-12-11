@@ -644,7 +644,6 @@ export const es: Record<string, string> = {
   "Quick Actions": "Acciones Rápidas",
   "View overview and statistics": "Ver resumen y estadísticas",
   "Manage accommodation bookings": "Gestionar reservas de alojamiento",
-  "Track sales and revenue": "Seguimiento de ventas e ingresos",
   "Manage expenses and bills": "Gestionar gastos y facturas de compra",
   "Create a new booking": "Crear una nueva reserva",
   "Record a new sale": "Registrar una nueva venta",

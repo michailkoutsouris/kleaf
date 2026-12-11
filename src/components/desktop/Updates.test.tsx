@@ -130,7 +130,7 @@ describe("an update that finished downloading", () => {
       description: "kleaf 2.0.0 is ready to install.",
       // The notification history keeps one row per version, with the way to About.
       history: { source: "update", dedupeKey: "update:2.0.0" },
-      actions: [{ label: "Restart to update" }, { label: "About kleaf", to: "/settings/organization?tab=settings-about" }],
+      actions: [{ label: "Restart to update" }, { label: "About kleaf", to: "/settings/organization?tab=about" }],
     });
     shown.actions[0].onClick();
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);

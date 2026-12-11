@@ -1,5 +1,5 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable from "@/components/locations/LocationsTable";
@@ -24,12 +24,6 @@ const LocationsService = () => {
     open: boolean;
     location?: LocationRecord;
   }>({ open: false });
-
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Locations");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
@@ -88,7 +82,6 @@ const LocationsService = () => {
 
   // A tile's click filters the table below (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
-
 
   // The list recipe (DESIGN.md): each state has one home. The shell draws
   // loading and a failed first load, the zero state invites the first

@@ -80,7 +80,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
   await expect(page.getByText("Milestone Customer").first()).toBeVisible();
   expect(await sha256(await storedAvatar(page, id))).toBe(checksum);
 
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await app.close();
@@ -170,7 +170,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
   await addAvatar(page, id);
   const attachment = Buffer.from(await storedAvatar(page, id), "base64");
   expect(attachment.length).toBeGreaterThan(200);
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
   await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
   await goTo(page, "/operations/customers");

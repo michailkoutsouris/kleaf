@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useQuickCreate } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningIcon, MoneyIcon, CreditCardIcon, DownloadIcon, CoinsIcon, PlusIcon, type PhosphorIcon } from "@/components/ui/phosphor-icons";
 
@@ -64,12 +65,6 @@ const RegisterClosureService = () => {
     open: boolean;
     closure?: RegisterClosureRecord;
   }>({ open: false });
-
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Register closure");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
@@ -156,6 +151,7 @@ const RegisterClosureService = () => {
   const handleAddClosure = useCallback(() => {
     setClosureDialog({ open: true });
   }, []);
+  useQuickCreate({ closure: handleAddClosure });
 
   const handleEditClosure = useCallback(
     (closure: RegisterClosureRecord) => {

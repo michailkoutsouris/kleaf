@@ -1,4 +1,5 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,7 +149,7 @@ describe("/operations/sales", () => {
   });
 
   it("shows key report metrics from sales data", async () => {
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
     expect(screen.getByText("£450.00")).toBeInTheDocument();
@@ -179,7 +180,7 @@ describe("/operations/sales", () => {
       },
     });
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     // The quarter's tax is a tab away from the ledger.
     await userEvent.setup().click(screen.getByRole("tab", { name: "Tax summary" }));
@@ -198,7 +199,7 @@ describe("/operations/sales", () => {
       isSyncing: true,
     });
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText("Customers with Sales")).toBeInTheDocument();
@@ -212,7 +213,7 @@ describe("/operations/sales", () => {
       hasResolvedOnce: false,
     });
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("No customer sales yet")).not.toBeInTheDocument();
@@ -221,7 +222,7 @@ describe("/operations/sales", () => {
   it("filters/searches sales and shows zero-record state when filters remove all results", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -267,7 +268,7 @@ describe("/operations/sales", () => {
   it("sorts sales by amount and confirms delete dialog workflow", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -314,7 +315,7 @@ describe("/operations/sales", () => {
   it("asks about a business's sale by its company name, as its row reads", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     // Newest first: the first row is Acme SA's sale (contact Alice Doe).
@@ -330,7 +331,7 @@ describe("/operations/sales", () => {
   it("normalizes bank_transfer labels and keeps Bank Transfer filtering working", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />);
+    render(<ReportsService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 

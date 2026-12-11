@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useModuleTab } from "@/lib/modules";
 import { CalendarIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 
 import AppointmentTopicsManager from "@/components/appointments/AppointmentTopicsManager";
@@ -62,9 +62,6 @@ type AppointmentSettingsData = {
   schedule?: ScheduleSettings;
 };
 
-type TabValue = "appointments" | "topics" | "schedule-settings";
-
-const VALID_TABS: TabValue[] = ["appointments", "topics", "schedule-settings"];
 
 function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
   return appointments.filter(
@@ -78,28 +75,8 @@ function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
 const AppointmentsService = () => {
   const language = useLanguage();
 
-  useEffect(() => {
-    document.title = `kleaf - ${t("Appointments")}`;
-  }, []);
+  const [activeTab, handleTabChange] = useModuleTab("appointments");
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
-  const initialTab: TabValue =
-    requestedTab && VALID_TABS.includes(requestedTab as TabValue)
-      ? (requestedTab as TabValue)
-      : "appointments";
-  const [activeTab, setActiveTab] = useState<TabValue>(initialTab);
-
-  const handleTabChange = (next: string) => {
-    setActiveTab(next as TabValue);
-    const nextParams = new URLSearchParams(searchParams);
-    if (next === "appointments") {
-      nextParams.delete("tab");
-    } else {
-      nextParams.set("tab", next);
-    }
-    setSearchParams(nextParams, { replace: true });
-  };
 
   const {
     data: appointmentsPageData,

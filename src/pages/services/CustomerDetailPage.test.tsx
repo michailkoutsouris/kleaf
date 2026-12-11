@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { recordRoute } from "@/lib/modules";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -152,7 +153,7 @@ describe("CustomerDetailPage", () => {
         <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
           <Routes>
             <Route path="/operations/customers" element={<div>Customers List</div>} />
-            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
           </Routes>
         </MemoryRouter>
       </TooltipProvider>,
@@ -199,7 +200,7 @@ describe("CustomerDetailPage", () => {
       <TooltipProvider delayDuration={0}>
         <MemoryRouter initialEntries={["/operations/customers/customer/CUS-MISSING1"]}>
           <Routes>
-            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
           </Routes>
         </MemoryRouter>
       </TooltipProvider>,
@@ -229,7 +230,7 @@ describe("CustomerDetailPage", () => {
       <TooltipProvider delayDuration={0}>
         <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
           <Routes>
-            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
           </Routes>
         </MemoryRouter>
       </TooltipProvider>,
@@ -259,7 +260,7 @@ describe("CustomerDetailPage", () => {
       <TooltipProvider delayDuration={0}>
         <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
           <Routes>
-            <Route path="/operations/customers/customer/:customerId" element={<CustomerDetailPage />} />
+            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
           </Routes>
         </MemoryRouter>
       </TooltipProvider>,

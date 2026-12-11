@@ -12,7 +12,8 @@ import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
 import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MagnifyingGlassIcon, HouseIcon, BuildingApartmentIcon, CalendarIcon, CashRegisterIcon, CarIcon, FileTextIcon, GearIcon, UsersIcon, UserIcon, InvoiceIcon, TrendUpIcon, BuildingsIcon, ShoppingCartIcon, PackageIcon, PlusIcon, TagIcon, MapPinIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon, CarIcon, UserIcon, BuildingsIcon, PackageIcon, TagIcon } from "@/components/ui/phosphor-icons";
+import { modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type QuickCreateId } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
 import { useCustomers } from "@/components/customers/customer-data";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -113,288 +114,34 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     setRecentSearches((current) => [searchTerm, ...current.filter((s) => s !== searchTerm)].slice(0, 5));
   }, []);
 
-  // Define all available commands
+  // The pages (lib/modules.ts), then the records the palette starts.
   const commands: CommandAction[] = useMemo(
     () => [
-      // Navigation - Only sidebar pages
-      {
-        id: "nav-dashboard",
-        title: t("Dashboard"),
-        description: t("View overview and statistics"),
-        icon: HouseIcon,
+      ...PALETTE_PAGES.map((page) => ({
+        id: `nav-${page.id}`,
+        title: t(page.label),
+        description: page.description && t(page.description),
+        icon: page.icon,
         category: t("Navigation"),
-        keywords: ["dashboard", "home", "overview", "stats"],
+        keywords: [...page.keywords],
         action: () => {
-          navigate("/dashboard");
+          navigate(page.to);
           onOpenChange(false);
         },
-      },
-      {
-        id: "nav-bills",
-        title: t("Expenses"),
-        description: t("Manage expenses and bills"),
-        icon: FileTextIcon,
-        category: t("Navigation"),
-        keywords: ["bills", "expenses", "costs"],
-        action: () => {
-          navigate("/operations/suppliers-orders?tab=bills");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-store-data",
-        title: t("Register closure"),
-        description: t("Track sales and revenue"),
-        icon: TrendUpIcon,
-        category: t("Navigation"),
-        keywords: ["store", "sales", "revenue", "income", "core"],
-        action: () => {
-          navigate("/operations/register-closure");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-inventory",
-        title: t("Inventory"),
-        description: t("Manage inventory items"),
-        icon: WarehouseIcon,
-        category: t("Navigation"),
-        keywords: ["inventory", "stock", "items", "products"],
-        action: () => {
-          navigate("/operations/inventory");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-locations",
-        title: t("Locations"),
-        description: t("Warehouses, stores and business sites"),
-        icon: MapPinIcon,
-        category: t("Navigation"),
-        keywords: ["locations", "warehouse", "store", "site", "branch"],
-        action: () => {
-          navigate("/operations/locations");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-customers",
-        title: t("Customers"),
-        description: t("Manage customer information"),
-        icon: UsersIcon,
-        category: t("Navigation"),
-        keywords: ["customers", "clients", "contacts"],
-        action: () => {
-          navigate("/operations/customers");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-sales-service",
-        title: t("Sales"),
-        description: t("Track and analyze customer sales transactions"),
-        icon: ShoppingCartIcon,
-        category: t("Navigation"),
-        keywords: ["sales", "operations", "revenue", "pos"],
-        action: () => {
-          navigate("/operations/sales");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-quotes",
-        title: t("Quotes"),
-        description: t("Prepare price offers and convert them into sales"),
-        icon: InvoiceIcon,
-        category: t("Navigation"),
-        keywords: ["quote", "quotes", "offer", "proposal", "προσφορά", "operations"],
-        action: () => {
-          navigate("/operations/quotes");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-crm",
-        title: t("CRM"),
-        description: t("Track sales leads through the pipeline"),
-        icon: UsersIcon,
-        category: t("Navigation"),
-        keywords: ["crm", "lead", "leads", "pipeline", "ευκαιρία", "operations"],
-        action: () => {
-          navigate("/operations/crm");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-invoicing",
-        title: t("Invoicing"),
-        description: t("Preview and download generated invoice documents"),
-        icon: InvoiceIcon,
-        category: t("Navigation"),
-        keywords: ["invoices", "invoice", "pdf", "billing", "operations"],
-        action: () => {
-          navigate("/operations/invoicing");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-suppliers-orders",
-        title: t("Suppliers & Orders"),
-        description: t("Manage suppliers and purchase orders"),
-        icon: BuildingsIcon,
-        category: t("Navigation"),
-        keywords: ["suppliers", "vendors", "orders", "purchase"],
-        action: () => {
-          navigate("/operations/suppliers-orders");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-register-closure",
-        title: t("Register closure"),
-        description: t("Daily register reconciliation"),
-        icon: CashRegisterIcon,
-        category: t("Navigation"),
-        keywords: ["register", "closure", "cash", "reconciliation", "daily"],
-        action: () => {
-          navigate("/operations/register-closure");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-accommodation",
-        title: t("Accommodation"),
-        description: t("Manage accommodation bookings"),
-        icon: BuildingApartmentIcon,
-        category: t("Navigation"),
-        keywords: ["accommodation", "bookings", "reservations", "hotel"],
-        action: () => {
-          navigate("/operations/accommodation");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-calendar",
-        title: t("Calendar"),
-        description: t("Plan and review operational dates across every module"),
-        icon: CalendarIcon,
-        category: t("Navigation"),
-        keywords: ["calendar", "schedule", "events", "timeline", "operations"],
-        action: () => {
-          navigate("/operations/calendar");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-appointments",
-        title: t("Appointments"),
-        description: t("Schedule service appointments and set up appointment topics"),
-        icon: CalendarIcon,
-        category: t("Navigation"),
-        keywords: [
-          "appointments",
-          "schedule",
-          "service",
-          "Appointment topics",
-          "operations",
-        ],
-        action: () => {
-          navigate("/operations/appointments");
-          onOpenChange(false);
-        },
-      },
-
-      // Quick Actions - Match button labels on pages
-      {
-        id: "action-add-sale",
-        title: t("Add Sale"),
-        description: t("Record a new sale"),
-        icon: PlusIcon,
+      })),
+      ...(Object.keys(QUICK_CREATE) as QuickCreateId[]).map((id) => ({
+        id: `action-${id}`,
+        title: t(QUICK_CREATE[id].label),
+        description: t(QUICK_CREATE[id].description),
+        icon: QUICK_CREATE[id].icon,
         category: t("Quick Actions"),
-        keywords: ["add", "new", "sale", "income", "create"],
+        keywords: [...QUICK_CREATE[id].keywords],
         action: () => {
           onOpenChange(false);
-          navigate("/operations/register-closure");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-sale"));
-          }, 150);
+          const { to, state } = quickCreate(id);
+          navigate(to, { state });
         },
-      },
-      {
-        id: "action-add-bill",
-        title: t("Add Bill"),
-        description: t("Record a new expense"),
-        icon: PlusIcon,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "bill", "expense", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders?tab=bills");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-bill"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-supplier",
-        title: t("Add Supplier"),
-        description: t("Add a new supplier"),
-        icon: PlusIcon,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "supplier", "vendor", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-supplier"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-new-order",
-        title: t("New Order"),
-        description: t("Create a new purchase order"),
-        icon: PlusIcon,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "purchase", "order", "po", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-purchase-order"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-item",
-        title: t("Add item"),
-        description: t("Add a new inventory item"),
-        icon: PlusIcon,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "inventory", "item", "stock", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/inventory");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-inventory-item"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-booking",
-        title: t("Add Booking"),
-        description: t("Create a new booking"),
-        icon: PlusIcon,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "booking", "reservation", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/accommodation");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("kleaf:add-booking"));
-          }, 150);
-        },
-      },
+      })),
     ],
     [navigate, onOpenChange, language],
   );
@@ -427,7 +174,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           icon: UserIcon,
           category: t("Customers"),
           keywords: [],
-          action: goTo(`/operations/customers/customer/${row.id}`),
+          action: goTo(recordPath("customers", row.id)),
         });
       });
 
@@ -442,7 +189,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           icon: PackageIcon,
           category: t("Inventory Items"),
           keywords: [],
-          action: goTo("/operations/inventory"),
+          action: goTo(modulePath("inventory")),
         });
       });
 
@@ -457,7 +204,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           icon: BuildingsIcon,
           category: t("Suppliers"),
           keywords: [],
-          action: goTo(`/operations/suppliers-orders/supplier/${row.id}`),
+          action: goTo(recordPath("suppliers-orders", row.id)),
         });
       });
 
@@ -472,7 +219,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           icon: TagIcon,
           category: t("Products & Services"),
           keywords: [],
-          action: goTo("/operations/products-services"),
+          action: goTo(modulePath("products-services")),
         });
       });
 
@@ -495,7 +242,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           icon: CarIcon,
           category: t("Vehicles"),
           keywords: [],
-          action: goTo(`/operations/vehicles/vehicle/${row.publicId}`),
+          action: goTo(recordPath("vehicles", row.publicId)),
         });
       });
 

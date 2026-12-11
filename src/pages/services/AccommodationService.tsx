@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useQuickCreate } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
 
@@ -52,26 +53,11 @@ const AccommodationService = () => {
     [bookings, businessTimeZone],
   );
 
-  // Set browser tab title
-  useEffect(() => {
-    const appName = "kleaf";
-    const pageTitle = t("Accommodation");
-    document.title = `${appName} - ${pageTitle}`;
-  }, []);
-
-  useEffect(() => {
-    const handleAddBooking = () => {
-      setEditingBooking(undefined);
-      setBookingDialogOpen(true);
-    };
-    window.addEventListener("kleaf:add-booking", handleAddBooking);
-    return () => window.removeEventListener("kleaf:add-booking", handleAddBooking);
-  }, []);
-
   const handleAddBooking = () => {
     setEditingBooking(undefined);
     setBookingDialogOpen(true);
   };
+  useQuickCreate({ booking: handleAddBooking });
 
   const handleEditBooking = (booking: Booking) => {
     setEditingBooking(booking);
