@@ -8,6 +8,7 @@
 // fields and never spread raw args into the DB, so extra keys are inert).
 import { z } from "zod";
 
+import { MONEY_MAX } from "../../../src/shared/currency";
 import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
 import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
 import { RECURRENCE_LIMITS } from "../../../src/shared/recurrence";
@@ -31,9 +32,17 @@ export const shortText = z.string().max(500);
 export const mediumText = z.string().max(5_000);
 export const longText = z.string().max(50_000);
 
-/** Monetary amount / quantity: a finite number within sane accounting bounds. */
-export const money = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
-export const quantity = money;
+/** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
+export const money = z.number().finite().min(-MONEY_MAX).max(MONEY_MAX);
+/** An amount that can't be negative (a price, a limit, a threshold). */
+export const amount = money.min(0);
+/**
+ * A quantity, a count or a total the window computed from typed amounts:
+ * wider than one typed amount, since many lines add up past it.
+ */
+export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
+/** A percentage: a tax rate or a discount, 0 to 100. */
+export const percent = z.number().finite().min(0).max(100);
 
 /** Epoch-milliseconds timestamp (bigint columns arrive as JS numbers). */
 export const epochMs = z.number().finite().min(0).max(4_102_444_800_000); // ≤ year 2100

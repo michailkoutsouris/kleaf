@@ -5,7 +5,7 @@ import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/busines
 import { PAYMENT_ACCOUNT_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
-import { calendarDate, clockTime, money, mutationBase, noArgs, z } from "./common";
+import { amount, calendarDate, clockTime, money, mutationBase, noArgs, percent, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 // The settings a country preset seeds (data/country-presets.json), in its shapes.
@@ -23,7 +23,7 @@ const documentKind = z.string().min(1).max(200);
 const taxCode = {
   id: taxCodeId,
   label: wording,
-  rate: z.number().min(0).max(100),
+  rate: percent,
   kind: z.enum(["standard", "reduced", "zero", "exempt", "reverse-charge"]),
   note: wording,
   applyOnTop: z.boolean(),
@@ -116,7 +116,7 @@ export const settingsSchemas = {
   "settings.updateProcurementSettings": z
     .object({
       ...mutationBase,
-      poApprovalThreshold: z.union([z.number().min(0).max(999_999_999), z.null()]).optional(),
+      poApprovalThreshold: amount.nullable().optional(),
     })
     .passthrough(),
   "settings.updateTimeZone": z

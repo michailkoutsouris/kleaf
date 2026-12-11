@@ -8,6 +8,7 @@ import {
   longText,
   mediumText,
   money,
+  percent,
   mutationBase,
   optionalIdArg,
   quantity,
@@ -38,7 +39,7 @@ const orderLineItem = z
     description: mediumText.optional().nullable(),
     quantityOrdered: quantity.optional().nullable(),
     unitPrice: money.optional().nullable(),
-    discountPercent: money.optional().nullable(),
+    discountPercent: percent.optional().nullable(),
     taxGroupId,
     notes: mediumText.optional().nullable(),
   })

@@ -2,6 +2,7 @@
 // `args.*` read in the handlers. Names and SKUs are required here; the
 // handlers keep their own errors for the counted quantity and the imports.
 import {
+  amount,
   idArg,
   importColumn,
   importSchemas,
@@ -59,7 +60,7 @@ const upsertInventorySupplier = z
     supplierType: z.enum(SUPPLIER_TYPES.values).optional().nullable(),
     paymentTerms: z.enum(SUPPLIER_PAYMENT_TERMS.values).optional().nullable(),
     paymentMethod: z.enum(SUPPLIER_PAYMENT_METHODS.values).optional().nullable(),
-    creditLimit: money.optional().nullable(),
+    creditLimit: amount.optional().nullable(),
     currency: z.string().max(16).optional().nullable(),
     bankName: shortText.optional().nullable(),
     bankIban: z.string().max(64).optional().nullable(),

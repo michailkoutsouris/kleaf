@@ -2,6 +2,7 @@
 // `args.*` read in the handlers. The name is required here; the handler keeps
 // its normalization errors (country), which the import shares.
 import {
+  amount,
   idArg,
   importColumn,
   importSchemas,
@@ -38,7 +39,7 @@ const upsertCustomer = z
     marketingConsent: z.boolean().optional(),
     notes: longText.optional().nullable(),
     priceListId: optionalIdArg,
-    creditLimit: z.number().min(0).max(999_999_999).optional().nullable(),
+    creditLimit: amount.optional().nullable(),
     // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).
     taxGroupId,
   })

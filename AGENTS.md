@@ -1873,7 +1873,9 @@ document wording, the enum definitions and status machines, the schedule
 rules, register-closure warnings, public ids (`public-ids.ts`: alphabet,
 prefixes, normalizers), money rounding (`roundMoney` in `tax-engine.ts`, the
 one two-decimal rounder) and the shared limits (`MONEY_MAX` in `currency.ts`,
-which `MoneyInput` applies by default; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
+which `MoneyInput` applies by default and the service's `money`/`amount`
+argument rules read; quantities and computed totals keep the wider `quantity`
+rule, rates and discounts the `percent` one, all in `service/src/validation/common.ts`; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
 `DEFAULT_UNIT` in `units.ts`; `NOTES_MAX`, `MILEAGE_MAX` and
 `PAYMENT_ACCOUNT_MAX` in `field-limits.ts`; `SHIFT_BREAK_MINUTES` in
 `schedule.ts`; `DOCUMENT_PREFIX_MAX` in `business-documents.ts`;

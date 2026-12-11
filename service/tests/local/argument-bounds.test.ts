@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
+import { MONEY_MAX } from "../../../src/shared/currency";
 import { freshBusinessFile } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -50,6 +51,22 @@ describe("argument bounds", () => {
     await expect(write(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: "SUP-1", paymentMethod: "bank_transfer" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
       message: expect.stringContaining("paymentMethod"),
+    });
+  });
+
+  it("take a typed amount only up to the window's MONEY_MAX, and a rate only up to 100", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(write(service, "customers.upsertCustomer", { fullName: "A", creditLimit: MONEY_MAX + 1 })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("creditLimit"),
+    });
+    await expect(write(service, "settings.updateProcurementSettings", { poApprovalThreshold: MONEY_MAX + 1 })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("poApprovalThreshold"),
+    });
+    await expect(write(service, "catalog.upsertCatalogItem", { customName: "Oil", itemType: "product", vatRate: 101 })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("vatRate"),
     });
   });
 

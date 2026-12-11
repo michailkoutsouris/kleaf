@@ -8,6 +8,7 @@ import {
   importSchemas,
   mediumText,
   money,
+  percent,
   mutationBase,
   noArgs,
   optionalIdArg,
@@ -40,7 +41,7 @@ const manualTemplate = z
     // The handler hard-requires a name (400 otherwise).
     templateName: z.string().min(1).max(500),
     itemType: itemType.optional().nullable(),
-    vatRate: money.optional().nullable(),
+    vatRate: percent.optional().nullable(),
     unitLabel: shortText.optional().nullable(),
     description: mediumText.optional().nullable(),
   })
@@ -56,7 +57,7 @@ const upsertCatalogItem = z
     manualTemplate: manualTemplate.optional().nullable(),
     itemType: itemType.optional().nullable(),
     defaultPrice: money.optional().nullable(),
-    vatRate: money.optional().nullable(),
+    vatRate: percent.optional().nullable(),
     // The item's default tax group (an id from settings); null clears it, left out keeps it.
     taxGroupId,
     unitLabel: shortText.optional().nullable(),
