@@ -26,7 +26,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
 import { customerSchema, validateInput } from "@/lib/validation";
 import { MoneyInput } from "@/components/ui/money-input";
-import { rpcQuery } from "@/lib/rpc-client";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
@@ -74,24 +74,12 @@ const CustomerDialog = ({
   const [creditLimit, setCreditLimit] = useState("");
   // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
   const [taxGroupId, setTaxGroupId] = useState("");
-  const [priceLists, setPriceLists] = useState<PriceListRecord[]>([]);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ fullName?: string; email?: string }>({});
   
-  // Price lists are an optional assignment — load them when the dialog opens
-  // (imperative read; the dialog is also rendered without an AuthProvider in tests).
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    void rpcQuery<PriceListRecord[]>(api.priceLists.listPriceLists, {})
-      .then((lists) => {
-        if (!cancelled) setPriceLists(lists ?? []);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
+  // Price lists are an optional assignment, read while the dialog is open.
+  const { data: priceListRows } = useRpcQuery<PriceListRecord[]>(api.priceLists.listPriceLists, {}, { enabled: open });
+  const priceLists = priceListRows ?? [];
 
   useFormFill(open, [customer], () => {
     setErrors({});

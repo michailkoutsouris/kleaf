@@ -5,6 +5,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import CustomerDialog from "@/components/customers/CustomerDialog";
 // The business country the component sees; a test sets it.
 const business = vi.hoisted(() => ({ country: null as string | null }));
+// The dialog reads the price lists to offer; none here.
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined, isPending: false }) }));
 vi.mock("@/context/BusinessContext", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
   return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };

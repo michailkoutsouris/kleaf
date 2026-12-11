@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useRef, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
-import { getCreditStatus, type CreditStatus } from "@/lib/price-lists-storage";
+import type { CreditStatus } from "@/lib/price-lists-storage";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -35,7 +37,6 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, businessTodayDate, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
-  getCatalogItems,
   saveCustomerSale,
   updateCustomerSale,
   type StoreCatalogItem,
@@ -114,10 +115,15 @@ const CustomerSaleDialog = ({
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
-  const [catalogItems, setCatalogItems] = useState<StoreCatalogItem[]>([]);
+  // The catalog to sell from, read while the dialog is open; an item added from the sidecar
+  // joins it at once, before the refresh after its save brings it back with the rest.
+  const { data: catalogRows, isPending: catalogLoading } = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems, {}, { enabled: open });
+  const [addedItems, setAddedItems] = useState<StoreCatalogItem[]>([]);
+  const catalogItems = useMemo(() => {
+    const rows = catalogRows ?? [];
+    return [...rows, ...addedItems.filter((added) => !rows.some((item) => item.id === added.id))];
+  }, [catalogRows, addedItems]);
   const [itemRows, setItemRows] = useState<DraftSaleItem[]>([]);
-  const [catalogLoading, setCatalogLoading] = useState(false);
-  const [creditStatus, setCreditStatus] = useState<CreditStatus | null>(null);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<SaleErrors>({});
   const fields = useFieldRegistry();
@@ -165,11 +171,6 @@ const CustomerSaleDialog = ({
     return details.join(" · ");
   };
 
-  useEffect(() => {
-    if (!open) return;
-    loadCatalog();
-  }, [open, sale]);
-
   useFormFill(open, [sale], () => {
     setErrors({});
     if (sale) {
@@ -209,18 +210,6 @@ const CustomerSaleDialog = ({
       setItemRows([createDraftItem()]);
     }
   });
-
-  const loadCatalog = async () => {
-    try {
-      setCatalogLoading(true);
-      const data = await getCatalogItems();
-      setCatalogItems(data);
-    } catch (error) {
-      console.error("Error loading catalog items:", error);
-    } finally {
-      setCatalogLoading(false);
-    }
-  };
 
   const handleSave = async () => {
     if (!date) {
@@ -399,26 +388,9 @@ const CustomerSaleDialog = ({
   const saleTotal = pricing.gross;
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
-  // Soft credit check (warn-only) + customer-specific re-pricing when the
-  // selected customer changes.
-  useEffect(() => {
-    if (!open || !customerId) {
-      setCreditStatus(null);
-      return;
-    }
-    let cancelled = false;
-    void getCreditStatus(customerId)
-      .then((status) => {
-        if (!cancelled) setCreditStatus(status);
-      })
-      .catch(() => {
-        if (!cancelled) setCreditStatus(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-     
-  }, [open, customerId]);
+  // Soft credit check (warn-only) for the chosen customer.
+  const { data: creditData } = useRpcQuery<CreditStatus>(api.customers.getCreditStatus, { customerId }, { enabled: open && Boolean(customerId) });
+  const creditStatus = customerId ? creditData : undefined;
 
   const paidNow =
     paymentStatus === "paid" ? saleTotal : paymentStatus === "partial" ? Number(paidAmountInput) || 0 : 0;
@@ -429,9 +401,7 @@ const CustomerSaleDialog = ({
 
   // ── Sidecar quick-add: create a related entity and flow it into this sale ──
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
-    setCatalogItems((prev) =>
-      prev.some((item) => item.id === created.id) ? prev : [...prev, created],
-    );
+    setAddedItems((prev) => [...prev, created]);
     // It fills the first unpicked line, so the new sale's empty line is not left behind.
     setItemRows((prev) => {
       const empty = prev.findIndex((row) => !row.catalogItemId);

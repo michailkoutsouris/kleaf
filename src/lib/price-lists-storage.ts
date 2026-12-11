@@ -91,7 +91,3 @@ export async function getResolvedPrices(
   });
 }
 
-/** Soft credit check for the sale dialog (warn-only). */
-export async function getCreditStatus(customerId: string): Promise<CreditStatus> {
-  return rpcQuery<CreditStatus>(api.customers.getCreditStatus, { customerId });
-}

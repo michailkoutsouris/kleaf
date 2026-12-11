@@ -7,14 +7,15 @@ import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
 const {
   toast,
   customerRows,
-  getCatalogItems,
+  catalogRows,
   saveCustomerSale,
   updateCustomerSale,
 } = vi.hoisted(() => ({
   toast: vi.fn(),
   // The customer picker's list, as customers.listCustomers returns it.
   customerRows: { list: [] as Array<Record<string, unknown>> },
-  getCatalogItems: vi.fn(),
+  // The catalog to sell from, as catalog.listCatalogItems returns it.
+  catalogRows: { list: [] as Array<Record<string, unknown>> },
   saveCustomerSale: vi.fn(),
   updateCustomerSale: vi.fn(),
 }));
@@ -25,6 +26,8 @@ vi.mock("@/lib/rpc-hooks", () => ({
     data:
       String(fnRef) === "customers.listCustomers"
         ? customerRows.list
+        : String(fnRef) === "catalog.listCatalogItems"
+        ? catalogRows.list
         : String(fnRef) === "priceLists.getResolvedPrices"
         ? {
             prices: (args.lines ?? []).map((line) => ({
@@ -77,7 +80,6 @@ vi.mock("@/lib/storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");
   return {
     ...actual,
-    getCatalogItems,
     saveCustomerSale,
     updateCustomerSale,
   };
@@ -98,7 +100,7 @@ describe("CustomerSaleDialog", () => {
   it("surfaces backend stock shortage messages on save", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    getCatalogItems.mockResolvedValue([
+    catalogRows.list = ([
       {
         id: "PSV-AAAA1111",
         templateId: "TPL-AAAA1111",
@@ -169,7 +171,7 @@ describe("CustomerSaleDialog editing", () => {
   // native mirror of a Select resets a value whose option is not there yet.
   it("shows the saved customer and item once their lists have loaded", async () => {
     setCustomers([{ id: "CUS-AAAA1111", fullName: "Maria Buyer" }]);
-    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(
       <CustomerSaleDialog
         open
@@ -202,7 +204,7 @@ describe("CustomerSaleDialog validation", () => {
   it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     saveCustomerSale.mockClear();
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Olive Oil");
@@ -224,12 +226,11 @@ describe("CustomerSaleDialog validation", () => {
   it("opens a new sale on an empty line and refuses to save it unpicked", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     saveCustomerSale.mockClear();
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     const picker = await screen.findByRole("combobox", { name: /Catalog item/ });
-    await waitFor(() => expect(getCatalogItems).toHaveBeenCalled());
     expect(picker).not.toHaveTextContent("Olive Oil");
     await user.click(screen.getByRole("button", { name: /add sale/i }));
 
@@ -240,7 +241,7 @@ describe("CustomerSaleDialog validation", () => {
   it("keeps the other lines' errors when a line is removed", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    getCatalogItems.mockResolvedValue([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Olive Oil");
     await user.click(screen.getByRole("button", { name: "Add item" }));
@@ -286,7 +287,7 @@ describe("CustomerSaleDialog taxes", () => {
   it("offers the business file's tax groups on a line, shows its tax and saves the group picked", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    getCatalogItems.mockResolvedValue([widget]);
+    catalogRows.list = ([widget]);
     saveCustomerSale.mockResolvedValue(undefined);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
@@ -318,7 +319,7 @@ describe("CustomerSaleDialog taxes", () => {
   it("takes the customer's tax group over the item's", async () => {
     const user = userEvent.setup();
     setCustomers([{ id: "CUS-EXPORT01", fullName: "Exporter", taxGroupId: "exempt" }]);
-    getCatalogItems.mockResolvedValue([widget]);
+    catalogRows.list = ([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
     await openTaxGroup(user);
@@ -332,7 +333,7 @@ describe("CustomerSaleDialog taxes", () => {
   it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
     const user = userEvent.setup();
     setCustomers([{ id: "CUS-TRADE001", fullName: "Trade buyer" }]);
-    getCatalogItems.mockResolvedValue([widget]);
+    catalogRows.list = ([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
     await openTaxGroup(user);
