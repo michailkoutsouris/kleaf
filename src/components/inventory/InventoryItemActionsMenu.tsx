@@ -1,7 +1,7 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ArrowsLeftRightIcon, BarcodeIcon, ClipboardTextIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import type { InventoryItem } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
 
 interface InventoryItemActionsMenuProps {
   item: InventoryItem;

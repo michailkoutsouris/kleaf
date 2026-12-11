@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { type Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 
 /** The one meaning of "can be picked for new work": employed now and not switched off. */
 export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active" && person.isActive !== false;

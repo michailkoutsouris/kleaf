@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/settings-panel";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
+import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { APPOINTMENT_MINUTES, DEFAULT_APPOINTMENT_MINUTES } from "@/shared/schedule";
 
 type Props = { services: StoreCatalogItem[] };

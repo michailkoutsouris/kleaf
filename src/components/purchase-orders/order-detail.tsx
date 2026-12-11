@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { PurchaseOrder, PurchaseOrderItem } from "@/lib/storage";
+import type { PurchaseOrder, PurchaseOrderItem } from "@/lib/purchase-orders-storage";
 
 type ActivityEntry = {
   id: string;

@@ -28,7 +28,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/formats";
-import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";

@@ -30,14 +30,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
-import {
-  savePersonnel,
-  updatePersonnel,
-  type Personnel,
-  type PersonnelEmploymentType,
-  type PersonnelPayType,
-  type PersonnelStatus,
-} from "@/lib/storage";
+import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
 import { personnelSchema, validateInput } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 

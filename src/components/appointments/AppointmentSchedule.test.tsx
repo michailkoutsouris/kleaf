@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
 import { setFormatOverride } from "@/lib/formats";
 import type { LocationRecord } from "@/lib/locations-storage";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 
 const personnel: Personnel = {
   id: "PER-TEST",

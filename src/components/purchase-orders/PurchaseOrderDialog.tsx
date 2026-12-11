@@ -36,16 +36,9 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import {
-  savePurchaseOrder,
-  getPurchaseOrderById,
-  type PurchaseOrder,
-  type PurchaseOrderItem,
-  type PurchaseOrderStatus,
-  type InventorySupplier,
-  type InventoryItem,
-  type InventoryCategory,
-} from "@/lib/storage";
+import { savePurchaseOrder, getPurchaseOrderById, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";

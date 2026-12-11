@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import ProductComponentsManager from "@/components/catalog/ProductComponentsManager";
-import type { InventoryItem, StoreCatalogItem } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 
 const { toast } = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -50,20 +51,16 @@ const inventoryItemsFixture: InventoryItem[] = [
   } as unknown as InventoryItem,
 ];
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
-  );
-  return {
-    ...actual,
-    getProductComponents: vi.fn().mockResolvedValue([]),
-    getInventoryItemsForProductComponents: vi
-      .fn()
-      .mockImplementation(async () => inventoryItemsFixture),
-    addProductComponent: vi.fn(),
-    removeProductComponent: vi.fn(),
-  };
-});
+vi.mock("@/lib/catalog-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/catalog-storage")>("@/lib/catalog-storage")),
+  getProductComponents: vi.fn().mockResolvedValue([]),
+  addProductComponent: vi.fn(),
+  removeProductComponent: vi.fn(),
+}));
+vi.mock("@/lib/inventory-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/inventory-storage")>("@/lib/inventory-storage")),
+  getInventoryItemsForProductComponents: vi.fn().mockImplementation(async () => inventoryItemsFixture),
+}));
 
 const product: StoreCatalogItem = {
   id: "CAT-1",
@@ -107,7 +104,7 @@ describe("ProductComponentsManager inventory item picker", () => {
   });
 
   it("adds the picked item as a component", async () => {
-    const { addProductComponent } = await import("@/lib/storage");
+    const { addProductComponent } = await import("@/lib/catalog-storage");
     vi.mocked(addProductComponent).mockResolvedValue({ id: "PIC-1", inventoryItemId: "ITM-B", itemName: "Κάψουλες καφέ", quantityRequired: 1, unitCost: 3 } as never);
     const user = userEvent.setup();
     await openPicker(user);
@@ -118,7 +115,7 @@ describe("ProductComponentsManager inventory item picker", () => {
 
 describe("ProductComponentsManager costs", () => {
   it("counts the waste in the total and saves a quantity once it is left, not per keystroke", async () => {
-    const storage = await import("@/lib/storage");
+    const storage = await import("@/lib/catalog-storage");
     vi.mocked(storage.getProductComponents).mockResolvedValueOnce({
       // The total the service sent before the edit; the page works it out itself.
       totalComponentCost: 0,

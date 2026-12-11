@@ -18,7 +18,7 @@ import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
-import { transferStock, type InventoryItem } from "@/lib/storage";
+import { transferStock, type InventoryItem } from "@/lib/inventory-storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 
 interface StockTransferDialogProps {

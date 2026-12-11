@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { CustomerSaleRecord } from "@/lib/storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 const useRpcQueryMock = vi.fn();
 

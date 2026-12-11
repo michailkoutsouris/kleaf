@@ -76,8 +76,8 @@ vi.mock("@/hooks/use-tax-settings", async () => {
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");
+vi.mock("@/lib/sales-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/sales-storage")>("@/lib/sales-storage");
   return {
     ...actual,
     saveCustomerSale,

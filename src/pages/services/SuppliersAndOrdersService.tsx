@@ -10,13 +10,9 @@ import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
-import {
-  type Bill,
-  type InventorySupplier,
-  type PurchaseOrder,
-  type InventoryItem,
-  type InventoryCategory,
-} from "@/lib/storage";
+import type { Bill, PurchaseOrder } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
 import SuppliersTable from "@/components/suppliers/SuppliersTable";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
 import { ImportDialog, SUPPLIER_IMPORT } from "@/components/import/ImportDialog";

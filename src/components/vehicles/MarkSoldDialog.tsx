@@ -16,7 +16,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { validateInput, vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
 import type { VehicleSalesListingRecord } from "@/lib/vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";

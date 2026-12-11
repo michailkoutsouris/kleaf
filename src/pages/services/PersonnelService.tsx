@@ -23,11 +23,8 @@ import { businessDate, businessToday, formatDate, formatNumber } from "@/lib/for
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
-import {
-  type Personnel,
-  type PersonnelMetrics,
-  type StoreCatalogItem,
-} from "@/lib/storage";
+import type { Personnel, PersonnelMetrics } from "@/lib/personnel-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { api } from "@/lib/rpc-api";
 
 const calculatePersonnelMetrics = (personnel: Personnel[], timeZone: string): PersonnelMetrics & { endingSoon: Personnel[] } => {

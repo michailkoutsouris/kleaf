@@ -36,12 +36,8 @@ import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/Lot
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, businessTodayDate, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import {
-  saveCustomerSale,
-  updateCustomerSale,
-  type StoreCatalogItem,
-  type CustomerSaleRecord,
-} from "@/lib/storage";
+import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "@/lib/sales-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { MODULES } from "@/lib/modules";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";

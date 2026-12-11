@@ -39,13 +39,7 @@ import {
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { MODULES } from "@/lib/modules";
-import {
-  type ProductServiceItemType,
-  type ProductServiceTemplate,
-  type StoreCatalogItem,
-  deleteCatalogItem,
-  updateCatalogItem,
-} from "@/lib/storage";
+import { type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "@/lib/catalog-storage";
 import { NACE_SECTOR } from "@/lib/naceSectors";
 import { formatNumber } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";

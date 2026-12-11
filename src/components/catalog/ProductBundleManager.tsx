@@ -17,14 +17,7 @@ import {
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import {
-  getBundleComponents,
-  getCatalogItems,
-  removeBundleComponent,
-  saveBundleComponent,
-  type ProductBundleComponent,
-  type StoreCatalogItem,
-} from "@/lib/storage";
+import { getBundleComponents, getCatalogItems, removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 interface ProductBundleManagerProps {

@@ -34,7 +34,7 @@ import {
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
 

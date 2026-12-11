@@ -23,7 +23,7 @@ import {
 } from "@/lib/appointments-storage";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 
 type Props = {
   open: boolean;

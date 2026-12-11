@@ -24,7 +24,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel, StoreCatalogItem } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import {
   convertAppointmentToRepairOrder,
   deleteServiceAppointment,

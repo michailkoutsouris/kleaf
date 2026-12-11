@@ -15,7 +15,7 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
-import { deleteCustomer, type Customer } from "@/lib/storage";
+import { deleteCustomer, type Customer } from "@/lib/customers-storage";
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";

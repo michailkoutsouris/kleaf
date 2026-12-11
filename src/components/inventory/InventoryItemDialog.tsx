@@ -21,16 +21,8 @@ import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import {
-  saveInventoryItem,
-  getInventoryItemById,
-  getInventorySuppliers,
-  type InventoryItem,
-  type InventoryCategory,
-  type InventoryItemStatus,
-  type InventoryItemSupplier,
-  type InventorySupplier,
-} from "@/lib/storage";
+import { saveInventoryItem, getInventoryItemById, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplier } from "@/lib/inventory-storage";
+import { getInventorySuppliers, type InventorySupplier } from "@/lib/suppliers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";

@@ -39,7 +39,8 @@ beforeAll(() => {
 
 import BillDialog from "@/components/bills/BillDialog";
 import { inBusiness } from "@/test/business";
-import type { Bill, InventorySupplier } from "@/lib/storage";
+import type { Bill } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const { toast, saveBill } = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -55,9 +56,9 @@ vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
+vi.mock("@/lib/purchase-orders-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/purchase-orders-storage")>(
+    "@/lib/purchase-orders-storage",
   );
   return {
     ...actual,

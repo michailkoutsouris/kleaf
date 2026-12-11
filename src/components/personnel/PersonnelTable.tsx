@@ -21,10 +21,7 @@ import {
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate as formatLocaleDate } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import {
-  deletePersonnel,
-  type Personnel,
-} from "@/lib/storage";
+import { deletePersonnel, type Personnel } from "@/lib/personnel-storage";
 
 interface PersonnelTableProps {
   personnel: Personnel[];

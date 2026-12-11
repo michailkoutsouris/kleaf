@@ -8,11 +8,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
-import {
-  type InventoryItem,
-  type InventoryCategory,
-  type InventorySupplier,
-} from "@/lib/storage";
+import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 import InventoryItemsTable from "@/components/inventory/InventoryItemsTable";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
@@ -24,7 +21,7 @@ import StockCountDialog from "@/components/inventory/StockCountDialog";
 import { CountDueTable } from "@/components/inventory/CountDueTable";
 import StockTransferDialog from "@/components/inventory/StockTransferDialog";
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
-import { createReplenishmentDraft } from "@/lib/storage";
+import { createReplenishmentDraft } from "@/lib/purchase-orders-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";

@@ -18,7 +18,7 @@ import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icon
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
-import type { PurchaseOrder } from "@/lib/storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { Figure } from "@/components/ui/figure";
 
 // The field whose changes make the status history.

@@ -9,8 +9,8 @@ vi.mock("@/lib/rpc-hooks", async () => ({
   ...(await vi.importActual<typeof import("@/lib/rpc-hooks")>("@/lib/rpc-hooks")),
   useRpcQuery: () => ({ data: undefined }),
 }));
-vi.mock("@/lib/storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
+vi.mock("@/lib/personnel-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/personnel-storage")>("@/lib/personnel-storage")),
   getPersonnel: vi.fn().mockResolvedValue([]),
 }));
 // The quick-add's own dialog: it hands back the item it made.

@@ -35,13 +35,9 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatDate, formatLocale, formatMoney, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
-import {
-  updateInventorySupplierAvatar,
-  type InventorySupplier,
-  type InventorySupplierContact,
-  type ProductSupplierLink,
-  type PurchaseOrder,
-} from "@/lib/storage";
+import { updateInventorySupplierAvatar, type InventorySupplier, type InventorySupplierContact } from "@/lib/suppliers-storage";
+import type { ProductSupplierLink } from "@/lib/catalog-storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
 import { avatarFallback, NotRecorded, AddressFacts, RECORD_LINK_CLASS } from "@/components/ui/record";

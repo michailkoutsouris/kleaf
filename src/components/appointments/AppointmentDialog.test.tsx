@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import AppointmentDialog from "@/components/appointments/AppointmentDialog";
 import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
-import type { StoreCatalogItem } from "@/lib/storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 
 const saveMock = vi.fn();
 

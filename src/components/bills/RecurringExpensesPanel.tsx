@@ -36,13 +36,8 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import {
-  deleteRecurringExpense,
-  generateRecurringExpenseBill,
-  saveRecurringExpense,
-  type RecurringExpenseRecord,
-  type InventorySupplier,
-} from "@/lib/storage";
+import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 

@@ -15,7 +15,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import {
   rentalAgreementSchema,
   validateInput,

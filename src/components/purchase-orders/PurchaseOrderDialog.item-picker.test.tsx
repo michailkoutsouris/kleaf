@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import PurchaseOrderDialog from "@/components/purchase-orders/PurchaseOrderDialog";
-import type { InventoryItem, InventorySupplier } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const { toast } = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -19,9 +20,9 @@ vi.mock("@/hooks/use-organization-currency", () => ({
 // Tax groups, locations and suppliers come over RPC; this picker test runs with none loaded.
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
+vi.mock("@/lib/purchase-orders-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/purchase-orders-storage")>(
+    "@/lib/purchase-orders-storage",
   );
   return {
     ...actual,

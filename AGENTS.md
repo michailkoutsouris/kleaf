@@ -74,7 +74,9 @@ Read before you change anything:
   local service.
 - **Client data layer:** TanStack Query only. Reads use `useRpcQuery`
   (`src/lib/rpc-hooks.ts`); writes are awaited RPCs through the domain functions
-  in `src/lib/storage.ts` / `*-storage.ts`.
+  in `src/lib/<domain>-storage.ts` (one module per domain: customers, sales,
+  catalog, inventory, suppliers, purchase-orders, personnel, bookings, …; there
+  is no catch-all `storage.ts`, and a domain module never re-exports another's).
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`, typed by
   `RpcName`); `src/lib/rpc-api.ts` builds `api.<module>.<fn>` (the dotted RPC
   name) from the catalogue. `api` is the one name for it: no `rpcApi`/`rpc` aliases.
@@ -1546,7 +1548,7 @@ it.** Canonical homes:
 | Address fields | `AddressFields` (`ui/address-fields.tsx`) | plain hand-typed address, city, postal code, optional region and country; never an online lookup, autocomplete or map |
 | Tax ID and tax office | `TaxIdFields` (`ui/tax-id-fields.tsx`) | the customer's and supplier's pair; it runs the country check (`lib/tax-id-warning.ts`), which only warns: the tax ID saves as typed |
 | A customer as the pages read it | `useCustomers`, `useCustomer`, `useCustomerSales` (`customers/customer-data.ts`) | THE customer read model: the service's `customerResponse` row as it comes (id = publicId, camelCase), the same shape page data embeds. Never map customer rows in a page or keep a second mapper: a fork that drops a field (price list, credit limit, tax group, version) clears it on the next edit |
-| Rows the window reads | the service's own response shape (`id` = publicId, camelCase, defaults filled by one `*Response` function in the route) | customers, staff and bookings are typed in `src/lib/storage.ts` as the row the service returns. Never add a client mapper that renames or re-defaults a service row (the Convex-era snake_case models and the /core Supplier/Bill copies were removed for this); a default the window needs belongs in the route's response function. A record not saved yet has no id (never `0`, never a `tmp-` prefix); a list row that needs a React key before it is saved keeps that key in its own field. Page data (`pageData.*`) passes each module's list on as it comes, never re-keyed or renamed: the dashboard's days are the register closures, the repair order dialog's catalog items are keyed by `id` |
+| Rows the window reads | the service's own response shape (`id` = publicId, camelCase, defaults filled by one `*Response` function in the route) | customers, staff and bookings are typed in their `src/lib/*-storage.ts` as the row the service returns. Never add a client mapper that renames or re-defaults a service row (the Convex-era snake_case models and the /core Supplier/Bill copies were removed for this); a default the window needs belongs in the route's response function. A record not saved yet has no id (never `0`, never a `tmp-` prefix); a list row that needs a React key before it is saved keeps that key in its own field. Page data (`pageData.*`) passes each module's list on as it comes, never re-keyed or renamed: the dashboard's days are the register closures, the repair order dialog's catalog items are keyed by `id` |
 | Service appointments | `AppointmentDialog`, `AppointmentsTable` (`appointments/`); `appointmentSaveFields` (`lib/appointments-storage.ts`) | ONE dialog and ONE table for `service_appointments`; `workshop` switches to the vehicle view (vehicle, type, bay, technician; convert to a repair order). A save sends every field; a partial save (drag to move) spreads `appointmentSaveFields(appointment)` first, so it never resets the type or the vehicle. The staff rows of the working-hours and topics editors are `StaffRows` |
 | Purchase order and bill detail | `useOrderDetail`, `OrderHistory`, `OrderLines` (`purchase-orders/order-detail.tsx`); `OrderPayment` | the detail dialogs share the full-record read, the change history and the lines; the order's actions come from the table's `actionOptionsFor`. A bill saves only its header (`saveBill(BillHeader)`); payment is its own action |
 | Lots and serials typed in | `LotRows` (`inventory/LotRows.tsx`); `parseSerials`, `parseLots` (`lib/tracking-entry.ts`) | lot rows (number, quantity, optional expiry) wherever lots are picked or entered; the one compact text field (receiving) reads with the same parsers |
@@ -1648,7 +1650,7 @@ The client trusts the server. A correct flow:
   hand-rolled cache/snapshot; TanStack owns caching. Derive/sort/filter in a
   `useMemo` over `data ?? []`. Map load state from `isPending`; "resolved once" is
   `data !== undefined`.
-- **Writes:** call the domain function in `storage.ts`/`*-storage.ts`, which does
+- **Writes:** call the domain function in its `*-storage.ts`, which does
   `await rpcMutation(api.<module>.<fn>, args)`. `rpcMutation` is the one write
   helper: it adds a fresh `clientMutationId` to every call itself, so no caller
   passes one and no write function takes one as an option. A write function

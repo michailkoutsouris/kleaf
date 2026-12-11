@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { InventorySupplier } from "@/lib/storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 /** What the picker needs of a supplier; a bill's and an order's supplier rows both have it. */
 export interface SupplierLike {

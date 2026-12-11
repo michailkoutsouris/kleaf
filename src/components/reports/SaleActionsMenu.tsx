@@ -1,7 +1,7 @@
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import { ClipboardTextIcon, TrashIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
-import type { CustomerSaleRecord } from "@/lib/storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 interface SaleActionsMenuProps {
   sale: CustomerSaleRecord;

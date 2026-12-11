@@ -9,12 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { csvAmount, formatNumber } from "@/lib/formats";
-import {
-  deleteInventoryItem,
-  type InventoryItem,
-  type InventoryCategory,
-  type InventoryItemStatus,
-} from "@/lib/storage";
+import { deleteInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus } from "@/lib/inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
 import { formatUnitLabel } from "@/lib/unit-options";

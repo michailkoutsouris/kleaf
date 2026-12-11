@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
-import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 const useRpcQueryMock = vi.fn();
 const deleteCustomerSaleMock = vi.fn();
@@ -19,9 +20,9 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
+vi.mock("@/lib/sales-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/sales-storage")>(
+    "@/lib/sales-storage",
   );
 
   return {

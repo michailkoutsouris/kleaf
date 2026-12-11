@@ -42,27 +42,27 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a supplier",
     rpc: "inventory.upsertInventorySupplier",
-    save: async (version) => (await import("./storage")).saveInventorySupplier({ id: "SUP-1", name: "Acme", version }),
+    save: async (version) => (await import("./suppliers-storage")).saveInventorySupplier({ id: "SUP-1", name: "Acme", version }),
   },
   {
     name: "an inventory item",
     rpc: "inventory.upsertInventoryItem",
-    save: async (version) => (await import("./storage")).saveInventoryItem({ id: "ITM-1", sku: "B-1", name: "Bolt", version }),
+    save: async (version) => (await import("./inventory-storage")).saveInventoryItem({ id: "ITM-1", sku: "B-1", name: "Bolt", version }),
   },
   {
     name: "a purchase order",
     rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("./storage")).savePurchaseOrder({ id: "POR-1", supplierId: "SUP-1", version, items: [] }),
+    save: async (version) => (await import("./purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", supplierId: "SUP-1", version, items: [] }),
   },
   {
     name: "a purchase order's status",
     rpc: "purchaseOrders.updatePurchaseOrderStatus",
-    save: async (version) => (await import("./storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
+    save: async (version) => (await import("./purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
   },
   {
     name: "a bill",
     rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("./storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
+    save: async (version) => (await import("./purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
   },
 ];
 

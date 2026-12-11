@@ -14,10 +14,7 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import {
-  deleteInventoryCategory,
-  type InventoryCategory,
-} from "@/lib/storage";
+import { deleteInventoryCategory, type InventoryCategory } from "@/lib/inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatNumber } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";

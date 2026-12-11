@@ -3,15 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaymentMenu } from "@/components/purchase-orders/OrderPayment";
-import type { Bill } from "@/lib/storage";
+import type { Bill } from "@/lib/purchase-orders-storage";
 
 const savePayment = vi.fn();
 
 vi.mock("@/hooks/use-organization-currency", () => ({
   useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
 }));
-vi.mock("@/lib/storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
+vi.mock("@/lib/purchase-orders-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/purchase-orders-storage")>("@/lib/purchase-orders-storage")),
   savePayment: (...args: unknown[]) => savePayment(...args),
 }));
 

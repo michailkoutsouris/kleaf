@@ -2,10 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type {
-  ProductServiceTemplate,
-  StoreCatalogItem,
-} from "@/lib/storage";
+import type { ProductServiceTemplate, StoreCatalogItem } from "@/lib/catalog-storage";
 
 const useRpcQueryMock = vi.fn();
 const toastSpy = vi.fn();
@@ -16,9 +13,9 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>(
-    "@/lib/storage",
+vi.mock("@/lib/catalog-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/catalog-storage")>(
+    "@/lib/catalog-storage",
   );
 
   return {

@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { saveInventoryCategory, type InventoryCategory } from "@/lib/storage";
+import { saveInventoryCategory, type InventoryCategory } from "@/lib/inventory-storage";
 import { inventoryCategorySchema, validateInput } from "@/lib/validation";
 
 

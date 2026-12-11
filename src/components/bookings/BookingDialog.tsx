@@ -18,7 +18,7 @@ import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/booking
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
-import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
+import { saveBooking, type Booking, updateBooking } from "@/lib/bookings-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";

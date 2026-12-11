@@ -13,11 +13,8 @@ import {
 } from "@/components/suppliers/supplier-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
-import {
-  deleteInventorySupplier,
-  type InventorySupplier,
-  type PurchaseOrder,
-} from "@/lib/storage";
+import { deleteInventorySupplier, type InventorySupplier } from "@/lib/suppliers-storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 import {
   formatPhoneDisplayValue,
 } from "@/shared/phone";

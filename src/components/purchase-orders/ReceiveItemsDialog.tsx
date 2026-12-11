@@ -20,11 +20,7 @@ import { t } from "@/lib/i18n";
 import { parseLots, parseSerials } from "@/lib/tracking-entry";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import {
-  receivePurchaseOrder,
-  getPurchaseOrderById,
-  type PurchaseOrder,
-} from "@/lib/storage";
+import { receivePurchaseOrder, getPurchaseOrderById, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";

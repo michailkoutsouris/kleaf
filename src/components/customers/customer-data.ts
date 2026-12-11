@@ -2,7 +2,8 @@ import { useMemo } from "react";
 
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 const NO_ARGS = {};
 

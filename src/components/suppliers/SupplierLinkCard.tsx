@@ -11,7 +11,7 @@ import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { t } from "@/lib/i18n";
-import type { InventorySupplier } from "@/lib/storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 /**
  * One supplier an item or catalog entry is bought from. The inventory item's

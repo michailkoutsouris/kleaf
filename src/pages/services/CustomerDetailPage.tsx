@@ -24,7 +24,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate, formatLocale, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { updateCustomerAvatar } from "@/lib/storage";
+import { updateCustomerAvatar } from "@/lib/customers-storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";

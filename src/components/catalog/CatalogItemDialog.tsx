@@ -16,16 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  createCatalogItem,
-  updateCatalogItem,
-  type CatalogItemFormValues,
-  type ManualTemplatePayload,
-  type ProductServiceItemType,
-  type ProductServiceTemplate,
-  type InventoryCategory,
-  type StoreCatalogItem,
-} from "@/lib/storage";
+import { createCatalogItem, updateCatalogItem, type CatalogItemFormValues, type ManualTemplatePayload, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "@/lib/catalog-storage";
+import type { InventoryCategory } from "@/lib/inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";

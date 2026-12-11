@@ -5,7 +5,7 @@ import { DisclosureChevron } from "@/components/ui/collapsible";
 import { CalendarDotsIcon } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { t } from "@/lib/i18n";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 
 type Props = {
   personnel: Personnel[];

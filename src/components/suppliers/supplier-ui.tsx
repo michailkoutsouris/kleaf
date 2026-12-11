@@ -2,10 +2,7 @@ import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon,
 
 import { Badge } from "@/components/ui/badge";
 import { formatCountryDisplayName } from "@/shared/country";
-import {
-  type InventorySupplier,
-  type InventorySupplierType,
-} from "@/lib/storage";
+import type { InventorySupplier, InventorySupplierType } from "@/lib/suppliers-storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS as PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";

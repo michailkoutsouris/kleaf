@@ -17,7 +17,7 @@ import {
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
-import { type InventoryStockMovement } from "@/lib/storage";
+import type { InventoryStockMovement } from "@/lib/inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";

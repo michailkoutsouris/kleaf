@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
-import type { InventoryItem, InventorySupplier } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const {
   toast,
@@ -48,15 +49,15 @@ vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");
-  return {
-    ...actual,
-    saveInventoryItem,
-    getInventoryItemById,
-    getInventorySuppliers,
-  };
-});
+vi.mock("@/lib/inventory-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/inventory-storage")>("@/lib/inventory-storage")),
+  saveInventoryItem,
+  getInventoryItemById,
+}));
+vi.mock("@/lib/suppliers-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/suppliers-storage")>("@/lib/suppliers-storage")),
+  getInventorySuppliers,
+}));
 
 const supplierFixture: InventorySupplier = {
   id: "SUP-AAAA1111",

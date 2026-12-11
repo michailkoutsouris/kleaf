@@ -211,3 +211,19 @@ function getSafeAspectRatio(width: number, height: number) {
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
+
+/** A file's bytes as base64: uploads travel inside the RPC's JSON to the business file. */
+const blobToBase64 = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      resolve(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("The image could not be read."));
+    reader.readAsDataURL(blob);
+  });
+
+/** The avatar argument of an update*Avatar RPC: the image, or null to remove it. */
+export const avatarUpload = async (image: Blob | null) =>
+  image ? { mimeType: image.type, data: await blobToBase64(image) } : null;

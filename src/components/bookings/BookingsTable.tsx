@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
-import { deleteBooking, type Booking } from "@/lib/storage";
+import { deleteBooking, type Booking } from "@/lib/bookings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t, useLanguage } from "@/lib/i18n";

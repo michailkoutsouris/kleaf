@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
-import type { PurchaseOrder } from "@/lib/storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 
 const { toast, getPurchaseOrderById, receivePurchaseOrder } = vi.hoisted(() => ({
   toast: vi.fn(),
@@ -13,8 +13,8 @@ const { toast, getPurchaseOrderById, receivePurchaseOrder } = vi.hoisted(() => (
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("@/lib/storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage");
+vi.mock("@/lib/purchase-orders-storage", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/purchase-orders-storage")>("@/lib/purchase-orders-storage");
   return {
     ...actual,
     getPurchaseOrderById,

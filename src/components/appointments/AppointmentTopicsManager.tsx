@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { t, useLanguage } from "@/lib/i18n";
-import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
+import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";

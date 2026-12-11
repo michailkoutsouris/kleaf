@@ -1,7 +1,7 @@
 import { useCustomerSales } from "@/components/customers/customer-data";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { t } from "@/lib/i18n";
 import {
   Table,

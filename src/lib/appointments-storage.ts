@@ -1,7 +1,7 @@
 // Service appointments: the schedule's and the workshop's. Writes are awaited
 // RPC mutations; the committed change refreshes every read (query-client.ts).
 import { rpcMutation } from "@/lib/rpc-client";
-import { createClientPublicId } from "@/lib/storage";
+import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "@/shared/vocabularies";
@@ -95,7 +95,7 @@ export async function saveServiceAppointment(
     expectedVersion?: number;
   },
 ): Promise<ServiceAppointmentRecord> {
-  const publicId = options?.id ?? createClientPublicId("APT");
+  const publicId = options?.id ?? publicIdWith("APT");
   const args = {
     id: publicId,
     vehicleId: payload.vehicleId,
@@ -157,7 +157,7 @@ export async function convertAppointmentToRepairOrder(
   options?: { repairOrderPublicId?: string },
 ) {
   const repairOrderPublicId =
-    options?.repairOrderPublicId ?? createClientPublicId("ROR");
+    options?.repairOrderPublicId ?? publicIdWith("ROR");
   const saved = await rpcMutation<{ repairOrderPublicId: string }>(
     api.serviceAppointments.convertAppointmentToRepairOrder,
     {

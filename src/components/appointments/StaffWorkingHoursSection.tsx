@@ -18,10 +18,7 @@ import {
 } from "@/lib/appointment-scheduling";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import {
-  updatePersonnel,
-  type Personnel,
-} from "@/lib/storage";
+import { updatePersonnel, type Personnel } from "@/lib/personnel-storage";
 import { CheckboxRow, InsetList, ListRow } from "@/components/ui/list";
 
 const WEEKDAYS = [

@@ -22,15 +22,8 @@ import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatUnitLabel } from "@/lib/unit-options";
-import {
-  getProductComponents,
-  addProductComponent,
-  removeProductComponent,
-  getInventoryItemsForProductComponents,
-  type ProductInventoryComponent,
-  type InventoryItem,
-  type StoreCatalogItem,
-} from "@/lib/storage";
+import { getProductComponents, addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
+import { getInventoryItemsForProductComponents, type InventoryItem } from "@/lib/inventory-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";

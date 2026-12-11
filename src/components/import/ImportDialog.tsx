@@ -15,21 +15,8 @@ import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
 import type { ModuleId } from "@/lib/modules";
-import {
-  CUSTOMER_IMPORT_FIELDS,
-  importCatalogItems,
-  importCustomers,
-  importOpeningStock,
-  importSuppliers,
-  previewCatalogImport,
-  previewCustomerImport,
-  previewOpeningStockImport,
-  previewSupplierImport,
-  type ImportRowError,
-  type ImportPreview,
-  type ImportRequest,
-  type ImportResult,
-} from "@/lib/storage";
+import { CUSTOMER_IMPORT_FIELDS } from "@/lib/customers-storage";
+import { importCatalogItems, importCustomers, importOpeningStock, importSuppliers, previewCatalogImport, previewCustomerImport, previewOpeningStockImport, previewSupplierImport, type ImportRowError, type ImportPreview, type ImportRequest, type ImportResult } from "@/lib/import-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { customerSchema, inventorySupplierProfileSchema, validationIssues } from "@/lib/validation";
 

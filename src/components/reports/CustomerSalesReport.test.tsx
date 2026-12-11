@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
 import { setLanguage } from "@/lib/i18n";
-import type { Customer, CustomerSaleRecord } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { PurchaseOrderStatus } from "@/lib/storage";
+import type { PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 

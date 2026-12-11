@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  mapSaleItemResponse,
-  mapCatalogResponse,
-  mapTemplateResponse,
-} from "./storage";
+import { mapCatalogResponse, mapTemplateResponse } from "./catalog-storage";
+import { mapSaleItemResponse } from "./sales-storage";
 
-describe("storage mapping helpers", () => {
+describe("catalog and sale row mappers", () => {
   describe("mapSaleItemResponse", () => {
     it("maps snake_case payloads and coerces numbers", () => {
       const raw = {

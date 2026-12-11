@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TrackingDialog } from "@/components/inventory/TrackingDialog";
-import type { InventoryItem } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
 
 const refetch = vi.hoisted(() => vi.fn());
 

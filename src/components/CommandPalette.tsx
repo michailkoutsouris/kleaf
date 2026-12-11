@@ -18,11 +18,9 @@ import { useNavigate } from "react-router-dom";
 import { useCustomers } from "@/components/customers/customer-data";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import type {
-  InventoryItem,
-  InventorySupplier,
-  StoreCatalogItem,
-} from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import type { VehicleRecord } from "@/lib/vehicles-storage";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 

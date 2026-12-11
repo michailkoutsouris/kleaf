@@ -6,10 +6,8 @@
 // all live in the single `pageData.getVehiclesPageData` payload; the vehicle
 // check-in log has its own `checkInLog.listEntries`.
 
-import {
-  createClientPublicId,
-  type InventoryItem,
-} from "@/lib/storage";
+import { publicIdWith } from "@/shared/public-ids";
+import type { InventoryItem } from "@/lib/inventory-storage";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
@@ -205,7 +203,7 @@ export async function saveVehicle(
   payload: VehicleSavePayload,
   options?: { id?: string },
 ): Promise<VehicleRecord> {
-  const publicId = options?.id ?? createClientPublicId("VEH");
+  const publicId = options?.id ?? publicIdWith("VEH");
   const args = stripUndefined({
     id: publicId,
     ownership: payload.ownership,
@@ -298,7 +296,7 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
     const publicId =
       candidatePublicId && !usedPublicIds.has(candidatePublicId)
         ? candidatePublicId
-        : createClientPublicId("ROI");
+        : publicIdWith("ROI");
     usedPublicIds.add(publicId);
     return {
       id: publicId,
@@ -321,7 +319,7 @@ export async function saveRepairOrder(
   payload: RepairOrderSavePayload,
   options?: { id?: string },
 ): Promise<RepairOrderRecord> {
-  const publicId = options?.id ?? createClientPublicId("ROR");
+  const publicId = options?.id ?? publicIdWith("ROR");
   const items = buildRepairOrderItems(payload);
   const args = stripUndefined({
     id: publicId,
@@ -435,7 +433,7 @@ export async function saveVehicleSalesListing(
   payload: VehicleSalesListingSavePayload,
   options?: { id?: string },
 ): Promise<VehicleSalesListingRecord> {
-  const publicId = options?.id ?? createClientPublicId("VSL");
+  const publicId = options?.id ?? publicIdWith("VSL");
   const args = stripUndefined({
     id: publicId,
     vehicleId: payload.vehicleId,
@@ -500,7 +498,7 @@ export async function saveRentalAgreement(
   payload: RentalAgreementSavePayload,
   options?: { id?: string },
 ): Promise<RentalAgreementRecord> {
-  const publicId = options?.id ?? createClientPublicId("RNT");
+  const publicId = options?.id ?? publicIdWith("RNT");
   const args = stripUndefined({
     id: publicId,
     vehicleId: payload.vehicleId,

@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrdersTable from "@/components/purchase-orders/PurchaseOrdersTable";
 import { setLanguage } from "@/lib/i18n";
-import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 
 const useRpcQueryMock = vi.fn();
 

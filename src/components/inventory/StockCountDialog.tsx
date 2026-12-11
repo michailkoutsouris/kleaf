@@ -6,10 +6,7 @@ import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formats";
-import {
-  reconcileInventoryStockCount,
-  type InventoryItem,
-} from "@/lib/storage";
+import { reconcileInventoryStockCount, type InventoryItem } from "@/lib/inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";

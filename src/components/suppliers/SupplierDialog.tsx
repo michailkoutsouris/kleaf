@@ -18,15 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  saveInventorySupplier,
-  getInventorySupplierById,
-  type InventorySupplier,
-  type InventorySupplierContact,
-  type InventorySupplierType,
-  type InventorySupplierPaymentMethod,
-  type InventorySupplierPaymentTerms,
-} from "@/lib/storage";
+import { saveInventorySupplier, getInventorySupplierById, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "@/lib/suppliers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";

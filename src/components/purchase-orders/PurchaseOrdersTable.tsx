@@ -23,7 +23,8 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type PurchaseOrder, type PurchaseOrderStatus, type InventorySupplier } from "@/lib/storage";
+import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type PurchaseOrder, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { useSettings } from "@/context/BusinessContext";
 

@@ -6,7 +6,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { useCustomers } from "@/components/customers/customer-data";
 import CustomersTable from "@/components/customers/CustomersTable";
 import CustomerDialog from "@/components/customers/CustomerDialog";

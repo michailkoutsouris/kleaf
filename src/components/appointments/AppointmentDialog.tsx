@@ -17,7 +17,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import type { StoreCatalogItem } from "@/lib/storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { serviceAppointmentSchema, validateInput } from "@/lib/validation";
 import {
   saveServiceAppointment,

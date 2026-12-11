@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
-import type { ProductServiceItemType } from "@/lib/storage";
+import type { ProductServiceItemType } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 export interface CatalogManualTemplateState {

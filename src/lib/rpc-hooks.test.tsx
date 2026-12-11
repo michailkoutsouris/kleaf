@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { savePersonnel } from "@/lib/storage";
+import { savePersonnel } from "@/lib/personnel-storage";
 import { recordNotification } from "@/lib/notifications-storage";
 
 const wrapper = ({ children }: { children: ReactNode }) => (

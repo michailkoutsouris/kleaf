@@ -14,7 +14,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { savePayment, type Bill, type PurchaseOrder } from "@/lib/storage";
+import { savePayment, type Bill, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { formatMoney } from "@/lib/formats";
 import { PAYMENT_STATUSES } from "@/shared/vocabularies";
 

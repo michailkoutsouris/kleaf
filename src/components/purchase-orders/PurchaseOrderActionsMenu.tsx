@@ -6,10 +6,7 @@ import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, Shiel
 import { PO_STATUS } from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
-import type {
-  PurchaseOrder,
-  PurchaseOrderStatus,
-} from "@/lib/storage";
+import type { PurchaseOrder, PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
 
 export interface PurchaseOrderActionOptions {
   /** Valid status transitions from the current status (cancel excluded — that

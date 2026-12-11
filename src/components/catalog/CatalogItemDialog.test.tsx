@@ -3,12 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
-import type { ProductServiceTemplate, StoreCatalogItem } from "@/lib/storage";
+import type { ProductServiceTemplate, StoreCatalogItem } from "@/lib/catalog-storage";
 
 // The dialog saves through these; the tests check what it sends.
 const { createCatalogItem, updateCatalogItem } = vi.hoisted(() => ({ createCatalogItem: vi.fn(), updateCatalogItem: vi.fn() }));
-vi.mock("@/lib/storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
+vi.mock("@/lib/catalog-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/catalog-storage")>("@/lib/catalog-storage")),
   createCatalogItem,
   updateCatalogItem,
 }));

@@ -74,7 +74,7 @@ import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";

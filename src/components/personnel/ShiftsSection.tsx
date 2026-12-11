@@ -25,7 +25,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 

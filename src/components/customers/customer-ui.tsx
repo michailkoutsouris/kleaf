@@ -11,7 +11,8 @@ import {
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
+import type { CustomerSaleRecord } from "@/lib/sales-storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";

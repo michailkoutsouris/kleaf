@@ -17,7 +17,7 @@ import {
 import { CUSTOMER_TYPE } from "@/components/customers/customer-ui";
 import { Switch } from "@/components/ui/switch";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
+import { saveCustomer, updateCustomer, type Customer } from "@/lib/customers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";

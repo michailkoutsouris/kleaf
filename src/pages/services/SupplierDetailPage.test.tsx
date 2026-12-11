@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { InventorySupplier } from "@/lib/storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const SUPPLIER: InventorySupplier = {
   id: "SUP-AAAABBBB",

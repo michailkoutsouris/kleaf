@@ -10,15 +10,8 @@ import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { chooseOnly } from "@/lib/single-choice";
-import {
-  getInventorySuppliers,
-  getProductSuppliers,
-  removeProductSupplier,
-  saveProductSupplier,
-  type InventorySupplier,
-  type ProductSupplierLink,
-  type StoreCatalogItem,
-} from "@/lib/storage";
+import { getInventorySuppliers, type InventorySupplier } from "@/lib/suppliers-storage";
+import { getProductSuppliers, removeProductSupplier, saveProductSupplier, type ProductSupplierLink, type StoreCatalogItem } from "@/lib/catalog-storage";
 
 interface ProductSuppliersManagerProps {
   product: StoreCatalogItem;

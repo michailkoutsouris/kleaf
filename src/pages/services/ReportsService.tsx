@@ -32,11 +32,8 @@ import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import {
-  deleteCustomerSale,
-  type Customer,
-  type CustomerSaleRecord,
-} from "@/lib/storage";
+import { deleteCustomerSale, type CustomerSaleRecord } from "@/lib/sales-storage";
+import type { Customer } from "@/lib/customers-storage";
 import { createCustomerSaleInvoice } from "@/lib/invoices-storage";
 import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/components/invoicing/DeliveryNoteDialog";

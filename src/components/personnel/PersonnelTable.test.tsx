@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import PersonnelTable from "@/components/personnel/PersonnelTable";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 

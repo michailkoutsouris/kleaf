@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { purchaseOrderActions } from "@/components/purchase-orders/PurchaseOrderActionsMenu";
-import type { PurchaseOrder } from "@/lib/storage";
+import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 
 const options = {
   canReceive: false,

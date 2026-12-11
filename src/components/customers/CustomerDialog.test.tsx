@@ -18,7 +18,7 @@ const toastMock = vi.fn();
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
 
-vi.mock("@/lib/storage", () => ({
+vi.mock("@/lib/customers-storage", () => ({
   saveCustomer: (...args: unknown[]) => saveCustomerMock(...args),
   updateCustomer: (...args: unknown[]) => updateCustomerMock(...args),
 }));

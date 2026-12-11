@@ -24,7 +24,8 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { deleteBill, type Bill, type InventorySupplier } from "@/lib/storage";
+import { deleteBill, type Bill } from "@/lib/purchase-orders-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
 
 /** The Type filter: an expense entered by hand, or an order's bill. */

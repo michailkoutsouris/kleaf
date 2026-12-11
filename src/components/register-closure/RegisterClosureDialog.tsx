@@ -23,7 +23,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { WarningIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { saveRegisterClosure } from "@/lib/storage";
+import { saveRegisterClosure } from "@/lib/sales-storage";
 import {
   computeClosureWarnings,
   type ExpectedDaySales,

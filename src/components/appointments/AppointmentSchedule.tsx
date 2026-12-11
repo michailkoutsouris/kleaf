@@ -34,7 +34,8 @@ import {
 import { formatDate, weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
-import type { Personnel, StoreCatalogItem } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import {
   appointmentSaveFields,
   saveServiceAppointment,

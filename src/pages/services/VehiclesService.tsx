@@ -26,7 +26,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,

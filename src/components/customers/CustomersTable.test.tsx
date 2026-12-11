@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import CustomersTable from "@/components/customers/CustomersTable";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 
 vi.mock("@/components/DeleteConfirmDialog", () => ({
   default: () => null,

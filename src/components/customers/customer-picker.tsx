@@ -4,7 +4,7 @@ import CustomerDialog from "@/components/customers/CustomerDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
-import type { Customer } from "@/lib/storage";
+import type { Customer } from "@/lib/customers-storage";
 import { useCustomers } from "@/components/customers/customer-data";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 

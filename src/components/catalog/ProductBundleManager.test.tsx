@@ -3,15 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import ProductBundleManager from "@/components/catalog/ProductBundleManager";
-import type { StoreCatalogItem } from "@/lib/storage";
+import type { StoreCatalogItem } from "@/lib/catalog-storage";
 
 const { saveBundleComponent, toast } = vi.hoisted(() => ({ saveBundleComponent: vi.fn(), toast: vi.fn() }));
 
 // The real toast function is stable; a new one per render would reload the list.
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("@/lib/storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/storage")>("@/lib/storage")),
+vi.mock("@/lib/catalog-storage", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/catalog-storage")>("@/lib/catalog-storage")),
   getBundleComponents: vi.fn().mockResolvedValue([
     { id: "PBC-1", childProductId: "PSV-SOAP", childProductName: "Soap", childProductType: "product", quantityRequired: 2, notes: "Lavender" },
   ]),

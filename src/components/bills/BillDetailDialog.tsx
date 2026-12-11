@@ -13,7 +13,7 @@ import { FactList } from "@/components/ui/page-header";
 import { XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import type { Bill } from "@/lib/storage";
+import type { Bill } from "@/lib/purchase-orders-storage";
 import { OrderHistory, OrderLines, useOrderDetail } from "@/components/purchase-orders/order-detail";
 import { Figure } from "@/components/ui/figure";
 import { isEnumValue } from "@/shared/vocabulary";

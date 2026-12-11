@@ -7,7 +7,7 @@ import { formatNumber } from "@/lib/formats";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
-import { type Booking } from "@/lib/storage";
+import type { Booking } from "@/lib/bookings-storage";
 import BookingsTable from "@/components/bookings/BookingsTable";
 import BookingDialog from "@/components/bookings/BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";

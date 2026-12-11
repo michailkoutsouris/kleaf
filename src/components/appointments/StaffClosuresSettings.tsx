@@ -15,7 +15,7 @@ import { type StaffClosureRecurrence, type StaffClosureRule } from "@/lib/appoin
 import { saveScheduleSettings } from "@/lib/settings-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import type { Personnel } from "@/lib/storage";
+import type { Personnel } from "@/lib/personnel-storage";
 import { InsetList, CheckboxRow, ListRow, toggleId } from "@/components/ui/list";
 import { useSettings } from "@/context/BusinessContext";
 

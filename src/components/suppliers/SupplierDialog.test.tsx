@@ -24,8 +24,8 @@ vi.mock("@/hooks/use-organization-currency", async () => {
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/lib/storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/storage")>()),
+vi.mock("@/lib/suppliers-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/suppliers-storage")>()),
   saveInventorySupplier: (...args: unknown[]) => saveInventorySupplierMock(...args),
 }));
 

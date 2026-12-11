@@ -15,7 +15,7 @@ import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { InventoryItem } from "@/lib/storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
 import {
   lookupSerial,
   type LotRecord,
