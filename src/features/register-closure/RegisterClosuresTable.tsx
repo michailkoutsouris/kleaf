@@ -7,10 +7,10 @@ import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/u
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, dateValueOf, formatDate, parseDateValue } from "@/lib/formats";
+import { businessToday, dateValueOf, formatDate, parseDateValue, useDisplayMemo } from "@/lib/formats";
 import { addDays, addMonths } from "@/shared/business-dates";
 import { useBusiness } from "@/context/BusinessContext";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
 import { deleteRegisterClosure, saveRegisterClosure } from "./register-closures-storage";
@@ -33,6 +33,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { roundMoney as roundAmount } from "@/shared/tax-engine";
 import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 
@@ -105,9 +106,8 @@ const RegisterClosuresTable = ({
   filterRequest,
   instanceRef,
 }: RegisterClosuresTableProps) => {
-  const language = useLanguage();
   const { timeZone } = useBusiness();
-  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
@@ -118,6 +118,7 @@ const RegisterClosuresTable = ({
     rowId: (closure) => String(closure.id),
     name: (closure) => `${formatDateDisplay(closure.date)} — ${formatAmount(closure.totalSales)}`,
   });
+  const askDelete = remove.ask;
   const [warningDialog, setWarningDialog] = useState<{
     open: boolean;
     closure: RegisterClosureRecord | null;
@@ -160,7 +161,7 @@ const RegisterClosuresTable = ({
     else onEdit(closure);
   };
 
-  const handleAcceptSuggestion = async (suggestion: ClosureSuggestion) => {
+  const handleAcceptSuggestion = useEventCallback(async (suggestion: ClosureSuggestion) => {
     setAcceptingDate(suggestion.date);
     try {
       const closingCash = roundAmount(baseRegisterAmount + suggestion.cashSales);
@@ -182,13 +183,13 @@ const RegisterClosuresTable = ({
     } finally {
       setAcceptingDate(null);
     }
-  };
+  });
 
   const handleDismissSuggestion = (date: string) => {
     setDismissedSuggestions((prev) => new Set(prev).add(date));
   };
 
-  const columns = useMemo<ColumnDef<ClosureRow>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<ClosureRow>[]>(() => {
     const mismatched = (closure: RegisterClosureRecord, type: string) =>
       closure.warnings.some((warning) => warning.type === type);
     const expectedCard = (closure: RegisterClosureRecord) =>
@@ -365,7 +366,7 @@ const RegisterClosuresTable = ({
             <IconActionButton aria-label={t("Edit closure")} onClick={() => onEdit(row)}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => remove.ask(row)}>
+            <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => askDelete(row)}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -373,7 +374,7 @@ const RegisterClosuresTable = ({
       }),
     ];
     return defs;
-  }, [locationNames, onEdit, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language, timeZone]);
+  }, [locationNames, onEdit, acceptingDate, timeZone, formatAmount, handleAcceptSuggestion, askDelete]);
 
   const table = useDataTable({
     data: rows,

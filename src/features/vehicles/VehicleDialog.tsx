@@ -25,7 +25,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { Customer } from "@/features/customers/customers-storage";
 import { maxLengths, vehicleSchema } from "@/lib/validation";
 import {
@@ -51,7 +51,7 @@ import {
   VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
 import { errorToast } from "@/lib/errors";
-import { numberOrUndefined } from "@/lib/formats";
+import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
 
 const MAX = maxLengths(vehicleSchema);
 
@@ -82,7 +82,6 @@ const VehicleDialog = ({
   onSaved,
   defaultOwnership,
 }: VehicleDialogProps) => {
-  const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<VehicleField>();
   const { fields, errors } = form;
@@ -138,7 +137,7 @@ const VehicleDialog = ({
 
   const knownModels = useMemo(() => getModelsForMake(make), [make]);
   const isOtherMake = make === "Other";
-  const modelOptions = useMemo(() => {
+  const modelOptions = useDisplayMemo(() => {
     const seen = new Set<string>();
     const list: Array<{ value: string; label: string; keywords?: string[] }> = [];
     for (const candidate of knownModels) {
@@ -154,9 +153,9 @@ const VehicleDialog = ({
       });
     }
     return list;
-  }, [knownModels, model, language]);
+  }, [knownModels, model]);
 
-  const colorOptions = useMemo(
+  const colorOptions = useDisplayMemo(
     () =>
       VEHICLE_COLORS.map((entry) => ({
         value: entry.value,
@@ -164,7 +163,7 @@ const VehicleDialog = ({
         leftAdornment: <ColorDot color={entry.hex} />,
         keywords: [entry.value],
       })),
-    [language],
+    [],
   );
 
   useFormFill(open, [vehicle, defaultOwnership], () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/input";
@@ -25,7 +25,9 @@ export function AppointmentDurationsSettings({ services }: Props) {
 
   // A refetch that changes no topic keeps what the owner is typing.
   const saved = eligible.map((service) => `${service.id}:${service.version}`).join();
-  useEffect(() => {
+  const [draftFor, setDraftFor] = useState<string | null>(null);
+  if (draftFor !== saved) {
+    setDraftFor(saved);
     setDraft(
       Object.fromEntries(
         eligible.map((service) => [
@@ -34,7 +36,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
         ]),
       ),
     );
-  }, [saved]);
+  }
 
   const isChanged = (service: StoreCatalogItem) =>
     (draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES) !== (service.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES);

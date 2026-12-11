@@ -155,6 +155,7 @@ export function PriceListsDialog({
     rowId: (list) => list.id,
     name: (list) => list.name,
   });
+  const askDelete = remove.ask;
 
   return (
     <>
@@ -308,7 +309,7 @@ export function PriceListsDialog({
                         <IconActionButton
                           type="button"
                           tone="danger"
-                          onClick={() => remove.ask(list)}
+                          onClick={() => askDelete(list)}
                           aria-label={t("Delete price list")}
                         >
                           <TrashIcon />
@@ -321,29 +322,29 @@ export function PriceListsDialog({
             )}
           </div>
         )}
+        {/* Each button a direct child: the footer registers the editor's save as the one Enter presses. */}
         <FormDialogFooter>
           {editor ? (
-            <>
-              <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
-                <ArrowLeftIcon />
-                {t("Back")}
-              </Button>
-              <Button onClick={onSave} disabled={busy || !editorValid}>
-                {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
-                {editor.id ? t("Update price list") : t("Create price list")}
-              </Button>
-            </>
+            <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
+              <ArrowLeftIcon />
+              {t("Back")}
+            </Button>
           ) : (
-            <>
-              <Button variant="outline" onClick={onClose}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-              <Button onClick={() => openEditor()}>
-                <PlusIcon className="mr-1" />
-                {t("New price list")}
-              </Button>
-            </>
+            <Button variant="outline" onClick={onClose}>
+              <XIcon />
+              {t("Close")}
+            </Button>
+          )}
+          {editor ? (
+            <Button type="submit" onClick={onSave} disabled={busy || !editorValid}>
+              {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
+              {editor.id ? t("Update price list") : t("Create price list")}
+            </Button>
+          ) : (
+            <Button type="button" onClick={() => openEditor()}>
+              <PlusIcon className="mr-1" />
+              {t("New price list")}
+            </Button>
           )}
         </FormDialogFooter>
       </FormDialogShell>

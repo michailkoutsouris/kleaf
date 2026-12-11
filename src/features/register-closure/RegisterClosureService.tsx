@@ -23,7 +23,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatLocale, formatMoney } from "@/lib/formats";
+import { businessToday, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 /** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
@@ -107,7 +107,6 @@ const RegisterClosureService = () => {
     return { expectedByDate, closuresByDate };
   }, [closures, suggestions]);
   const hasResolvedRegisterClosurePage = pageData !== undefined;
-  const locale = formatLocale(); // memo key: formats changed
 
   const handleAddClosure = useCallback(() => {
     setClosureDialog({ open: true });
@@ -148,9 +147,9 @@ const RegisterClosureService = () => {
   // The page's totals are the server's; the tiles' daily pictures come from the closures below.
   const metrics = pageData?.metrics ?? { totalCashSales: 0, totalDeclaredSales: 0, totalCardSales: 0, totalCashMismatch: 0 };
 
-  const formatMetricAmount = useCallback(
-    (amount: number) => formatMoney(amount, pageData?.currency),
-    [pageData?.currency, locale],
+  const formatMetricAmount = useDisplayMemo(
+    () => (amount: number) => formatMoney(amount, pageData?.currency),
+    [pageData?.currency],
   );
 
   // The register's last week: a check for each day it was closed.

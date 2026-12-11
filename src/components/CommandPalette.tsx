@@ -10,7 +10,8 @@ import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { MagnifyingGlassIcon, CarIcon, UserIcon, BuildingsIcon, PackageIcon, TagIcon } from "@/components/ui/phosphor-icons";
 import { modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type QuickCreateId } from "@/lib/modules";
@@ -40,7 +41,6 @@ interface CommandPaletteProps {
 const optionId = (index: number) => `command-palette-option-${index}`;
 
 const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) => {
-  const language = useLanguage();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -87,7 +87,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
   }, []);
 
   // The pages (lib/modules.ts), then the records the palette starts.
-  const commands: CommandAction[] = useMemo(
+  const commands: CommandAction[] = useDisplayMemo(
     () => [
       ...PALETTE_PAGES.map((page) => ({
         id: `nav-${page.id}`,
@@ -115,12 +115,12 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
         },
       })),
     ],
-    [navigate, onOpenChange, language],
+    [navigate, onOpenChange],
   );
 
   // Record search results, grouped per kind of record. Already matched against
   // the search term, so they bypass the navigation-command filter.
-  const entityCommands = useMemo<CommandAction[]>(() => {
+  const entityCommands = useDisplayMemo<CommandAction[]>(() => {
     if (!entitySearchEnabled || !found) return [];
     const result = (id: string, title: string, description: string, icon: CommandAction["icon"], category: string, path: string): CommandAction => ({
       id,
@@ -165,7 +165,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
         ),
       ),
     ];
-  }, [entitySearchEnabled, found, navigate, onOpenChange, language]);
+  }, [entitySearchEnabled, found, navigate, onOpenChange]);
 
   // Filter commands based on search; entity results render below them.
   const filteredCommands = useMemo(() => {

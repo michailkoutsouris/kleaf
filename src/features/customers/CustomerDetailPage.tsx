@@ -22,7 +22,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatDate, formatLocale, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatNumber, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
@@ -51,9 +51,8 @@ const CustomerDetailPage = () => {
     hasValidCustomerId &&
     (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
-  const locale = formatLocale(); // memo key: formats changed
 
-  const chartData = useMemo(() => {
+  const chartData = useDisplayMemo(() => {
     const byDate = new Map<string, { label: string; revenue: number }>();
 
     sales.forEach((sale) => {
@@ -75,7 +74,7 @@ const CustomerDetailPage = () => {
     return [...byDate.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([, value]) => value);
-  }, [locale, sales]);
+  }, [sales]);
 
   const breadcrumb = (
     <Breadcrumbs

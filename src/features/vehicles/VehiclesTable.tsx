@@ -18,8 +18,8 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { formatDate, formatNumber, RECORD_DATE } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatDate, formatNumber, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import {
   deleteVehicle,
   type VehicleRecord,
@@ -47,13 +47,13 @@ const VehiclesTable = ({
   onEdit,
   filterRequest,
 }: VehiclesTableProps) => {
-  const language = useLanguage();
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
     (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade),
     { name: formatVehicleHeadline, entityType: "vehicle" },
   );
+  const askDelete = remove.ask;
 
   const customerByPublicId = useMemo(() => {
     const map = new Map<string, Customer>();
@@ -61,7 +61,7 @@ const VehiclesTable = ({
     return map;
   }, [customers]);
 
-  const columns = useMemo<ColumnDef<VehicleRecord>[]>(
+  const columns = useDisplayMemo<ColumnDef<VehicleRecord>[]>(
     () => [
       {
         id: "vehicle",
@@ -205,7 +205,7 @@ const VehiclesTable = ({
             <IconActionButton
               aria-label={t("Delete")}
               tone="danger"
-              onClick={() => remove.ask(row)}
+              onClick={() => askDelete(row)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -214,7 +214,7 @@ const VehiclesTable = ({
         { buttons: 2 },
       ),
     ],
-    [customerByPublicId, onEdit, remove.ask, language],
+    [customerByPublicId, onEdit, askDelete],
   );
 
   const table = useDataTable({

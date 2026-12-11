@@ -103,7 +103,7 @@ const VehiclesService = () => {
   const [checkInOpen, setCheckInOpen] = useState(false);
   const vehicles = data?.vehicles ?? [];
   const repairOrders = data?.repairOrders ?? [];
-  const appointments = data?.appointments ?? [];
+  const appointments = useMemo(() => data?.appointments ?? [], [data]);
   const listings = data?.listings ?? [];
   const rentals = data?.rentals ?? [];
   const customers = data?.customers ?? [];

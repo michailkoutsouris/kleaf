@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { BillStatusBadge } from "./OrderPayment";
@@ -13,8 +12,8 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ZeroState } from "@/components/ui/state";
-import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 
 /** What a supplier's orders come to: every order but the cancelled ones. */
@@ -32,8 +31,7 @@ export function SupplierOrdersTable({
   /** The orders are still being read: skeleton rows under the header. */
   loading?: boolean;
 }) {
-  const language = useLanguage();
-  const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
+  const columns = useDisplayMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
       {
         id: "id",
@@ -78,7 +76,7 @@ export function SupplierOrdersTable({
         meta: { label: t("Total"), align: "right" },
       },
     ],
-    [supplierCurrency, language],
+    [supplierCurrency],
   );
 
   const table = useDataTable({

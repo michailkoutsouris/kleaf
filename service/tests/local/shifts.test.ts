@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { computeShiftHours } from "../../src/routes/shifts";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
   service.dispatch(name, args, "desktop") as Promise<any>;

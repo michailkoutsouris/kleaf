@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { formatDate, formatMoney, RECORD_DATE_TIME } from "@/lib/formats";
+import { formatDate, formatMoney, RECORD_DATE_TIME, useDisplayMemo } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -20,7 +20,7 @@ import {
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   deleteRentalAgreement,
   updateRentalAgreementStatus,
@@ -38,6 +38,7 @@ import type { Customer } from "@/features/customers/customers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 // Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
 const optionsFor = (from: RentalAgreementStatus) =>
@@ -64,7 +65,6 @@ const RentalAgreementsTable = ({
   related = false,
   emptyLabel,
 }: RentalAgreementsTableProps) => {
-  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RentalAgreementRecord>(
@@ -72,6 +72,7 @@ const RentalAgreementsTable = ({
     (rental) => deleteRentalAgreement(rental.publicId),
     { name: (rental) => rental.publicId },
   );
+  const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const customerNames = useMemo(
     () => new Map(customers.map((customer) => [customer.id, customerDisplayName(customer)])),
@@ -79,7 +80,7 @@ const RentalAgreementsTable = ({
   );
 
 
-  const runStatusChange = async (rental: RentalAgreementRecord, next: RentalAgreementStatus) => {
+  const runStatusChange = useEventCallback(async (rental: RentalAgreementRecord, next: RentalAgreementStatus) => {
     if (next === rental.agreementStatus) return;
     if (next === "completed") {
       onClose(rental);
@@ -94,9 +95,9 @@ const RentalAgreementsTable = ({
     } finally {
       setActingId(null);
     }
-  };
+  });
 
-  const columns = useMemo<ColumnDef<RentalAgreementRecord>[]>(
+  const columns = useDisplayMemo<ColumnDef<RentalAgreementRecord>[]>(
     () => [
       // The toolbar's search reads the rental, its vehicle, plate and customer.
       ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, (rental) => [
@@ -189,7 +190,7 @@ const RentalAgreementsTable = ({
               <IconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
-                onClick={() => remove.ask(rental)}
+                onClick={() => askDelete(rental)}
                 disabled={closed}
               >
                 <TrashIcon />
@@ -200,7 +201,7 @@ const RentalAgreementsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, remove.ask, language],
+    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related, { paymentStatus: false });

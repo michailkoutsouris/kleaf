@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,8 @@ import {
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { deleteInventoryCategory, type InventoryCategory } from "./inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { formatNumber } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatNumber, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import CategoryDialog from "./CategoryDialog";
@@ -30,7 +30,6 @@ interface CategoriesManagerProps {
 const CategoriesManager = ({
   categories,
 }: CategoriesManagerProps) => {
-  const language = useLanguage();
   const [categoryDialog, setCategoryDialog] = useState<{
     open: boolean;
     category?: InventoryCategory;
@@ -40,11 +39,12 @@ const CategoriesManager = ({
     (category, { cascade }) => deleteInventoryCategory(category.id, cascade),
     { rowId: (category) => category.id, name: (category) => category.name, entityType: "inventory_category" },
   );
+  const askDelete = remove.ask;
 
   const openCreate = () => setCategoryDialog({ open: true });
   const closeCategoryDialog = () => setCategoryDialog({ open: false });
 
-  const columns = useMemo<ColumnDef<InventoryCategory>[]>(
+  const columns = useDisplayMemo<ColumnDef<InventoryCategory>[]>(
     () => [
       {
         id: "name",
@@ -89,7 +89,7 @@ const CategoriesManager = ({
             </IconActionButton>
             <IconActionButton
               tone="danger"
-              onClick={() => remove.ask(category)}
+              onClick={() => askDelete(category)}
               disabled={hasItems}
               // Its name is also its tooltip: a category in use says why it stays.
               aria-label={hasItems ? t("Cannot delete category with items") : t("Delete category")}
@@ -100,7 +100,7 @@ const CategoriesManager = ({
         );
       }),
     ],
-    [language],
+    [askDelete],
   );
 
   const table = useDataTable({

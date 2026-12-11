@@ -37,8 +37,8 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate, formatMoney, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
-import { labelValue, t, useLanguage } from "@/lib/i18n";
+import { formatDate, formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber } from "./quote-document";
@@ -51,9 +51,9 @@ import {
 } from "./quotes-storage";
 import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 const QuotesService = () => {
-  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
@@ -70,6 +70,7 @@ const QuotesService = () => {
     rowId: (quote) => quote.id,
     name: (quote) => quote.id,
   });
+  const askDelete = remove.ask;
   const hasResolved = data !== undefined;
 
   // Detail dialog reads the freshest row by id, so its status badge + available
@@ -80,11 +81,11 @@ const QuotesService = () => {
   );
 
   /** A quote's total in the currency it was made in. */
-  const quoteTotal = (quote: QuoteRecord) => ({ amount: quote.total, currency: quote.currency || currencyCode });
+  const quoteTotal = useCallback((quote: QuoteRecord) => ({ amount: quote.total, currency: quote.currency || currencyCode }), [currencyCode]);
 
   // Faceted filter options are derived from the loaded rows so only present
   // values show. Empty lists leave the column unfiltered (no filter button).
-  const customerOptions = useMemo(() => {
+  const customerOptions = useDisplayMemo(() => {
     const customers = new Set<string>();
     let hasNoCustomer = false;
     for (const q of quotes) {
@@ -97,7 +98,7 @@ const QuotesService = () => {
     // "" is a customer-less quote's value, as the column's accessor gives it.
     if (hasNoCustomer) options.push({ value: "", label: t("No customer") });
     return options;
-  }, [quotes, language]);
+  }, [quotes]);
 
   const productOptions = useMemo(() => {
     const products = new Set<string>();
@@ -120,7 +121,7 @@ const QuotesService = () => {
       // One total per currency: quotes in different currencies are never added together.
       openValue: formatTotalsByCurrency(open.map(quoteTotal), currencyCode),
     };
-  }, [quotes, currencyCode]);
+  }, [quotes, currencyCode, quoteTotal]);
 
   const handleNew = useCallback(() => {
     setDialog({ open: true });
@@ -138,7 +139,7 @@ const QuotesService = () => {
     declined: "The quote is recorded as declined.",
   };
 
-  const runStatus = async (
+  const runStatus = useEventCallback(async (
     quote: QuoteRecord,
     status: "sent" | "declined",
     successKey: string,
@@ -156,7 +157,7 @@ const QuotesService = () => {
     } finally {
       setBusyId(null);
     }
-  };
+  });
 
   const handleConvert = async (quote: QuoteRecord): Promise<boolean> => {
     setBusyId(quote.id);
@@ -176,7 +177,7 @@ const QuotesService = () => {
     }
   };
 
-  const quoteColumns = useMemo<ColumnDef<QuoteRecord>[]>(
+  const quoteColumns = useDisplayMemo<ColumnDef<QuoteRecord>[]>(
     () => [
       {
         id: "id",
@@ -285,7 +286,7 @@ const QuotesService = () => {
               tone="danger"
               aria-label={t("Delete quote")}
               disabled={quote.status === "accepted"}
-              onClick={() => remove.ask(quote)}
+              onClick={() => askDelete(quote)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -302,7 +303,7 @@ const QuotesService = () => {
         { buttons: 3 },
       ),
     ],
-    [currencyCode, customerOptions, productOptions, busyId, remove.ask, language],
+    [customerOptions, productOptions, busyId, quoteTotal, runStatus, askDelete],
   );
 
   const quoteTable = useDataTable({

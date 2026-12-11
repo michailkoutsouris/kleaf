@@ -32,7 +32,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { labelValue, t, useLanguage } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { InventoryCategory, InventoryItem } from "@/features/inventory/inventory-storage";
@@ -53,7 +53,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatMoney } from "@/lib/formats";
+import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 import { errorToast } from "@/lib/errors";
 
@@ -144,7 +144,6 @@ const RepairOrderDialog = ({
   inventoryItems,
 }: RepairOrderDialogProps) => {
   const { timeZone } = useBusiness();
-  const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<"vehicleId">();
   const { currencyCode } = useOrganizationCurrency();
@@ -235,7 +234,7 @@ const RepairOrderDialog = ({
     [allProducts, currencyCode],
   );
 
-  const partItems = useMemo(
+  const partItems = useDisplayMemo(
     () =>
       allInventory.map((item) => {
         const price = item.retailPrice ?? item.sellingPrice;
@@ -248,7 +247,7 @@ const RepairOrderDialog = ({
           ],
         };
       }),
-    [allInventory, currencyCode, language],
+    [allInventory, currencyCode],
   );
 
   useFormFill(open, [repairOrder], () => {

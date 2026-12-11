@@ -21,8 +21,8 @@ import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phospho
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatDate, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -57,7 +57,6 @@ export function CheckInLogTab({
   checkInOpen: boolean;
   onCheckInOpenChange: (open: boolean) => void;
 }) {
-  const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<"vehiclePlate">();
   const plateError = form.errors.vehiclePlate;
@@ -75,6 +74,7 @@ export function CheckInLogTab({
     (entry) => deleteCheckInEntry(entry.publicId),
     { name: (entry) => entry.vehiclePlate },
   );
+  const askDelete = remove.ask;
   const { data: settings } = useSettings();
   const autoEntries = settings?.vehicleCheckInLog?.autoEntries === true;
 
@@ -90,7 +90,7 @@ export function CheckInLogTab({
         errorToast(t("Something went wrong"), error, "Please try again.");
       }
     },
-    [toast],
+    [],
   );
 
   const submitManualEntry = async (event: FormEvent) => {
@@ -116,7 +116,7 @@ export function CheckInLogTab({
     }
   };
 
-  const columns = useMemo<ColumnDef<CheckInEntry>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<CheckInEntry>[]>(() => {
     const defs: ColumnDef<CheckInEntry>[] = [
       {
         id: "plate",
@@ -196,7 +196,7 @@ export function CheckInLogTab({
           <IconActionButton
             tone="danger"
             aria-label={t("Delete entry")}
-            onClick={() => remove.ask(entry)}
+            onClick={() => askDelete(entry)}
           >
             <TrashIcon />
           </IconActionButton>
@@ -205,7 +205,7 @@ export function CheckInLogTab({
     ];
 
     return defs;
-  }, [checkOut, remove.ask, language]);
+  }, [checkOut, askDelete]);
 
   const table = useDataTable({
     data: allEntries,

@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -18,11 +17,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { dateValueOf, formatDate, formatMoney, parseDateValue } from "@/lib/formats";
+import { dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo } from "@/lib/formats";
 import { deleteBooking, type Booking } from "./bookings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
-import { labelValue, t, useLanguage } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
 
@@ -34,19 +33,19 @@ interface BookingsTableProps {
 }
 
 const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) => {
-  const language = useLanguage();
   const touristTaxLabel = useTouristTaxLabel();
   const remove = useRowDelete<Booking>(bookings, (booking) => deleteBooking(booking.id), {
     rowId: (booking) => String(booking.id),
     name: (booking) => labelValue(t("Booking ID"), booking.id),
   });
+  const askDelete = remove.ask;
 
   const formatDateValue = (value: string | null | undefined) => {
     const date = parseDateValue(dateValueOf(value));
     return date ? formatDate(date) : t("Not Available");
   };
 
-  const columns = useMemo<ColumnDef<Booking>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<Booking>[]>(() => {
     const listings = [
       ...new Set(bookings.map((booking) => booking.propertyName).filter(Boolean)),
     ]
@@ -215,7 +214,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
             </IconActionButton>
             <IconActionButton
               tone="danger"
-              onClick={() => remove.ask(row)}
+              onClick={() => askDelete(row)}
               aria-label={t("Delete Booking")}
             >
               <TrashIcon />
@@ -227,7 +226,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
     ];
 
     return defs;
-  }, [bookings, onEdit, touristTaxLabel, language]);
+  }, [bookings, onEdit, touristTaxLabel, askDelete]);
 
   const table = useDataTable({
     data: bookings,

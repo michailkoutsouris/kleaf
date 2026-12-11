@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
@@ -15,8 +15,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { CheckCircleIcon, EnvelopeIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
-import { t, useLanguage } from "@/lib/i18n";
-import { formatMoney } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { formatMoney, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { AGING_BUCKETS } from "@/shared/vocabularies";
@@ -46,18 +46,17 @@ export function ReceivablesSection({
   onRetry?: () => void;
   currency: string | null;
 }) {
-  const language = useLanguage();
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
 
   /** Each row and total is in one currency; one with none is in the business currency. */
   const money = (v: number, code: string | null) => formatMoney(v, code ?? currency);
-  const rows = useMemo(
+  const rows = useDisplayMemo(
     () =>
       (aging?.rows ?? []).map((row) => ({
         ...row,
         customerName: row.customerPublicId ? row.customerName || "—" : t("Walk-in"),
       })),
-    [aging, language],
+    [aging],
   );
   const totals = aging?.totals ?? [];
   const overdue = totals.filter((total) => total.d90 > 0);

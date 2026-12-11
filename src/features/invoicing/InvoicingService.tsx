@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { modulePath, useLinkedRecord } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
@@ -29,7 +29,7 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -38,7 +38,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "./invoice-format";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "./invoice-document";
 import { issueFailureToast } from "./issue-failure";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { InvoiceRecord, InvoiceSourceType } from "./invoices-storage";
 import type { Language } from "@/shared/i18n-core";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage, type DeliveryStatus } from "./invoices-storage";
@@ -47,6 +47,7 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -63,7 +64,6 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
   Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
 
 const InvoicingService = () => {
-  const uiLanguage = useLanguage();
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const navigate = useNavigate();
   const [languageOverrides, setLanguageOverrides] = useState<
@@ -114,10 +114,10 @@ const InvoicingService = () => {
   const hasResolved = invoicesData !== undefined;
 
   // The language picked while its change is saving; the wording comes from the saved document.
-  const getDisplayInvoice = (invoice: InvoiceRecord): InvoiceRecord => ({
+  const getDisplayInvoice = useCallback((invoice: InvoiceRecord): InvoiceRecord => ({
     ...invoice,
     language: languageOverrides[invoice.publicId] ?? invoice.language,
-  });
+  }), [languageOverrides]);
 
   const { timeZone, countryAlpha2 } = useBusiness();
   const metrics = useMemo(() => {
@@ -156,15 +156,15 @@ const InvoicingService = () => {
     };
   }, [invoices, businessCurrency, timeZone]);
 
-  const handlePreview = (invoice: InvoiceRecord) => setPreviewInvoice(getDisplayInvoice(invoice));
+  const handlePreview = useEventCallback((invoice: InvoiceRecord) => setPreviewInvoice(getDisplayInvoice(invoice)));
   // A link to one invoice (a toast, a notification, History) opens its preview.
   useLinkedRecord("invoicing", invoices, (invoice) => invoice.publicId, handlePreview);
 
   // Save PDF, Email draft and Print, from the row, its menu and the preview.
   const documents = useDocumentActions();
   /** The document as it prints, in the language picked while that change saves. */
-  const printed = (invoice: InvoiceRecord) => invoiceDocument(getDisplayInvoice(invoice), paymentSettings);
-  const preparing = (invoice: InvoiceRecord) => documents.busy?.fileName === invoiceFileName(invoice);
+  const printed = useCallback((invoice: InvoiceRecord) => invoiceDocument(getDisplayInvoice(invoice), paymentSettings), [getDisplayInvoice, paymentSettings]);
+  const preparing = useCallback((invoice: InvoiceRecord) => documents.busy?.fileName === invoiceFileName(invoice), [documents.busy]);
 
   const handleLanguageChange = async (
     invoice: InvoiceRecord,
@@ -217,14 +217,14 @@ const InvoicingService = () => {
     }
   };
 
-  const handleIssue = async (invoice: InvoiceRecord) => {
+  const handleIssue = useEventCallback(async (invoice: InvoiceRecord) => {
     try {
       const saved = await issueInvoice(invoice.publicId, invoice.version);
       toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved), actions: [toastLinks.invoice(saved.publicId)] });
     } catch (error) {
       toast(issueFailureToast(t("Couldn't issue the document"), error, countryAlpha2));
     }
-  };
+  });
 
   const handleCreditNote = async () => {
     if (!pendingCredit) return;
@@ -251,16 +251,17 @@ const InvoicingService = () => {
     },
     { name: (invoice) => invoice.publicId },
   );
+  const askDelete = remove.ask;
 
   /** One of a document's rarer actions, picked in its row's menu. */
-  const handleAction = (action: InvoiceAction, invoice: InvoiceRecord) => {
+  const handleAction = useEventCallback((action: InvoiceAction, invoice: InvoiceRecord) => {
     if (action === "print") void documents.print(printed(invoice));
     else if (action === "email") void documents.emailDraft(printed(invoice));
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
     else if (action === "fiscal") setFiscalFor(invoice);
     else if (action === "credit") setPendingCredit(invoice);
-    else remove.ask(invoice);
-  };
+    else askDelete(invoice);
+  });
 
   useSetPageActions(
     <Button variant="ghost" onClick={() => setAccountantOpen(true)}>
@@ -269,7 +270,7 @@ const InvoicingService = () => {
     </Button>,
   );
 
-  const invoiceColumns = useMemo<ColumnDef<InvoiceRecord>[]>(
+  const invoiceColumns = useDisplayMemo<ColumnDef<InvoiceRecord>[]>(
     () => [
       {
         id: "invoice",
@@ -443,7 +444,7 @@ const InvoicingService = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [documents.busy, languageOverrides, creditedPublicIds, paymentSettings, remove.ask, uiLanguage],
+    [creditedPublicIds, documents, getDisplayInvoice, handleAction, handleIssue, handlePreview, preparing, printed],
   );
 
   const invoiceTable = useDataTable({

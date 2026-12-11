@@ -21,7 +21,8 @@ import { createCatalogItem, updateCatalogItem, type CatalogItemFormValues, type 
 import type { InventoryCategory } from "@/features/inventory/inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import { NACE_SECTOR } from "./naceSectors";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -109,7 +110,6 @@ const CatalogItemDialog = ({
   onClose,
   onSaved,
 }: CatalogItemDialogProps) => {
-  const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<"customName" | "defaultPrice">();
   const { fields, errors } = form;
@@ -139,7 +139,7 @@ const CatalogItemDialog = ({
   const showBundleItems = showSuppliers && item?.itemType === "bundle";
 
   // What the template or the saved item says about its classification: shown, not edited.
-  const classificationFacts = useMemo<Fact[]>(() => {
+  const classificationFacts = useDisplayMemo<Fact[]>(() => {
     const source = mode === "create" ? template : item;
     if (!source) return [];
     return [
@@ -147,7 +147,7 @@ const CatalogItemDialog = ({
       { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <span className="font-mono">{source.categoryCode}</span> : null },
       { label: t("Sector"), value: mode === "create" && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
-  }, [item, mode, template, language]);
+  }, [item, mode, template]);
 
   useFormFill(open, [item, manualMode, mode, template], () => {
     setFormState(defaultState);

@@ -24,8 +24,8 @@ import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "./history-storage";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, formatDate, hiddenAmount, isDiscreet } from "@/lib/formats";
-import { labelValue, t, useLanguage } from "@/lib/i18n";
+import { businessDate, formatDate, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
+import { labelValue, t } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -197,7 +197,6 @@ const dayLabel = (day: string, timeZone: string) => {
 };
 
 const HistoryService = () => {
-  const language = useLanguage();
   const { data, isPending, error, refetch } = useRpcQuery<{ entries?: ActivityEntry[] }>(
     api.activity.list,
     { limit: 200 },
@@ -216,7 +215,7 @@ const HistoryService = () => {
   const navigate = useNavigate();
 
   // Filter options derived from the data so only relevant actions/types show.
-  const filterSections = useMemo<FilterSection[]>(() => {
+  const filterSections = useDisplayMemo<FilterSection[]>(() => {
     const actionsSeen = new Set(entries.map((e) => e.action));
     const typesSeen = new Set(entries.map((e) => e.entityType));
     const sections: FilterSection[] = [];
@@ -233,7 +232,7 @@ const HistoryService = () => {
       sections.push({ key: "entityType", title: t("Type"), options: typeOptions });
     }
     return sections;
-  }, [entries, language]);
+  }, [entries]);
 
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

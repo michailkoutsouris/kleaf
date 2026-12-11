@@ -241,8 +241,8 @@ export function DataTable<TData>({
     appliedFilterRequests.add(filterRequest);
     table.setColumnFilters(filterRequest);
     table.setPageIndex(0);
-    // A new request is a new array; the table instance is the page's own.
-  }, [filterRequest]);
+    // A new request is a new array; the table instance is stable.
+  }, [filterRequest, table]);
   usePinnedScrollFlags(tableRef);
   // Only a table that names its rows can tell a new row from a re-sorted one.
   const newRowIds = useNewRowIds(table, !loading && Boolean(table.options.getRowId));

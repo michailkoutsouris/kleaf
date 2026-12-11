@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from "react";
+import { type Ref } from "react";
 import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -8,7 +8,8 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { PencilIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -39,14 +40,14 @@ const LocationsTable = ({
   filterRequest,
   instanceRef,
 }: LocationsTableProps) => {
-  const language = useLanguage();
   const remove = useRowDelete<LocationRecord>(
     locations,
     (location, { cascade }) => deleteLocation(location.publicId, { cascade }),
     { name: (location) => location.name, entityType: "location" },
   );
+  const askDelete = remove.ask;
 
-  const columns = useMemo<ColumnDef<LocationRecord>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<LocationRecord>[]>(() => {
     const defs: ColumnDef<LocationRecord>[] = [
       {
         id: "name",
@@ -153,7 +154,7 @@ const LocationsTable = ({
             <IconActionButton
               tone="danger"
               aria-label={t("Delete location")}
-              onClick={() => remove.ask(row)}
+              onClick={() => askDelete(row)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -164,7 +165,7 @@ const LocationsTable = ({
     ];
 
     return defs;
-  }, [onEdit, remove.ask, language]);
+  }, [onEdit, askDelete]);
 
   const table = useDataTable({
     data: locations,

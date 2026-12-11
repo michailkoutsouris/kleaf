@@ -356,12 +356,6 @@ const getCatalogItem = defineHandler(async ({ db, args }) => {
 const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
-    const manualTemplateIdentity = manualTemplate
-      ? `${String(manualTemplate.categoryCode ?? "").trim()}:${String(manualTemplate.templateName ?? "").trim()}`
-      : null;
-    if (manualTemplateIdentity) {
-    }
-
     let template: Template | null = null;
     if (manualTemplate) {
       template = await createManualTemplate(tx, manualTemplate);

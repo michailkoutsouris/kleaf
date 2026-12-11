@@ -27,7 +27,7 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatDate } from "@/lib/formats";
+import { formatDate, useDisplayMemo } from "@/lib/formats";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { recordNote } from "@/lib/record-source";
@@ -67,7 +67,7 @@ const CustomerSalesReport = ({
   moreActions,
   instanceRef,
 }: CustomerSalesReportProps) => {
-  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
   const language = useLanguage();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
@@ -91,7 +91,7 @@ const CustomerSalesReport = ({
 
   const canManageRows = Boolean(onEditSale || onSendForInvoicing || moreActions);
 
-  const columns = useMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<CustomerSaleRecord>[]>(() => {
     const defs: ColumnDef<CustomerSaleRecord>[] = [
       {
         id: "expand",
@@ -318,14 +318,14 @@ const CustomerSalesReport = ({
 
     return defs;
   }, [
-    currencyCode,
     canManageRows,
     saleCustomer,
     saleCustomerNames,
     customers,
     onEditSale,
     moreActions,
-    onSendForInvoicing, language,
+    onSendForInvoicing,
+    formatAmount,
   ]);
 
   const table = useDataTable({

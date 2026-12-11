@@ -1,12 +1,12 @@
 // The one place the UI formats dates, times, numbers, percentages and amounts.
 // Formats follow the computer's locale, which the desktop shell hands over,
 // never the interface language. ESLint keeps every other formatter out of src/.
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 
 import presetFile from "../../data/country-presets.json";
 
 import { desktop } from "@/lib/desktop";
-import { getLanguage } from "@/lib/i18n";
+import { getLanguage, useLanguage } from "@/lib/i18n";
 import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
@@ -106,6 +106,18 @@ export const formatLocale = (): string => getFormatOverride() ?? computerLocale;
 
 /** Re-renders on a format change; returns the format locale. */
 export const useFormatLocale = (): string => useSyncExternalStore(subscribeFormats, formatLocale);
+
+/**
+ * useMemo for what the screen shows in words or formats (t(), the formatters):
+ * it is worked out again when the language or the format locale changes, which
+ * those read from outside React. List only the memo's own deps.
+ */
+export function useDisplayMemo<T>(factory: () => T, deps: DependencyList): T {
+  const language = useLanguage();
+  const locale = useFormatLocale();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller's deps (checked at the call site) plus what t() and the formatters read
+  return useMemo(factory, [...deps, language, locale]);
+}
 
 type WeekInfo = { firstDay: number };
 

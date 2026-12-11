@@ -16,10 +16,10 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber } from "@/lib/formats";
+import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber, useDisplayMemo } from "@/lib/formats";
 import type { InventoryStockMovement } from "./inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { recordNote, stockMovementSource } from "@/lib/record-source";
@@ -66,7 +66,6 @@ const movementNote = (movement: InventoryStockMovement) =>
   recordNote({ notes: movement.notes, ...stockMovementSource({ ...movement, direction: getMovementDirection(movement) }) });
 
 const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
-  const language = useLanguage();
   const {
     data: movementsData,
     isPending: isLoading,
@@ -79,7 +78,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
   // The server filters to the item and sends the latest first.
   const movements = useMemo(() => movementsData ?? [], [movementsData]);
 
-  const columns = useMemo<ColumnDef<InventoryStockMovement>[]>(
+  const columns = useDisplayMemo<ColumnDef<InventoryStockMovement>[]>(
     () => [
       {
         id: "date",
@@ -203,7 +202,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         meta: { label: t("Notes"), truncate: true },
       },
     ],
-    [itemNames, itemId, language],
+    [itemNames, itemId],
   );
 
   const table = useDataTable({

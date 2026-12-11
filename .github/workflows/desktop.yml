@@ -126,6 +126,11 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           (cd service && bun install --frozen-lockfile --ignore-scripts)
 
+      # Lint reads no OS, so one runner is enough: ESLint, knip and the class audit.
+      - name: Lint
+        if: matrix.runner == 'ubuntu-22.04'
+        run: bun run lint
+
       # Seam 1 on this OS: a business file folder gets the icon and type name Explorer or KDE reads.
       - name: The business file folder on this OS (local service)
         working-directory: service

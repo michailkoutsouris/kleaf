@@ -38,6 +38,7 @@ import type { VehicleRecord } from "@/features/vehicles/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, startsInDateRange } from "./appointment-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/features/vehicles/vehicle-columns";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 type Props = {
   appointments: ServiceAppointmentRecord[];
@@ -78,6 +79,7 @@ export default function AppointmentsTable({
     (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version }),
     { name: (appointment) => appointment.customerName || appointment.publicId },
   );
+  const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const personnelById = useMemo(() => new Map(personnel.map((person) => [person.id, person])), [personnel]);
   const servicesById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
@@ -95,21 +97,21 @@ export default function AppointmentsTable({
     }
   };
 
-  const changeStatus = (appointment: ServiceAppointmentRecord, next: ServiceAppointmentStatus) => {
+  const changeStatus = useEventCallback((appointment: ServiceAppointmentRecord, next: ServiceAppointmentStatus) => {
     if (appointment.status === next) return;
     void act(appointment, () => updateServiceAppointmentStatus(appointment.publicId, appointment.version, next), {
       title: t("Appointment updated"),
       description: t("The appointment status was updated."),
     });
-  };
+  });
 
-  const convert = (appointment: ServiceAppointmentRecord) =>
+  const convert = useEventCallback((appointment: ServiceAppointmentRecord) =>
     void act(
       appointment,
       () => convertAppointmentToRepairOrder(appointment.publicId, appointment.version),
       { title: t("Converted to Repair Order"), description: t("The appointment is now a repair order.") },
       [toastLinks.vehicleTab("repair-orders")],
-    );
+    ));
 
   const columns = useMemo<ColumnDef<ServiceAppointmentRecord>[]>(() => {
     const serviceName = (appointment: ServiceAppointmentRecord) =>
@@ -241,7 +243,7 @@ export default function AppointmentsTable({
               <IconActionButton aria-label={t("Edit")} onClick={() => onEdit(appointment)}>
                 <PencilIcon />
               </IconActionButton>
-              <IconActionButton aria-label={t("Delete")} tone="danger" onClick={() => remove.ask(appointment)}>
+              <IconActionButton aria-label={t("Delete")} tone="danger" onClick={() => askDelete(appointment)}>
                 <TrashIcon />
               </IconActionButton>
             </>
@@ -250,7 +252,7 @@ export default function AppointmentsTable({
         { buttons: workshop ? 3 : 2 },
       ),
     ];
-  }, [actingId, language, onEdit, personnelById, remove.ask, servicesById, timeZone, vehiclesByPublicId, workshop]);
+  }, [actingId, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, changeStatus, convert, askDelete]);
 
   const preset = vehicleListPreset(
     related,

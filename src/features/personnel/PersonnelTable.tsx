@@ -34,6 +34,7 @@ const PersonnelTable = ({
     rowId: (person) => person.id,
     name: (person) => person.fullName,
   });
+  const askDelete = remove.ask;
   const language = useLanguage();
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
@@ -201,7 +202,7 @@ const PersonnelTable = ({
               type="button"
               tone="danger"
               aria-label={t("Delete Personnel")}
-              onClick={() => remove.ask(row)}
+              onClick={() => askDelete(row)}
             >
               <TrashIcon />
             </IconActionButton>
@@ -212,7 +213,7 @@ const PersonnelTable = ({
     ];
 
     return defs;
-  }, [language, onEdit, remove.ask]);
+  }, [language, onEdit, askDelete]);
 
   const table = useDataTable({
     data: personnel,

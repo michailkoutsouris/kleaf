@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { createLocalService, type LocalService } from "../../src/local/service";
+import { createLocalService } from "../../src/local/service";
 import { PASSPHRASE, tempFolder, versionOf } from "./helpers";
 
 type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };

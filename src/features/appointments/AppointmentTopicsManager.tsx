@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,8 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import { updateCatalogItem, type StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
@@ -45,7 +46,6 @@ const searchFields = (item: StoreCatalogItem) => [
 const AppointmentTopicsManager = ({
   items,
 }: AppointmentTopicsManagerProps) => {
-  const language = useLanguage();
   const [actingId, setActingId] = useState<string | null>(null);
   const { formatAmount: formatPrice } = useOrganizationCurrency();
 
@@ -66,7 +66,7 @@ const AppointmentTopicsManager = ({
     }
   };
 
-  const columns = useMemo<ColumnDef<StoreCatalogItem>[]>(
+  const columns = useDisplayMemo<ColumnDef<StoreCatalogItem>[]>(
     () => [
       {
         id: "topic",
@@ -136,7 +136,7 @@ const AppointmentTopicsManager = ({
         { buttons: 2 },
       ),
     ],
-    [actingId, formatPrice, language],
+    [actingId, formatPrice],
   );
 
   const table = useDataTable({

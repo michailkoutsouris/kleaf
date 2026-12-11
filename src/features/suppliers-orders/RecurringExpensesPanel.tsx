@@ -35,11 +35,11 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate } from "@/lib/formats";
+import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { maxLengths, recurringExpenseSchema } from "@/lib/validation";
 import { defineVocabulary } from "@/lib/vocabulary";
@@ -58,7 +58,6 @@ export default function RecurringExpensesPanel({
   suppliers,
 }: RecurringExpensesPanelProps) {
   const { timeZone } = useBusiness();
-  const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<"name" | "nextDueDate">();
   const { fields, errors } = form;
@@ -161,10 +160,11 @@ export default function RecurringExpensesPanel({
     rowId: (expense) => expense.id,
     name: (expense) => expense.name,
   });
+  const askDelete = remove.ask;
 
-  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
 
-  const columns = useMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
     const defs: ColumnDef<RecurringExpenseRecord>[] = [
       {
         id: "name",
@@ -219,7 +219,7 @@ export default function RecurringExpensesPanel({
             tone="danger"
             aria-label={t("Delete")}
             disabled={busyId === expense.id}
-            onClick={() => remove.ask(expense)}
+            onClick={() => askDelete(expense)}
           >
             <TrashIcon />
           </IconActionButton>
@@ -228,7 +228,7 @@ export default function RecurringExpensesPanel({
     ];
 
     return defs;
-  }, [busyId, today, currencyCode, remove.ask, language]);
+  }, [busyId, today, formatAmount, askDelete]);
 
   const table = useDataTable({
     data: expenses,

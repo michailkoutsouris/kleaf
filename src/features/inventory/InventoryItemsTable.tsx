@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from "react";
+import { type Ref } from "react";
 import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -8,10 +8,10 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS } from "./inventory-ui";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
-import { formatNumber } from "@/lib/formats";
+import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { deleteInventoryItem, type InventoryItem, type InventoryCategory } from "./inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { formatQuantity } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "./InventoryItemActionsMenu";
@@ -66,15 +66,15 @@ const InventoryItemsTable = ({
   filterRequest,
   instanceRef,
 }: InventoryItemsTableProps) => {
-  const language = useLanguage();
-  const { formatAmount: formatCurrency, currencyCode } = useOrganizationCurrency();
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
   const remove = useRowDelete<InventoryItem>(
     items,
     (item, { cascade }) => deleteInventoryItem(item.id, cascade),
     { rowId: (item) => item.id, name: (item) => item.name, entityType: "inventory_item" },
   );
+  const askDelete = remove.ask;
 
-  const columns = useMemo<ColumnDef<InventoryItem>[]>(() => {
+  const columns = useDisplayMemo<ColumnDef<InventoryItem>[]>(() => {
     const defs: ColumnDef<InventoryItem>[] = [
       {
         id: "sku",
@@ -253,7 +253,7 @@ const InventoryItemsTable = ({
               onCountStock={onCountStock}
               onTransferStock={onTransferStock}
               onViewTracking={onViewTracking}
-              onDelete={remove.ask}
+              onDelete={askDelete}
             />
           </>
         ),
@@ -269,8 +269,8 @@ const InventoryItemsTable = ({
     onCountStock,
     onTransferStock,
     onViewTracking,
-    currencyCode,
-    remove.ask, language,
+    askDelete,
+    formatCurrency,
   ]);
 
   const table = useDataTable({

@@ -25,9 +25,9 @@ import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, formatLocale, formatTotalsByCurrency, numberFormat } from "@/lib/formats";
+import { businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
 import { hourInTimeZone } from "@/shared/business-dates";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
@@ -191,7 +191,6 @@ const DashboardSkeleton = () => (
 // the few figures of the day, then where sales are going. The day's frequent
 // tasks start from the buttons beside the greeting.
 const Dashboard = () => {
-  const language = useLanguage();
   const navigate = useNavigate();
   const { timeZone } = useBusiness();
   // ── Server data (stale-while-revalidate) ────────────────────────────
@@ -203,13 +202,12 @@ const Dashboard = () => {
   } = useRpcQuery(api.pageData.getDashboardPageData, {});
 
   const bills = dashboardData?.bills ?? [];
-  const sales = dashboardData?.sales ?? [];
+  const sales = useMemo(() => dashboardData?.sales ?? [], [dashboardData]);
   const loaded = dashboardData !== undefined;
 
   const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(() => currentSeason(timeZone));
   const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
 
-  const locale = formatLocale(); // memo key: formats changed
   const { currencyCode, formatAmount: formatMoney } = useOrganizationCurrency();
   // Today's, this month's and all-time figures are the server's, counted on the business day.
   const metrics = dashboardData?.metrics;
@@ -224,14 +222,14 @@ const Dashboard = () => {
     [sales, timeZone],
   );
 
-  const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale, language]);
+  const dayLabels = useDisplayMemo(() => DAY_KEYS.map((day) => t(day)), []);
 
   const salesTrendData = useMemo(
     () => buildSeasonalWeekdaySeries(sales, seasonTimeframe, dayLabels).map(({ label, revenue }) => ({ label, value: revenue })),
     [sales, seasonTimeframe, dayLabels],
   );
 
-  const revenueData = useMemo(() => {
+  const revenueData = useDisplayMemo(() => {
     if (revenueTimeframe === "1") {
       return buildDailyRevenueSeries(sales, 1, timeZone);
     }
@@ -245,7 +243,7 @@ const Dashboard = () => {
     }
 
     return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), timeZone);
-  }, [sales, revenueTimeframe, locale, timeZone]);
+  }, [sales, revenueTimeframe, timeZone]);
 
   const hasAnyData = sales.length > 0 || bills.length > 0;
   const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;

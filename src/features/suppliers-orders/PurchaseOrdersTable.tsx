@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode, useCallback } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -17,8 +17,8 @@ import { PurchaseOrderDetailDialog } from "./PurchaseOrderDetailDialog";
 import { PO_STATUS, PurchaseOrderStatusBadge } from "./purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatMoney } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { recordNote } from "@/lib/record-source";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -29,6 +29,7 @@ import type { InventorySupplier } from "./suppliers-storage";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -141,6 +142,10 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
   );
 };
 
+const canEdit = (order: PurchaseOrder) => !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
+const canReceive = (order: PurchaseOrder) => RECEIVABLE_PURCHASE_ORDER_STATUSES.includes(order.status);
+const canDelete = (order: PurchaseOrder) => ["draft", "pending", "approved", "ordered"].includes(order.status);
+
 const PurchaseOrdersTable = ({
   orders,
   suppliers,
@@ -151,7 +156,6 @@ const PurchaseOrdersTable = ({
   onRetry,
   filterRequest,
 }: PurchaseOrdersTableProps) => {
-  const language = useLanguage();
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
     null,
   );
@@ -170,10 +174,10 @@ const PurchaseOrdersTable = ({
   );
 
   // Asking to delete or cancel closes our dialogs first so the confirmation isn't stacked.
-  const handleDeleteClick = (order: PurchaseOrder) => {
+  const handleDeleteClick = useEventCallback((order: PurchaseOrder) => {
     setDetailId(null);
     setDeletingOrder(order);
-  };
+  });
 
   const handleConfirmDelete = async () => {
     if (!deletingOrder) return;
@@ -201,13 +205,13 @@ const PurchaseOrdersTable = ({
   const { data: orgSettings } = useSettings();
   const approvalThreshold =
     orgSettings?.procurement?.poApprovalThreshold ?? null;
-  const needsApproval = (order: PurchaseOrder) =>
+  const needsApproval = useCallback((order: PurchaseOrder) =>
     approvalThreshold != null &&
     Number(order.total ?? 0) >= approvalThreshold &&
     !order.approvedAt &&
-    !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
+    !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status), [approvalThreshold]);
 
-  const handleApprove = async (order: PurchaseOrder) => {
+  const handleApprove = useEventCallback(async (order: PurchaseOrder) => {
     setBusyId(order.id);
     try {
       await approvePurchaseOrder(order.id, order.version);
@@ -217,9 +221,9 @@ const PurchaseOrdersTable = ({
     } finally {
       setBusyId(null);
     }
-  };
+  });
 
-  const handleStatusChange = async (
+  const handleStatusChange = useEventCallback(async (
     order: PurchaseOrder,
     newStatus: PurchaseOrderStatus,
   ) => {
@@ -238,36 +242,24 @@ const PurchaseOrdersTable = ({
     } finally {
       setBusyId(null);
     }
-  };
-
-  const canEdit = (order: PurchaseOrder) => {
-    return !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
-  };
-
-  const canReceive = (order: PurchaseOrder) => {
-    return RECEIVABLE_PURCHASE_ORDER_STATUSES.includes(order.status);
-  };
-
-  const canDelete = (order: PurchaseOrder) => {
-    return ["draft", "pending", "approved", "ordered"].includes(order.status);
-  };
+  });
 
   // The plain moves the order's machine allows, but not past approval while it waits for one;
   // receiving owns partial and received. Cancelled is left out because cancelling is the
   // dialog's own, confirmed, last option.
-  const availableStatusesFor = (order: PurchaseOrder): PurchaseOrderStatus[] =>
+  const availableStatusesFor = useCallback((order: PurchaseOrder): PurchaseOrderStatus[] =>
     PURCHASE_ORDER_MACHINE.moves[order.status].filter(
       (s) => s !== "cancelled" && !(needsApproval(order) && APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(s)),
-    );
+    ), [needsApproval]);
 
   // Opening the receive flow closes our dialogs first so it isn't stacked.
-  const openReceive = (order: PurchaseOrder) => {
+  const openReceive = useEventCallback((order: PurchaseOrder) => {
     setDetailId(null);
     onReceive(order);
-  };
+  });
 
   // What an order's row menu and its detail dialog's Actions offer.
-  const actionOptionsFor = (order: PurchaseOrder): PurchaseOrderActionOptions => ({
+  const actionOptionsFor = useCallback((order: PurchaseOrder): PurchaseOrderActionOptions => ({
     availableStatuses: availableStatusesFor(order),
     canApprove: needsApproval(order),
     canReceive: canReceive(order),
@@ -276,9 +268,9 @@ const PurchaseOrdersTable = ({
     onApprove: (target) => void handleApprove(target),
     onReceive: openReceive,
     onDelete: handleDeleteClick,
-  });
+  }), [availableStatusesFor, needsApproval, handleStatusChange, handleApprove, openReceive, handleDeleteClick]);
 
-  const columns = useMemo<ColumnDef<PurchaseOrder>[]>(
+  const columns = useDisplayMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
       {
         id: "expand",
@@ -399,7 +391,7 @@ const PurchaseOrdersTable = ({
       ),
     ],
     // The handlers read only setters, toast and these, so the cells stay current.
-    [approvalThreshold, busyId, onEdit, onReceive, suppliers, language],
+    [busyId, onEdit, suppliers, actionOptionsFor, needsApproval, openReceive],
   );
 
   const table = useDataTable({

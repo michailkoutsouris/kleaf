@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { parseDateTimeValue, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
@@ -138,7 +138,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   const selectedDuration = selected?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
   const selectedPrice = selected?.price ?? 0;
 
-  const serviceOptions = useMemo(
+  const serviceOptions = useDisplayMemo(
     () =>
       eligibleServices
         .filter((service) => !selectedPerson || staffOffersTopic(selectedPerson, service.id))
@@ -148,7 +148,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
           description: `${topicForStaff(service, selectedPerson).durationMinutes} ${t("minutes")}`,
           keywords: [service.customName, service.categoryLabel],
         })),
-    [eligibleServices, selectedPerson, language],
+    [eligibleServices, selectedPerson],
   );
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {

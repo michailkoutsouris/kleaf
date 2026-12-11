@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
+import { useState } from "react";
+import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -16,7 +16,7 @@ import { DataTableAmountText, DataTableDateText, DataTablePlaceholder } from "@/
 import { StatusSelect } from "@/components/ui/status-select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   deleteVehicleSalesListing,
   updateVehicleSalesListingStatus,
@@ -31,6 +31,7 @@ import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-c
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 // A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
 const optionsFor = (from: VehicleSalesListingStatus) =>
@@ -58,7 +59,6 @@ const VehicleSalesListingsTable = ({
   emptyLabel,
   filterRequest,
 }: VehicleSalesListingsTableProps) => {
-  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
@@ -66,10 +66,11 @@ const VehicleSalesListingsTable = ({
     (listing) => deleteVehicleSalesListing(listing.publicId),
     { name: (listing) => listing.publicId },
   );
+  const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
 
 
-  const runStatusChange = async (listing: VehicleSalesListingRecord, next: VehicleSalesListingStatus) => {
+  const runStatusChange = useEventCallback(async (listing: VehicleSalesListingRecord, next: VehicleSalesListingStatus) => {
     if (next === listing.listingStatus) return;
     if (next === "sold") {
       onMarkSold(listing);
@@ -84,9 +85,9 @@ const VehicleSalesListingsTable = ({
     } finally {
       setActingId(null);
     }
-  };
+  });
 
-  const columns = useMemo<ColumnDef<VehicleSalesListingRecord>[]>(
+  const columns = useDisplayMemo<ColumnDef<VehicleSalesListingRecord>[]>(
     () => [
       // The toolbar's search reads the listing, its description and its vehicle.
       ...vehicleColumns<VehicleSalesListingRecord>(vehiclesByPublicId, (listing) => [
@@ -166,7 +167,7 @@ const VehicleSalesListingsTable = ({
               <IconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
-                onClick={() => remove.ask(listing)}
+                onClick={() => askDelete(listing)}
                 disabled={closed}
               >
                 <TrashIcon />
@@ -177,7 +178,7 @@ const VehicleSalesListingsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, remove.ask, language],
+    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related, { acquisitionCost: false });

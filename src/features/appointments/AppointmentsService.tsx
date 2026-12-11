@@ -22,9 +22,9 @@ import { StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { formatNumber, weekStartsOn } from "@/lib/formats";
+import { formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
@@ -40,7 +40,6 @@ type ProductsServicesPageData = {
 
 
 const AppointmentsService = () => {
-  const language = useLanguage();
 
   const [activeTab, handleTabChange] = useModuleTab("appointments");
 
@@ -75,7 +74,10 @@ const AppointmentsService = () => {
   const schedule = useMemo(() => readScheduleSettings({ data: settings }), [settings]);
   const availability = useMemo(() => (availabilityRows ?? []) as StaffAvailabilityRecord[], [availabilityRows]);
 
-  const appointments = (appointmentsPageData?.appointments ?? []) as ServiceAppointmentRecord[];
+  const appointments = useMemo(
+    () => (appointmentsPageData?.appointments ?? []) as ServiceAppointmentRecord[],
+    [appointmentsPageData],
+  );
   // The counts are the server's: it decides which appointments are open and upcoming.
   const counts = appointmentsPageData?.metrics;
   const catalog = productsData?.catalog ?? [];
@@ -125,14 +127,14 @@ const AppointmentsService = () => {
     setInitial(undefined);
   };
 
-  const addAction = useMemo(() => {
+  const addAction = useDisplayMemo(() => {
     return activeTab === "appointments" ? (
       <Button onClick={openAddAppointment}>
         <AnimatedAddIcon />
         {t("Add Appointment")}
       </Button>
     ) : null;
-  }, [activeTab, language]);
+  }, [activeTab]);
 
   useSetPageActions(addAction);
 

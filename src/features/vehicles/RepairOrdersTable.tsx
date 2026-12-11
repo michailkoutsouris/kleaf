@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -41,6 +41,7 @@ import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPrese
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { errorToast } from "@/lib/errors";
+import { useEventCallback } from "@/hooks/use-event-callback";
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
@@ -72,6 +73,7 @@ const RepairOrdersTable = ({
     (order) => deleteRepairOrder(order.publicId),
     { name: (order) => order.publicId },
   );
+  const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const { data: staff } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {});
   const technicianName = useMemo(() => {
@@ -87,7 +89,7 @@ const RepairOrdersTable = ({
     [actionsHere],
   );
 
-  const runStatusChange = async (
+  const runStatusChange = useEventCallback(async (
     order: RepairOrderRecord,
     next: RepairOrderStatus,
   ) => {
@@ -115,9 +117,9 @@ const RepairOrdersTable = ({
     } finally {
       setActingId(null);
     }
-  };
+  });
 
-  const columns = useMemo<ColumnDef<RepairOrderRecord>[]>(
+  const columns = useDisplayMemo<ColumnDef<RepairOrderRecord>[]>(
     () => [
       {
         id: "order",
@@ -209,7 +211,7 @@ const RepairOrdersTable = ({
               <IconActionButton
                 aria-label={t("Delete")}
                 tone="danger"
-                onClick={() => remove.ask(order)}
+                onClick={() => askDelete(order)}
                 disabled={closed}
               >
                 <TrashIcon />
@@ -220,7 +222,7 @@ const RepairOrdersTable = ({
         { buttons: 3 },
       ),
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, remove.ask, language, technicianName],
+    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related);

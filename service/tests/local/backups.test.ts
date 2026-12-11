@@ -119,7 +119,7 @@ describe("backup and restore", () => {
 
 describe("a backup file", () => {
   it("is one file with a format version, the passphrase and recovery slots, no device slot and a checksum", async () => {
-    const { service, path, folder } = await businessWithRecords();
+    const { service, path } = await businessWithRecords();
     // A device slot in the envelope (macOS, Windows and Linux add one later) must stay on this computer.
     await service.lock();
     const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
@@ -175,7 +175,7 @@ describe("restore refuses a bad backup", () => {
   }
 
   it("with a clear error and without creating anything, for unknown versions, bad checksums and failed integrity checks", async () => {
-    const { service, path, folder } = await businessWithRecords();
+    const { service, path } = await businessWithRecords();
     const backup = await service.backUp();
     const bytes = await readFile(backup.path!);
     const { headerEnd } = layout(bytes);

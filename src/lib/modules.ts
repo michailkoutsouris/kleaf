@@ -348,9 +348,11 @@ export function useQuickCreate(handlers: Partial<Record<QuickCreateId, () => voi
 
 // ── What a page reads from its address ─────────────────────────────────────
 
+const NO_TABS: readonly ModuleTab[] = [];
+
 /** The page's tab from `?tab=`, and the setter that keeps it there (an unknown tab reads as the default). */
 export function useModuleTab<Id extends TabbedModuleId>(id: Id) {
-  const tabs: readonly ModuleTab[] = definition(id).tabs ?? [];
+  const tabs: readonly ModuleTab[] = definition(id).tabs ?? NO_TABS;
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab");
   const tab = (tabs.find((entry) => entry.id === requested) ?? tabs[0]).id as ModuleTabId<Id>;

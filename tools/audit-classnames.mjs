@@ -7,6 +7,8 @@
  * Usage:
  *   bun tools/audit-classnames.mjs            # top repeated literals
  *   bun tools/audit-classnames.mjs --min 4    # only literals repeated >= 4x
+ *
+ * `bun run lint` runs it: a structural finding fails, repeated literals are a report.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve, dirname } from "node:path";
@@ -73,22 +75,15 @@ console.log(`\n${rows.length} repeated class literals (>= ${minRepeat} occurrenc
 /* ------------------------------------------------------------------ */
 /*  Structural pattern audit — drift the literal scan can't see.       */
 /*  Each finding is a place that bypasses a canonical primitive        */
-/*  (see CLAUDE.md "Shared UI primitives").                            */
+/*  (see AGENTS.md "Shared UI primitives"). ESLint holds the rules    */
+/*  an AST selector can say (raw dialog parts, <kbd>); these are the   */
+/*  ones it cannot.                                                    */
 /* ------------------------------------------------------------------ */
 
 const isUi = (f) => f.includes("/components/ui/");
-// Files allowed to use the raw Radix dialog parts (special surfaces).
-const RAW_DIALOG_ALLOWED = new Set(["src/components/CommandPalette.tsx"]);
-// Reviewed deviations that are deliberate — suppressed to keep the report
-// actionable. Re-review before extending this list.
-const KNOWN_EXCEPTIONS = new Set([
-  "src/features/calendar/CalendarService.tsx", // toolbar month title, not a section header
-]);
-
 const findings = [];
 for (const f of files) {
   const rel = relative(ROOT, f);
-  if (KNOWN_EXCEPTIONS.has(rel)) continue;
   const text = readFileSync(f, "utf-8");
   const lineOf = (idx) => text.slice(0, idx).split("\n").length;
 
@@ -103,13 +98,6 @@ for (const f of files) {
     const seg = before.slice(last.index);
     if ((seg.match(/<div\b/g)?.length ?? 0) > (seg.match(/<\/div>/g)?.length ?? 0)) {
       findings.push(`${rel}:${lineOf(m.index)}  FormDialogFooter nested inside a space-y wrapper — move it after the wrapper`);
-    }
-  }
-
-  // 2. Raw Radix dialog parts outside ui/ — dialogs go through FormDialogShell.
-  if (!isUi(f) && !RAW_DIALOG_ALLOWED.has(rel)) {
-    for (const m of text.matchAll(/<(Dialog|DialogContent|DialogHeader|DialogSidecarHost|AlertDialog)\b/g)) {
-      findings.push(`${rel}:${lineOf(m.index)}  raw <${m[1]}> — use FormDialogShell / FormDialogFooter`);
     }
   }
 
@@ -147,12 +135,8 @@ for (const f of files) {
     }
   }
 
-  // 4. Hand-drawn primitives with a home in ui/: a <kbd> look (Kbd), a caret
-  //    rotated by hand (DisclosureChevron), a count pill (Count).
+  // 4. A caret rotated by hand: <DisclosureChevron>.
   if (!isUi(f)) {
-    for (const m of text.matchAll(/<kbd\b/g)) {
-      findings.push(`${rel}:${lineOf(m.index)}  raw <kbd> — use <Kbd>`);
-    }
     for (const m of text.matchAll(/<Caret(?:Down|Right)Icon\b[^>]*-?rotate-(?:90|180)/g)) {
       findings.push(`${rel}:${lineOf(m.index)}  caret rotated by hand — use <DisclosureChevron>`);
     }
@@ -246,6 +230,7 @@ for (const f of files) {
 if (findings.length) {
   console.log(`\n—— structural pattern findings (${findings.length}) ——`);
   for (const x of findings) console.log(`  ${x}`);
+  process.exitCode = 1;
 } else {
   console.log("\nNo structural pattern findings.");
 }

@@ -96,6 +96,7 @@ const SalesService = () => {
     rowId: (sale) => sale.id,
     name: (sale) => buyerName(sale) || sale.id,
   });
+  const askDelete = remove.ask;
 
   // ── Tax by quarter: the server adds it up over the business year ──
   const vatYear = pageData?.vat.year ?? Number(businessToday(timeZone).slice(0, 4));
@@ -299,7 +300,7 @@ const SalesService = () => {
                     sale={sale}
                     onDeliveryNote={handleIssueDeliveryNote}
                     onFiscalDocuments={handleFiscalDocuments}
-                    onDelete={remove.ask}
+                    onDelete={askDelete}
                   />
                 )}
               />

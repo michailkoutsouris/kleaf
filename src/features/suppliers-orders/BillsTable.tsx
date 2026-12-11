@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { dateValueOf, formatDate, formatLocale, formatMoney } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { dateValueOf, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
@@ -47,13 +47,13 @@ interface BillsTableProps {
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
 const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
-  const language = useLanguage();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const remove = useRowDelete<Bill>(
     bills,
     (bill) => deleteBill(bill.id),
     { rowId: (bill) => bill.id, name: (bill) => bill.name || bill.id },
   );
+  const askDelete = remove.ask;
   const [detailBillId, setDetailBillId] = useState<string | null>(null);
 
   // The detail dialog reads the freshest row by id, so it re-evaluates in place
@@ -66,8 +66,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     [detailBillId, bills],
   );
 
-  const locale = formatLocale(); // memo key: formats changed
-
   const getSupplierName = useCallback(
     (supplierId: string) => {
       const match = suppliers.find((supplier) => supplier.id === supplierId);
@@ -76,8 +74,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     [suppliers]
   );
 
-  const formatDateLabel = useCallback(
-    (rawDate: string) => {
+  const formatDateLabel = useDisplayMemo(
+    () => (rawDate: string) => {
       const parsedDate = dateValueOf(rawDate);
       if (!parsedDate) return "-";
       return formatDate(new Date(`${parsedDate}T00:00:00`), {
@@ -86,10 +84,10 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         year: "numeric",
       });
     },
-    [locale]
+    [],
   );
 
-  const columns = useMemo<ColumnDef<Bill>[]>(
+  const columns = useDisplayMemo<ColumnDef<Bill>[]>(
     () => [
       {
         id: "name",
@@ -216,7 +214,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             <IconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => remove.ask(bill)} aria-label={t("Delete Bill")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(bill)} aria-label={t("Delete Bill")}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -229,8 +227,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       getSupplierName,
       organizationCurrency,
       onEdit,
-      remove.ask,
-      suppliers, language,
+      askDelete,
+      suppliers,
     ],
   );
 

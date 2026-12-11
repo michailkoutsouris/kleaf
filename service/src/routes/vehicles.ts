@@ -120,7 +120,6 @@ const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, today: string, weekStartsOn: number) {
   return {
     totalVehicles: a.vehicles.length,

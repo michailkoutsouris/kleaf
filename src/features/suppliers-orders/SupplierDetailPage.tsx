@@ -32,9 +32,9 @@ import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatDate, formatLocale, formatMoney, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplier, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
@@ -96,7 +96,6 @@ const SupplierDetailPage = () => {
   // The supplier alone decides loading and not-found: its orders follow when they load.
   const isLoading = hasValidSupplierId && supplierInitialLoading;
   const hasResolvedSupplierDetail = supplierQueryData !== undefined;
-  const locale = formatLocale(); // memo key: formats changed
 
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
     if (!contacts.length) return null;
@@ -120,7 +119,7 @@ const SupplierDetailPage = () => {
     return sorted[0] ?? null;
   }, [orders]);
 
-  const chartData = useMemo(() => {
+  const chartData = useDisplayMemo(() => {
     const byDate = new Map<string, { label: string; value: number }>();
 
     orders.forEach((order) => {
@@ -142,7 +141,7 @@ const SupplierDetailPage = () => {
     return [...byDate.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([, value]) => value);
-  }, [locale, orders]);
+  }, [orders]);
 
   const supplierCurrency = supplier?.currency;
 
@@ -457,8 +456,7 @@ function SuppliedProductsTable({
   currency?: string;
   loading: boolean;
 }) {
-  const language = useLanguage();
-  const columns = useMemo<ColumnDef<ProductSupplierLink>[]>(
+  const columns = useDisplayMemo<ColumnDef<ProductSupplierLink>[]>(
     () => [
       {
         id: "product",
@@ -491,7 +489,7 @@ function SuppliedProductsTable({
         meta: { label: t("Unit cost"), align: "right" },
       },
     ],
-    [currency, language],
+    [currency],
   );
   const table = useDataTable({ data: products, columns, getRowId: (row) => row.id });
 

@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/data-table-content";
 import { ClipboardTextIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { formatDate, formatNumber } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { formatDate, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { COUNT_DUE_DAYS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -33,11 +33,10 @@ export interface CountDueItem {
 
 /** Items due for a cycle count (never counted, or not in COUNT_DUE_DAYS), longest-waiting first. */
 export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }) {
-  const language = useLanguage();
   const { data, isPending, error, refetch } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
   const items = useMemo(() => data ?? [], [data]);
 
-  const columns = useMemo<ColumnDef<CountDueItem>[]>(
+  const columns = useDisplayMemo<ColumnDef<CountDueItem>[]>(
     () => [
       {
         id: "name",
@@ -79,7 +78,7 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
         size: 148,
       },
     ],
-    [onCount, language],
+    [onCount],
   );
 
   const table = useDataTable({

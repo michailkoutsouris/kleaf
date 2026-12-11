@@ -12,7 +12,8 @@ import {
   SUPPLIER_TYPE,
 } from "./supplier-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import { deleteInventorySupplier, type InventorySupplier } from "./suppliers-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -42,17 +43,17 @@ const SuppliersTable = ({
   onEdit,
   filterRequest,
 }: SuppliersTableProps) => {
-  const language = useLanguage();
   const navigate = useNavigate();
   const remove = useRowDelete<InventorySupplier>(
     suppliers,
     (supplier, { cascade }) => deleteInventorySupplier(supplier.id, cascade),
     { rowId: (supplier) => supplier.id, name: (supplier) => supplier.name, entityType: "inventory_supplier" },
   );
+  const askDelete = remove.ask;
   const [historySupplier, setHistorySupplier] =
     useState<InventorySupplier | null>(null);
 
-  const ratingFilterOptions = useMemo<DataTableOption[]>(
+  const ratingFilterOptions = useDisplayMemo<DataTableOption[]>(
     () => [
       { value: "5", label: `5 ${t("Stars")}` },
       { value: "4", label: `4+ ${t("Stars")}` },
@@ -61,10 +62,10 @@ const SuppliersTable = ({
       { value: "1", label: `1+ ${t("Stars")}` },
       { value: "0", label: t("No Rating") },
     ],
-    [language],
+    [],
   );
 
-  const tableColumns = useMemo<ColumnDef<InventorySupplier>[]>(
+  const tableColumns = useDisplayMemo<ColumnDef<InventorySupplier>[]>(
     () => [
       {
         id: "supplier",
@@ -167,7 +168,7 @@ const SuppliersTable = ({
             <IconActionButton onClick={() => onEdit(supplier)} aria-label={t("Edit supplier")}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => remove.ask(supplier)} aria-label={t("Delete supplier")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(supplier)} aria-label={t("Delete supplier")}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -175,7 +176,7 @@ const SuppliersTable = ({
         { buttons: 3 },
       ),
     ],
-    [onEdit, ratingFilterOptions, remove.ask, language],
+    [onEdit, ratingFilterOptions, askDelete],
   );
 
   const supplierTable = useDataTable({

@@ -60,10 +60,10 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { addDays, addMonths } from "@/shared/business-dates";
 import { useBusiness } from "@/context/BusinessContext";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -309,7 +309,6 @@ function ReportChart({
 
 // ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportBuilderService() {
-  const language = useLanguage();
   const { currencyCode } = useOrganizationCurrency();
   const { timeZone } = useBusiness();
 
@@ -377,9 +376,9 @@ export default function ReportBuilderService() {
   );
 
   // The one view of the selection (labels, money-ness, summary lines), as an export heads its file.
-  const labels = useMemo(
+  const labels = useDisplayMemo(
     () => (query ? resolveReportLabels(catalog, query) : null),
-    [catalog, query, language],
+    [catalog, query],
   );
   const isMoney = labels?.money ?? false;
   const fmt = useCallback((v: number, currency: string | null) => formatReportValue(v, currency, isMoney), [isMoney]);
@@ -396,11 +395,11 @@ export default function ReportBuilderService() {
   }, [result, isMoney, currencyCode]);
 
   // Config summary lines (save dialog + shared shape).
-  const configSummary = useMemo(() => {
+  const configSummary = useDisplayMemo(() => {
     if (!labels || !state) return [] as Array<{ label: string; value: string }>;
     const [sourceLine, measureLine, groupLine, ...rest] = labels.meta;
     return [sourceLine, measureLine, groupLine, { label: t("Chart type"), value: t(CHART_LABELS[state.chartType]) }, ...rest];
-  }, [labels, state?.chartType, language]);
+  }, [labels, state]);
 
   const patch = (next: Partial<BuilderState>) =>
     setState((prev) => (prev ? { ...prev, ...next } : prev));

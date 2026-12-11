@@ -34,7 +34,7 @@ import { ImportDialog } from "@/components/import/ImportDialog";
 import { CATALOG_IMPORT } from "./catalog-import";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import {
@@ -43,7 +43,7 @@ import {
 import { MODULES } from "@/lib/modules";
 import { type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
 import { NACE_SECTOR } from "./naceSectors";
-import { formatNumber } from "@/lib/formats";
+import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, ProhibitIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -66,7 +66,6 @@ type ProductsPageMetrics = {
 };
 
 const ProductsServices = () => {
-  const uiLanguage = useLanguage();
 
   const { value: templateQuery, setValue: setTemplateQuery, deferredValue: deferredQuery } = useDeferredSearch();
   const [templateFilters, setTemplateFilters] = useState<FilterValues>({
@@ -85,9 +84,9 @@ const ProductsServices = () => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
 
-  const templateFilterSections: FilterSection[] = useMemo(
+  const templateFilterSections: FilterSection[] = useDisplayMemo(
     () => [
       {
         key: "type",
@@ -103,7 +102,7 @@ const ProductsServices = () => {
         options: NACE_SECTOR.options(),
       },
     ],
-    [uiLanguage],
+    [],
   );
 
   const productQueryArgs = useMemo(
@@ -138,6 +137,7 @@ const ProductsServices = () => {
     (item, { cascade }) => deleteCatalogItem(item.id, cascade),
     { rowId: (item) => item.id, name: (item) => item.customName, entityType: "product_service" },
   );
+  const askDelete = remove.ask;
 
   // Stable reference per query result — the table's data identity drives
   // TanStack Table's auto-reset behavior.
@@ -241,7 +241,7 @@ const ProductsServices = () => {
     ].filter((label): label is string => Boolean(label));
   };
 
-  const templateColumns = useMemo<ColumnDef<ProductServiceTemplate>[]>(() => {
+  const templateColumns = useDisplayMemo<ColumnDef<ProductServiceTemplate>[]>(() => {
     const defs: ColumnDef<ProductServiceTemplate>[] = [
       {
         id: "code",
@@ -312,7 +312,7 @@ const ProductsServices = () => {
     ];
 
     return defs;
-  }, [uiLanguage]);
+  }, []);
 
   const templateTableInstance = useDataTable({
     data: templates,
@@ -320,7 +320,7 @@ const ProductsServices = () => {
     getRowId: (row) => String(row.id),
   });
 
-  const catalogColumns = useMemo<ColumnDef<StoreCatalogItem>[]>(() => {
+  const catalogColumns = useDisplayMemo<ColumnDef<StoreCatalogItem>[]>(() => {
     const defs: ColumnDef<StoreCatalogItem>[] = [
       {
         id: "name",
@@ -441,7 +441,7 @@ const ProductsServices = () => {
             <IconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => remove.ask(item)} aria-label={t("Delete item")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(item)} aria-label={t("Delete item")}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -451,7 +451,7 @@ const ProductsServices = () => {
     ];
 
     return defs;
-  }, [currencyCode, togglingId, remove.ask, uiLanguage]);
+  }, [togglingId, formatAmount, askDelete]);
 
   const catalogTableInstance = useDataTable({
     data: catalog,

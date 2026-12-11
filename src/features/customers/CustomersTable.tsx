@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { formatDate, RECORD_DATE } from "@/lib/formats";
+import { useState } from "react";
+import { formatDate, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { recordPath } from "@/lib/modules";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
@@ -14,7 +14,7 @@ import {
 } from "./customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { deleteCustomer, type Customer } from "./customers-storage";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -38,17 +38,17 @@ const CustomersTable = ({
   onEdit,
   filterRequest,
 }: CustomersTableProps) => {
-  const language = useLanguage();
   const navigate = useNavigate();
-  const { formatAmount, currencyCode } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
   const remove = useRowDelete<Customer>(
     customers,
     (customer, { cascade }) => deleteCustomer(customer.id, cascade),
     { rowId: (customer) => customer.id, name: customerDisplayName, entityType: "customer" },
   );
+  const askDelete = remove.ask;
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
-  const tableColumns = useMemo<ColumnDef<Customer>[]>(() => {
+  const tableColumns = useDisplayMemo<ColumnDef<Customer>[]>(() => {
     const defs: ColumnDef<Customer>[] = [
       {
         id: "customer",
@@ -153,7 +153,7 @@ const CustomersTable = ({
             <IconActionButton onClick={() => onEdit(customer)} aria-label={t("Edit customer")}>
               <PencilIcon />
             </IconActionButton>
-            <IconActionButton tone="danger" onClick={() => remove.ask(customer)} aria-label={t("Delete customer")}>
+            <IconActionButton tone="danger" onClick={() => askDelete(customer)} aria-label={t("Delete customer")}>
               <TrashIcon />
             </IconActionButton>
           </>
@@ -162,7 +162,7 @@ const CustomersTable = ({
       ),
     ];
     return defs;
-  }, [onEdit, currencyCode, remove.ask, language]);
+  }, [onEdit, formatAmount, askDelete]);
 
   const customerTable = useDataTable({
     data: customers,

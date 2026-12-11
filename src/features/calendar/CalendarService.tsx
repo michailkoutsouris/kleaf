@@ -45,7 +45,7 @@ import { Switch } from "@/components/ui/switch";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useSettings } from "@/context/BusinessContext";
 import { readScheduleSettings } from "@/shared/schedule";
-import { formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
+import { formatLocale, formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -62,7 +62,7 @@ import {
   withEventTitle,
 } from "./calendar-events";
 import { saveCalendarEvent } from "./calendar-storage";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 
@@ -108,9 +108,8 @@ const CalendarService = () => {
   if (calendarData !== undefined && calendarData !== lastData) setLastData(calendarData);
   const data = (calendarData ?? lastData) as CalendarPageData | undefined;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
-  const language = useLanguage();
   // `language`: the titles are worded in the window's language.
-  const events = useMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events, language]);
+  const events = useDisplayMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events]);
   const hasResolved = data !== undefined;
   const allCalendarIds = useMemo(
     () => calendars.map((calendar) => calendar.id),
@@ -170,7 +169,7 @@ const CalendarService = () => {
     [activeCalendarIds],
   );
 
-  const calendarFilterSections = useMemo(
+  const calendarFilterSections = useDisplayMemo(
     () => [
       {
         key: "calendars",
@@ -183,7 +182,7 @@ const CalendarService = () => {
         })),
       },
     ],
-    [calendarEventCounts, calendars, showAllCalendars, language],
+    [calendarEventCounts, calendars],
   );
 
   const handleCalendarFiltersChange = useCallback(
