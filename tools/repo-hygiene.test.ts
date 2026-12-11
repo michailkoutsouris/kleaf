@@ -36,9 +36,18 @@ describe("repository hygiene", () => {
       /^public\/maps\//,
       /lordicon/i,
       /^public\/(_headers|robots\.txt)$/, // web hosting: static-asset headers, crawler rules
-      /^src\/pages\/PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
+      /(^|\/)PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
     ];
     expect(tracked.filter((path) => excluded.some((rule) => rule.test(path)))).toEqual([]);
+  });
+
+  it("keeps every feature in its own src/features/<module id>/ folder", async () => {
+    const { MODULES } = await import("../src/lib/modules");
+    const ids = Object.keys(MODULES);
+    const folders = new Set(tracked.filter((path) => path.startsWith("src/features/")).map((path) => path.split("/")[2]));
+    expect({ unknown: [...folders].filter((folder) => !ids.includes(folder)), missing: ids.filter((id) => !folders.has(id)) }).toEqual({ unknown: [], missing: [] });
+    // The old split: pages in src/pages, their parts in src/components/<feature>/.
+    expect(tracked.filter((path) => path.startsWith("src/pages/") || ids.some((id) => path.startsWith(`src/components/${id}/`)))).toEqual([]);
   });
 
   it("is licensed AGPL-3.0-or-later in the licence file and every manifest", () => {

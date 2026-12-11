@@ -1,4 +1,4 @@
-/* The calendar page's FullCalendar (pages/services/CalendarService.tsx, calendar-layout.tsx).
+/* The calendar page's FullCalendar (CalendarService.tsx, calendar-layout.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
 /* ── Calendar (FullCalendar) ─────────────────────────────────────────── *
