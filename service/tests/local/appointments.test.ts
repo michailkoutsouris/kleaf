@@ -477,7 +477,7 @@ describe("the appointment flow on the internal schedule", () => {
       [booked.publicId, "internal"],
       [closure.publicId, "closure"],
     ]);
-    expect(page.metrics).toEqual({ upcomingThisWeek: 0 }); // 2030 is not this week
+    expect(page.metrics).toEqual({ totalAppointments: 1, openAppointments: 1, upcomingThisWeek: 0 }); // 2030 is not this week
   });
 
   it("counts this week's open appointments, never closures, and lists the customers to book", async () => {
@@ -491,7 +491,8 @@ describe("the appointment flow on the internal schedule", () => {
     await book(service, staffId, "", "", { scheduledStart: at("11:00"), scheduledEnd: at("12:00"), status: "cancelled" });
 
     const page = await call(service, "pageData.getAppointmentsPageData");
-    expect(page.metrics).toEqual({ upcomingThisWeek: 1 });
+    // The closure is no appointment; the cancelled one is no longer open.
+    expect(page.metrics).toEqual({ totalAppointments: 2, openAppointments: 1, upcomingThisWeek: 1 });
     expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, fullName: "Weekly Customer" })]);
   });
 });

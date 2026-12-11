@@ -113,7 +113,6 @@ const VehiclesService = () => {
   const productsServices = data?.productsServices ?? [];
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
-  const otherVehicles = Math.max(0, (metrics?.totalVehicles ?? 0) - (metrics?.rentalFleet ?? 0) - (metrics?.dealerStock ?? 0));
   const { timeZone } = useBusiness();
   // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
   const week = useMemo(() => {
@@ -279,9 +278,9 @@ const VehiclesService = () => {
                   segments={[
                     { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "info" },
                     { key: "dealer", label: t("Dealer Stock"), value: metrics?.dealerStock ?? 0, display: formatNumber(metrics?.dealerStock ?? 0), tone: "soft" },
-                    // The rest of the fleet (customers' vehicles in for service), so the bar is the whole.
-                    ...(otherVehicles > 0
-                      ? [{ key: "other", label: t("Other"), value: otherVehicles, display: formatNumber(otherVehicles), tone: "neutral" as const }]
+                    // Customers' vehicles in for service: with the two above, the whole fleet (the server counts each).
+                    ...(metrics?.customerVehicles
+                      ? [{ key: "customer", label: t("Customer-owned"), value: metrics.customerVehicles, display: formatNumber(metrics.customerVehicles), tone: "neutral" as const }]
                       : []),
                   ]}
                 />

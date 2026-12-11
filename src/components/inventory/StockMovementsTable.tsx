@@ -31,19 +31,6 @@ interface StockMovementsTableProps {
   itemNames?: ReadonlyMap<string, string>;
 }
 
-const sortStockMovementsDescending = (
-  left: InventoryStockMovement,
-  right: InventoryStockMovement,
-) => {
-  const leftTime = Date.parse(left.createdAt ?? "");
-  const rightTime = Date.parse(right.createdAt ?? "");
-  return (
-    (Number.isFinite(rightTime) ? rightTime : 0) -
-      (Number.isFinite(leftTime) ? leftTime : 0) ||
-    right.id.localeCompare(left.id)
-  );
-};
-
 const getMovementBadge = (type: string) => (
   <Badge tone={STOCK_MOVEMENT_TYPE.tone(type) ?? "neutral"} icon={STOCK_MOVEMENT_TYPE.icon(type) ?? ClockIcon}>
     {STOCK_MOVEMENT_TYPE.label(type)}
@@ -93,13 +80,8 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
     itemId,
     limit: 100,
   });
-  const movements = useMemo(
-    () =>
-      (movementsData ?? [])
-        .filter((movement) => !itemId || movement.itemId === itemId)
-        .sort(sortStockMovementsDescending),
-    [movementsData, itemId],
-  );
+  // The server filters to the item and sends the latest first.
+  const movements = useMemo(() => movementsData ?? [], [movementsData]);
 
   const columns = useMemo<ColumnDef<InventoryStockMovement>[]>(
     () => [

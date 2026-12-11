@@ -32,27 +32,10 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
-type AppointmentsPageData = {
-  appointments: ServiceAppointmentRecord[];
-  customers: Customer[];
-  metrics?: {
-    upcomingThisWeek?: number;
-  };
-};
-
 type ProductsServicesPageData = {
   catalog: StoreCatalogItem[];
 };
 
-
-function countOpenAppointments(appointments: ServiceAppointmentRecord[]) {
-  return appointments.filter(
-    (appointment) =>
-      appointment.status !== "completed" &&
-      appointment.status !== "cancelled" &&
-      appointment.status !== "no_show",
-  ).length;
-}
 
 const AppointmentsService = () => {
   const language = useLanguage();
@@ -87,10 +70,9 @@ const AppointmentsService = () => {
     );
   const { data: settings } = useSettings();
 
-  const appointmentsData = appointmentsPageData as
-    | AppointmentsPageData
-    | undefined;
-  const appointments = appointmentsData?.appointments ?? [];
+  const appointments = (appointmentsPageData?.appointments ?? []) as ServiceAppointmentRecord[];
+  // The counts are the server's: it decides which appointments are open and upcoming.
+  const counts = appointmentsPageData?.metrics;
   const regularAppointments = useMemo(
     () => appointments.filter((appointment) => appointment.source !== "closure"),
     [appointments],
@@ -98,7 +80,6 @@ const AppointmentsService = () => {
   const catalog = productsData?.catalog ?? [];
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
-  const openAppointments = countOpenAppointments(regularAppointments);
   const { timeZone } = useBusiness();
   // The week ahead, a bar per day, as the server counts it: open appointments from now on.
   const upcomingPerDay = useMemo(() => {
@@ -212,9 +193,7 @@ const AppointmentsService = () => {
           <div className="kleaf-metric-grid">
             <MetricTile
               title={t("Upcoming This Week")}
-              value={formatNumber(
-                    appointmentsData?.metrics?.upcomingThisWeek ?? 0
-                  )}
+              value={formatNumber(counts?.upcomingThisWeek ?? 0)}
               hint={t("Next 7 days")}
               chart={<DayBars values={upcomingPerDay} current={0} />}
               icon={CalendarIcon}
@@ -223,9 +202,9 @@ const AppointmentsService = () => {
             <MetricTile
               variant="progress"
               title={t("Open appointments")}
-              value={formatNumber(openAppointments)}
-              unit={ofTotal(formatNumber(regularAppointments.length))}
-              chart={<Meter part={openAppointments} total={regularAppointments.length} />}
+              value={formatNumber(counts?.openAppointments ?? 0)}
+              unit={ofTotal(formatNumber(counts?.totalAppointments ?? 0))}
+              chart={<Meter part={counts?.openAppointments ?? 0} total={counts?.totalAppointments ?? 0} />}
               icon={CheckCircleIcon}
               onSelect={() => handleTabChange("appointments")}
             />
