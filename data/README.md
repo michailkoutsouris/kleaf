@@ -15,6 +15,18 @@ economic activities NACE Rev. 2.1 (Commission Delegated Regulation (EU)
 reuse policy (Decision 2011/833/EU, CC BY 4.0). Modified: the item type and
 unit columns are kleaf's own additions.
 
+## Official job titles
+
+`official-job-titles.json` holds the optional official job titles the staff
+dialog offers: the ESCO occupations, each with its identifier and URI, its
+ESCO code, its ISCO-08 code and group, and its English and Greek preferred
+label. `source` records the release and the date it was downloaded.
+
+© European Union, ESCO v1.2.1, https://esco.ec.europa.eu/en/use-esco/download,
+reused under the Commission's reuse policy (Decision 2011/833/EU, CC BY 4.0).
+Modified: reduced to identifiers, codes and the Greek and English preferred
+labels, and exact duplicate rows dropped.
+
 ## Country presets
 
 `country-presets.json` holds the starting settings for a business country:

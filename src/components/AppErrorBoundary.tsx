@@ -6,7 +6,6 @@ import { t } from "@/lib/i18n";
 
 interface Props {
   children: ReactNode;
-  fallback?: ReactNode;
 }
 
 interface State {
@@ -36,8 +35,6 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
-      if (this.props.fallback) return this.props.fallback;
-
       return (
         <ErrorState
           className="min-h-[50vh]"

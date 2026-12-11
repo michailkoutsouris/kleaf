@@ -14,14 +14,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "THIRD-PARTY-NOTICES.md");
 
-// Licences a bundled package may carry (SPDX ids). Anything else fails --check
-// unless the package is in PENDING_REMOVAL with the ticket that removes it.
+// Licences a bundled package may carry (SPDX ids). Anything else fails --check.
 const ALLOWED = new Set([
   "MIT", "MIT-0", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "BlueOak-1.0.0",
   "CC0-1.0", "Unlicense", "Zlib", "Python-2.0", "MPL-2.0", "OFL-1.1", "CC-BY-4.0",
 ]);
-// Package name -> the ticket that removes it before the first release (none at present).
-const PENDING_REMOVAL = {};
 // Manifests that declare no licence, with the licence their own licence file states.
 const LICENCE_FROM_FILE = { "png-js": "MIT" };
 // Sources compiled into a package's native addon, whose own notices must travel with it.
@@ -193,7 +190,7 @@ ${fence(readFileSync(join(ROOT, "public/fonts/OFL.txt"), "utf8").trim())}
 
 ## Datasets
 
-- **ESCO occupations** (\`src/lib/official-job-titles.ts\`, the optional job
+- **ESCO occupations** (\`data/official-job-titles.json\`, the optional job
   titles): © European Union, ESCO v1.2.1,
   https://esco.ec.europa.eu/en/use-esco/download. Reused under the
   Commission's reuse policy (Decision 2011/833/EU) and licensed under CC BY 4.0,
@@ -234,8 +231,8 @@ file of its own is under the standard text of its licence, at the end.
 
 ${packages
   .map(
-    ({ name, version, licence, texts, pending }) =>
-      `### ${name} ${version}\n\nLicence: ${licence}${pending ? ` (not redistributable: removed by ticket ${pending} before the first release)` : ""}\n\n` +
+    ({ name, version, licence, texts }) =>
+      `### ${name} ${version}\n\nLicence: ${licence}\n\n` +
       (texts.length ? texts.map(fence).join("\n\n") : `The package ships no licence file; see ${licence} under Standard licence texts.`),
   )
   .join("\n\n")}
@@ -251,10 +248,10 @@ async function main() {
   const byId = new Map();
   for (const dir of dirs) {
     const info = describe(dir);
-    if (info.name !== "electron") byId.set(`${info.name}@${info.version}`, { ...info, pending: PENDING_REMOVAL[info.name] });
+    if (info.name !== "electron") byId.set(`${info.name}@${info.version}`, info);
   }
   const packages = [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "en") || a.version.localeCompare(b.version, "en"));
-  const refused = packages.filter((p) => !p.pending && !licenceAllowed(p.licence));
+  const refused = packages.filter((p) => !licenceAllowed(p.licence));
   const notices = render(packages);
 
   if (process.argv.includes("--check")) {

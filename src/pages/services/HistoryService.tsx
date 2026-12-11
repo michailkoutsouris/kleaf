@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -358,43 +358,35 @@ const HistoryService = () => {
         <div
           className={cn(
             "flex min-h-11 items-center gap-3 px-3 py-1.5 text-control",
-            rowAction && "cursor-pointer transition-colors duration-fast hover:bg-fill-hover",
+            rowAction && "transition-colors duration-fast hover:bg-fill-hover",
           )}
-          onClick={
-            rowAction
-              ? (event) => {
-                  // The row's own buttons do their own thing.
-                  if (!(event.target as HTMLElement).closest("button, a")) rowAction();
-                }
-              : undefined
-          }
         >
-          <span
-            className={cn("flex size-7 shrink-0 items-center justify-center rounded-sm border border-transparent", TONE_TINT[meta.tone])}
-            aria-hidden="true"
-          >
-            <Icon className="size-3.5" />
-          </span>
+          {/* The row's own buttons sit beside this one, never inside it. */}
+          <RowMain onClick={rowAction}>
+            <span className={cn("kleaf-icon-tile size-7 rounded-sm border-transparent", TONE_TINT[meta.tone])} aria-hidden="true">
+              <Icon className="size-3.5" />
+            </span>
 
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <span className="shrink-0 font-medium text-foreground">{what}</span>
-            {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
-            {entry.entityPublicId ? (
-              <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityPublicId}</span>
-            ) : null}
-          </div>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className="shrink-0 font-medium text-foreground">{what}</span>
+              {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
+              {entry.entityPublicId ? (
+                <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityPublicId}</span>
+              ) : null}
+            </span>
 
-          <span className="shrink-0 items-center gap-1.5 text-xs text-muted-foreground inline-flex">
-            <MonitorIcon className="size-3.5" aria-hidden="true" />
-            {changeSourceLabel(entry.changeSource)}
-          </span>
-          <time
-            dateTime={new Date(entry.createdAt).toISOString()}
-            className="shrink-0 text-right text-xs tabular-nums text-muted-foreground"
-          >
-            {/* The day is the heading above; the row gives the time. */}
-            {formatDate(entry.createdAt, { timeStyle: "short" })}
-          </time>
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <MonitorIcon className="size-3.5" aria-hidden="true" />
+              {changeSourceLabel(entry.changeSource)}
+            </span>
+            <time
+              dateTime={new Date(entry.createdAt).toISOString()}
+              className="shrink-0 text-right text-xs tabular-nums text-muted-foreground"
+            >
+              {/* The day is the heading above; the row gives the time. */}
+              {formatDate(entry.createdAt, { timeStyle: "short" })}
+            </time>
+          </RowMain>
 
           {/* A fixed column, so every row's date ends on the same edge whatever follows it. */}
           <div className="flex w-32 shrink-0 items-center justify-end gap-1">
@@ -542,5 +534,17 @@ const HistoryService = () => {
     </ServicePageShell>
   );
 };
+
+/** A History row's text: a button when the row does something (unfold, reverse, open), so the keyboard reaches it. */
+function RowMain({ onClick, children }: { onClick?: () => void; children: ReactNode }) {
+  const className = "flex min-w-0 flex-1 items-center gap-3 text-left";
+  return onClick ? (
+    <button type="button" className={cn(className, "cursor-pointer")} onClick={onClick}>
+      {children}
+    </button>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
 
 export default HistoryService;

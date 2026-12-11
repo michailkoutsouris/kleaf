@@ -88,7 +88,6 @@ describe("project policies", () => {
   it("the redistribution review names every bundled asset and dataset", () => {
     const review = read("docs/redistribution-review.md");
     const datasets = [
-      "src/lib/official-job-titles.ts",
       "src/shared/nace.ts",
       "src/lib/translations/",
     ];

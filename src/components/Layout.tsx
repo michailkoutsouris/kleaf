@@ -1,8 +1,8 @@
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
   memo,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -10,6 +10,7 @@ import {
 } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import BrandLogo from "@/components/BrandLogo";
 import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
 import CommandPalette from "@/components/CommandPalette";
@@ -17,10 +18,12 @@ import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
-import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { useAgentActivityToasts, useAttentionSync } from "@/hooks/use-notification-sources";
 import { hasTrafficLights, useWindowState, WindowControls } from "@/components/desktop/WindowControls";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { BookmarkIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
@@ -61,12 +64,10 @@ import { cn } from "@/lib/utils";
  *   scrolled, the head pins as a slim strip. Pages hand title and actions
  *   over through `PageHeader` and `useSetPageActions`.
  *
- * Layout sits above the routes (App.tsx), so it stays mounted across
- * navigation. `children` is for tests that render it without a router outlet.
+ * Layout is the parent route of every page (App.tsx), so it stays mounted
+ * across navigation; the page renders into its Outlet. A page that throws or
+ * whose chunk is loading takes only the panel, never the shell.
  */
-interface LayoutProps {
-  children?: ReactNode;
-}
 
 const maxPins = 4;
 const minWidth = 192;
@@ -222,7 +223,7 @@ const LockButton = desktopOnly(function LockButton({ api }: DesktopProps) {
   );
 });
 
-const Layout = ({ children }: LayoutProps) => {
+const Layout = () => {
   const language = useLanguage(); // re-render the persistent shell on language change (no refresh)
   const location = useLocation();
   const navigate = useNavigate();
@@ -244,6 +245,7 @@ const Layout = ({ children }: LayoutProps) => {
   useEffect(() => (discreet ? blurHiddenAmounts() : undefined), [discreet]);
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const searchRef = useRef<HTMLButtonElement>(null);
   // Collapsed, the sidebar is hidden altogether, not folded to icons.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => getPreference("sidebarCollapsed"));
   const [closedGroups, setClosedGroups] = useState(() => getPreference("navClosedGroups"));
@@ -319,6 +321,7 @@ const Layout = ({ children }: LayoutProps) => {
     return () => document.documentElement.removeAttribute("data-notifications-open");
   }, [notificationsOpen]);
   useAttentionSync();
+  useAgentActivityToasts(desktop);
 
   // Every global shortcut (the palette, "/", the master-key macros) is the keyboard layer's.
   const paletteOpenRef = useRef(commandPaletteOpen);
@@ -431,6 +434,7 @@ const Layout = ({ children }: LayoutProps) => {
         </div>
 
         <Button
+          ref={searchRef}
           variant="search"
           data-command-center
           className="relative w-full min-w-0 gap-2"
@@ -588,14 +592,21 @@ const Layout = ({ children }: LayoutProps) => {
 
           <main id="main" tabIndex={-1} className="overflow-x-clip px-[var(--layout-pad)] pb-8 pt-6 outline-none">
             {/* Keyed on discreet mode: the page is built again, so no amount formatted before the switch stays on screen and no dialog stays open. */}
-            <div key={discreet ? "discreet" : "open"} className="kleaf-shell-content w-full">{children ?? <Outlet />}</div>
+            <div key={discreet ? "discreet" : "open"} className="kleaf-shell-content w-full">
+              {/* Keyed on the address: leaving a page that failed clears the error. */}
+              <AppErrorBoundary key={location.pathname}>
+                <Suspense fallback={<PageSkeleton />}>
+                  <Outlet />
+                </Suspense>
+              </AppErrorBoundary>
+            </div>
           </main>
         </div>
       </div>
 
       <NotificationCenter ref={centerRef} open={notificationsOpen} onClose={closeNotifications} />
 
-      <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} />
+      <CommandPalette open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen} anchorRef={searchRef} />
     </div>
   );
 };

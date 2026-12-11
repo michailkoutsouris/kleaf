@@ -32,7 +32,9 @@ const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
     <PageActionsProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="*" element={<Layout>{page}</Layout>} />
+          <Route element={<Layout />}>
+            <Route path="*" element={page} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </PageActionsProvider>,

@@ -2011,7 +2011,7 @@ export const de: Record<string, string> = {
   "Your records are kept in one encrypted business file on this computer. Choose a passphrase to protect it: you need it each time you unlock kleaf.": "Ihre Daten werden in einer verschlüsselten Geschäftsdatei auf diesem Computer gespeichert. Wählen Sie eine Passphrase zu ihrem Schutz: Sie benötigen sie jedes Mal, wenn Sie kleaf entsperren.",
   "Passphrase": "Passphrase",
   "Repeat the passphrase": "Passphrase wiederholen",
-  "Use at least 8 characters.": "Verwenden Sie mindestens 8 Zeichen.",
+  "Use at least {{count}} characters.": "Verwenden Sie mindestens {{count}} Zeichen.",
   "The passphrases do not match.": "Die Passphrasen stimmen nicht überein.",
   "Create business file": "Geschäftsdatei erstellen",
   "Your recovery key": "Ihr Wiederherstellungsschlüssel",

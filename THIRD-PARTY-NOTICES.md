@@ -71,7 +71,7 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 
 ## Datasets
 
-- **ESCO occupations** (`src/lib/official-job-titles.ts`, the optional job
+- **ESCO occupations** (`data/official-job-titles.json`, the optional job
   titles): © European Union, ESCO v1.2.1,
   https://esco.ec.europa.eu/en/use-esco/download. Reused under the
   Commission's reuse policy (Decision 2011/833/EU) and licensed under CC BY 4.0,

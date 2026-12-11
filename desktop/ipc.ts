@@ -16,7 +16,7 @@ import {
   type WindowChrome,
 } from "../src/shared/desktop-contract";
 import { mailtoUrl } from "../src/shared/mailto";
-import { isLongEnough } from "../src/shared/passphrase";
+import { isLongEnough, TOO_SHORT } from "../src/shared/passphrase";
 import { inDownloads, pickPath, pickSavePath } from "./dialogs";
 import { parseEmailDraft } from "./email-draft";
 import type { createRemember } from "./keyring";
@@ -53,7 +53,7 @@ function unlockSecret(secret: unknown): UnlockSecret | null {
 
 /** A new passphrase: the window checks the same rule as the person types (src/shared/passphrase.ts). */
 const newPassphraseProblem = (passphrase: unknown) =>
-  !isText(passphrase) || !passphrase ? invalid(CHOOSE_PASSPHRASE) : !isLongEnough(passphrase) ? invalid("Use at least 8 characters.") : null;
+  !isText(passphrase) || !passphrase ? invalid(CHOOSE_PASSPHRASE) : !isLongEnough(passphrase) ? refuse(400, "PASSPHRASE_TOO_SHORT", TOO_SHORT.message, TOO_SHORT.params) : null;
 
 export function registerIpc(deps: {
   call: ServiceCall;

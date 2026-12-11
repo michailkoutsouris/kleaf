@@ -4,14 +4,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  Outlet,
 } from "react-router-dom";
 import Layout from "@/components/Layout";
 import { DASHBOARD_PATH, MODULES, recordRoute, type ModuleId, type RecordModuleId } from "@/lib/modules";
@@ -78,33 +76,6 @@ const CalendarService = lazy(() => import("./pages/services/CalendarService"));
 const HistoryService = lazy(() => import("./pages/services/HistoryService"));
 const ProductsServices = lazy(() => import("./pages/ProductsServices"));
 
-/** While a page's chunk loads, its place holds the shape of a page (the shell stays mounted). */
-const RouteChunkFallback = () => <PageSkeleton />;
-
-/**
- * Layout-level route. Renders the persistent `<Layout>` shell once
- * for every nested route below, so the sidebar, navbar, command palette and
- * notification center stay mounted across navigations. Pages render into
- * `<Outlet />` inside Layout's `<main>`.
- *
- * This is what eliminates the previous per-page `<Layout>` unmount/re-mount
- * cycle on every route change (and the sidebar lag that came with it).
- */
-const AppLayoutRoute = () => {
-  return (
-    <AppErrorBoundary>
-      <Layout>
-        {/* Inner boundary: a lazy page chunk suspends here, keeping the
-            sidebar/navbar shell mounted instead of bubbling to the outer
-            route-level Suspense. */}
-        <Suspense fallback={<RouteChunkFallback />}>
-          <Outlet />
-        </Suspense>
-      </Layout>
-    </AppErrorBoundary>
-  );
-};
-
 // Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
 const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {
   dashboard: Dashboard,
@@ -135,14 +106,13 @@ const RECORD_PAGES: Partial<Record<RecordModuleId, LazyExoticComponent<Component
 
 const AppRoutes = () => {
   return (
-    <Suspense fallback={<RouteChunkFallback />}>
-      <Routes>
+    <Routes>
       <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
 
       {/* App pages share one persistent <Layout> shell. The sidebar, navbar
           and command palette mount once and stay mounted across navigations;
           pages render into the inner `<Outlet />`. */}
-      <Route element={<AppLayoutRoute />}>
+      <Route element={<Layout />}>
         {(Object.keys(PAGES) as ModuleId[]).map((id) => {
           const Page = PAGES[id];
           return <Route key={id} path={MODULES[id].path} element={<Page />} />;
@@ -155,8 +125,7 @@ const AppRoutes = () => {
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      </Routes>
-    </Suspense>
+    </Routes>
   );
 };
 

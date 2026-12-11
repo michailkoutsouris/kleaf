@@ -18,7 +18,7 @@ import { localRpcHandlers } from "../routes/registry";
 import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
 import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
 import { formatArgsError, rpcSchemas } from "../validation";
-import { isLongEnough } from "../../../src/shared/passphrase";
+import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
 import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
 import { checkRestoredDatabase, readBackup, writeBackup } from "./backup";
 import {
@@ -153,7 +153,7 @@ const requirePassphrase = (passphrase: string) => {
     throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
   }
   if (!isLongEnough(passphrase)) {
-    throw new RpcError({ status: 400, code: "PASSPHRASE_TOO_SHORT", message: "Use at least 8 characters." });
+    throw new RpcError({ status: 400, code: "PASSPHRASE_TOO_SHORT", ...TOO_SHORT });
   }
 };
 

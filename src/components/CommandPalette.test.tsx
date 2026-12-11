@@ -11,7 +11,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 const palette = (open: boolean) => (
   <MemoryRouter>
-    <CommandPalette open={open} onOpenChange={() => {}} />
+    <CommandPalette open={open} onOpenChange={() => {}} anchorRef={{ current: null }} />
   </MemoryRouter>
 );
 

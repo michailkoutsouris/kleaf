@@ -20,29 +20,12 @@ import {
   clearNotifications,
   dismissNotification,
   markNotificationsRead,
-  syncAttentionNotifications,
   type NotificationKind,
   type NotificationRecord,
 } from "@/lib/notifications-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { cn } from "@/lib/utils";
-
-/**
- * Records each new Needs attention item in the notification history, silently
- * (the bell's count shows them): once the reminders first load after unlock,
- * and whenever they change. It reads the same query as the dashboard's card, so
- * it refetches when a change in any window refreshes the data, and structural
- * sharing keeps `data` the same object when nothing changed: no loop, no polling.
- */
-export function useAttentionSync() {
-  const { data } = useRpcQuery(api.reminders.listReminders, {});
-  useEffect(() => {
-    if (data === undefined) return;
-    // A failed sync is tried again with the next change; the dashboard still lists the items.
-    syncAttentionNotifications().catch(() => undefined);
-  }, [data]);
-}
 
 const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string }> = {
   success: { icon: CheckCircleIcon, className: TONE_TEXT.success },

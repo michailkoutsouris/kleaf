@@ -18,6 +18,7 @@ import { formatNumber } from "@/lib/formats";
 import {
   OFFICIAL_JOB_TITLE_SOURCE,
   OFFICIAL_JOB_TITLES,
+  ISCO_MAJOR_GROUPS,
   type OfficialJobTitle,
 } from "@/lib/official-job-titles";
 import { officialTitleCodes, officialTitleLabel } from "@/components/personnel/personnel-ui";
@@ -27,18 +28,6 @@ interface OfficialJobTitleLibraryProps {
   onAddWithTitle: (title: OfficialJobTitle) => void;
 }
 
-const MAJOR_GROUPS = [
-  { value: "0", label: "Armed forces occupations" },
-  { value: "1", label: "Managers" },
-  { value: "2", label: "Professionals" },
-  { value: "3", label: "Technicians and associate professionals" },
-  { value: "4", label: "Clerical support workers" },
-  { value: "5", label: "Service and sales workers" },
-  { value: "6", label: "Skilled agricultural, forestry and fishery workers" },
-  { value: "7", label: "Craft and related trades workers" },
-  { value: "8", label: "Plant and machine operators and assemblers" },
-  { value: "9", label: "Elementary occupations" },
-] as const;
 
 const OfficialJobTitleLibrary = ({
   onAddWithTitle,
@@ -91,7 +80,7 @@ const OfficialJobTitleLibrary = ({
         meta: {
           label: t("ISCO major group"),
           variant: "multiSelect",
-          options: MAJOR_GROUPS.map((group) => ({
+          options: ISCO_MAJOR_GROUPS.map((group) => ({
             value: group.value,
             label: t(group.label),
           })),

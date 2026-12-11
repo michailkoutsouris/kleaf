@@ -29,15 +29,17 @@ const renderLayout = (path = "/operations/history", children?: React.ReactNode) 
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route
-          path="*"
-          element={
-            <>
-              <Layout>{children ?? <div>Page</div>}</Layout>
-              <LocationProbe />
-            </>
-          }
-        />
+        <Route element={<Layout />}>
+          <Route
+            path="*"
+            element={
+              <>
+                {children ?? <div>Page</div>}
+                <LocationProbe />
+              </>
+            }
+          />
+        </Route>
       </Routes>
     </MemoryRouter>,
   );

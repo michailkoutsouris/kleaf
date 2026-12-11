@@ -62,7 +62,30 @@ const introPages = [
     "Invoices first, source code later",
   ],
 ] as const;
-const SETUP_STEPS = introPages.length + 4;
+
+type ScreenId =
+  | "unlock" | "intro1" | "intro2" | "intro3" | "country" | "passphrase" | "recoveryKey" | "backupFolder"
+  | "restoredBackupFolder" | "restore" | "fileProblem";
+/**
+ * Every gate screen: the backdrop pattern it shows (a new pattern is a new screen arriving), its step in
+ * first-run setup, and whether its form is tall: tall screens keep three rows of the grid, so typing an
+ * error never resizes the panel.
+ */
+const SCREENS: Record<ScreenId, { pattern: number; step?: number; tall?: boolean }> = {
+  unlock: { pattern: 0 },
+  intro1: { pattern: 8, step: 1 },
+  intro2: { pattern: 9, step: 2 },
+  intro3: { pattern: 10, step: 3 },
+  country: { pattern: 1, step: 4, tall: true },
+  passphrase: { pattern: 2, step: 5, tall: true },
+  recoveryKey: { pattern: 3, step: 6, tall: true },
+  backupFolder: { pattern: 4, step: 7 },
+  restoredBackupFolder: { pattern: 7 },
+  restore: { pattern: 6, tall: true },
+  fileProblem: { pattern: 5 },
+};
+const INTRO_SCREENS = ["intro1", "intro2", "intro3"] as const satisfies readonly ScreenId[];
+const SETUP_STEPS = Object.values(SCREENS).filter((screen) => screen.step).length;
 
 const FileActions = createContext<{ open(): void; create(): void; restore(): void } | null>(null);
 
@@ -106,8 +129,6 @@ function useRemoveSplash(when: boolean) {
   }, [when]);
 }
 
-/** The screens whose forms are tallest keep three rows of the grid, so typing an error never resizes the panel. */
-const TALL_SCREENS = new Set([1, 2, 3, 6]);
 /** How far content travels sideways between steps, in px. */
 const STEP_TRAVEL = 24;
 
@@ -287,10 +308,8 @@ type ScreenProps = {
   description?: ReactNode;
   /** The business file this screen is about, shown at the top of the card. */
   fileLabel?: string;
-  pattern?: number;
+  screen: ScreenId;
   onBack?: () => void;
-  /** The step of first-run setup this screen is, from 1. */
-  step?: number;
   primaryAction?: ReactNode;
   /** The screen's way past its primary action (Not now), under it, with the line that says what skipping means. */
   secondaryAction?: { label: string; hint?: string; onClick: () => void };
@@ -311,18 +330,17 @@ const WAY_LABELS: Record<Way, string> = {
 const WAYS_FROM_SETUP = ["open", "restore"] as const;
 const WAYS_FROM_A_FILE = ["openAnother", "create", "restore"] as const;
 
-/** A gate screen: the panel's content. Each screen has its own pattern, so a new pattern is a new screen arriving. */
+/** A gate screen: the panel's content. A new screen id is a new screen arriving. */
 function Screen(props: ScreenProps) {
-  return <ScreenContent key={props.pattern ?? props.step ?? 0} {...props} />;
+  return <ScreenContent key={props.screen} {...props} />;
 }
 
 function ScreenContent({
   title,
   description,
   fileLabel,
-  pattern,
+  screen,
   onBack,
-  step,
   primaryAction,
   secondaryAction,
   ways = [],
@@ -332,7 +350,7 @@ function ScreenContent({
   const stage = useContext(Stage);
   const actions = useContext(FileActions);
   const content = useRef<HTMLDivElement>(null);
-  const id = pattern ?? step ?? 0;
+  const { pattern, step, tall } = SCREENS[screen];
 
   // Once per screen (Screen keys this component): play in over whatever just left, and leave a picture behind.
   useLayoutEffect(() => {
@@ -341,11 +359,11 @@ function ScreenContent({
     stage.arrive(node, step);
     return () => stage.depart(node, step);
   }, [stage, step]);
-  useLayoutEffect(() => stage?.present({ pattern: id, step, back: Boolean(onBack) }, onBack));
+  useLayoutEffect(() => stage?.present({ pattern, step, back: Boolean(onBack) }, onBack));
   const go = (way: Way) => (way === "create" ? actions?.create : way === "restore" ? actions?.restore : actions?.open);
 
   return (
-    <div ref={content} className="kleaf-gate-content" data-rows={TALL_SCREENS.has(id) ? 3 : 2}>
+    <div ref={content} className="kleaf-gate-content" data-rows={tall ? 3 : 2}>
       <div className="kleaf-gate-fields">
         <header className="space-y-2 text-center">
           <h1 className="kleaf-unlock-title">{title}</h1>
@@ -410,7 +428,7 @@ function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: 
       title={t(FILE_PROBLEMS[problem.code!])}
       fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
-      pattern={5}
+      screen="fileProblem"
       primaryAction={
         problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
           <Button className="w-full" onClick={onRetry}>
@@ -474,12 +492,10 @@ function CreateScreen({
     const [title, body, action] = introPages[intro];
     return (
       <Screen
-        key={intro}
         title={t(title)}
         description={t(body)}
         ways={WAYS_FROM_SETUP}
-        pattern={8 + intro}
-        step={intro + 1}
+        screen={INTRO_SCREENS[intro]}
         onBack={intro > 0 ? () => setIntro(intro - 1) : onBack}
         primaryAction={
           <Button
@@ -506,8 +522,7 @@ function CreateScreen({
         description={t("Your business currency, taxes and document rules start from this country's preset.")}
         onBack={() => setIntro(introPages.length - 1)}
         ways={WAYS_FROM_SETUP}
-        pattern={1}
-        step={introPages.length + 1}
+        screen="country"
         primaryAction={
           <Button type="submit" form="gate-form" className="w-full">
             <ArrowRightIcon />
@@ -566,8 +581,7 @@ function CreateScreen({
       }}
       busy={busy}
       ways={WAYS_FROM_SETUP}
-      pattern={2}
-      step={introPages.length + 2}
+      screen="passphrase"
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" loading={busy} loadingLabel={t("Creating business file…")}>
           <PlusIcon />
@@ -627,7 +641,7 @@ function RestoreScreen({
       )}
       onBack={busy ? undefined : onBack}
       busy={busy}
-      pattern={6}
+      screen="restore"
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={!secret || !backupName} loading={busy} loadingLabel={t("Restoring…")}>
           <ArrowCounterClockwiseIcon />
@@ -700,9 +714,8 @@ function BackupFolderScreen({
         "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last {{count}}. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.", { count: AUTOMATIC_BACKUPS_KEPT })}
       secondaryAction={{ label: t("Not now"), hint: t("You can choose or change it later in Settings."), onClick: onDone }}
       busy={busy}
-      pattern={restored ? 7 : 4}
+      screen={restored ? "restoredBackupFolder" : "backupFolder"}
       onBack={busy ? undefined : onBack}
-      step={restored ? undefined : SETUP_STEPS}
       primaryAction={
         <Button className="w-full" loading={busy} loadingLabel={t("Choosing folder…")} onClick={() => void choose()}>
           <FolderOpenIcon />
@@ -721,8 +734,7 @@ function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDon
     <Screen
       title={t("Your recovery key")}
       busy={!stored}
-      pattern={3}
-      step={introPages.length + 3}
+      screen="recoveryKey"
       primaryAction={
         <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
           <ArrowRightIcon />
@@ -799,6 +811,7 @@ function UnlockScreen({
   return (
     <Screen
       title={t("Unlock your business file")}
+      screen="unlock"
       fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
       busy={busy || keyringBusy}

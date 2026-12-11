@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties, type RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +37,8 @@ interface CommandAction {
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The top bar's search button: the palette opens on top of it. */
+  anchorRef: RefObject<HTMLElement | null>;
 }
 
 // Stable args object so the entity-search queries keep a stable TanStack key.
@@ -46,7 +48,7 @@ const ENTITY_RESULT_LIMIT = 5;
 
 const optionId = (index: number) => `command-palette-option-${index}`;
 
-const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
+const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) => {
   const language = useLanguage();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -57,7 +59,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const [anchor, setAnchor] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const field = document.querySelector<HTMLElement>("[data-command-center]");
+    const field = anchorRef.current;
     const bar = field?.offsetParent;
     // The button's resting box (offset*), not its rect: a press scales it, and the palette must
     // land on the button as it looks idle.
@@ -71,7 +73,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           }
         : null,
     );
-  }, [open]);
+  }, [open, anchorRef]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const commandRefs = useRef<(HTMLButtonElement | null)[]>([]);
 

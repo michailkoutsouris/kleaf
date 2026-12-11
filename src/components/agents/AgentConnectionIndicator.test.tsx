@@ -3,17 +3,14 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
-import type { AgentActivity } from "@/shared/desktop-contract";
 import type { KleafDesktop } from "@/shared/desktop-contract";
 
 const grants = vi.hoisted(() => ({ rows: [] as Array<{ agentName: string; enabled: boolean; connected: boolean; lastUsedAt?: number }> }));
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: grants.rows, dataUpdatedAt: 1 }) }));
-const toast = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 async function indicator(on: boolean, rows: typeof grants.rows, extra: Partial<KleafDesktop> = {}) {
   grants.rows = rows;
-  const api = { localConnector: vi.fn(async () => ({ on })), onAgentActivity: () => () => {}, ...extra } as unknown as KleafDesktop;
+  const api = { localConnector: vi.fn(async () => ({ on })), ...extra } as unknown as KleafDesktop;
   const view = render(
     <MemoryRouter>
       <AgentConnectionIndicator api={api} />
@@ -61,19 +58,5 @@ describe("the top bar's agent indicator", () => {
   it("pulses while an agent's calls come in", async () => {
     await indicator(true, [{ agentName: "Codex", enabled: true, connected: false, lastUsedAt: Date.now() - 2000 }]);
     expect(await screen.findByRole("button", { name: /^MCP: Codex/ })).toHaveAttribute("data-state", "working");
-  });
-
-  it("turns what an agent changed into a toast that History keeps once", async () => {
-    let deliver: (activity: AgentActivity) => void = () => {};
-    await indicator(true, [{ agentName: "Codex", enabled: true, connected: true }], {
-      onAgentActivity: (callback) => {
-        deliver = callback;
-        return () => {};
-      },
-    });
-    deliver({ agent: "Codex", changes: [{ id: "ACT-1", action: "create", entityType: "customer", entityLabel: "Maria" }] });
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Codex made a change", history: { source: "toast", dedupeKey: "agent:ACT-1" } }),
-    );
   });
 });

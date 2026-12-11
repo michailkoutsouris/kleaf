@@ -2010,7 +2010,7 @@ export const el: Record<string, string> = {
   "Your records are kept in one encrypted business file on this computer. Choose a passphrase to protect it: you need it each time you unlock kleaf.": "Τα αρχεία σας φυλάσσονται σε ένα κρυπτογραφημένο αρχείο επιχείρησης σε αυτόν τον υπολογιστή. Επιλέξτε μια φράση πρόσβασης για να το προστατεύσετε: τη χρειάζεστε κάθε φορά που ξεκλειδώνετε το kleaf.",
   "Passphrase": "Φράση πρόσβασης",
   "Repeat the passphrase": "Επαναλάβετε τη φράση πρόσβασης",
-  "Use at least 8 characters.": "Χρησιμοποιήστε τουλάχιστον 8 χαρακτήρες.",
+  "Use at least {{count}} characters.": "Χρησιμοποιήστε τουλάχιστον {{count}} χαρακτήρες.",
   "The passphrases do not match.": "Οι φράσεις πρόσβασης δεν ταιριάζουν.",
   "Create business file": "Δημιουργία αρχείου επιχείρησης",
   "Your recovery key": "Το κλειδί ανάκτησής σας",

@@ -660,7 +660,6 @@ const ProductsServices = () => {
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t("Delete catalog item")}
-        loadingButtonText={t("Deleting")}
       />
     </>
   );

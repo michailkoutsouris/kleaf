@@ -4,29 +4,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 import { businessWrapper } from "@/test/business";
 
-import { NotificationCenter, useAttentionSync } from "@/components/notifications/NotificationCenter";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import type { NotificationRecord } from "@/lib/notifications-storage";
 
 const state = vi.hoisted(() => ({
   list: undefined as unknown,
   isPending: false,
   isError: false,
-  reminders: undefined as unknown,
   refetch: vi.fn(),
 }));
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (name: string) =>
     name === "notifications.list"
       ? { data: state.list, isPending: state.isPending, isError: state.isError, refetch: state.refetch }
-      : name === "reminders.listReminders"
-        ? { data: state.reminders }
-        : { data: undefined },
+      : { data: undefined },
 }));
 const storage = vi.hoisted(() => ({
   markNotificationsRead: vi.fn(async () => ({ updated: 1 })),
   dismissNotification: vi.fn(async () => ({ dismissed: 1 })),
   clearNotifications: vi.fn(async () => ({ dismissed: 2 })),
-  syncAttentionNotifications: vi.fn(async () => ({ recorded: 0 })),
 }));
 vi.mock("@/lib/notifications-storage", () => storage);
 
@@ -69,7 +65,7 @@ const renderCenter = (open = true) =>
   );
 
 beforeEach(() => {
-  Object.assign(state, { list: undefined, isPending: false, isError: false, reminders: undefined });
+  Object.assign(state, { list: undefined, isPending: false, isError: false });
   vi.clearAllMocks();
 });
 
@@ -172,25 +168,5 @@ describe("the notification center", () => {
     fireEvent.keyDown(center, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe("the attention sync", () => {
-  function Sync() {
-    useAttentionSync();
-    return null;
-  }
-
-  it("records Needs attention once the reminders load and again only when they change", () => {
-    const { rerender } = render(<Sync />);
-    expect(storage.syncAttentionNotifications).not.toHaveBeenCalled();
-    const loaded = { reminders: [] };
-    state.reminders = loaded;
-    rerender(<Sync />);
-    rerender(<Sync />);
-    expect(storage.syncAttentionNotifications).toHaveBeenCalledTimes(1);
-    state.reminders = { reminders: [{ id: "x" }] };
-    rerender(<Sync />);
-    expect(storage.syncAttentionNotifications).toHaveBeenCalledTimes(2);
   });
 });

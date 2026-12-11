@@ -249,7 +249,7 @@ export const receivePurchaseOrder = async (
   // The service refuses a quantity that is not above zero.
   const receiptId = publicIdWith("RCT");
   const receiptItemIds = items.map(() => publicIdWith("RCI"));
-  const result = await rpcMutation<{
+  return rpcMutation<{
     receiptId: string;
     orderStatus: PurchaseOrderStatus;
   }>(api.purchaseOrders.receivePurchaseOrder, {
@@ -262,7 +262,6 @@ export const receivePurchaseOrder = async (
     })),
     notes,
   });
-  return result ?? { receiptId, orderStatus: "partial" };
 };
 
 export const deletePurchaseOrder = async (id: string): Promise<void> => {

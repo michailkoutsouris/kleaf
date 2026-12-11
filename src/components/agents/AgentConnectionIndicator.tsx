@@ -2,7 +2,7 @@
 // agent last used kleaf and how long ago, kept up to date while it shows. An agent's client may
 // attach only for each call, so the label follows the time of the last call (saved to the business
 // file, service/src/local/service.ts) rather than the attachment. It opens Settings > Agents. Absent
-// until agents are set up on this computer. It also turns what agents change into toasts.
+// until agents are set up on this computer.
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -10,11 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ColorDot } from "@/components/ui/color-dot";
 import { TONE_TEXT, type Tone } from "@/components/ui/tone";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
-import { agentActivityText } from "@/lib/activity-labels";
 import type { AgentGrant } from "@/lib/agent-grants-storage";
-import type { KleafDesktop } from "@/shared/desktop-contract";
 import { formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -39,29 +35,10 @@ function useNow(since: number | null) {
   return now;
 }
 
-/** Each change an agent makes, as a toast that the notification history keeps once, whichever window shows it. */
-function useAgentActivityToasts(bridge: KleafDesktop) {
-  useEffect(
-    () =>
-      bridge.onAgentActivity((activity) => {
-        const { title, body } = agentActivityText(activity, t);
-        toast({
-          title,
-          description: body,
-          variant: "info",
-          actions: [toastLinks.history()],
-          history: { source: "toast", dedupeKey: `agent:${activity.changes[0]?.id}` },
-        });
-      }),
-    [bridge],
-  );
-}
-
 export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndicator({ api: bridge }: DesktopProps) {
   const navigate = useNavigate();
   const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
   const [on, setOn] = useState(false);
-  useAgentActivityToasts(bridge);
 
   // The connector's switch announces itself as a change to the grants list (desktop/main.ts), so this follows it.
   useEffect(() => {

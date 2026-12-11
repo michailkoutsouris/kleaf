@@ -36,7 +36,6 @@ interface DeleteConfirmDialogProps {
   onCancel: () => void;
   isLoading?: boolean;
   holdLabel?: string;
-  loadingButtonText?: string;
   /** When set (with `entityId`), the dialog dry-runs the delete server-side and
    *  blocks/cascades based on dependents instead of optimistic-then-revert. */
   entityType?: string;
@@ -55,7 +54,6 @@ const DeleteConfirmDialog = ({
   onCancel,
   isLoading = false,
   holdLabel,
-  loadingButtonText,
   entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
@@ -118,7 +116,7 @@ const DeleteConfirmDialog = ({
       onConfirm={hasManual || failure != null ? undefined : () => onConfirm({ cascade: hasCascade })}
       loading={busy}
       cancelDisabled={isLoading}
-      loadingLabel={analyzing ? t("Loading…") : loadingButtonText ?? t("Deleting")}
+      loadingLabel={analyzing ? t("Loading…") : t("Deleting")}
       cancelLabel={hasManual ? t("Close") : t("Cancel")}
     >
       {itemName ? (
