@@ -115,7 +115,6 @@ export function SupplierLinkCard({
             value={link.costPrice || ""}
             onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value, parseFloat) })}
             onBlur={commit}
-            placeholder="0.00"
           />
         </Field>
         <Field>

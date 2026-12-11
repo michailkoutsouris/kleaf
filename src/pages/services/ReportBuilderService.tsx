@@ -54,7 +54,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -140,26 +140,33 @@ function defaultsForSource(src: ReportSourceDef): Omit<BuilderState, "source" | 
   return { metricField: metric.field, agg: metric.aggs[0] ?? "count", groupBy, filters: [] };
 }
 
+/** A new report on `source`: a bar chart of its first metric, no dates. */
+const startState = (source: ReportSourceDef): BuilderState => ({
+  source: source.key,
+  chartType: "bar",
+  from: "",
+  to: "",
+  ...defaultsForSource(source),
+});
+
 // ── filter row (each fetches its own option list; full width) ────────────────
 function FilterRow({
   source,
   filter,
   dims,
-  enabled,
   onChange,
   onRemove,
 }: {
   source: string;
   filter: ReportFilter;
   dims: ReportDimensionDef[];
-  enabled: boolean;
   onChange: (next: ReportFilter) => void;
   onRemove: () => void;
 }) {
   const { data } = useRpcQuery<{ options: FilterOption[] }>(
     api.reports.getFilterOptions,
     { source, field: filter.field },
-    { enabled: enabled && !!filter.field },
+    { enabled: !!filter.field },
   );
   const options = data?.options ?? [];
   return (
@@ -333,8 +340,7 @@ export default function ReportBuilderService() {
 
   useEffect(() => {
     if (state || !catalog?.sources.length) return;
-    const first = catalog.sources[0];
-    setState({ source: first.key, chartType: "bar", from: "", to: "", ...defaultsForSource(first) });
+    setState(startState(catalog.sources[0]));
   }, [catalog, state]);
 
   const source = useMemo(
@@ -416,8 +422,7 @@ export default function ReportBuilderService() {
 
   const resetBuilder = () => {
     if (!catalog?.sources.length) return;
-    const first = catalog.sources[0];
-    setState({ source: first.key, chartType: "bar", from: "", to: "", ...defaultsForSource(first) });
+    setState(startState(catalog.sources[0]));
     setEditingId(null);
     setEditingVersion(undefined);
     setReportName("");
@@ -505,20 +510,14 @@ export default function ReportBuilderService() {
           ) : (
             <ul className="flex flex-wrap items-center gap-2">
               {saved.map((r) => (
-                <li key={r.publicId} className="flex items-center rounded-md border-hairline border-border">
-                  <Toggle
-                    size="sm"
-                    className="max-w-[16rem] rounded-r-none"
-                    pressed={editingId === r.publicId}
-                    onClick={() => loadSaved(r)}
-                  >
+                <li key={r.publicId} className="flex items-center">
+                  <Toggle variant="outline" size="sm" className="max-w-[16rem]" pressed={editingId === r.publicId} onClick={() => loadSaved(r)}>
                     <span className="truncate">{r.name}</span>
                   </Toggle>
                   <Button
                     type="button"
-                    variant="danger"
+                    variant="quiet-danger"
                     size="icon-sm"
-                    className="rounded-l-none"
                     onClick={() => setDeleting(r)}
                     aria-label={t("Delete report")}
                   >
@@ -619,7 +618,6 @@ export default function ReportBuilderService() {
                     source={state.source}
                     filter={f}
                     dims={source.filters}
-                    enabled
                     onChange={(next) => patch({ filters: state.filters.map((x, xi) => (xi === i ? next : x)) })}
                     onRemove={() => patch({ filters: state.filters.filter((_, xi) => xi !== i) })}
                   />
@@ -643,37 +641,32 @@ export default function ReportBuilderService() {
             <MetricTile variant="status" title={t("Records")} value={summary ? formatNumber(summary.records) : "—"} loading={resultLoading} icon={HashIcon} />
           </div>
           <Card>
-            <Tabs value={state?.chartType ?? "bar"} onValueChange={(v) => patch({ chartType: v as ReportChartType })}>
-              <TabsList>
-                {CHART_TYPES.map((c) => {
+            <CardContent className="space-y-4 p-4">
+              <SegmentedControl
+                ariaLabel={t("Chart type")}
+                value={state?.chartType ?? "bar"}
+                onValueChange={(chartType) => patch({ chartType })}
+                items={CHART_TYPES.map((c) => {
                   const Icon = CHART_ICONS[c];
-                  return (
-                    <TabsTrigger key={c} value={c} aria-label={t(CHART_LABELS[c])}>
-                      <Icon />
-                      <span>{t(CHART_LABELS[c])}</span>
-                    </TabsTrigger>
-                  );
+                  return { value: c, label: t(CHART_LABELS[c]), content: <><Icon aria-hidden="true" /><span>{t(CHART_LABELS[c])}</span></> };
                 })}
-              </TabsList>
-              {/* The chart is the selected tab's panel, so each tab names what it controls. */}
-              <TabsContent value={state?.chartType ?? "bar"} className="mt-0">
-                <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
-                  {resultLoading ? (
-                    <Skeleton role="status" aria-label={t("Loading…")} className={cn("w-full", CHART_HEIGHT.large)} />
-                  ) : resultError && !result ? (
-                    <ErrorState onRetry={() => void reloadResult()} />
-                  ) : hasRows && result ? (
-                    <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
-                  ) : (
-                    <EmptyState
-                      icon={<StaticModuleIcon module="reports" />}
-                      title={t("No data for this report")}
-                      description={t("Adjust the filters or date range and try again.")}
-                    />
-                  )}
-                </CardContent>
-              </TabsContent>
-            </Tabs>
+              />
+              <div className={cn("transition-opacity duration-fast", isFetching && result && "opacity-60")}>
+                {resultLoading ? (
+                  <Skeleton role="status" aria-label={t("Loading…")} className={cn("w-full", CHART_HEIGHT.large)} />
+                ) : resultError && !result ? (
+                  <ErrorState onRetry={() => void reloadResult()} />
+                ) : hasRows && result ? (
+                  <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
+                ) : (
+                  <EmptyState
+                    icon={<StaticModuleIcon module="reports" />}
+                    title={t("No data for this report")}
+                    description={t("Adjust the filters or date range and try again.")}
+                  />
+                )}
+              </div>
+            </CardContent>
           </Card>
         </section>
       </div>

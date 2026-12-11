@@ -69,7 +69,6 @@ export function ExportReportsDialog({
 
   const chosen = useMemo(() => saved.filter((r) => selected.has(r.publicId)), [saved, selected]);
   const { timeZone } = useBusiness();
-  const dateStamp = () => businessToday(timeZone);
 
   const describe = (report: SavedReportRecord) => {
     const l = resolveReportLabels(catalog, report.config);
@@ -100,14 +99,14 @@ export function ExportReportsDialog({
             totalLabel: t("Total"),
           };
         });
-        await downloadReportPdf(sections, `kleaf-reports-${dateStamp()}.pdf`);
+        await downloadReportPdf(sections, `kleaf-reports-${businessToday(timeZone)}.pdf`);
       } else {
         // One CSV per report; the desktop app asks where to save each in turn.
         for (let i = 0; i < chosen.length; i++) {
           const report = chosen[i];
           const d = describe(report);
           downloadCsv(
-            `${slug(report.name)}-${dateStamp()}.csv`,
+            `${slug(report.name)}-${businessToday(timeZone)}.csv`,
             [d.groupHeader, d.valueHeader, t("Records")],
             results[i].rows.map((r) => [r.label, d.l.money ? csvAmount(r.value, r.currency ?? currencyCode) : r.value, r.count]),
           );

@@ -150,9 +150,9 @@ describe("/operations/reports", () => {
     expect(screen.getByText("Records")).toBeInTheDocument();
     expect(screen.getByText("€350.00")).toBeInTheDocument(); // total
     expect(screen.getByText("€175.00")).toBeInTheDocument(); // average = 350 / 2 groups
-    // Chart-type selector is a full tab strip with every chart option.
-    expect(screen.getByRole("tab", { name: "Pie" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Table" })).toBeInTheDocument();
+    // The chart-type switch offers every chart option.
+    expect(screen.getByRole("radio", { name: "Pie" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Table" })).toBeInTheDocument();
     // Saved-reports list (now inside the collapsible filters card) empty state.
     expect(screen.getByText("No saved reports yet")).toBeInTheDocument();
   });

@@ -43,7 +43,7 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   await goTo(page, "/operations/reports");
   await expect(page.getByText("Sum · Order total · Month")).toBeVisible();
   await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
-  await page.getByRole("tab", { name: "Table" }).click();
+  await page.getByRole("radio", { name: "Table" }).click();
   await expect(page.getByRole("row").filter({ hasText: "2026-05" })).toContainText(/120[.,]40/);
   await expect(page.getByRole("row").filter({ hasText: "2026-06" })).toContainText(/80[.,]00/);
 

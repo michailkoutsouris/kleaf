@@ -14,7 +14,6 @@ import {
   ServicePageShell,
 } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
@@ -141,10 +140,6 @@ const SalesService = () => {
     [],
   );
 
-  const formatSaleDisplayId = useCallback((sale: CustomerSaleRecord) => {
-    return sale.id;
-  }, []);
-
   useSetPageActions(
     <>
       <Button
@@ -268,13 +263,8 @@ const SalesService = () => {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList macroKeys>
             <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
-            <TabsTrigger value="receivables" className="gap-2">
+            <TabsTrigger value="receivables" count={owingCustomers > 0 ? formatNumber(owingCustomers) : undefined}>
               {t("Receivables")}
-              {owingCustomers > 0 ? (
-                <Badge tone="warning" icon={null}>
-                  {formatNumber(owingCustomers)}
-                </Badge>
-              ) : null}
             </TabsTrigger>
             <TabsTrigger value="tax">{t("Tax summary")}</TabsTrigger>
           </TabsList>
@@ -379,7 +369,7 @@ const SalesService = () => {
             <div className="space-y-1">
               <div>
                 <strong>{t("Sale ID")}:</strong>{" "}
-                {formatSaleDisplayId(remove.pending)}
+                {remove.pending.id}
               </div>
               <div>
                 <strong>{t("Customer")}:</strong>{" "}
