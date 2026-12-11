@@ -123,29 +123,6 @@ const RegisterClosuresTable = ({
     closure: RegisterClosureRecord | null;
   }>({ open: false, closure: null });
 
-  // ── Period filter options (faceted column filter) ─────────────────
-  const periodFilterOptions = useMemo(
-    () => [
-      { value: "7d", label: t("Last 7 days") },
-      { value: "30d", label: t("Last 30 days") },
-      { value: "3m", label: t("Last 3 months") },
-      { value: "6m", label: t("Last 6 months") },
-      { value: "1y", label: t("Last year") },
-    ],
-    [language],
-  );
-
-  // ── Suggestion toggle (Display dropdown) ─────────────────────────
-  const suggestionToggle = (
-    <FieldToggle
-      label={t("Show suggestions")}
-      description={t("Show days with sales but no register closure record.")}
-      htmlFor={suggestionsId}
-    >
-      <Switch id={suggestionsId} checked={showSuggestions} onCheckedChange={setShowSuggestions} />
-    </FieldToggle>
-  );
-
   // ── Rows: the closures, then the suggestions still showing ────────
   // A suggestion is a row like any other, so it sorts, filters and follows
   // the visible columns with the closures.
@@ -297,7 +274,13 @@ const RegisterClosuresTable = ({
         meta: {
           label: t("Period"),
           variant: "select",
-          options: periodFilterOptions,
+          options: [
+            { value: "7d", label: t("Last 7 days") },
+            { value: "30d", label: t("Last 30 days") },
+            { value: "3m", label: t("Last 3 months") },
+            { value: "6m", label: t("Last 6 months") },
+            { value: "1y", label: t("Last year") },
+          ],
         },
       },
       declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),
@@ -388,7 +371,7 @@ const RegisterClosuresTable = ({
       }),
     );
     return defs;
-  }, [locationNames, onEdit, periodFilterOptions, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language, timeZone]);
+  }, [locationNames, onEdit, currencyCode, acceptingDate, baseRegisterAmount, remove.ask, language, timeZone]);
 
   const table = useDataTable({
     data: rows,
@@ -409,18 +392,6 @@ const RegisterClosuresTable = ({
     },
   });
 
-  // Controls that aren't column metadata (suggestion visibility) sit behind
-  // a Display trigger matching the Columns button. The amount ranges moved to
-  // the toolbar as `range`-variant column filters.
-  const displayDropdown = (
-    <DataTableDisplayPanel icon={EyeIcon}
-      className="w-80">
-      <div className="space-y-3">
-        {suggestionToggle}
-      </div>
-    </DataTableDisplayPanel>
-  );
-
   return (
     <>
       <DataTable
@@ -432,7 +403,18 @@ const RegisterClosuresTable = ({
         rowClickable={(row) => !row.suggestion}
         rowTone={(row) => (row.suggestion ? "muted" : row.warnings.length > 0 ? "attention" : undefined)}
       >
-        <DataTableToolbar table={table}>{displayDropdown}</DataTableToolbar>
+        <DataTableToolbar table={table}>
+          {/* Suggestion visibility is no column, so it sits behind Display, beside Columns. */}
+          <DataTableDisplayPanel icon={EyeIcon} className="w-80">
+            <FieldToggle
+              label={t("Show suggestions")}
+              description={t("Show days with sales but no register closure record.")}
+              htmlFor={suggestionsId}
+            >
+              <Switch id={suggestionsId} checked={showSuggestions} onCheckedChange={setShowSuggestions} />
+            </FieldToggle>
+          </DataTableDisplayPanel>
+        </DataTableToolbar>
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete register closure?")} />

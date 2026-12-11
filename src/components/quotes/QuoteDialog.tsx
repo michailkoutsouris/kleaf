@@ -83,10 +83,9 @@ interface QuoteDialogProps {
   open: boolean;
   onClose: () => void;
   quote?: QuoteRecord | null;
-  onSaved?: (quote: QuoteRecord) => void;
 }
 
-export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps) {
+export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const uid = useId();
   const { currencyCode } = useOrganizationCurrency();
   const { groupLabel } = useTaxSettings();
@@ -231,7 +230,6 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         }`,
         actions: [toastLinks.quotes()],
       });
-      onSaved?.(saved);
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save the quote"), error, "Please try again.");

@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { isCancelledInvoice, isDraftInvoice } from "@/lib/invoice-document";
 import type { InvoiceRecord } from "@/lib/invoices-storage";
 
-type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit" | "remove";
+export type InvoiceAction = "print" | "email" | "delivery" | "fiscal" | "credit" | "remove";
 
 interface InvoiceActionsMenuProps {
   invoice: InvoiceRecord;

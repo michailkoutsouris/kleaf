@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { useDeferredSearch } from "@/hooks/useDeferredSearch";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,8 +68,7 @@ type ProductsPageMetrics = {
 const ProductsServices = () => {
   const uiLanguage = useLanguage();
 
-  const [templateQuery, setTemplateQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const { value: templateQuery, setValue: setTemplateQuery, deferredValue: deferredQuery } = useDeferredSearch();
   const [templateFilters, setTemplateFilters] = useState<FilterValues>({
     type: [],
     sector: [],
@@ -106,24 +106,16 @@ const ProductsServices = () => {
     [uiLanguage],
   );
 
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setDebouncedQuery(templateQuery.trim());
-    }, 400);
-    return () => clearTimeout(handle);
-  }, [templateQuery]);
-
   const productQueryArgs = useMemo(
     () => ({
-      query: debouncedQuery || undefined,
+      query: deferredQuery.trim() || undefined,
       // The server filters by every chosen type and sector.
       type: templateFilters.type.length > 0 ? templateFilters.type : undefined,
       sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
       includeCatalog: false,
     }),
-    [templateFilters, debouncedQuery],
+    [templateFilters, deferredQuery],
   );
-  const catalogListArgs = useMemo(() => ({}), []);
 
   // The rows found last stay up while the next search or filter is read.
   const { data: productsData } = useRpcQuery(
@@ -138,10 +130,7 @@ const ProductsServices = () => {
     isPending: catalogInitialLoading,
     error: catalogServerError,
     refetch: reloadCatalog,
-  } = useRpcQuery<StoreCatalogItem[]>(
-    api.catalog.listCatalogItems,
-    catalogListArgs,
-  );
+  } = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
   const catalog = useMemo(() => catalogRows ?? [], [catalogRows]);
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(

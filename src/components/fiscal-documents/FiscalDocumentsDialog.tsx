@@ -197,7 +197,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
             <Field>
               <FieldLabel htmlFor={`${uid}-fiscal-channel`}>{t("Channel")}</FieldLabel>
               <Select value={values.channel} onValueChange={(value) => setValues((f) => ({ ...f, channel: value as FiscalDocumentChannel }))}>
-                <SelectTrigger id={`${uid}-fiscal-channel`} aria-label={t("Channel")}>
+                <SelectTrigger id={`${uid}-fiscal-channel`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -215,7 +215,6 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-number`}
-                aria-label={t("Document number")}
                 value={values.documentNumber}
                 onChange={(e) => {
                   setValues((f) => ({ ...f, documentNumber: e.target.value }));
@@ -234,7 +233,6 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
               </FieldLabel>
               <Input
                 id={`${uid}-fiscal-mark`}
-                aria-label={t("Authority mark")}
                 value={values.authorityMark}
                 onChange={(e) => {
                   setValues((f) => ({ ...f, authorityMark: e.target.value }));

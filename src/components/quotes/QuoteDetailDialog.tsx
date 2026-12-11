@@ -39,8 +39,7 @@ interface QuoteDetailDialogProps {
   onDecline: (quote: QuoteRecord) => void;
 }
 
-// Read-only overview of a quote. The body only showcases information; actions
-// are reached via the Actions sidecar button (editors) or the row.
+// Read-only overview of a quote; its actions are under the Actions sidecar button or the row.
 export function QuoteDetailDialog({
   open,
   onClose,
@@ -71,16 +70,14 @@ export function QuoteDetailDialog({
 
   const language = useLanguage();
 
-  // The live list row (`quote`) is the freshest snapshot: its status flips in
-  // place after Mark as sent / decline, as every write refreshes every read.
-  const view = quote;
   const items = useMemo(() => full?.items ?? [], [full]);
-  const customerEmail = full?.customerEmail ?? view?.customerEmail;
+  const customerEmail = full?.customerEmail ?? quote?.customerEmail;
 
   const money = (value: number) =>
-    formatMoney(value, view?.currency);
+    formatMoney(value, quote?.currency);
 
-  if (!quote || !view) {
+  // Only while the dialog closes (open is Boolean(quote)): something to animate out.
+  if (!quote) {
     return (
       <FormDialogShell open={open} onClose={onClose} showsMoney size="3xl" allowDismiss>
         <LinesSkeleton count={3} />
@@ -94,11 +91,11 @@ export function QuoteDetailDialog({
     );
   }
 
-  const status = view.status;
+  const status = quote.status;
 
   // The sidecar Actions button opens the quote's lifecycle menu (the row's More actions);
   // an action the status does not allow stays listed with its reason.
-  const lifecycle = quoteLifecycle(view, { onSend, onAccept, onDecline });
+  const lifecycle = quoteLifecycle(quote, { onSend, onAccept, onDecline });
   const actions: SidecarAction[] = [
     {
       id: "actions",
@@ -114,29 +111,29 @@ export function QuoteDetailDialog({
       allowDismiss
       title={
         <span className="inline-flex items-center gap-2">
-          {quoteDisplayNumber(view)}
+          {quoteDisplayNumber(quote)}
           <Badge tone={QUOTE_STATUS.tone(status)}>{QUOTE_STATUS.label(status)}</Badge>
         </span>
       }
-      description={view.customerName ?? t("No customer")}
+      description={quote.customerName ?? t("No customer")}
     >
       <div>
         {/* The validity notice it was issued with, as its PDF and printout carry it. */}
-        {view.notice ? (
+        {quote.notice ? (
           <Alert role="note" className="mb-4 text-center font-medium">
-            {noticeText(view.notice, language)}
+            {noticeText(quote.notice, language)}
           </Alert>
         ) : null}
 
         <FieldSection title={t("Details")}>
           <FactList
             items={[
-              { label: t("Customer"), value: view.customerName ?? t("No customer") },
+              { label: t("Customer"), value: quote.customerName ?? t("No customer") },
               ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
-              ...(view.issueDate ? [{ label: t("Issue date"), value: formatDate(view.issueDate) }] : []),
-              { label: t("Valid until"), value: formatDate(view.validUntil) },
-              ...(view.acceptedSalePublicId
-                ? [{ label: t("Converted to sale"), value: <span className="font-mono">{view.acceptedSalePublicId}</span> }]
+              ...(quote.issueDate ? [{ label: t("Issue date"), value: formatDate(quote.issueDate) }] : []),
+              { label: t("Valid until"), value: formatDate(quote.validUntil) },
+              ...(quote.acceptedSalePublicId
+                ? [{ label: t("Converted to sale"), value: <span className="font-mono">{quote.acceptedSalePublicId}</span> }]
                 : []),
             ]}
           />
@@ -183,22 +180,22 @@ export function QuoteDetailDialog({
           )}
 
           <LineItemTotals>
-            <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
-            {view.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(view.discountAmount)}`} /> : null}
-            <LineItemTotalRow label={t("VAT")} value={money(view.vatAmount)} />
-            <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
+            <LineItemTotalRow label={t("Subtotal")} value={money(quote.subtotal)} />
+            {quote.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(quote.discountAmount)}`} /> : null}
+            <LineItemTotalRow label={t("VAT")} value={money(quote.vatAmount)} />
+            <LineItemTotalRow total label={t("Total")} value={money(quote.total)} />
           </LineItemTotals>
         </FieldSection>
 
-        {view.notes ? (
+        {quote.notes ? (
           <FieldSection title={t("Notes")}>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{view.notes}</p>
+            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.notes}</p>
           </FieldSection>
         ) : null}
 
         {full ? (
           <FieldSection title={t("For the customer")}>
-            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...view, items, customerEmail }, profile, settings?.documentTitles)} />
+            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...quote, items, customerEmail }, profile, settings?.documentTitles)} />
           </FieldSection>
         ) : null}
       </div>

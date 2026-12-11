@@ -10,7 +10,11 @@ import type { RegisterClosureRecord } from "@/components/register-closure/Regist
 const useRpcQueryMock = vi.fn();
 
 vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
+  // The locations list is a list; every other read is the page data.
+  useRpcQuery: (...args: unknown[]) => {
+    const page = useRpcQueryMock(...args);
+    return String(args[0]) === "locations.listLocations" ? { data: [] } : page;
+  },
 }));
 
 vi.mock("@/components/register-closure/RegisterClosuresTable", () => ({

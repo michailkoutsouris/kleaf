@@ -90,8 +90,8 @@ describe("recorded fiscal documents", () => {
     expect(within(dialog).getByText("No fiscal documents recorded yet.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("combobox", { name: "Channel" }));
     await user.click(screen.getByRole("option", { name: "Provider" }));
-    await user.type(within(dialog).getByLabelText("Document number"), "INV-PRV-88");
-    await user.type(within(dialog).getByLabelText("Authority mark"), "400009999999999");
+    await user.type(within(dialog).getByLabelText(/Document number/), "INV-PRV-88");
+    await user.type(within(dialog).getByLabelText(/Authority mark/), "400009999999999");
     await user.click(within(dialog).getByRole("button", { name: "Record fiscal document" }));
 
     expect(saveMock).toHaveBeenCalledWith({
@@ -110,7 +110,7 @@ describe("recorded fiscal documents", () => {
 
     const row = within(dialog).getByText("Z-0007/118").closest("tr")!;
     await user.click(within(row).getByRole("button", { name: "Edit fiscal document" }));
-    const mark = within(dialog).getByLabelText("Authority mark");
+    const mark = within(dialog).getByLabelText(/Authority mark/);
     await user.clear(mark);
     await user.type(mark, "400001234567899");
     await user.click(within(dialog).getByRole("button", { name: "Save changes" }));
@@ -137,8 +137,8 @@ describe("recorded fiscal documents", () => {
     await user.click(within(dialog).getByRole("button", { name: "Record fiscal document" }));
 
     expect(within(dialog).getByText("Document number is required")).toBeInTheDocument();
-    expect(within(dialog).getByLabelText("Document number")).toHaveAttribute("aria-invalid", "true");
-    expect(within(dialog).getByLabelText("Document number")).toHaveFocus();
+    expect(within(dialog).getByLabelText(/Document number/)).toHaveAttribute("aria-invalid", "true");
+    expect(within(dialog).getByLabelText(/Document number/)).toHaveFocus();
     expect(saveMock).not.toHaveBeenCalled();
   });
 });

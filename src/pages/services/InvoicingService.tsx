@@ -6,7 +6,7 @@ import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTex
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { InvoiceActionsMenu } from "@/components/invoicing/InvoiceActionsMenu";
+import { InvoiceActionsMenu, type InvoiceAction } from "@/components/invoicing/InvoiceActionsMenu";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "@/components/fiscal-documents/FiscalDocumentsDialog";
@@ -253,7 +253,7 @@ const InvoicingService = () => {
   );
 
   /** One of a document's rarer actions, picked in its row's menu. */
-  const handleAction = (action: "print" | "email" | "delivery" | "fiscal" | "credit" | "remove", invoice: InvoiceRecord) => {
+  const handleAction = (action: InvoiceAction, invoice: InvoiceRecord) => {
     if (action === "print") void documents.print(printed(invoice));
     else if (action === "email") void documents.emailDraft(printed(invoice));
     else if (action === "delivery") void handleAdvanceDelivery(invoice);
@@ -303,7 +303,7 @@ const InvoicingService = () => {
             invoice.documentNumber,
             invoice.sourcePublicId,
             invoice.sourceSalePublicId,
-            getDisplayInvoice(invoice).labels.title,
+            invoice.labels.title,
             invoice.customerSnapshot.name,
             invoice.issuerSnapshot.name,
             SOURCE_LABELS[invoice.sourceType],
@@ -318,7 +318,7 @@ const InvoicingService = () => {
         // Short in the header, whole in the filter.
         header: ({ column }) => <DataTableColumnHeader column={column} label={t("Document")} />,
         cell: ({ row }) => (
-          <DataTablePrimaryText>{getDisplayInvoice(row.original).labels.title}</DataTablePrimaryText>
+          <DataTablePrimaryText>{row.original.labels.title}</DataTablePrimaryText>
         ),
         filterFn: arrIncludesExact,
         meta: {

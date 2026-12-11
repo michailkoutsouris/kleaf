@@ -44,9 +44,8 @@ export function AccountantExportDialog({
 }) {
   const uid = useId();
   const { timeZone } = useBusiness();
-  const [range] = useState(() => previousMonthRange(timeZone));
-  const [from, setFrom] = useState(range.from);
-  const [to, setTo] = useState(range.to);
+  const [from, setFrom] = useState(() => previousMonthRange(timeZone).from);
+  const [to, setTo] = useState(() => previousMonthRange(timeZone).to);
   const [format, setFormat] = useState(localeCsvFormat);
   const [busy, setBusy] = useState(false);
 

@@ -75,12 +75,15 @@ export default function RecurringExpensesPanel({
   const expenses = useMemo(() => data ?? [], [data]);
   const today = businessToday(timeZone);
   const [sectionOpen, setSectionOpen] = useState(false);
-  // Opens when any is due, so the due ones show (or when the list failed to load,
-  // so the retry shows); posting the last one leaves it open.
+  // Once the first answer arrives it opens if any is due, so the due ones show (or
+  // if the list failed to load, so the retry shows). After that it is the owner's.
   const anyDue = expenses.some((e) => e.nextDueDate <= today);
+  const openDecided = useRef(false);
   useEffect(() => {
+    if (openDecided.current || (data === undefined && !loadFailed)) return;
+    openDecided.current = true;
     if (anyDue || loadFailed) setSectionOpen(true);
-  }, [anyDue, loadFailed]);
+  }, [data, anyDue, loadFailed]);
 
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");

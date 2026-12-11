@@ -68,14 +68,6 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
 
   const locale = formatLocale(); // memo key: formats changed
 
-  const moneyFormatter = useMemo(
-    () => ({
-      format: (amount: number) =>
-        formatMoney(amount, organizationCurrency),
-    }),
-    [locale, organizationCurrency]
-  );
-
   const getSupplierName = useCallback(
     (supplierId: string) => {
       const match = suppliers.find((supplier) => supplier.id === supplierId);
@@ -162,7 +154,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "amount",
         accessorKey: "amount",
         cell: ({ row }) => (
-          <DataTableAmountText>{moneyFormatter.format(row.original.amount)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.amount, organizationCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Amount"), align: "right" },
       },
@@ -170,7 +162,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "paidAmount",
         accessorKey: "paidAmount",
         cell: ({ row }) => (
-          <DataTableAmountText>{moneyFormatter.format(row.original.paidAmount)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.paidAmount, organizationCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Paid"), align: "right" },
       },
@@ -193,7 +185,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         accessorFn: (bill) => Math.max(0, bill.amount - bill.paidAmount),
         cell: ({ row }) => (
           <DataTableAmountText>
-            {moneyFormatter.format(Math.max(0, row.original.amount - row.original.paidAmount))}
+            {formatMoney(Math.max(0, row.original.amount - row.original.paidAmount), organizationCurrency)}
           </DataTableAmountText>
         ),
         meta: { label: t("Remaining"), align: "right" },
@@ -235,7 +227,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     [
       formatDateLabel,
       getSupplierName,
-      moneyFormatter,
+      organizationCurrency,
       onEdit,
       remove.ask,
       suppliers, language,
