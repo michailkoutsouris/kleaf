@@ -21,8 +21,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatDate } from "@/lib/formats";
-import { addDays, addMonths } from "@/shared/business-dates";
+import { formatDate } from "@/lib/formats";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
@@ -35,7 +34,7 @@ import {
   type ServiceAppointmentStatus,
 } from "@/lib/appointments-storage";
 import type { VehicleRecord } from "@/lib/vehicles-storage";
-import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "@/components/appointments/appointment-ui";
+import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, startsInDateRange } from "@/components/appointments/appointment-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/components/vehicles/vehicle-columns";
 import { errorToast } from "@/lib/errors";
 
@@ -141,16 +140,8 @@ export default function AppointmentsTable({
             </DataTableDateText>
           );
         },
-        filterFn: (row, _columnId, value) => {
-          const [range] = (value ?? []) as string[];
-          if (!range) return true;
-          // Business days, like the rest of the page, not the computer's.
-          const start = businessToday(timeZone);
-          const end =
-            range === "today" ? addDays(start, 1) : range === "week" ? addDays(start, 7) : range === "month" ? addMonths(start, 1) : start;
-          const day = businessDate(row.original.scheduledStart, timeZone);
-          return day >= start && day < end;
-        },
+        filterFn: (row, _columnId, value) =>
+          startsInDateRange(((value ?? []) as string[])[0], row.original.scheduledStart, timeZone),
         meta: {
           label: t("Date range"),
           variant: "select",

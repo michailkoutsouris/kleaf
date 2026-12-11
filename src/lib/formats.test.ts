@@ -173,3 +173,20 @@ describe("numberOrUndefined", () => {
     expect(numberOrUndefined("abc")).toBeUndefined();
   });
 });
+
+describe("afterBusinessToday", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("disables the days after today in the business time zone, not the computer's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 02:30 on 1 April in Athens, still 31 March in New York.
+    vi.setSystemTime(new Date("2026-03-31T23:30:00Z"));
+    const { afterBusinessToday } = await formatsOn("en-US");
+
+    const athens = afterBusinessToday("Europe/Athens");
+    expect(athens(new Date(2026, 2, 31))).toBe(false);
+    expect(athens(new Date(2026, 3, 1))).toBe(false);
+    expect(athens(new Date(2026, 3, 2))).toBe(true);
+    expect(afterBusinessToday("America/New_York")(new Date(2026, 3, 1))).toBe(true);
+  });
+});
