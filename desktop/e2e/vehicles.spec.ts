@@ -69,7 +69,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
 
   // Its repair order: the brake service and one pad.
-  await page.getByRole("tab", { name: /^Repair Orders/ }).click();
+  await page.getByRole("tab", { name: /^Repair orders/ }).click();
   await page.getByRole("button", { name: "Add Repair Order" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Repair Order" });
   await pick(page, dialog, "Pick a vehicle", /Toyota Corolla/);
