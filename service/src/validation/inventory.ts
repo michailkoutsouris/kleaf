@@ -7,7 +7,6 @@ import {
   importColumn,
   importSchemas,
   pageSize,
-  mediumText,
   money,
   mutationBase,
   noArgs,
@@ -195,7 +194,7 @@ const stockCountItem = z
     countedQuantity: quantity,
     countItemId: idArg, // used verbatim as the count-item publicId
     movementId: optionalIdArg,
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 
@@ -208,7 +207,7 @@ const reconcileStockCount = z
     countNumber: shortText.optional().nullable(),
     countType: z.string().max(50).optional().nullable(),
     status: boundedStatus,
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
     // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),
   })
@@ -296,7 +295,7 @@ export const inventorySchemas = {
       .max(500)
       .optional()
       .nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: notesText.optional().nullable(),
     })
     .passthrough(),
   "inventory.listStockCounts": z.object({ limit: pageSize(200) }).passthrough(),

@@ -7,6 +7,7 @@ import {
   money,
   mutationBase,
   noArgs,
+  notesText,
   optionalIdArg,
   quantity,
   taxGroupId,
@@ -41,7 +42,7 @@ export const quotesSchemas = {
       currency: z.string().max(16).optional().nullable(),
       // The language the quote is written in; left out keeps it (Greek for a new one).
       language: z.enum(LANGUAGE_CODES).optional().nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: notesText.optional().nullable(),
       items: z.array(quoteLine).max(1000).optional().nullable(),
     })
     .passthrough(),

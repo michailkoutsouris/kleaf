@@ -1,5 +1,5 @@
 // Argument schemas for service/src/routes/shifts.ts (personnel hours capture).
-import { clockTime, dateString, idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { clockTime, dateString, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
 
@@ -18,7 +18,7 @@ export const shiftsSchemas = {
       startTime: hhmm,
       endTime: hhmm,
       breakMinutes: z.number().int().min(0).max(SHIFT_BREAK_MINUTES.max).optional().nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: notesText.optional().nullable(),
     })
     .passthrough(),
   "shifts.deleteShift": z.object({ ...mutationBase, id: idArg }).passthrough(),

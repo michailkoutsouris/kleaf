@@ -401,7 +401,7 @@ const CustomerSalesReport = ({
                         {item.taxes
                           .map((tax) => {
                             const note = pickWording(tax.note, language);
-                            return note ? `${pickWording(tax.label, language)}: ${note}` : pickWording(tax.label, language);
+                            return note ? labelValue(pickWording(tax.label, language), note, language) : pickWording(tax.label, language);
                           })
                           .join(" · ")}
                       </DataTableSecondaryText>

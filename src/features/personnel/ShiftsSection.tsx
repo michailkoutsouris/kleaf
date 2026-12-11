@@ -30,6 +30,7 @@ import type { Personnel } from "./personnel-storage";
 import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
+import { NOTES_MAX } from "@/shared/field-limits";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 
@@ -306,6 +307,7 @@ export function ShiftsSection({
                   id={`${uid}-shift-notes`}
                   value={dialog.notes}
                   onChange={(e) => setDialog((d) => (d ? { ...d, notes: e.target.value } : d))}
+                  maxLength={NOTES_MAX}
                 />
               </Field>
             </div>

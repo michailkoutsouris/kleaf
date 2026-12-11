@@ -7,7 +7,6 @@ import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {
   dateString,
   idArg,
-  mediumText,
   notesText,
   money,
   mutationBase,
@@ -35,7 +34,7 @@ const createBase = {
   language,
   issueDate: dateString.optional().nullable(),
   dueDate: dateString.optional().nullable(),
-  notes: mediumText.optional().nullable(),
+  notes: notesText.optional().nullable(),
 };
 
 const createRepairOrderInvoice = z
@@ -115,7 +114,7 @@ export const invoicesSchemas = {
       purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
       dispatchDate: dateString.optional().nullable(),
       dispatchTime: z.string().max(8).optional().nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: notesText.optional().nullable(),
     })
     .passthrough(),
   "invoices.updateDeliveryStatus": z
@@ -134,7 +133,7 @@ export const invoicesSchemas = {
       draft,
       language,
       issueDate: dateString.optional().nullable(),
-      notes: mediumText.optional().nullable(),
+      notes: notesText.optional().nullable(),
     })
     .passthrough(),
   "invoices.createRepairOrderInvoice": createRepairOrderInvoice,

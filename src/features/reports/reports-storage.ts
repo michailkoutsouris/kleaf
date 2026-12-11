@@ -3,7 +3,7 @@
 // delete a saved report) are the awaited RPC mutations below, with a fresh
 // clientMutationId per submit; the one refresh rule (query-client.ts) refreshes the reads.
 import { formatMoney, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
@@ -139,7 +139,7 @@ export function resolveReportLabels(
   const active = (config.filters ?? []).filter((f) => f.field && f.value);
   if (active.length) {
     const fieldLabel = (field: string) => t(source?.filters.find((f) => f.field === field)?.label ?? field);
-    meta.push({ label: t("Filters"), value: active.map((f) => `${fieldLabel(f.field)}: ${f.value}`).join(", ") });
+    meta.push({ label: t("Filters"), value: active.map((f) => labelValue(fieldLabel(f.field), f.value)).join(", ") });
   }
   const range = config.dateRange;
   if (range?.from || range?.to) meta.push({ label: t("Date range"), value: `${range?.from || "…"} → ${range?.to || "…"}` });

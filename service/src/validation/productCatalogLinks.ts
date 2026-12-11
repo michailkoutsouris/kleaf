@@ -8,6 +8,7 @@ import {
   mediumText,
   money,
   mutationBase,
+  notesText,
   optionalIdArg,
   quantity,
   shortText,
@@ -37,7 +38,7 @@ const upsertBundleComponent = z
     productId: idArg,
     childProductId: idArg,
     quantityRequired: quantity.optional().nullable(),
-    notes: mediumText.optional().nullable(),
+    notes: notesText.optional().nullable(),
   })
   .passthrough();
 

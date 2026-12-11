@@ -21,6 +21,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "./catalog-storage";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
+import { NOTES_MAX } from "@/shared/field-limits";
 
 interface ProductBundleManagerProps {
   product: StoreCatalogItem;
@@ -161,6 +162,7 @@ export default function ProductBundleManager({
                     }}
                     onBlur={() => void save(component)}
                     disabled={isSaving}
+                    maxLength={NOTES_MAX}
                     aria-label={labelValue(t("Notes"), component.childProductName)}
                   />
                 </TableCell>

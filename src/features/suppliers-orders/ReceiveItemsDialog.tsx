@@ -309,7 +309,7 @@ const ReceiveItemsDialog = ({
                           <div className="grid gap-2 grid-cols-2">
                             {item.trackingMode ? (
                               <Input
-                                aria-label={`${trackingLabel(item.trackingMode)}: ${item.itemName}`}
+                                aria-label={labelValue(trackingLabel(item.trackingMode), item.itemName)}
                                 placeholder={trackingLabel(item.trackingMode)}
                                 value={item.trackingText}
                                 onChange={(e) =>

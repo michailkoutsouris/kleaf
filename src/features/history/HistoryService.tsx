@@ -25,7 +25,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "./history-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, formatDate, hiddenAmount, isDiscreet } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
@@ -420,7 +420,8 @@ const HistoryService = () => {
             <dl className="space-y-1 border-t border-border bg-fill-sunken py-2 pl-[3.25rem] pr-3 text-xs">
               {diffs.map((d) => (
                 <div key={d.key} className="flex flex-wrap items-baseline gap-x-1.5">
-                  <dt className="font-medium text-foreground">{d.label}:</dt>
+                  {/* The value sits in its own <dd>, so only the worded label half goes here. */}
+                  <dt className="font-medium text-foreground">{labelValue(d.label, "").trimEnd()}</dt>
                   <dd className="flex flex-wrap items-baseline gap-x-1.5">
                     <span className="text-muted-foreground line-through">{d.before}</span>
                     <span className="text-muted-foreground" aria-hidden="true">→</span>

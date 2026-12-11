@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
 import * as forms from "../../src/lib/validation";
+import { NOTES_MAX } from "../../src/shared/field-limits";
 import { rpcSchemas } from "../src/validation";
 
 /** Every text field's longest length by its path ("items[].notes"); the two sides use different zod copies, so walk `_def`. */
@@ -79,6 +80,19 @@ const FORM_RPCS: Array<{ form: keyof typeof forms; rpc: keyof typeof rpcSchemas;
   { form: "closureSchema", rpc: "staffAvailability.upsertStaffAvailability" },
 ];
 
+// Notes the window caps at NOTES_MAX without a form schema (NotesSection or a plain
+// box), by the argument path each is sent as.
+const NOTES_RPCS: Array<{ rpc: keyof typeof rpcSchemas; fields: string[] }> = [
+  { rpc: "invoices.createCustomerSaleInvoice", fields: ["notes"] },
+  { rpc: "invoices.createDeliveryNote", fields: ["notes"] },
+  { rpc: "invoices.createCreditNote", fields: ["notes"] },
+  { rpc: "quotes.upsertQuote", fields: ["notes"] },
+  { rpc: "inventory.reconcileStockCount", fields: ["notes", "items[].notes"] },
+  { rpc: "inventory.transferStock", fields: ["notes"] },
+  { rpc: "shifts.upsertShift", fields: ["notes"] },
+  { rpc: "productBundles.upsertBundleComponent", fields: ["notes"] },
+];
+
 /** A tax code's label and note are text in each language: compare each language's value. */
 function wordingLimit(rpc: z.ZodTypeAny, field: string): number | undefined {
   const shape = (rpc as unknown as { _def: { schema?: z.AnyZodObject } })._def.schema?.shape ?? (rpc as z.AnyZodObject).shape;
@@ -97,5 +111,10 @@ describe("field limits", () => {
       if (field === "region" && !(sent in service)) continue;
       expect({ field, max: service[sent] ?? wordingLimit(rpcSchemas[rpc], sent) }).toEqual({ field, max });
     }
+  });
+
+  it.each(NOTES_RPCS)("$rpc takes notes of NOTES_MAX", ({ rpc, fields }) => {
+    const service = textLimits(rpcSchemas[rpc]);
+    for (const field of fields) expect({ field, max: service[field] }).toEqual({ field, max: NOTES_MAX });
   });
 });

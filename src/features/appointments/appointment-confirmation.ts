@@ -2,7 +2,7 @@
 // printed-document.ts). Appointment times are wall-clock times in the business time zone,
 // shown in the computer's formats.
 import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import type { LetterDocument } from "@/lib/printed-document";
 
 export function appointmentConfirmation({
@@ -51,7 +51,7 @@ export function appointmentConfirmation({
       ...(greeting ? [greeting, ""] : []),
       message,
       "",
-      ...details.map(([label, value]) => `${label}: ${value}`),
+      ...details.map(([label, value]) => labelValue(label, value)),
       ...(business?.trim() ? ["", business.trim()] : []),
     ].join("\n"),
   };

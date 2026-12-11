@@ -14,6 +14,7 @@ import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
 import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
+import { NOTES_MAX } from "@/shared/field-limits";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -147,6 +148,7 @@ const StockCountDialog = ({
                 onChange={(event) => setNotes(event.target.value)}
                 placeholder={t("Optional")}
                 rows={2}
+                maxLength={NOTES_MAX}
               />
             </Field>
           </div>
