@@ -3,11 +3,11 @@ import { useQuickCreate } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 
 import { saleBuyerNames } from "@/components/customers/customer-ui";
-import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
-import { ReceivablesSection } from "@/components/reports/ReceivablesSection";
-import { SaleActionsMenu } from "@/components/reports/SaleActionsMenu";
+import CustomerSalesReport from "@/components/sales/CustomerSalesReport";
+import { ReceivablesSection } from "@/components/sales/ReceivablesSection";
+import { SaleActionsMenu } from "@/components/sales/SaleActionsMenu";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
+import CustomerSaleDialog from "@/components/sales/CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import {

@@ -19,7 +19,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 vi.mock("@/lib/csv-export", () => ({
   downloadCsv: (...args: unknown[]) => downloadCsvMock(...args),
 }));
-vi.mock("@/components/reports/ReportPdf", () => ({
+vi.mock("@/components/report-builder/ReportPdf", () => ({
   downloadReportPdf: (...args: unknown[]) => downloadReportPdfMock(...args),
 }));
 vi.mock("@/lib/reports-storage", async (importActual) => ({

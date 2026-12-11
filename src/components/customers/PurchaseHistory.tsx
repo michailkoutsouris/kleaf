@@ -18,7 +18,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
-import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
+import { salePaymentMethodLabel } from "@/components/sales/sale-payment";
 import { customerDisplayName } from "@/shared/customer-name";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */

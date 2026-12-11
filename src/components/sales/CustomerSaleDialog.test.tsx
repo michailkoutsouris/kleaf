@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import CustomerSaleDialog from "@/components/reports/CustomerSaleDialog";
+import CustomerSaleDialog from "@/components/sales/CustomerSaleDialog";
 
 const {
   toast,

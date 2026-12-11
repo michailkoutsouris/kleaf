@@ -17,8 +17,8 @@ import {
 import { useReducedMotion } from "motion/react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { ExportReportsDialog } from "@/components/reports/ExportReportsDialog";
-import { SaveReportDialog } from "@/components/reports/SaveReportDialog";
+import { ExportReportsDialog } from "@/components/report-builder/ExportReportsDialog";
+import { SaveReportDialog } from "@/components/report-builder/SaveReportDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

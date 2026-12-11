@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
+import { PaymentReminderDialog } from "@/components/sales/PaymentReminderDialog";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {

@@ -41,7 +41,7 @@ const CustomerService = lazy(() => import("./pages/services/CustomerService"));
 const CustomerDetailPage = lazy(
   () => import("./pages/services/CustomerDetailPage"),
 );
-const ReportsService = lazy(() => import("./pages/services/ReportsService"));
+const SalesService = lazy(() => import("./pages/services/SalesService"));
 const ReportBuilderService = lazy(
   () => import("./pages/services/ReportBuilderService"),
 );
@@ -108,7 +108,7 @@ const AppLayoutRoute = () => {
 // Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
 const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {
   dashboard: Dashboard,
-  sales: ReportsService,
+  sales: SalesService,
   invoicing: InvoicingService,
   quotes: QuotesService,
   customers: CustomerService,

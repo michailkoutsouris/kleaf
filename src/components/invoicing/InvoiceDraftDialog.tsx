@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 import { issueFailureToast } from "@/components/invoicing/issue-failure";
-import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
+import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";

@@ -159,8 +159,9 @@ describe("/operations/crm", () => {
     // No dots menu: a lead has nothing else to do, so Delete takes its place.
     expect(screen.queryByLabelText("More actions")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Delete lead")).toBeInTheDocument();
-    // Formats follow the computer (en-US in jsdom), not the English interface.
-    expect(screen.getByText("Jul 20, 2026")).toBeInTheDocument();
+    // Formats follow the computer (en-US in jsdom), not the English interface; the
+    // card and Follow-ups due show the follow-up day the same way.
+    expect(screen.getAllByText("Jul 20, 2026")).toHaveLength(2);
     expect(
       document.querySelector("[data-horizontal-scroll-viewport]"),
     ).toHaveClass("kleaf-scrollbar-hidden", "overflow-x-auto", "pb-2");

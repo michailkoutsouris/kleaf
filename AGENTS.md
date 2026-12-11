@@ -77,6 +77,10 @@ Read before you change anything:
   in `src/lib/<domain>-storage.ts` (one module per domain: customers, sales,
   catalog, inventory, suppliers, purchase-orders, personnel, bookings, …; there
   is no catch-all `storage.ts`, and a domain module never re-exports another's).
+  A feature's parts live in `src/components/<feature>/`, named for the feature
+  (`crm/`: board, card, lead and activity dialogs, `lead-ui.ts`; `sales/`;
+  `report-builder/`); the page file in `src/pages` keeps the page's state and
+  layout, never its dialogs or cards inline.
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`, typed by
   `RpcName`); `src/lib/rpc-api.ts` builds `api.<module>.<fn>` (the dotted RPC
   name) from the catalogue. `api` is the one name for it: no `rpcApi`/`rpc` aliases.
@@ -628,7 +632,7 @@ Sales page's read is `pageData.getReportsPageData`, and the calendar shows
 sales again. Tests:
 `service/tests/local/sales.test.ts`, `receivables.test.ts`, the sale cases in
 `catalog.test.ts`, `deletes.test.ts` and `calendar.test.ts`,
-`src/components/reports/PaymentReminderDialog.test.tsx` and the sales case in
+`src/components/sales/PaymentReminderDialog.test.tsx` and the sales case in
 `desktop/e2e/offline.spec.ts`.
 
 **Quotes** (`routes/quotes.ts`; quotes/pro-formas QUO-, lines QUI-) run on the
@@ -1776,7 +1780,8 @@ dialog and the exports alike. Saved reports (`RPT-`,
 History entries. PDF and CSV exports go through the native save dialog. Tests:
 `service/tests/local/reports.test.ts`, the report case in
 `currency-never-mixed.test.ts`, `src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
-The Sales page's component file is confusingly named `ReportsService.tsx`.
+The builder's parts (export, PDF, save dialog) are in `src/components/report-builder/`;
+the Sales page is `SalesService.tsx`, its parts in `src/components/sales/`.
 
 ## Shared code (`src/shared`)
 

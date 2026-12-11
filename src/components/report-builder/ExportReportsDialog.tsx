@@ -20,7 +20,7 @@ import {
   reportSummary,
   resolveReportLabels,
 } from "@/lib/reports-storage";
-import { type ReportPdfSection, downloadReportPdf } from "@/components/reports/ReportPdf";
+import { type ReportPdfSection, downloadReportPdf } from "@/components/report-builder/ReportPdf";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
 import { api } from "@/lib/rpc-api";
 

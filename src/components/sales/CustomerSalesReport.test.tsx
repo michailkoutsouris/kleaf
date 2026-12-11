@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import CustomerSalesReport from "@/components/reports/CustomerSalesReport";
+import CustomerSalesReport from "@/components/sales/CustomerSalesReport";
 import { setLanguage } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
 import type { CustomerSaleRecord } from "@/lib/sales-storage";

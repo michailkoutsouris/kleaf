@@ -1,324 +1,54 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type DragEvent,
-  type FormEvent, useId } from "react";
-import { useLinkedRecord } from "@/lib/modules";
-
-import { useCustomerPicker } from "@/components/customers/customer-picker";
+import { useEffect, useMemo, useState } from "react";
+import { LeadActivityDialog, LeadTimelineDialog } from "@/components/crm/LeadActivityDialog";
+import { LeadBoard } from "@/components/crm/LeadBoard";
+import { LeadDialog } from "@/components/crm/LeadDialog";
+import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "@/components/crm/lead-ui";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import {
-  ServicePageShell,
-} from "@/components/services/ServicePageShell";
+import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Badge } from "@/components/ui/badge";
-import { Count } from "@/components/ui/count";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { IconActionButton } from "@/components/ui/icon-action-button";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
-import { DatePickerField } from "@/components/ui/date-picker-field";
-import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { DialogScrollBody } from "@/components/ui/dialog";
-import {
-  type SidecarAction,
-} from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NotesSection } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
-import { HorizontalScrollFades } from "@/components/ui/horizontal-scroll-fades";
-import { Input } from "@/components/ui/input";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
-import { MoneyInput } from "@/components/ui/money-input";
-import { PhoneInput } from "@/components/ui/phone-input";
-import { ArrowRightIcon, BuildingsIcon, CalendarBlankIcon, CheckCircleIcon, ChatCircleIcon, ClockIcon, DotsSixVerticalIcon, HandshakeIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, PlusIcon, FloppyDiskIcon, TrashIcon, UserIcon, UserCheckIcon, XIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectOptions,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ArrowRightIcon, CheckCircleIcon, ChatCircleIcon, HandshakeIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { Textarea } from "@/components/ui/textarea";
-import { ColorDot } from "@/components/ui/color-dot";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { EntityPicker } from "@/components/ui/entity-picker";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatMoney, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
-import {
-  addLeadActivity,
-  convertLead,
-  deleteLead,
-  saveLead,
-  updateLeadStage,
-  type LeadActivityRecord,
-  type LeadRecord,
-  type LeadStage,
-} from "@/lib/crm-storage";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadStage } from "@/lib/crm-storage";
 import { toCrmMutationErrorDescription } from "@/lib/crm-error-messages";
+import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { useLinkedRecord } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { Customer } from "@/lib/customers-storage";
-import { cn } from "@/lib/utils";
-import { defineVocabulary } from "@/lib/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
-import { InsetList } from "@/components/ui/list";
-import { Figure } from "@/components/ui/figure";
-
-// A stage takes a colour only for how a lead ended; an open stage is neutral.
-const LEAD_STAGE = defineVocabulary(LEAD_STAGES.entries);
-
-const LEAD_SOURCE = defineVocabulary({
-  referral: { label: "Referral" },
-  phone: { label: "Phone" },
-  walk_in: { label: "Walk-in" },
-  website: { label: "Website" },
-  other: { label: "Other" },
-});
-
-const LEAD_ACTIVITY = defineVocabulary(LEAD_ACTIVITY_KINDS.entries);
-
-interface LeadForm {
-  id?: string;
-  version?: number;
-  customerId: string;
-  title: string;
-  contactName: string;
-  companyName: string;
-  phone: string;
-  email: string;
-  source: string;
-  valueEstimate: string;
-  nextFollowUpAt: string;
-  notes: string;
-}
-
-const EMPTY_FORM: LeadForm = {
-  customerId: "",
-  title: "",
-  contactName: "",
-  companyName: "",
-  phone: "",
-  email: "",
-  source: "phone",
-  valueEstimate: "",
-  nextFollowUpAt: "",
-  notes: "",
-};
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
 
 const EMPTY_FILTERS: FilterValues = {
   source: [],
   followUp: [],
 };
 
-const isClosedStage = (stage: LeadStage) => CLOSED_LEAD_STAGES.includes(stage);
-
-const formFromLead = (lead: LeadRecord): LeadForm => ({
-  id: lead.id,
-  version: lead.version,
-  customerId: lead.customerId ?? "",
-  title: lead.title,
-  contactName: lead.contactName ?? "",
-  companyName: lead.companyName ?? "",
-  phone: lead.phone ?? "",
-  email: lead.email ?? "",
-  source: lead.source ?? "phone",
-  valueEstimate: lead.valueEstimate == null ? "" : String(lead.valueEstimate),
-  nextFollowUpAt: lead.nextFollowUpAt ?? "",
-  notes: lead.notes ?? "",
-});
-
-function NewLeadActivityDialog({
-  lead,
-  onClose,
-}: {
-  lead: LeadRecord;
-  onClose: () => void;
-}) {
-  const uid = useId();
-  const [kind, setKind] = useState<"note" | "call" | "email" | "meeting">("note");
-  const [body, setBody] = useState("");
-  const [happenedAt, setHappenedAt] = useState(() => toDateTimeValue(new Date()));
-  const [busy, setBusy] = useState(false);
-
-  // Why the activity was refused, under the note; cleared as it is typed.
-  const [bodyError, setBodyError] = useState<string>();
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!body.trim()) {
-      setBodyError(t("Say what happened."));
-      bodyRef.current?.focus();
-      return;
-    }
-    const when = parseDateTimeValue(happenedAt);
-    if (!when) return;
-    setBusy(true);
-    try {
-      await addLeadActivity(lead.id, kind, body.trim(), when.getTime());
-      onClose();
-    } catch (err) {
-      toast({
-        title: t("Couldn't log the activity"),
-        description: toCrmMutationErrorDescription(err, "activity"),
-        variant: "destructive",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <FormDialogShell
-      open
-      onClose={onClose}
-      title={t("New activity")}
-      size="xl"
-    >
-      <div>
-        <div className="grid gap-4">
-          <Field>
-            <FieldLabel htmlFor={`${uid}-act-kind`}>{t("Type")}</FieldLabel>
-            <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
-              <SelectTrigger id={`${uid}-act-kind`}>
-                <SelectValue placeholder={t("Select type")} />
-              </SelectTrigger>
-              <SelectContent>
-                {/* A stage change is written by moving the lead, never added by hand. */}
-                <SelectOptions options={LEAD_ACTIVITY.options().filter((option) => option.value !== "stage_change")} />
-              </SelectContent>
-            </Select>
-          </Field>
-
-          <div className="grid gap-2 grid-cols-[minmax(0,1fr)_auto] items-end">
-            <DateTimePickerField
-              label={t("Date & time")}
-              required
-              value={happenedAt}
-              onChange={setHappenedAt}
-              placeholder={t("Pick date & time")}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setHappenedAt(toDateTimeValue(new Date()))}
-              disabled={busy}
-            >
-              <ClockIcon />
-              {t("Now")}
-            </Button>
-          </div>
-
-          <Field>
-            <FieldLabel htmlFor={`${uid}-act-body`} required>
-              {t("What happened?")}
-            </FieldLabel>
-            <Textarea
-              ref={bodyRef}
-              id={`${uid}-act-body`}
-              value={body}
-              onChange={(event) => {
-                setBody(event.target.value);
-                if (bodyError) setBodyError(undefined);
-              }}
-              placeholder={t("Add a short activity note")}
-              rows={4}
-              maxLength={4000}
-              aria-required="true"
-              aria-invalid={bodyError ? true : undefined}
-              aria-describedby={bodyError ? `${uid}-act-body-error` : undefined}
-            />
-            {bodyError ? <FieldError id={`${uid}-act-body-error`}>{bodyError}</FieldError> : null}
-          </Field>
-        </div>
-
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={submit} type="submit" loading={busy} disabled={!happenedAt}>
-            <PlusIcon />
-            {t("Log activity")}
-          </Button>
-        </FormDialogFooter>
-      </div>
-    </FormDialogShell>
-  );
-}
-
-function LeadTimeline({ lead }: { lead: LeadRecord }) {
-  const { data } = useRpcQuery<LeadActivityRecord[]>(api.crm.listActivities, {
-    leadId: lead.id,
-  });
-  const activities = useMemo(() => data ?? [], [data]);
-
-  if (activities.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("No activity yet.")}</p>;
-  }
-
-  return (
-    <DialogScrollBody className="max-h-[40vh]">
-      <InsetList bare>
-        {activities.map((activity) => (
-          <li key={activity.id} className="py-2.5 text-sm first:pt-0">
-            <div className="flex items-center justify-between gap-2">
-              <Badge tone={activity.kind === "stage_change" ? "neutral" : "neutral"}>
-                {LEAD_ACTIVITY.label(activity.kind)}
-              </Badge>
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
-              </span>
-            </div>
-            {activity.body ? <p className="mt-1">{activity.body}</p> : null}
-          </li>
-        ))}
-      </InsetList>
-    </DialogScrollBody>
-  );
-}
-
 export default function CrmService() {
   const { timeZone } = useBusiness();
-  const uid = useId();
-  const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
 
   const { data, isPending, error, refetch } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {});
   const serverLeads = useMemo(() => data ?? [], [data]);
 
-  const [form, setForm] = useState<LeadForm | null>(null);
+  // The lead dialog: open with a lead to edit it, without one for a new lead.
+  const [editing, setEditing] = useState<{ lead?: LeadRecord } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<LeadRecord | null>(null);
   const [timelineLead, setTimelineLead] = useState<LeadRecord | null>(null);
   const [activityLead, setActivityLead] = useState<LeadRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
-  const [busy, setBusy] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
-  const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
   const [stageOverrides, setStageOverrides] = useState<Record<string, LeadStage>>({});
-  // Shown under the title once a save is refused for it, and cleared as it is typed.
-  const [titleError, setTitleError] = useState<string>();
-  
+
   const leadList = useMemo(
     () =>
       serverLeads.map((lead) => ({
@@ -329,10 +59,7 @@ export default function CrmService() {
   );
 
   // A link to one lead (Needs attention's due follow-ups) opens it to edit.
-  useLinkedRecord("crm", serverLeads, (lead) => lead.id, (lead) => {
-    setTitleError(undefined);
-    setForm(formFromLead(lead));
-  });
+  useLinkedRecord("crm", serverLeads, (lead) => lead.id, (lead) => setEditing({ lead }));
 
   useEffect(() => {
     setStageOverrides((current) => {
@@ -410,12 +137,7 @@ export default function CrmService() {
   }, [filters, leadList, searchQuery, today]);
 
   useSetPageActions(
-    <Button
-      onClick={() => {
-        setTitleError(undefined);
-        setForm({ ...EMPTY_FORM });
-      }}
-    >
+    <Button onClick={() => setEditing({})}>
       <AnimatedAddIcon />
       {t("New lead")}
     </Button>,
@@ -423,54 +145,6 @@ export default function CrmService() {
 
   const money = (value: number) =>
     formatMoney(value, currencyCode);
-
-  const openLead = (lead?: LeadRecord) => {
-    setTitleError(undefined);
-    setForm(lead ? formFromLead(lead) : { ...EMPTY_FORM });
-  };
-
-  const onSave = async (event?: FormEvent) => {
-    event?.preventDefault();
-    if (!form) return;
-    if (!form.title.trim()) {
-      setTitleError(t("Title is required."));
-      fields.focus("lead-title");
-      return;
-    }
-    setBusy(true);
-    try {
-      const saved = await saveLead({
-        id: form.id,
-        version: form.version,
-        customerId: form.customerId || null,
-        title: form.title.trim(),
-        contactName: form.contactName.trim() || undefined,
-        companyName: form.companyName.trim() || undefined,
-        phone: form.phone.trim() || undefined,
-        email: form.email.trim() || undefined,
-        source: form.source || undefined,
-        valueEstimate: form.valueEstimate.trim() === "" ? null : Number(form.valueEstimate),
-        nextFollowUpAt: form.nextFollowUpAt || null,
-        notes: form.notes.trim() || undefined,
-      });
-      toast({
-        title: form.id ? t("Lead updated") : t("Lead created"),
-        description: form.id
-          ? t("Your changes to the opportunity were saved.")
-          : t("The opportunity was added to the sales pipeline."),
-          actions: [toastLinks.lead(saved.id)],
-      });
-      setForm(null);
-    } catch (err) {
-      toast({
-        title: t("Couldn't save the lead"),
-        description: toCrmMutationErrorDescription(err, "save"),
-        variant: "destructive",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const onStage = async (lead: LeadRecord, stage: LeadStage) => {
     setMovingLeadId(lead.id);
@@ -522,7 +196,7 @@ export default function CrmService() {
       });
       setPendingDelete(null);
       // It was deleted from its own dialog: that closes with it.
-      setForm((current) => (current?.id === lead.id ? null : current));
+      setEditing((current) => (current?.lead?.id === lead.id ? null : current));
     } catch (err) {
       toast({
         title: t("Couldn't delete the lead"),
@@ -533,44 +207,6 @@ export default function CrmService() {
       setIsDeleting(false);
     }
   };
-
-  const handleDragStart = (event: DragEvent, lead: LeadRecord) => {
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", lead.id);
-    setDraggedLeadId(lead.id);
-  };
-
-  const handleDrop = (event: DragEvent, stage: LeadStage) => {
-    event.preventDefault();
-    const leadId = draggedLeadId || event.dataTransfer.getData("text/plain");
-    const lead = leadList.find((candidate) => candidate.id === leadId);
-    setDraggedLeadId(null);
-    setDragOverStage(null);
-    if (lead) void moveLead(lead, stage);
-  };
-
-  /** Picking a customer fills the lead's contact from it. */
-  const applyCustomer = (customerId: string, customer?: Customer) => {
-    setForm((current) =>
-      current
-        ? {
-            ...current,
-            customerId,
-            ...(customer
-              ? {
-                  contactName: customer.fullName,
-                  companyName: customer.companyName ?? "",
-                  phone: customer.phone ?? "",
-                  email: customer.email ?? "",
-                }
-              : {}),
-          }
-        : current,
-    );
-  };
-
-  const customer = useCustomerPicker({ value: form?.customerId ?? "", onChange: applyCustomer });
-  const sidecarActions: SidecarAction[] = [customer.quickAdd];
 
   const filterSections = [
     {
@@ -636,7 +272,7 @@ export default function CrmService() {
               items={metrics.dueToday.map((lead) => ({
                 key: lead.id,
                 label: lead.title,
-                detail: formatDate(lead.nextFollowUpAt, { day: "numeric", month: "short" }),
+                detail: formatFollowUp(lead),
               }))}
               hint={shareOfTotal(metrics.dueToday.length, metrics.open)}
               icon={ChatCircleIcon}
@@ -652,7 +288,7 @@ export default function CrmService() {
             title={t("No leads yet")}
             description={t("Capture your first sales opportunity and move it through the pipeline.")}
             action={
-              <Button onClick={() => openLead()}>
+              <Button onClick={() => setEditing({})}>
                 <PlusIcon />
                 {t("New lead")}
               </Button>
@@ -691,433 +327,25 @@ export default function CrmService() {
                 }
               />
             ) : (
-              <HorizontalScrollFades viewportClassName="pb-2">
-                {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
-                <div className="grid min-w-[62rem] grid-cols-5 gap-3">
-                  {LEAD_STAGE.options().map(({ value: stage, label, tone }) => {
-                    const column = filteredLeads.filter((lead) => lead.stage === stage);
-                    const columnValue = column.reduce(
-                      (sum, lead) => sum + (lead.valueEstimate ?? 0),
-                      0,
-                    );
-                    const isDropTarget = dragOverStage === stage;
-
-                    return (
-                      <section
-                        key={stage}
-                        aria-label={label}
-                        data-stage={stage}
-                        className={cn(
-                          "min-h-[22rem] rounded-lg border-hairline border-border bg-fill-sunken p-2 transition-[border-color,background-color] duration-fast ease-kleaf",
-                          isDropTarget && "border-primary/60 bg-accent-soft",
-                        )}
-                        onDragEnter={(event) => {
-                          event.preventDefault();
-                          setDragOverStage(stage);
-                        }}
-                        onDragOver={(event) => {
-                          event.preventDefault();
-                          event.dataTransfer.dropEffect = "move";
-                        }}
-                        onDragLeave={(event) => {
-                          if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-                            setDragOverStage(null);
-                          }
-                        }}
-                        onDrop={(event) => handleDrop(event, stage)}
-                      >
-                        {/* The stage's name is never cut: its value drops under it in a narrow column. */}
-                        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 px-[var(--radius-lg)] pt-1">
-                          <div className="flex items-center gap-2">
-                            <ColorDot tone={tone} />
-                            <h2 className="text-control font-medium">{label}</h2>
-                            <Count>{column.length}</Count>
-                          </div>
-                          <Figure className="shrink-0 text-xs text-muted-foreground">
-                            {money(columnValue)}
-                          </Figure>
-                        </div>
-
-                        <div className="space-y-2">
-                          {column.length === 0 ? (
-                            <p
-                              className={cn(
-                                "px-3 py-6 text-center text-xs text-muted-foreground",
-                                isDropTarget && "text-accent-ink",
-                              )}
-                            >
-                              {draggedLeadId ? t("Drop lead here") : t("No leads in this stage")}
-                            </p>
-                          ) : null}
-
-                          {column.map((lead) => {
-                            const overdue =
-                              lead.nextFollowUpAt &&
-                              !isClosedStage(lead.stage) &&
-                              lead.nextFollowUpAt <= today;
-                            const isDragging = draggedLeadId === lead.id;
-                            const isMoving = movingLeadId === lead.id;
-                            const hasContactIdentity = Boolean(
-                              lead.companyName || lead.contactName,
-                            );
-                            const sourceLabel = lead.source
-                              ? LEAD_SOURCE.label(lead.source)
-                              : null;
-                            const followUpLabel = lead.nextFollowUpAt
-                              ? formatDate(new Date(
-                                  `${lead.nextFollowUpAt}T00:00:00`,
-                                ), {
-                                    day: "2-digit",
-                                    month: "short",
-                                    year: "numeric",
-                                  })
-                              : null;
-                            /** One line of who the lead is and how to reach them. */
-                            const contactLine = (Icon: typeof UserIcon, text: string) => (
-                              <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                                <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
-                                <span className="truncate" title={text}>{text}</span>
-                              </div>
-                            );
-
-                            return (
-                              <Card
-                                key={lead.id}
-                                data-lead-id={lead.id}
-                                draggable={!isMoving}
-                                onDragStart={(event) => handleDragStart(event, lead)}
-                                // The card's click opens its activity log; its buttons keep their own.
-                                tabIndex={0}
-                                onClick={(event) => {
-                                  if (!(event.target as Element).closest("button, a")) setTimelineLead(lead);
-                                }}
-                                onKeyDown={(event) => {
-                                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-                                    event.preventDefault();
-                                    setTimelineLead(lead);
-                                  }
-                                }}
-                                onDragEnd={() => {
-                                  setDraggedLeadId(null);
-                                  setDragOverStage(null);
-                                }}
-                                className={cn(
-                                  // At rest a hairline; it lifts only while it is being dragged.
-                                  "group cursor-pointer overflow-hidden transition-opacity duration-fast active:cursor-grabbing",
-                                  isDragging && "opacity-40",
-                                  isMoving && "pointer-events-none opacity-60",
-                                )}
-                              >
-                                <CardContent className="p-0">
-                                  <div className="flex items-start gap-2 px-3 pb-2.5 pt-3">
-                                    <DotsSixVerticalIcon
-                                      data-lead-drag-grip
-                                      className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50"
-                                      aria-hidden="true"
-                                    />
-                                    <div className="min-w-0 flex-1 space-y-1.5">
-                                      <div className="flex items-start justify-between gap-2">
-                                        <h3
-                                          className="line-clamp-2 min-w-0 text-control font-semibold leading-5 text-foreground"
-                                          title={lead.title}
-                                        >
-                                          {lead.title}
-                                        </h3>
-                                        {lead.customerId ? (
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <span
-                                                role="img"
-                                                tabIndex={0}
-                                                aria-label={t("Customer linked")}
-                                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
-                                              >
-                                                <UserCheckIcon className="h-4 w-4" />
-                                              </span>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              {t("Customer linked")}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        ) : null}
-                                      </div>
-
-                                      {sourceLabel ? (
-                                        <Badge icon={null} tone="neutral" className="max-w-full">
-                                          <span className="truncate">{sourceLabel}</span>
-                                        </Badge>
-                                      ) : null}
-                                    </div>
-                                  </div>
-
-                                  <div
-                                    data-lead-contact-details
-                                    className="w-full space-y-1 border-t border-border px-3 py-2"
-                                  >
-                                    {lead.companyName ? contactLine(BuildingsIcon, lead.companyName) : null}
-                                    {lead.contactName ? contactLine(UserIcon, lead.contactName) : null}
-                                    {!hasContactIdentity ? contactLine(UserIcon, t("No contact assigned")) : null}
-                                    {lead.email ? contactLine(EnvelopeIcon, lead.email) : null}
-                                    {lead.phone ? contactLine(PhoneIcon, lead.phone) : null}
-                                  </div>
-
-                                  {/* The value is never cut: the follow-up drops to its own line when both do not fit. */}
-                                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border px-3 py-2">
-                                    <div className="shrink-0">
-                                      <span className="sr-only">
-                                        {t("Value estimate")}
-                                      </span>
-                                      {lead.valueEstimate != null ? (
-                                        <p className="font-mono text-control font-semibold tabular-nums text-foreground">
-                                          {money(lead.valueEstimate)}
-                                        </p>
-                                      ) : (
-                                        <p className="text-xs text-muted-foreground">
-                                          {t("No value estimate")}
-                                        </p>
-                                      )}
-                                    </div>
-                                    {followUpLabel ? (
-                                      // Red only once the day has come: a follow-up that is due.
-                                      <Badge
-                                        tone={overdue ? "danger" : "neutral"}
-                                        icon={CalendarBlankIcon}
-                                        data-tip={t("Next follow-up")}
-                                        className="tabular-nums"
-                                      >
-                                        <span className="sr-only">{t("Next follow-up")}: </span>
-                                        {followUpLabel}
-                                      </Badge>
-                                    ) : null}
-                                  </div>
-                                </CardContent>
-
-                                <CardFooter
-                                  className="justify-between border-t border-border p-1"
-                                  onDragStart={(event) => event.stopPropagation()}
-                                >
-                                  <IconActionButton
-                                    type="button"
-                                    draggable={false}
-                                    onClick={() => setActivityLead(lead)}
-                                    aria-label={t("New activity")}
-                                  >
-                                    <NotePencilIcon />
-                                  </IconActionButton>
-                                  <div className="flex items-center">
-                                    <IconActionButton
-                                      type="button"
-                                      draggable={false}
-                                      onClick={() => openLead(lead)}
-                                      aria-label={t("Edit lead")}
-                                    >
-                                      <PencilIcon />
-                                    </IconActionButton>
-                                    <IconActionButton
-                                      type="button"
-                                      draggable={false}
-                                      tone="danger"
-                                      onClick={() => setPendingDelete(lead)}
-                                      aria-label={t("Delete lead")}
-                                    >
-                                      <TrashIcon />
-                                    </IconActionButton>
-                                  </div>
-                                </CardFooter>
-                              </Card>
-                            );
-                          })}
-                        </div>
-                      </section>
-                    );
-                  })}
-                </div>
-              </HorizontalScrollFades>
+              <LeadBoard
+                leads={filteredLeads}
+                today={today}
+                money={money}
+                movingLeadId={movingLeadId}
+                onMove={(lead, stage) => void moveLead(lead, stage)}
+                onOpen={setTimelineLead}
+                onActivity={setActivityLead}
+                onEdit={(lead) => setEditing({ lead })}
+                onDelete={setPendingDelete}
+              />
             )}
           </div>
         )}
       </ServicePageShell>
 
-        {form ? (
-          <FormDialogShell showsMoney fields={fields}
-            open
-            onClose={() => setForm(null)}
-            quickAdd={sidecarActions}
-            title={form.id ? t("Edit lead") : t("New lead")}
-            size="3xl"
-          >
-            <div>
-              <FieldSection title={t("Lead")}>
-                <Field name="lead-title">
-                  <FieldLabel htmlFor={`${uid}-lead-title`} required>
-                    {t("Title")}
-                  </FieldLabel>
-                  <Input
-                    id={`${uid}-lead-title`}
-                    value={form.title}
-                    onChange={(event) => {
-                      setForm((current) =>
-                        current ? { ...current, title: event.target.value } : current,
-                      );
-                      if (titleError) setTitleError(undefined);
-                    }}
-                    placeholder={t("e.g. Fleet service contract")}
-                    maxLength={300}
-                    aria-required="true"
-                    aria-invalid={titleError ? true : undefined}
-                    aria-describedby={titleError ? `${uid}-lead-title-error` : undefined}
-                  />
-                  {titleError ? <FieldError id={`${uid}-lead-title-error`}>{titleError}</FieldError> : null}
-                </Field>
-                <FieldRow>
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-value`}>{t("Value estimate")}</FieldLabel>
-                    <MoneyInput
-                      id={`${uid}-lead-value`}
-                      inputMode="decimal"
-                      value={form.valueEstimate}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, valueEstimate: event.target.value } : current,
-                        )}
-                      placeholder="0.00"
-                      min="0"
-                    />
-                  </Field>
-                  <DatePickerField
-                    label={t("Next follow-up")}
-                    value={form.nextFollowUpAt}
-                    onChange={(value) =>
-                      setForm((current) =>
-                        current ? { ...current, nextFollowUpAt: value } : current,
-                      )
-                    }
-                    placeholder={t("Pick a follow-up date")}
-                  />
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-source`}>{t("Source")}</FieldLabel>
-                    <Select
-                      value={form.source}
-                      onValueChange={(value) =>
-                        setForm((current) =>
-                          current ? { ...current, source: value } : current,
-                        )
-                      }
-                    >
-                      <SelectTrigger id={`${uid}-lead-source`}>
-                        <SelectValue placeholder={t("Select lead source")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectOptions options={LEAD_SOURCE.options()} />
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </FieldRow>
-              </FieldSection>
-
-              {/* Picking a customer fills the contact; a lead with none is typed in. */}
-              <FieldSection title={t("Contact")}>
-                <EntityPicker
-                  {...customer.picker}
-                  label={t("Customer / client")}
-                  placeholder={t("Select an existing customer")}
-                  clearable
-                  noneLabel={t("No linked customer")}
-                />
-                <FieldRow>
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-contact`}>{t("Contact name")}</FieldLabel>
-                    <Input
-                      id={`${uid}-lead-contact`}
-                      value={form.contactName}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, contactName: event.target.value } : current,
-                        )}
-                      placeholder={t("Enter contact name")}
-                      maxLength={200}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-company`}>{t("Company")}</FieldLabel>
-                    <Input
-                      id={`${uid}-lead-company`}
-                      value={form.companyName}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, companyName: event.target.value } : current,
-                        )}
-                      placeholder={t("Enter company name")}
-                      maxLength={200}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-phone`}>{t("Phone")}</FieldLabel>
-                    <PhoneInput
-                      id={`${uid}-lead-phone`}
-                      value={form.phone}
-                      onChange={(phone) => setForm((current) => (current ? { ...current, phone } : current))}
-                      placeholder={t("Enter phone number")}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`${uid}-lead-email`}>{t("Email")}</FieldLabel>
-                    <Input
-                      id={`${uid}-lead-email`}
-                      type="email"
-                      value={form.email}
-                      onChange={(event) =>
-                        setForm((current) =>
-                          current ? { ...current, email: event.target.value } : current,
-                        )}
-                      placeholder={t("Enter email address")}
-                      maxLength={320}
-                    />
-                  </Field>
-                </FieldRow>
-              </FieldSection>
-
-              <NotesSection
-                value={form.notes}
-                onChange={(notes) => setForm((current) => (current ? { ...current, notes } : current))}
-                placeholder={t("Add context, requirements or next steps")}
-                maxLength={4000}
-              />
-
-              <FormDialogFooter>
-                {/* Deleting is set apart at the leading edge, and always asks first. */}
-                {form.id ? (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    className="mr-auto"
-                    disabled={busy}
-                    onClick={() => {
-                      const lead = serverLeads.find((candidate) => candidate.id === form.id);
-                      if (lead) setPendingDelete(lead);
-                    }}
-                  >
-                    <TrashIcon />
-                    {t("Delete lead")}
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setForm(null)}
-                  disabled={busy}
-                >
-                  <XIcon />
-                  {t("Cancel")}
-                </Button>
-                <Button onClick={onSave} type="submit" loading={busy}>
-                  {form.id ? <FloppyDiskIcon /> : <PlusIcon />}
-                  {form.id ? t("Update lead") : t("Create lead")}
-                </Button>
-              </FormDialogFooter>
-            </div>
-          </FormDialogShell>
-        ) : null}
+      {editing ? (
+        <LeadDialog lead={editing.lead} onClose={() => setEditing(null)} onDelete={setPendingDelete} />
+      ) : null}
 
       <DeleteConfirmDialog
         open={pendingDelete !== null}
@@ -1130,41 +358,9 @@ export default function CrmService() {
         isLoading={isDeleting}
       />
 
-      {activityLead ? (
-        <NewLeadActivityDialog
-          lead={activityLead}
-          onClose={() => setActivityLead(null)}
-        />
-      ) : null}
+      {activityLead ? <LeadActivityDialog lead={activityLead} onClose={() => setActivityLead(null)} /> : null}
 
-        {timelineLead ? (
-          <FormDialogShell
-            open
-            onClose={() => setTimelineLead(null)}
-            quickAdd={[
-              {
-                id: "activity",
-                label: t("New activity"),
-                icon: PlusIcon,
-                render: ({ close }) => (
-                  <NewLeadActivityDialog lead={timelineLead} onClose={close} />
-                ),
-              },
-            ]}
-            title={timelineLead.title}
-            description={`${t("Activity log")} · ${LEAD_STAGE.label(timelineLead.stage)}`}
-            scrollBody={false}
-            allowDismiss
-          >
-            <LeadTimeline lead={timelineLead} />
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={() => setTimelineLead(null)}>
-                <XIcon />
-                {t("Close")}
-              </Button>
-            </FormDialogFooter>
-          </FormDialogShell>
-        ) : null}
+      {timelineLead ? <LeadTimelineDialog lead={timelineLead} onClose={() => setTimelineLead(null)} /> : null}
     </>
   );
 }

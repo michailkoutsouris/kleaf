@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SALE_PAYMENT_METHOD } from "@/components/reports/sale-payment";
+import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
 import type { PaymentStatus } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";

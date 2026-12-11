@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { PaymentReminderDialog } from "@/components/reports/PaymentReminderDialog";
+import { PaymentReminderDialog } from "@/components/sales/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";

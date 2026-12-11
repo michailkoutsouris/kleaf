@@ -31,7 +31,7 @@ vi.mock("@/lib/sales-storage", async () => {
   };
 });
 
-vi.mock("@/components/reports/CustomerSaleDialog", () => ({
+vi.mock("@/components/sales/CustomerSaleDialog", () => ({
   default: () => null,
 }));
 
@@ -66,7 +66,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ),
 }));
 
-import ReportsService from "@/pages/services/ReportsService";
+import SalesService from "@/pages/services/SalesService";
 
 const CUSTOMERS_FIXTURES: Customer[] = [
   {
@@ -158,7 +158,7 @@ describe("/operations/sales", () => {
   });
 
   it("shows key report metrics from sales data", async () => {
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
     expect(screen.getByText("£450.00")).toBeInTheDocument();
@@ -192,7 +192,7 @@ describe("/operations/sales", () => {
       },
     });
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     // The quarter's tax is a tab away from the ledger.
     await userEvent.setup().click(screen.getByRole("tab", { name: "Tax summary" }));
@@ -212,7 +212,7 @@ describe("/operations/sales", () => {
       isSyncing: true,
     });
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText("Customers with Sales")).toBeInTheDocument();
@@ -226,7 +226,7 @@ describe("/operations/sales", () => {
       hasResolvedOnce: false,
     });
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("No customer sales yet")).not.toBeInTheDocument();
@@ -235,7 +235,7 @@ describe("/operations/sales", () => {
   it("filters/searches sales and shows zero-record state when filters remove all results", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -281,7 +281,7 @@ describe("/operations/sales", () => {
   it("sorts sales by amount and confirms delete dialog workflow", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -328,7 +328,7 @@ describe("/operations/sales", () => {
   it("asks about a business's sale by its company name, as its row reads", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     // Newest first: the first row is Acme SA's sale (contact Alice Doe).
@@ -344,7 +344,7 @@ describe("/operations/sales", () => {
   it("normalizes bank_transfer labels and keeps Bank Transfer filtering working", async () => {
     const user = userEvent.setup();
 
-    render(<ReportsService />, { wrapper: MemoryRouter });
+    render(<SalesService />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
