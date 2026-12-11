@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 
+import { eventStatusVocabulary } from "@/components/calendar/calendar-shared";
 import { downloadBlob } from "@/lib/download";
 import { t } from "@/lib/i18n";
 
@@ -111,9 +112,9 @@ function eventLines(event: CalendarEventRecord, now: Date) {
   }
   const description = [
     event.description,
-    event.status ? `Status: ${event.status}` : undefined,
-    event.recordId ? `Record: ${event.recordId}` : undefined,
-    event.link ? `kleaf path: ${eventRoute(event)}` : undefined,
+    event.status ? t("Status: {{status}}", { status: eventStatusVocabulary(event)?.label(event.status) ?? event.status }) : undefined,
+    event.recordId ? t("Record: {{id}}", { id: event.recordId }) : undefined,
+    event.link ? t("Page in kleaf: {{path}}", { path: eventRoute(event) }) : undefined,
   ]
     .filter(Boolean)
     .join("\n");
@@ -135,7 +136,7 @@ export function buildIcsContent(
     `PRODID:${PROD_ID}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    `X-WR-CALNAME:${escapeIcsText(`kleaf - ${calendar.title}`)}`,
+    `X-WR-CALNAME:${escapeIcsText(`kleaf - ${t(calendar.title)}`)}`,
     `X-KLEAF-CALENDAR-ID:${calendar.id}`,
     ...events.flatMap((event) => eventLines(event, now)),
     "END:VCALENDAR",
@@ -156,7 +157,7 @@ export function buildCalendarExportFiles(args: {
     .map<CalendarExportFile>((calendar) => {
       const events = args.events.filter((event) => event.calendarId === calendar.id);
       return {
-        fileName: `${sanitizeFileSegment(calendar.title)}.ics`,
+        fileName: `${sanitizeFileSegment(t(calendar.title))}.ics`,
         content: buildIcsContent(calendar, events, now),
       };
     });
@@ -181,7 +182,7 @@ export function downloadCalendarExport(args: {
     const content = buildIcsContent(
       {
         id: selectedCalendars[0].id,
-        title: t("Operations Calendar"),
+        title: "Operations Calendar",
         color: selectedCalendars[0].color,
         defaultVisible: true,
       },

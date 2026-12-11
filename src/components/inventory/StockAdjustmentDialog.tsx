@@ -183,7 +183,7 @@ const StockAdjustmentDialog = ({
 
       toast({
         title: t("Changes saved"),
-        description: `${t("Stock adjusted successfully")}. ${t("New stock")}: ${newStock} ${formatUnitLabel(item.unit)}`,
+        description: t("Stock adjusted. New stock: {{stock}}", { stock: `${newStock} ${formatUnitLabel(item.unit)}` }),
         actions: [toastLinks.inventory()],
       });
 

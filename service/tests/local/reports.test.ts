@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { startOfDayInTimeZone } from "../../../src/shared/business-dates";
+import { en } from "../../../src/lib/translations/en";
 import { freshBusinessFile, inspect } from "./helpers";
 
 const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
@@ -367,6 +368,9 @@ describe("the catalog and filter options", () => {
       }
     }
     expect(JSON.stringify(schema)).not.toMatch(/json_extract|strftime|SELECT|coalesce|purchase_order_items|_amount\)|cancelled_at/i);
+    // The window shows every label through t(), so each must be an English key.
+    const labels = schema.sources.flatMap((source: any) => [source, ...source.metrics, ...source.dimensions, ...source.filters]).map((entry: any) => entry.label);
+    expect(labels.filter((label: string) => !(label in en))).toEqual([]);
 
     const status = await call(service, "reports.getFilterOptions", { source: "purchase_orders", field: "status" });
     expect(status).toEqual({ options: [{ value: "draft", label: "draft" }, { value: "received", label: "received" }] });

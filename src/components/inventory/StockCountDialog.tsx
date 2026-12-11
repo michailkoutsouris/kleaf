@@ -72,7 +72,7 @@ const StockCountDialog = ({
       });
       toast({
         title: t("Changes saved"),
-        description: `${t("Stock count reconciled successfully")}. ${t("New stock")}: ${formatNumber(countedValue)} ${formatUnitLabel(item.unit)}`,
+        description: t("Stock count reconciled. New stock: {{stock}}", { stock: `${formatNumber(countedValue)} ${formatUnitLabel(item.unit)}` }),
         actions: [toastLinks.inventory()],
       });
       onSaved?.();

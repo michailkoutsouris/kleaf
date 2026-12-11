@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   buildCalendarExportFiles,
@@ -9,6 +9,7 @@ import type {
   CalendarSourceId,
   CalendarSourceRecord,
 } from "@/lib/calendar-events";
+import { setLanguage } from "@/lib/i18n";
 
 const calendar: CalendarSourceRecord = {
   id: "custom",
@@ -97,5 +98,28 @@ describe("calendar export file names", () => {
       selectedCalendarIds: new Set(["CLS-AAAA1111", "CLS-BBBB2222"]),
     });
     expect(files.map((file) => file.fileName)).toEqual(["συνεργείο.ics", "πλυντήριο-and-στέγνωμα.ics"]);
+  });
+});
+
+describe("calendar export wording", () => {
+  afterEach(() => setLanguage("en"));
+
+  it("words the calendar name, status and record in the interface language", () => {
+    setLanguage("de");
+    const appointment: CalendarEventRecord = {
+      id: "appointment:APT-001",
+      calendarId: "customers",
+      title: "Oil change",
+      start: "2026-05-01",
+      allDay: true,
+      editable: false,
+      source: "operation",
+      recordId: "APT-001",
+      recordTable: "serviceAppointments",
+      status: "scheduled",
+    };
+    const content = buildIcsContent({ ...calendar, id: "customers", title: "Customers" }, [appointment]).replace(/\r\n /g, "");
+    expect(content).toContain("X-WR-CALNAME:kleaf - Kunden");
+    expect(content).toContain("Status: Geplant\\nDatensatz: APT-001");
   });
 });

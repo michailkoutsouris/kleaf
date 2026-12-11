@@ -1,7 +1,12 @@
 // What the calendar page and its dialogs share: the views and the remembered
 // one, the default colours, and the date strings the form fields work in.
-import type { CalendarSourceId, CalendarSourceRecord } from "@/lib/calendar-events";
+import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
+import { BOOKING_STATUS } from "@/components/bookings/booking-ui";
+import { CUSTOMER_SEGMENT } from "@/components/customers/customer-ui";
+import { LISTING_STATUS, RENTAL_STATUS } from "@/components/vehicles/vehicle-ui";
+import type { CalendarEventRecord, CalendarSourceId, CalendarSourceRecord } from "@/lib/calendar-events";
 import { t } from "@/lib/i18n";
+import type { Vocabulary } from "@/lib/vocabulary";
 
 export type CalendarView =
   | "dayGridMonth"
@@ -97,6 +102,19 @@ export function toDateTimeInputValue(value: Date | string | undefined) {
 export function toIsoFromDateTimeInput(value: string) {
   return value ? new Date(value).toISOString() : "";
 }
+
+// An operation event's status is its record's own status (a customer's is its
+// segment), so the record's vocabulary words it.
+const STATUS_BY_RECORD_TABLE: Record<string, Vocabulary<string>> = {
+  customers: CUSTOMER_SEGMENT,
+  bookings: BOOKING_STATUS,
+  serviceAppointments: APPOINTMENT_STATUS,
+  rentalAgreements: RENTAL_STATUS,
+  vehicleSalesListings: LISTING_STATUS,
+};
+
+export const eventStatusVocabulary = (event: CalendarEventRecord): Vocabulary<string> | undefined =>
+  event.recordTable ? STATUS_BY_RECORD_TABLE[event.recordTable] : undefined;
 
 export function sourceTitle(source: CalendarSourceRecord | undefined) {
   return source ? t(source.title) : t("Calendar");

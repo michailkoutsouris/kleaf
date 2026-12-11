@@ -58,7 +58,7 @@ export function AccountantExportDialog({
       }
       toast({
         title: t("Export ready"),
-        description: `${data.salesRows.length} ${t("Documents")}, ${data.expenseRows.length} ${t("Orders")}`,
+        description: t("Documents: {{documents}}, orders: {{orders}}", { documents: data.salesRows.length, orders: data.expenseRows.length }),
       });
     } catch (err) {
       toast({

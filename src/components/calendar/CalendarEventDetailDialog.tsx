@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { sourceTitle } from "@/components/calendar/calendar-shared";
+import { eventStatusVocabulary, sourceTitle } from "@/components/calendar/calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,21 +16,6 @@ import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from 
 import { deleteCalendarEvent } from "@/lib/calendar-storage";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import type { Vocabulary } from "@/lib/vocabulary";
-import { APPOINTMENT_STATUS } from "@/components/appointments/appointment-ui";
-import { BOOKING_STATUS } from "@/components/bookings/booking-ui";
-import { CUSTOMER_SEGMENT } from "@/components/customers/customer-ui";
-import { LISTING_STATUS, RENTAL_STATUS } from "@/components/vehicles/vehicle-ui";
-
-// An operation event's status is its record's own status (a customer's is its
-// segment), so the record's vocabulary words it.
-const STATUS_BY_RECORD_TABLE: Record<string, Vocabulary<string>> = {
-  customers: CUSTOMER_SEGMENT,
-  bookings: BOOKING_STATUS,
-  serviceAppointments: APPOINTMENT_STATUS,
-  rentalAgreements: RENTAL_STATUS,
-  vehicleSalesListings: LISTING_STATUS,
-};
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -112,7 +97,7 @@ export function CalendarEventDetailDialog({
       ]
     : [];
 
-  const status = event?.recordTable ? STATUS_BY_RECORD_TABLE[event.recordTable] : undefined;
+  const status = event ? eventStatusVocabulary(event) : undefined;
 
   return (
     <>
