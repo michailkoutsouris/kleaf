@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
@@ -89,6 +89,21 @@ const renderCrmService = (path = "/operations/crm") =>
     </MemoryRouter>,
   );
 
+/** Serves crm.listLeads from the query cache and re-renders when it changes, as the real hook does. */
+function readLeadsFromCache(leadsKey: readonly unknown[]) {
+  useRpcQueryMock.mockImplementation((reference: unknown) =>
+    String(reference) === "crm.listLeads"
+      ? {
+          data: useSyncExternalStore(
+            (notify) => queryClient.getQueryCache().subscribe(notify),
+            () => queryClient.getQueryData(leadsKey),
+          ),
+          isPending: false,
+        }
+      : { data: String(reference) === "customers.listCustomers" ? [customerRow] : [] },
+  );
+}
+
 /** The card's click opens its activity log. */
 async function openActivity(user: ReturnType<typeof userEvent.setup>, card: HTMLElement) {
   await user.click(within(card).getByRole("heading", { name: "Fleet service contract" }));
@@ -155,11 +170,7 @@ describe("/operations/crm", () => {
     // The pipeline reads the query cache, which the move updates before the server answers.
     const leadsKey = rpcQueryKey("crm.listLeads", {});
     queryClient.setQueryData(leadsKey, [lead]);
-    useRpcQueryMock.mockImplementation((reference: unknown) =>
-      String(reference) === "crm.listLeads"
-        ? { data: queryClient.getQueryData(leadsKey), isPending: false }
-        : { data: String(reference) === "customers.listCustomers" ? [customerRow] : [] },
-    );
+    readLeadsFromCache(leadsKey);
     renderCrmService();
 
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
@@ -215,6 +226,30 @@ describe("/operations/crm", () => {
       expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", lead.version, "contacted");
     });
     expect(within(target!).getByText("Fleet service contract")).toBeInTheDocument();
+  });
+
+  it("puts a refused move back in its first column", async () => {
+    const leadsKey = rpcQueryKey("crm.listLeads", {});
+    queryClient.setQueryData(leadsKey, [lead]);
+    readLeadsFromCache(leadsKey);
+    updateLeadStageMock.mockRejectedValue(new Error("refused"));
+    renderCrmService();
+
+    const source = document.querySelector<HTMLElement>("[data-stage='new']");
+    const target = document.querySelector<HTMLElement>("[data-stage='contacted']");
+    const dataTransfer = { effectAllowed: "", dropEffect: "", setData: vi.fn(), getData: () => "LED-1" };
+    fireEvent.dragStart(document.querySelector<HTMLElement>("[data-lead-id='LED-1']")!, { dataTransfer });
+    fireEvent.dragOver(target!, { dataTransfer });
+    fireEvent.drop(target!, { dataTransfer });
+
+    await waitFor(() => {
+      expect(queryClient.getQueryData<LeadRecord[]>(leadsKey)?.[0]?.stage).toBe("new");
+    });
+    expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", lead.version, "contacted");
+    await waitFor(() => {
+      expect(within(source!).getByText("Fleet service contract")).toBeInTheDocument();
+    });
+    expect(within(target!).queryByText("Fleet service contract")).not.toBeInTheDocument();
   });
 
   it("uses a title and description for every CRM success toast", async () => {

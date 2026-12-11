@@ -9,6 +9,7 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
+import { numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { SUPPLIER_LINK_MAX } from "@/lib/validation";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
@@ -27,7 +28,11 @@ export type SupplierLinkDraft = {
   preferred?: boolean;
 };
 
-const numberOrUndefined = (value: string, parse: (text: string) => number) => (value ? parse(value) : undefined);
+// Lead time and minimum order are whole numbers.
+const wholeOrUndefined = (value: string) => {
+  const parsed = numberOrUndefined(value);
+  return parsed === undefined ? undefined : Math.trunc(parsed);
+};
 
 /**
  * THE supplier-link card: supplier, their code, cost, lead time, minimum order
@@ -113,7 +118,7 @@ export function SupplierLinkCard({
           <MoneyInput
             id={`${uid}-cost`}
             value={link.costPrice || ""}
-            onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value, parseFloat) })}
+            onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value) })}
             onBlur={commit}
           />
         </Field>
@@ -124,7 +129,7 @@ export function SupplierLinkCard({
             min="0"
             max="3650"
             value={link.leadTimeDays || ""}
-            onChange={(event) => onChange({ leadTimeDays: numberOrUndefined(event.target.value, (text) => parseInt(text, 10)) })}
+            onChange={(event) => onChange({ leadTimeDays: wholeOrUndefined(event.target.value) })}
             onBlur={commit}
             placeholder="0"
           />
@@ -136,7 +141,7 @@ export function SupplierLinkCard({
             min="1"
             max="999999"
             value={link.minimumOrderQty || ""}
-            onChange={(event) => onChange({ minimumOrderQty: numberOrUndefined(event.target.value, (text) => parseInt(text, 10)) })}
+            onChange={(event) => onChange({ minimumOrderQty: wholeOrUndefined(event.target.value) })}
             onBlur={commit}
             placeholder="1"
           />

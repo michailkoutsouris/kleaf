@@ -428,9 +428,6 @@ const ProductsServices = () => {
           ],
         },
       },
-    ];
-
-    defs.push(
       rowActionsColumn<StoreCatalogItem>(
         (item) => (
           <>
@@ -451,7 +448,7 @@ const ProductsServices = () => {
         ),
         { buttons: 3 },
       ),
-    );
+    ];
 
     return defs;
   }, [currencyCode, togglingId, remove.ask, uiLanguage]);

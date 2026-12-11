@@ -1381,7 +1381,6 @@ html[data-discreet] [data-chart] {
 }
 
 /* The one tooltip (TooltipLayer): names an icon-only button on hover or focus. */
-/* THE tooltip: the TooltipLayer's (data-tip) and the Radix TooltipContent. */
 .kleaf-tip {
   max-width: 16rem;
   border-radius: var(--radius-sm);
