@@ -8,13 +8,8 @@ export const DEFAULT_CALENDAR_COLOR = "#64748b";
  */
 export const BUILT_IN_CALENDARS = [
   { id: "accommodation", defaultVisible: true },
-  { id: "inventory", defaultVisible: true },
-  { id: "products-services", defaultVisible: false },
   { id: "customers", defaultVisible: false },
-  { id: "personnel", defaultVisible: true },
   { id: "sales", defaultVisible: true },
-  { id: "invoicing", defaultVisible: true },
-  { id: "suppliers-orders", defaultVisible: true },
   { id: "register-closure", defaultVisible: true },
   { id: "vehicles", defaultVisible: true },
   { id: "custom", defaultVisible: true },

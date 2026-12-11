@@ -20,13 +20,7 @@ export const SUPPLIER_PAYMENT_TERMS = defineVocabulary(PAYMENT_TERMS.entries);
 export const SUPPLIER_PAYMENT_METHOD = defineVocabulary(SUPPLIER_PAYMENT_METHODS.entries);
 
 function formatSupplierDate(dateString: string | null | undefined) {
-  if (!dateString) return t("Not recorded");
-
-  try {
-    return formatDate(dateString, { dateStyle: "medium" });
-  } catch {
-    return t("Not recorded");
-  }
+  return dateString ? formatDate(dateString, { dateStyle: "medium" }) : t("Not recorded");
 }
 
 function formatSupplierCurrency(

@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 
 import { downloadBlob } from "@/lib/download";
+import { t } from "@/lib/i18n";
 
 import {
   eventRoute,
@@ -79,7 +80,8 @@ function sanitizeFileSegment(value: string) {
     .trim()
     .toLowerCase()
     .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, "-")
+    // Letters of any script stay, so two Greek calendars don't both become calendar.ics.
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "calendar";
 }
@@ -179,14 +181,14 @@ export function downloadCalendarExport(args: {
     const content = buildIcsContent(
       {
         id: selectedCalendars[0].id,
-        title: "Operations Calendar",
+        title: t("Operations Calendar"),
         color: selectedCalendars[0].color,
         defaultVisible: true,
       },
       selectedEvents,
     );
     downloadBlob(
-      "kleaf-operations-calendar.ics",
+      `kleaf-${sanitizeFileSegment(t("Operations Calendar"))}.ics`,
       new Blob([content], { type: "text/calendar;charset=utf-8" }),
     );
     return selectedCalendars.length;

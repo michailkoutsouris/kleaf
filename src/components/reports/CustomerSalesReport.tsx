@@ -38,17 +38,7 @@ import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-u
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";
 
-const formatSaleDate = (date: string | undefined | null): string => {
-  let formattedDate = "-";
-  try {
-    if (date) {
-      formattedDate = formatDate(date);
-    }
-  } catch (error) {
-    console.error("Error formatting date:", date, error);
-  }
-  return formattedDate;
-};
+const formatSaleDate = (date: string | undefined | null): string => (date ? formatDate(date) : "-");
 
 interface CustomerSalesReportProps {
   customers: Customer[];

@@ -237,18 +237,6 @@ export const supplierSchema = z.object({
 
 type SupplierInput = z.infer<typeof supplierSchema>;
 
-const USER_THEME_VALUES = ["light", "dark", "system"] as const;
-const USER_LANGUAGE_VALUES = ["el", "en"] as const;
-const USER_BORDER_RADIUS_VALUES = ["rounded", "sharp"] as const;
-const userThemeSchema = z.enum(USER_THEME_VALUES, {
-  errorMap: () => ({ message: "Invalid theme" }),
-});
-const userLanguageSchema = z.enum(USER_LANGUAGE_VALUES, {
-  errorMap: () => ({ message: "Invalid language" }),
-});
-const userBorderRadiusSchema = z.enum(USER_BORDER_RADIUS_VALUES, {
-  errorMap: () => ({ message: "Invalid border radius" }),
-});
 const billStatusSchema = z.enum(PAYMENT_STATUSES.values, {
   errorMap: () => ({ message: "Invalid status" }),
 });
@@ -530,7 +518,6 @@ export const inventoryItemSchema = z.object({
   suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
 });
 
-export type InventoryItemInput = z.infer<typeof inventoryItemSchema>;
 export type { InventoryItemSupplierInput };
 
 
@@ -575,15 +562,6 @@ export const purchaseOrderSchema = z.object({
 });
 
 type PurchaseOrderInput = z.infer<typeof purchaseOrderSchema>;
-
-export const purchaseOrderStatusUpdateSchema = z.object({
-  id: z.string().min(1, "Order is required"),
-  status: purchaseOrderStatusSchema,
-});
-
-type PurchaseOrderStatusUpdateInput = z.infer<
-  typeof purchaseOrderStatusUpdateSchema
->;
 
 export const purchaseOrderReceiptSchema = z.object({
   receiptNotes: z.string().max(2000).trim().optional(),
@@ -1051,24 +1029,6 @@ export const businessProfileSchema = z.object({
   region: z.string().max(100).trim().optional(),
 });
 
-export const userPreferencesPatchSchema = z
-  .object({
-    theme: userThemeSchema.optional(),
-    language: userLanguageSchema.optional(),
-    borderRadius: userBorderRadiusSchema.optional(),
-  })
-  .refine(
-    (data) =>
-      data.theme !== undefined ||
-      data.language !== undefined ||
-      data.borderRadius !== undefined,
-    {
-      message: "At least one preference must be provided",
-    },
-  );
-
-export type UserPreferencesPatchInput = z.infer<typeof userPreferencesPatchSchema>;
-
 // ────────────────────────────────────────────────────────────────────
 // Vehicles operation — schemas for vehicles, repair orders,
 // service appointments, sales listings, and rental agreements.
@@ -1481,7 +1441,6 @@ export const personnelSchema = z
     iscoCode: z.string().max(16).trim().optional(),
     iscoGroup: z.string().max(240).trim().optional(),
     department: z.string().max(120).trim().optional(),
-    workLocation: z.string().max(160).trim().optional(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: z

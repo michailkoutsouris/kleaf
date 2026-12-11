@@ -1,10 +1,5 @@
 // The calendar on the business file: custom events (with recurrence), local
 // calendars and the read-only projection of records from other modules.
-//
-// The projection shows entries from modules already on the business file. Each
-// later module port brings its own entries back into listCalendarPageData; the
-// web-era projection of every module is service/src/routes/calendar.ts at commit
-// 1a8d00c.
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";

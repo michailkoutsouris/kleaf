@@ -74,7 +74,6 @@ function buildPayload(args: Record<string, any>) {
     iscoCode: titleField(args.iscoCode),
     iscoGroup: titleField(args.iscoGroup),
     department: toOptionalString(args.department),
-    workLocation: toOptionalString(args.workLocation),
     employmentType: required(args.employmentType, "Employment type"),
     employmentStatus: required(args.employmentStatus, "Employment status"),
     startDate: toOptionalString(args.startDate),

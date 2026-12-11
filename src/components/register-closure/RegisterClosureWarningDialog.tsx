@@ -8,7 +8,6 @@ import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { parseISO } from "date-fns";
 import { WarningIcon, PencilIcon, XIcon } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
@@ -19,14 +18,6 @@ interface RegisterClosureWarningDialogProps {
   /** Offers Edit closure as the way on from the warnings. */
   onEdit?: (closure: RegisterClosureRecord) => void;
 }
-
-const formatDateDisplay = (dateString: string) => {
-  try {
-    return formatDate(parseISO(dateString), { dateStyle: "long" });
-  } catch {
-    return dateString;
-  }
-};
 
 const WarningBlock = ({
   title,
@@ -80,7 +71,7 @@ const RegisterClosureWarningDialog = ({
       open={open}
       onClose={onClose}
       title={t("Reconciliation Warnings")}
-      description={formatDateDisplay(closure.date)}
+      description={formatDate(closure.date, { dateStyle: "long" })}
       size="md"
       allowDismiss
     >

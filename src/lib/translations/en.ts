@@ -434,7 +434,6 @@ export const en: Record<string, string> = {
   "Employment Type": "Employment Type",
   "Personnel Status": "Personnel Status",
   Department: "Department",
-  "Work Location": "Work Location",
   "Start Date": "Start Date",
   "End Date": "End Date",
   "Weekly Hours": "Weekly Hours",
@@ -1713,6 +1712,7 @@ export const en: Record<string, string> = {
   "Edit repeating events from the event dialog.":
     "Edit repeating events from the event dialog.",
   "Custom Events": "Custom Events",
+  "Operations Calendar": "Operations Calendar",
 
   // Toast notification descriptions and unified titles
   "Your updates have been saved.": "Your updates have been saved.",
@@ -1793,9 +1793,6 @@ export const en: Record<string, string> = {
   "Please select a valid currency": "Please select a valid currency",
   "Currency must not exceed 10 characters":
     "Currency must not exceed 10 characters",
-  "Invalid theme": "Invalid theme",
-  "Invalid language": "Invalid language",
-  "Invalid border radius": "Invalid border radius",
   "Invalid payment method": "Invalid payment method",
   "Invalid booking platform": "Invalid booking platform",
   "Invalid item status": "Invalid item status",
@@ -1825,7 +1822,6 @@ export const en: Record<string, string> = {
   "Sort order must be a whole number": "Sort order must be a whole number",
   "Sort order cannot be negative": "Sort order cannot be negative",
   "Sort order is too large": "Sort order is too large",
-  "Order is required": "Order is required",
   "Discount cannot exceed line total": "Discount cannot exceed line total",
   "Category code must not exceed 50 characters":
     "Category code must not exceed 50 characters",
@@ -1842,8 +1838,6 @@ export const en: Record<string, string> = {
     "Total sales must equal cash sales plus card sales",
   "Quantity too large": "Quantity too large",
   "Quantity must be greater than 0": "Quantity must be greater than 0",
-  "At least one preference must be provided":
-    "At least one preference must be provided",
   "First name is required": "First name is required",
   "Last name is required": "Last name is required",
   "VIN must be 17 characters": "VIN must be 17 characters",

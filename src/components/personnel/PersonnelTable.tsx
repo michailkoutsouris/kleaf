@@ -79,7 +79,6 @@ const PersonnelTable = ({
             person.email,
             person.phone,
             person.department,
-            person.workLocation,
             person.officialTitleCode,
             person.iscoCode,
             person.officialTitleLabelEn,
@@ -148,13 +147,6 @@ const PersonnelTable = ({
             b.original.department ?? "",
           ) || byFullName(a.original, b.original),
         meta: { label: t("Department") },
-      },
-      {
-        id: "workLocation",
-        accessorFn: (person) => person.workLocation ?? "",
-        cell: ({ row }) =>
-          row.original.workLocation || <DataTablePlaceholder />,
-        meta: { label: t("Work Location") },
       },
       {
         id: "employment",
@@ -276,7 +268,7 @@ const PersonnelTable = ({
     initialState: {
       sorting: [{ id: "personnel", desc: false }],
       // One click away in Columns: what is rarely needed at a glance.
-      columnVisibility: { taxId: false, workLocation: false, payType: false, email: false, endDate: false },
+      columnVisibility: { taxId: false, payType: false, email: false, endDate: false },
     },
   });
 

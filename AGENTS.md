@@ -104,7 +104,8 @@ Read before you change anything:
   the computer's first preferred language that ships, else English.
 - **Formats:** every date, time, number, percentage and amount goes through
   `src/lib/formats.ts` (`formatNumber`, `formatDate`, `formatTimeAgo`,
-  `weekStartsOn`, `countryName`, `formatMoney`).
+  `weekStartsOn`, `countryName`, `formatMoney`). `formatDate` never throws: a
+  missing or invalid date prints "—", so callers need no try/catch around it.
   Formats follow the computer's locale, which the desktop shell hands over as
   `kleafDesktop.systemLocale`, or the override in Settings > Formats (kept on
   this computer), never the interface language. Calendars and date pickers start
@@ -911,7 +912,9 @@ accountant export lists the period's shifts. Tests:
 
 **Calendar and CRM** (`routes/calendar.ts`, `routes/crm.ts`). Custom events
 (`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
-a recurring master is not editable) sit on a built-in calendar or a local
+a recurring master is not editable) sit on a built-in calendar (one per module
+the projection shows, plus Custom Events: `BUILT_IN_CALENDARS` in
+`src/shared/calendar.ts`; add one only with the records it shows) or a local
 calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
 and `calendar.deleteCalendar` edit local calendars, and an event saved with
 `newCalendarTitle` creates one (the app instead creates a calendar first, from
@@ -1624,7 +1627,9 @@ staff member's then the vehicle's, stock counts the counted item's, a
 replenishment order its items', a posted recurring expense the default. Edits
 use `optionalLocation` (validated when sent, else unchanged). Every reference is a **manual**
 delete blocker. Client: `useLocationPicker` (`src/components/locations/location-picker.tsx`),
-which shows the default without writing it.
+which shows the default without writing it. The location picker is the one
+place a record says where it is: no free-text location field beside it (the
+staff "work location" text was removed for this).
 Test: `service/tests/local/locations.test.ts`.
 
 ## Reports (report builder): `/operations/reports`

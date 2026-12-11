@@ -1480,7 +1480,6 @@ export const personnel = sqliteTable(
     iscoCode: text(),
     iscoGroup: text(),
     department: text(),
-    workLocation: text(), // free text the owner types, beside the required locationId
     locationId: text(), // LOC- publicId; mandatory on create
     employmentType: text().notNull(),
     employmentStatus: text().notNull(),

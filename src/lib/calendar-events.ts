@@ -95,13 +95,8 @@ export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
 /** Each built-in calendar's title (an English key) and colour (hex: FullCalendar and the colour input take it). */
 const BUILT_IN_LOOK: Record<BuiltInCalendarId, { title: string; color: string }> = {
   accommodation: { title: "Accommodation", color: "#10b981" },
-  inventory: { title: "Inventory", color: "#f59e0b" },
-  "products-services": { title: "Products & Services", color: "#8b5cf6" },
   customers: { title: "Customers", color: "#06b6d4" },
-  personnel: { title: "Working Personnel", color: "#14b8a6" },
   sales: { title: "Sales", color: "#f43f5e" },
-  invoicing: { title: "Invoicing", color: "#0ea5e9" },
-  "suppliers-orders": { title: "Suppliers & Orders", color: "#f97316" },
   "register-closure": { title: "Register Closure", color: "#22c55e" },
   vehicles: { title: "Vehicles", color: "#6366f1" },
   custom: { title: "Custom Events", color: DEFAULT_CALENDAR_COLOR },

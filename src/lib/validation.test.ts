@@ -11,10 +11,8 @@ import {
   inventoryCategorySchema,
   inventorySupplierProfileSchema,
   personnelSchema,
-  purchaseOrderStatusUpdateSchema,
   serviceAppointmentSchema,
   supplierSchema,
-  userPreferencesPatchSchema,
   validateInput,
   validationIssues,
 } from "@/lib/validation";
@@ -270,25 +268,6 @@ describe("customerSaleSchema", () => {
         ],
       }),
     ).toThrow("Discount cannot exceed line total");
-  });
-});
-
-describe("userPreferencesPatchSchema", () => {
-  it("rejects empty preference patches", () => {
-    expect(() => userPreferencesPatchSchema.parse({})).toThrow(
-      "At least one preference must be provided",
-    );
-  });
-});
-
-describe("purchaseOrderStatusUpdateSchema", () => {
-  it("rejects unsupported purchase order statuses", () => {
-    expect(() =>
-      purchaseOrderStatusUpdateSchema.parse({
-        id: "POR-AAAABBBB",
-        status: "archived",
-      }),
-    ).toThrow();
   });
 });
 

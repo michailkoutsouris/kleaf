@@ -32,13 +32,13 @@ function isCalendarView(value: string | null): value is CalendarView {
   return value !== null && CALENDAR_VIEW_VALUES.has(value as CalendarView);
 }
 
-export function readStoredCalendarView(storageKey = CALENDAR_VIEW_STORAGE_KEY) {
+export function readStoredCalendarView() {
   if (typeof window === "undefined") {
     return null;
   }
 
   try {
-    const storedView = window.localStorage.getItem(storageKey);
+    const storedView = window.localStorage.getItem(CALENDAR_VIEW_STORAGE_KEY);
     return isCalendarView(storedView) ? storedView : null;
   } catch {
     return null;
@@ -50,16 +50,13 @@ export function getInitialCalendarView(): CalendarView {
   return storedView ?? DEFAULT_CALENDAR_VIEW;
 }
 
-export function persistCalendarView(
-  view: CalendarView,
-  storageKey = CALENDAR_VIEW_STORAGE_KEY,
-) {
+export function persistCalendarView(view: CalendarView) {
   if (typeof window === "undefined") {
     return;
   }
 
   try {
-    window.localStorage.setItem(storageKey, view);
+    window.localStorage.setItem(CALENDAR_VIEW_STORAGE_KEY, view);
   } catch {
     // Storage can be unavailable in private browsing or locked-down embeds.
   }

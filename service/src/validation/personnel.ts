@@ -34,7 +34,6 @@ const upsertPersonnel = z
     iscoCode: z.string().max(50).optional().nullable(),
     iscoGroup: shortText.optional().nullable(),
     department: shortText.optional().nullable(),
-    workLocation: shortText.optional().nullable(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: dateString.optional().nullable(),

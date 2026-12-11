@@ -94,9 +94,6 @@ export const el: Record<string, string> = {
   "Failed to update preferences": "Αποτυχία ενημέρωσης προτιμήσεων",
   "Please select a valid currency": "Παρακαλώ επιλέξτε έγκυρο νόμισμα",
   "Currency must not exceed 10 characters": "Το νόμισμα δεν πρέπει να υπερβαίνει τους 10 χαρακτήρες",
-  "Invalid theme": "Μη έγκυρο θέμα",
-  "Invalid language": "Μη έγκυρη γλώσσα",
-  "Invalid border radius": "Μη έγκυρη στρογγυλότητα γωνιών",
   "Invalid payment method": "Μη έγκυρη μέθοδος πληρωμής",
   "Invalid booking platform": "Μη έγκυρη πλατφόρμα κράτησης",
   "Invalid item status": "Μη έγκυρη κατάσταση είδους",
@@ -119,7 +116,6 @@ export const el: Record<string, string> = {
   "Sort order must be a whole number": "Η σειρά ταξινόμησης πρέπει να είναι ακέραιος αριθμός",
   "Sort order cannot be negative": "Η σειρά ταξινόμησης δεν μπορεί να είναι αρνητική",
   "Sort order is too large": "Η σειρά ταξινόμησης είναι πολύ μεγάλη",
-  "Order is required": "Η παραγγελία είναι υποχρεωτική",
   "Discount cannot exceed line total": "Η έκπτωση δεν μπορεί να υπερβαίνει το σύνολο γραμμής",
   "Category code must not exceed 50 characters": "Ο κωδικός κατηγορίας δεν πρέπει να υπερβαίνει τους 50 χαρακτήρες",
   "Category label must not exceed 255 characters": "Η περιγραφή κατηγορίας δεν πρέπει να υπερβαίνει τους 255 χαρακτήρες",
@@ -131,7 +127,6 @@ export const el: Record<string, string> = {
   "Total sales must equal cash sales plus card sales": "Οι συνολικές πωλήσεις πρέπει να ισούνται με το άθροισμα των πωλήσεων μετρητών και κάρτας",
   "Quantity too large": "Η ποσότητα είναι πολύ μεγάλη",
   "Quantity must be greater than 0": "Η ποσότητα πρέπει να είναι μεγαλύτερη από 0",
-  "At least one preference must be provided": "Πρέπει να δοθεί τουλάχιστον μία προτίμηση",
   "First name is required": "Το όνομα είναι υποχρεωτικό",
   "Last name is required": "Το επώνυμο είναι υποχρεωτικό",
   "VIN must be 17 characters": "Ο VIN πρέπει να είναι 17 χαρακτήρες",
@@ -661,7 +656,6 @@ export const el: Record<string, string> = {
   "Employment Type": "Τύπος Απασχόλησης",
   "Personnel Status": "Κατάσταση Προσωπικού",
   Department: "Τμήμα",
-  "Work Location": "Τοποθεσία Εργασίας",
   "Start Date": "Ημερομηνία Έναρξης",
   "End Date": "Ημερομηνία Λήξης",
   "Weekly Hours": "Εβδομαδιαίες Ώρες",
@@ -2510,6 +2504,7 @@ export const el: Record<string, string> = {
   "Edit repeating events from the event dialog.":
     "Επεξεργαστείτε τα επαναλαμβανόμενα γεγονότα από το παράθυρο γεγονότος.",
   "Custom Events": "Προσαρμοσμένα Γεγονότα",
+  "Operations Calendar": "Ημερολόγιο λειτουργιών",
 
   // Toast notification descriptions and unified titles
   "Your updates have been saved.": "Οι αλλαγές σας αποθηκεύτηκαν.",

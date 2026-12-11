@@ -472,6 +472,8 @@ export interface PurchaseOrderItem {
   itemId: string;
   sku?: string;
   itemName?: string;
+  /** The item's serial or lot tracking, as the order reads it. */
+  trackingMode?: "serial" | "lot" | null;
   description?: string;
   quantityOrdered: number;
   quantityReceived?: number;
@@ -1455,7 +1457,6 @@ export interface Personnel {
   iscoCode?: string | null;
   iscoGroup?: string | null;
   department?: string | null;
-  workLocation?: string | null;
   employmentType: PersonnelEmploymentType;
   employmentStatus: PersonnelStatus;
   startDate?: string | null;
@@ -1557,7 +1558,6 @@ function buildLocalPersonnel(
     preferredName: payload.preferredName ?? existing?.preferredName ?? null,
     ...Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, titleField(key)])),
     department: payload.department ?? existing?.department ?? null,
-    workLocation: payload.workLocation ?? existing?.workLocation ?? null,
     employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
     employmentStatus:
       payload.employmentStatus ?? existing?.employmentStatus ?? "active",
@@ -1614,7 +1614,6 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     iscoCode: personnel.iscoCode || undefined,
     iscoGroup: personnel.iscoGroup || undefined,
     department: personnel.department || undefined,
-    workLocation: personnel.workLocation || undefined,
     employmentType: personnel.employmentType,
     employmentStatus: personnel.employmentStatus,
     startDate: personnel.startDate || undefined,

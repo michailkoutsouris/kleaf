@@ -17,7 +17,7 @@ import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatDate as formatLocaleDate, formatMoney } from "@/lib/formats";
+import { formatDate, formatMoney } from "@/lib/formats";
 import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 import { customerDisplayName } from "@/shared/customer-name";
 
@@ -43,14 +43,6 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
 
   const formatCurrency = (amount: number) => {
     return formatMoney(amount, organizationCurrency);
-  };
-
-  const formatDate = (dateStr: string) => {
-    try {
-      return formatLocaleDate(dateStr);
-    } catch {
-      return dateStr;
-    }
   };
 
   if (loading) {

@@ -41,10 +41,7 @@ export type RpcVersionConflictDetail = {
 
 /** Retries of one logical submit must reuse this value. */
 export function createClientMutationId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return crypto.randomUUID();
 }
 
 async function readErrorBody(response: Response): Promise<RpcErrorBody> {

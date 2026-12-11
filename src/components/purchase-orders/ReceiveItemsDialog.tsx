@@ -21,7 +21,6 @@ import { parseLots, parseSerials } from "@/lib/tracking-entry";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
-  getInventoryItemById,
   receivePurchaseOrder,
   getPurchaseOrderById,
   type PurchaseOrder,
@@ -78,30 +77,23 @@ const ReceiveItemsDialog = ({
         try {
           const orderData = await getPurchaseOrderById(order.id);
           if (orderData?.items) {
-            const lines = await Promise.all(
-              orderData.items.map(async (item) => {
+            setItems(
+              orderData.items.map((item) => ({
+                orderItemId: item.id!,
+                itemId: item.itemId,
+                itemName: item.itemName || "",
+                sku: item.sku,
+                quantityOrdered: item.quantityOrdered,
+                quantityReceived: item.quantityReceived || 0,
+                quantityToReceive:
+                  item.quantityOrdered - (item.quantityReceived || 0),
+                remaining: item.quantityOrdered - (item.quantityReceived || 0),
+                notes: "",
                 // Tracked items must receive with serial/lot detail (strict).
-                const inv = await getInventoryItemById(item.itemId).catch(() => null);
-                return {
-                  orderItemId: item.id!,
-                  itemId: item.itemId,
-                  itemName: item.itemName || "",
-                  sku: item.sku,
-                  quantityOrdered: item.quantityOrdered,
-                  quantityReceived: item.quantityReceived || 0,
-                  quantityToReceive:
-                    item.quantityOrdered - (item.quantityReceived || 0),
-                  remaining: item.quantityOrdered - (item.quantityReceived || 0),
-                  notes: "",
-                  trackingMode:
-                    inv?.trackingMode === "serial" || inv?.trackingMode === "lot"
-                      ? inv.trackingMode
-                      : null,
-                  trackingText: "",
-                };
-              }),
+                trackingMode: item.trackingMode ?? null,
+                trackingText: "",
+              })),
             );
-            setItems(lines);
           }
           setLoadState("ready");
         } catch (error) {

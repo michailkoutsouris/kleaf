@@ -74,7 +74,6 @@ const PersonnelDialog = ({
   const [preferredName, setPreferredName] = useState("");
   const [selectedTitle, setSelectedTitle] = useState<OfficialJobTitle | null>(null);
   const [department, setDepartment] = useState("");
-  const [workLocation, setWorkLocation] = useState("");
   const [locationId, setLocationId] = useState("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [employmentType, setEmploymentType] =
@@ -109,7 +108,6 @@ const PersonnelDialog = ({
         : initialTitle ?? null,
     );
     setDepartment(personnel?.department ?? "");
-    setWorkLocation(personnel?.workLocation ?? "");
     setLocationId(personnel?.locationId ?? "");
     setEmploymentType(personnel?.employmentType ?? "full_time");
     setEmploymentStatus(personnel?.employmentStatus ?? "active");
@@ -164,7 +162,6 @@ const PersonnelDialog = ({
       iscoCode: selectedTitle?.iscoCode,
       iscoGroup: selectedTitle?.iscoGroup || undefined,
       department: sanitizeText(department, 120) || undefined,
-      workLocation: sanitizeText(workLocation, 160) || undefined,
       employmentType,
       employmentStatus,
       startDate: startDate || undefined,
@@ -372,26 +369,15 @@ const PersonnelDialog = ({
             </Field>
           </FieldRow>
           <EntityPicker {...location.picker} id={`${uid}-personnel-location`} label={t("Location")} required />
-          <FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-department`}>{t("Department")}</FieldLabel>
-              <Input
-                id={`${uid}-personnel-department`}
-                value={department}
-                onChange={(event) => setDepartment(event.target.value)}
-                maxLength={120}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-work-location`}>{t("Work Location")}</FieldLabel>
-              <Input
-                id={`${uid}-personnel-work-location`}
-                value={workLocation}
-                onChange={(event) => setWorkLocation(event.target.value)}
-                maxLength={160}
-              />
-            </Field>
-          </FieldRow>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-personnel-department`}>{t("Department")}</FieldLabel>
+            <Input
+              id={`${uid}-personnel-department`}
+              value={department}
+              onChange={(event) => setDepartment(event.target.value)}
+              maxLength={120}
+            />
+          </Field>
           <FieldRow columns={3}>
             <DatePickerField
               label={t("Start Date")}

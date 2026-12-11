@@ -18,7 +18,6 @@ import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { CalendarExportDialog } from "@/components/calendar/CalendarExportDialog";
 import { useCalendarLayoutResize } from "@/components/calendar/calendar-layout";
 import {
-  CALENDAR_VIEW_STORAGE_KEY,
   CALENDAR_VIEW_VALUES,
   VIEW_OPTIONS,
   getInitialCalendarView,
@@ -98,8 +97,6 @@ const CalendarService = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
 
-  const calendarViewStorageKey = CALENDAR_VIEW_STORAGE_KEY;
-
   // Bumped whenever FullCalendar re-renders (datesSet fires), so the resize
   // handles are attached to the fresh DOM.
   const [calendarLayoutTick, setCalendarLayoutTick] = useState(0);
@@ -109,9 +106,9 @@ const CalendarService = () => {
   }, []);
 
   useEffect(() => {
-    const storedView = readStoredCalendarView(calendarViewStorageKey);
+    const storedView = readStoredCalendarView();
     if (!storedView) {
-      persistCalendarView(currentView, calendarViewStorageKey);
+      persistCalendarView(currentView);
       return;
     }
 
@@ -122,7 +119,7 @@ const CalendarService = () => {
       calendarRef.current?.getApi().changeView(storedView);
       return storedView;
     });
-  }, [calendarViewStorageKey, currentView]);
+  }, [currentView]);
 
   const queryArgs = useMemo(() => range, [range]);
 
@@ -249,7 +246,7 @@ const CalendarService = () => {
       setCalendarDate(arg.view.calendar.getDate());
       setCurrentView(nextView);
       if (CALENDAR_VIEW_VALUES.has(nextView)) {
-        persistCalendarView(nextView, calendarViewStorageKey);
+        persistCalendarView(nextView);
       }
       setRange((current) => {
         const next = getCalendarRangeForDate(arg.start);
@@ -261,12 +258,12 @@ const CalendarService = () => {
       // Re-attach our resize handles against the freshly-rendered DOM.
       setCalendarLayoutTick((tick) => tick + 1);
     },
-    [calendarViewStorageKey],
+    [],
   );
 
   const changeView = (view: CalendarView) => {
     setCurrentView(view);
-    persistCalendarView(view, calendarViewStorageKey);
+    persistCalendarView(view);
     calendarRef.current?.getApi().changeView(view);
   };
 
