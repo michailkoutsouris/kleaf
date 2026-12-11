@@ -100,7 +100,7 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(18);
     expect(db.all("SELECT movement_type, quantity, stock_before, stock_after, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([
       // Signed like every other movement (it used to store the out-going 2 as +2).
-      { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repairOrder", reference_id: order.id },
+      { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repair_order", reference_id: order.id },
     ]);
 
     await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
@@ -114,7 +114,10 @@ describe("repair orders on the business file", () => {
     expect(partsTaken()).toBe(1);
     const [sale] = await call(service, "customerSales.listCustomerSales");
     // Changed for #45: the sale has the order's total with its VAT. It used to record the net (70).
-    expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8 });
+    expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8, sourceType: "repair_order", sourceId: order.id });
+    // The service stores no words about the source: the window words it.
+    expect(sale.notes).toBeUndefined();
+    expect(db.all("SELECT notes FROM inventory_stock_movements")).toEqual([{ notes: null }, { notes: null }]);
 
     await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
     expect(count("customer_sales")).toBe(1);

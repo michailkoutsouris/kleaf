@@ -298,8 +298,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
           taxGroupId: item.taxGroupId ?? undefined,
           notes: item.notes ?? undefined,
         })),
-        notes: `From quote ${quote.publicId}`,
-      });
+      }, { type: "quote", id: quote.publicId });
 
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, {
         status: "accepted", acceptedSalePublicId: salePublicId, issuerSnapshot: await issuerFor(tx, quote, "accepted"),

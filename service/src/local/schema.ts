@@ -160,6 +160,11 @@ export const customerSales = sqliteTable(
     paymentStatus: text(),
     paidAmount: money(),
     notes: text(),
+    // The record that made the sale by itself (quote, repair_order, rental_agreement,
+    // vehicle_sales_listing) and its publicId; null for a sale entered by hand.
+    // The window words it (src/lib/record-source.ts): the service stores no text for it.
+    sourceType: text(),
+    sourceId: text(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
   },
@@ -1337,6 +1342,8 @@ export const purchaseOrders = sqliteTable(
     totalAmount: money(),
     paidAmount: money(),
     approvedAt: integer(),
+    // "auto_replenishment" for a draft the low-stock run made; null for one entered by hand. The window words it.
+    sourceType: text(),
   },
   (t) => [
     uniqueIndex("po_public").on(t.publicId),

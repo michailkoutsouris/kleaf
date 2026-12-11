@@ -471,7 +471,6 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
           unitCost: payload.costPrice,
           referenceType: "manual",
           referenceId: null,
-          notes: "Initial stock",
         });
       }
       const item = await findLive(tx, inventoryItems, publicId);
@@ -963,7 +962,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        const opening = { movementType: "initial", unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId), notes: "Opening stock" };
+        const opening = { movementType: "initial", unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId) };
         let publicId: string;
         if (existing) {
           publicId = existing.publicId;

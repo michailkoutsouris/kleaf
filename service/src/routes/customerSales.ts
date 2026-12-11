@@ -79,16 +79,21 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
  * an invoiced repair order) counts in its customer's purchases and visits,
  * as a sale saved here does, so deleting it later takes off what was added.
  */
+/** The record that made a sale by itself: its entity type and publicId. */
+export interface SaleSource { type: "quote" | "repair_order" | "rental_agreement" | "vehicle_sales_listing"; id: string }
+
 type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "createdAt" | "customerSaleId" | "version" | "updatedAt" | "deletedAt">;
 
 /**
  * Records the customer sale another record makes (an invoiced repair order, a
  * returned rental, a sold listing): the sale, its already-taxed lines and the
  * customer's purchase totals, in the caller's transaction. Takes no stock: the
- * record took its own. Returns the sale's public id.
+ * record took its own. The sale keeps its source, not a note about it: the
+ * window words that. Returns the sale's public id.
  */
 export async function recordSale(db: Db, sale: {
-  customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: PaymentMethod; notes: string; lines: SaleLine[];
+  customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: PaymentMethod;
+  source: SaleSource; lines: SaleLine[];
 }) {
   const now = Date.now();
   const salePublicId = allocatePublicId(db, "customerSales");
@@ -96,7 +101,7 @@ export async function recordSale(db: Db, sale: {
     publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
     customerId: sale.customerId, saleDate: sale.saleDate, amount: sale.amount,
     currency: sale.currency ?? (await readSettings(db)).currency,
-    paymentMethod: sale.paymentMethod, notes: sale.notes,
+    paymentMethod: sale.paymentMethod, sourceType: sale.source.type, sourceId: sale.source.id,
   });
   for (const line of sale.lines) {
     await db.insert(customerSaleItems).values({
@@ -384,8 +389,8 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
   return { customer, fields };
 }
 
-/** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own). */
-export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>) {
+/** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own, with the quote as its source). */
+export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, source?: SaleSource) {
   const { customer, fields } = await readSaleFields(tx, args);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
@@ -413,6 +418,8 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       paymentStatus: fields.paymentStatus,
       paidAmount: fields.paidAmount,
       notes: fields.notes,
+      sourceType: source?.type ?? null,
+      sourceId: source?.id ?? null,
       createdAt: now,
       ...buildCreateSyncFields({ now }),
     })
@@ -512,6 +519,8 @@ export const listCustomerSales = defineHandler(async ({ db, session }) => {
         paymentStatus: (sale.paymentStatus ?? "paid") as PaymentStatus,
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,
+        sourceType: sale.sourceType ?? undefined,
+        sourceId: sale.sourceId ?? undefined,
         items: lines
           .map((i) => ({
             id: i.publicId,

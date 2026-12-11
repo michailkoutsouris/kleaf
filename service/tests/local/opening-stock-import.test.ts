@@ -136,6 +136,8 @@ describe("opening stock import", () => {
       ["create", "inventory_item", "Bolt", "desktop"],
     ]);
     expect(await count(path, "inventory_stock_movements")).toBe(3);
+    // The movements keep their source (an import) and no words: the window words it "Opening stock".
+    expect((await inspect(path)).all("SELECT DISTINCT reference_type, notes FROM inventory_stock_movements")).toEqual([{ reference_type: "import", notes: null }]);
   });
 
   it("records the opening stock of an existing item that has no stock movements yet, at its location", async () => {

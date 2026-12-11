@@ -50,6 +50,7 @@ const en = {
   // What a document says about its source record.
   source: {
     saleId: "Sale ID",
+    quoteId: "Quote ID",
     repairOrderId: "Repair order ID",
     vehicle: "Vehicle",
     vin: "VIN",
@@ -138,6 +139,7 @@ const el: DocumentWording = {
   paymentMethods: { cash: "Μετρητά", card: "Κάρτα", transfer: "Τραπεζική μεταφορά", other: "Άλλο" },
   source: {
     saleId: "Αρ. πώλησης",
+    quoteId: "Αρ. προσφοράς",
     repairOrderId: "Αρ. εντολής",
     vehicle: "Όχημα",
     vin: "VIN",
@@ -221,6 +223,7 @@ const de: DocumentWording = {
   paymentMethods: { cash: "Bar", card: "Karte", transfer: "Überweisung", other: "Sonstige" },
   source: {
     saleId: "Verkaufs-Nr.",
+    quoteId: "Angebots-Nr.",
     repairOrderId: "Werkstattauftrag-Nr.",
     vehicle: "Fahrzeug",
     vin: "FIN",
@@ -305,6 +308,7 @@ const fr: DocumentWording = {
   paymentMethods: { cash: "Espèces", card: "Carte", transfer: "Virement", other: "Autre" },
   source: {
     saleId: "N° de vente",
+    quoteId: "N° de devis",
     repairOrderId: "N° d'ordre de réparation",
     vehicle: "Véhicule",
     vin: "VIN",
@@ -389,6 +393,7 @@ const es: DocumentWording = {
   paymentMethods: { cash: "Efectivo", card: "Tarjeta", transfer: "Transferencia", other: "Otro" },
   source: {
     saleId: "N.º de venta",
+    quoteId: "N.º de presupuesto",
     repairOrderId: "N.º de orden de reparación",
     vehicle: "Vehículo",
     vin: "VIN",
@@ -472,6 +477,7 @@ const it: DocumentWording = {
   paymentMethods: { cash: "Contanti", card: "Carta", transfer: "Bonifico", other: "Altro" },
   source: {
     saleId: "N. vendita",
+    quoteId: "N. preventivo",
     repairOrderId: "N. ordine di riparazione",
     vehicle: "Veicolo",
     vin: "VIN",

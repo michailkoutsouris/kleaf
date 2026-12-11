@@ -294,6 +294,10 @@ describe("vehicle sale and rental invoices", () => {
     expect(invoice.lineItems).toMatchObject([{ quantity: 1, grossAmount: 14000, netAmount: 11290.32, vatAmount: 2709.68, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).listingStatus).toBe("sold");
     expect((await call(service, "vehicles.getVehicle", { id: dealerId })).ownership).toBe("customer");
+    // The sale keeps the listing as its source, and no words about it.
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([
+      expect.objectContaining({ sourceType: "vehicle_sales_listing", sourceId: listing.id, notes: undefined }),
+    ]);
 
     expect(await call(service, "invoices.createVehicleSaleInvoice", args)).toEqual(invoice);
     const again = await mutate(service, "invoices.createVehicleSaleInvoice", { id: listing.id, soldToCustomerId: acmeId, soldPrice: 14000 });
@@ -323,6 +327,10 @@ describe("vehicle sale and rental invoices", () => {
     expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("completed");
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(9000);
+    // The sale keeps the rental as its source, and no words about it.
+    expect(await call(service, "customerSales.listCustomerSales")).toEqual([
+      expect.objectContaining({ sourceType: "rental_agreement", sourceId: rental.id, notes: undefined }),
+    ]);
 
     expect(await call(service, "invoices.createVehicleRentalInvoice", args)).toEqual(invoice);
     const again = await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05", finalAmount: 300 });

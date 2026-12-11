@@ -164,6 +164,7 @@ async function mapPurchaseOrder(
     shippingAddress: order.shippingAddress ?? undefined,
     notes: order.notes ?? undefined,
     internalNotes: order.internalNotes ?? undefined,
+    sourceType: order.sourceType ?? undefined,
     approvedAt: order.approvedAt ? iso(order.approvedAt) : undefined,
     version: order.version,
     createdAt: iso(order.createdAt),
@@ -358,6 +359,8 @@ export type NewPurchaseOrder = {
   expectedDate?: string | null;
   notes?: string | null;
   internalNotes?: string | null;
+  /** What made the order by itself; the window words it. */
+  sourceType?: "auto_replenishment";
   paymentStatus?: unknown;
   paidAmount?: number;
   paymentMethod?: PaymentMethod | null;
@@ -403,6 +406,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     expectedDeliveryDate: input.expectedDate ?? null,
     notes: input.notes ?? null,
     internalNotes: input.internalNotes ?? null,
+    sourceType: input.sourceType ?? null,
     paymentStatus,
     paidAmount: 0,
     paymentMethod: input.paymentMethod ?? null,
@@ -723,7 +727,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           unitCost: inv.costPrice ?? null,
           referenceType: "purchase_order",
           referenceId: order.publicId,
-          notes: toOptionalString(input.notes) ?? "Purchase order receipt",
+          notes: toOptionalString(input.notes),
           trackingDetail,
         });
       }
@@ -883,7 +887,7 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           locationId: args.locationId,
           inheritedLocationId: group.find((item) => item.locationId)?.locationId,
           orderDate: session.today,
-          notes: "Auto-replenishment draft",
+          sourceType: "auto_replenishment",
           currency: args.currency,
           items: lines,
         });

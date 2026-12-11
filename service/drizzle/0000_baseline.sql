@@ -194,6 +194,8 @@ CREATE TABLE `customer_sales` (
 	`payment_status` text,
 	`paid_amount` real,
 	`notes` text,
+	`source_type` text,
+	`source_id` text,
 	`currency` text
 );
 --> statement-breakpoint
@@ -913,6 +915,7 @@ CREATE TABLE `purchase_orders` (
 	`total_amount` real,
 	`paid_amount` real,
 	`approved_at` integer,
+	`source_type` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint

@@ -74,8 +74,8 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
 
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
-    paymentMethod: a.paymentMethod, notes: `Rental ${existing.publicId} (${vehicleHeadline(vehicle)})`,
-    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: `${vehicleHeadline(vehicle)} rental`, notes: existing.publicId }],
+    paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
+    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
     await updateVersioned(db, vehicles, vehicle, undefined, { mileage: a.returnMileage, mileageUpdatedAt: returnDate });

@@ -95,7 +95,8 @@ async function replaceLineItems(db: Db, args: {
       : null;
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
 
-    const description = toOptionalString(item.description) || product?.customName || inv?.itemName || "Line item";
+    // A line with no words of its own stays blank: the window and documents word it.
+    const description = toOptionalString(item.description) || product?.customName || inv?.itemName || null;
     const amount = roundMoney(lineAmount(item) - shares[index]!);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
@@ -173,7 +174,7 @@ export async function consumePartStock(db: Db, args: {
     if (requestedMovementId) {
       const existingMovement = await findByPublicId(db, inventoryStockMovements, requestedMovementId);
       if (existingMovement && existingMovement.deletedAt == null) {
-        if (existingMovement.referenceType !== "repairOrder" || existingMovement.referenceId !== args.ro.publicId) {
+        if (existingMovement.referenceType !== "repair_order" || existingMovement.referenceId !== args.ro.publicId) {
           throw new HttpError(409, "Repair order stock movement ID collision");
         }
         await markConsumed(item);
@@ -204,10 +205,9 @@ export async function consumePartStock(db: Db, args: {
       delta: -quantity,
       movementId: requestedMovementId ? normalizePublicId(requestedMovementId) : undefined,
       unitCost: Number(inv.costPrice ?? 0),
-      referenceType: "repairOrder",
+      referenceType: "repair_order",
       referenceId: args.ro.publicId,
       trackingDetail,
-      notes: `Repair order ${args.ro.publicId}`,
     });
     await markConsumed(item);
   }
@@ -224,7 +224,7 @@ export async function insertRepairOrderSale(db: Db, a: {
 }) {
   return recordSale(db, {
     customerId: a.customerPublicId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,
-    paymentMethod: a.paymentMethod, notes: `Repair order ${a.ro.publicId}`,
+    paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
     lines: a.items.map((item) => ({
       productServiceId: item.productServiceId,
       quantity: Number(item.quantity ?? 0),
@@ -236,7 +236,7 @@ export async function insertRepairOrderSale(db: Db, a: {
       taxAmount: item.taxAmount,
       taxes: item.taxes,
       notes: item.notes,
-      name: item.description ?? "Line item",
+      name: item.description,
       unitLabel: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
     })),
   });

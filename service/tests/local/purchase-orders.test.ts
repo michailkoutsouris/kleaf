@@ -404,7 +404,8 @@ describe("replenishment drafts (scripts/replenishment-test.ts)", () => {
     );
     const poA = orders.find((o: any) => o.supplierId === supplierA.id);
     const poB = orders.find((o: any) => o.supplierId === supplierB.id);
-    expect(poA).toMatchObject({ status: "draft", locationId: warehouse.publicId, receipts: [] });
+    expect(poA).toMatchObject({ status: "draft", locationId: warehouse.publicId, receipts: [], sourceType: "auto_replenishment" });
+    expect(poA.notes).toBeUndefined();
     expect(poA.total).toBeGreaterThan(0);
     expect(poA.items.map((l: any) => [l.itemName, l.quantityOrdered, l.unitPrice]).sort()).toEqual([
       ["A-1", 8, 10],

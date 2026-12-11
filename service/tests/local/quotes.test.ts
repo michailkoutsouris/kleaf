@@ -82,8 +82,13 @@ describe("the quotes parity fixture", () => {
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales).toEqual([
       // Changed for #45: the sale has the quote's total. It used to back the 24% out of the quote's prices instead (240).
-      expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 297.6, paymentStatus: "unpaid", notes: `From quote ${quote.id}` }),
+      expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 297.6, paymentStatus: "unpaid", sourceType: "quote", sourceId: quote.id }),
     ]);
+    // The sale keeps its source, never words about it: the window words that,
+    // and its document names the quote among its source details.
+    expect(sales[0].notes).toBeUndefined();
+    const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: conversion.saleId, draft: true, language: "en" });
+    expect(invoice.sourceMetadata).toEqual([{ label: "Sale ID", value: conversion.saleId }, { label: "Quote ID", value: quote.id }]);
     expect(await call(service, "quotes.getQuote", { id: quote.id })).toMatchObject({
       status: "accepted",
       acceptedSalePublicId: conversion.saleId,

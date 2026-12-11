@@ -43,8 +43,8 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.taxIncluded, taxGroupId, customer.taxGroupId);
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
-    paymentMethod: a.paymentMethod, notes: `Vehicle sale ${vehicle.publicId} (${vehicleHeadline(vehicle)})`,
-    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined }],
+    paymentMethod: a.paymentMethod, source: { type: "vehicle_sales_listing", id: existing.publicId },
+    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: vehicle.vin ?? undefined }],
   });
   const listing = await updateVersioned(db, vehicleSalesListings, existing, a.expectedVersion, {
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
