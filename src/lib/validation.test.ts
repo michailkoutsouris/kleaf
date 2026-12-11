@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { setBusinessCountry } from "./business-countries";
 import { setLanguage } from "./i18n";
 import { en } from "./translations/en";
 
@@ -88,11 +87,9 @@ describe("personnelSchema", () => {
 });
 
 describe("supplierSchema", () => {
-  afterEach(() => setBusinessCountry(null));
-
   it("normalizes tax id and email while keeping valid values", () => {
-    setBusinessCountry("GR");
     const parsed = supplierSchema.parse({
+      businessCountry: "GR",
       name: "Acme Supplies",
       taxId: "el 123-456-789",
       phone: "2101234567",
@@ -105,12 +102,10 @@ describe("supplierSchema", () => {
   });
 
   it("reads a phone typed without its code in the business country", () => {
-    setBusinessCountry("DE");
-    expect(supplierSchema.parse({ name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("+493012345678");
+    expect(supplierSchema.parse({ businessCountry: "DE", name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("+493012345678");
   });
 
   it("keeps a phone typed without its code as typed when the business has no country", () => {
-    setBusinessCountry(null);
     expect(supplierSchema.parse({ name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("030 12345678");
   });
 });

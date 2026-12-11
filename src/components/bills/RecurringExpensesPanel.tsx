@@ -43,6 +43,7 @@ import {
   type RecurringExpenseRecord,
   type InventorySupplier,
 } from "@/lib/storage";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 
 
@@ -63,6 +64,7 @@ interface RecurringExpensesPanelProps {
 export default function RecurringExpensesPanel({
   suppliers,
 }: RecurringExpensesPanelProps) {
+  const { timeZone } = useBusiness();
   const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
@@ -76,7 +78,7 @@ export default function RecurringExpensesPanel({
   );
   const loadFailed = Boolean(error) && data === undefined;
   const expenses = useMemo(() => data ?? [], [data]);
-  const today = businessToday();
+  const today = businessToday(timeZone);
   const [sectionOpen, setSectionOpen] = useState(false);
   // Opens when any is due, so the due ones show (or when the list failed to load,
   // so the retry shows); posting the last one leaves it open.
@@ -102,7 +104,7 @@ export default function RecurringExpensesPanel({
     setName("");
     setAmount("");
     setCadence("monthly");
-    setNextDueDate(businessToday());
+    setNextDueDate(businessToday(timeZone));
     setSupplierId("");
     setDialogOpen(true);
   };

@@ -50,6 +50,7 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS, formatVehicleCurrency } from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
@@ -137,6 +138,7 @@ const RepairOrderDialog = ({
   productsServices,
   inventoryItems,
 }: RepairOrderDialogProps) => {
+  const { timeZone } = useBusiness();
   const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
@@ -288,7 +290,7 @@ const RepairOrderDialog = ({
       setVehicleId("");
       setCustomerId("");
       setStatus("estimate");
-      setOpenedAt(businessToday());
+      setOpenedAt(businessToday(timeZone));
       setMileageAtService("");
       setComplaint("");
       setDiagnosis("");

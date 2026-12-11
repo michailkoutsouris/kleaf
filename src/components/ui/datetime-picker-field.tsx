@@ -12,6 +12,7 @@ import {
 import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, parseDateTimeValue, toDateValue } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -268,6 +269,7 @@ function DateTimePickerField({
   "aria-describedby": describedBy,
   clearable = false,
 }: DateTimePickerFieldProps) {
+  const { timeZone } = useBusiness();
   const [open, setOpen] = React.useState(false);
   const valueId = React.useId();
   // The month shown; undefined until Today moves it, so it opens on the value's month.
@@ -298,7 +300,7 @@ function DateTimePickerField({
 
   const emit = (day: Date, hour: number, minute: number) => onChange(`${toDateValue(day)}T${pad(hour)}:${pad(minute)}`);
   // A time picked before a day lands on the business's today.
-  const day = moment ?? businessTodayDate();
+  const day = moment ?? businessTodayDate(timeZone);
 
   const handleSelectDate = (picked: Date | undefined) => {
     if (!picked) return;
@@ -373,11 +375,11 @@ function DateTimePickerField({
           </div>
           <CalendarFooter
             onToday={() => {
-              const today = businessTodayDate();
+              const today = businessTodayDate(timeZone);
               handleSelectDate(today);
               setMonth(today);
             }}
-            todayDisabled={!canPickToday(disabledDates)}
+            todayDisabled={!canPickToday(businessTodayDate(timeZone), disabledDates)}
             onClear={
               clearable && moment
                 ? () => {

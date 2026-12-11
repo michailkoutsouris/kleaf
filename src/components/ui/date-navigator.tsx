@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, CALENDAR_START_MONTH, CalendarFooter, CalendarPopoverContent, calendarEndMonth } from "@/components/ui/calendar";
 import { CalendarBlankIcon, CaretLeftIcon, CaretRightIcon } from "@/components/ui/phosphor-icons";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
@@ -24,6 +25,7 @@ interface DateNavigatorProps {
  * which opens a calendar to jump to any day.
  */
 export function DateNavigator({ date, label, onStep, onDateChange }: DateNavigatorProps) {
+  const { timeZone } = useBusiness();
   const [open, setOpen] = React.useState(false);
   const pick = (day: Date | undefined) => {
     if (!day) return;
@@ -35,7 +37,7 @@ export function DateNavigator({ date, label, onStep, onDateChange }: DateNavigat
       <Button type="button" variant="ghost" size="icon" onClick={() => onStep(-1)} aria-label={t("Previous")}>
         <CaretLeftIcon />
       </Button>
-      <Button type="button" variant="outline" onClick={() => onDateChange(businessTodayDate())}>
+      <Button type="button" variant="outline" onClick={() => onDateChange(businessTodayDate(timeZone))}>
         {t("Today")}
       </Button>
       <Button type="button" variant="ghost" size="icon" onClick={() => onStep(1)} aria-label={t("Next")}>
@@ -61,7 +63,7 @@ export function DateNavigator({ date, label, onStep, onDateChange }: DateNavigat
             onSelect={pick}
             defaultMonth={date}
           />
-          <CalendarFooter onToday={() => pick(businessTodayDate())} />
+          <CalendarFooter onToday={() => pick(businessTodayDate(timeZone))} />
         </CalendarPopoverContent>
       </Popover>
     </div>

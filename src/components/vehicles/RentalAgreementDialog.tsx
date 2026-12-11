@@ -35,6 +35,7 @@ import {
   RENTAL_PAYMENT_STATUS,
   RENTAL_STATUS,
 } from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
@@ -57,6 +58,7 @@ function toNumberOrUndefined(value: string): number | undefined {
 }
 
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
@@ -120,7 +122,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       setNotes(rental.notes ?? "");
       setTaxGroupId(rental.taxGroupId ?? "");
     } else {
-      const start = businessTodayDate();
+      const start = businessTodayDate(timeZone);
       const end = new Date(start);
       end.setDate(end.getDate() + 3);
       setVehicleId("");

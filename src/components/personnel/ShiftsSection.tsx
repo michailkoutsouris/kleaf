@@ -19,6 +19,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -57,6 +58,7 @@ export function ShiftsSection({
 }: {
   personnel: Personnel[];
 }) {
+  const { timeZone } = useBusiness();
   const uid = useId();
   // The unit is a word, so it follows the interface language, as Settings > Idle period does.
   const language = useLanguage();
@@ -98,7 +100,7 @@ export function ShiftsSection({
     setErrors({});
     setDialog({
       personnelId: personnel.find(isActiveStaff)?.id ?? "",
-      date: businessToday(),
+      date: businessToday(timeZone),
       startTime: "09:00",
       endTime: "17:00",
       breakMinutes: "30",

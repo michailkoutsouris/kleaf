@@ -11,12 +11,13 @@ import { accountantCsvFiles } from "@/lib/accountant-export";
 import { getAccountantExport } from "@/lib/accountant-storage";
 import { type CsvFormat } from "@/lib/csv-export";
 import { downloadBlob } from "@/lib/download";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, numberFormat, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 /** First/last day of the PREVIOUS month in the business time zone — the range accountants usually want. */
-function previousMonthRange(): { from: string; to: string } {
-  const today = businessTodayDate();
+function previousMonthRange(timeZone: string): { from: string; to: string } {
+  const today = businessTodayDate(timeZone);
   const first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const last = new Date(today.getFullYear(), today.getMonth(), 0);
   return { from: toDateValue(first), to: toDateValue(last) };
@@ -41,7 +42,8 @@ export function AccountantExportDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const [range] = useState(previousMonthRange);
+  const { timeZone } = useBusiness();
+  const [range] = useState(() => previousMonthRange(timeZone));
   const [from, setFrom] = useState(range.from);
   const [to, setTo] = useState(range.to);
   const [format, setFormat] = useState(localeCsvFormat);

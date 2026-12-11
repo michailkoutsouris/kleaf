@@ -19,6 +19,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { CheckIcon, EyeIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { invoiceDocument, isDraftInvoice } from "@/lib/invoice-document";
@@ -70,6 +71,7 @@ const InvoiceDraftDialog = ({
   fields,
   onConfirm,
 }: InvoiceDraftDialogProps) => {
+  const { timeZone, countryAlpha2 } = useBusiness();
   const navigate = useNavigate();
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
@@ -91,7 +93,7 @@ const InvoiceDraftDialog = ({
     setKind(documentKind);
   });
   // Its own fill, so a change of the source's date moves only the issue date.
-  useFormFill(open, [startingIssueDate], () => setIssueDate(startingIssueDate || businessToday()));
+  useFormFill(open, [startingIssueDate], () => setIssueDate(startingIssueDate || businessToday(timeZone)));
 
   const submit = async (draft: boolean) => {
     if (!issueDate) {
@@ -117,7 +119,7 @@ const InvoiceDraftDialog = ({
         actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't create invoice"), error));
+      toast(issueFailureToast(t("Couldn't create invoice"), error, countryAlpha2));
     } finally {
       setSubmitting(null);
     }

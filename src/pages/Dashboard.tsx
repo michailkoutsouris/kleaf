@@ -24,7 +24,8 @@ import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/s
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { businessTodayDate, formatDate, formatLocale, numberFormat, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessTodayDate, formatDate, formatLocale, numberFormat } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -73,8 +74,8 @@ const REVENUE_TIMEFRAMES: Array<{ value: RevenueTimeframe; label: string }> = [
 ];
 
 /** The season the business is in today: what the weekday chart opens on. */
-const currentSeason = (): SeasonTimeframe => {
-  const month = businessTodayDate().getMonth() + 1;
+const currentSeason = (timeZone: string): SeasonTimeframe => {
+  const month = businessTodayDate(timeZone).getMonth() + 1;
   return SEASONS.find(({ value }) => SEASON_MONTHS[value].includes(month))?.value ?? "fall";
 };
 
@@ -100,7 +101,7 @@ const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
 const buildMonthlyRevenueSeries = (
   sales: DailySale[],
   months: number,
-  locale: string,
+  timeZone: string,
   onlyWithData = false,
 ): RevenueDatum[] => {
   const monthlyTotals: Record<string, number> = {};
@@ -112,7 +113,7 @@ const buildMonthlyRevenueSeries = (
         (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalSales);
     });
   } else {
-    const now = businessTodayDate();
+    const now = businessTodayDate(timeZone);
     now.setDate(1);
 
     for (let offset = months - 1; offset >= 0; offset -= 1) {
@@ -143,9 +144,9 @@ const buildMonthlyRevenueSeries = (
 const buildDailyRevenueSeries = (
   sales: DailySale[],
   months: number,
-  locale: string,
+  timeZone: string,
 ): RevenueDatum[] => {
-  const today = businessTodayDate();
+  const today = businessTodayDate(timeZone);
 
   const startDate = new Date(
     today.getFullYear(),
@@ -202,6 +203,7 @@ const DashboardSkeleton = () => (
 const Dashboard = () => {
   const language = useLanguage();
   const navigate = useNavigate();
+  const { timeZone } = useBusiness();
   // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
     data: dashboardData,
@@ -218,11 +220,10 @@ const Dashboard = () => {
   const sales = dashboardData?.sales ?? [];
   const loaded = dashboardData !== undefined;
 
-  const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(currentSeason);
+  const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(() => currentSeason(timeZone));
   const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
 
   const locale = formatLocale(); // memo key: formats changed
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const { currencyCode } = useOrganizationCurrency();
   // Amounts in the business currency; plain numbers while none is chosen.
   const money = currencyCode ? ({ style: "currency", currency: currencyCode } as const) : {};
@@ -247,7 +248,7 @@ const Dashboard = () => {
       return dashboardData.metrics as DashboardMetrics;
     }
 
-    const today = businessTodayDate();
+    const today = businessTodayDate(timeZone);
     const todayKey = toDateKey(today);
 
     const yesterday = new Date(today);
@@ -306,16 +307,16 @@ const Dashboard = () => {
       lastMonthSales,
       allTimeIncome,
     };
-  }, [bills, dashboardData?.metrics, sales, businessTimeZone, currencyCode]);
+  }, [bills, dashboardData?.metrics, sales, timeZone, currencyCode]);
 
   // The tiles' pictures: the days' takings, and every month's since the first sale.
   const salesSeries = useMemo(
-    () => dailySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalSales)),
-    [sales, businessTimeZone],
+    () => dailySeries(sales, (sale) => sale.date, { timeZone, value: (sale) => clampMoney(sale.totalSales) }),
+    [sales, timeZone],
   );
   const monthlyIncome = useMemo(
-    () => monthlySeries(sales, (sale) => sale.date, (sale) => clampMoney(sale.totalSales)),
-    [sales, businessTimeZone],
+    () => monthlySeries(sales, (sale) => sale.date, { timeZone, value: (sale) => clampMoney(sale.totalSales) }),
+    [sales, timeZone],
   );
 
   const dayLabels = useMemo(() => DAY_KEYS.map((day) => t(day)), [locale, language]);
@@ -327,19 +328,19 @@ const Dashboard = () => {
 
   const revenueData = useMemo(() => {
     if (revenueTimeframe === "1") {
-      return buildDailyRevenueSeries(sales, 1, locale);
+      return buildDailyRevenueSeries(sales, 1, timeZone);
     }
 
     if (revenueTimeframe === "3") {
-      return buildDailyRevenueSeries(sales, 3, locale);
+      return buildDailyRevenueSeries(sales, 3, timeZone);
     }
 
     if (revenueTimeframe === "all") {
-      return buildMonthlyRevenueSeries(sales, 120, locale, true);
+      return buildMonthlyRevenueSeries(sales, 120, timeZone, true);
     }
 
-    return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), locale);
-  }, [sales, revenueTimeframe, locale, businessTimeZone]);
+    return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), timeZone);
+  }, [sales, revenueTimeframe, locale, timeZone]);
 
   const hasAnyData = sales.length > 0 || bills.length > 0;
   const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;
@@ -385,7 +386,7 @@ const Dashboard = () => {
         <>
           <SectionHeader
             title={greeting}
-            description={formatDate(businessTodayDate(), { weekday: "long", day: "numeric", month: "long" })}
+            description={formatDate(businessTodayDate(timeZone), { weekday: "long", day: "numeric", month: "long" })}
           />
 
           {!hasAnyData ? (

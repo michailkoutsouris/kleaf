@@ -58,6 +58,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatMoney, formatNumber, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import {
   addLeadActivity,
@@ -295,6 +296,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
 }
 
 export default function CrmService() {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
@@ -346,7 +348,7 @@ export default function CrmService() {
     });
   }, [serverLeads]);
 
-  const today = businessToday();
+  const today = businessToday(timeZone);
   const metrics = useMemo(() => {
     const open = serverLeads.filter((lead) => !isClosedStage(lead.stage));
     return {

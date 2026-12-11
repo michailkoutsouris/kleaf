@@ -22,7 +22,8 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { businessToday, formatDate, formatLocale, formatMoney, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatDate, formatLocale, formatMoney } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 
 interface RegisterClosureMetricProjection {
@@ -59,6 +60,7 @@ type RegisterClosurePageMetrics = {
 };
 
 const RegisterClosureService = () => {
+  const { timeZone } = useBusiness();
   // A tile opens the list below it unfiltered (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [closureDialog, setClosureDialog] = useState<{
@@ -171,7 +173,7 @@ const RegisterClosureService = () => {
     <>
       <Button
         variant="ghost"
-        onClick={() => csv.download(`kleaf-register-closures-${businessToday()}.csv`)}
+        onClick={() => csv.download(`kleaf-register-closures-${businessToday(timeZone)}.csv`)}
         disabled={!csv.ready}
       >
         <DownloadIcon />
@@ -207,26 +209,25 @@ const RegisterClosureService = () => {
     [currency, locale],
   );
 
-  const businessTimeZone = useBusinessTimeZone(); // memo key: the last week is this zone's
   // The register's last week: a check for each day it was closed.
   const closedDays = useMemo(() => {
     const dates = new Set(closures.map((closure) => closure.date));
-    return lastDayKeys(7).map((day) => dates.has(day));
-  }, [closures, businessTimeZone]);
+    return lastDayKeys(7, businessToday(timeZone)).map((day) => dates.has(day));
+  }, [closures, timeZone]);
   // The closures whose cash did not add up, the latest first.
   const mismatchedClosures = closures
     .filter((closure) => cashMismatch(closure) > 0)
     .sort((left, right) => right.date.localeCompare(left.date));
   const series = useMemo(() => {
     const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
-      dailySeries(closures, (closure) => closure.date, valueOf);
+      dailySeries(closures, (closure) => closure.date, { timeZone, value: valueOf });
     return {
       declared: byDay((closure) => closure.totalSales),
       card: byDay((closure) => closure.cardSales),
       cash: byDay((closure) => closure.cashSales),
       mismatch: byDay(cashMismatch),
     };
-  }, [closures, businessTimeZone]);
+  }, [closures, timeZone]);
   const tenderTotal = metrics.totalCardSales + metrics.totalCashSales;
 
   const registerClosureMetrics: RegisterClosureMetricProjection[] = [

@@ -26,7 +26,8 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -61,6 +62,7 @@ type ReportsPageMetrics = {
 const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 
 const SalesService = () => {
+  const { timeZone } = useBusiness();
   const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
@@ -202,7 +204,7 @@ const SalesService = () => {
     <>
       <Button
         variant="ghost"
-        onClick={() => csv.download(`kleaf-sales-${businessToday()}.csv`)}
+        onClick={() => csv.download(`kleaf-sales-${businessToday(timeZone)}.csv`)}
         disabled={!csv.ready}
       >
         <DownloadIcon />
@@ -243,16 +245,15 @@ const SalesService = () => {
   }, [pageData?.metrics, sales]);
 
   // The tiles' periods: each sale counts on its business date.
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const tileSeries = useMemo(() => {
     const amount = (sale: CustomerSaleRecord) => Number(sale.amount) || 0;
     return {
-      revenue: dailySeries(sales, (sale) => sale.date, amount),
-      count: dailySeries(sales, (sale) => sale.date),
-      revenueByMonth: monthlySeries(sales, (sale) => sale.date, amount),
-      countByMonth: monthlySeries(sales, (sale) => sale.date),
+      revenue: dailySeries(sales, (sale) => sale.date, { timeZone, value: amount }),
+      count: dailySeries(sales, (sale) => sale.date, { timeZone }),
+      revenueByMonth: monthlySeries(sales, (sale) => sale.date, { timeZone, value: amount }),
+      countByMonth: monthlySeries(sales, (sale) => sale.date, { timeZone }),
     };
-  }, [sales, businessTimeZone]);
+  }, [sales, timeZone]);
   const averagePeriods = Object.fromEntries(
     DAY_PERIODS.map((period) => {
       const revenue = periodFigures(tileSeries.revenue, period);

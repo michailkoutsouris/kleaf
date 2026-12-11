@@ -13,16 +13,9 @@ import {
   SettingsSection,
 } from "@/components/ui/settings-panel";
 import { toast } from "@/lib/toast";
-import {
-  businessTodayDate,
-  formatDate,
-  setBusinessTimeZone,
-  timeZoneNames,
-  useBusinessTimeZone,
-} from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessTodayDate, formatDate, timeZoneNames } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import { saveBusinessTimeZone } from "@/lib/storage";
 
 /**
@@ -31,16 +24,15 @@ import { saveBusinessTimeZone } from "@/lib/storage";
  * Memoized: the settings page re-renders on every keystroke, and the zone list is long.
  */
 export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettingsCard() {
-  const { data } = useRpcQuery<{ timeZone?: string }>(api.settings.getSettings, {});
-  useBusinessTimeZone(); // re-render with the new today
+  // The business follows the saved setting: the save's refresh brings the new today.
+  const { timeZone: current } = useBusiness();
   const [saving, setSaving] = useState(false);
-  const current = data?.timeZone;
   const zones = useMemo(() => [...new Set([...(current ? [current] : []), ...timeZoneNames()])].sort(), [current]);
 
   const onChange = async (timeZone: string) => {
     setSaving(true);
     try {
-      setBusinessTimeZone((await saveBusinessTimeZone(timeZone)).timeZone);
+      await saveBusinessTimeZone(timeZone);
       toast({ title: t("Changes saved") });
     } catch (err) {
       toast({
@@ -66,11 +58,11 @@ export const BusinessTimeZoneSettingsCard = memo(function BusinessTimeZoneSettin
           description={
             <>
               {t("Today in this time zone:")}{" "}
-              <span className="tabular-nums">{formatDate(businessTodayDate(), { dateStyle: "full" })}</span>
+              <span className="tabular-nums">{formatDate(businessTodayDate(current), { dateStyle: "full" })}</span>
             </>
           }
         >
-          <Select value={current} onValueChange={onChange} disabled={!current || saving}>
+          <Select value={current} onValueChange={onChange} disabled={saving}>
             <SelectTrigger aria-label={t("Time zone")}>
               <SelectValue />
             </SelectTrigger>

@@ -12,6 +12,7 @@ import { MetricTile } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { PageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
@@ -73,6 +74,7 @@ type VehiclesPageData = {
 };
 
 const VehicleDetailPage = () => {
+  const { timeZone } = useBusiness();
   const { id: vehicleId } = useParams();
   const navigate = useNavigate();
 
@@ -238,7 +240,7 @@ const VehicleDetailPage = () => {
               hint={
                 vehicle.nextServiceDueDate ? (
                   // Overdue is the one state here that needs a colour.
-                  <span className={businessDate(vehicle.nextServiceDueDate) < businessToday() ? "text-destructive" : undefined}>
+                  <span className={businessDate(vehicle.nextServiceDueDate, timeZone) < businessToday(timeZone) ? "text-destructive" : undefined}>
                     {formatTimeAgo(vehicle.nextServiceDueDate)}
                   </span>
                 ) : undefined

@@ -2,7 +2,8 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { businessDate, businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessDate, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import type { Customer } from "@/lib/storage";
@@ -50,19 +51,19 @@ const CustomerService = () => {
   const customers = useMemo(() => customerRows ?? [], [customerRows]);
   const hasResolvedCustomerPage = customerRows !== undefined;
 
-  const businessTimeZone = useBusinessTimeZone();
+  const { timeZone } = useBusiness();
   const metrics = useMemo<CustomerServiceMetrics>(() => {
-    const currentMonthPrefix = businessToday().slice(0, 7);
+    const currentMonthPrefix = businessToday(timeZone).slice(0, 7);
     const totalPurchaseValue = customers.reduce((sum, customer) => {
       return sum + Number(customer.averagePurchaseValue ?? 0);
     }, 0);
     const since = (customer: Customer) => customer.customerSince;
     return {
-      customerLevel: cumulativeSeries(customers, since),
-      newPerDay: monthToDate(dailySeries(customers, since)),
+      customerLevel: cumulativeSeries(customers, since, { timeZone }),
+      newPerDay: monthToDate(dailySeries(customers, since, { timeZone }), businessToday(timeZone)),
       totalCustomers: customers.length,
       newThisMonth: customers.filter((customer) =>
-        businessDate(customer.customerSince ?? "").startsWith(currentMonthPrefix),
+        businessDate(customer.customerSince ?? "", timeZone).startsWith(currentMonthPrefix),
       ).length,
       vipCustomers: customers.filter(
         (customer) => customer.customerSegment === "vip",
@@ -70,7 +71,7 @@ const CustomerService = () => {
       avgPurchaseValue:
         customers.length > 0 ? totalPurchaseValue / customers.length : 0,
     };
-  }, [customers, businessTimeZone]);
+  }, [customers, timeZone]);
 
   // ── Handlers ───────────────────────────────────────────────────────
 

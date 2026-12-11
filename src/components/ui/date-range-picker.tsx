@@ -6,6 +6,7 @@ import { Calendar, CalendarFooter, CalendarPopoverContent } from "@/components/u
 import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, parseDateValue, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
@@ -41,6 +42,7 @@ export function DateRangePicker({
   className,
   align = "start",
 }: DateRangePickerProps) {
+  const { timeZone } = useBusiness();
   const [open, setOpen] = React.useState(false);
   const valueId = React.useId();
   // The first month shown; undefined until Today moves it, so it opens on the range's start.
@@ -101,7 +103,7 @@ export function DateRangePicker({
             onToday={() => {
               // Today does what a click on today's day does (starts the range, or ends it),
               // and the pair of months turns so today is in the second one.
-              const today = businessTodayDate();
+              const today = businessTodayDate(timeZone);
               // A range with only an end is treated as started there; a click that would clear
               // the range (today to today already) keeps it on today instead.
               const base = selected && !selected.from ? { from: selected.to, to: undefined } : selected;

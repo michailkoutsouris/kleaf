@@ -26,7 +26,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
-import { businessCountryAlpha2 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
@@ -66,6 +66,7 @@ const PersonnelDialog = ({
   onSaved,
 }: PersonnelDialogProps) => {
   const uid = useId();
+  const { countryAlpha2 } = useBusiness();
   const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -331,7 +332,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-phone`}
                 value={phone}
                 onChange={setPhone}
-                country={businessCountryAlpha2()}
+                country={countryAlpha2}
               />
             </Field>
           </FieldRow>
@@ -447,7 +448,7 @@ const PersonnelDialog = ({
         <FieldSection title={t("Compliance")}>
           <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{taxIdLabel(businessCountryAlpha2())}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{taxIdLabel(countryAlpha2)}</FieldLabel>
               <Input
                 id={`${uid}-personnel-tax-id`}
                 value={taxId}
@@ -481,7 +482,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-emergency-phone`}
                 value={emergencyContactPhone}
                 onChange={setEmergencyContactPhone}
-                country={businessCountryAlpha2()}
+                country={countryAlpha2}
               />
             </Field>
           </FieldRow>

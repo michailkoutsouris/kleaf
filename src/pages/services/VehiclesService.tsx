@@ -22,7 +22,8 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -113,20 +114,20 @@ const VehiclesService = () => {
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
   const otherVehicles = Math.max(0, (metrics?.totalVehicles ?? 0) - (metrics?.rentalFleet ?? 0) - (metrics?.dealerStock ?? 0));
-  const businessTimeZone = useBusinessTimeZone(); // memo key: this week is this zone's
+  const { timeZone } = useBusiness();
   // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
   const week = useMemo(() => {
-    const today = businessToday();
+    const today = businessToday(timeZone);
     const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
     const due = appointments.filter(
       (appointment) =>
         appointment.source !== "closure" && appointment.status !== "cancelled" && appointment.status !== "completed",
     );
     return {
-      perDay: dailySeries(due, (appointment) => appointment.scheduledStart, undefined, 7, addDays(today, 6 - weekday)),
+      perDay: dailySeries(due, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(today, 6 - weekday) }),
       today: weekday,
     };
-  }, [appointments, businessTimeZone]);
+  }, [appointments, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();

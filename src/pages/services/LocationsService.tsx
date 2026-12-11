@@ -13,6 +13,7 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -20,6 +21,7 @@ import { api } from "@/lib/rpc-api";
 import type { LocationRecord } from "@/lib/locations-storage";
 
 const LocationsService = () => {
+  const { timeZone } = useBusiness();
   const [locationDialog, setLocationDialog] = useState<{
     open: boolean;
     location?: LocationRecord;
@@ -57,7 +59,7 @@ const LocationsService = () => {
     <>
       <Button
         variant="ghost"
-        onClick={() => csv.download(`kleaf-locations-${businessToday()}.csv`)}
+        onClick={() => csv.download(`kleaf-locations-${businessToday(timeZone)}.csv`)}
         disabled={!csv.ready}
       >
         <DownloadIcon />

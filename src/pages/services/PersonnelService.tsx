@@ -18,7 +18,8 @@ import { addDays } from "@/shared/business-dates";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { businessDate, businessToday, formatDate, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessDate, businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
@@ -29,17 +30,17 @@ import {
 } from "@/lib/storage";
 import { api } from "@/lib/rpc-api";
 
-const calculatePersonnelMetrics = (personnel: Personnel[]): PersonnelMetrics & { endingSoon: Personnel[] } => {
+const calculatePersonnelMetrics = (personnel: Personnel[], timeZone: string): PersonnelMetrics & { endingSoon: Personnel[] } => {
   // Business dates: a contract ending today counts, whatever the computer's zone.
-  const today = businessToday();
+  const today = businessToday(timeZone);
   const inThirtyDays = addDays(today, 30);
   // The contracts ending in the next 30 days, the soonest first.
   const endingSoon = personnel
     .filter((person) => {
-      const endDate = person.endDate ? businessDate(person.endDate) : "";
+      const endDate = person.endDate ? businessDate(person.endDate, timeZone) : "";
       return endDate !== "" && endDate >= today && endDate <= inThirtyDays;
     })
-    .sort((left, right) => businessDate(left.endDate!).localeCompare(businessDate(right.endDate!)));
+    .sort((left, right) => businessDate(left.endDate!, timeZone).localeCompare(businessDate(right.endDate!, timeZone)));
 
   return {
     endingSoon,
@@ -90,10 +91,10 @@ const PersonnelService = () => {
     [personnelRows, personnelNameSort],
   );
 
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const { timeZone } = useBusiness();
   const metrics = useMemo(
-    () => calculatePersonnelMetrics(personnel),
-    [personnel, businessTimeZone],
+    () => calculatePersonnelMetrics(personnel, timeZone),
+    [personnel, timeZone],
   );
   const hasResolvedPersonnelPage = personnelRows !== undefined;
   const [tab, setTab] = useState("team");

@@ -1,6 +1,5 @@
 import * as z from "zod";
 
-import { businessCountryAlpha2 } from "./business-countries";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
@@ -108,7 +107,6 @@ function normalizeOptionalPhoneField(
   path: Array<string | number>,
 ) {
   const rawValue = value?.trim() ?? "";
-  context = { businessCountry: businessCountryAlpha2(), ...context };
 
   if (!rawValue || isPhonePrefixOnly(rawValue, context)) {
     return undefined;
@@ -188,6 +186,8 @@ const currencyCodeSchema = z
 
 // Supplier validation schema
 export const supplierSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   name: z
     .string()
     .min(2, "Supplier name must be at least 2 characters")
@@ -220,7 +220,7 @@ export const supplierSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    {},
+    { businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );
@@ -311,6 +311,8 @@ type BillInput = z.infer<typeof billSchema>;
 
 // Customer validation schema
 export const customerSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   customerType: z.enum(["individual", "business"], {
     errorMap: () => ({ message: "Invalid customer type" }),
   }),
@@ -377,7 +379,7 @@ export const customerSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );
@@ -395,6 +397,8 @@ export const customerSchema = z.object({
 type CustomerInput = z.infer<typeof customerSchema>;
 
 const bookingObjectSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   propertyName: z.string().max(200).trim().optional(),
   platformBookingId: z.string().max(100).trim().optional(),
   platform: bookingPlatformSchema,
@@ -434,7 +438,7 @@ function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
     .transform((data, ctx) => {
       const guestPhone = normalizeOptionalPhoneField(
         data.guestPhone,
-        { country: data.guestCountry },
+        { country: data.guestCountry, businessCountry: data.businessCountry },
         ctx,
         ["guestPhone"],
       );
@@ -605,6 +609,8 @@ type InventorySupplierContactInput = {
 };
 
 export const inventorySupplierProfileSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   name: z
     .string()
     .min(2, "Supplier name must be at least 2 characters")
@@ -644,13 +650,13 @@ export const inventorySupplierProfileSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );
   const mobile = normalizeOptionalPhoneField(
     data.mobile,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["mobile"],
   );
@@ -662,13 +668,13 @@ export const inventorySupplierProfileSchema = z.object({
   const contacts = data.contacts.map((contact: InventorySupplierContactInput, index) => {
     const contactPhone = normalizeOptionalPhoneField(
       contact.phone,
-      { country: data.country },
+      { country: data.country, businessCountry: data.businessCountry },
       ctx,
       ["contacts", index, "phone"],
     );
     const contactMobile = normalizeOptionalPhoneField(
       contact.mobile,
-      { country: data.country },
+      { country: data.country, businessCountry: data.businessCountry },
       ctx,
       ["contacts", index, "mobile"],
     );
@@ -783,6 +789,8 @@ type CatalogManualTemplateInput = z.infer<typeof catalogManualTemplateSchema>;
 
 // Supplier edit validation schema (partial)
 export const supplierEditSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   phone: z
     .string()
     .max(30)
@@ -801,7 +809,7 @@ export const supplierEditSchema = z.object({
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    {},
+    { businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );

@@ -31,6 +31,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -100,6 +101,7 @@ const CustomerSaleDialog = ({
   sale,
   onSaved,
 }: CustomerSaleDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { groupLabel } = useTaxSettings();
@@ -198,7 +200,7 @@ const CustomerSaleDialog = ({
       setItemRows(mappedItems);
     } else {
       setCustomerId("");
-      setDate(businessToday());
+      setDate(businessToday(timeZone));
       setPaymentMethod("cash");
       setPaymentStatus("paid");
       setPaidAmountInput("");

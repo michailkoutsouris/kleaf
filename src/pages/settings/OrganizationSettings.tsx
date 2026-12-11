@@ -23,7 +23,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
-import { businessCountryAlpha2 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessRegistryLabels, taxIdLabel } from "@/lib/tax-id-warning";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
@@ -60,6 +60,7 @@ const EMPTY_PROFILE: BusinessProfile = {
 };
 
 const OrganizationSettings = () => {
+  const { countryAlpha2 } = useBusiness();
   // The open section is in the address (?tab=), so a link can land on it.
   const [tab, setTab] = useModuleTab("settings");
 
@@ -216,7 +217,7 @@ const OrganizationSettings = () => {
               )}
               {textRow(
                 "taxId",
-                taxIdLabel(businessCountryAlpha2()),
+                taxIdLabel(countryAlpha2),
                 t("Printed on every invoice and receipt."),
               )}
               {textRow("taxOffice", t("Tax Office"))}

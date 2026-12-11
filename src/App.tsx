@@ -16,9 +16,8 @@ import {
 import Layout from "@/components/Layout";
 import { DASHBOARD_PATH, MODULES, recordRoute, type ModuleId, type RecordModuleId } from "@/lib/modules";
 import { useFormatLocale } from "@/lib/formats";
-import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
-import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
+import { BusinessProvider } from "@/context/BusinessContext";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
@@ -164,18 +163,16 @@ const AppRoutes = () => {
 const PreferenceAwareAppShell = () => {
   useLanguage(); // re-render the app tree on language change so `t()` updates live
   useFormatLocale(); // and on a format change, so every date and number re-formats
-  useBusinessTimeZoneSync(); // and on a business time zone change, so every "today" is that zone's
-  useBusinessCountrySync();
 
   return (
-    <>
+    <BusinessProvider>
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
           <AppRoutes />
         </PageActionsProvider>
       </AppErrorBoundary>
-    </>
+    </BusinessProvider>
   );
 };
 

@@ -8,6 +8,7 @@ import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv-export";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
@@ -68,7 +69,8 @@ export function ExportReportsDialog({
     });
 
   const chosen = useMemo(() => saved.filter((r) => selected.has(r.publicId)), [saved, selected]);
-  const dateStamp = businessToday;
+  const { timeZone } = useBusiness();
+  const dateStamp = () => businessToday(timeZone);
 
   const describe = (report: SavedReportRecord) => {
     const l = resolveReportLabels(catalog, report.config);

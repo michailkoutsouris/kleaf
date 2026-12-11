@@ -38,7 +38,7 @@ beforeAll(() => {
 });
 
 import BillDialog from "@/components/bills/BillDialog";
-import { setBusinessTimeZone } from "@/lib/formats";
+import { inBusiness } from "@/test/business";
 import type { Bill, InventorySupplier } from "@/lib/storage";
 
 const { toast, saveBill } = vi.hoisted(() => ({
@@ -240,17 +240,15 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
 describe("BillDialog's default date", () => {
   afterEach(() => {
     vi.useRealTimers();
-    setBusinessTimeZone(null);
   });
 
   // 23:30 on 30 November in Los Angeles is already 1 December in UTC.
   it("is today in the business time zone", async () => {
     saveBill.mockReset().mockResolvedValue(undefined);
-    setBusinessTimeZone("America/Los_Angeles");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
     const user = userEvent.setup();
-    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />);
+    render(inBusiness(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />, { timeZone: "America/Los_Angeles" }));
 
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
     await user.click(await screen.findByRole("option", { name: /^mike/i }));

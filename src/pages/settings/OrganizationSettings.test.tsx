@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { setBusinessCountry } from "@/lib/business-countries";
+// The business country the component sees; a test sets it.
+const business = vi.hoisted(() => ({ country: null as string | null }));
+vi.mock("@/context/BusinessContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
+  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
+});
 import OrganizationSettings from "@/pages/settings/OrganizationSettings";
 
 import presetFile from "../../../data/country-presets.json";
@@ -33,7 +38,7 @@ describe("Business profile settings", () => {
     vi.stubGlobal("fetch", fetchMock);
     saveBusinessProfileMock.mockResolvedValue({ version: 1 });
     // A Greek business: its preset names the tax ID, and setup copied its GEMI registry into the settings.
-    setBusinessCountry("GR");
+    business.country = "GR";
     saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "GR", businessRegistry: presetFile.presets.GR.businessRegistry, version: 1 };
 
     render(
@@ -70,12 +75,12 @@ describe("Business profile settings", () => {
       0,
     );
     expect(fetchMock).not.toHaveBeenCalled();
-    setBusinessCountry(null);
+    business.country = null;
     saved.settings = undefined;
   });
 
   it("asks for registry fields only where the business file's settings name a registry, in their wording", () => {
-    setBusinessCountry("DE");
+    business.country = "DE";
     saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "DE", businessRegistry: null, version: 1 };
     const { unmount } = render(
       <MemoryRouter>
@@ -94,7 +99,7 @@ describe("Business profile settings", () => {
     );
     expect(screen.getByRole("textbox", { name: "Register number" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Register court" })).toBeInTheDocument();
-    setBusinessCountry(null);
+    business.country = null;
     saved.settings = undefined;
   });
 });

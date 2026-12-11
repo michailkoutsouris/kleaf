@@ -16,6 +16,7 @@ import {
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -123,6 +124,7 @@ const RegisterClosureDialog = ({
   reconciliation,
   isMultiLocation = false,
 }: RegisterClosureDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [loading, setLoading] = useState(false);
@@ -175,7 +177,7 @@ const RegisterClosureDialog = ({
     } else {
       reset({
         ...emptyForm,
-        date: businessToday(),
+        date: businessToday(timeZone),
         openingCash:
           baseRegisterAmount != null ? String(baseRegisterAmount) : "",
       });

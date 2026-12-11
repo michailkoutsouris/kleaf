@@ -30,6 +30,7 @@ import {
   type ImportRequest,
   type ImportResult,
 } from "@/lib/storage";
+import { useBusiness } from "@/context/BusinessContext";
 import { customerSchema, inventorySupplierProfileSchema, validationIssues } from "@/lib/validation";
 
 type ImportField = { field: string; label: string; required?: boolean };
@@ -49,7 +50,7 @@ export interface ImportKind {
   preview: (request: ImportRequest) => Promise<ImportPreview>;
   run: (request: ImportRequest) => Promise<ImportResult>;
   /** The kind's form checks (src/lib/validation.ts) on the rows the local service previewed. */
-  formErrors?: (preview: ImportPreview) => ImportRowError[];
+  formErrors?: (preview: ImportPreview, businessCountry: string | undefined) => ImportRowError[];
   /** Catalog items: without a type column, the owner picks one type for the whole file. */
   typeChoice?: boolean;
 }
@@ -69,9 +70,10 @@ export const CUSTOMER_IMPORT: ImportKind = {
   failed: "Couldn't import customers",
   preview: previewCustomerImport,
   run: importCustomers,
-  formErrors: ({ records }) =>
+  formErrors: ({ records }, businessCountry) =>
     records.flatMap(({ row, ...c }) =>
       validationIssues(customerSchema, {
+        businessCountry,
         customerType: "individual",
         fullName: c.fullName ?? "",
         companyName: c.companyName || undefined,
@@ -125,10 +127,11 @@ export const SUPPLIER_IMPORT: ImportKind = {
   preview: previewSupplierImport,
   run: importSuppliers,
   // The supplier form's checks, on the fields the file fills (payment and currency take the form's defaults on save).
-  formErrors: ({ records }) =>
+  formErrors: ({ records }, businessCountry) =>
     records.flatMap(({ row, ...s }) => {
       const text = (key: string) => (s[key] as string | undefined) || undefined;
       return validationIssues(inventorySupplierProfileSchema, {
+        businessCountry,
         ...Object.fromEntries(SUPPLIER_FIELDS.map(({ field }) => [field, text(field)])),
         name: text("name") ?? "",
         supplierType: "wholesaler",
@@ -234,6 +237,7 @@ const STEP_NAMES = ["Choose the file", "Match the columns", "Review and import"]
  */
 export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: boolean; onClose: () => void }) {
   const uid = useId();
+  const business = useBusiness();
   const fields = useFieldRegistry();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [file, setFile] = useState<{ name: string; table: ImportTable } | null>(null);
@@ -306,7 +310,7 @@ export function ImportDialog({ kind, open, onClose }: { kind: ImportKind; open: 
     setBusy(true);
     try {
       const result = await kind.preview(request());
-      const errors = [...result.errors, ...(kind.formErrors?.(result) ?? [])].sort((a, b) => a.row - b.row);
+      const errors = [...result.errors, ...(kind.formErrors?.(result, business.countryAlpha2) ?? [])].sort((a, b) => a.row - b.row);
       const failing = new Set(errors.map((e) => e.row));
       setPreview({ records: result.records.filter((r) => !failing.has(r.row)), errors });
       goTo(3);

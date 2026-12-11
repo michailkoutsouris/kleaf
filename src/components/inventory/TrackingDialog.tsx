@@ -10,6 +10,7 @@ import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -43,6 +44,7 @@ export function TrackingDialog({
   onClose: () => void;
   item: InventoryItem | null;
 }) {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
   const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery<SerialRecord[]>(
@@ -80,7 +82,7 @@ export function TrackingDialog({
   // The register's rows keep their place while they load.
   const loading = mode === "serial" ? serialData === undefined : lotData === undefined;
   const loadFailed = loading && Boolean(mode === "serial" ? serialError : lotError);
-  const today = businessToday();
+  const today = businessToday(timeZone);
 
   return (
     <FormDialogShell

@@ -22,6 +22,7 @@ import { issueFailureToast } from "@/components/invoicing/issue-failure";
 import { t } from "@/lib/i18n";
 import { createDeliveryNote, type DeliveryPurpose } from "@/lib/invoices-storage";
 import { invoiceDisplayNumber } from "@/lib/invoice-document";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { DELIVERY_PURPOSE } from "@/lib/invoice-format";
 
@@ -33,8 +34,6 @@ interface DeliveryNoteDialogProps {
   /** Optional summary of the sale shown above the form. */
   saleSummary?: ReactNode;
 }
-
-const todayIso = businessToday;
 
 /**
  * Issues a δελτίο αποστολής (delivery note) for a customer sale — a numbered
@@ -48,9 +47,10 @@ export function DeliveryNoteDialog({
   saleSummary,
 }: DeliveryNoteDialogProps) {
   const uid = useId();
+  const { timeZone, countryAlpha2 } = useBusiness();
   const [vehiclePlate, setVehiclePlate] = useState("");
   const [purpose, setPurpose] = useState<DeliveryPurpose>("sale");
-  const [dispatchDate, setDispatchDate] = useState(todayIso());
+  const [dispatchDate, setDispatchDate] = useState(businessToday(timeZone));
   const [loadingAddress, setLoadingAddress] = useState("");
   const [unloadingAddress, setUnloadingAddress] = useState("");
   const [notes, setNotes] = useState("");
@@ -59,7 +59,7 @@ export function DeliveryNoteDialog({
   useFormFill(open, [], () => {
     setVehiclePlate("");
     setPurpose("sale");
-    setDispatchDate(todayIso());
+    setDispatchDate(businessToday(timeZone));
     setLoadingAddress("");
     setUnloadingAddress("");
     setNotes("");
@@ -85,7 +85,7 @@ export function DeliveryNoteDialog({
       });
       onClose();
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the delivery note"), error));
+      toast(issueFailureToast(t("Couldn't issue the delivery note"), error, countryAlpha2));
     } finally {
       setBusy(false);
     }

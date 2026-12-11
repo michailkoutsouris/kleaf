@@ -4,6 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatNumber } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
@@ -47,6 +48,7 @@ type InventoryPageMetrics = {
 };
 
 const InventoryService = () => {
+  const { timeZone } = useBusiness();
   const language = useLanguage();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
@@ -263,7 +265,7 @@ const InventoryService = () => {
       ) : null}
       <Button
         variant="ghost"
-        onClick={() => csv.download(`kleaf-inventory-${businessToday()}.csv`)}
+        onClick={() => csv.download(`kleaf-inventory-${businessToday(timeZone)}.csv`)}
         disabled={!csv.ready}
       >
         <DownloadIcon />

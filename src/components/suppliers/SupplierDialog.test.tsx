@@ -4,7 +4,12 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
-import { setBusinessCountry } from "@/lib/business-countries";
+// The business country the component sees; a test sets it.
+const business = vi.hoisted(() => ({ country: null as string | null }));
+vi.mock("@/context/BusinessContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
+  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
+});
 
 const saveInventorySupplierMock = vi.fn();
 const businessCurrency = vi.hoisted(() => ({ code: "GBP" as string | null }));
@@ -25,11 +30,13 @@ vi.mock("@/lib/storage", async (importOriginal) => ({
 }));
 
 describe("SupplierDialog", () => {
-  beforeEach(() => setBusinessCountry("GR"));
+  beforeEach(() => {
+    business.country = "GR";
+  });
 
   it("starts a new supplier in the business country", async () => {
     const user = userEvent.setup();
-    setBusinessCountry("DE");
+    business.country = "DE";
     saveInventorySupplierMock.mockResolvedValue({ id: "SUP-DE0001" });
 
     render(<MemoryRouter><SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} /></MemoryRouter>);

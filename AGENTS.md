@@ -136,9 +136,10 @@ Read before you change anything:
   it, Settings > Business time zone). A new business file starts with the
   computer's zone. It decides what today, this month, a reporting period and a
   business date are; times still display in the computer's zone. In the UI
-  take dates from `businessToday()`, `businessTodayDate()` (a local-midnight
-  `Date` for date-fns) and `businessDate(value)` in `src/lib/formats.ts`, which
-  `useBusinessTimeZoneSync` keeps on the setting. In handlers the business
+  take the zone from `useBusiness().timeZone` (below) and dates from
+  `businessToday(timeZone)`, `businessTodayDate(timeZone)` (a local-midnight
+  `Date` for date-fns) and `businessDate(value, timeZone)` in
+  `src/lib/formats.ts`; the metric series take it too. In handlers the business
   date is `session.today` and the zone `session.timeZone` (dispatch reads the
   setting once per call and fills both, by the service's clock); date math is
   `dateInTimeZone`, `startOfDayInTimeZone`, `addDays` and `addMonths` from
@@ -158,6 +159,15 @@ Read before you change anything:
   and a document takes its source's. The euro lives only in the country preset data:
   `tools/currency-literals.test.ts` fails on a euro sign, an `EUR` literal, a
   euro icon or the word euro in UI, handler or desktop code.
+- **Business context:** the open business file's settings reach the window
+  once, through `BusinessProvider` (`src/context/BusinessContext.tsx`, mounted
+  by App inside the gate). `useBusiness()` gives its country (preset key,
+  `countryAlpha2`, `countryAlpha3`), `timeZone` and `currencyCode`;
+  `useSettings()` is the one settings read, typed by the service
+  (`BusinessSettings = RpcResult<"settings.getSettings">`). Nothing keeps the
+  country or zone in a module variable: code outside a component takes them as
+  arguments. Tests wrap a component with `businessWrapper(settings)` /
+  `inBusiness(ui, settings)` (`src/test/business.tsx`).
 
 ### Source of truth
 
@@ -1778,7 +1788,9 @@ staff, leads, appointments, guests, imports) goes through `toOptionalPhone`
 number that parses is stored as E.164 in its record's country, and anything
 else is kept as typed. A local number on a record with no country is read in
 the business country (`session.businessCountry`; in the window
-`businessCountryAlpha2()`, which `PhoneInput` and the form schemas use too),
+`useBusiness().countryAlpha2`, which `PhoneInput` uses and the form schemas
+take as their `businessCountry` field; storage functions send phones as typed
+and leave normalizing to the service),
 and kept as typed in a business with no country (Other): never read in a
 guessed country. A phone never refuses its record.
 
@@ -1850,9 +1862,8 @@ documents #45 moves onto the engine. Tests: `service/tests/local/taxes.test.ts`,
 `src/components/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed
-without its country code is read as one of its numbers (`businessCountryAlpha3`
-/ `businessCountryAlpha2` in `src/lib/business-countries.ts`, kept on the
-setting by `useBusinessCountrySync`; none for Other).
+without its country code is read as one of its numbers (`useBusiness()`'s
+`countryAlpha3` / `countryAlpha2`; none for Other).
 The customer and supplier forms check a tax ID against the preset of the
 record's country (`taxIdWarning`, `src/lib/tax-id-warning.ts`, on this
 computer only). A mismatch shows a warning naming the preset's tax-ID label and

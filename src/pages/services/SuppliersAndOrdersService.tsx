@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { formatNumber, formatTotalsByCurrency, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
@@ -50,6 +51,7 @@ type ProcurementPageMetrics = {
 };
 
 const SuppliersAndOrdersService = () => {
+  const { timeZone } = useBusiness();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, handleTabChange] = useModuleTab("suppliers-orders");
 
@@ -213,7 +215,6 @@ const SuppliersAndOrdersService = () => {
   };
 
   const { currencyCode } = useOrganizationCurrency();
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
   const metrics = useMemo<ProcurementPageMetrics>(() => {
     const openOrders = orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status));
     const received = orders.filter((order) => order.status === "received");
@@ -223,15 +224,15 @@ const SuppliersAndOrdersService = () => {
       totalOrders: orders.length,
       activeOrders: openOrders.length,
       receivedOrders: received.length,
-      receivedPerDay: dailySeries(received, (order) => order.receivedDate),
-      receivedByMonth: monthlySeries(received, (order) => order.receivedDate),
+      receivedPerDay: dailySeries(received, (order) => order.receivedDate, { timeZone }),
+      receivedByMonth: monthlySeries(received, (order) => order.receivedDate, { timeZone }),
       // Never added across currencies (an order keeps its supplier's).
       pendingValue: formatTotalsByCurrency(
         openOrders.map((order) => ({ amount: order.total || 0, currency: order.currency || currencyCode })),
         currencyCode,
       ),
     };
-  }, [orders, suppliers.length, currencyCode, businessTimeZone]);
+  }, [orders, suppliers.length, currencyCode, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();

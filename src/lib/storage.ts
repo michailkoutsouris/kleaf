@@ -1,14 +1,10 @@
 // Domain data access. Business reads/writes go through the Worker RPC transport
 // (`rpcQuery`/`rpcMutation`); TanStack Query caches the reads and the one
 // refresh rule (query-client.ts) refreshes them after every commit.
-import { businessDate, businessToday } from "@/lib/formats";
 import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { saveSettingsChange } from "@/lib/settings-storage";
-import { businessCountryAlpha2, businessCountryAlpha3 } from "@/lib/business-countries";
-import { normalizeCountryToAlpha3 } from "@/shared/country";
 import type { CountryPreset } from "@/shared/country-presets";
 import { normalizeCurrencyCode } from "@/shared/currency";
-import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "@/shared/phone";
 import type { LineTax } from "@/shared/tax-engine";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockMovementType, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
@@ -18,59 +14,6 @@ import { api, type RpcName } from "@/lib/rpc-api";
 
 /** A new id for a record the window is about to save; the service treats it as an idempotency hint. */
 export const createClientPublicId = (prefix: PublicIdPrefix) => publicIdWith(prefix);
-
-function toCanonicalCountry(
-  value: string | null | undefined,
-  fallback?: string,
-) {
-  const normalized = normalizeCountryToAlpha3(value);
-  if (normalized) {
-    return normalized;
-  }
-
-  return fallback;
-}
-
-function toOptionalCanonicalCountry(value: string | null | undefined) {
-  return toCanonicalCountry(value);
-}
-
-function toCanonicalPhone(
-  value: string | null | undefined,
-  context: PhoneContext = {},
-  fallback?: string,
-) {
-  const normalized = normalizePhoneToE164(value, { businessCountry: businessCountryAlpha2(), ...context });
-  if (normalized) {
-    return normalized;
-  }
-
-  return fallback;
-}
-
-function toOptionalCanonicalPhone(
-  value: string | null | undefined,
-  context: PhoneContext = {},
-) {
-  return toCanonicalPhone(value, context);
-}
-
-function toCompatiblePhone(
-  value: string | null | undefined,
-  context: PhoneContext = {},
-) {
-  const normalized = toOptionalCanonicalPhone(value, context);
-  if (normalized) {
-    return normalized;
-  }
-
-  const trimmed = value?.trim() ?? "";
-  if (!trimmed || isPhonePrefixOnly(trimmed, { businessCountry: businessCountryAlpha2(), ...context })) {
-    return undefined;
-  }
-
-  return trimmed;
-}
 
 /** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
 export interface Bill {
@@ -1205,8 +1148,8 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     propertyName: booking.propertyName,
     guestName: booking.guestName || "",
     guestEmail: booking.guestEmail || "",
-    guestPhone: toOptionalCanonicalPhone(booking.guestPhone, { country: booking.guestCountry }) || undefined,
-    guestCountry: toOptionalCanonicalCountry(booking.guestCountry),
+    guestPhone: booking.guestPhone || undefined,
+    guestCountry: booking.guestCountry || undefined,
     guestTaxId: booking.guestTaxId,
     checkInDate: booking.checkInDate || "",
     checkOutDate: booking.checkOutDate || "",
@@ -1220,7 +1163,7 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     hostServiceFee: booking.hostServiceFee ?? undefined,
     grossRevenue: booking.grossRevenue ?? undefined,
     bookingStatus: booking.bookingStatus || "confirmed",
-    bookingDate: booking.bookingDate || businessToday(),
+    bookingDate: booking.bookingDate,
   });
 };
 
@@ -1293,7 +1236,6 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
   const pick = <K extends keyof Customer>(key: K) => edit[key] ?? saved?.[key];
   const clearable = <K extends "priceListId" | "creditLimit" | "taxGroupId">(key: K) =>
     edit[key] !== undefined ? edit[key] : saved?.[key];
-  const country = toCanonicalCountry(pick("country")) || businessCountryAlpha3();
   return {
     id,
     customerType: pick("customerType") ?? "individual",
@@ -1302,11 +1244,11 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
     taxId: pick("taxId") || undefined,
     taxOffice: pick("taxOffice") || undefined,
     email: pick("email") || undefined,
-    phone: toOptionalCanonicalPhone(pick("phone"), { country }) || undefined,
+    phone: pick("phone") || undefined,
     address: pick("address") || undefined,
     city: pick("city") || undefined,
     postalCode: pick("postalCode") || undefined,
-    country,
+    country: pick("country"),
     customerSegment: pick("customerSegment") ?? "new",
     preferredContactMethod: pick("preferredContactMethod") ?? "email",
     marketingConsent: Boolean(pick("marketingConsent")),
@@ -1483,39 +1425,6 @@ export type PersonnelMetrics = {
 };
 
 
-function calculatePersonnelMetrics(personnel: Personnel[]): PersonnelMetrics {
-  const today = new Date(businessToday());
-  const inThirtyDays = new Date(today);
-  inThirtyDays.setUTCDate(inThirtyDays.getUTCDate() + 30);
-
-  return {
-    totalPersonnel: personnel.length,
-    activePersonnel: personnel.filter(
-      (person) => person.employmentStatus === "active",
-    ).length,
-    onLeavePersonnel: personnel.filter(
-      (person) => person.employmentStatus === "on_leave",
-    ).length,
-    contractorPersonnel: personnel.filter(
-      (person) => person.employmentType === "contractor",
-    ).length,
-    departments: new Set(
-      personnel
-        .map((person) => person.department?.trim())
-        .filter((department): department is string => Boolean(department)),
-    ).size,
-    contractsEndingSoon: personnel.filter((person) => {
-      if (!person.endDate) return false;
-      const endDate = new Date(person.endDate);
-      return (
-        !Number.isNaN(endDate.getTime()) &&
-        endDate >= today &&
-        endDate <= inThirtyDays
-      );
-    }).length,
-  };
-}
-
 const JOB_TITLE_FIELDS = [
   "officialTitleUri",
   "officialTitleCode",
@@ -1566,16 +1475,13 @@ function buildLocalPersonnel(
     salaryAmount: payload.salaryAmount ?? existing?.salaryAmount ?? null,
     hourlyRate: payload.hourlyRate ?? existing?.hourlyRate ?? null,
     email: payload.email ?? existing?.email ?? null,
-    phone:
-      toCompatiblePhone(payload.phone ?? existing?.phone) ?? null,
+    phone: payload.phone ?? existing?.phone ?? null,
     taxId: payload.taxId ?? existing?.taxId ?? null,
     socialInsuranceNumber:
       payload.socialInsuranceNumber ?? existing?.socialInsuranceNumber ?? null,
     emergencyContactName:
       payload.emergencyContactName ?? existing?.emergencyContactName ?? null,
-    emergencyContactPhone:
-      toCompatiblePhone(
-        payload.emergencyContactPhone ?? existing?.emergencyContactPhone) ?? null,
+    emergencyContactPhone: payload.emergencyContactPhone ?? existing?.emergencyContactPhone ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
     locationId: payload.locationId ?? existing?.locationId ?? null,
     isActive: payload.isActive ?? existing?.isActive ?? true,
@@ -1611,13 +1517,11 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
     salaryAmount: personnel.salaryAmount ?? undefined,
     hourlyRate: personnel.hourlyRate ?? undefined,
     email: personnel.email || undefined,
-    phone:
-      toOptionalCanonicalPhone(personnel.phone) || undefined,
+    phone: personnel.phone || undefined,
     taxId: personnel.taxId || undefined,
     socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
     emergencyContactName: personnel.emergencyContactName || undefined,
-    emergencyContactPhone:
-      toOptionalCanonicalPhone(personnel.emergencyContactPhone) || undefined,
+    emergencyContactPhone: personnel.emergencyContactPhone || undefined,
     notes: personnel.notes || undefined,
     locationId: personnel.locationId ?? undefined,
   };
@@ -1671,47 +1575,21 @@ export const deletePersonnel = async (id: string): Promise<void> => {
 };
 
 
-const normalizeSupplierResponse = (
-  supplier: InventorySupplier,
-): InventorySupplier => ({
-  ...supplier,
-  phone:
-    toCompatiblePhone(supplier.phone, { country: supplier.country }) ??
-    undefined,
-  mobile:
-    toCompatiblePhone(supplier.mobile, { country: supplier.country }) ??
-    undefined,
-  contacts: supplier.contacts?.map((contact) => ({
-    ...contact,
-    phone:
-      toCompatiblePhone(contact.phone, { country: supplier.country }) ??
-      undefined,
-    mobile:
-      toCompatiblePhone(contact.mobile, { country: supplier.country }) ??
-      undefined,
-  })),
-});
-
 export const getInventorySuppliers = async (params?: {
   q?: string;
   status?: InventorySupplierStatus;
   limit?: number;
 }): Promise<InventorySupplier[]> => {
-  const suppliers = await rpcQuery<InventorySupplier[]>(
+  return rpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     { q: params?.q, status: params?.status, limit: params?.limit },
   );
-  return suppliers.map(normalizeSupplierResponse);
 };
 
 export const getInventorySupplierById = async (
   id: string,
 ): Promise<InventorySupplier | null> => {
-  const supplier = await rpcQuery<InventorySupplier | null>(
-    api.inventory.getInventorySupplier,
-    { id },
-  );
-  return supplier ? normalizeSupplierResponse(supplier) : null;
+  return rpcQuery<InventorySupplier | null>(api.inventory.getInventorySupplier, { id });
 };
 
 export const saveInventorySupplier = async (
@@ -1727,19 +1605,13 @@ export const saveInventorySupplier = async (
       taxId: supplier.taxId,
       taxOffice: supplier.taxOffice,
       email: supplier.email,
-      phone:
-        toOptionalCanonicalPhone(supplier.phone, {
-          country: supplier.country,
-        }) || undefined,
-      mobile:
-        toOptionalCanonicalPhone(supplier.mobile, {
-          country: supplier.country,
-        }) || undefined,
+      phone: supplier.phone || undefined,
+      mobile: supplier.mobile || undefined,
       website: supplier.website,
       address: supplier.address,
       city: supplier.city,
       postalCode: supplier.postalCode,
-      country: toOptionalCanonicalCountry(supplier.country),
+      country: supplier.country || undefined,
       status: supplier.status,
       supplierType: supplier.supplierType,
       paymentTerms: supplier.paymentTerms,
@@ -1755,14 +1627,8 @@ export const saveInventorySupplier = async (
         name: contact.name,
         role: contact.role,
         email: contact.email,
-        phone:
-          toOptionalCanonicalPhone(contact.phone, {
-            country: supplier.country,
-          }) || undefined,
-        mobile:
-          toOptionalCanonicalPhone(contact.mobile, {
-            country: supplier.country,
-          }) || undefined,
+        phone: contact.phone || undefined,
+        mobile: contact.mobile || undefined,
         isPrimary: contact.isPrimary,
         notes: contact.notes,
       })),
@@ -1770,8 +1636,7 @@ export const saveInventorySupplier = async (
       clientMutationId: createClientMutationId(),
     },
   );
-  const normalized = normalizeSupplierResponse(saved);
-  return normalized;
+  return saved;
 };
 
 export const deleteInventorySupplier = async (

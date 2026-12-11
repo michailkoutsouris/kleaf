@@ -12,6 +12,7 @@ import {
 import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, parseDateValue, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
@@ -58,6 +59,7 @@ function DatePickerField({
   "aria-describedby": describedBy,
   clearable = false,
 }: DatePickerFieldProps) {
+  const { timeZone } = useBusiness();
   const [open, setOpen] = React.useState(false);
   const valueId = React.useId();
   const selectedDate = parseDateValue(value);
@@ -104,8 +106,8 @@ function DatePickerField({
             disabled={disabledDates}
           />
           <CalendarFooter
-            onToday={() => pick(businessTodayDate())}
-            todayDisabled={!canPickToday(disabledDates)}
+            onToday={() => pick(businessTodayDate(timeZone))}
+            todayDisabled={!canPickToday(businessTodayDate(timeZone), disabledDates)}
             onClear={
               clearable && selectedDate
                 ? () => {

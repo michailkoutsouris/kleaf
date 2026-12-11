@@ -20,6 +20,7 @@ import { t } from "@/lib/i18n";
 import { sanitizeNumber } from "@/lib/sanitize";
 import { saveBill, type Bill, type InventorySupplier } from "@/lib/storage";
 import { billSchema, validateInput } from "@/lib/validation";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 
 const parseDateString = (dateStr: string): string | null => {
@@ -39,6 +40,7 @@ interface BillDialogProps {
 }
 
 const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   // An order's amount is the sum of its lines and it has no title of its own.
   const fromOrder = bill?.kind === "order";
@@ -74,7 +76,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     setSupplierId("");
     setName("");
     setAmount("");
-    setBillDate(businessToday());
+    setBillDate(businessToday(timeZone));
   });
 
   const handleSaveBill = async () => {

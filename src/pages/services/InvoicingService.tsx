@@ -40,7 +40,8 @@ import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "@/components/invoicing/AccountantExportDialog";
-import { businessToday, formatDate, formatNumber, formatTotalsByCurrency, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -142,7 +143,7 @@ const InvoicingService = () => {
     language: languageOverrides[invoice.publicId] ?? invoice.language,
   });
 
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const { timeZone, countryAlpha2 } = useBusiness();
   const metrics = useMemo(() => {
     // One total per currency: invoices in different currencies are never added together.
     const totalAmount = formatTotalsByCurrency(
@@ -152,7 +153,7 @@ const InvoicingService = () => {
       })),
       businessCurrency,
     );
-    const month = businessToday().slice(0, 7);
+    const month = businessToday(timeZone).slice(0, 7);
     const monthAmount = formatTotalsByCurrency(
       invoices
         .filter((invoice) => (invoice.issueDate ?? "").startsWith(month))
@@ -171,13 +172,13 @@ const InvoicingService = () => {
       totalAmount,
       monthAmount,
       drafts,
-      perDay: dailySeries(invoices, (invoice) => invoice.issueDate),
-      byMonth: monthlySeries(invoices, (invoice) => invoice.issueDate),
+      perDay: dailySeries(invoices, (invoice) => invoice.issueDate, { timeZone }),
+      byMonth: monthlySeries(invoices, (invoice) => invoice.issueDate, { timeZone }),
       monthPerDay: oneCurrency
-        ? monthToDate(dailySeries(invoices, (invoice) => invoice.issueDate, (invoice) => Number(invoice.totals.payableAmount) || 0))
+        ? monthToDate(dailySeries(invoices, (invoice) => invoice.issueDate, { timeZone, value: (invoice) => Number(invoice.totals.payableAmount) || 0 }), businessToday(timeZone))
         : null,
     };
-  }, [invoices, businessCurrency, businessTimeZone]);
+  }, [invoices, businessCurrency, timeZone]);
 
   const handlePreview = (invoice: InvoiceRecord) => setPreviewInvoice(getDisplayInvoice(invoice));
   // A link to one invoice (a toast, a notification, History) opens its preview.
@@ -257,7 +258,7 @@ const InvoicingService = () => {
       const saved = await issueInvoice(invoice.publicId);
       toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved), actions: [toastLinks.invoice(saved.publicId)] });
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the document"), error));
+      toast(issueFailureToast(t("Couldn't issue the document"), error, countryAlpha2));
     }
   };
 
@@ -273,7 +274,7 @@ const InvoicingService = () => {
       });
       setPendingCredit(null);
     } catch (error) {
-      toast(issueFailureToast(t("Couldn't issue the credit note"), error));
+      toast(issueFailureToast(t("Couldn't issue the credit note"), error, countryAlpha2));
     } finally {
       setCrediting(false);
     }

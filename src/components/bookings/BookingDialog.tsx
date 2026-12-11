@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { saveBooking, type Booking, updateBooking } from "@/lib/storage";
 import { toast } from "@/lib/toast";
@@ -43,6 +44,8 @@ const BookingDialog = ({
   booking,
   onSaved,
 }: BookingDialogProps) => {
+  const business = useBusiness();
+  const { timeZone } = business;
   const uid = useId();
   const fields = useFieldRegistry();
   const [propertyName, setPropertyName] = useState("");
@@ -151,6 +154,7 @@ const BookingDialog = ({
 
     try {
       const validation = validateInput(bookingSchema, {
+        businessCountry: business.countryAlpha2,
         propertyName: sanitizeText(propertyName, 200) || undefined,
         platformBookingId: sanitizeText(platformBookingId, 100) || undefined,
         platform: platform || DEFAULT_BOOKING_PLATFORM,
@@ -205,7 +209,7 @@ const BookingDialog = ({
         hostServiceFee: validation.data.hostServiceFee,
         grossRevenue: validation.data.grossRevenue,
         netAmount: validation.data.netAmount,
-        bookingDate: businessToday(),
+        bookingDate: businessToday(timeZone),
       } satisfies Partial<Booking>;
 
       setSaving(true);

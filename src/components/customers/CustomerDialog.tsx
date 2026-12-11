@@ -20,7 +20,7 @@ import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons"
 import { saveCustomer, updateCustomer, type Customer } from "@/lib/storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessCountryAlpha3 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeEmail, sanitizeText } from "@/lib/sanitize";
@@ -63,7 +63,8 @@ const CustomerDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState(businessCountryAlpha3);
+  const business = useBusiness();
+  const [country, setCountry] = useState(business.countryAlpha3);
   const [preferredContact, setPreferredContact] = useState<
     "email" | "phone" | "sms"
   >("email");
@@ -106,7 +107,7 @@ const CustomerDialog = ({
       setAddress(customer.address || "");
       setCity(customer.city || "");
       setPostalCode(customer.postalCode || "");
-      setCountry(customer.country || businessCountryAlpha3());
+      setCountry(customer.country || business.countryAlpha3);
       setPreferredContact(customer.preferredContactMethod);
       setMarketingConsent(customer.marketingConsent);
       setNotes(customer.notes || "");
@@ -125,7 +126,7 @@ const CustomerDialog = ({
       setAddress("");
       setCity("");
       setPostalCode("");
-      setCountry(businessCountryAlpha3());
+      setCountry(business.countryAlpha3);
       setPreferredContact("email");
       setMarketingConsent(false);
       setNotes("");
@@ -150,6 +151,7 @@ const CustomerDialog = ({
     }
 
     const validation = validateInput(customerSchema, {
+      businessCountry: business.countryAlpha2,
       customerType: customerType,
       fullName: sanitizeText(fullName, 200),
       companyName: sanitizeText(companyName, 200) || undefined,
@@ -342,7 +344,7 @@ const CustomerDialog = ({
               if (patch.address !== undefined) setAddress(patch.address);
               if (patch.city !== undefined) setCity(patch.city);
               if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
-              if (patch.country !== undefined) setCountry(patch.country || businessCountryAlpha3());
+              if (patch.country !== undefined) setCountry(patch.country || business.countryAlpha3);
             }}
             countryRequired
           />

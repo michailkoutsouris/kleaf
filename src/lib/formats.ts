@@ -29,10 +29,6 @@ function readLocale(reported: string | undefined): string | undefined {
 
 const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
 
-// Business time zone changes reach the formats' subscribers through this list; the
-// format locale and discreet mode are preferences (src/lib/preferences.ts).
-const timeZoneListeners = new Set<() => void>();
-
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
 export const FORMAT_LOCALES: readonly string[] = [
   ...new Set([
@@ -99,14 +95,10 @@ const hiddenFormat = (format: Intl.NumberFormat) =>
     resolvedOptions: () => format.resolvedOptions(),
   }) as unknown as Intl.NumberFormat;
 
-/** Calls `onChange` after the format locale, discreet mode or the business time zone changes. */
+/** Calls `onChange` after the format locale or discreet mode changes (both preferences, src/lib/preferences.ts). */
 export function subscribeFormats(onChange: () => void): () => void {
   const unsubscribe = [subscribePreference("formatLocale", onChange), subscribePreference("discreet", onChange)];
-  timeZoneListeners.add(onChange);
-  return () => {
-    unsubscribe.forEach((stop) => stop());
-    timeZoneListeners.delete(onChange);
-  };
+  return () => unsubscribe.forEach((stop) => stop());
 }
 
 /** The locale every format uses: the override, else the computer's. */
@@ -209,35 +201,19 @@ export function formatTimeAgo(value: Date | string | number, now = Date.now(), s
 }
 
 // ── The business time zone ──────────────────────────────────────────────────
-// The business file's own zone (Settings > Business time zone, read by
-// useBusinessTimeZoneSync) decides what today, this month and a business date
-// are; the computer's zone stands in until the settings load. Times still
-// display in the computer's zone.
+// The business file's own zone (Settings > Business time zone; components take
+// it from useBusiness(), context/BusinessContext.tsx) decides what today, this
+// month and a business date are. Times still display in the computer's zone.
 
-let businessTimeZone: string | null = null;
-
-/** The business time zone, or the computer's while none is known. */
-export const getBusinessTimeZone = (): string => businessTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** Sets the business time zone from the business file's settings; null falls back to the computer's. */
-export function setBusinessTimeZone(timeZone: string | null) {
-  if (timeZone === businessTimeZone) return;
-  businessTimeZone = timeZone;
-  timeZoneListeners.forEach((listener) => listener());
-}
-
-/** Re-renders when the business time zone changes; returns it. */
-export const useBusinessTimeZone = (): string => useSyncExternalStore(subscribeFormats, getBusinessTimeZone);
-
-/** The business date ("YYYY-MM-DD") of a moment, now by default; a date-only value already is one ("" if invalid). */
-export function businessDate(value: Date | string | number = Date.now()): string {
+/** The business date ("YYYY-MM-DD") of a moment in `timeZone`; a date-only value already is one ("" if invalid). */
+export function businessDate(value: Date | string | number, timeZone: string): string {
   const date = toDate(value);
   if (!date || Number.isNaN(date.getTime())) return "";
-  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateInTimeZone(getBusinessTimeZone(), date);
+  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateInTimeZone(timeZone, date);
 }
 
 /** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
-export const businessToday = (): string => businessDate();
+export const businessToday = (timeZone: string): string => businessDate(Date.now(), timeZone);
 
 /** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
 export const timeZoneNames = (): string[] =>
@@ -272,7 +248,7 @@ export const dateTimeValueOf = (stored: string | null | undefined): string => {
 };
 
 /** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
-export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);
+export const businessTodayDate = (timeZone: string): Date => new Date(`${businessToday(timeZone)}T00:00:00`);
 
 // ── Amounts ─────────────────────────────────────────────────────────────────
 

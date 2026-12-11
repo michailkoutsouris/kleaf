@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/components/customers/CustomerDialog";
-import { setBusinessCountry } from "@/lib/business-countries";
+// The business country the component sees; a test sets it.
+const business = vi.hoisted(() => ({ country: null as string | null }));
+vi.mock("@/context/BusinessContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
+  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
+});
 
 const saveCustomerMock = vi.fn();
 const updateCustomerMock = vi.fn();
@@ -41,12 +46,12 @@ beforeAll(() => {
 describe("CustomerDialog local-first submit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    setBusinessCountry("GR");
+    business.country = "GR";
   });
 
   it("starts a new customer in the business country", async () => {
     const user = userEvent.setup();
-    setBusinessCountry("DE");
+    business.country = "DE";
     saveCustomerMock.mockResolvedValue({ id: "CUS-DE0001" });
 
     render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);

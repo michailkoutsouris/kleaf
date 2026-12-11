@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
+import { setFormatOverride } from "@/lib/formats";
+import { businessWrapper } from "@/test/business";
 import Dashboard from "@/pages/Dashboard";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
@@ -35,7 +36,6 @@ describe("the dashboard's today", () => {
   const computerZone = process.env.TZ;
   afterEach(() => {
     vi.useRealTimers();
-    setBusinessTimeZone(null);
     setFormatOverride(null);
     process.env.TZ = computerZone;
   });
@@ -48,7 +48,6 @@ describe("the dashboard's today", () => {
   ])("in $zone at $now, today's sales are $amount", ({ zone, now, amount }) => {
     process.env.TZ = "UTC";
     setFormatOverride("en-US");
-    setBusinessTimeZone(zone);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(now));
 
@@ -58,6 +57,7 @@ describe("the dashboard's today", () => {
           <Dashboard />
         </MemoryRouter>
       </TooltipProvider>,
+      { wrapper: businessWrapper({ timeZone: zone }) },
     );
 
     expect(todaysSales()).toContain(amount);

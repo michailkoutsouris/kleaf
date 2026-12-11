@@ -4,6 +4,7 @@ import { DayPicker, dateMatchModifiers, type Matcher } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
 import { PopoverContent } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ export type CalendarProps = React.ComponentProps<typeof DayPicker>;
    day filled with the accent and a range washed between its ends.
    react-day-picker keeps the grid's keyboard navigation and its labels. */
 function Calendar({ className, classNames, showOutsideDays = true, formatters, labels, components, ...props }: CalendarProps) {
+  const { timeZone } = useBusiness();
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -23,7 +25,7 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       // Week start, month and day names follow the format locale (src/lib/formats.ts).
       weekStartsOn={weekStartsOn()}
       // Today is the business time zone's, whatever the computer's zone says.
-      today={businessTodayDate()}
+      today={businessTodayDate(timeZone)}
       formatters={{
         formatCaption: (month) => formatDate(month, { month: "long", year: "numeric" }),
         formatMonthDropdown: (month) => formatDate(month, { month: "long" }),
@@ -79,8 +81,8 @@ const CALENDAR_START_MONTH = new Date(1900, 0);
 const calendarEndMonth = () => new Date(new Date().getFullYear() + 30, 11);
 
 /** Whether the business's today can be picked under a calendar's `disabled` matcher. */
-function canPickToday(disabled?: Matcher | Matcher[]) {
-  return !disabled || !dateMatchModifiers(businessTodayDate(), disabled);
+function canPickToday(today: Date, disabled?: Matcher | Matcher[]) {
+  return !disabled || !dateMatchModifiers(today, disabled);
 }
 
 interface CalendarFooterProps {

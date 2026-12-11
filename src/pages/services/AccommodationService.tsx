@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { useQuickCreate } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { formatNumber } from "@/lib/formats";
 
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -44,13 +45,13 @@ const AccommodationService = () => {
 
   const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: 0, confirmedBookings: 0 };
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const { timeZone } = useBusiness();
   const bookingSeries = useMemo(
     () => ({
-      byDay: dailySeries(bookings, (booking) => booking.bookingDate),
-      byMonth: monthlySeries(bookings, (booking) => booking.bookingDate),
+      byDay: dailySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
+      byMonth: monthlySeries(bookings, (booking) => booking.bookingDate, { timeZone }),
     }),
-    [bookings, businessTimeZone],
+    [bookings, timeZone],
   );
 
   const handleAddBooking = () => {

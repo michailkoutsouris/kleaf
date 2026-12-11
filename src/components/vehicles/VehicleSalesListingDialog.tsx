@@ -42,6 +42,7 @@ import {
   ACQUISITION_SOURCE,
   LISTING_STATUS,
 } from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
@@ -69,6 +70,7 @@ const VehicleSalesListingDialog = ({
   vehicles,
   onSaved,
 }: VehicleSalesListingDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
@@ -129,7 +131,7 @@ const VehicleSalesListingDialog = ({
     } else {
       setVehicleId("");
       setAcquisitionCost("");
-      setAcquisitionDate(businessToday());
+      setAcquisitionDate(businessToday(timeZone));
       setAcquisitionSource("");
       setAskingPrice("");
       setMinimumPrice("");

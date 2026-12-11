@@ -53,6 +53,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderSchema, validateInput } from "@/lib/validation";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
@@ -85,6 +86,7 @@ const PurchaseOrderDialog = ({
   categories = [],
   onSaved,
 }: PurchaseOrderDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -129,7 +131,7 @@ const PurchaseOrderDialog = ({
     [inventoryItems, extraItems],
   );
   const [orderDate, setOrderDate] = useState<string>(
-    businessToday()
+    businessToday(timeZone)
   );
   const [expectedDate, setExpectedDate] = useState<string>("");
   // Order status is never edited here — new orders start as "draft" and change
@@ -216,7 +218,7 @@ const PurchaseOrderDialog = ({
       } else {
         // Reset form for new order
         setSupplierId("");
-        setOrderDate(businessToday());
+        setOrderDate(businessToday(timeZone));
         setExpectedDate("");
         setStatus("draft");
         setCurrency(organizationCurrency);

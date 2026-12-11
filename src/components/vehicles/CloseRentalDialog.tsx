@@ -10,6 +10,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
@@ -30,6 +31,7 @@ function toNumberOrUndefined(value: string): number | undefined {
 }
 
 const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const { currencyCode } = useOrganizationCurrency();
   const [actualReturnAt, setActualReturnAt] = useState("");
@@ -38,7 +40,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
   const [damageNotes, setDamageNotes] = useState("");
 
   useFormFill(open, [rental], () => {
-    setActualReturnAt(`${businessToday()}T10:00`);
+    setActualReturnAt(`${businessToday(timeZone)}T10:00`);
     setReturnMileage("");
     setFinalAmount(typeof rental?.totalAmount === "number" ? String(rental.totalAmount) : "");
     setDamageNotes(rental?.damageNotes ?? "");

@@ -29,7 +29,8 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { businessToday, formatNumber, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -121,7 +122,7 @@ const AppointmentsService = () => {
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const openAppointments = countOpenAppointments(regularAppointments);
-  const businessTimeZone = useBusinessTimeZone(); // memo key: today is this zone's
+  const { timeZone } = useBusiness();
   // The week ahead, a bar per day, as the server counts it: open appointments from now on.
   const upcomingPerDay = useMemo(() => {
     const now = Date.now();
@@ -130,8 +131,8 @@ const AppointmentsService = () => {
         Date.parse(appointment.scheduledStart ?? "") >= now &&
         UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled"),
     );
-    return dailySeries(upcoming, (appointment) => appointment.scheduledStart, undefined, 7, addDays(businessToday(), 6));
-  }, [regularAppointments, businessTimeZone]);
+    return dailySeries(upcoming, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(businessToday(timeZone), 6) });
+  }, [regularAppointments, timeZone]);
   const topicCount = catalog.filter(
     (item) => item.isAppointmentTopic !== false,
   ).length;

@@ -22,7 +22,8 @@ import { toast } from "@/lib/toast";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "@/lib/storage";
-import { businessDate, formatDate, hiddenAmount, isDiscreet, useBusinessTimeZone } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessDate, formatDate, hiddenAmount, isDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api } from "@/lib/rpc-api";
@@ -225,9 +226,9 @@ const changeSourceLabel = (source: string | null) => {
 };
 
 /** "Today", "Yesterday" or the day in full, for a business-day key (YYYY-MM-DD). */
-const dayLabel = (day: string) => {
-  if (day === businessDate()) return t("Today");
-  if (day === businessDate(Date.now() - 86_400_000)) return t("Yesterday");
+const dayLabel = (day: string, timeZone: string) => {
+  if (day === businessDate(Date.now(), timeZone)) return t("Today");
+  if (day === businessDate(Date.now() - 86_400_000, timeZone)) return t("Yesterday");
   return formatDate(`${day}T12:00:00`, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
 
@@ -287,17 +288,17 @@ const HistoryService = () => {
   }, [entries, searchQuery, filters]);
 
   // The log reads newest first, one group per business day.
-  const businessTimeZone = useBusinessTimeZone();
+  const { timeZone } = useBusiness();
   const days = useMemo(() => {
     const groups: Array<{ day: string; entries: ActivityEntry[] }> = [];
     for (const entry of filteredEntries) {
-      const day = businessDate(entry.createdAt);
+      const day = businessDate(entry.createdAt, timeZone);
       const last = groups[groups.length - 1];
       if (last?.day === day) last.entries.push(entry);
       else groups.push({ day, entries: [entry] });
     }
     return groups;
-  }, [filteredEntries, businessTimeZone]);
+  }, [filteredEntries, timeZone]);
 
   const [target, setTarget] = useState<ActivityEntry | null>(null);
   const [analysis, setAnalysis] = useState<ReverseAnalysis | null>(null);
@@ -529,7 +530,7 @@ const HistoryService = () => {
           days.map(({ day, entries: dayEntries }) => (
             <section key={day} aria-labelledby={`history-day-${day}`} className="space-y-1.5">
               <h2 id={`history-day-${day}`} className="kleaf-eyebrow px-[var(--radius-lg)]">
-                {dayLabel(day)}
+                {dayLabel(day, timeZone)}
               </h2>
               <Card className="overflow-hidden">
                 <InsetList bare>{dayEntries.map(renderEntry)}</InsetList>

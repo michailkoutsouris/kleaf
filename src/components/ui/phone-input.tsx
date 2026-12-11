@@ -2,7 +2,7 @@ import * as React from "react";
 import { GlobeIcon } from "@/components/ui/phosphor-icons";
 import { CountryFlag } from "@/components/ui/country-flag";
 
-import { businessCountryAlpha2 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
@@ -37,15 +37,16 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
     },
     ref,
   ) => {
+    const business = useBusiness();
     const defaultCountryAlpha2 = React.useMemo(
       () =>
         resolveDefaultPhoneCountryAlpha2({
           defaultCountryAlpha2: country,
           country,
           rawInput: value,
-          businessCountry: businessCountryAlpha2(),
+          businessCountry: business.countryAlpha2,
         }),
-      [country, value],
+      [country, value, business.countryAlpha2],
     );
     const resolved = React.useMemo(
       () =>

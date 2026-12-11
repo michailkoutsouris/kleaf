@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
-import { businessCountryAlpha2 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { savePaymentSettings } from "@/lib/storage";
@@ -25,6 +25,7 @@ const FORM_ID = "payment-settings-form";
  * as text, with their RF payment reference. Clearing the IBAN removes them.
  */
 export function PaymentSettingsCard() {
+  const { countryAlpha2 } = useBusiness();
   const { data: settings } = useRpcQuery<{
     payment?: PaymentSettings | null;
   }>(api.settings.getSettings, {});
@@ -141,7 +142,7 @@ export function PaymentSettingsCard() {
               value={bic}
               onChange={(e) => setBic(e.target.value)}
               // A BIC is bank (4), country (2) and location (2).
-              placeholder={`XXXX${businessCountryAlpha2() ?? "XX"}XX`}
+              placeholder={`XXXX${countryAlpha2 ?? "XX"}XX`}
               maxLength={11}
               autoComplete="off"
               aria-label="BIC"

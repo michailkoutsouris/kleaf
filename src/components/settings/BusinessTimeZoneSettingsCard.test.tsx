@@ -3,12 +3,31 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { BusinessTimeZoneSettingsCard } from "@/components/settings/BusinessTimeZoneSettingsCard";
-import { businessToday, setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
+import { BusinessProvider } from "@/context/BusinessContext";
+import { setFormatOverride } from "@/lib/formats";
 
 const saveBusinessTimeZoneMock = vi.hoisted(() => vi.fn());
-const settings = vi.hoisted(() => ({ timeZone: "America/Los_Angeles" }));
+// The settings read: a save changes it, as the refresh after a write would.
+const settings = vi.hoisted(() => {
+  let current = { timeZone: "America/Los_Angeles" };
+  const listeners = new Set<() => void>();
+  return {
+    get: () => current,
+    set: (next: { timeZone: string }) => {
+      current = next;
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+});
 
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings }) }));
+vi.mock("@/lib/rpc-hooks", async () => {
+  const { useSyncExternalStore } = await import("react");
+  return { useRpcQuery: () => ({ data: useSyncExternalStore(settings.subscribe, settings.get) }) };
+});
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("@/lib/storage", () => ({
   saveBusinessTimeZone: (...args: unknown[]) => saveBusinessTimeZoneMock(...args),
@@ -26,8 +45,8 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  setBusinessTimeZone(null);
   setFormatOverride(null);
+  settings.set({ timeZone: "America/Los_Angeles" });
 });
 
 describe("Business time zone setting", () => {
@@ -36,9 +55,15 @@ describe("Business time zone setting", () => {
     setFormatOverride("en-US");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T07:30:00Z")); // 23:30 on 30 November in Los Angeles
-    setBusinessTimeZone("America/Los_Angeles");
-    saveBusinessTimeZoneMock.mockResolvedValue({ timeZone: "Pacific/Auckland", version: 2 });
-    render(<BusinessTimeZoneSettingsCard />);
+    saveBusinessTimeZoneMock.mockImplementation(async (timeZone: string) => {
+      settings.set({ timeZone });
+      return { timeZone, version: 2 };
+    });
+    render(
+      <BusinessProvider>
+        <BusinessTimeZoneSettingsCard />
+      </BusinessProvider>,
+    );
 
     const select = screen.getByRole("combobox", { name: "Time zone" });
     expect(select).toHaveTextContent("America/Los_Angeles");
@@ -49,6 +74,5 @@ describe("Business time zone setting", () => {
 
     expect(saveBusinessTimeZoneMock).toHaveBeenCalledWith("Pacific/Auckland");
     expect(await screen.findByText("Tuesday, December 1, 2026")).toBeInTheDocument();
-    expect(businessToday()).toBe("2026-12-01");
   });
 });

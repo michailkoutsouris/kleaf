@@ -29,7 +29,7 @@ import {
 } from "@/lib/storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessCountryAlpha3 } from "@/lib/business-countries";
+import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
@@ -85,7 +85,8 @@ const SupplierDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState(businessCountryAlpha3);
+  const business = useBusiness();
+  const [country, setCountry] = useState(business.countryAlpha3);
 
   // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
@@ -124,7 +125,7 @@ const SupplierDialog = ({
     setAddress(supplier?.address || "");
     setCity(supplier?.city || "");
     setPostalCode(supplier?.postalCode || "");
-    setCountry(supplier?.country || businessCountryAlpha3());
+    setCountry(supplier?.country || business.countryAlpha3);
     setPaymentTerms(
       supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
     );
@@ -205,6 +206,7 @@ const SupplierDialog = ({
 
     try {
       const validation = validateInput(inventorySupplierProfileSchema, {
+        businessCountry: business.countryAlpha2,
         name: sanitizeText(name, 100),
         legalName: sanitizeText(legalName, 200) || undefined,
         // Saved as typed: the tax-ID check only warns (TaxIdFields).

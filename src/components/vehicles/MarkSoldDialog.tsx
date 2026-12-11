@@ -12,6 +12,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
@@ -28,13 +29,14 @@ interface MarkSoldDialogProps {
 }
 
 const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogProps) => {
+  const { timeZone } = useBusiness();
   const uid = useId();
   const fields = useFieldRegistry();
   const { currencyCode } = useOrganizationCurrency();
   const [customerError, setCustomerError] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
-  const [soldAt, setSoldAt] = useState(businessToday());
+  const [soldAt, setSoldAt] = useState(businessToday(timeZone));
   /** The sale's tax group, starting from the listing's; "" takes the buyer's, else the business default. */
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
@@ -52,7 +54,7 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
     setCustomerId("");
     setCustomerError(false);
     setSoldPrice(typeof listing?.askingPrice === "number" ? String(listing.askingPrice) : "");
-    setSoldAt(businessToday());
+    setSoldAt(businessToday(timeZone));
     setTaxGroupId(listing?.taxGroupId ?? "");
   });
 
