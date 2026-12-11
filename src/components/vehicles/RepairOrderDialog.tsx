@@ -18,9 +18,9 @@ import { Input, NumberInput } from "@/components/ui/input";
 import {
   LineItemActions,
   LineItemFields,
-  LineItemFigure,
   LineItemList,
   LineItemRow,
+  LineItemTotal,
   LineItemTotalRow,
   LineItemTotals,
 } from "@/components/ui/line-items";
@@ -701,12 +701,7 @@ const RepairOrderDialog = ({
                         onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
                       />
                     </Field>
-                    <Field>
-                      <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                      <LineItemFigure>
-                        {formatMoney(totals.lineGross[index] ?? 0, currencyCode)}
-                      </LineItemFigure>
-                    </Field>
+                    <LineItemTotal>{formatMoney(totals.lineGross[index] ?? 0, currencyCode)}</LineItemTotal>
                     <LineItemActions>
                       <Button
                         type="button"

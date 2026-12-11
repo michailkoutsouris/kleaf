@@ -15,7 +15,7 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -485,10 +485,7 @@ const CustomerSaleDialog = ({
                           {...invalid(`${row.key}.discountAmount`)}
                         />
                       </Field>
-                      <Field>
-                        <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                        <LineItemFigure>{formatMoney(lineTotal, organizationCurrency)}</LineItemFigure>
-                      </Field>
+                      <LineItemTotal>{formatMoney(lineTotal, organizationCurrency)}</LineItemTotal>
                       <LineItemActions>
                         <Button
                           type="button"

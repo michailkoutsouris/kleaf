@@ -47,7 +47,7 @@ export function LotRows({
         {t("Lot allocations")}
       </FieldLabel>
       {rows.map((row, index) => (
-        <div key={index} className={expiry ? "grid grid-cols-[1fr_88px_160px_auto] items-center gap-2" : "grid grid-cols-[1fr_88px_auto] items-center gap-2"}>
+        <div key={index} className={expiry ? "grid grid-cols-[1fr_5.5rem_10rem_auto] items-center gap-2" : "grid grid-cols-[1fr_5.5rem_auto] items-center gap-2"}>
           <Input
             value={row.lotNumber}
             onChange={(e) => set(index, { lotNumber: e.target.value })}

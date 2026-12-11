@@ -12,7 +12,7 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { QUOTE_STATUSES } from "../../../src/shared/vocabularies";
+import { QUOTE_STATUSES, SALE_PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const quoteLine = z
@@ -54,7 +54,7 @@ export const quotesSchemas = {
       ...mutationBase,
       id: idArg,
       saleDate: dateString.optional().nullable(),
-      paymentMethod: z.string().max(50).optional().nullable(),
+      paymentMethod: z.enum(SALE_PAYMENT_METHODS.values).optional().nullable(),
     })
     .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

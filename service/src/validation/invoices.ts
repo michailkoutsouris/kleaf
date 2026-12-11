@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/invoices.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; handlers keep their own
-// source lookups (sale/RO/listing/rental) and payment-method defaults, so
-// paymentMethod stays a bounded string; language is one the document wording
+// source lookups (sale/RO/listing/rental) and payment-method defaults;
+// paymentMethod is one of the sale methods; language is one the document wording
 // has (src/shared/document-wording.ts), and none means Greek, as before.
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {
@@ -16,11 +16,11 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, DELIVERY_STATUSES, SALE_PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const language = z.enum(LANGUAGE_CODES).optional().nullable();
-const paymentMethod = z.string().max(50).optional().nullable();
+const paymentMethod = z.enum(SALE_PAYMENT_METHODS.values).optional().nullable();
 
 /** Saved as an unnumbered draft for invoices.issueInvoice to issue later. */
 const draft = z.boolean().optional().nullable();

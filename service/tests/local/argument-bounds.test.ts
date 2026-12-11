@@ -34,6 +34,17 @@ describe("argument bounds", () => {
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
+  it("take a sale's payment method only from the sale methods", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(
+      write(service, "customerSales.upsertCustomerSale", { date: "2026-03-01", paymentMethod: "bank_transfer", items: [] }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR", message: expect.stringContaining("paymentMethod") });
+    await expect(write(service, "quotes.convertToSale", { id: "QUO-1", paymentMethod: "cheque" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("paymentMethod"),
+    });
+  });
+
   it("take the accountant export's dates only as real calendar dates", async () => {
     const { service } = await freshBusinessFile();
     await expect(call(service, "accountant.getExport", { from: "2026-02-30", to: "2026-03-31" })).rejects.toMatchObject({

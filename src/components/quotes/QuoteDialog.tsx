@@ -11,7 +11,7 @@ import {
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -386,10 +386,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                           onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
                         />
                       </Field>
-                      <Field>
-                        <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                        <LineItemFigure>{money(lineTotals[index].gross)}</LineItemFigure>
-                      </Field>
+                      <LineItemTotal>{money(lineTotals[index].gross)}</LineItemTotal>
                       <LineItemActions>
                         <Button
                           type="button"

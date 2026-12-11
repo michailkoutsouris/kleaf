@@ -33,7 +33,7 @@ import type { CustomerSaleRecord } from "@/lib/sales-storage";
 import { t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
-import { normalizeSalePaymentMethod, SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
+import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/components/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -249,11 +249,10 @@ const CustomerSalesReport = ({
       },
       {
         id: "payment",
-        accessorFn: (sale) =>
-          normalizeSalePaymentMethod(sale.paymentMethod) || "",
+        accessorFn: (sale) => sale.paymentMethod || "",
         cell: ({ row }) => {
           const sale = row.original;
-          const method = normalizeSalePaymentMethod(sale.paymentMethod);
+          const method = sale.paymentMethod;
           const PaymentIcon = SALE_PAYMENT_METHOD.icon(method);
           return (
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -265,10 +264,10 @@ const CustomerSalesReport = ({
           );
         },
         sortingFn: (a, b) =>
-          (normalizeSalePaymentMethod(a.original.paymentMethod) || "")
+          (a.original.paymentMethod || "")
             .toLowerCase()
             .localeCompare(
-              (normalizeSalePaymentMethod(b.original.paymentMethod) || "").toLowerCase(),
+              (b.original.paymentMethod || "").toLowerCase(),
               undefined,
               { sensitivity: "base" },
             ),

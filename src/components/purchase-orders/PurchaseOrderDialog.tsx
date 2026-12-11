@@ -25,9 +25,9 @@ import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   LineItemActions,
   LineItemFields,
-  LineItemFigure,
   LineItemList,
   LineItemRow,
+  LineItemTotal,
   LineItemTotalRow,
   LineItemTotals,
 } from "@/components/ui/line-items";
@@ -525,10 +525,7 @@ const PurchaseOrderDialog = ({
                             disabled={isReadOnly}
                           />
                         </Field>
-                        <Field>
-                          <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
-                          <LineItemFigure>{formatCurrency(taxedLines[index].gross)}</LineItemFigure>
-                        </Field>
+                        <LineItemTotal>{formatCurrency(taxedLines[index].gross)}</LineItemTotal>
                         <LineItemActions>
                           <Button
                             type="button"

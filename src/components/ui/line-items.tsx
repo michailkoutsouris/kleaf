@@ -1,7 +1,9 @@
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Figure } from "@/components/ui/figure";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 /* The lines of a document being edited in a dialog (a sale, a quote): one
    bordered list with a hairline between lines, and the totals under it at the
@@ -45,15 +47,14 @@ const LineItemActions = ({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   <div className={cn("flex h-[var(--control-h)] items-center gap-0.5", className)} {...props} />
 );
 
-/** A read-only figure in a line (its total), set like a control so it lines up with the inputs beside it. */
-const LineItemFigure = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "flex h-[var(--control-h)] items-center justify-end font-mono text-control font-medium tabular-nums",
-      className,
-    )}
-    {...props}
-  />
+/** A line's total: labelled like the fields beside it and set like a control, so it lines up with them. */
+const LineItemTotal = ({ children }: { children: React.ReactNode }) => (
+  <Field>
+    <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
+    <div className="flex h-[var(--control-h)] items-center justify-end font-mono text-control font-medium tabular-nums">
+      {children}
+    </div>
+  </Field>
 );
 
 /** The totals under the lines: `LineItemTotalRow`s, the last one `total`. */
@@ -84,4 +85,4 @@ const LineItemTotalRow = ({
   </div>
 );
 
-export { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals };
+export { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals };
