@@ -14,12 +14,13 @@ import {
   z,
 } from "./common";
 import type { RpcTable } from "../routes/types";
+import { BOOKING_PLATFORMS } from "../../../src/shared/vocabularies";
 
 const upsertBooking = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    platform: shortText.optional().nullable(),
+    platform: z.enum(BOOKING_PLATFORMS.values).optional().nullable(),
     platformBookingId: shortText.optional().nullable(),
     platformConfirmationCode: shortText.optional().nullable(),
     propertyName: shortText.optional().nullable(),

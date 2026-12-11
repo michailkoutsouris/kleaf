@@ -387,13 +387,17 @@ export const LOCATION_TYPES = defineEnum({
 });
 export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
-/** Where a booking came from. */
+/** Where a booking came from: booked with the business itself, or through a platform. */
 export const BOOKING_PLATFORMS = defineEnum({
+  direct: { label: "Direct" },
   airbnb: { label: "Airbnb" },
   booking: { label: "Booking.com" },
   vrbo: { label: "VRBO" },
   other: { label: "Other" },
 });
+export type BookingPlatform = EnumValue<typeof BOOKING_PLATFORMS>;
+/** A new booking's platform, and the one a booking saved without one reads as. */
+export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 
 // ── Receivables ─────────────────────────────────────────────────────────────
 

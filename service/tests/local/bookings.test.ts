@@ -57,6 +57,12 @@ describe("saving a booking", () => {
     });
   });
 
+  it("takes a platform from the booking platforms, direct included, and refuses one outside them", async () => {
+    const { service } = await freshBusinessFile();
+    expect(await mutate(service, "bookings.upsertBooking", { ...STAY, platform: "direct" })).toMatchObject({ platform: "direct" });
+    await expect(mutate(service, "bookings.upsertBooking", { ...STAY, platform: "expedia" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
   it("returns the same booking for a repeated client mutation id, writing no second row", async () => {
     const { service, path } = await freshBusinessFile();
     const first = await call(service, "bookings.upsertBooking", { ...STAY, clientMutationId: "b1" });

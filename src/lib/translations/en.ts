@@ -3418,4 +3418,5 @@ export const en: Record<string, string> = {
   "Acquired": "Acquired",
   "Still used by {{records}}. Remove or reassign those first.": "Still used by {{records}}. Remove or reassign those first.",
   "Approve this order first.": "Approve this order first.",
+  "Direct": "Direct",
 };

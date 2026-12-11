@@ -3482,4 +3482,5 @@ export const el: Record<string, string> = {
   "Acquired": "Αγοράστηκε",
   "Still used by {{records}}. Remove or reassign those first.": "Χρησιμοποιείται ακόμη από: {{records}}. Αφαιρέστε ή αλλάξτε πρώτα αυτές τις εγγραφές.",
   "Approve this order first.": "Εγκρίνετε πρώτα αυτή την παραγγελία.",
+  "Direct": "Απευθείας",
 };
