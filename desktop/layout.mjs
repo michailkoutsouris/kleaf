@@ -4,6 +4,7 @@
 // Plain JavaScript so that node runs build.mjs without a TypeScript step;
 // desktop/tsconfig.json (allowJs) infers its types. installer.nsh and
 // resources/appx-extensions.xml can't import it and spell the names themselves.
+import { win32 } from "node:path";
 
 /** The app's name: its user-data folder, process and executable, window title and packages. */
 export const APP_NAME = "kleaf";
@@ -53,3 +54,9 @@ export const STORE = {
   /** The installed package's family name: the identity name and the publisher's hash. */
   family: "LM12Development.kleaf_snpbe9k8dp022",
 };
+
+/**
+ * The Store package's bridge, by the command it declares (resources/appx-extensions.xml): the
+ * package's own folder moves with every update, so an agent's client is given this path.
+ */
+export const storeBridgePath = (localAppData) => win32.join(localAppData, "Microsoft", "WindowsApps", bridgeFile("win32"));

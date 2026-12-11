@@ -44,7 +44,7 @@ function useNow(since: number | null) {
 function useAgentActivityToasts(bridge: KleafDesktop) {
   useEffect(
     () =>
-      bridge.onAgentActivity?.((activity) => {
+      bridge.onAgentActivity((activity) => {
         const { title, body } = agentActivityText(activity, t);
         toast({
           title,

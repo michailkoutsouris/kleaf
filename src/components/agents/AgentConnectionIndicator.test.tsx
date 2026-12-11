@@ -13,7 +13,7 @@ vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) })
 
 async function indicator(on: boolean, rows: typeof grants.rows, extra: Partial<KleafDesktop> = {}) {
   grants.rows = rows;
-  const api = { localConnector: vi.fn(async () => ({ on })), ...extra } as unknown as KleafDesktop;
+  const api = { localConnector: vi.fn(async () => ({ on })), onAgentActivity: () => () => {}, ...extra } as unknown as KleafDesktop;
   const view = render(
     <MemoryRouter>
       <AgentConnectionIndicator api={api} />

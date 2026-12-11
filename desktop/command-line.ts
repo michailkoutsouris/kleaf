@@ -5,6 +5,8 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { BUSINESS_FILE } from "../src/shared/business-file";
+
 /**
  * The business file path in `argv`, or null: the first argument after the
  * executable (and, from source, the app's script) that is not a switch nor
@@ -20,4 +22,4 @@ export function businessFileArgument(argv: readonly string[], { defaultApp, cwd 
 }
 
 /** A business file is a folder holding its key envelope (ADR-0002). */
-export const isBusinessFile = (path: string) => existsSync(join(path, "key-envelope.json"));
+export const isBusinessFile = (path: string) => existsSync(join(path, BUSINESS_FILE.envelope));

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { APP_NAME, bridgeFile, packagedApp, STORE } from "../layout.mjs";
+import { APP_NAME, bridgeFile, packagedApp, STORE, storeBridgePath } from "../layout.mjs";
 import { checkFuses } from "./install";
 import { recordMeasurements as record } from "./measurements";
 import { offlineChecked } from "./offline";
@@ -53,7 +53,7 @@ export async function store() {
   const bridgeName = bridgeFile("win32");
   try {
     // The bridge by its command, as an agent's client starts it: with no app to reach it still answers.
-    const bridge = join(process.env.LOCALAPPDATA!, "Microsoft", "WindowsApps", bridgeName);
+    const bridge = storeBridgePath(process.env.LOCALAPPDATA!);
     const answer = execFileSync(bridge, [], { input: '{"jsonrpc":"2.0","id":7,"method":"ping"}\n', encoding: "utf8", timeout: 30_000 });
     if (answer.trim() !== '{"jsonrpc":"2.0","id":7,"result":{}}') throw new Error(`The Store package's ${bridgeName} command answered: ${answer}`);
     await offlineChecked([launcher], "launch the Microsoft Store package", { app: exe });

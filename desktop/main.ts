@@ -22,7 +22,7 @@ import { readShellEnv } from "./env";
 import { createIdleLock, isPersonInput } from "./idle-lock";
 import { registerIpc } from "./ipc";
 import { createRemember } from "./keyring";
-import { APP_HOST, APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile } from "./layout.mjs";
+import { APP_HOST, APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile, storeBridgePath } from "./layout.mjs";
 import type { Language, Translate } from "../src/shared/i18n-core";
 import { message, pickLanguage } from "./messages";
 import { applyNetworkPolicy, applyUpdatePolicy, CONTENT_SECURITY_POLICY, isUpdateRequest, testFeed, UPDATE_PARTITION } from "./network-policy";
@@ -177,10 +177,8 @@ function createAppUpdates() {
 
 /** The MCP bridge an agent's client is given to start. */
 function bridgePath() {
+  if (process.windowsStore) return storeBridgePath(process.env.LOCALAPPDATA ?? "");
   const bridge = bridgeFile(process.platform);
-  // The Store's package moves with every update, so its bridge has a command of its own
-  // (desktop/resources/appx-extensions.xml) where Windows keeps app commands.
-  if (process.windowsStore) return join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps", bridge);
   return app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, BUILD.native, `${process.platform}-${process.arch}`, bridge);
 }
 
