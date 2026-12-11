@@ -144,7 +144,7 @@ const QuotesService = () => {
   ) => {
     setBusyId(quote.id);
     try {
-      await updateQuoteStatus(quote.id, status);
+      await updateQuoteStatus(quote.id, quote.version, status);
       toast({
         title: t(successKey),
         description: `${quote.id} — ${t(STATUS_DONE_DESCRIPTION[status])}`,
@@ -165,7 +165,7 @@ const QuotesService = () => {
   const handleConvert = async (quote: QuoteRecord): Promise<boolean> => {
     setBusyId(quote.id);
     try {
-      const result = await convertQuoteToSale(quote.id);
+      const result = await convertQuoteToSale(quote.id, quote.version);
       toast({
         title: t("Quote accepted"),
         description: `${t("Sale created")}: ${result.saleId}`,

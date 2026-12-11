@@ -1,21 +1,32 @@
 // Every write to the business file's settings, one function per section. Read
 // them with useSettings() (src/context/BusinessContext.tsx). Each write changes
-// only its own section on the service, so two windows saving different sections
-// never undo each other; the financial settings, a form of several fields, also
-// send the version they were loaded at.
-import { rpcMutation } from "@/lib/rpc-client";
+// only its own section on the service, and names the settings version this
+// window shows: a save over a change made elsewhere is refused as a conflict
+// (the conflict dialog offers to reapply it) instead of saved on settings the
+// owner never saw.
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
+import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import type { DocumentSeries, DocumentValidity } from "@/shared/business-documents";
 import type { TaxCode, TaxGroup } from "@/shared/tax-engine";
 
-/** One settings write with a fresh client mutation id. */
-const saveSettingsChange = <T = unknown>(rpc: RpcName, args: object): Promise<T> =>
-  rpcMutation<T>(rpc, { ...args });
+/** The settings version the window shows: the cached read useSettings() draws from. */
+const shownSettingsVersion = async () =>
+  (
+    await queryClient.ensureQueryData({
+      queryKey: rpcQueryKey(api.settings.getSettings, {}),
+      queryFn: () => rpcQuery<{ version: number }>(api.settings.getSettings, {}),
+    })
+  ).version;
+
+/** One settings section write, at the settings version the window shows. */
+const saveSettingsChange = async <T = unknown>(rpc: RpcName, args: object): Promise<T> =>
+  rpcMutation<T>(rpc, { expectedVersion: await shownSettingsVersion(), ...args });
 
 /** The base register amount and the business currency, at the settings version the form was loaded at. */
 export const saveSettings = ({ baseRegisterAmount, currency, version }: { baseRegisterAmount: number; currency: string; version: number }) =>
-  saveSettingsChange(api.settings.updateSettings, { baseRegisterAmount, currency, expectedVersion: version });
+  rpcMutation(api.settings.updateSettings, { baseRegisterAmount, currency, expectedVersion: version });
 
 /** The issuer details printed on business documents; every field is optional. */
 export type BusinessProfile = {
@@ -34,7 +45,7 @@ export type BusinessProfile = {
 
 /** Saves the business profile. `version` is the one it was loaded at (0 = none saved yet). */
 export const saveBusinessProfile = (profile: Partial<BusinessProfile>, version: number) =>
-  saveSettingsChange<BusinessProfile & { version: number }>(api.businessProfile.saveBusinessProfile, {
+  rpcMutation<BusinessProfile & { version: number }>(api.businessProfile.saveBusinessProfile, {
     ...profile,
     ...(version > 0 ? { expectedVersion: version } : {}),
   });

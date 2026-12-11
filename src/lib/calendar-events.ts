@@ -54,6 +54,8 @@ export type CalendarEventRecord = {
   recurrence?: CalendarRecurrenceRule;
   recurrenceMasterStart?: string;
   recurrenceMasterEnd?: string;
+  /** Set on local events, which the owner edits. */
+  version?: number;
 };
 
 /** A calendar as the service sends it: a built-in one is its id alone (see withCalendarLook). */
@@ -72,6 +74,8 @@ export type CalendarPageData = {
 
 export type CalendarEventFormValues = {
   id?: string;
+  /** The version an edited event was read at. */
+  expectedVersion?: number;
   calendarId?: CalendarSourceId;
   title: string;
   description?: string;

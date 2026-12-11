@@ -241,9 +241,10 @@ export async function createVehicleRentalInvoice(
 }
 
 /** Issue a draft: the local service numbers it and copies the business profile onto it. */
-export async function issueInvoice(id: string) {
+export async function issueInvoice(id: string, version: number | undefined) {
   const saved = await rpcMutation<InvoiceRecord>(api.invoices.issueInvoice, {
     id,
+    expectedVersion: version,
   });
   return saved;
 }
@@ -279,11 +280,12 @@ export async function createDeliveryNote(
 /** Advance a delivery note through issued → in_transit → delivered. */
 export async function updateDeliveryStatus(
   id: string,
+  version: number | undefined,
   status: DeliveryStatus,
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.updateDeliveryStatus,
-    { id, status },
+    { id, expectedVersion: version, status },
   );
   return saved;
 }
@@ -313,11 +315,12 @@ export async function deleteInvoice(id: string) {
 
 export async function updateInvoiceLanguage(
   id: string,
+  version: number | undefined,
   language: Language,
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.updateInvoiceLanguage,
-    { id, language },
+    { id, expectedVersion: version, language },
   );
   return saved;
 }

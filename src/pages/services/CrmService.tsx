@@ -150,14 +150,14 @@ export default function CrmService() {
     setMovingLeadId(lead.id);
     try {
       if (stage === "won") {
-        const result = await convertLead(lead.id);
+        const result = await convertLead(lead.id, lead.version);
         toast({
           title: t("Lead won!"),
           description: `${t("Customer")}: ${result.customerId}`,
           actions: [toastLinks.customer(result.customerId)],
         });
       } else {
-        await updateLeadStage(lead.id, stage);
+        await updateLeadStage(lead.id, lead.version, stage);
       }
       return true;
     } catch (err) {

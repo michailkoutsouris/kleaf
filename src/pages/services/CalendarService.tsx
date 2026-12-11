@@ -282,6 +282,7 @@ const CalendarService = () => {
     try {
       await saveCalendarEvent({
         id: rawEvent.recordId,
+        expectedVersion: rawEvent.version,
         calendarId: rawEvent.calendarId,
         title: rawEvent.title,
         description: rawEvent.description,

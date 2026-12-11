@@ -113,6 +113,7 @@ function getFormValues(
     const recurrenceFields = getRecurrenceFields(event.recurrence);
     return {
       id: getEventPublicId(event),
+      expectedVersion: event.version,
       calendarId: event.calendarId,
       title: event.title,
       description: event.description ?? "",

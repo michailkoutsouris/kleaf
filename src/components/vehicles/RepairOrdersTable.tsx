@@ -85,7 +85,7 @@ const RepairOrdersTable = ({
     setActingId(order.publicId);
     try {
       if (next === "completed") {
-        await completeRepairOrder(order.publicId);
+        await completeRepairOrder(order.publicId, order.version);
       } else if (next === "invoiced") {
         onSendForInvoicing?.(order);
         return;

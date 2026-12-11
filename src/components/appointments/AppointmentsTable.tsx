@@ -98,7 +98,7 @@ export default function AppointmentsTable({
 
   const changeStatus = (appointment: ServiceAppointmentRecord, next: ServiceAppointmentStatus) => {
     if (appointment.status === next) return;
-    void act(appointment, () => updateServiceAppointmentStatus(appointment.publicId, next, { expectedVersion: appointment.version }), {
+    void act(appointment, () => updateServiceAppointmentStatus(appointment.publicId, appointment.version, next), {
       title: t("Appointment updated"),
       description: t("The appointment status was updated."),
     });
@@ -107,7 +107,7 @@ export default function AppointmentsTable({
   const convert = (appointment: ServiceAppointmentRecord) =>
     void act(
       appointment,
-      () => convertAppointmentToRepairOrder(appointment.publicId),
+      () => convertAppointmentToRepairOrder(appointment.publicId, appointment.version),
       { title: t("Converted to Repair Order"), description: t("The appointment is now a repair order.") },
       [toastLinks.vehicleTab("repair-orders")],
     );

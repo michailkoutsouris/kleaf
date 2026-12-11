@@ -128,6 +128,7 @@ export default function RecurringExpensesPanel({
     try {
       await saveRecurringExpense({
         id: editing?.id,
+        expectedVersion: editing?.version,
         name: name.trim(),
         amount: Math.max(0, Number(amount) || 0),
         cadence,
@@ -155,7 +156,7 @@ export default function RecurringExpensesPanel({
   const handleGenerate = async (e: RecurringExpenseRecord) => {
     setBusyId(e.id);
     try {
-      await generateRecurringExpenseBill(e.id);
+      await generateRecurringExpenseBill(e.id, e.version);
       toast({
         title: t("Bill created"),
         description: t("An expense bill was created and the next due date advanced."),

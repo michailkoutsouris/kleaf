@@ -322,6 +322,7 @@ export default function ReportBuilderService() {
 
   const [state, setState] = useState<BuilderState | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingVersion, setEditingVersion] = useState<number>();
   const [reportName, setReportName] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -417,6 +418,7 @@ export default function ReportBuilderService() {
     const first = catalog.sources[0];
     setState({ source: first.key, chartType: "bar", from: "", to: "", ...defaultsForSource(first) });
     setEditingId(null);
+    setEditingVersion(undefined);
     setReportName("");
   };
 
@@ -433,6 +435,7 @@ export default function ReportBuilderService() {
       to: c.dateRange?.to ?? "",
     });
     setEditingId(r.publicId);
+    setEditingVersion(r.version);
     setReportName(r.name);
   };
 
@@ -440,8 +443,9 @@ export default function ReportBuilderService() {
     if (!query || !name) return;
     setSaving(true);
     try {
-      const savedRec = await saveReport({ id: editingId ?? undefined, name, config: query });
+      const savedRec = await saveReport({ id: editingId ?? undefined, expectedVersion: editingVersion, name, config: query });
       setEditingId(savedRec.publicId);
+      setEditingVersion(savedRec.version);
       setReportName(name);
       setSaveOpen(false);
       toast({ title: t("Report saved"), description: t("Your report is available in the saved list."), actions: [toastLinks.reports()] });

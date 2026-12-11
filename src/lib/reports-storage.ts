@@ -85,6 +85,7 @@ export interface SavedReportRecord {
   config: ReportQuery;
   createdAt: number;
   updatedAt: number | null;
+  version: number;
 }
 
 // Label maps (English keys — pass through t() in components).
@@ -170,11 +171,14 @@ export function reportSummary(result: ReportResult, money: boolean, emptyCurrenc
 
 export async function saveReport(input: {
   id?: string;
+  /** The version an edit was made on (a new report has none). */
+  expectedVersion?: number;
   name: string;
   config: ReportQuery;
 }): Promise<SavedReportRecord> {
   const saved = await rpcMutation<SavedReportRecord>(api.reports.saveReport, {
     id: input.id,
+    expectedVersion: input.expectedVersion,
     name: input.name,
     config: input.config,
   });

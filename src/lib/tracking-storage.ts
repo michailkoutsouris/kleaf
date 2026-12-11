@@ -1,7 +1,7 @@
 // Client data layer for serial/lot tracking registers. Reads go through
 // useRpcQuery(api.tracking.*) in components; the only write is the serial
 // metadata edit (warranty/notes).
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
@@ -21,6 +21,7 @@ export interface SerialRecord {
   warrantyUntil: string | null;
   warrantyActive: boolean | null;
   notes: string | null;
+  version: number;
 }
 
 export interface LotRecord {
@@ -45,13 +46,3 @@ export async function lookupSerial(serialNumber: string): Promise<{ found: boole
   return rpcQuery<{ found: boolean; matches: SerialLookupMatch[] }>(api.tracking.lookupSerial, { serialNumber });
 }
 
-export async function updateSerial(
-  id: string,
-  patch: { warrantyMonths?: number | null; warrantyUntil?: string | null; notes?: string | null },
-): Promise<SerialRecord> {
-  const saved = await rpcMutation<SerialRecord>(api.tracking.updateSerial, {
-    id,
-    ...patch,
-  });
-  return saved;
-}

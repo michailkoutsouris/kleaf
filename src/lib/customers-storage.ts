@@ -126,9 +126,10 @@ export const CUSTOMER_IMPORT_FIELDS = [
 export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number]["field"];
 
 /** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */
-export const updateCustomerAvatar = async (id: string, image: Blob | null): Promise<void> => {
+export const updateCustomerAvatar = async (id: string, version: number, image: Blob | null): Promise<void> => {
   await rpcMutation(api.customers.updateCustomerAvatar, {
     id,
+    expectedVersion: version,
     file: await avatarUpload(image),
   });
 };

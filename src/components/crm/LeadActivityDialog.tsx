@@ -46,7 +46,7 @@ export function LeadActivityDialog({
     if (!when) return;
     setBusy(true);
     try {
-      await addLeadActivity(lead.id, kind, body.trim(), when.getTime());
+      await addLeadActivity(lead.id, lead.version, kind, body.trim(), when.getTime());
       onClose();
     } catch (err) {
       toast({

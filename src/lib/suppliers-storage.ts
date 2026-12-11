@@ -113,9 +113,10 @@ export const deleteInventorySupplier = async (
 };
 
 /** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
-export const updateInventorySupplierAvatar = async (id: string, image: Blob | null): Promise<void> => {
+export const updateInventorySupplierAvatar = async (id: string, version: number, image: Blob | null): Promise<void> => {
   await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
     id,
+    expectedVersion: version,
     file: await avatarUpload(image),
   });
 };

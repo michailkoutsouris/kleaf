@@ -46,6 +46,7 @@ export type CheckInEntry = {
   relatedEntityType?: string | null;
   relatedPublicId?: string | null;
   notes?: string | null;
+  version: number;
 };
 
 const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries);
@@ -93,7 +94,7 @@ export function CheckInLogTab({
   const checkOut = useCallback(
     async (entry: CheckInEntry) => {
       try {
-        await closeCheckInEntry(entry.publicId);
+        await closeCheckInEntry(entry.publicId, entry.version);
         toast({ title: t("Vehicle checked out"), actions: [toastLinks.vehicleTab("check-in-log")] });
       } catch (error) {
         toast({

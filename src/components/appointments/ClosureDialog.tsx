@@ -141,7 +141,7 @@ export default function ClosureDialog({
           notes: notes.trim() || undefined,
           locationId,
         },
-        { id: closure?.publicId },
+        { id: closure?.publicId, expectedVersion: closure?.version },
       );
       toast({
         title: t("Changes saved"),

@@ -72,6 +72,7 @@ const repairOrder: RepairOrderRecord = {
   ],
   createdAt: 1,
   updatedAt: 1,
+  version: 4,
 };
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
@@ -116,7 +117,7 @@ describe("RepairOrdersTable", () => {
     await user.click(status);
     await user.click(screen.getByRole("option", { name: "Completed" }));
 
-    await waitFor(() => expect(completeRepairOrder).toHaveBeenCalledWith("ROR-STK00001"));
+    await waitFor(() => expect(completeRepairOrder).toHaveBeenCalledWith("ROR-STK00001", 4));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeDisabled());
 
     rejectCompletion?.(new Error("Insufficient stock"));

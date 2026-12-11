@@ -93,10 +93,12 @@ export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord>
 
 export async function updateQuoteStatus(
   id: string,
+  version: number,
   status: "draft" | "sent" | "declined",
 ): Promise<QuoteRecord> {
   const saved = await rpcMutation<QuoteRecord>(api.quotes.updateQuoteStatus, {
     id,
+    expectedVersion: version,
     status,
   });
   return saved;
@@ -104,10 +106,11 @@ export async function updateQuoteStatus(
 
 export async function convertQuoteToSale(
   id: string,
+  version: number,
 ): Promise<{ quoteId: string; saleId: string; status: string }> {
   const result = await rpcMutation<{ quoteId: string; saleId: string; status: string }>(
     api.quotes.convertToSale,
-    { id },
+    { id, expectedVersion: version },
   );
   return result;
 }

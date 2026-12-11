@@ -149,10 +149,10 @@ export interface ReplenishmentResult {
 }
 
 /** Approves an over-threshold purchase order. */
-export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> => {
+export const approvePurchaseOrder = async (id: string, version: number | undefined): Promise<PurchaseOrder> => {
   const saved = await rpcMutation<PurchaseOrder>(
     api.purchaseOrders.approvePurchaseOrder,
-    { id },
+    { id, expectedVersion: version },
   );
   return saved;
 };
@@ -233,6 +233,7 @@ export const createReplenishmentDraft = async (
 
 export const receivePurchaseOrder = async (
   orderId: string,
+  version: number | undefined,
   items: {
     orderItemId: string;
     quantityReceived: number;
@@ -253,6 +254,7 @@ export const receivePurchaseOrder = async (
     orderStatus: PurchaseOrderStatus;
   }>(api.purchaseOrders.receivePurchaseOrder, {
     id: orderId,
+    expectedVersion: version,
     receiptId,
     items: items.map((item, index) => ({
       ...item,
@@ -278,10 +280,13 @@ export interface RecurringExpenseRecord {
   nextDueDate: string;
   isActive: boolean;
   notes?: string;
+  version: number;
 }
 
 export const saveRecurringExpense = async (payload: {
   id?: string;
+  /** The version an edit was made on (a new expense has none). */
+  expectedVersion?: number;
   name: string;
   supplierId?: string | null;
   amount: number;
@@ -306,10 +311,11 @@ export const deleteRecurringExpense = async (id: string): Promise<void> => {
 
 export const generateRecurringExpenseBill = async (
   id: string,
+  version: number,
 ): Promise<{ billId: string; generatedForDate: string }> => {
   const result = await rpcMutation<{ billId: string; generatedForDate: string }>(
     api.recurringExpenses.generateRecurringExpenseBill,
-    { id, billId: publicIdWith("POR") },
+    { id, expectedVersion: version, billId: publicIdWith("POR") },
   );
   return result ?? { billId: "", generatedForDate: "" };
 };

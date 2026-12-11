@@ -222,7 +222,7 @@ const SupplierDetailPage = () => {
               name={supplier.name}
               imageUrl={supplier.avatarUrl}
               fallback={avatarFallback(supplier.name, SUPPLIER_TYPE.icon(supplier.supplierType))}
-              save={(image) => updateInventorySupplierAvatar(supplier.id, image)}
+              save={(image) => updateInventorySupplierAvatar(supplier.id, supplier.version, image)}
             />
           ) : undefined
         }

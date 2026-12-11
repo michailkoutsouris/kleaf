@@ -210,6 +210,7 @@ const ReceiveItemsDialog = ({
 
       const result = await receivePurchaseOrder(
         order.id,
+        order.version,
         receiptItems,
         validation.data.receiptNotes,
       );

@@ -42,6 +42,7 @@ const purchaseOrderFixture: PurchaseOrder = {
   currency: "EUR",
   paymentStatus: "unpaid",
   createdAt: "2026-05-06T00:00:00.000Z",
+  version: 2,
   items: [
     {
       id: "POI-LOCAL111",
@@ -85,6 +86,7 @@ describe("ReceiveItemsDialog", () => {
     await waitFor(() => {
       expect(receivePurchaseOrder).toHaveBeenCalledWith(
         "POR-LOCAL111",
+        2,
         [
           expect.objectContaining({
             orderItemId: "POI-LOCAL111",

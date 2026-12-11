@@ -138,15 +138,15 @@ export async function deleteServiceAppointment(
 
 export async function updateServiceAppointmentStatus(
   id: string,
+  version: number | undefined,
   status: ServiceAppointmentStatus,
-  options?: { expectedVersion?: number },
 ) {
   const saved = await rpcMutation<ServiceAppointmentRecord>(
     api.serviceAppointments.updateServiceAppointmentStatus,
     {
       id,
       status,
-      expectedVersion: options?.expectedVersion,
+      expectedVersion: version,
     },
   );
   return saved;
@@ -154,6 +154,7 @@ export async function updateServiceAppointmentStatus(
 
 export async function convertAppointmentToRepairOrder(
   id: string,
+  version: number | undefined,
   options?: { repairOrderPublicId?: string },
 ) {
   const repairOrderPublicId =
@@ -162,6 +163,7 @@ export async function convertAppointmentToRepairOrder(
     api.serviceAppointments.convertAppointmentToRepairOrder,
     {
       id,
+      expectedVersion: version,
       repairOrderId: repairOrderPublicId,
     },
   );

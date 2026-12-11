@@ -150,7 +150,7 @@ const CustomerDetailPage = () => {
               name={customerDisplayName(customer)}
               imageUrl={customer.avatarUrl}
               fallback={avatarFallback(customerDisplayName(customer), customer.customerType === "business" ? CUSTOMER_TYPE.icon("business") : null)}
-              save={(image) => updateCustomerAvatar(customer.id, image)}
+              save={(image) => updateCustomerAvatar(customer.id, customer.version, image)}
             />
           ) : undefined
         }

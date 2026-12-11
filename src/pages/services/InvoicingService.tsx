@@ -182,7 +182,7 @@ const InvoicingService = () => {
     }));
     setLanguageUpdatingId(invoice.publicId);
     try {
-      const saved = await updateInvoiceLanguage(invoice.publicId, language);
+      const saved = await updateInvoiceLanguage(invoice.publicId, invoice.version, language);
       setPreviewInvoice((current) => (current?.publicId === invoice.publicId ? saved : current));
       toast({
         title: t("Invoice language updated"),
@@ -212,7 +212,7 @@ const InvoicingService = () => {
     const next = NEXT_DELIVERY_STATUS[current];
     if (!next) return;
     try {
-      await updateDeliveryStatus(invoice.publicId, next);
+      await updateDeliveryStatus(invoice.publicId, invoice.version, next);
       toast({
         title: t("Delivery status updated"),
         description: DELIVERY_STATUS.label(next),
@@ -230,7 +230,7 @@ const InvoicingService = () => {
 
   const handleIssue = async (invoice: InvoiceRecord) => {
     try {
-      const saved = await issueInvoice(invoice.publicId);
+      const saved = await issueInvoice(invoice.publicId, invoice.version);
       toast({ title: t("Document issued"), description: invoiceDisplayNumber(saved), actions: [toastLinks.invoice(saved.publicId)] });
     } catch (error) {
       toast(issueFailureToast(t("Couldn't issue the document"), error, countryAlpha2));

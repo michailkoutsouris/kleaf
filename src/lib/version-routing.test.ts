@@ -8,11 +8,12 @@ import type { Customer } from "./customers-storage";
 import type { Personnel } from "./personnel-storage";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
+const rpcQueryMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", () => ({
   createClientMutationId: () => "cmid-test",
   rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
-  rpcQuery: vi.fn(),
+  rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
 }));
 
 const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promise<unknown> }> = [
@@ -127,6 +128,121 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a listing's status",
     rpc: "vehicleSalesListings.updateVehicleSalesListingStatus",
     save: async (version) => (await import("./vehicles-storage")).updateVehicleSalesListingStatus({ publicId: "VSL-1", version }, "reserved"),
+  },
+  // A status change or other action names its record by id alone: the version is what tells the service
+  // which state the person acted on.
+  {
+    name: "a purchase order's approval",
+    rpc: "purchaseOrders.approvePurchaseOrder",
+    save: async (version) => (await import("./purchase-orders-storage")).approvePurchaseOrder("POR-1", version),
+  },
+  {
+    name: "a purchase order's receipt",
+    rpc: "purchaseOrders.receivePurchaseOrder",
+    save: async (version) =>
+      (await import("./purchase-orders-storage")).receivePurchaseOrder("POR-1", version, [{ orderItemId: "POI-1", quantityReceived: 1 }]),
+  },
+  {
+    name: "a recurring expense",
+    rpc: "recurringExpenses.upsertRecurringExpense",
+    save: async (version) =>
+      (await import("./purchase-orders-storage")).saveRecurringExpense({ id: "REX-1", expectedVersion: version, name: "Rent", amount: 500, cadence: "monthly", nextDueDate: "2026-12-01" }),
+  },
+  {
+    name: "a recurring expense's bill",
+    rpc: "recurringExpenses.generateRecurringExpenseBill",
+    save: async (version) => (await import("./purchase-orders-storage")).generateRecurringExpenseBill("REX-1", version),
+  },
+  {
+    name: "a lead's stage",
+    rpc: "crm.updateLeadStage",
+    save: async (version) => (await import("./crm-storage")).updateLeadStage("LEA-1", version, "contacted"),
+  },
+  {
+    name: "a lead's activity",
+    rpc: "crm.addActivity",
+    save: async (version) => (await import("./crm-storage")).addLeadActivity("LEA-1", version, "note", "Called", 1),
+  },
+  {
+    name: "a won lead",
+    rpc: "crm.convertLead",
+    save: async (version) => (await import("./crm-storage")).convertLead("LEA-1", version),
+  },
+  {
+    name: "an appointment's status",
+    rpc: "serviceAppointments.updateServiceAppointmentStatus",
+    save: async (version) => (await import("./appointments-storage")).updateServiceAppointmentStatus("APT-1", version, "confirmed"),
+  },
+  {
+    name: "an appointment turned into a repair order",
+    rpc: "serviceAppointments.convertAppointmentToRepairOrder",
+    save: async (version) => (await import("./appointments-storage")).convertAppointmentToRepairOrder("APT-1", version),
+  },
+  {
+    name: "an invoice's issue",
+    rpc: "invoices.issueInvoice",
+    save: async (version) => (await import("./invoices-storage")).issueInvoice("INV-1", version),
+  },
+  {
+    name: "a delivery note's status",
+    rpc: "invoices.updateDeliveryStatus",
+    save: async (version) => (await import("./invoices-storage")).updateDeliveryStatus("INV-1", version, "in_transit"),
+  },
+  {
+    name: "an invoice's language",
+    rpc: "invoices.updateInvoiceLanguage",
+    save: async (version) => (await import("./invoices-storage")).updateInvoiceLanguage("INV-1", version, "el"),
+  },
+  {
+    name: "a quote's status",
+    rpc: "quotes.updateQuoteStatus",
+    save: async (version) => (await import("./quotes-storage")).updateQuoteStatus("QUO-1", version, "sent"),
+  },
+  {
+    name: "a quote turned into a sale",
+    rpc: "quotes.convertToSale",
+    save: async (version) => (await import("./quotes-storage")).convertQuoteToSale("QUO-1", version),
+  },
+  {
+    name: "a repair order's completion",
+    rpc: "repairOrders.completeRepairOrder",
+    save: async (version) => (await import("./vehicles-storage")).completeRepairOrder("ROR-1", version),
+  },
+  {
+    name: "a check-in entry's close",
+    rpc: "checkInLog.closeEntry",
+    save: async (version) => (await import("./vehicles-storage")).closeCheckInEntry("VCI-1", version),
+  },
+  {
+    name: "a customer's avatar",
+    rpc: "customers.updateCustomerAvatar",
+    save: async (version) => (await import("./customers-storage")).updateCustomerAvatar("CUS-1", version, null),
+  },
+  {
+    name: "a supplier's avatar",
+    rpc: "inventory.updateInventorySupplierAvatar",
+    save: async (version) => (await import("./suppliers-storage")).updateInventorySupplierAvatar("SUP-1", version, null),
+  },
+  {
+    name: "a saved report",
+    rpc: "reports.saveReport",
+    save: async (version) =>
+      (await import("./reports-storage")).saveReport({ id: "RPT-1", expectedVersion: version, name: "Spend", config: {} as never }),
+  },
+  {
+    name: "a calendar event",
+    rpc: "calendar.upsertCalendarEvent",
+    save: async (version) =>
+      (await import("./calendar-storage")).saveCalendarEvent({ id: "CAL-1", expectedVersion: version, title: "Visit", startAt: "2026-12-01T09:00", allDay: false }),
+  },
+  {
+    // A settings section is saved at the settings version the window shows (its cached read).
+    name: "a settings section",
+    rpc: "settings.updateProcurementSettings",
+    save: async (version) => {
+      rpcQueryMock.mockResolvedValue({ version });
+      return (await import("./settings-storage")).saveProcurementSettings({ poApprovalThreshold: 50 });
+    },
   },
 ];
 

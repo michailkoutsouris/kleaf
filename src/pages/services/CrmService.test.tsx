@@ -115,6 +115,7 @@ const lead: LeadRecord = {
   notes: null,
   createdAt: 1,
   updatedAt: 1,
+  version: 3,
 };
 
 const customerRow = {
@@ -205,7 +206,7 @@ describe("/operations/crm", () => {
     fireEvent.drop(target!, { dataTransfer });
 
     await waitFor(() => {
-      expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", "contacted");
+      expect(updateLeadStageMock).toHaveBeenCalledWith("LED-1", lead.version, "contacted");
     });
     expect(within(target!).getByText("Fleet service contract")).toBeInTheDocument();
   });
@@ -403,7 +404,7 @@ describe("/operations/crm", () => {
     await waitFor(() => {
       expect(addLeadActivityMock).toHaveBeenCalledTimes(1);
     });
-    const [leadId, kind, body, happenedAt] = addLeadActivityMock.mock.calls[0];
+    const [leadId, , kind, body, happenedAt] = addLeadActivityMock.mock.calls[0];
     expect([leadId, kind, body]).toEqual(["LED-1", "note", "Discussed pricing"]);
     expect(happenedAt).toEqual(expect.any(Number));
     expect(happenedAt % 60_000).toBe(0);

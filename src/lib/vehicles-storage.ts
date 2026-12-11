@@ -250,14 +250,6 @@ export async function deleteVehicle(id: string, cascade = false) {
   return saved;
 }
 
-export async function updateVehicleMileage(id: string, mileage: number) {
-  const saved = await rpcMutation<VehicleRecord>(
-    api.vehicles.updateVehicleMileage,
-    { id, mileage },
-  );
-  return saved;
-}
-
 // ── Repair Orders ───────────────────────────────────────────────────
 
 type RepairOrderSavePayload = {
@@ -384,10 +376,10 @@ export async function updateRepairOrderStatus(
   return saved;
 }
 
-export async function completeRepairOrder(id: string) {
+export async function completeRepairOrder(id: string, version: number) {
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.completeRepairOrder,
-    { id },
+    { id, expectedVersion: version },
   );
   return saved;
 }
@@ -405,8 +397,8 @@ export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: 
 }
 
 /** Records the vehicle's departure. */
-export async function closeCheckInEntry(id: string) {
-  const saved = await rpcMutation(api.checkInLog.closeEntry, { id });
+export async function closeCheckInEntry(id: string, version: number) {
+  const saved = await rpcMutation(api.checkInLog.closeEntry, { id, expectedVersion: version });
   return saved;
 }
 

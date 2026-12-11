@@ -215,7 +215,7 @@ const PurchaseOrdersTable = ({
   const handleApprove = async (order: PurchaseOrder) => {
     setBusyId(order.id);
     try {
-      await approvePurchaseOrder(order.id);
+      await approvePurchaseOrder(order.id, order.version);
       toast({ title: t("Order approved"), description: order.id, actions: [toastLinks.orders()] });
     } catch (error) {
       toast({
