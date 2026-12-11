@@ -71,7 +71,8 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 }));
 
 vi.mock("@/components/suppliers/SupplierDialog", () => ({ default: () => null }));
-vi.mock("@/components/suppliers/SupplierOrderHistoryDialog", () => ({
+vi.mock("@/components/suppliers/SupplierOrdersTable", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/suppliers/SupplierOrdersTable")>()),
   SupplierOrdersTable: () => null,
 }));
 

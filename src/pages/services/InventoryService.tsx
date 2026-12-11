@@ -275,14 +275,14 @@ const InventoryService = () => {
       lowStockItems: items
         .flatMap((item) =>
           item.lowStock
-            ? [{ item, stock: Number(item.currentStock ?? 0), reorderPoint: Number(item.reorderPoint ?? item.minimumStock ?? 0) }]
+            ? [{ item, stock: Number(item.currentStock ?? 0), minimum: Number(item.minimumStock ?? 0) }]
             : [],
         )
         .sort((left, right) => left.stock - right.stock)
-        .map(({ item, stock, reorderPoint }) => ({
+        .map(({ item, stock, minimum }) => ({
           key: item.id,
           label: item.name,
-          detail: t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(reorderPoint) }),
+          detail: t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(minimum) }),
         })),
       outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
       inventoryValue: items.reduce((sum, item) => {

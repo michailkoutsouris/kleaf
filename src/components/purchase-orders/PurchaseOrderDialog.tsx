@@ -39,7 +39,7 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
+import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -73,7 +73,6 @@ interface OrderLineItem extends PurchaseOrderItem {
   tempId?: string;
 }
 
-type PurchaseOrderPaymentStatus = "unpaid" | "partial" | "paid";
 
 const PurchaseOrderDialog = ({
   open,
@@ -141,11 +140,9 @@ const PurchaseOrderDialog = ({
   const [currency, setCurrency] = useState<string | null>(null);
   const [shippingCost, setShippingCost] = useState<string>("0");
   const [discountAmount, setDiscountAmount] = useState<string>("0");
-  const [paymentMethod, setPaymentMethod] = useState<string>("");
   // Preserved across saves; payment is managed via "Manage payment".
   const [paymentStatus, setPaymentStatus] =
     useState<PurchaseOrderPaymentStatus>("unpaid");
-  const [shippingAddress, setShippingAddress] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");
@@ -169,9 +166,7 @@ const PurchaseOrderDialog = ({
     setCurrency(fullOrder?.currency || organizationCurrency);
     setShippingCost(String(fullOrder?.shippingCost || 0));
     setDiscountAmount(String(fullOrder?.discountAmount || 0));
-    setPaymentMethod(fullOrder?.paymentMethod || "");
-    setPaymentStatus((fullOrder?.paymentStatus as PurchaseOrderPaymentStatus) || "unpaid");
-    setShippingAddress(fullOrder?.shippingAddress || "");
+    setPaymentStatus(fullOrder?.paymentStatus || "unpaid");
     setNotes(fullOrder?.notes || "");
     setInternalNotes(fullOrder?.internalNotes || "");
     setLocationId(fullOrder?.locationId ?? "");
@@ -262,10 +257,8 @@ const PurchaseOrderDialog = ({
       shippingCost: Number(shippingCost) || 0,
       discountAmount: Number(discountAmount) || 0,
       currency: (currency ?? "").trim() || organizationCurrency,
-      paymentMethod: paymentMethod.trim() || undefined,
       // An expense keeps its payment status; payment is managed on Expenses.
       paymentStatus,
-      shippingAddress: shippingAddress.trim() || undefined,
       notes: notes.trim() || undefined,
       internalNotes: internalNotes.trim() || undefined,
     };
@@ -321,9 +314,7 @@ const PurchaseOrderDialog = ({
           shippingCost: data.shippingCost,
           discountAmount: data.discountAmount,
           currency: data.currency,
-          paymentMethod: data.paymentMethod,
           paymentStatus: data.paymentStatus,
-          shippingAddress: data.shippingAddress,
           notes: data.notes,
           internalNotes: data.internalNotes,
           locationId: locationId || undefined,

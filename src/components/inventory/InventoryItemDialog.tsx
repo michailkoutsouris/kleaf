@@ -137,7 +137,6 @@ const InventoryItemDialog = ({
   // Form state - Stock Settings
   const [currentStock, setCurrentStock] = useState<string>("0");
   const [minimumStock, setMinimumStock] = useState<string>("0");
-  const [reorderPoint, setReorderPoint] = useState<string>("0");
   const [reorderQuantity, setReorderQuantity] = useState<string>("1");
   const [trackStock, setTrackStock] = useState(true);
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
@@ -172,7 +171,6 @@ const InventoryItemDialog = ({
       setWholesalePrice(item.wholesalePrice?.toString() || "");
       setCurrentStock(item.currentStock.toString());
       setMinimumStock(item.minimumStock.toString());
-      setReorderPoint(item.reorderPoint.toString());
       setReorderQuantity(item.reorderQuantity.toString());
       setTrackStock(item.trackStock);
       setAllowNegativeStock(item.allowNegativeStock);
@@ -200,7 +198,6 @@ const InventoryItemDialog = ({
       setWholesalePrice("");
       setCurrentStock("0");
       setMinimumStock("0");
-      setReorderPoint("0");
       setReorderQuantity("1");
       setTrackStock(true);
       setAllowNegativeStock(false);
@@ -250,7 +247,6 @@ const InventoryItemDialog = ({
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
         currentStock: parseFloat(currentStock) || 0,
         minimumStock: parseFloat(minimumStock) || 0,
-        reorderPoint: parseFloat(reorderPoint) || 0,
         reorderQuantity: parseFloat(reorderQuantity) || 1,
         trackStock,
         allowNegativeStock,
@@ -289,7 +285,6 @@ const InventoryItemDialog = ({
         wholesalePrice: data.wholesalePrice,
         currentStock: data.currentStock,
         minimumStock: data.minimumStock,
-        reorderPoint: data.reorderPoint,
         reorderQuantity: data.reorderQuantity,
         trackStock: data.trackStock,
         allowNegativeStock: data.allowNegativeStock,
@@ -585,18 +580,6 @@ const InventoryItemDialog = ({
                 step="0.01"
                 value={minimumStock}
                 onChange={(e) => setMinimumStock(e.target.value)}
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor={`${uid}-reorderPoint`}>{t("Reorder Point")}</FieldLabel>
-              <NumberInput
-                id={`${uid}-reorderPoint`}
-                min="0"
-                max={MONEY_MAX}
-                step="0.01"
-                value={reorderPoint}
-                onChange={(e) => setReorderPoint(e.target.value)}
               />
             </Field>
 

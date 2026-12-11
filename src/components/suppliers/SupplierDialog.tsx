@@ -26,13 +26,12 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { PlusIcon, TrashIcon, StarIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { cn } from "@/lib/utils";
-import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE } from "@/components/suppliers/supplier-ui";
+import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, SupplierRating } from "@/components/suppliers/supplier-ui";
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
 import { errorToast } from "@/lib/errors";
@@ -275,34 +274,6 @@ const SupplierDialog = ({
     }
   };
 
-  const renderRatingStars = () => {
-    return (
-      <div className="flex h-[var(--control-h)] items-center gap-1">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <Button
-            key={star}
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setRating(rating === star ? 0 : star)}
-            className="h-8 w-8 rounded-sm p-1"
-            aria-label={t("Rate") + ` ${star}`}
-          >
-            <StarIcon
-              className={cn(
-                star <= rating
-                  ? "kleaf-dialog-rating-active"
-                  : "text-muted-foreground/70 hover:text-foreground",
-              )}
-            />
-          </Button>
-        ))}
-        {rating > 0 && (
-          <span className="ml-2 text-sm text-muted-foreground">{rating}/5</span>
-        )}
-      </div>
-    );
-  };
 
   return (
     <FormDialogShell showsMoney fields={fields}
@@ -600,7 +571,7 @@ const SupplierDialog = ({
         <FieldSection title={t("Notes")}>
           <Field>
             <FieldLabel>{t("Rating")}</FieldLabel>
-            {renderRatingStars()}
+            <SupplierRating rating={rating} onChange={setRating} />
           </Field>
 
           <Field>

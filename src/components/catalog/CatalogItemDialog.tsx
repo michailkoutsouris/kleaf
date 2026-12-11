@@ -417,16 +417,7 @@ const CatalogItemDialog = ({
             title={t("Classification")}
             description={t("Provide the AADE category information for this manual entry.")}
           >
-            <CatalogManualTemplateFields
-              state={manualState}
-              onChange={handleManualChange}
-              variant="essential"
-            />
-            <CatalogManualTemplateFields
-              state={manualState}
-              onChange={handleManualChange}
-              variant="advanced"
-            />
+            <CatalogManualTemplateFields state={manualState} onChange={handleManualChange} />
           </FieldSection>
         ) : classificationFacts.length > 0 ? (
           <FieldSection title={t("Classification")}>

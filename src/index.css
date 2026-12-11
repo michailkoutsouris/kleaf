@@ -888,11 +888,6 @@
     transform: translateY(-50%);
   }
 
-  .kleaf-dialog-rating-active {
-    color: hsl(var(--accent-ink));
-    fill: hsl(var(--accent-ink));
-  }
-
   .kleaf-dialog-required {
     color: hsl(var(--destructive));
   }

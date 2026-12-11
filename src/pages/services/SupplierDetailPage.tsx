@@ -8,7 +8,7 @@ import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
-import { SupplierOrdersTable } from "@/components/suppliers/SupplierOrderHistoryDialog";
+import { purchaseVolume, SupplierOrdersTable } from "@/components/suppliers/SupplierOrdersTable";
 import {
   SupplierRating,
   SupplierTypeBadge,
@@ -107,14 +107,7 @@ const SupplierDetailPage = () => {
       orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status)),
     [orders],
   );
-  const totalOrderValue = useMemo(
-    () =>
-      orders.reduce((sum, order) => {
-        if (order.status === "cancelled") return sum;
-        return sum + Number(order.total ?? 0);
-      }, 0),
-    [orders],
-  );
+  const totalOrderValue = useMemo(() => purchaseVolume(orders), [orders]);
   const pendingValue = useMemo(
     () => openOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0),
     [openOrders],
@@ -233,7 +226,7 @@ const SupplierDetailPage = () => {
             <DetailFacts
               items={[
                 { label: t("Code"), value: <Figure>{supplier.id}</Figure> },
-                { label: t("Rating"), value: <SupplierRating rating={supplier.rating} emptyLabel={t("Unrated")} /> },
+                { label: t("Rating"), value: <SupplierRating rating={supplier.rating} /> },
                 ...(supplier.notes ? [{ label: t("Notes"), value: supplier.notes }] : []),
               ]}
             />

@@ -85,7 +85,6 @@ export interface InventoryItem {
   currentStock: number;
   reservedStock?: number;
   minimumStock: number;
-  reorderPoint: number;
   reorderQuantity: number;
   primarySupplierId?: string;
   primarySupplierName?: string;
@@ -157,7 +156,6 @@ export const saveInventoryItem = async (
       wholesalePrice: item.wholesalePrice,
       currentStock: item.currentStock,
       minimumStock: item.minimumStock,
-      reorderPoint: item.reorderPoint,
       reorderQuantity: item.reorderQuantity,
       primarySupplierId: item.primarySupplierId,
       location: item.location,

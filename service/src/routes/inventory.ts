@@ -178,7 +178,6 @@ function itemBase(
   },
 ) {
   const currentStock = Number(item.currentStock ?? 0);
-  const reorderPoint = Number(item.minimumStock ?? 0);
   const cat = related.category;
   const sup = related.primarySupplier;
   return {
@@ -197,7 +196,6 @@ function itemBase(
     currentStock,
     reservedStock: Number(item.reservedStock ?? 0),
     minimumStock: Number(item.minimumStock ?? 0),
-    reorderPoint,
     reorderQuantity: Number(item.reorderQuantity ?? 1),
     primarySupplierId: sup?.publicId ?? undefined,
     primarySupplierName: sup?.companyName ?? undefined,

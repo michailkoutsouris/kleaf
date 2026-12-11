@@ -21,6 +21,7 @@ type NativeBarcodeDetectorCtor = new (options?: {
   formats?: string[];
 }) => NativeBarcodeDetector;
 
+// The browser's detector names; ZXing's BarcodeFormat keys are the same names in capitals.
 const NATIVE_FORMATS = [
   "ean_13",
   "ean_8",
@@ -53,6 +54,9 @@ const BarcodeScannerDialog = ({
 }: BarcodeScannerDialogProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
+  // The parent's latest callbacks, so a re-render of the parent does not restart the camera.
+  const callbacks = useRef({ onClose, onScan });
+  callbacks.current = { onClose, onScan };
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +79,7 @@ const BarcodeScannerDialog = ({
       if (cancelled || !value) return;
       cancelled = true;
       cleanup();
-      onScan(value);
+      callbacks.current.onScan(value);
     };
 
     const cameraFailed = (error: unknown) => {
@@ -100,7 +104,7 @@ const BarcodeScannerDialog = ({
       } else {
         errorToast(t("Couldn't start the camera"), error, "Please try again.");
       }
-      onClose();
+      callbacks.current.onClose();
     };
 
     const scanWithNativeDetector = (ctor: NativeBarcodeDetectorCtor) => {
@@ -132,19 +136,10 @@ const BarcodeScannerDialog = ({
         await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
       if (cancelled) return;
       const hints = new Map();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.UPC_A,
-        BarcodeFormat.UPC_E,
-        BarcodeFormat.CODE_128,
-        BarcodeFormat.CODE_39,
-        BarcodeFormat.CODE_93,
-        BarcodeFormat.ITF,
-        BarcodeFormat.CODABAR,
-        BarcodeFormat.QR_CODE,
-        BarcodeFormat.DATA_MATRIX,
-      ]);
+      hints.set(
+        DecodeHintType.POSSIBLE_FORMATS,
+        NATIVE_FORMATS.map((name) => BarcodeFormat[name.toUpperCase() as keyof typeof BarcodeFormat]),
+      );
       const reader = new BrowserMultiFormatReader(hints);
       const controls = await reader.decodeFromStream(media, video, (result) => {
         if (result) found(result.getText());
@@ -198,7 +193,7 @@ const BarcodeScannerDialog = ({
       cancelled = true;
       cleanup();
     };
-  }, [open, onClose, onScan]);
+  }, [open]);
 
   return (
     <FormDialogShell
@@ -242,13 +237,12 @@ const BarcodeScannerDialog = ({
 interface BarcodeScanButtonProps {
   /** Receives the decoded barcode text. */
   onScan: (value: string) => void;
-  disabled?: boolean;
 }
 
 /** Icon button that opens a camera dialog and decodes the first barcode seen.
  *  Uses the native BarcodeDetector where the system offers one (macOS), ZXing
  *  (lazy chunk) elsewhere. */
-const BarcodeScanButton = ({ onScan, disabled }: BarcodeScanButtonProps) => {
+const BarcodeScanButton = ({ onScan }: BarcodeScanButtonProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -259,8 +253,6 @@ const BarcodeScanButton = ({ onScan, disabled }: BarcodeScanButtonProps) => {
         size="icon"
         className="shrink-0"
         aria-label={t("Scan barcode")}
-        title={t("Scan barcode")}
-        disabled={disabled}
         onClick={() => setOpen(true)}
       >
         <BarcodeIcon />

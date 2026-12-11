@@ -36,13 +36,9 @@ export const componentCost = (component: Pick<ProductInventoryComponent, "quanti
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
-  onUpdate?: () => void;
 }
 
-const ProductComponentsManager = ({
-  product,
-  onUpdate,
-}: ProductComponentsManagerProps) => {
+const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) => {
   const componentsQuery = useRpcQuery(api.productComponents.listProductComponents, { productId: product.id });
   const itemsQuery = useRpcQuery<InventoryItem[]>(api.inventory.listInventoryItems, { status: "active", limit: 500 });
   const inventoryItems = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
@@ -88,7 +84,6 @@ const ProductComponentsManager = ({
         title: t("Changes saved"),
         description: t("Component added successfully"),
       });
-      onUpdate?.();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
     } finally {
@@ -113,7 +108,6 @@ const ProductComponentsManager = ({
         description: t("Component removed successfully"),
       });
       setDeleteDialog({ open: false, component: null });
-      onUpdate?.();
     } catch (error) {
       errorToast(t("Couldn't delete"), error, "Failed to remove component. Please try again.");
     } finally {
@@ -133,7 +127,6 @@ const ProductComponentsManager = ({
     if (!component.id) return;
     try {
       await addProductComponent(product.id, component);
-      onUpdate?.();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
       reload();

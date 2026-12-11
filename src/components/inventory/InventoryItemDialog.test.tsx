@@ -85,7 +85,6 @@ const itemFixture: InventoryItem = {
   sellingPrice: 16,
   currentStock: 5,
   minimumStock: 1,
-  reorderPoint: 1,
   reorderQuantity: 2,
   primarySupplierId: "SUP-AAAA1111",
   primarySupplierName: "Acme Supplies",

@@ -365,7 +365,6 @@ export const inventoryItemSchema = z.object({
   wholesalePrice: z.number().min(0).max(MONEY_MAX).optional(),
   currentStock: z.number().min(0).max(MONEY_MAX),
   minimumStock: z.number().min(0).max(MONEY_MAX),
-  reorderPoint: z.number().min(0).max(MONEY_MAX),
   reorderQuantity: z.number().min(1).max(MONEY_MAX),
   trackStock: z.boolean(),
   allowNegativeStock: z.boolean(),

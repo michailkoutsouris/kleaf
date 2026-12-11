@@ -218,7 +218,7 @@ const NUMBERS = [
   "componentCount", "countedQuantity", "createdAt", "created_at", "currentStock", "customEvents", "durationMinutes", "duration_minutes",
   "expectedQuantity", "happenedAt", "happened_at", "hours", "interval", "itemCount", "mileage", "mileage_at_service", "min", "minimumStock", "modulus",
   "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount", "operationEvents", "productCount", "quantity", "quantityOnHand",
-  "rate", "reorderPoint", "reorderQuantity", "reservedStock", "returnMileage", "return_mileage", "sequenceNumber", "sequence_number",
+  "rate", "reorderQuantity", "reservedStock", "returnMileage", "return_mileage", "sequenceNumber", "sequence_number",
   "slotMinutes", "sortOrder", "stock", "stockAfter", "stockBefore", "supplierCount", "upcomingEvents", "updatedAt", "updated_at",
   "varianceQuantity", "vatRate", "version", "warning", "weights", "wonAt", "won_at", "year",
 ];

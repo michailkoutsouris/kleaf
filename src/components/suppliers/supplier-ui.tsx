@@ -1,6 +1,7 @@
 import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatCountryDisplayName } from "@/shared/country";
 import type { InventorySupplier, InventorySupplierType } from "@/lib/suppliers-storage";
 import { getLanguage, t } from "@/lib/i18n";
@@ -35,42 +36,50 @@ function SupplierTypeBadge({ type, className }: SupplierTypeBadgeProps) {
 
 interface SupplierRatingProps {
   rating: number | null | undefined;
+  /** Makes the stars buttons: one sets the rating, the same one again clears it. */
+  onChange?: (rating: number) => void;
   className?: string;
-  emptyLabel?: string;
-  starClassName?: string;
 }
 
-function SupplierRating({
-  rating,
-  className,
-  emptyLabel,
-  starClassName,
-}: SupplierRatingProps) {
-  if (!rating) {
+/** Five stars, the rating's filled; with `onChange`, the stars set it. */
+function SupplierRating({ rating, onChange, className }: SupplierRatingProps) {
+  const rounded = Math.round(rating ?? 0);
+  if (!rounded && !onChange) {
+    return <span className={cn("text-xs text-muted-foreground", className)}>{t("Unrated")}</span>;
+  }
+
+  // Neutral: a rating on every row is not what the accent is for.
+  const star = (value: number) => (
+    <span aria-hidden className={cn("text-base leading-none", value <= rounded ? "text-foreground" : "text-muted-foreground/35")}>
+      ★
+    </span>
+  );
+
+  if (onChange) {
     return (
-      <span className={cn("text-xs text-muted-foreground", className)}>
-        {emptyLabel ?? t("Unrated")}
-      </span>
+      <div className={cn("flex h-[var(--control-h)] items-center gap-1", className)}>
+        {[1, 2, 3, 4, 5].map((value) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${t("Rate")} ${value}`}
+            aria-pressed={value === rounded}
+            onClick={() => onChange(value === rounded ? 0 : value)}
+          >
+            {star(value)}
+          </Button>
+        ))}
+        {rounded > 0 ? <span className="ml-2 text-sm text-muted-foreground">{rounded}/5</span> : null}
+      </div>
     );
   }
 
-  const rounded = Math.round(rating);
-
   return (
     <div className={cn("inline-flex items-center gap-0.5", className)}>
-      {[1, 2, 3, 4, 5].map((star) => (
-        <span
-          key={star}
-          aria-hidden
-          className={cn(
-            "text-base leading-none",
-            starClassName,
-            // Neutral: a rating on every row is not what the accent is for.
-            star <= rounded ? "text-foreground" : "text-muted-foreground/35",
-          )}
-        >
-          ★
-        </span>
+      {[1, 2, 3, 4, 5].map((value) => (
+        <span key={value}>{star(value)}</span>
       ))}
       <span className="sr-only">
         {rounded} / 5 {t("Stars")}
