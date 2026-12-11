@@ -7,7 +7,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import {
   FormDialogFooter,
@@ -90,12 +91,10 @@ const VehicleDialog = ({
 }: VehicleDialogProps) => {
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<VehicleField>();
+  const { fields, errors } = form;
   const isEdit = Boolean(vehicle);
   const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<VehicleField, string>>>({});
-  const clearError = (field: VehicleField) =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
 
   const [ownership, setOwnership] = useState<VehicleOwnership>("customer");
   const [customerId, setCustomerId] = useState("");
@@ -126,7 +125,7 @@ const VehicleDialog = ({
     value: customerId,
     onChange: (id) => {
       setCustomerId(id);
-      clearError("customerId");
+      form.clear("customerId");
       // A customer added from the sidecar becomes the owner, whatever the ownership was.
       if (id) setOwnership("customer");
     },
@@ -176,7 +175,7 @@ const VehicleDialog = ({
   );
 
   useFormFill(open, [vehicle, defaultOwnership], () => {
-    setErrors({});
+    form.reset();
     if (vehicle) {
       setOwnership(vehicle.ownership);
       setCustomerId(vehicle.customerId ?? "");
@@ -234,11 +233,7 @@ const VehicleDialog = ({
       model: model.trim() ? undefined : t("Model is required"),
       customerId: ownership === "customer" && !customerId ? t("Customer is required") : undefined,
     };
-    setErrors(refused);
-    if (Object.values(refused).some(Boolean)) {
-      fields.focusFirstInvalid(refused);
-      return;
-    }
+    if (form.refuse(refused)) return;
     const validation = validateInput(vehicleSchema, {
       ownership,
       customerId: ownership === "customer" && customerId ? customerId : null,
@@ -328,7 +323,7 @@ const VehicleDialog = ({
               value={make}
               onChange={(next) => {
                 setMake(next);
-                clearError("make");
+                form.clear("make");
                 // The model chosen for another make may not exist for this one.
                 if (next !== make) setModel("");
               }}
@@ -346,7 +341,7 @@ const VehicleDialog = ({
                   value={model}
                   onChange={(event) => {
                     setModel(event.target.value);
-                    clearError("model");
+                    form.clear("model");
                   }}
                   placeholder={t("Model")}
                   maxLength={100}
@@ -362,7 +357,7 @@ const VehicleDialog = ({
                   value={model}
                   onChange={(next) => {
                     setModel(next);
-                    clearError("model");
+                    form.clear("model");
                   }}
                   placeholder={!make ? t("Pick a make first") : t("Pick a model")}
                   searchPlaceholder={t("Search models")}
@@ -437,7 +432,7 @@ const VehicleDialog = ({
                 value={ownership}
                 onValueChange={(value) => {
                   setOwnership(value as VehicleOwnership);
-                  clearError("customerId");
+                  form.clear("customerId");
                 }}
               >
                 <SelectTrigger id={`${uid}-vehicle-ownership`}>

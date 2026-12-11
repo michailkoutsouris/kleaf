@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -78,14 +79,10 @@ const InventoryItemDialog = ({
   onSaved,
 }: InventoryItemDialogProps) => {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"sku" | "name" | "costPrice">();
+  const { fields, errors } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "costPrice", string>>>({});
-  const clearError = (field: keyof typeof errors) => {
-    if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
-  };
   const { data: activeSuppliers } = useRpcQuery<InventorySupplier[]>(
     api.inventory.listInventorySuppliers,
     { status: "active" },
@@ -158,7 +155,7 @@ const InventoryItemDialog = ({
 
   // Reset form when dialog opens/closes or item changes
   useFormFill(open, [item], () => {
-    setErrors({});
+    form.reset();
     if (item) {
       // Editing existing item
       setSku(item.sku);
@@ -245,12 +242,7 @@ const InventoryItemDialog = ({
       // The form used to refuse an empty cost; it is not read as zero now either.
       costPrice: costPrice.trim() ? undefined : t("Cost price is required"),
     };
-    setErrors(refused);
-    const firstRefused = (["sku", "name", "costPrice"] as const).find((field) => refused[field]);
-    if (firstRefused) {
-      fields.focus(firstRefused);
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     setIsSubmitting(true);
 
@@ -427,7 +419,7 @@ const InventoryItemDialog = ({
                 value={sku}
                 onChange={(e) => {
                   setSku(e.target.value.toUpperCase());
-                  clearError("sku");
+                  form.clear("sku");
                 }}
                 placeholder={t("e.g., ITEM-001")}
                 maxLength={100}
@@ -463,7 +455,7 @@ const InventoryItemDialog = ({
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                clearError("name");
+                form.clear("name");
               }}
               placeholder={t("Enter item name")}
               maxLength={255}
@@ -522,7 +514,7 @@ const InventoryItemDialog = ({
                 value={costPrice}
                 onChange={(e) => {
                   setCostPrice(e.target.value);
-                  clearError("costPrice");
+                  form.clear("costPrice");
                 }}
                 aria-required="true"
                 aria-invalid={errors.costPrice ? true : undefined}

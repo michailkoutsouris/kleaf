@@ -9,7 +9,8 @@ import { Card } from "@/components/ui/card";
 import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -58,7 +59,8 @@ export default function RecurringExpensesPanel({
   const { timeZone } = useBusiness();
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"name" | "date">();
+  const { fields, errors } = form;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -87,11 +89,10 @@ export default function RecurringExpensesPanel({
   const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId, records: suppliers });
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<{ name?: string; date?: string }>({});
 
   const openCreate = () => {
     setEditing(null);
-    setErrors({});
+    form.reset();
     setName("");
     setAmount("");
     setCadence("monthly");
@@ -101,7 +102,7 @@ export default function RecurringExpensesPanel({
   };
   const openEdit = (e: RecurringExpenseRecord) => {
     setEditing(e);
-    setErrors({});
+    form.reset();
     setName(e.name);
     setAmount(String(e.amount));
     setCadence(e.cadence);
@@ -115,7 +116,7 @@ export default function RecurringExpensesPanel({
       name: name.trim() ? undefined : t("Name is required"),
       date: nextDueDate ? undefined : t("Next due date is required"),
     };
-    setErrors(refused);
+    form.refuse(refused);
     if (refused.name || refused.date) {
       fields.focus(refused.name ? "recurring-name" : "recurring-due");
       return;
@@ -314,7 +315,7 @@ export default function RecurringExpensesPanel({
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
-                if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
+                form.clear("name");
               }}
               placeholder={t("e.g. Office rent")}
               aria-required="true"
@@ -350,7 +351,7 @@ export default function RecurringExpensesPanel({
             value={nextDueDate}
             onChange={(value) => {
               setNextDueDate(value);
-              if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+              form.clear("date");
             }}
           />
           <EntityPicker

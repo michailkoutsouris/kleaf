@@ -19,7 +19,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
@@ -84,7 +85,8 @@ const PurchaseOrderDialog = ({
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"supplier" | "items">();
+  const { fields, errors } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);
@@ -99,9 +101,6 @@ const PurchaseOrderDialog = ({
   const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
   const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<{ supplier?: string; items?: string }>({});
-  const clearError = (field: "supplier" | "items") =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
   // Lines whose tax group is open.
   const [openLines, setOpenLines] = useState<ReadonlySet<string>>(new Set());
   const toggleLine = (lineId: string) =>
@@ -117,7 +116,7 @@ const PurchaseOrderDialog = ({
     value: supplierId,
     onChange: (id) => {
       setSupplierId(id);
-      clearError("supplier");
+      form.clear("supplier");
     },
     records: suppliers,
   });
@@ -161,7 +160,7 @@ const PurchaseOrderDialog = ({
 
   // The form takes the order's saved values once they arrive; a new order starts blank.
   useFormFill(open, [order, fullOrder, organizationCurrency], () => {
-    setErrors({});
+    form.reset();
     setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
     setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
     setExpectedDate(fullOrder?.expectedDate || "");
@@ -203,7 +202,7 @@ const PurchaseOrderDialog = ({
       taxGroupId: null,
     };
     setItems([...items, newItem]);
-    clearError("items");
+    form.clear("items");
   };
 
   const handleRemoveItem = (tempId: string) => {
@@ -259,7 +258,7 @@ const PurchaseOrderDialog = ({
       supplier: supplierId ? undefined : t("Please select a supplier"),
       items: items.length === 0 && !isEditingExpense ? t("Please add at least one item") : undefined,
     };
-    setErrors(refused);
+    form.refuse(refused);
     if (refused.supplier || refused.items) {
       fields.focus(refused.supplier ? "supplier" : "purchase-order-item-search");
       return;

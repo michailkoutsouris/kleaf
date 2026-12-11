@@ -5,7 +5,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { CountryPicker } from "@/components/ui/country-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -45,7 +46,8 @@ const BookingDialog = ({
   const business = useBusiness();
   const { timeZone } = business;
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"guestName" | "checkIn" | "checkOut">();
+  const { fields, errors } = form;
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
   const [platform, setPlatform] = useState<string>(DEFAULT_BOOKING_PLATFORM);
@@ -71,10 +73,9 @@ const BookingDialog = ({
   const touristTaxLabel = useTouristTaxLabel();
 
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"guestName" | "checkIn" | "checkOut", string>>>({});
 
   useFormFill(open, [booking?.id, organizationCurrency], () => {
-    setErrors({});
+    form.reset();
     if (booking) {
       setPropertyName(booking.propertyName || "");
       setPlatformBookingId(booking.platformBookingId || "");
@@ -137,7 +138,7 @@ const BookingDialog = ({
       checkIn: checkInDate ? undefined : t("Check-in date is required"),
       checkOut: checkOutDate ? undefined : t("Check-out date is required"),
     };
-    setErrors(refused);
+    form.refuse(refused);
     const firstRefused = (["guestName", "checkIn", "checkOut"] as const).find((key) => refused[key]);
     if (firstRefused || !checkInDate || !checkOutDate) {
       fields.focus(firstRefused);
@@ -248,7 +249,7 @@ const BookingDialog = ({
                   value={guestName}
                   onChange={(e) => {
                     setGuestName(e.target.value);
-                    if (errors.guestName) setErrors((current) => ({ ...current, guestName: undefined }));
+                    form.clear("guestName");
                   }}
                   placeholder={t("Enter guest name")}
                   maxLength={200}
@@ -313,7 +314,7 @@ const BookingDialog = ({
                 value={checkInDate}
                 onChange={(date) => {
                   setCheckInDate(date);
-                  setErrors((current) => ({ ...current, checkIn: undefined }));
+                  form.clear("checkIn");
                 }}
                 displayFormat={NUMERIC_DATE}
               />
@@ -326,7 +327,7 @@ const BookingDialog = ({
                 value={checkOutDate}
                 onChange={(date) => {
                   setCheckOutDate(date);
-                  setErrors((current) => ({ ...current, checkOut: undefined }));
+                  form.clear("checkOut");
                 }}
                 displayFormat={NUMERIC_DATE}
               />

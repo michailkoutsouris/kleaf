@@ -8,7 +8,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -60,7 +61,8 @@ const PersonnelDialog = ({
 }: PersonnelDialogProps) => {
   const uid = useId();
   const { countryAlpha2 } = useBusiness();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"firstName" | "lastName" | "email">();
+  const { fields, errors } = form;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -88,10 +90,9 @@ const PersonnelDialog = ({
   const [notes, setNotes] = useState("");
 
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"firstName" | "lastName" | "email", string>>>({});
 
   useFormFill(open, [personnel?.id, initialTitle], () => {
-    setErrors({});
+    form.reset();
     setFirstName(personnel?.firstName ?? "");
     setLastName(personnel?.lastName ?? "");
     setPreferredName(personnel?.preferredName ?? "");
@@ -137,12 +138,7 @@ const PersonnelDialog = ({
       lastName: lastName.trim() ? undefined : t("Last name is required"),
       email: !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : t("Invalid email format"),
     };
-    setErrors(refused);
-    const firstRefused = (["firstName", "lastName", "email"] as const).find((key) => refused[key]);
-    if (firstRefused) {
-      fields.focus(firstRefused);
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     const validation = validateInput(personnelSchema, {
       firstName: firstName.trim(),
@@ -250,7 +246,7 @@ const PersonnelDialog = ({
                 value={firstName}
                 onChange={(event) => {
                   setFirstName(event.target.value);
-                  if (errors.firstName) setErrors((current) => ({ ...current, firstName: undefined }));
+                  form.clear("firstName");
                 }}
                 maxLength={120}
                 aria-required="true"
@@ -268,7 +264,7 @@ const PersonnelDialog = ({
                 value={lastName}
                 onChange={(event) => {
                   setLastName(event.target.value);
-                  if (errors.lastName) setErrors((current) => ({ ...current, lastName: undefined }));
+                  form.clear("lastName");
                 }}
                 maxLength={120}
                 aria-required="true"
@@ -304,7 +300,7 @@ const PersonnelDialog = ({
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value);
-                  if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                  form.clear("email");
                 }}
                 maxLength={255}
                 aria-invalid={errors.email ? true : undefined}

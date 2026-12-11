@@ -7,7 +7,8 @@ import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -88,7 +89,8 @@ type ErrorKey = "service" | "staff" | "location" | "start";
 export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<ErrorKey>();
+  const { fields, errors } = form;
   const { data: settings } = useSettings();
   const [submitting, setSubmitting] = useState(false);
   // "" is an anonymous client: the picker's none row.
@@ -104,8 +106,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   const [appointmentType, setAppointmentType] = useState<ServiceAppointmentType>("service");
   const [notes, setNotes] = useState("");
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
-  const clearError = (key: ErrorKey) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const vehicle = useVehiclePicker({ value: vehicleId, onChange: setVehicleId });
@@ -113,7 +113,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     value: personnelId,
     onChange: (id) => {
       setPersonnelId(id);
-      clearError("staff");
+      form.clear("staff");
     },
     // Only those who can do the service picked (or anything, when they list none).
     filter: (person) => !serviceId || staffOffersTopic(person, serviceId),
@@ -122,7 +122,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     value: locationId,
     onChange: (id) => {
       setLocationId(id);
-      clearError("location");
+      form.clear("location");
     },
   });
 
@@ -169,7 +169,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     setStatus(appointment?.status ?? "scheduled");
     setAppointmentType(appointment?.appointmentType ?? "service");
     setNotes(appointment?.notes ?? "");
-    setErrors({});
+    form.reset();
   });
 
   // The staff member's location, when none is picked yet.
@@ -225,12 +225,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       location: locationId || location.defaultId ? undefined : t("Select location"),
       start: startAt ? undefined : t("Pick a start time for the appointment."),
     };
-    setErrors(refused);
-    const firstRefused = (["service", "staff", "location", "start"] as const).find((key) => refused[key]);
-    if (firstRefused) {
-      fields.focus(firstRefused);
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     const selectedCustomer = customer.records.find((record) => record.id === customerId);
     const validation = validateInput(serviceAppointmentSchema, {
@@ -361,7 +356,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
                   value={serviceId}
                   onChange={(value) => {
                     setServiceId(value);
-                    clearError("service");
+                    form.clear("service");
                   }}
                   placeholder={t("Pick a service")}
                   searchPlaceholder={t("Search services")}
@@ -384,7 +379,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
               value={startAt ? toDateTimeValue(startAt) : ""}
               onChange={(value) => {
                 setStartAt(parseDateTimeValue(value));
-                clearError("start");
+                form.clear("start");
               }}
             />
             <DateTimePickerField

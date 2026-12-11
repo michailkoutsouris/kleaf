@@ -12,7 +12,8 @@ import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
@@ -122,15 +123,8 @@ const CustomerSaleDialog = ({
   }, [catalogRows, addedItems]);
   const [itemRows, setItemRows] = useState<DraftSaleItem[]>([]);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<SaleErrors>({});
-  const fields = useFieldRegistry();
-  const clearError = (key: string) =>
-    setErrors((current) => {
-      if (!(key in current)) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
+  const form = useFormErrors<string>();
+  const { fields, errors } = form;
 
   const productItems = useMemo(
     () =>
@@ -169,7 +163,7 @@ const CustomerSaleDialog = ({
   };
 
   useFormFill(open, [sale], () => {
-    setErrors({});
+    form.reset();
     if (sale) {
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
@@ -233,8 +227,7 @@ const CustomerSaleDialog = ({
       const discountAmount = Number(row.discountAmount || 0);
       if (!Number.isFinite(discountAmount) || discountAmount < 0) refused[`${row.key}.discountAmount`] = t("Discount must be zero or positive");
     });
-    setErrors(refused);
-    if (fields.focusFirstInvalid(refused)) return;
+    if (form.refuse(refused)) return;
 
     let preparedItems: Array<{
       catalogItemId: string;
@@ -329,7 +322,7 @@ const CustomerSaleDialog = ({
   const handleAddItem = () => {
     if (!hasCatalogItems) return;
     setItemRows((prev) => [...prev, createDraftItem()]);
-    clearError("items");
+    form.clear("items");
   };
 
   const updateItemRow = (index: number, updates: Partial<DraftSaleItem>) => {
@@ -357,7 +350,7 @@ const CustomerSaleDialog = ({
   const handleRemoveItem = (index: number) => {
     const removed = itemRows[index];
     setItemRows((prev) => prev.filter((_, idx) => idx !== index));
-    if (removed) LINE_FIELDS.forEach((field) => clearError(`${removed.key}.${field}`));
+    if (removed) LINE_FIELDS.forEach((field) => form.clear(`${removed.key}.${field}`));
   };
 
   const selectedCustomer = customer.records.find((c) => c.id === customerId);
@@ -392,7 +385,7 @@ const CustomerSaleDialog = ({
       if (empty < 0) return [...prev, createDraftItem(created)];
       return prev.map((row, idx) => (idx === empty ? { ...createDraftItem(created), key: row.key } : row));
     });
-    clearError("items");
+    form.clear("items");
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -477,7 +470,7 @@ const CustomerSaleDialog = ({
                         onChange={(value) => {
                           if (!value) return;
                           handleCatalogChange(index, value);
-                          clearError(`${row.key}.catalogItemId`);
+                          form.clear(`${row.key}.catalogItemId`);
                         }}
                         error={Boolean(errors[`${row.key}.catalogItemId`])}
                         aria-describedby={invalid(`${row.key}.catalogItemId`)["aria-describedby"]}
@@ -494,7 +487,7 @@ const CustomerSaleDialog = ({
                           value={row.quantity}
                           onChange={(e) => {
                             updateItemRow(index, { quantity: e.target.value });
-                            clearError(`${row.key}.quantity`);
+                            form.clear(`${row.key}.quantity`);
                           }}
                           onBlur={(e) =>
                             pricing.customerPrice(row.catalogItemId, Number(e.target.value), (unitPrice) => updateItemRow(index, { unitPrice }))
@@ -513,7 +506,7 @@ const CustomerSaleDialog = ({
                           value={row.unitPrice}
                           onChange={(e) => {
                             updateItemRow(index, { unitPrice: e.target.value });
-                            clearError(`${row.key}.unitPrice`);
+                            form.clear(`${row.key}.unitPrice`);
                           }}
                           aria-required="true"
                           {...invalid(`${row.key}.unitPrice`)}
@@ -526,7 +519,7 @@ const CustomerSaleDialog = ({
                           value={row.discountAmount}
                           onChange={(e) => {
                             updateItemRow(index, { discountAmount: e.target.value });
-                            clearError(`${row.key}.discountAmount`);
+                            form.clear(`${row.key}.discountAmount`);
                           }}
                           {...invalid(`${row.key}.discountAmount`)}
                         />

@@ -9,6 +9,7 @@ import { desktopOnly } from "@/components/desktop/desktop-only";
 import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { useFieldRegistry } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
@@ -169,20 +170,20 @@ function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => v
 
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"next" | "repeated">();
+  const { fields, errors } = form;
   const [useRecoveryKey, setUseRecoveryKey] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeated, setRepeated] = useState("");
   const [busy, setBusy] = useState(false);
   // The new passphrase is checked here, under its field; the current one only by the business file.
-  const [errors, setErrors] = useState<{ next?: string; repeated?: string }>({});
   const fail = (description: string) =>
     toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
 
   const submit = async () => {
     const refused = passphraseProblems(next, repeated);
-    setErrors(refused);
+    form.refuse(refused);
     if (refused.next || refused.repeated) {
       fields.focus(refused.next ? "next-passphrase" : "repeat-next-passphrase");
       return;
@@ -230,7 +231,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
           value={next}
           onChange={(value) => {
             setNext(value);
-            setErrors({});
+            form.reset();
           }}
           error={errors.next}
         />
@@ -240,7 +241,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
           value={repeated}
           onChange={(value) => {
             setRepeated(value);
-            setErrors((current) => ({ ...current, repeated: undefined }));
+            form.clear("repeated");
           }}
           error={errors.repeated}
         />

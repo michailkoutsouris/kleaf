@@ -8,7 +8,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -42,19 +43,19 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   const [billDate, setBillDate] = useState("");
   const [saving, setSaving] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<{ supplier?: string; amount?: string; date?: string }>({});
   const supplier = useSupplierPicker({
     value: supplierId,
     onChange: (id) => {
       setSupplierId(id);
-      setErrors((current) => (current.supplier ? { ...current, supplier: undefined } : current));
+      form.clear("supplier");
     },
     records: suppliers,
   });
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"supplier" | "amount" | "date">();
+  const { fields, errors } = form;
 
   useFormFill(open, [bill], () => {
-    setErrors({});
+    form.reset();
 
     if (bill) {
       setSupplierId(String(bill.supplierId));
@@ -77,11 +78,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       amount: !amount ? t("Amount is required") : amt > 0 ? undefined : t("Amount must be greater than 0"),
       date: billDate ? undefined : t("Bill date is required"),
     };
-    setErrors(refused);
-    if (refused.supplier || refused.amount || refused.date) {
-      fields.focusFirstInvalid(refused);
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     // The header only: payment is saved from its own sidecar.
     const validation = validateInput(billSchema.innerType().pick({ supplierId: true, date: true, amount: true }), {
@@ -170,7 +167,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
                 value={amount}
                 onChange={(event) => {
                   setAmount(event.target.value);
-                  if (errors.amount) setErrors((current) => ({ ...current, amount: undefined }));
+                  form.clear("amount");
                 }}
                 disabled={fromOrder}
                 aria-required="true"
@@ -188,7 +185,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
               value={billDate}
               onChange={(value) => {
                 setBillDate(value);
-                if (errors.date) setErrors((current) => ({ ...current, date: undefined }));
+                form.clear("date");
               }}
               disabledDates={afterBusinessToday(timeZone)}
             />

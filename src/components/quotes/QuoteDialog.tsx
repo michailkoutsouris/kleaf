@@ -9,7 +9,8 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { LineItemActions, LineItemFields, LineItemFigure, LineItemList, LineItemRow, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
@@ -90,8 +91,8 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
   const [busy, setBusy] = useState(false);
   // Why nothing could be saved, under the first line's fields; cleared as they are filled.
-  const [errors, setErrors] = useState<{ catalogItemId?: string; quantity?: string; unitPrice?: string }>({});
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
+  const { fields, errors } = form;
 
   // Editing: listQuotes omits line items, so fetch the full quote to load its
   // lines (without this, editing an existing quote showed an empty line grid).
@@ -123,7 +124,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
   const hasCatalog = catalog.length > 0;
 
   useFormFill(open, [quote], () => {
-    setErrors({});
+    form.reset();
     if (quote) {
       setCustomerId(quote.customerPublicId ?? "");
       setValidUntil(quote.validUntil ?? "");
@@ -202,11 +203,10 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
         quantity: Number(first?.quantity) > 0 ? undefined : t("Quantity must be greater than zero"),
         unitPrice: Number(first?.unitPrice) > 0 ? undefined : t("Unit price must be valid"),
       };
-      setErrors(refused);
-      fields.focusFirstInvalid(refused);
+      form.refuse(refused);
       return;
     }
-    setErrors({});
+    form.reset();
     setBusy(true);
     try {
       const saved = await saveQuote({
@@ -324,7 +324,7 @@ export function QuoteDialog({ open, onClose, quote, onSaved }: QuoteDialogProps)
                 const reason = (field: keyof typeof errors) =>
                   wrong(field) ? <FieldError id={`${uid}-quote-error-${field}`}>{wrong(field)}</FieldError> : null;
                 const clear = (field: keyof typeof errors) => {
-                  if (wrong(field)) setErrors((current) => ({ ...current, [field]: undefined }));
+                  form.clear(field);
                 };
                 return (
                   <LineItemRow key={index}>

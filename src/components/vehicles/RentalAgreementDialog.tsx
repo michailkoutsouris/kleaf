@@ -2,7 +2,8 @@ import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -61,11 +62,9 @@ function toNumberOrUndefined(value: string): number | undefined {
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<RentalField>();
+  const { fields, errors } = form;
   const [submitting, setSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<RentalField, string>>>({});
-  const clearError = (field: RentalField) =>
-    setErrors((current) => (current[field] ? { ...current, [field]: undefined } : current));
   const isEdit = Boolean(rental);
 
   const [vehicleId, setVehicleId] = useState("");
@@ -89,7 +88,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     value: vehicleId,
     onChange: (id) => {
       setVehicleId(id);
-      clearError("vehicleId");
+      form.clear("vehicleId");
     },
     records: vehicles,
     ownership: "rental_fleet",
@@ -98,14 +97,14 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     value: customerId,
     onChange: (id) => {
       setCustomerId(id);
-      clearError("customerId");
+      form.clear("customerId");
     },
     records: customers,
   });
   const allCustomers = customer.records;
 
   useFormFill(open, [rental], () => {
-    setErrors({});
+    form.reset();
     if (rental) {
       setVehicleId(rental.vehicleId ?? "");
       setCustomerId(rental.customerId ?? "");
@@ -153,11 +152,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           ? t("Expected return must be after pickup")
           : undefined,
     };
-    setErrors(refused);
-    if (Object.values(refused).some(Boolean)) {
-      fields.focusFirstInvalid(refused);
-      return;
-    }
+    if (form.refuse(refused)) return;
     const validation = validateInput(rentalAgreementSchema, {
       vehicleId,
       customerId,
@@ -271,7 +266,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               value={expectedReturnAt}
               onChange={(value) => {
                 setExpectedReturnAt(value);
-                clearError("expectedReturnAt");
+                form.clear("expectedReturnAt");
               }}
             />
           </FieldRow>

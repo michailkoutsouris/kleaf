@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
@@ -108,7 +109,8 @@ const CatalogItemDialog = ({
 }: CatalogItemDialogProps) => {
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"customName" | "defaultPrice">();
+  const { fields, errors } = form;
   const { settings: taxSettings } = useTaxSettings();
   const [formState, setFormState] = useState<FormState>(defaultState);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -118,7 +120,6 @@ const CatalogItemDialog = ({
   const [locationId, setLocationId] = useState("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<{ customName?: string; defaultPrice?: string }>({});
   // The owner decides the item type; a template or classification code only suggests it.
   const [itemType, setItemType] = useState<ProductServiceItemType>("product");
   const unitOptions = useMemo(
@@ -153,7 +154,7 @@ const CatalogItemDialog = ({
     setIsMadeInHouse(false);
     setLocationId("");
     setItemType("product");
-    setErrors({});
+    form.reset();
 
     if (mode === "create" && template) {
       setItemType(template.itemType);
@@ -183,7 +184,7 @@ const CatalogItemDialog = ({
       ...prev,
       [field]: value,
     }));
-    if (errors[field as keyof typeof errors]) setErrors((current) => ({ ...current, [field]: undefined }));
+    form.clear(field as keyof typeof errors);
   };
 
   const handleManualChange = (
@@ -213,11 +214,7 @@ const CatalogItemDialog = ({
           ? t("Default price cannot be negative")
           : undefined,
     };
-    setErrors(refused);
-    if (refused.customName || refused.defaultPrice) {
-      fields.focus(refused.customName ? "customName" : "defaultPrice");
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     const baseValidation = validateInput(catalogItemSchema, {
       customName: formState.customName.trim(),

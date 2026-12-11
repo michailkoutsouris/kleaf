@@ -11,7 +11,8 @@ import { ColorInput } from "@/components/ui/color-input";
 import { useAddedRecords } from "@/components/ui/entity-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -118,7 +119,8 @@ export function CalendarEventDialog({
   onSaved?: () => void;
 }) {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<string>();
+  const { fields, errors } = form;
   const resolvedDefaultCalendarId =
     event?.calendarId ??
     preset?.calendarId ??
@@ -132,11 +134,10 @@ export function CalendarEventDialog({
   const [isSaving, setIsSaving] = useState(false);
   // A calendar made from the sidecar is listed (and picked) before the list refreshes.
   const [allCalendars, addCalendar] = useAddedRecords(calendars, (calendar) => calendar.id);
-  const [errors, setErrors] = useState<Errors>({});
 
   useFormFill(open, [event, preset], () => {
     setValues(getFormValues(event, preset, resolvedDefaultCalendarId));
-    setErrors({});
+    form.reset();
   });
 
   const updateValue = <K extends keyof CalendarEventFormValues>(
@@ -144,7 +145,7 @@ export function CalendarEventDialog({
     value: CalendarEventFormValues[K],
   ) => {
     setValues((current) => ({ ...current, [key]: value }));
-    if (key in errors) setErrors((current) => ({ ...current, [key]: undefined }));
+    form.clear(key);
   };
 
   const handleSubmit = async () => {
@@ -155,14 +156,7 @@ export function CalendarEventDialog({
       startAt: startAt ? undefined : t("Start date is required."),
       repeatUntil: recurrenceError(values.recurrence),
     };
-    setErrors(refused);
-    const firstRefused = (["title", "startAt", "repeatUntil"] as const).find(
-      (key) => refused[key],
-    );
-    if (firstRefused) {
-      fields.focus(firstRefused);
-      return;
-    }
+    if (form.refuse(refused)) return;
     setIsSaving(true);
     try {
       await saveCalendarEvent({

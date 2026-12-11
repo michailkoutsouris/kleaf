@@ -8,7 +8,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -47,7 +48,8 @@ type ErrorKey = "staff" | "start" | "end" | "repeatUntil";
 /** THE editor of a staff member's availability entry: time off (once or repeating) or special hours. */
 export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<ErrorKey>();
+  const { fields, errors } = form;
   const { data: settings } = useSettings();
   const [personnelId, setPersonnelId] = useState("");
   const [kind, setKind] = useState<StaffAvailability["kind"]>("off");
@@ -62,8 +64,6 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
-  const clearError = (key: ErrorKey) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
   useFormFill(open, [closure?.id, initial?.start], () => {
     const start = initial?.start;
@@ -80,14 +80,14 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     setRecurrence(closure?.recurrence ?? null);
     setNotes(closure?.notes ?? "");
     setDeleteOpen(false);
-    setErrors({});
+    form.reset();
   });
 
   const staff = useStaffPicker({
     value: personnelId,
     onChange: (id) => {
       setPersonnelId(id);
-      clearError("staff");
+      form.clear("staff");
     },
     records: personnel,
   });
@@ -106,12 +106,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
       end: !shownAllDay && !endTime ? t("Pick a start and end time for the closure.") : endsBeforeStart ? t("End time must be after start time") : undefined,
       repeatUntil: recurrenceError(recurrence),
     };
-    setErrors(refused);
-    const firstRefused = (["staff", "start", "end", "repeatUntil"] as const).find((key) => refused[key]);
-    if (firstRefused) {
-      fields.focus(firstRefused);
-      return;
-    }
+    if (form.refuse(refused)) return;
 
     setSubmitting(true);
     try {
@@ -170,8 +165,8 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
       onChange={(range) => {
         setStartDate(range.from ?? "");
         setEndDate(range.to ?? range.from ?? "");
-        clearError("start");
-        clearError("end");
+        form.clear("start");
+        form.clear("end");
       }}
     />
   ) : spans ? (
@@ -185,7 +180,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
         onChange={(value) => {
           setStartDate(value.slice(0, 10));
           setStartTime(value.slice(11, 16));
-          clearError("start");
+          form.clear("start");
         }}
       />
       <DateTimePickerField
@@ -197,7 +192,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
         onChange={(value) => {
           setEndDate(value.slice(0, 10));
           setEndTime(value.slice(11, 16));
-          clearError("end");
+          form.clear("end");
         }}
       />
     </FieldRow>
@@ -211,7 +206,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
         value={startDate}
         onChange={(value) => {
           setStartDate(value);
-          clearError("start");
+          form.clear("start");
         }}
       />
       {shownAllDay ? null : (
@@ -224,7 +219,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
             value={endTime}
             onChange={(value) => {
               setEndTime(value);
-              clearError("end");
+              form.clear("end");
             }}
           />
         </>
@@ -271,7 +266,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
               value={recurrence}
               onChange={(next) => {
                 setRecurrence(next);
-                clearError("repeatUntil");
+                form.clear("repeatUntil");
               }}
               firstDate={startDate}
               weekdays
