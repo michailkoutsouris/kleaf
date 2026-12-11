@@ -7,6 +7,7 @@ import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/features/settings/UpdateSettingsCard";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { setLanguage } from "@/lib/i18n";
+import { APP_VERSION } from "@/lib/version";
 
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
@@ -72,7 +73,7 @@ describe("About", () => {
     render(<AboutSettingsCard api={api} />);
 
     const about = screen.getByRole("region", { name: "About kleaf" });
-    expect(within(about).getByText("test")).toBeInTheDocument();
+    expect(within(about).getByText(APP_VERSION)).toBeInTheDocument();
     await waitFor(() => expect(within(about).getByText("Last update check").closest("[data-settings-row]")).toHaveTextContent("Never"));
   });
 

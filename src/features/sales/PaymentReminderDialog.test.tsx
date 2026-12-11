@@ -1,17 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(Element.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 const useRpcQueryMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args) }));

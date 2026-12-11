@@ -12,30 +12,7 @@
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-
-// jsdom doesn't implement Pointer Events API methods that Radix Select uses
-// internally. Shim them as no-ops so the Supplier select is interactable.
-beforeAll(() => {
-  const proto = HTMLElement.prototype as unknown as {
-    hasPointerCapture?: (id: number) => boolean;
-    setPointerCapture?: (id: number) => void;
-    releasePointerCapture?: (id: number) => void;
-    scrollIntoView?: () => void;
-  };
-  if (typeof proto.hasPointerCapture !== "function") {
-    proto.hasPointerCapture = () => false;
-  }
-  if (typeof proto.setPointerCapture !== "function") {
-    proto.setPointerCapture = () => {};
-  }
-  if (typeof proto.releasePointerCapture !== "function") {
-    proto.releasePointerCapture = () => {};
-  }
-  if (typeof proto.scrollIntoView !== "function") {
-    proto.scrollIntoView = () => {};
-  }
-});
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import BillDialog from "./BillDialog";
 import { inBusiness } from "@/test/business";

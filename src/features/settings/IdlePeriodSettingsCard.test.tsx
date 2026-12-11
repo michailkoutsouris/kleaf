@@ -1,18 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { IdlePeriodSettingsCard } from "./IdlePeriodSettingsCard";
 import type { KleafDesktop } from "@/shared/desktop-contract";
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));

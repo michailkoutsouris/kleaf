@@ -1,7 +1,7 @@
 import { MemoryRouter } from "react-router-dom";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
 import type { BusinessFileStatus, KleafDesktop } from "@/shared/desktop-contract";
@@ -96,15 +96,6 @@ const firstRun = () =>
   });
 
 describe("setup's business-country step", () => {
-  // jsdom lacks the pointer-capture methods Radix Select calls.
-  beforeAll(() => {
-    Object.assign(HTMLElement.prototype, {
-      hasPointerCapture: () => false,
-      setPointerCapture: () => {},
-      releasePointerCapture: () => {},
-    });
-  });
-
   async function finishIntro(user: ReturnType<typeof userEvent.setup>) {
     expect(await screen.findByText("Step 1 of 7")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Give the router a break" }));

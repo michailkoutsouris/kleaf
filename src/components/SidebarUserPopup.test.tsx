@@ -1,19 +1,14 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
-
-beforeAll(() => {
-  HTMLElement.prototype.hasPointerCapture ??= () => false;
-  HTMLElement.prototype.setPointerCapture ??= () => {};
-  HTMLElement.prototype.releasePointerCapture ??= () => {};
-});
+import { APP_VERSION } from "@/lib/version";
 
 function renderSettings() {
   return render(
@@ -61,13 +56,13 @@ describe("Settings controls", () => {
       await openSettings();
       const about = screen.getByRole("region", { name: "About kleaf" });
       expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.svg");
-      expect(within(about).getByText("test")).toBeInTheDocument();
+      expect(within(about).getByText(APP_VERSION)).toBeInTheDocument();
       expect(within(about).getByText("https://github.com/michailkoutsouris/kleaf/releases")).toBeInTheDocument();
       await userEvent.click(within(about).getByRole("button", { name: "Report an issue" }));
       expect(open).toHaveBeenCalledTimes(1);
       const url = new URL(String(open.mock.calls[0][0]));
       expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/kleaf/issues/new");
-      expect(url.searchParams.get("body")).toContain("kleaf version: test");
+      expect(url.searchParams.get("body")).toContain(`kleaf version: ${APP_VERSION}`);
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {
       open.mockRestore();

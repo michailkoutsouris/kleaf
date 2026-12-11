@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrdersTable from "./RepairOrdersTable";
 import { setLanguage } from "@/lib/i18n";
@@ -77,15 +77,6 @@ const repairOrder: RepairOrderRecord = {
   updatedAt: 1,
   version: 4,
 };
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 describe("RepairOrdersTable", () => {
   beforeEach(() => {

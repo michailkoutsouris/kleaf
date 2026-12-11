@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "./AgentAccessSettingsCard";
@@ -33,15 +33,6 @@ vi.mock("./agent-grants-storage", () => ({
   revokeAgentGrant: (...args: unknown[]) => revokeAgentGrantMock(...args),
   updateAgentGrant: (...args: unknown[]) => updateAgentGrantMock(...args),
 }));
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
 function fakeDesktop(state: { on: boolean; bridgePath?: string } = { on: false }) {

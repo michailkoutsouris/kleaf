@@ -4,22 +4,12 @@
 // anything.
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
 import type { FiscalDocumentRecord } from "./fiscal-documents-storage";
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(Element.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 const useRpcQueryMock = vi.hoisted(() => vi.fn());
 const saveMock = vi.hoisted(() => vi.fn());

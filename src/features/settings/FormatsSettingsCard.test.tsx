@@ -1,19 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { FormatsSettingsCard } from "./FormatsSettingsCard";
 import { getFormatOverride, setFormatOverride } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 afterEach(() => {
   setFormatOverride(null);

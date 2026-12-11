@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BusinessTimeZoneSettingsCard } from "./BusinessTimeZoneSettingsCard";
 import { BusinessProvider } from "@/context/BusinessContext";
@@ -32,16 +32,6 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 vi.mock("./settings-storage", () => ({
   saveBusinessTimeZone: (...args: unknown[]) => saveBusinessTimeZoneMock(...args),
 }));
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 afterEach(() => {
   vi.useRealTimers();

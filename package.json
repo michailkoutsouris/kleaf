@@ -14,15 +14,13 @@
     "sample": "bun run --cwd service sample",
     "desktop:build": "node node_modules/electron/install.js && vite build && node desktop/build.mjs",
     "desktop": "bun run desktop:build && electron desktop/build/main.cjs",
-    "desktop:package": "node node_modules/electron/install.js && vite build && node desktop/build.mjs desktop/build/app && electron-builder --config desktop/electron-builder.config.ts --publish never",
+    "desktop:package": "bun run desktop:build desktop/build/app && electron-builder --config desktop/electron-builder.config.ts --publish never",
     "build": "vite build",
     "lint": "eslint . && knip --no-config-hints && bun tools/audit-classnames.mjs",
     "typecheck:desktop": "tsc -p desktop/tsconfig.json",
-    "test": "bun run test:frontend",
-    "test:frontend": "sh tools/vitest.sh run --config vitest.config.ts",
-    "test:frontend:watch": "sh tools/vitest.sh --config vitest.config.ts",
+    "test:frontend": "sh tools/vitest.sh run",
+    "test:frontend:watch": "sh tools/vitest.sh",
     "test:desktop": "bun run desktop:build && playwright test --config desktop/e2e/playwright.config.ts",
-    "test:all": "bun run test:frontend",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -4,7 +4,7 @@
 // through a native save dialog; nothing is sent.
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import type { AccountantExport } from "./accountant-storage";
@@ -42,15 +42,6 @@ const EXPORT: AccountantExport = {
   shifts: [],
   hoursRows: [],
 };
-
-// jsdom lacks the pointer-capture methods Radix Select calls, and object URLs.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-  });
-});
 
 const written: Array<{ filename: string; blob: Blob }> = [];
 

@@ -1,4 +1,3 @@
-// @vitest-environment node
 // The lint rules that took over from line searches: the business time zone, the
 // country presets, and two UI rules. `bun run lint` fails when one comes back.
 import { ESLint } from "eslint";

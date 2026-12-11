@@ -1,4 +1,3 @@
-// @vitest-environment node
 // One business currency per business file: every amount on screen, on a PDF or
 // in a saved record takes it (or its record's own currency), so no UI or handler
 // code names the euro. The euro lives only in the country preset data

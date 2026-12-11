@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaxSettingsCard } from "./TaxSettingsCard";
 
@@ -28,16 +28,6 @@ vi.mock("./settings-storage", () => ({
   saveTaxGroup: (...args: unknown[]) => saveTaxGroupMock(...args),
   savePricesIncludeTax: (...args: unknown[]) => savePricesIncludeTaxMock(...args),
 }));
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 beforeEach(() => {
   saveTaxCodeMock.mockReset().mockResolvedValue(undefined);

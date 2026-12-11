@@ -2091,7 +2091,11 @@ sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, i
 ```
 
 `bun run build` will ship an undefined variable or a type error, so run the
-`tsc` line before calling a frontend change done. Bun 1.4.5 or later is the
+`tsc` line before calling a frontend change done. `vitest.config.ts` takes
+vite's `define` and alias, runs `src/` tests in jsdom (their polyfills, pointer
+capture included, live once in `src/test/setup.ts`) and `tools/` and `desktop/`
+tests in Node; `tools/vitest.sh` runs it on Bun, because Node 25+'s own
+`localStorage` shadows jsdom's. Bun 1.4.5 or later is the
 development and test runner (`engines` in both `package.json` files, and the
 version CI installs). `test:local` loads the SQLite3 Multiple Ciphers addon, so
 vitest runs it on Node 22.14 or later (its `node` shebang does this even under

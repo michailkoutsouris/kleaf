@@ -1,22 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOG_IMPORT } from "@/features/products-services/catalog-import";
 import { CUSTOMER_IMPORT } from "@/features/customers/customer-import";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "@/features/inventory/opening-stock-import";
 import { SUPPLIER_IMPORT } from "@/features/suppliers-orders/supplier-import";
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 const toast = vi.fn();
 const previewCustomerImport = vi.fn();

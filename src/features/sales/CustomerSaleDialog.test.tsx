@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
 
@@ -274,15 +274,6 @@ describe("CustomerSaleDialog taxes", () => {
     categoryLabel: "",
     templateName: "Widget",
   };
-
-  beforeAll(() => {
-    Object.assign(HTMLElement.prototype, {
-      hasPointerCapture: () => false,
-      setPointerCapture: () => {},
-      releasePointerCapture: () => {},
-      scrollIntoView: () => {},
-    });
-  });
 
   it("offers the business file's tax groups on a line, shows its tax and saves the group picked", async () => {
     const user = userEvent.setup();

@@ -1,4 +1,3 @@
-// @vitest-environment node
 // The lint rule that keeps every date, time, number and amount format in
 // src/lib/formats.ts: `bun run lint` (and so CI) fails when one comes back.
 import { ESLint } from "eslint";

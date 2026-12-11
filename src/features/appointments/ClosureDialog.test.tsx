@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ClosureDialog from "./ClosureDialog";
 import type { Personnel } from "@/features/personnel/personnel-storage";
@@ -17,15 +17,6 @@ vi.mock("./staff-availability-storage", async (importOriginal) => ({
   saveStaffAvailability: (...args: unknown[]) => save(...args),
   listOverlappingAppointments: (...args: unknown[]) => overlapping(...args),
 }));
-
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 beforeEach(() => {
   save.mockReset().mockResolvedValue({});

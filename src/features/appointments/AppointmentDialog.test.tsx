@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AppointmentDialog from "./AppointmentDialog";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
@@ -14,15 +14,6 @@ vi.mock("./appointments-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./appointments-storage")>()),
   saveServiceAppointment: (...args: unknown[]) => saveMock(...args),
 }));
-
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 const diagnosis: ServiceAppointmentRecord = {
   id: "APT-AAAABBBB",

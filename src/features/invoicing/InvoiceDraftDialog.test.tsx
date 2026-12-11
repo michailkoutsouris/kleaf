@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import InvoiceDraftDialog from "./InvoiceDraftDialog";
 import { holdToConfirm } from "@/test/hold-to-confirm";
@@ -14,16 +14,6 @@ vi.mock("./invoice-document", async (actual) => ({
   ...(await actual<typeof import("./invoice-document")>()),
   invoiceDocument: () => ({}),
 }));
-
-// jsdom lacks the pointer-capture methods Radix Select calls.
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 const document = { publicId: "INV-1", documentNumber: "INV-00001" } as never;
 

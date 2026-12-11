@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import RepairOrderDialog from "./RepairOrderDialog";
 
@@ -17,15 +17,6 @@ vi.mock("@/features/inventory/InventoryItemDialog", () => ({
     </button>
   ),
 }));
-
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 describe("RepairOrderDialog quick-add", () => {
   it("puts a part made from the side button on the order's first blank line", async () => {

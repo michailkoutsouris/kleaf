@@ -4,7 +4,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BookingDialog from "./BookingDialog";
 import { setLanguage, type Language } from "@/lib/i18n";
@@ -52,15 +52,6 @@ const NEUTRAL: Record<Language, string> = {
   es: "Tasa turística o municipal",
   it: "Imposta di soggiorno",
 };
-
-beforeAll(() => {
-  Object.assign(HTMLElement.prototype, {
-    hasPointerCapture: () => false,
-    setPointerCapture: () => {},
-    releasePointerCapture: () => {},
-    scrollIntoView: () => {},
-  });
-});
 
 beforeEach(() => {
   saveBookingMock.mockReset().mockResolvedValue(undefined);
