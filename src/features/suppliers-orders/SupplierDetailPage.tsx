@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DataTableAmountText,
   DataTableCodeText,
+  DataTableContactLink,
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
@@ -38,12 +39,10 @@ import { t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplier, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
-import { formatPhoneDisplayValue } from "@/shared/phone";
 import { api } from "@/lib/rpc-api";
-import { avatarFallback, NotRecorded, AddressFacts, RECORD_LINK_CLASS } from "@/components/ui/record";
+import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
@@ -201,7 +200,6 @@ const SupplierDetailPage = () => {
     );
   }
 
-  const phoneText = (phone: string | null | undefined) => (phone ? formatPhoneDisplayValue(phone) || phone : null);
 
   return (
     <>
@@ -315,8 +313,17 @@ const SupplierDetailPage = () => {
                 <CardContent>
                   <FactList
                     items={[
-                      { label: t("Email"), value: supplier.email ? <span className="min-w-0 truncate">{supplier.email}</span> : <NotRecorded /> },
-                      { label: t("Phone"), value: phoneText(supplier.phone) ?? <NotRecorded /> },
+                      {
+                        label: t("Email"),
+                        value: supplier.email ? (
+                          <span className="min-w-0 truncate">
+                            <DataTableContactLink kind="email" value={supplier.email} />
+                          </span>
+                        ) : (
+                          <NotRecorded />
+                        ),
+                      },
+                      { label: t("Phone"), value: supplier.phone ? <DataTableContactLink kind="phone" value={supplier.phone} /> : <NotRecorded /> },
                       {
                         label: t("Website"),
                         value: supplier.website ? (
@@ -404,14 +411,12 @@ const SupplierDetailPage = () => {
                         value: (
                           <span className="flex min-w-0 flex-wrap justify-end gap-x-4 gap-y-0.5 font-normal">
                             {contact.email ? (
-                              <a href={`mailto:${contact.email}`} className={cn(RECORD_LINK_CLASS, "truncate")}>
-                                {contact.email}
-                              </a>
+                              <span className="min-w-0 truncate">
+                                <DataTableContactLink kind="email" value={contact.email} />
+                              </span>
                             ) : null}
                             {[contact.phone, contact.mobile].filter(Boolean).map((phone) => (
-                              <span key={phone} className="whitespace-nowrap">
-                                {phoneText(phone)}
-                              </span>
+                              <DataTableContactLink key={phone} kind="phone" value={phone} />
                             ))}
                           </span>
                         ),
