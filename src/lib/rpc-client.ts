@@ -39,7 +39,7 @@ export type RpcVersionConflictDetail = {
   error: RpcError;
 };
 
-/** Retries of one logical submit must reuse this value. */
+/** A write's idempotency key; rpcMutation draws a fresh one for every call. */
 export function createClientMutationId(): string {
   return crypto.randomUUID();
 }
@@ -99,7 +99,9 @@ export async function rpcQuery(name: RpcName, args: RpcArgs = {}, options: RpcRe
 }
 
 /**
- * Runs a write. The desktop shell announces every commit to every window
+ * Runs a write: the one write helper. It sends a fresh clientMutationId with
+ * every call, so callers never pass one and a submit never replays another's
+ * receipt. The desktop shell announces every commit to every window
  * (query-client.ts); the web dev build has no such push, so the write itself
  * applies the same refresh rule, also after a failure (a handler may commit
  * before it throws).
@@ -108,7 +110,7 @@ export function rpcMutation<N extends RpcName>(name: N, args?: RpcArgs, options?
 export function rpcMutation<T>(name: RpcName, args?: RpcArgs, options?: RpcRequestOptions): Promise<T>;
 export async function rpcMutation(name: RpcName, args: RpcArgs = {}, options: RpcRequestOptions = {}) {
   try {
-    return await rpcCall(name, args, options, true);
+    return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, options, true);
   } finally {
     if (!desktop) refreshAfterChange(changeKindOf(name));
   }

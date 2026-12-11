@@ -1,6 +1,6 @@
 // Quotes domain — client storage (server-authoritative writes + reads via
 // useRpcQuery(api.quotes.listQuotes)).
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
 import type { Language } from "@/shared/i18n-core";
@@ -87,7 +87,6 @@ export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord>
     notes: payload.notes,
     items: payload.items,
     ...(payload.version != null ? { expectedVersion: payload.version } : {}),
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -99,7 +98,6 @@ export async function updateQuoteStatus(
   const saved = await rpcMutation<QuoteRecord>(api.quotes.updateQuoteStatus, {
     id,
     status,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -109,7 +107,7 @@ export async function convertQuoteToSale(
 ): Promise<{ quoteId: string; saleId: string; status: string }> {
   const result = await rpcMutation<{ quoteId: string; saleId: string; status: string }>(
     api.quotes.convertToSale,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return result;
 }
@@ -117,7 +115,6 @@ export async function convertQuoteToSale(
 export async function deleteQuote(id: string): Promise<{ success: boolean }> {
   const result = await rpcMutation<{ success: boolean }>(api.quotes.deleteQuote, {
     id,
-    clientMutationId: createClientMutationId(),
   });
   return result;
 }

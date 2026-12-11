@@ -2,7 +2,7 @@
 // through useRpcQuery(api.priceLists.listPriceLists / getResolvedPrices);
 // writes are awaited RPC mutations with a fresh clientMutationId; the one
 // refresh rule (query-client.ts) refreshes the reads.
-import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export interface PriceListTier {
@@ -67,7 +67,6 @@ export async function savePriceList({ version, ...input }: PriceListSavePayload)
   const saved = await rpcMutation<PriceListRecord>(api.priceLists.upsertPriceList, {
     ...input,
     ...(version != null ? { expectedVersion: version } : {}),
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -75,7 +74,6 @@ export async function savePriceList({ version, ...input }: PriceListSavePayload)
 export async function deletePriceList(id: string): Promise<void> {
   await rpcMutation(api.priceLists.deletePriceList, {
     id,
-    clientMutationId: createClientMutationId(),
   });
 }
 

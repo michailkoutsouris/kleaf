@@ -1649,13 +1649,17 @@ The client trusts the server. A correct flow:
   `useMemo` over `data ?? []`. Map load state from `isPending`; "resolved once" is
   `data !== undefined`.
 - **Writes:** call the domain function in `storage.ts`/`*-storage.ts`, which does
-  `await rpcMutation(api.<module>.<fn>, { ...args, clientMutationId:
-  createClientMutationId() })`. **Nothing after it refreshes by hand**: every
+  `await rpcMutation(api.<module>.<fn>, args)`. `rpcMutation` is the one write
+  helper: it adds a fresh `clientMutationId` to every call itself, so no caller
+  passes one and no write function takes one as an option. A write function
+  takes what the form has, never optional "idempotency hint" ids nobody passes,
+  and leaves value checks (a quantity above zero) to the service, whose refusal
+  is the message the user sees. **Nothing after it refreshes by hand**: every
   committed write refreshes every read by the one refresh rule (the desktop
   shell's change push; in the web dev build `rpcMutation` applies the same
   rule itself). No per-write query lists, no cache priming from the reply.
-  **Always a fresh random `clientMutationId` per submit**, never a deterministic
-  one (deterministic ids replay stale server receipts). Await the result; surface
+  The id is fresh per call, never deterministic (a deterministic id replays a
+  stale server receipt). Await the result; surface
   errors via toast. Client-generated publicIds (e.g. `createClientPublicId("CUS")`)
   are fine; the server treats them as idempotency hints.
 - **Edits carry their version:** a record the window edits comes with its

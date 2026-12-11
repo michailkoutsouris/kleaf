@@ -6,7 +6,6 @@ import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { refreshAfterChange } from "@/lib/query-client";
 import {
-  createClientMutationId,
   rpcMutation,
   type RpcVersionConflictDetail,
 } from "@/lib/rpc-client";
@@ -47,7 +46,6 @@ export function RpcConflictDialog() {
       await rpcMutation(conflict.rpcName, {
         ...conflict.draft,
         expectedVersion: currentVersion,
-        clientMutationId: createClientMutationId(),
       });
       setConflict(null);
     } catch (error) {

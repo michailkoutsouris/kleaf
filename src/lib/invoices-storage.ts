@@ -1,4 +1,4 @@
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { BusinessDocumentKind, DocumentNotice } from "@/shared/business-documents";
 import type { LineTax } from "@/shared/tax-engine";
 import type { Language } from "@/shared/i18n-core";
@@ -183,7 +183,6 @@ export async function createCustomerSaleInvoice(
     stripUndefined({
       id,
       ...options,
-      clientMutationId: createClientMutationId(),
     }),
   );
   return saved;
@@ -195,7 +194,7 @@ export async function createRepairOrderInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.createRepairOrderInvoice,
-    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
+    stripUndefined({ id, ...options }),
   );
   return saved;
 }
@@ -216,7 +215,7 @@ export async function createVehicleSaleInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.createVehicleSaleInvoice,
-    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
+    stripUndefined({ id, ...options }),
   );
   return saved;
 }
@@ -236,7 +235,7 @@ export async function createVehicleRentalInvoice(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.createVehicleRentalInvoice,
-    stripUndefined({ id, ...options, clientMutationId: createClientMutationId() }),
+    stripUndefined({ id, ...options }),
   );
   return saved;
 }
@@ -245,7 +244,6 @@ export async function createVehicleRentalInvoice(
 export async function issueInvoice(id: string) {
   const saved = await rpcMutation<InvoiceRecord>(api.invoices.issueInvoice, {
     id,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -273,7 +271,6 @@ export async function createDeliveryNote(
     stripUndefined({
       id: saleId,
       ...options,
-      clientMutationId: createClientMutationId(),
     }),
   );
   return saved;
@@ -286,7 +283,7 @@ export async function updateDeliveryStatus(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.updateDeliveryStatus,
-    { id, status, clientMutationId: createClientMutationId() },
+    { id, status },
   );
   return saved;
 }
@@ -301,7 +298,6 @@ export async function createCreditNote(
     stripUndefined({
       id,
       ...options,
-      clientMutationId: createClientMutationId(),
     }),
   );
   return saved;
@@ -310,7 +306,7 @@ export async function createCreditNote(
 export async function deleteInvoice(id: string) {
   const saved = await rpcMutation<{ success: boolean }>(
     api.invoices.deleteInvoice,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return saved;
 }
@@ -321,7 +317,7 @@ export async function updateInvoiceLanguage(
 ) {
   const saved = await rpcMutation<InvoiceRecord>(
     api.invoices.updateInvoiceLanguage,
-    { id, language, clientMutationId: createClientMutationId() },
+    { id, language },
   );
   return saved;
 }

@@ -1,4 +1,4 @@
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type {
   CalendarEventFormValues,
   CalendarEventRecord,
@@ -23,7 +23,6 @@ export async function saveCalendarEvent(values: CalendarEventFormValues) {
     {
       ...eventValues,
       id: eventId,
-      clientMutationId: createClientMutationId(),
     },
   );
   return saved;
@@ -34,7 +33,6 @@ export async function deleteCalendarEvent(id: string) {
     api.calendar.deleteCalendarEvent,
     {
       id,
-      clientMutationId: createClientMutationId(),
     },
   );
   return saved;
@@ -52,7 +50,6 @@ export type CalendarSavePayload = {
 export async function saveCalendar(payload: CalendarSavePayload) {
   const saved = await rpcMutation<CalendarSourceRecord>(api.calendar.upsertCalendar, {
     ...payload,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -61,7 +58,6 @@ export async function saveCalendar(payload: CalendarSavePayload) {
 export async function deleteCalendar(id: string) {
   const deleted = await rpcMutation<{ id: string }>(api.calendar.deleteCalendar, {
     id,
-    clientMutationId: createClientMutationId(),
   });
   return deleted;
 }

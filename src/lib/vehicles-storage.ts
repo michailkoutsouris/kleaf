@@ -10,7 +10,7 @@ import {
   createClientPublicId,
   type InventoryItem,
 } from "@/lib/storage";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -194,26 +194,6 @@ export type RentalAgreementRecord = {
   version?: number;
 };
 
-// ── Mutation arg helpers ────────────────────────────────────────────
-
-function createStableRepairStockMovementId(
-  repairOrderId: string,
-  itemId: string,
-  index: number,
-) {
-  const source = `${repairOrderId}:${itemId}:${index}`;
-  let hash = 0x811c9dc5;
-  for (let offset = 0; offset < source.length; offset += 1) {
-    hash ^= source.charCodeAt(offset);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return `MOV-${(hash >>> 0)
-    .toString(36)
-    .toUpperCase()
-    .padStart(8, "0")
-    .slice(-8)}`;
-}
-
 function stripUndefined<T extends Record<string, unknown>>(value: T): T {
   const result: Record<string, unknown> = {};
   for (const [key, entry] of Object.entries(value)) {
@@ -253,7 +233,7 @@ type VehicleSavePayload = {
 
 export async function saveVehicle(
   payload: VehicleSavePayload,
-  options?: { id?: string; clientMutationId?: string },
+  options?: { id?: string },
 ): Promise<VehicleRecord> {
   const publicId = options?.id ?? createClientPublicId("VEH");
   const args = stripUndefined({
@@ -285,7 +265,6 @@ export async function saveVehicle(
 
   const saved = await rpcMutation<VehicleRecord>(api.vehicles.upsertVehicle, {
     ...args,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -296,7 +275,6 @@ export async function deleteVehicle(id: string, cascade = false) {
     {
       id,
       ...(cascade ? { cascade: true } : {}),
-      clientMutationId: createClientMutationId(),
     },
   );
   return saved;
@@ -305,7 +283,7 @@ export async function deleteVehicle(id: string, cascade = false) {
 export async function updateVehicleMileage(id: string, mileage: number) {
   const saved = await rpcMutation<VehicleRecord>(
     api.vehicles.updateVehicleMileage,
-    { id, mileage, clientMutationId: createClientMutationId() },
+    { id, mileage },
   );
   return saved;
 }
@@ -371,7 +349,7 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
 
 export async function saveRepairOrder(
   payload: RepairOrderSavePayload,
-  options?: { id?: string; clientMutationId?: string },
+  options?: { id?: string },
 ): Promise<RepairOrderRecord> {
   const publicId = options?.id ?? createClientPublicId("ROR");
   const items = buildRepairOrderItems(payload);
@@ -409,18 +387,17 @@ export async function saveRepairOrder(
 
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.upsertRepairOrder,
-    { ...args, clientMutationId: createClientMutationId() },
+    { ...args },
   );
   return saved;
 }
 
 export async function deleteRepairOrder(
   id: string,
-  options?: { clientMutationId?: string },
 ) {
   const saved = await rpcMutation<{ success: boolean }>(
     api.repairOrders.deleteRepairOrder,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return saved;
 }
@@ -428,11 +405,10 @@ export async function deleteRepairOrder(
 export async function updateRepairOrderStatus(
   id: string,
   status: Exclude<RepairOrderStatus, "completed" | "invoiced">,
-  options?: { clientMutationId?: string },
 ) {
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.updateRepairOrderStatus,
-    { id, status, clientMutationId: createClientMutationId() },
+    { id, status },
   );
   return saved;
 }
@@ -440,7 +416,7 @@ export async function updateRepairOrderStatus(
 export async function completeRepairOrder(id: string) {
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.completeRepairOrder,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return saved;
 }
@@ -453,19 +429,18 @@ export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
   const saved = await rpcMutation(api.checkInLog.addEntry, {
     ...stripUndefined(entry),
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
 
 /** Records the vehicle's departure. */
 export async function closeCheckInEntry(id: string) {
-  const saved = await rpcMutation(api.checkInLog.closeEntry, { id, clientMutationId: createClientMutationId() });
+  const saved = await rpcMutation(api.checkInLog.closeEntry, { id });
   return saved;
 }
 
 export async function deleteCheckInEntry(id: string) {
-  const saved = await rpcMutation(api.checkInLog.deleteEntry, { id, clientMutationId: createClientMutationId() });
+  const saved = await rpcMutation(api.checkInLog.deleteEntry, { id });
   return saved;
 }
 
@@ -525,7 +500,6 @@ export async function saveServiceAppointment(
   payload: ServiceAppointmentSavePayload,
   options?: {
     id?: string;
-    clientMutationId?: string;
     expectedVersion?: number;
   },
 ): Promise<ServiceAppointmentRecord> {
@@ -556,7 +530,6 @@ export async function saveServiceAppointment(
     api.serviceAppointments.upsertServiceAppointment,
     {
       ...args,
-      clientMutationId: options?.clientMutationId ?? createClientMutationId(),
     },
   );
   return saved;
@@ -564,14 +537,13 @@ export async function saveServiceAppointment(
 
 export async function deleteServiceAppointment(
   id: string,
-  options?: { expectedVersion?: number; clientMutationId?: string },
+  options?: { expectedVersion?: number },
 ) {
   const saved = await rpcMutation<{ success: boolean }>(
     api.serviceAppointments.deleteServiceAppointment,
     {
       id,
       expectedVersion: options?.expectedVersion,
-      clientMutationId: options?.clientMutationId ?? createClientMutationId(),
     },
   );
   return saved;
@@ -580,7 +552,7 @@ export async function deleteServiceAppointment(
 export async function updateServiceAppointmentStatus(
   id: string,
   status: ServiceAppointmentStatus,
-  options?: { expectedVersion?: number; clientMutationId?: string },
+  options?: { expectedVersion?: number },
 ) {
   const saved = await rpcMutation<ServiceAppointmentRecord>(
     api.serviceAppointments.updateServiceAppointmentStatus,
@@ -588,7 +560,6 @@ export async function updateServiceAppointmentStatus(
       id,
       status,
       expectedVersion: options?.expectedVersion,
-      clientMutationId: options?.clientMutationId ?? createClientMutationId(),
     },
   );
   return saved;
@@ -596,7 +567,7 @@ export async function updateServiceAppointmentStatus(
 
 export async function convertAppointmentToRepairOrder(
   id: string,
-  options?: { repairOrderPublicId?: string; clientMutationId?: string },
+  options?: { repairOrderPublicId?: string },
 ) {
   const repairOrderPublicId =
     options?.repairOrderPublicId ?? createClientPublicId("ROR");
@@ -605,7 +576,6 @@ export async function convertAppointmentToRepairOrder(
     {
       id,
       repairOrderId: repairOrderPublicId,
-      clientMutationId: createClientMutationId(),
     },
   );
   return saved;
@@ -629,7 +599,7 @@ type VehicleSalesListingSavePayload = {
 
 export async function saveVehicleSalesListing(
   payload: VehicleSalesListingSavePayload,
-  options?: { id?: string; clientMutationId?: string },
+  options?: { id?: string },
 ): Promise<VehicleSalesListingRecord> {
   const publicId = options?.id ?? createClientPublicId("VSL");
   const args = stripUndefined({
@@ -648,7 +618,7 @@ export async function saveVehicleSalesListing(
 
   const saved = await rpcMutation<VehicleSalesListingRecord>(
     api.vehicleSalesListings.upsertVehicleSalesListing,
-    { ...args, clientMutationId: createClientMutationId() },
+    { ...args },
   );
   return saved;
 }
@@ -656,7 +626,7 @@ export async function saveVehicleSalesListing(
 export async function deleteVehicleSalesListing(id: string) {
   const saved = await rpcMutation<{ success: boolean }>(
     api.vehicleSalesListings.deleteVehicleSalesListing,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return saved;
 }
@@ -664,11 +634,10 @@ export async function deleteVehicleSalesListing(id: string) {
 export async function updateVehicleSalesListingStatus(
   id: string,
   listingStatus: Exclude<VehicleSalesListingStatus, "sold">,
-  options?: { clientMutationId?: string },
 ) {
   const saved = await rpcMutation<VehicleSalesListingRecord>(
     api.vehicleSalesListings.updateVehicleSalesListingStatus,
-    { id, listingStatus, clientMutationId: createClientMutationId() },
+    { id, listingStatus },
   );
   return saved;
 }
@@ -695,7 +664,7 @@ type RentalAgreementSavePayload = {
 
 export async function saveRentalAgreement(
   payload: RentalAgreementSavePayload,
-  options?: { id?: string; clientMutationId?: string },
+  options?: { id?: string },
 ): Promise<RentalAgreementRecord> {
   const publicId = options?.id ?? createClientPublicId("RNT");
   const args = stripUndefined({
@@ -718,7 +687,7 @@ export async function saveRentalAgreement(
 
   const saved = await rpcMutation<RentalAgreementRecord>(
     api.rentalAgreements.upsertRentalAgreement,
-    { ...args, clientMutationId: createClientMutationId() },
+    { ...args },
   );
   return saved;
 }
@@ -726,7 +695,7 @@ export async function saveRentalAgreement(
 export async function deleteRentalAgreement(id: string) {
   const saved = await rpcMutation<{ success: boolean }>(
     api.rentalAgreements.deleteRentalAgreement,
-    { id, clientMutationId: createClientMutationId() },
+    { id },
   );
   return saved;
 }
@@ -734,11 +703,10 @@ export async function deleteRentalAgreement(id: string) {
 export async function updateRentalAgreementStatus(
   id: string,
   agreementStatus: Exclude<RentalAgreementStatus, "completed">,
-  options?: { clientMutationId?: string },
 ) {
   const saved = await rpcMutation<RentalAgreementRecord>(
     api.rentalAgreements.updateRentalAgreementStatus,
-    { id, agreementStatus, clientMutationId: createClientMutationId() },
+    { id, agreementStatus },
   );
   return saved;
 }

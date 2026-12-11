@@ -1,7 +1,7 @@
 // Agent grants (Settings > Agent access): server-authoritative writes via
 // rpcMutation with a fresh clientMutationId; the list is read with
 // useRpcQuery(api.agentGrants.listGrants).
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import type { AgentArea } from "@/shared/agent-access";
 
@@ -36,17 +36,16 @@ export async function createAgentGrant(agentName: string, icon?: string): Promis
   const grant = await rpcMutation<AgentGrant & { token: string }>(api.agentGrants.createGrant, {
     agentName,
     icon,
-    clientMutationId: createClientMutationId(),
   });
   return grant;
 }
 
 /** Changes a grant's switches: its agent's next call follows them. */
 export async function updateAgentGrant(id: string, switches: Partial<AgentGrantSwitches>): Promise<void> {
-  await rpcMutation(api.agentGrants.updateGrant, { id, ...switches, clientMutationId: createClientMutationId() });
+  await rpcMutation(api.agentGrants.updateGrant, { id, ...switches });
 }
 
 /** Revokes a grant: its agent's next call is refused. */
 export async function revokeAgentGrant(id: string): Promise<void> {
-  await rpcMutation(api.agentGrants.revokeGrant, { id, clientMutationId: createClientMutationId() });
+  await rpcMutation(api.agentGrants.revokeGrant, { id });
 }

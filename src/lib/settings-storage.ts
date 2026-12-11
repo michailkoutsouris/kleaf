@@ -3,7 +3,7 @@
 // only its own section on the service, so two windows saving different sections
 // never undo each other; the financial settings, a form of several fields, also
 // send the version they were loaded at.
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
 import type { ScheduleSettings } from "@/lib/appointment-scheduling";
 import type { DocumentSeries, DocumentValidity } from "@/shared/business-documents";
@@ -11,7 +11,7 @@ import type { TaxCode, TaxGroup } from "@/shared/tax-engine";
 
 /** One settings write with a fresh client mutation id. */
 const saveSettingsChange = <T = unknown>(rpc: RpcName, args: object): Promise<T> =>
-  rpcMutation<T>(rpc, { ...args, clientMutationId: createClientMutationId() });
+  rpcMutation<T>(rpc, { ...args });
 
 /** The base register amount and the business currency, at the settings version the form was loaded at. */
 export const saveSettings = ({ baseRegisterAmount, currency, version }: { baseRegisterAmount: number; currency: string; version: number }) =>

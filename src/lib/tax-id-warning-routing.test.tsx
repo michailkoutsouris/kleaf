@@ -75,8 +75,6 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     const [first, second] = mutationCalls("customers.upsertCustomer");
     expect(first).toMatchObject({ fullName: "Typo Ltd", taxId: "el 123 456 784", country: "GRC" });
     expect(second).toMatchObject({ taxId: "el 123 456 784" });
-    expect(first.clientMutationId).toEqual(expect.any(String));
-    expect(second.clientMutationId).not.toBe(first.clientMutationId);
     // The check ran on this computer: nothing was looked up online.
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -110,9 +108,8 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
     await waitFor(() => expect(mutationCalls("inventory.upsertInventorySupplier")).toHaveLength(2));
-    const [first, second] = mutationCalls("inventory.upsertInventorySupplier");
+    const [, second] = mutationCalls("inventory.upsertInventorySupplier");
     expect(second).toMatchObject({ taxId: "12345", country: "USA" });
-    expect(second.clientMutationId).not.toBe(first.clientMutationId);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

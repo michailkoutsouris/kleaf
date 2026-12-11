@@ -97,7 +97,6 @@ describe("rpc-client transport", () => {
       fullName: "Locally edited name",
       notes: "Keep this unsaved text",
       expectedVersion: 3,
-      clientMutationId: "mutation-original",
     };
     fetchMock.mockResolvedValueOnce(
       new Response(
@@ -134,5 +133,15 @@ describe("rpc-client transport", () => {
       },
     });
     window.removeEventListener("kleaf:version-conflict", listener);
+  });
+
+  it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", clientMutationId: "stale" });
+    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1" });
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).clientMutationId);
+    expect(sent[0]).not.toBe("stale");
+    expect(sent[0]).toEqual(expect.any(String));
+    expect(sent[1]).not.toBe(sent[0]);
   });
 });

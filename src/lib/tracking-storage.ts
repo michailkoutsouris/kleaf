@@ -1,7 +1,7 @@
 // Client data layer for serial/lot tracking registers. Reads go through
 // useRpcQuery(api.tracking.*) in components; the only write is the serial
 // metadata edit (warranty/notes).
-import { createClientMutationId, rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
@@ -52,7 +52,6 @@ export async function updateSerial(
   const saved = await rpcMutation<SerialRecord>(api.tracking.updateSerial, {
     id,
     ...patch,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }

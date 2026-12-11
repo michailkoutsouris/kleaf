@@ -1,7 +1,7 @@
 // Locations domain — client storage functions (server-authoritative writes via
 // rpcMutation + fresh clientMutationId; reads via
 // useRpcQuery(api.locations.listLocations) on the pages).
-import { rpcMutation, createClientMutationId } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LOCATION_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -70,7 +70,6 @@ export async function saveLocation(
       notes: payload.notes,
       isDefault: payload.isDefault,
       ...(payload.version != null ? { expectedVersion: payload.version } : {}),
-      clientMutationId: createClientMutationId(),
     },
   );
   return saved;
@@ -85,7 +84,6 @@ export async function deleteLocation(
     {
       id,
       cascade: options.cascade,
-      clientMutationId: createClientMutationId(),
     },
   );
   return result;

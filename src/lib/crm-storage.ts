@@ -1,7 +1,7 @@
 // Client data layer for CRM-lite. Reads via useRpcQuery(api.crm.*); writes
 // are awaited RPC mutations with a fresh clientMutationId; the one refresh
 // rule (query-client.ts) refreshes the reads.
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
@@ -62,7 +62,6 @@ export async function saveLead({ version, ...input }: LeadSavePayload): Promise<
   const saved = await rpcMutation<LeadRecord>(api.crm.upsertLead, {
     ...input,
     ...(version != null ? { expectedVersion: version } : {}),
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -76,7 +75,6 @@ export async function updateLeadStage(
     id,
     stage,
     lostReason,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -92,7 +90,6 @@ export async function addLeadActivity(
     kind,
     body,
     happenedAt,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -100,7 +97,6 @@ export async function addLeadActivity(
 export async function convertLead(id: string): Promise<LeadRecord & { customerId: string }> {
   const saved = await rpcMutation<LeadRecord & { customerId: string }>(api.crm.convertLead, {
     id,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -108,6 +104,5 @@ export async function convertLead(id: string): Promise<LeadRecord & { customerId
 export async function deleteLead(id: string): Promise<void> {
   await rpcMutation(api.crm.deleteLead, {
     id,
-    clientMutationId: createClientMutationId(),
   });
 }

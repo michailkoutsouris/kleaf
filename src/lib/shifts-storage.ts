@@ -1,7 +1,7 @@
 // Worked shifts: server-authoritative writes (rpcMutation with a fresh client
 // mutation id per submit). The Staff page reads them with
 // useRpcQuery(api.shifts.listShifts, { from, to }).
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export interface ShiftRecord {
@@ -36,11 +36,10 @@ export async function saveShift({ version, ...payload }: ShiftSavePayload): Prom
   const saved = await rpcMutation<ShiftRecord>(api.shifts.upsertShift, {
     ...payload,
     ...(version != null ? { expectedVersion: version } : {}),
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
 
 export async function deleteShift(id: string): Promise<void> {
-  await rpcMutation(api.shifts.deleteShift, { id, clientMutationId: createClientMutationId() });
+  await rpcMutation(api.shifts.deleteShift, { id });
 }

@@ -4,7 +4,7 @@
 // clientMutationId per submit; the one refresh rule (query-client.ts) refreshes the reads.
 import { formatMoney, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
@@ -177,7 +177,6 @@ export async function saveReport(input: {
     id: input.id,
     name: input.name,
     config: input.config,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -185,6 +184,5 @@ export async function saveReport(input: {
 export async function deleteReport(publicId: string): Promise<void> {
   await rpcMutation(api.reports.deleteReport, {
     id: publicId,
-    clientMutationId: createClientMutationId(),
   });
 }

@@ -3,7 +3,7 @@
 // and `useRpcQuery<{ count: number }>(api.notifications.unreadCount, {})`. Writes are
 // the awaited RPC mutations below, with a fresh clientMutationId per call. The
 // history lives only in the encrypted business file.
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
 import type { Link } from "@/shared/links";
 
@@ -38,7 +38,7 @@ export interface NotificationRecord {
 
 
 const write = <N extends RpcName>(name: N, args: Record<string, unknown> = {}) =>
-  rpcMutation(name, { ...args, clientMutationId: createClientMutationId() });
+  rpcMutation(name, { ...args });
 
 /** Records a toast or the update alert (once per `dedupeKey`); returns its id. */
 export const recordNotification = (input: {

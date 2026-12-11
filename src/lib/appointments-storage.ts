@@ -1,4 +1,4 @@
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 
 // Canonical appointment boundary for appointment-only pages. The underlying
 // CRUD implementation remains shared with the established service appointment

@@ -2,7 +2,7 @@
 // recorded by channel, number and authority mark against a sale or a business
 // document. Entered by the owner, never verified, never printed on the app's
 // own documents. Reads use useRpcQuery(api.fiscalDocuments.listFiscalDocuments).
-import { createClientMutationId, rpcMutation } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
 export type FiscalDocumentChannel = "authority_app" | "provider" | "fiscal_device";
@@ -42,7 +42,6 @@ export type FiscalDocumentSave = {
 export async function saveFiscalDocument(payload: FiscalDocumentSave) {
   const saved = await rpcMutation<FiscalDocumentRecord>(api.fiscalDocuments.upsertFiscalDocument, {
     ...payload,
-    clientMutationId: createClientMutationId(),
   });
   return saved;
 }
@@ -50,7 +49,6 @@ export async function saveFiscalDocument(payload: FiscalDocumentSave) {
 export async function deleteFiscalDocument(id: string) {
   const result = await rpcMutation<{ success: boolean }>(api.fiscalDocuments.deleteFiscalDocument, {
     id,
-    clientMutationId: createClientMutationId(),
   });
   return result;
 }
