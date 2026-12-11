@@ -468,8 +468,13 @@ record keeps the file's id (`avatarKey`) and returns its URL, `/api/files/<id>`,
 which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
 
 **Imports** (the Import button on Customers, Suppliers & Orders' suppliers
-tab, Products & Services and Inventory; one wizard, `ImportDialog`, with a
-config per kind). The
+tab, Products & Services and Inventory; one generic wizard, `ImportDialog`).
+Each feature declares its own `ImportDefinition` (`src/lib/import-storage.ts`)
+beside its code: `customers/customer-import.ts`, `suppliers/supplier-import.ts`,
+`catalog/catalog-import.ts`, `inventory/opening-stock-import.ts`. It names the
+fields, the preview and import RPCs and, optionally, `form: { schema, defaults }`:
+the feature's form schema and what its form fills in for a field no file has,
+which the wizard holds every previewed row to. The wizard knows no feature. The
 window reads the picked file, never the service: `src/lib/import-file.ts` reads
 CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
 the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate
@@ -485,8 +490,8 @@ read, writes nothing) and import: `customers.getImportPreview` /
 `inventory.getOpeningStockImportPreview` / `importOpeningStock`. Both share the
 kind's row check (`checkImportRows` and `runImport` in `src/local/imports.ts`):
 the save's own schema and stored-fields builder, with row numbers as in the
-file (the header is row 1); the wizard adds the form's client schema for
-customers and suppliers. Amounts take a decimal point or comma. Catalog items
+file (the header is row 1); the wizard adds the definition's `form` checks
+(customers and suppliers). Amounts take a decimal point or comma. Catalog items
 take their type from a mapped column (`product`/`service`) or the request's
 `itemType`, the owner's one choice for the file; the classification code is
 kept as given and never changes it. Catalog items and opening stock take the

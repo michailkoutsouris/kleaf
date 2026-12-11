@@ -108,23 +108,6 @@ export const deleteCustomer = async (
   });
 };
 
-/** The customer fields an import can fill, each from one column of the file. */
-export const CUSTOMER_IMPORT_FIELDS = [
-  { field: "fullName", label: "Full Name", required: true },
-  { field: "companyName", label: "Company Name", required: false },
-  { field: "taxId", label: "Tax ID", required: false },
-  { field: "taxOffice", label: "Tax Office", required: false },
-  { field: "email", label: "Email", required: false },
-  { field: "phone", label: "Phone", required: false },
-  { field: "address", label: "Address", required: false },
-  { field: "city", label: "City", required: false },
-  { field: "postalCode", label: "Postal code", required: false },
-  { field: "country", label: "Country", required: true },
-  { field: "notes", label: "Notes", required: false },
-] as const;
-
-export type CustomerImportField = (typeof CUSTOMER_IMPORT_FIELDS)[number]["field"];
-
 /** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */
 export const updateCustomerAvatar = async (id: string, version: number, image: Blob | null): Promise<void> => {
   await rpcMutation(api.customers.updateCustomerAvatar, {

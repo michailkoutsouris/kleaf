@@ -15,7 +15,8 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
 import SuppliersTable from "@/components/suppliers/SuppliersTable";
 import SupplierDialog from "@/components/suppliers/SupplierDialog";
-import { ImportDialog, SUPPLIER_IMPORT } from "@/components/import/ImportDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { SUPPLIER_IMPORT } from "@/components/suppliers/supplier-import";
 import PurchaseOrdersTable from "@/components/purchase-orders/PurchaseOrdersTable";
 import PurchaseOrderDialog from "@/components/purchase-orders/PurchaseOrderDialog";
 import BillDialog from "@/components/bills/BillDialog";
@@ -403,7 +404,7 @@ const SuppliersAndOrdersService = () => {
         suppliers={suppliers}
       />
 
-      <ImportDialog kind={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportDialog definition={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <SupplierDialog
         open={supplierDialogOpen}
         onClose={handleCloseSupplierDialog}

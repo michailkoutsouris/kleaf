@@ -17,7 +17,8 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "@/components/customers/PriceListsDialog";
-import { CUSTOMER_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { CUSTOMER_IMPORT } from "@/components/customers/customer-import";
 import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -181,7 +182,7 @@ const CustomerService = () => {
       </ServicePageShell>
 
       <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
-      <ImportDialog kind={CUSTOMER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportDialog definition={CUSTOMER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <CustomerDialog
         open={dialogOpen}
         onClose={handleCloseDialog}

@@ -29,7 +29,8 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
-import { CATALOG_IMPORT, ImportDialog } from "@/components/import/ImportDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { CATALOG_IMPORT } from "@/components/catalog/catalog-import";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
@@ -638,7 +639,7 @@ const ProductsServices = () => {
         </Tabs>
       </ServicePageShell>
 
-      <ImportDialog kind={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportDialog definition={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <CatalogItemDialog
         open={createDialogOpen}
         mode="create"

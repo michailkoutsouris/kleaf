@@ -13,7 +13,8 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import InventoryItemsTable from "@/components/inventory/InventoryItemsTable";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
-import { ImportDialog, OPENING_STOCK_IMPORT } from "@/components/import/ImportDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { OPENING_STOCK_IMPORT } from "@/components/inventory/opening-stock-import";
 import CategoriesManager from "@/components/inventory/CategoriesManager";
 import StockMovementsTable from "@/components/inventory/StockMovementsTable";
 import StockAdjustmentDialog from "@/components/inventory/StockAdjustmentDialog";
@@ -418,7 +419,7 @@ const InventoryService = () => {
         </Tabs>
       </ServicePageShell>
 
-      <ImportDialog kind={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ImportDialog definition={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <InventoryItemDialog
         open={itemDialogOpen}
         onClose={handleCloseItemDialog}

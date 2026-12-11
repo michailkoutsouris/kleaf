@@ -2,13 +2,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  CATALOG_IMPORT,
-  CUSTOMER_IMPORT,
-  ImportDialog,
-  OPENING_STOCK_IMPORT,
-  SUPPLIER_IMPORT,
-} from "@/components/import/ImportDialog";
+import { CATALOG_IMPORT } from "@/components/catalog/catalog-import";
+import { CUSTOMER_IMPORT } from "@/components/customers/customer-import";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { OPENING_STOCK_IMPORT } from "@/components/inventory/opening-stock-import";
+import { SUPPLIER_IMPORT } from "@/components/suppliers/supplier-import";
 
 // jsdom lacks the pointer-capture methods Radix Select calls.
 beforeAll(() => {
@@ -29,16 +27,22 @@ const importCatalogItems = vi.fn();
 const previewOpeningStockImport = vi.fn();
 const importOpeningStock = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-vi.mock("@/lib/import-storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/import-storage")>()),
-  previewCustomerImport: (...args: unknown[]) => previewCustomerImport(...args),
-  importCustomers: (...args: unknown[]) => importCustomers(...args),
-  previewSupplierImport: (...args: unknown[]) => previewSupplierImport(...args),
-  previewCatalogImport: (...args: unknown[]) => previewCatalogImport(...args),
-  importCatalogItems: (...args: unknown[]) => importCatalogItems(...args),
-  previewOpeningStockImport: (...args: unknown[]) => previewOpeningStockImport(...args),
-  importOpeningStock: (...args: unknown[]) => importOpeningStock(...args),
+// Each definition's preview and import RPCs, by name.
+const rpcs: Record<string, (...args: unknown[]) => unknown> = {
+  "customers.getImportPreview": (...args) => previewCustomerImport(...args),
+  "customers.importCustomers": (...args) => importCustomers(...args),
+  "inventory.getSupplierImportPreview": (...args) => previewSupplierImport(...args),
+  "catalog.getImportPreview": (...args) => previewCatalogImport(...args),
+  "catalog.importCatalogItems": (...args) => importCatalogItems(...args),
+  "inventory.getOpeningStockImportPreview": (...args) => previewOpeningStockImport(...args),
+  "inventory.importOpeningStock": (...args) => importOpeningStock(...args),
+};
+vi.mock("@/lib/rpc-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rpc-client")>()),
+  rpcQuery: (name: string, args: unknown) => rpcs[name](args),
+  rpcMutation: (name: string, args: unknown) => rpcs[name](args),
 }));
+
 
 const FILE = new File(["Name;Email;Land\nAnna Konstantinou;anna@example.com;GR\n"], "clients.csv", { type: "text/csv" });
 const REQUEST = {
@@ -70,7 +74,7 @@ describe("customer import wizard", () => {
       errors: [],
     });
     importCustomers.mockResolvedValue({ imported: 1, publicIds: ["CUS-1"] });
-    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={onClose} />);
+    render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={onClose} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
     // A column named like a field is matched to it; the others wait for a choice.
@@ -99,7 +103,7 @@ describe("customer import wizard", () => {
 
   it("says which step it is on, and Back keeps the file and the columns matched", async () => {
     const user = userEvent.setup();
-    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     expect(screen.getByText("Step 1 of 3")).toBeInTheDocument();
     // Leaving the first step without a file says so under the field.
@@ -122,7 +126,7 @@ describe("customer import wizard", () => {
       records: [{ row: 2, fullName: "Anna Konstantinou", email: "not-an-email", country: "GRC" }],
       errors: [{ row: 3, field: "country", message: "Customer country is invalid" }],
     });
-    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
     await chooseColumn(user, "Full Name *", "Name");
@@ -150,7 +154,7 @@ describe("customer import wizard", () => {
         details: { errors: [{ row: 2, field: null, message: "This row couldn't be saved." }] },
       }),
     );
-    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), FILE);
     await chooseColumn(user, "Full Name *", "Name");
@@ -166,7 +170,7 @@ describe("customer import wizard", () => {
 
   it("refuses a file it can't use with the reader's message", async () => {
     const user = userEvent.setup({ applyAccept: false });
-    render(<ImportDialog kind={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CUSTOMER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), new File(["x"], "clients.xls"));
     await waitFor(() =>
@@ -190,7 +194,7 @@ describe("supplier import wizard", () => {
       ],
       errors: [{ row: 4, field: "country", message: "Supplier country is invalid" }],
     });
-    render(<ImportDialog kind={SUPPLIER_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={SUPPLIER_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(
       screen.getByLabelText("File"),
@@ -228,7 +232,7 @@ describe("catalog import wizard", () => {
       errors: [],
     });
     importCatalogItems.mockResolvedValue({ imported: 1, publicIds: ["PSV-1"] });
-    render(<ImportDialog kind={CATALOG_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CATALOG_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), CATALOG_FILE);
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Price" })).toHaveTextContent("Price"));
@@ -250,7 +254,7 @@ describe("catalog import wizard", () => {
 
   it("takes each item's type from its column once one is mapped, and stops asking", async () => {
     const user = userEvent.setup();
-    render(<ImportDialog kind={CATALOG_IMPORT} open onClose={vi.fn()} />);
+    render(<ImportDialog definition={CATALOG_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(
       screen.getByLabelText("File"),
@@ -273,7 +277,7 @@ describe("opening stock import wizard", () => {
       errors: [],
     });
     importOpeningStock.mockResolvedValue({ imported: 1, publicIds: ["ITM-1"] });
-    render(<ImportDialog kind={OPENING_STOCK_IMPORT} open onClose={onClose} />);
+    render(<ImportDialog definition={OPENING_STOCK_IMPORT} open onClose={onClose} />);
 
     await user.upload(
       screen.getByLabelText("File"),

@@ -1,6 +1,9 @@
+import type { ZodTypeAny } from "zod";
+
+import type { ModuleId } from "@/lib/modules";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
 import type { RpcName } from "@/lib/rpc-api";
+import { validationIssues } from "@/lib/validation";
 
 /** A file's rows below its header, the column (by position) each mapped field takes, and the file's name. */
 export type ImportRequest = {
@@ -26,29 +29,56 @@ export interface ImportPreview {
 
 export type ImportResult = { imported: number; publicIds: string[] };
 
-/**
- * One import kind's preview (a read: writes nothing) and import (every row or
- * none; on refusal the RpcError's details carry the failing rows).
- */
-const importCalls = (preview: RpcName, run: RpcName) => ({
-  preview: (request: ImportRequest) => rpcQuery<ImportPreview>(preview, request),
-  run: (request: ImportRequest) =>
-    rpcMutation<ImportResult>(run, { ...request }),
-});
+export type ImportField = { readonly field: string; readonly label: string; readonly required?: boolean };
 
-export const { preview: previewCustomerImport, run: importCustomers } = importCalls(
-  api.customers.getImportPreview,
-  api.customers.importCustomers,
-);
-export const { preview: previewSupplierImport, run: importSuppliers } = importCalls(
-  api.inventory.getSupplierImportPreview,
-  api.inventory.importSuppliers,
-);
-export const { preview: previewCatalogImport, run: importCatalogItems } = importCalls(
-  api.catalog.getImportPreview,
-  api.catalog.importCatalogItems,
-);
-export const { preview: previewOpeningStockImport, run: importOpeningStock } = importCalls(
-  api.inventory.getOpeningStockImportPreview,
-  api.inventory.importOpeningStock,
-);
+/**
+ * One feature's import, declared next to the feature (customers/customer-import.ts
+ * and the like) and run by the generic ImportDialog. Labels and texts are
+ * translation keys.
+ */
+export interface ImportDefinition {
+  module: ModuleId;
+  title: string;
+  intro: string;
+  fields: readonly ImportField[];
+  /** The previewed records' columns: a record key and its label. */
+  previewColumns: ReadonlyArray<{ key: string; label: string }>;
+  toImport: string;
+  imported: string;
+  added: string;
+  failed: string;
+  /** The preview RPC (a read: writes nothing) and the import RPC (every row or none; on refusal the RpcError's details carry the failing rows). */
+  preview: RpcName;
+  run: RpcName;
+  /**
+   * The feature's form schema, and the values its form fills in for what a file
+   * can't say: each previewed row is held to it, so a row the form would refuse
+   * is refused here too.
+   */
+  form?: { schema: ZodTypeAny; defaults: Record<string, unknown> };
+  /** Catalog items: without a type column, the owner picks one type for the whole file. */
+  typeChoice?: boolean;
+}
+
+export const previewImport = (definition: ImportDefinition, request: ImportRequest) =>
+  rpcQuery<ImportPreview>(definition.preview, request);
+
+export const runImport = (definition: ImportDefinition, request: ImportRequest) =>
+  rpcMutation<ImportResult>(definition.run, { ...request });
+
+/** The definition's form checks on the rows the local service previewed, on the fields the file can fill. */
+export function formErrors(definition: ImportDefinition, { records }: ImportPreview, businessCountry: string | undefined): ImportRowError[] {
+  const { form, fields } = definition;
+  if (!form) return [];
+  const imported = new Set(fields.map(({ field }) => field));
+  return records.flatMap(({ row, ...record }) =>
+    validationIssues(form.schema, {
+      businessCountry,
+      ...form.defaults,
+      // A blank cell is left out, as the form leaves an empty field out.
+      ...Object.fromEntries(fields.flatMap(({ field }) => (record[field] ? [[field, record[field]]] : []))),
+    })
+      .filter(({ field }) => imported.has(field))
+      .map(({ field, message }) => ({ row, field, message })),
+  );
+}
