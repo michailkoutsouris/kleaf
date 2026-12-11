@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AboutSettingsCard } from "@/components/AboutSettingsCard";
+import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";

@@ -17,7 +17,7 @@ import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-fi
 import { formErrors, previewImport, runImport, type ImportDefinition, type ImportField, type ImportPreview, type ImportRequest, type ImportRowError } from "@/lib/import-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { errorText, errorToast } from "@/lib/errors";
-import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
+import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
 
 const NOT_IMPORTED = "none";
 // A whole file is all products or all services; bundles are built in the app.

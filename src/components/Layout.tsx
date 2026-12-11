@@ -12,7 +12,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import BrandLogo from "@/components/BrandLogo";
-import { AgentConnectionIndicator } from "@/components/agents/AgentConnectionIndicator";
+import { AgentConnectionIndicator } from "@/features/settings/AgentConnectionIndicator";
 import CommandPalette from "@/components/CommandPalette";
 import { DiscreetModeToggle } from "@/components/discreet/DiscreetModeToggle";
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";

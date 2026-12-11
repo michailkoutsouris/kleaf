@@ -10,7 +10,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";

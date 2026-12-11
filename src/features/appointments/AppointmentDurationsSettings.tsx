@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/settings-panel";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage";
+import { updateCatalogItem, type StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
 

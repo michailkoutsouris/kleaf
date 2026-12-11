@@ -28,7 +28,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { PriceListRecord } from "./price-lists-storage";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";

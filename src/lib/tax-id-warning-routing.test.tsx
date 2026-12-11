@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/features/customers/CustomerDialog";
-import SupplierDialog from "@/components/suppliers/SupplierDialog";
+import SupplierDialog from "@/features/suppliers-orders/SupplierDialog";
 // The business country the component sees; a test sets it.
 const business = vi.hoisted(() => ({ country: null as string | null }));
 // The dialog reads the price lists to offer; none here.

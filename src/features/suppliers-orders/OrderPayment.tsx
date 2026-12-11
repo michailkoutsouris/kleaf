@@ -1,0 +1,247 @@
+import { useState, type ComponentType, type FormEvent, type ReactElement, useId } from "react";
+
+import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { MoneyInput } from "@/components/ui/money-input";
+import { Slider } from "@/components/ui/slider";
+import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { t } from "@/lib/i18n";
+import { defineVocabulary } from "@/lib/vocabulary";
+import { savePayment, type Bill, type PurchaseOrder } from "./purchase-orders-storage";
+import { formatMoney } from "@/lib/formats";
+import { PAYMENT_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
+
+type BillStatus = Bill["status"];
+
+/** How a payment status reads everywhere: expenses, orders and sales. */
+export const PAYMENT_STATUS = defineVocabulary(PAYMENT_STATUSES.entries);
+
+export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
+  <Badge tone={PAYMENT_STATUS.tone(status)}>{PAYMENT_STATUS.label(status)}</Badge>
+);
+
+const OPTIONS: Array<{
+  value: BillStatus;
+  icon: ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+}> = [
+  {
+    value: "unpaid",
+    icon: ProhibitIcon,
+    title: "Mark as unpaid",
+    description: "Nothing has been paid yet.",
+  },
+  {
+    value: "partial",
+    icon: WalletIcon,
+    title: "Mark as partially paid",
+    description: "Record the amount paid so far.",
+  },
+  {
+    value: "paid",
+    icon: CheckCircleIcon,
+    title: "Mark as paid",
+    description: "The expense is fully paid.",
+  },
+];
+
+/**
+ * Adapt a purchase order into the minimal `Bill` shape the payment actions read
+ * (id / status / paidAmount / amount). `savePayment` only touches the payment
+ * fields, so nothing else on the order is affected.
+ */
+export function billFromOrder(order: PurchaseOrder): Bill {
+  return {
+    id: order.id,
+    supplierId: order.supplierId,
+    name: order.id,
+    amount: order.total,
+    status: order.paymentStatus ?? "unpaid",
+    paidAmount: order.paidAmount ?? 0,
+    date: order.orderDate,
+    kind: order.kind,
+    orderStatus: order.status,
+  };
+}
+
+/** Told the new payment state after a save, so a host that keeps it locally can show it. */
+type OnPaymentSaved = (result: { status: BillStatus; paidAmount: number }) => void;
+
+/**
+ * An expense's payment as menu actions: unpaid and paid save at once; partially paid
+ * asks for the amount first (`openPartial`). The status it already has is greyed,
+ * except partially paid, which can take a new amount.
+ */
+export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
+  const [saving, setSaving] = useState(false);
+
+  const save = async (status: BillStatus, paidAmount: number) => {
+    if (!bill) return false;
+    setSaving(true);
+    try {
+      // Payment-only update: leaves the order's status, items, totals, shipping
+      // and discount untouched. The server clamps partial and derives paid/unpaid.
+      await savePayment(bill.id, status, paidAmount);
+      toast({
+        title: t("Changes saved"),
+        description: t("Payment status updated successfully"),
+        actions: [toastLinks.expenses()],
+      });
+      onSaved?.({ status, paidAmount });
+      return true;
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to update payment status. Please try again.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sections: ActionsMenuSection[] = [
+    {
+      key: "payment",
+      title: t("Payment"),
+      options: OPTIONS.map((option) => ({
+        key: option.value,
+        icon: option.icon,
+        tone: PAYMENT_STATUS.tone(option.value),
+        title: t(option.title),
+        description: t(option.description),
+        enabled: option.value === "partial" || option.value !== bill?.status,
+      })),
+    },
+  ];
+
+  const onAction = (key: string, openPartial: () => void) => {
+    if (!bill) return;
+    if (key === "partial") openPartial();
+    else if (key === "paid" || key === "unpaid") void save(key, key === "paid" ? bill.amount : 0);
+  };
+
+  return { sections, saving, save, onAction };
+}
+
+type PaymentActions = ReturnType<typeof usePaymentActions>;
+
+/** The sidecar Manage payment button of an expense's dialog: the payment menu, and the amount pane for a part payment. */
+export function paymentSidecarAction(bill: Bill, payment: PaymentActions): SidecarAction {
+  return {
+    id: "payment",
+    label: t("Manage payment"),
+    icon: WalletIcon,
+    menu: {
+      sections: payment.sections,
+      disabled: payment.saving,
+      onAction: (key, { openPane }) => payment.onAction(key, openPane),
+    },
+    render: ({ close }) => (
+      <PartPaymentDialog open onClose={close} bill={bill} busy={payment.saving} onSave={payment.save} />
+    ),
+  };
+}
+
+/** A table row's payment button: the payment menu under the row's own trigger. */
+export function PaymentMenu({ bill, onSaved, trigger }: { bill: Bill; onSaved?: OnPaymentSaved; trigger: ReactElement }) {
+  const payment = usePaymentActions(bill, onSaved);
+  const [partialOpen, setPartialOpen] = useState(false);
+  return (
+    <>
+      <ActionsMenu
+        trigger={trigger}
+        sections={payment.sections}
+        disabled={payment.saving}
+        onAction={(key) => payment.onAction(key, () => setPartialOpen(true))}
+      />
+      <PartPaymentDialog
+        open={partialOpen}
+        onClose={() => setPartialOpen(false)}
+        bill={bill}
+        busy={payment.saving}
+        onSave={payment.save}
+      />
+    </>
+  );
+}
+
+interface PartPaymentDialogProps {
+  open: boolean;
+  onClose: () => void;
+  bill: Bill;
+  busy: boolean;
+  onSave: (status: BillStatus, paidAmount: number) => Promise<boolean>;
+}
+
+/** The amount paid so far on an expense, out of its full price. */
+function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDialogProps) {
+  const uid = useId();
+  const { currencyCode } = useOrganizationCurrency();
+  const [amount, setAmount] = useState("0");
+
+  useFormFill(open, [bill.id, bill.paidAmount], () => {
+    setAmount(String(bill.paidAmount ?? 0));
+  });
+
+  const max = bill.amount;
+  const paid = Math.max(0, Math.min(max, Number(amount) || 0));
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (await onSave("partial", paid)) onClose();
+  };
+
+  return (
+    <FormDialogShell showsMoney
+      open={open}
+      onClose={onClose}
+      title={t("Mark as partially paid")}
+      description={bill.name || String(bill.id)}
+      size="md"
+    >
+      <div>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{t("Full price")}</span>
+            <span className="font-medium tabular-nums">{formatMoney(max, currencyCode)}</span>
+          </div>
+          <Slider
+            value={[paid]}
+            onValueChange={([value]) => setAmount(String(value))}
+            min={0}
+            max={max}
+            step={0.01}
+            aria-label={t("Amount paid")}
+          />
+          <Field>
+            <FieldLabel htmlFor={`${uid}-part-payment-amount`}>{t("Amount paid")}</FieldLabel>
+            <MoneyInput
+              id={`${uid}-part-payment-amount`}
+              max={String(max)}
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              disabled={busy}
+            />
+          </Field>
+        </div>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button onClick={submit} type="submit" loading={busy}>
+            <FloppyDiskIcon />
+            {t("Save changes")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+}

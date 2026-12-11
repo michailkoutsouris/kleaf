@@ -1,0 +1,681 @@
+import { useState, useMemo, useRef, useId } from "react";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useSupplierPicker } from "./supplier-picker";
+import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
+import {
+  paymentSidecarAction,
+  usePaymentActions,
+  billFromOrder,
+} from "./OrderPayment";
+import { useLocationPicker } from "@/features/locations/location-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import {
+  type SidecarAction,
+} from "@/components/ui/dialog-sidecar";
+import { Button } from "@/components/ui/button";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { NumberInput } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
+import { ProductPicker } from "@/components/ui/product-picker";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
+import {
+  LineItemActions,
+  LineItemFields,
+  LineItemList,
+  LineItemRow,
+  LineItemTotal,
+  LineItemTotalRow,
+  LineItemTotals,
+} from "@/components/ui/line-items";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { formatUnitLabel } from "@/lib/unit-options";
+import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { labelValue, t } from "@/lib/i18n";
+import { MODULES } from "@/lib/modules";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
+import type { InventorySupplier } from "./suppliers-storage";
+import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { roundMoney } from "@/shared/tax-engine";
+import { maxLengths, purchaseOrderSchema } from "@/lib/validation";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatMoney } from "@/lib/formats";
+import { ErrorState, EmptyLine } from "@/components/ui/state";
+import { Figure } from "@/components/ui/figure";
+import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { MONEY_MAX } from "@/shared/currency";
+import { errorToast } from "@/lib/errors";
+
+
+const MAX = maxLengths(purchaseOrderSchema);
+
+interface PurchaseOrderDialogProps {
+  open: boolean;
+  onClose: () => void;
+  order?: PurchaseOrder;
+  suppliers: InventorySupplier[];
+  inventoryItems: InventoryItem[];
+  categories?: InventoryCategory[];
+  onSaved?: () => void;
+}
+
+interface OrderLineItem extends PurchaseOrderItem {
+  tempId?: string;
+}
+
+
+const PurchaseOrderDialog = ({
+  open,
+  onClose,
+  order,
+  suppliers,
+  inventoryItems,
+  categories = [],
+  onSaved,
+}: PurchaseOrderDialogProps) => {
+  const { timeZone } = useBusiness();
+  const uid = useId();
+  const form = useFormErrors<"supplierId" | "items">();
+  const { fields, errors } = form;
+  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
+  const [isLoading, setIsLoading] = useState(false);
+  // An order being edited shows its skeleton until its saved values are in the
+  // form, so the fields never mount on the previous record's (or empty) state.
+  const orderQuery = useRpcQuery<PurchaseOrder | null>(
+    api.purchaseOrders.getPurchaseOrder,
+    { id: order?.id ?? "" },
+    { enabled: open && Boolean(order) },
+  );
+  const fullOrder = order ? orderQuery.data : undefined;
+  const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
+  const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
+  // Lines whose tax group is open.
+  const [openLines, setOpenLines] = useState<ReadonlySet<string>>(new Set());
+  const toggleLine = (lineId: string) =>
+    setOpenLines((current) => {
+      const next = new Set(current);
+      if (!next.delete(lineId)) next.add(lineId);
+      return next;
+    });
+
+  // Form state
+  const [supplierId, setSupplierId] = useState<string>("");
+  const supplier = useSupplierPicker({
+    value: supplierId,
+    onChange: (id) => {
+      setSupplierId(id);
+      form.clear("supplierId");
+    },
+    records: suppliers,
+  });
+  // Inventory items created via the sidecar quick-add, merged into the picker.
+  const [extraItems, setExtraItems] = useState<InventoryItem[]>([]);
+  const allInventoryItems = useMemo(
+    () => [
+      ...inventoryItems,
+      ...extraItems.filter((e) => !inventoryItems.some((i) => i.id === e.id)),
+    ],
+    [inventoryItems, extraItems],
+  );
+  const [orderDate, setOrderDate] = useState<string>(
+    businessToday(timeZone)
+  );
+  const [expectedDate, setExpectedDate] = useState<string>("");
+  // Order status is never edited here — new orders start as "draft" and change
+  // state only through the actions dialog. We keep the current value so an edit
+  // save preserves it.
+  const [status, setStatus] = useState<PurchaseOrderStatus>("draft");
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [shippingCost, setShippingCost] = useState<string>("0");
+  const [discountAmount, setDiscountAmount] = useState<string>("0");
+  // Preserved across saves; payment is managed via "Manage payment".
+  const [paymentStatus, setPaymentStatus] =
+    useState<PurchaseOrderPaymentStatus>("unpaid");
+  const [notes, setNotes] = useState<string>("");
+  const [internalNotes, setInternalNotes] = useState<string>("");
+  const [locationId, setLocationId] = useState<string>("");
+  const location = useLocationPicker({ value: locationId, onChange: setLocationId });
+  const [items, setItems] = useState<OrderLineItem[]>([]);
+
+  // Item search
+
+  const isEditing = !!order;
+  const isReadOnly =
+    order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
+  const isEditingExpense = order?.kind === "expense";
+
+  // The form takes the order's saved values once they arrive; a new order starts blank.
+  useFormFill(open, [order, fullOrder, organizationCurrency], () => {
+    form.reset();
+    setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
+    setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
+    setExpectedDate(fullOrder?.expectedDate || "");
+    setStatus(fullOrder?.status ?? "draft");
+    setCurrency(fullOrder?.currency || organizationCurrency);
+    setShippingCost(String(fullOrder?.shippingCost || 0));
+    setDiscountAmount(String(fullOrder?.discountAmount || 0));
+    setPaymentStatus(fullOrder?.paymentStatus || "unpaid");
+    setNotes(fullOrder?.notes || "");
+    setInternalNotes(fullOrder?.internalNotes || "");
+    setLocationId(fullOrder?.locationId ?? "");
+    const lines = fullOrder?.items ?? [];
+    setItems(lines.map((item, idx) => ({ ...item, tempId: `existing-${idx}` })));
+    // A line with its own tax group opens on it.
+    setOpenLines(new Set(lines.flatMap((item, idx) => (item.taxGroupId ? [`existing-${idx}`] : []))));
+  });
+
+  // An order is in its supplier's currency, else the business currency.
+  const formatCurrency = (amount: number) => formatMoney(amount, currency || organizationCurrency);
+
+  // Filter items by search and not already added
+  const availableItems = useMemo(() => {
+    const addedItemIds = new Set(items.map((i) => i.itemId));
+    return allInventoryItems.filter((item) => !addedItemIds.has(item.id));
+  }, [allInventoryItems, items]);
+
+  const handleAddItem = (inventoryItem: InventoryItem) => {
+    const newItem: OrderLineItem = {
+      tempId: `new-${Date.now()}`,
+      itemId: inventoryItem.id,
+      itemName: inventoryItem.name,
+      sku: inventoryItem.sku,
+      quantityOrdered: 1,
+      quantityReceived: 0,
+      unitPrice: inventoryItem.costPrice || 0,
+      discountPercent: 0,
+      taxGroupId: null,
+    };
+    setItems([...items, newItem]);
+    form.clear("items");
+  };
+
+  const handleRemoveItem = (tempId: string) => {
+    setItems(items.filter((item) => item.tempId !== tempId));
+  };
+
+  const handleItemChange = (
+    tempId: string,
+    field: keyof OrderLineItem,
+    value: string | number
+  ) => {
+    setItems(
+      items.map((item) => {
+        if (item.tempId !== tempId) return item;
+        return { ...item, [field]: value };
+      })
+    );
+  };
+
+  // Each line through the tax engine as the local service saves it: its own
+  // group, else the stock item's, else the business default; its price follows the business default basis.
+  const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
+  const taxedLines = items.map((item) =>
+    lineTaxes(
+      (Number(item.quantityOrdered) || 0) * (Number(item.unitPrice) || 0) * (1 - (Number(item.discountPercent) || 0) / 100),
+      pricesIncludeTax,
+      item.taxGroupId,
+      itemTaxGroup(item.itemId),
+    ),
+  );
+  // Totals are the sums of the rounded lines.
+  const subtotal = isEditingExpense
+    ? Number(order?.subtotal ?? 0)
+    : roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
+  const taxAmount = isEditingExpense
+    ? Number(order?.taxAmount ?? 0)
+    : roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
+  const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0));
+
+  const total = useMemo(() => {
+    if (isEditingExpense) {
+      return Number(order?.total ?? 0);
+    }
+
+    const shipping = Number(shippingCost) || 0;
+    const discount = Number(discountAmount) || 0;
+    return roundMoney(linesGross + shipping - discount);
+  }, [discountAmount, isEditingExpense, order?.total, shippingCost, linesGross]);
+
+  const handleSubmit = async () => {
+    // The header both an order and an expense save; an expense has no lines.
+    const header = {
+      supplierId,
+      orderDate,
+      expectedDate: expectedDate || undefined,
+      shippingCost: Number(shippingCost) || 0,
+      discountAmount: Number(discountAmount) || 0,
+      currency: (currency ?? "").trim() || organizationCurrency,
+      // An expense keeps its payment status; payment is managed on Expenses.
+      paymentStatus,
+      notes: notes.trim() || undefined,
+      internalNotes: internalNotes.trim() || undefined,
+    };
+
+    if (isEditingExpense) {
+      const expense = form.check(purchaseOrderSchema.omit({ items: true }), header);
+      if (!expense) return;
+      setIsLoading(true);
+      try {
+        await savePurchaseOrder({
+          id: order?.id,
+          version: order?.version,
+          ...expense,
+          locationId: locationId || undefined,
+          items: [],
+        });
+        toast({
+          title: t("Changes saved"),
+          description: t("Purchase order saved successfully"),
+          actions: [toastLinks.orders()],
+        });
+        onSaved?.();
+        onClose();
+      } catch (error) {
+        errorToast(t("Couldn't save changes"), error, "Failed to save purchase order. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
+
+    const data = form.check(purchaseOrderSchema, {
+      ...header,
+      items: items.map((item) => ({
+        itemId: item.itemId,
+        description: (item.description || "").trim() || undefined,
+        quantityOrdered: Number(item.quantityOrdered) || 0,
+        unitPrice: Number(item.unitPrice) || 0,
+        discountPercent: Number(item.discountPercent) || 0,
+        taxGroupId: item.taxGroupId || undefined,
+        notes: (item.notes || "").trim() || undefined,
+      })),
+    });
+    if (!data) return;
+
+    setIsLoading(true);
+    try {
+      const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } =
+        {
+          supplierId: data.supplierId,
+          orderDate: data.orderDate,
+          expectedDate: data.expectedDate,
+          shippingCost: data.shippingCost,
+          discountAmount: data.discountAmount,
+          currency: data.currency,
+          paymentStatus: data.paymentStatus,
+          notes: data.notes,
+          internalNotes: data.internalNotes,
+          locationId: locationId || undefined,
+          items: data.items.map((item) => ({
+            itemId: item.itemId,
+            description: item.description,
+            quantity: item.quantityOrdered,
+            quantityOrdered: item.quantityOrdered,
+            unitPrice: item.unitPrice,
+            discountPercent: item.discountPercent,
+            taxGroupId: item.taxGroupId,
+            notes: item.notes,
+          })),
+        };
+
+      if (isEditing && order) {
+        orderData.id = order.id;
+        orderData.version = order.version;
+        // Preserve the current status — it changes only via the actions dialog.
+        orderData.status = status;
+      }
+
+      await savePurchaseOrder(orderData);
+
+      toast({
+        title: t("Changes saved"),
+        description: isEditing
+          ? t("Purchase order updated successfully")
+          : t("Purchase order created successfully"),
+          actions: [toastLinks.orders()],
+      });
+
+      onSaved?.();
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to save purchase order. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInventoryItemCreated = (created?: InventoryItem) => {
+    if (!created) return;
+    setExtraItems((prev) =>
+      prev.some((i) => i.id === created.id) ? prev : [...prev, created],
+    );
+    // Auto-select into the open order as a new line item.
+    handleAddItem(created);
+  };
+
+  const payment = usePaymentActions(order ? billFromOrder(order) : null, ({ status }) => {
+    setPaymentStatus(status);
+    onSaved?.();
+  });
+  const sidecarActions: SidecarAction[] = [
+    // Payment is a menu on its own button — offered only for an already-saved order.
+    ...(order ? [paymentSidecarAction(billFromOrder(order), payment)] : []),
+    supplier.quickAdd,
+    {
+      id: "inventory-item",
+      label: t("New inventory item"),
+      icon: MODULES["inventory"].icon,
+      render: ({ close }) => (
+        <InventoryItemDialog
+          open
+          onClose={close}
+          categories={categories}
+          onSaved={handleInventoryItemCreated}
+        />
+      ),
+    },
+    location.quickAdd,
+  ];
+
+  const itemsError = errors.items;
+  const currencyCode = currency || organizationCurrency;
+
+  return (
+    <FormDialogShell showsMoney fields={fields}
+      open={open}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="4xl"
+      title={
+        isEditing
+          ? isReadOnly
+            ? t("View Purchase Order")
+            : t("Edit Purchase Order")
+          : t("New Purchase Order")
+      }
+    >
+      {loadFailed ? (
+        <ErrorState onRetry={() => void orderQuery.refetch()} />
+      ) : isFetchingOrder ? (
+        <LinesSkeleton controls count={4} />
+      ) : (
+        <div>
+          <FieldSection title={t("Order")}>
+            <FieldRow>
+              <EntityPicker
+                {...supplier.picker}
+                id={`${uid}-supplier`}
+                name="supplierId"
+                label={t("Supplier")}
+                required
+                error={errors.supplierId}
+                disabled={isReadOnly}
+              />
+
+              <EntityPicker
+                {...location.picker}
+                id={`${uid}-purchase-order-location`}
+                label={t("Delivery location")}
+                required
+                disabled={isReadOnly}
+              />
+
+              <DatePickerField
+                label={t("Order date")}
+                required
+                value={orderDate}
+                onChange={setOrderDate}
+                disabled={isReadOnly}
+              />
+
+              <DatePickerField
+                label={t("Expected Delivery")}
+                value={expectedDate}
+                onChange={setExpectedDate}
+                disabled={isReadOnly}
+              />
+            </FieldRow>
+          </FieldSection>
+
+          {/* One column: a line needs the dialog's whole width. */}
+          <FieldSection title={t("Items")} stacked>
+            {!isReadOnly ? (
+              <Field name="items" className="gap-2">
+                <ProductPicker
+                  id={`${uid}-purchase-order-item-search`}
+                  aria-label={t("Add item")}
+                  items={availableItems.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    code: item.sku,
+                    details: [formatUnitLabel(item.unit), labelValue(t("Stock"), item.currentStock), formatCurrency(item.costPrice)],
+                  }))}
+                  onChange={(id) => {
+                    const item = availableItems.find((candidate) => candidate.id === id);
+                    if (item) handleAddItem(item);
+                  }}
+                  disabled={allInventoryItems.length === 0}
+                  error={Boolean(itemsError)}
+                  aria-describedby={itemsError ? `${uid}-purchase-order-items-error` : undefined}
+                />
+                {allInventoryItems.length === 0 ? (
+                  <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
+                ) : null}
+              </Field>
+            ) : null}
+            {itemsError && <FieldError id={`${uid}-purchase-order-items-error`}>{itemsError}</FieldError>}
+
+            {items.length > 0 ? (
+              <LineItemList>
+                {items.map((item, index) => {
+                  const lineId = item.tempId!;
+                  const moreId = `${uid}-po-line-more-${lineId}`;
+                  const showMore = openLines.has(lineId);
+                  return (
+                    <LineItemRow key={lineId}>
+                      <LineItemFields>
+                        <div className="min-w-0">
+                          <p className="truncate text-control font-medium leading-[var(--control-h)]">
+                            {item.itemName}
+                          </p>
+                        </div>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
+                          <NumberInput
+                            id={`${uid}-po-line-qty-${lineId}`}
+                            min="1"
+                            max={MONEY_MAX}
+                            step="1"
+                            value={item.quantityOrdered}
+                            onChange={(e) => handleItemChange(lineId, "quantityOrdered", Number(e.target.value))}
+                            disabled={isReadOnly}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-po-line-price-${lineId}`}>{t("Unit cost")}</FieldLabel>
+                          <MoneyInput
+                            id={`${uid}-po-line-price-${lineId}`}
+                            currencyCode={currency}
+                            value={item.unitPrice}
+                            onChange={(e) => handleItemChange(lineId, "unitPrice", e.target.value)}
+                            disabled={isReadOnly}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
+                          <NumberInput
+                            id={`${uid}-po-line-discount-${lineId}`}
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={item.discountPercent || 0}
+                            onChange={(e) => handleItemChange(lineId, "discountPercent", Number(e.target.value))}
+                            disabled={isReadOnly}
+                          />
+                        </Field>
+                        <LineItemTotal>{formatCurrency(taxedLines[index].gross)}</LineItemTotal>
+                        <LineItemActions>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("Tax group")}
+                            aria-expanded={showMore}
+                            aria-controls={moreId}
+                            data-state={showMore ? "on" : "off"}
+                            onClick={() => toggleLine(lineId)}
+                          >
+                            <SlidersHorizontalIcon />
+                          </Button>
+                          {!isReadOnly && (
+                            <Button
+                              type="button"
+                              variant="danger"
+                              size="icon-sm"
+                              onClick={() => handleRemoveItem(lineId)}
+                              aria-label={t("Remove item")}
+                            >
+                              <TrashIcon />
+                            </Button>
+                          )}
+                        </LineItemActions>
+                      </LineItemFields>
+
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="min-w-0 truncate font-mono">{item.sku}</span>
+                        {/* What the line is taxed with shows without opening it. */}
+                        <span className="flex shrink-0 items-baseline gap-1.5">
+                          <span>{groupLabel(item.taxGroupId || itemTaxGroup(item.itemId) || taxSettings.defaultTaxGroup || null)} ·</span>
+                          <span>{t("Tax")}</span>
+                          <Figure>{formatCurrency(taxedLines[index].tax)}</Figure>
+                        </span>
+                      </div>
+
+                      <CollapsibleRegion open={showMore}>
+                        <FieldRow id={moreId}>
+                          <Field>
+                            <FieldLabel htmlFor={`${uid}-po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
+                            <TaxGroupSelect
+                              id={`${uid}-po-line-tax-group-${lineId}`}
+                              value={item.taxGroupId ?? ""}
+                              onChange={(taxGroupId) => handleItemChange(lineId, "taxGroupId", taxGroupId)}
+                              inheritLabel={labelValue(t("Automatic"), groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null))}
+                              disabled={isReadOnly}
+                            />
+                          </Field>
+                        </FieldRow>
+                      </CollapsibleRegion>
+                    </LineItemRow>
+                  );
+                })}
+              </LineItemList>
+            ) : isReadOnly || isEditingExpense ? (
+              <EmptyLine>{t("No items on this order.")}</EmptyLine>
+            ) : null}
+
+            <LineItemTotals>
+              <LineItemTotalRow label={t("Subtotal")} value={formatCurrency(subtotal)} />
+              <LineItemTotalRow label={t("Tax")} value={formatCurrency(taxAmount)} />
+              {Number(shippingCost) ? (
+                <LineItemTotalRow label={t("Shipping")} value={formatCurrency(Number(shippingCost))} />
+              ) : null}
+              {Number(discountAmount) ? (
+                <LineItemTotalRow label={t("Discount")} value={`-${formatCurrency(Number(discountAmount))}`} />
+              ) : null}
+              <LineItemTotalRow total label={t("Total")} value={formatCurrency(total)} />
+            </LineItemTotals>
+          </FieldSection>
+
+          <FieldSection title={t("Costs")}>
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-shippingCost`}>{t("Shipping Cost")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-shippingCost`}
+                  currencyCode={currency}
+                  value={shippingCost}
+                  onChange={(e) => setShippingCost(e.target.value)}
+                  disabled={isReadOnly}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor={`${uid}-discountAmount`}>{t("Order discount")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-discountAmount`}
+                  currencyCode={currency}
+                  value={discountAmount}
+                  onChange={(e) => setDiscountAmount(e.target.value)}
+                  disabled={isReadOnly}
+                />
+              </Field>
+
+              <CurrencyPicker
+                id={`${uid}-currency`}
+                label={t("Currency")}
+                value={currencyCode}
+                onChange={setCurrency}
+                disabled={isReadOnly}
+              />
+            </FieldRow>
+          </FieldSection>
+
+          <FieldSection title={t("Notes")}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
+              <Textarea
+                id={`${uid}-notes`}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={t("Notes visible to supplier")}
+                maxLength={MAX.notes}
+                rows={2}
+                disabled={isReadOnly}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-internalNotes`}>{t("Internal Notes")}</FieldLabel>
+              <Textarea
+                id={`${uid}-internalNotes`}
+                value={internalNotes}
+                onChange={(e) => setInternalNotes(e.target.value)}
+                placeholder={t("Internal notes (not visible to supplier)")}
+                maxLength={MAX.internalNotes}
+                rows={2}
+                disabled={isReadOnly}
+              />
+            </Field>
+          </FieldSection>
+        </div>
+      )}
+
+      <FormDialogFooter>
+        <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
+          <XIcon />
+          {isReadOnly ? t("Close") : t("Cancel")}
+        </Button>
+        {!isReadOnly && (
+          <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
+            {isEditing ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
+          </Button>
+        )}
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+};
+
+export default PurchaseOrderDialog;

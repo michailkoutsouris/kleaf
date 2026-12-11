@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
+import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
@@ -23,7 +23,7 @@ import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } fro
 import {
   Select,
 } from "@/components/ui/select";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useLinePricing } from "@/hooks/use-line-pricing";

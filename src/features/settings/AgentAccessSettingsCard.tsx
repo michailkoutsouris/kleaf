@@ -1,0 +1,510 @@
+// Settings > Agents, in the desktop app (spec stories 125, 126, 129, 133, #81):
+// the local connector, off by default and kept on this computer, and the agent
+// grants, kept in the business file. Each grant has its own switches for what
+// its agent may do. A grant's token is shown once, in the dialog that creates
+// it, and never again.
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
+import { useEffect, useId, useState } from "react";
+
+import agentSkill from "../../../skills/kleaf/SKILL.md?raw";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { AGENT_ICON_KEYS, AgentIcon, agentIcon, agentIconFromName, agentIconName, type AgentIconKey } from "./agent-icons";
+import { clientForAgent, clientIcon, clientName, clientSnippet, clientSteps, MCP_CLIENTS, type McpClient } from "./client-setup";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
+import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input } from "@/components/ui/input";
+import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/lib/toast";
+import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, type AgentGrantSwitches } from "./agent-grants-storage";
+import { AGENT_AREAS, AGENT_NAME_MAX, type AgentArea } from "@/shared/agent-access";
+import { agentSetupPrompt } from "./agent-setup-prompt";
+import { downloadBlob } from "@/lib/download";
+import { errorText, errorToast } from "@/lib/errors";
+import type { KleafDesktop, LocalConnectorState } from "@/shared/desktop-contract";
+import { formatDate, formatTimeAgo } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { SecretText } from "@/components/ui/secret-text";
+import { useSave } from "@/hooks/use-save";
+
+
+export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api: bridge }: DesktopProps) {
+  const [connector, setConnector] = useState<LocalConnectorState>();
+  const { saving, save } = useSave();
+  const [setup, setSetup] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // Revoking cuts an agent off at once: it is confirmed first.
+  const [revoking, setRevoking] = useState<AgentGrant | null>(null);
+  const [revokeBusy, setRevokeBusy] = useState(false);
+  const { data: grants } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
+
+  useEffect(() => {
+    void bridge.localConnector().then(setConnector);
+  }, [bridge]);
+
+  const turn = async (on: boolean) => {
+    const title = on ? t("Local connector turned on") : t("Local connector turned off");
+    if (await save(() => bridge.setLocalConnector(on), { title })) setConnector((current) => current && { ...current, on });
+  };
+
+  const revoke = async (grant: AgentGrant) => {
+    setRevokeBusy(true);
+    try {
+      await revokeAgentGrant(grant.id);
+      toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer use this business file.", { name: grant.agentName }) });
+      setRevoking(null);
+    } catch (error) {
+      errorToast(t("Couldn't revoke the agent grant"), error);
+    } finally {
+      setRevokeBusy(false);
+    }
+  };
+
+  return (
+    <SettingsSection
+      aria-label={t("Agent access")}
+      title={t("Agent access")}
+      description={t(
+        "An AI agent you run yourself can work with this business file through the local connector, with a grant you create here. Each grant has its own switches for what its agent may do. Nothing leaves this computer through kleaf.",
+      )}
+      actions={
+        <Button variant="ghost" onClick={() => { setSetup(false); setCreating(true); }}>
+          <PlusIcon />
+          {t("Create agent grant")}
+        </Button>
+      }
+    >
+      <SettingsPanel>
+        <SettingsRow
+          title={t("Local connector")}
+          description={t(
+            "Off by default. When on, agents with a grant connect on this computer, from this user account only, while the business file is unlocked.",
+          )}
+        >
+          <Switch
+            aria-label={t("Local connector")}
+            checked={connector?.on ?? false}
+            disabled={!connector || saving}
+            onCheckedChange={(on) => void turn(on)}
+          />
+        </SettingsRow>
+        <SettingsRow title={t("MCP server setup")} description={t("Connect an agent using a private stdio configuration.")}>
+          <Button variant="outline" className="w-60 shrink-0" disabled={!connector?.bridgePath || saving}
+            onClick={() => { setSetup(true); setCreating(true); }}>
+            <LinkIcon />
+            {t("Set up MCP")}
+          </Button>
+        </SettingsRow>
+      </SettingsPanel>
+      {grants?.length === 0 ? <SettingsEmptyState icon={RobotIcon}>{t("No agent has a grant.")}</SettingsEmptyState> : null}
+      {(grants ?? []).map((grant) => (
+        <AgentGrantPanel key={grant.id} grant={grant} onRevoke={() => setRevoking(grant)} />
+      ))}
+
+      <DeleteConfirmDialog
+        open={Boolean(revoking)}
+        title={t("Revoke agent grant?")}
+        description={t("The agent can no longer use this business file. To let it back in, create a new grant.")}
+        itemName={revoking?.agentName}
+        holdLabel={t("Hold to revoke")}
+        isLoading={revokeBusy}
+        onCancel={() => setRevoking(null)}
+        onConfirm={() => revoking && void revoke(revoking)}
+      />
+
+      {/* Mounted only while open, so the token leaves the screen with the dialog. */}
+      {creating ? <CreateGrantDialog bridge={bridge} setup={setup ? connector : undefined} onEnabled={() => setConnector(current => current && { ...current, on: true })} onClose={() => setCreating(false)} /> : null}
+    </SettingsSection>
+  );
+});
+
+/** Each area's name and what it holds, as the person reads them. */
+const areaTitle = (area: AgentArea): string =>
+  ({
+    sales: t("Sales and customers"),
+    stock: t("Catalog and stock"),
+    purchasing: t("Suppliers and purchasing"),
+    schedule: t("Calendar and appointments"),
+    workshop: t("Vehicles and workshop"),
+    stays: t("Bookings"),
+    business: t("Business"),
+  })[area];
+
+/** One agent's grant: every switch saves at once, and the agent's next call follows it. */
+function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
+  const [saving, setSaving] = useState(false);
+  // Folded on every visit: the header names the agent and says whether it is on.
+  const [open, setOpen] = useState(false);
+  // The areas are set once, if ever: they stay folded away under Advanced.
+  const [advanced, setAdvanced] = useState(false);
+  const bodyId = useId();
+  const areasId = useId();
+  const named = { name: grant.agentName };
+
+  const save = async (switches: Partial<AgentGrantSwitches>) => {
+    setSaving(true);
+    try {
+      await updateAgentGrant(grant.id, switches);
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const toggle = (label: string, checked: boolean, switches: (on: boolean) => Partial<AgentGrantSwitches>, className?: string) => (
+    <Switch aria-label={label} checked={checked} disabled={saving} onCheckedChange={(on) => void save(switches(on))} className={className} />
+  );
+
+  return (
+    <SettingsPanel role="group" aria-label={grant.agentName} className="mt-4">
+      <SettingsRow
+        className={cn("relative bg-secondary/50", !open && "border-b-0")}
+        title={
+          <DisclosureButton wholeRow open={open} onToggle={() => setOpen((shown) => !shown)} controls={bodyId}>
+            <AgentIcon icon={agentIcon(grant.icon, grant.agentName)} />
+            <span>{grant.agentName}</span>
+            {grant.enabled ? null : (
+              <Badge tone="neutral" icon={PauseCircleIcon}>
+                {t("Paused")}
+              </Badge>
+            )}
+          </DisclosureButton>
+        }
+        description={[
+          t("Created {{date}}", { date: formatDate(grant.createdAt) }),
+          grant.lastUsedAt ? t("Last used {{when}}", { when: formatTimeAgo(grant.lastUsedAt) }) : null,
+          grant.clientLabel ? t("Last connected from {{client}}", { client: grant.clientLabel }) : null,
+          grant.changesTotal
+            ? t("Changes: {{count}}, today {{today}}", { count: grant.changesTotal, today: grant.changesToday })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
+        {toggle(t("{{name}} is on", named), grant.enabled, (enabled) => ({ enabled }))}
+      </SettingsRow>
+
+      <CollapsibleRegion open={open}>
+        <div id={bodyId}>
+          <SettingsRow title={t("Read records")} description={t("Search and list records in the areas switched on below.")}>
+            {toggle(t("{{name}} may read records", named), grant.canRead, (canRead) => ({ canRead }))}
+          </SettingsRow>
+          <SettingsRow
+            title={t("Add and change records")}
+            description={t("A change applies at once. History shows it under this agent's name, and you can reverse it there. An agent can never delete a record.")}
+          >
+            {toggle(t("{{name}} may add and change records", named), grant.canChange, (canChange) => ({ canChange }))}
+          </SettingsRow>
+          <SettingsRow
+            title={t("See prices")}
+            description={t(
+              "Selling prices, costs and money totals. When off, those fields are left out and the agent cannot set them. Some records, such as orders, quotes and stock items, can then be added but not edited.",
+            )}
+          >
+            {toggle(t("{{name}} may see prices", named), grant.canSeePrices, (canSeePrices) => ({ canSeePrices }))}
+          </SettingsRow>
+
+          <SettingsRow
+            className="relative"
+            title={
+              <DisclosureButton
+                wholeRow
+                open={advanced}
+                onToggle={() => setAdvanced((shown) => !shown)}
+                controls={areasId}
+                aria-label={t("Advanced settings for {{name}}", named)}
+              >
+                {t("Advanced")}
+              </DisclosureButton>
+            }
+            description={t("The parts of the business this agent reaches: {{count}} of {{total}} are on.", { count: grant.areas.length, total: AGENT_AREAS.length })}
+          />
+          <CollapsibleRegion open={advanced}>
+            <div id={areasId} className="border-b border-border">
+              {AGENT_AREAS.map((area) => {
+                const title = areaTitle(area);
+                return (
+                  <SettingsRow key={area} title={title} className="relative border-b-0 bg-fill-sunken/60">
+                    {/* Static, so the switch's own hit area (::before) spans the row. */}
+                    {toggle(
+                      `${grant.agentName}: ${title}`,
+                      grant.areas.includes(area),
+                      (on) => ({ areas: AGENT_AREAS.filter((other) => (other === area ? on : grant.areas.includes(other))) }),
+                      "static before:inset-0",
+                    )}
+                  </SettingsRow>
+                );
+              })}
+            </div>
+          </CollapsibleRegion>
+
+          <SettingsRow title={t("Revoke this grant")} description={t("The agent's token stops working at once.")}>
+            <Button
+              variant="danger"
+              className="w-60 shrink-0"
+              aria-label={t("Revoke {{name}}", { name: grant.agentName })}
+              onClick={onRevoke}
+            >
+              <TrashIcon />
+              {t("Revoke")}
+            </Button>
+          </SettingsRow>
+        </div>
+      </CollapsibleRegion>
+    </SettingsPanel>
+  );
+}
+
+function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: KleafDesktop; setup?: LocalConnectorState; onEnabled: () => void; onClose: () => void }) {
+  const uid = useId();
+  const [agentName, setAgentName] = useState("");
+  // The logo follows the name until the person picks one.
+  const [pickedIcon, setPickedIcon] = useState<AgentIconKey | null>(null);
+  const icon = pickedIcon ?? agentIconFromName(agentName);
+  const [token, setToken] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      if (setup && !setup.on) {
+        const reply = await bridge.setLocalConnector(true);
+        if (reply.status !== 200) throw new Error(errorText(reply.body));
+        onEnabled();
+      }
+      setToken((await createAgentGrant(agentName.trim(), icon)).token);
+    } catch (error) {
+      errorToast(t("Couldn't create the agent grant"), error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = async (value: string) => {
+    try {
+      await bridge.copyText(value);
+      toast({ title: t("Copied") });
+    } catch (error) {
+      errorToast(t("Copy failed"), error);
+    }
+  };
+
+  if (token) {
+    return (
+      <FormDialogShell open onClose={onClose}
+        title={setup ? t("Connect {{name}}", { name: agentName.trim() }) : t("The agent's token")}
+        description={
+          setup
+            ? t("The token is shown only now: connect the agent before you close this.")
+            : t("Give the agent this token as KLEAF_GRANT in its MCP settings. It is shown only now.")
+        }
+        size={setup ? "3xl" : "2xl"}
+      >
+        <div>
+          <FieldSection title={t("Token")}>
+            <div className="flex items-stretch gap-2">
+              <SecretText aria-label={t("Token")} className="min-w-0 flex-1">
+                {token}
+              </SecretText>
+              <Button variant="outline" size="icon" className="h-auto w-10 shrink-0" aria-label={t("Copy token")} tooltip={t("Copy token")} onClick={() => void copy(token)}>
+                <CopyIcon />
+              </Button>
+            </div>
+          </FieldSection>
+          {setup?.bridgePath ? (
+            <ConnectSections
+              token={token}
+              command={setup.bridgePath}
+              connectorDir={setup.connectorDir}
+              platform={bridge.windowChrome?.platform}
+              suggested={clientForAgent(icon, agentName)}
+              copy={copy}
+            />
+          ) : null}
+        </div>
+        <FormDialogFooter>
+          <Button type="submit" onClick={onClose}>
+            <CheckIcon />
+            {t("Done")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    );
+  }
+
+  return (
+    <FormDialogShell open onClose={onClose} title={setup ? t("Set up MCP") : t("Create agent grant")} size="md">
+      <div className="space-y-4">
+        <Alert tone="danger" role="note">
+          <WarningIcon aria-hidden />
+          <AlertDescription>
+            {t(
+            "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with the parts of this business file you switch on for it.",
+            )}
+          </AlertDescription>
+        </Alert>
+        <p className="text-sm">{t("A new grant can read the catalog and stock, without prices. You switch on more after creating it.")}</p>
+        {setup && !setup.on && <p className="text-sm">{t("Creating this grant also turns on the local connector.")}</p>}
+        <Field>
+          <FieldLabel htmlFor={`${uid}-agent-name`}>{t("Agent name")}</FieldLabel>
+          <div className="flex gap-2">
+            <Select value={icon} onValueChange={(value) => setPickedIcon(value as AgentIconKey)}>
+              {/* A square that shows only the logo: the list names them. */}
+              <SelectTrigger aria-label={t("Agent icon")} className="w-[var(--control-h)] shrink-0 justify-center px-0 [&>span]:flex [&>svg]:hidden">
+                <SelectValue>
+                  <AgentIcon icon={icon} />
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {AGENT_ICON_KEYS.map((key) => (
+                  <SelectItem key={key} value={key}>
+                    <span className="flex items-center gap-2">
+                      <AgentIcon icon={key} />
+                      {agentIconName(key)}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input id={`${uid}-agent-name`} autoComplete="off" maxLength={AGENT_NAME_MAX} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+          </div>
+        </Field>
+        <p className="text-sm text-muted-foreground">
+          {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.", { name: agentName.trim() || t("Agent name") })}
+        </p>
+      </div>
+      <FormDialogFooter>
+        <Button variant="outline" onClick={onClose} disabled={busy}>
+          <XIcon />
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
+          <PlusIcon />
+          {t("Create grant")}
+        </Button>
+      </FormDialogFooter>
+    </FormDialogShell>
+  );
+}
+
+/**
+ * How to connect the agent, two ways: the steps and the settings entry for the person's MCP client,
+ * or the setup prompt, one text the agent takes in its chat with the entry, the token and the skill.
+ * The skill alone has its own section below.
+ */
+function ConnectSections({
+  token,
+  command,
+  connectorDir,
+  platform,
+  suggested,
+  copy,
+}: {
+  token: string;
+  command: string;
+  connectorDir?: string;
+  platform?: string;
+  suggested: McpClient;
+  copy: (value: string) => Promise<void>;
+}) {
+  const [method, setMethod] = useState<"config" | "prompt">("config");
+  const [client, setClient] = useState(suggested);
+  const env = { KLEAF_GRANT: token, ...(connectorDir ? { KLEAF_CONNECTOR_DIR: connectorDir } : {}) };
+  const entry = { command, env };
+  const snippet = clientSnippet(client, entry);
+  const prompt = agentSetupPrompt({ config: clientSnippet("other", entry), skill: agentSkill });
+  const methods = [
+    { value: "config" as const, label: t("MCP configuration"), content: t("MCP configuration") },
+    { value: "prompt" as const, label: t("Setup prompt"), content: t("Setup prompt") },
+  ];
+
+  return (
+    <>
+      <FieldSection title={t("Connect the agent")}>
+        <SegmentedControl<"config" | "prompt"> value={method} onValueChange={setMethod} ariaLabel={t("How to connect the agent")} items={methods} fill />
+        {method === "config" ? (
+          <>
+            <Field>
+              <FieldLabel>{t("MCP client")}</FieldLabel>
+              <Select value={client} onValueChange={(value) => setClient(value as McpClient)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MCP_CLIENTS.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      <span className="flex items-center gap-2">
+                        <AgentIcon icon={clientIcon(option)} />
+                        {clientName(option)}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+              {clientSteps(client, platform).map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border-hairline border-border bg-fill-sunken p-3 font-mono text-xs">
+              {snippet}
+            </pre>
+            <div className="space-y-3">
+              <Button variant="outline" onClick={() => void copy(snippet)}>
+                <CopyIcon />
+                {t("Copy MCP configuration")}
+              </Button>
+              <p className="text-sm text-muted-foreground">{t("Then ask the agent to search the catalog, to test the connection.")}</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "One text with everything the agent needs: the server, its token, how to connect and test it, and the agent skill. Paste it into a chat with the agent, or attach the file, and the agent sets itself up.",
+              )}
+            </p>
+            <Alert tone="warning" role="note">
+              {t("The token and the MCP setup then stay in that chat for as long as it is kept. Use this only with an agent whose chats stay private to you.")}
+            </Alert>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => void copy(prompt)}>
+                <CopyIcon />
+                {t("Copy setup prompt")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => downloadBlob("kleaf-setup-prompt.md", new Blob([prompt], { type: "text/markdown;charset=utf-8" }))}
+              >
+                <DownloadIcon />
+                {t("Save as file")}
+              </Button>
+            </div>
+          </>
+        )}
+      </FieldSection>
+      <FieldSection title={t("Agent skill")}>
+        <p className="text-sm text-muted-foreground">
+          {t("Optional, and already in the setup prompt: how the agent should work with kleaf. Save the copied text as kleaf/SKILL.md in the agent’s skills folder.")}
+        </p>
+        <div>
+          <Button variant="outline" onClick={() => void copy(agentSkill)}>
+            <CopyIcon />
+            {t("Copy agent skill")}
+          </Button>
+        </div>
+      </FieldSection>
+    </>
+  );
+}

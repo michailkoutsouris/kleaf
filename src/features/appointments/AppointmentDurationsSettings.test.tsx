@@ -3,13 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { AppointmentDurationsSettings } from "./AppointmentDurationsSettings";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 
 const toast = vi.fn();
 const updateCatalogItem = vi.fn();
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-vi.mock("@/lib/catalog-storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/catalog-storage")>()),
+vi.mock("@/features/products-services/catalog-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/products-services/catalog-storage")>()),
   updateCatalogItem: (...args: unknown[]) => updateCatalogItem(...args),
 }));
 

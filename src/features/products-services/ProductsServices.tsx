@@ -1,0 +1,651 @@
+import { useMemo, useState } from "react";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import { useDeferredSearch } from "@/hooks/useDeferredSearch";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import {
+  DataTableToolbar,
+  FacetedFilters,
+  type FilterToolbarSection as FilterSection,
+  type FilterValues,
+} from "@/components/ui/data-table/data-table-toolbar";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
+import { Breakdown, Meter } from "@/components/ui/metric-charts";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import {
+  DataTableAmountText,
+  DataTableCodeText,
+  DataTableNumericText,
+  DataTablePlaceholder,
+  DataTablePrimaryText,
+  DataTableSecondaryText,
+} from "@/components/ui/data-table-content";
+import CatalogItemDialog from "./CatalogItemDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { CATALOG_IMPORT } from "./catalog-import";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { t, useLanguage } from "@/lib/i18n";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useRowDelete } from "@/hooks/use-row-delete";
+import {
+  ServicePageShell,
+} from "@/components/services/ServicePageShell";
+import { MODULES } from "@/lib/modules";
+import { type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
+import { NACE_SECTOR } from "./naceSectors";
+import { formatNumber } from "@/lib/formats";
+import { formatUnitLabel } from "@/lib/unit-options";
+import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, ProhibitIcon, UploadIcon } from "@/components/ui/phosphor-icons";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { CATALOG_ITEM_TYPE } from "./catalog-ui";
+import { errorToast } from "@/lib/errors";
+
+const ProductsServicesIcon = MODULES["products-services"].icon;
+
+
+type ProductsPageMetrics = {
+  catalogCount: number;
+  productCount: number;
+  serviceCount: number;
+  activeCatalogCount: number;
+  inactiveCatalogCount: number;
+  templateCount: number;
+};
+
+const ProductsServices = () => {
+  const uiLanguage = useLanguage();
+
+  const { value: templateQuery, setValue: setTemplateQuery, deferredValue: deferredQuery } = useDeferredSearch();
+  const [templateFilters, setTemplateFilters] = useState<FilterValues>({
+    type: [],
+    sector: [],
+  });
+  const [tab, setTab] = useState("catalog");
+  const [selectedTemplate, setSelectedTemplate] =
+    useState<ProductServiceTemplate | null>(null);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<"template" | "manual">(
+    "template",
+  );
+  const [editingItem, setEditingItem] = useState<StoreCatalogItem | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const { formatAmount, currencyCode } = useOrganizationCurrency();
+
+  const templateFilterSections: FilterSection[] = useMemo(
+    () => [
+      {
+        key: "type",
+        title: t("Type"),
+        options: [
+          { value: "product", label: t("Products") },
+          { value: "service", label: t("Services") },
+        ],
+      },
+      {
+        key: "sector",
+        title: t("Sector"),
+        options: NACE_SECTOR.options(),
+      },
+    ],
+    [uiLanguage],
+  );
+
+  const productQueryArgs = useMemo(
+    () => ({
+      query: deferredQuery.trim() || undefined,
+      // The server filters by every chosen type and sector.
+      type: templateFilters.type.length > 0 ? templateFilters.type : undefined,
+      sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
+      includeCatalog: false,
+    }),
+    [templateFilters, deferredQuery],
+  );
+
+  // The rows found last stay up while the next search or filter is read.
+  const { data: productsData } = useRpcQuery(
+    api.pageData.getProductsServicesPageData,
+    productQueryArgs,
+    { placeholderData: (previous: unknown) => previous },
+  );
+  const hasResolvedProductsPage = productsData !== undefined;
+
+  const {
+    data: catalogRows,
+    isPending: catalogInitialLoading,
+    error: catalogServerError,
+    refetch: reloadCatalog,
+  } = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
+  const catalog = useMemo(() => catalogRows ?? [], [catalogRows]);
+  const hasResolvedCatalog = catalogRows !== undefined;
+  const remove = useRowDelete<StoreCatalogItem>(
+    catalog,
+    (item, { cascade }) => deleteCatalogItem(item.id, cascade),
+    { rowId: (item) => item.id, name: (item) => item.customName, entityType: "product_service" },
+  );
+
+  // Stable reference per query result — the table's data identity drives
+  // TanStack Table's auto-reset behavior.
+  const templates = useMemo(
+    () =>
+      ((productsData as { templates?: ProductServiceTemplate[] } | undefined)
+        ?.templates ?? []) as ProductServiceTemplate[],
+    [productsData],
+  );
+
+  const activeCatalogCount = useMemo(
+    () => catalog.filter((item) => item.isActive).length,
+    [catalog],
+  );
+
+  const inactiveCatalogCount = useMemo(
+    () => Math.max(0, catalog.length - activeCatalogCount),
+    [activeCatalogCount, catalog.length],
+  );
+
+  const metrics = useMemo<ProductsPageMetrics>(() => {
+    return {
+      catalogCount: catalog.length,
+      productCount: catalog.filter((item) => item.itemType === "product").length,
+      serviceCount: catalog.filter((item) => item.itemType === "service").length,
+      activeCatalogCount,
+      inactiveCatalogCount,
+      templateCount: templates.length,
+    };
+  }, [
+    activeCatalogCount,
+    catalog,
+    inactiveCatalogCount,
+    templates.length,
+  ]);
+
+  const showInitialSkeleton =
+    catalogInitialLoading && !hasResolvedCatalog;
+
+  const openCreateDialog = (template: ProductServiceTemplate) => {
+    setCreateMode("template");
+    setSelectedTemplate(template);
+    setCreateDialogOpen(true);
+  };
+
+  const openManualCreateDialog = () => {
+    setCreateMode("manual");
+    setSelectedTemplate(null);
+    setCreateDialogOpen(true);
+  };
+
+  const closeCreateDialog = () => {
+    setCreateDialogOpen(false);
+    setSelectedTemplate(null);
+    setCreateMode("template");
+  };
+
+  const openEditDialog = (item: StoreCatalogItem) => {
+    setEditingItem(item);
+    setEditDialogOpen(true);
+  };
+
+  const closeEditDialog = () => {
+    setEditDialogOpen(false);
+    setEditingItem(null);
+  };
+
+  const handleToggleActive = async (
+    item: StoreCatalogItem,
+    nextState: boolean,
+  ) => {
+    setTogglingId(item.id);
+    try {
+      await updateCatalogItem(item, { isActive: nextState });
+      toast({
+        title: nextState ? t("Item reactivated") : t("Item deactivated"),
+        description: nextState
+          ? t("The entry is available for new sales.")
+          : t("Existing sales keep their link, but new ones cannot use it."),
+          actions: [toastLinks.catalog()],
+      });
+    } catch (error) {
+      errorToast(t("Unable to change status"), error, "Please try again.");
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
+  const getCatalogDetailLabels = (item: StoreCatalogItem) => {
+    const suppliers = item.supplierCount || 0;
+    const components = item.componentCount || 0;
+    const bundle = item.compositionType === "bundle";
+    return [
+      item.isMadeInHouse ? t("Made in house") : null,
+      suppliers === 1 ? t("1 supplier") : suppliers > 1 ? t("{{count}} suppliers", { count: suppliers }) : null,
+      components === 1
+        ? t(bundle ? "1 bundle item" : "1 component")
+        : components > 1
+          ? t(bundle ? "{{count}} bundle items" : "{{count}} components", { count: components })
+          : null,
+    ].filter((label): label is string => Boolean(label));
+  };
+
+  const templateColumns = useMemo<ColumnDef<ProductServiceTemplate>[]>(() => {
+    const defs: ColumnDef<ProductServiceTemplate>[] = [
+      {
+        id: "code",
+        accessorFn: (template) =>
+          template.categoryCode || template.categoryLabel || "—",
+        cell: ({ getValue }) => (
+          <DataTableCodeText>{String(getValue())}</DataTableCodeText>
+        ),
+        meta: { label: t("Code") },
+      },
+      {
+        id: "template",
+        accessorKey: "templateName",
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.templateName}</DataTablePrimaryText>,
+        meta: { label: t("Template"), truncate: true },
+        enableHiding: false,
+      },
+      {
+        id: "type",
+        accessorKey: "itemType",
+        cell: ({ row }) => (
+          <Badge tone="neutral" icon={null}>
+            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
+          </Badge>
+        ),
+        enableSorting: false,
+        meta: { label: t("Type") },
+      },
+      {
+        id: "sector",
+        // The section's name in the person's language, as the Sector filter reads it.
+        accessorFn: (template) => NACE_SECTOR.label(template.sectorCode),
+        cell: ({ getValue }) =>
+          getValue<string>() ? (
+            <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        enableSorting: false,
+        meta: { label: t("Sector"), truncate: true },
+      },
+      {
+        id: "vat",
+        accessorKey: "vatRate",
+        cell: ({ row }) => (
+          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
+        ),
+        enableSorting: false,
+        meta: { label: t("VAT"), align: "right" },
+      },
+      {
+        id: "unit",
+        accessorKey: "unitLabel",
+        cell: ({ row }) => formatUnitLabel(row.original.unitLabel),
+        enableSorting: false,
+        meta: { label: t("Unit") },
+      },
+      rowActionsColumn<ProductServiceTemplate>(
+        (row) => (
+          <>
+            <IconActionButton aria-label={t("Add")} onClick={() => openCreateDialog(row)}>
+              <PlusIcon />
+            </IconActionButton>
+          </>
+        ),
+        { buttons: 1 },
+      ),
+    ];
+
+    return defs;
+  }, [uiLanguage]);
+
+  const templateTableInstance = useDataTable({
+    data: templates,
+    columns: templateColumns,
+    getRowId: (row) => String(row.id),
+  });
+
+  const catalogColumns = useMemo<ColumnDef<StoreCatalogItem>[]>(() => {
+    const defs: ColumnDef<StoreCatalogItem>[] = [
+      {
+        id: "name",
+        accessorKey: "customName",
+        cell: ({ row }) => <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>,
+        sortingFn: (a, b) => a.original.customName.localeCompare(b.original.customName),
+        meta: {
+          label: t("Name"),
+          truncate: true,
+          variant: "text",
+          placeholder: t("Search catalog (name, code, category, template)…"),
+          search: (item) => [item.id, item.customName, item.categoryLabel, item.categoryCode, item.templateName],
+        },
+        enableHiding: false,
+      },
+      {
+        // One click away in Columns: the name already identifies the entry.
+        id: "code",
+        accessorKey: "id",
+        cell: ({ row }) => <DataTableCodeText>{row.original.id}</DataTableCodeText>,
+        meta: { label: t("Code") },
+      },
+      {
+        id: "type",
+        accessorFn: (item) => item.itemType,
+        cell: ({ row }) => (
+          <Badge tone="neutral" icon={null}>
+            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
+          </Badge>
+        ),
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Type"),
+          variant: "multiSelect",
+          options: [
+            { value: "product", label: t("Products") },
+            { value: "service", label: t("Services") },
+            { value: "bundle", label: t("Bundles") },
+          ],
+        },
+        enableSorting: false,
+      },
+      {
+        id: "category",
+        accessorFn: (item) => [item.categoryCode, item.categoryLabel].filter(Boolean).join(" · "),
+        cell: ({ getValue }) =>
+          getValue<string>() ? (
+            <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        meta: { label: t("Category"), truncate: true },
+      },
+      {
+        id: "details",
+        accessorFn: (item) => getCatalogDetailLabels(item).join(" · "),
+        cell: ({ getValue }) =>
+          getValue() ? (
+            <DataTableSecondaryText>{String(getValue())}</DataTableSecondaryText>
+          ) : (
+            <DataTablePlaceholder />
+          ),
+        enableSorting: false,
+        meta: { label: t("Details"), truncate: true },
+      },
+      {
+        id: "price",
+        accessorKey: "defaultPrice",
+        cell: ({ row }) => (
+          <DataTableAmountText>{formatAmount(row.original.defaultPrice)}</DataTableAmountText>
+        ),
+        meta: { label: t("Price"), align: "right" },
+      },
+      {
+        id: "vat",
+        accessorKey: "vatRate",
+        cell: ({ row }) => (
+          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
+        ),
+        meta: { label: t("VAT"), align: "right" },
+      },
+      {
+        id: "unit",
+        accessorKey: "unitLabel",
+        cell: ({ row }) => formatUnitLabel(row.original.unitLabel),
+        meta: { label: t("Unit") },
+      },
+      {
+        id: "status",
+        accessorFn: (item) => (item.isActive ? "active" : "inactive"),
+        // The common status is neutral; the accent is not spent on every row.
+        cell: ({ row }) =>
+          row.original.isActive ? (
+            <Badge tone="neutral">{t("Active")}</Badge>
+          ) : (
+            <Badge tone="neutral">{t("Inactive")}</Badge>
+          ),
+        filterFn: arrIncludesExact,
+        meta: {
+          label: t("Status"),
+          variant: "multiSelect",
+          options: [
+            { value: "active", label: t("Only active") },
+            { value: "inactive", label: t("Only inactive") },
+          ],
+        },
+      },
+      rowActionsColumn<StoreCatalogItem>(
+        (item) => (
+          <>
+            <IconActionButton
+              onClick={() => handleToggleActive(item, !item.isActive)}
+              loading={togglingId === item.id}
+              aria-label={item.isActive ? t("Deactivate item") : t("Activate item")}
+            >
+              {item.isActive ? <ProhibitIcon /> : <CheckCircleIcon />}
+            </IconActionButton>
+            <IconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
+              <PencilIcon />
+            </IconActionButton>
+            <IconActionButton tone="danger" onClick={() => remove.ask(item)} aria-label={t("Delete item")}>
+              <TrashIcon />
+            </IconActionButton>
+          </>
+        ),
+        { buttons: 3 },
+      ),
+    ];
+
+    return defs;
+  }, [currencyCode, togglingId, remove.ask, uiLanguage]);
+
+  const catalogTableInstance = useDataTable({
+    data: catalog,
+    columns: catalogColumns,
+    getRowId: (row) => row.id,
+    initialState: {
+      sorting: [{ id: "name", desc: false }],
+      columnVisibility: { code: false },
+    },
+  });
+
+  const hasActiveTemplateFilters =
+    templateQuery.trim().length > 0 ||
+    templateFilters.type.length > 0 ||
+    templateFilters.sector.length > 0;
+
+  useSetPageActions(
+    <>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
+        <UploadIcon />
+        {t("Import")}
+      </Button>
+      <Button onClick={openManualCreateDialog}>
+        <AnimatedAddIcon />
+        {t("Add manual item")}
+      </Button>
+    </>,
+  );
+
+  // The list recipe (DESIGN.md) on a page with two lists: the store catalog
+  // first, the template library it is filled from second. Each state has one
+  // home: the shell draws loading and a failed first load, a zero state invites
+  // the first record, and each table owns its "no match" line.
+  // A tile opens the catalog tab with the filters it stands for.
+  const showCatalog = (filters: ColumnFiltersState) => {
+    setTab("catalog");
+    catalogTableInstance.setColumnFilters(filters);
+  };
+
+  return (
+    <>
+      <ServicePageShell
+        title={t("Products & Services")}
+        state={showInitialSkeleton ? "loading" : Boolean(catalogServerError) && !hasResolvedCatalog ? "error" : "ready"}
+        onRetry={() => void reloadCatalog()}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              variant="breakdown"
+              title={t("Store catalog")}
+              value={formatNumber(metrics.catalogCount)}
+              chart={
+                <Breakdown
+                  segments={[
+                    { key: "products", label: t("Products"), value: metrics.productCount, display: formatNumber(metrics.productCount), tone: "info" },
+                    { key: "services", label: t("Services"), value: metrics.serviceCount, display: formatNumber(metrics.serviceCount), tone: "neutral" },
+                  ]}
+                />
+              }
+              icon={ProductsServicesIcon}
+              onSelect={() => showCatalog([])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Only active")}
+              value={formatNumber(metrics.activeCatalogCount)}
+              unit={ofTotal(formatNumber(metrics.catalogCount))}
+              chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
+              icon={CheckCircleIcon}
+              onSelect={() => showCatalog([{ id: "status", value: ["active"] }])}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("Only inactive")}
+              value={formatNumber(metrics.inactiveCatalogCount)}
+              unit={ofTotal(formatNumber(metrics.catalogCount))}
+              chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="neutral" />}
+              icon={ProhibitIcon}
+              onSelect={() => showCatalog([{ id: "status", value: ["inactive"] }])}
+            />
+            <MetricTile
+              variant="status"
+              title={t("Template library")}
+              value={formatNumber(metrics.templateCount)}
+              icon={BookOpenTextIcon}
+              onSelect={() => setTab("templates")}
+            />
+          </div>
+        }
+      >
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList macroKeys>
+            <TabsTrigger value="catalog">{t("Store catalog")}</TabsTrigger>
+            <TabsTrigger value="templates">{t("Template library")}</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="catalog">
+            {/* No section label here: the tab already names the list. */}
+            {catalogServerError && catalog.length > 0 ? <StaleDataNotice /> : null}
+            {hasResolvedCatalog && catalog.length === 0 ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="products-services" />}
+                title={t("Your catalog is empty")}
+                description={t(
+                  "Add your first manual item or pull in a template to start building the store catalog.",
+                )}
+                action={
+                  <>
+                    <Button variant="outline" onClick={() => setTab("templates")}>
+                      <BookOpenTextIcon />
+                      {t("Template library")}
+                    </Button>
+                    <Button onClick={openManualCreateDialog}>
+                      <PlusIcon />
+                      {t("Add manual item")}
+                    </Button>
+                  </>
+                }
+              />
+            ) : (
+              <DataTable
+                table={catalogTableInstance}
+                onRowClick={openEditDialog}
+                pendingRowIds={remove.pendingRowIds}
+              >
+                <DataTableToolbar table={catalogTableInstance} />
+              </DataTable>
+            )}
+          </TabsContent>
+
+          <TabsContent value="templates">
+            {hasResolvedProductsPage && templates.length === 0 && !hasActiveTemplateFilters ? (
+              <ZeroState
+                icon={<StaticModuleIcon module="products-services" />}
+                title={t("No templates available right now")}
+                description={t(
+                  "The template library is still empty for this organization.",
+                )}
+              />
+            ) : (
+              <DataTable
+                table={templateTableInstance}
+                onRowClick={openCreateDialog}
+                loading={!hasResolvedProductsPage}
+                emptyContent={t("No templates match your search yet.")}
+              >
+                {/* Search and the type/sector filters both feed SERVER query args
+                    (productQueryArgs), so they can't become plain column filters:
+                    the search rides the toolbar's controlled props, and the filters
+                    keep their own popover. They still sit where filters always sit:
+                    after Search, on the left (the toolbar's `leading` slot). */}
+                <DataTableToolbar
+                  table={templateTableInstance}
+                  searchValue={templateQuery}
+                  onSearchChange={setTemplateQuery}
+                  searchPlaceholder={t("Search by name, category or code")}
+                  leading={
+                    <FacetedFilters
+                      filters={templateFilterSections}
+                      filterValues={templateFilters}
+                      onFiltersChange={setTemplateFilters}
+                    />
+                  }
+                />
+              </DataTable>
+            )}
+          </TabsContent>
+        </Tabs>
+      </ServicePageShell>
+
+      <ImportDialog definition={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <CatalogItemDialog
+        open={createDialogOpen}
+        mode="create"
+        template={createMode === "template" ? selectedTemplate : null}
+        manualMode={createMode === "manual"}
+        onClose={closeCreateDialog}
+        // The flow ends where the new row is.
+        onSaved={() => setTab("catalog")}
+      />
+
+      <CatalogItemDialog
+        open={editDialogOpen}
+        mode="edit"
+        item={editingItem}
+        onClose={closeEditDialog}
+      />
+
+      <DeleteConfirmDialog
+        {...remove.dialogProps}
+        title={t("Delete catalog item")}
+      />
+    </>
+  );
+};
+
+export default ProductsServices;

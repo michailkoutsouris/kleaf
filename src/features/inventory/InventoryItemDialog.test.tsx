@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItem } from "./inventory-storage";
-import type { InventorySupplier } from "@/lib/suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 
 const {
   toast,

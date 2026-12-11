@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
+import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PAYMENT_METHOD } from "./sale-payment";
-import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
+import { PAYMENT_STATUS } from "@/features/suppliers-orders/OrderPayment";
 import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
@@ -38,10 +38,10 @@ import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { MODULES } from "@/lib/modules";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/hooks/use-line-pricing";
 import { customerSaleSchema, maxLengths } from "@/lib/validation";

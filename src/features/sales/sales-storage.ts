@@ -3,7 +3,7 @@ import type { LineTax } from "@/shared/tax-engine";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
-import type { PurchaseOrderPaymentStatus } from "@/lib/purchase-orders-storage";
+import type { PurchaseOrderPaymentStatus } from "@/features/suppliers-orders/purchase-orders-storage";
 
 /** A day's takings on the dashboard: a register closure, as registerClosures.list returns it. */
 export interface DailySale {

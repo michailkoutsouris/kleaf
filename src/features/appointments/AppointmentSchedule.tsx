@@ -26,7 +26,7 @@ import { formatDate, weekStartsOn } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import {
   appointmentSaveFields,
   saveServiceAppointment,

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";

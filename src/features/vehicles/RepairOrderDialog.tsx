@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useId } from "react";
 import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
-import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
+import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
@@ -27,7 +27,7 @@ import {
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";

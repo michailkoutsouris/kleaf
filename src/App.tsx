@@ -24,9 +24,9 @@ import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
 const Dashboard = lazy(() => import("@/features/dashboard/Dashboard"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const NotFound = lazy(() => import("@/components/NotFound"));
 const OrganizationSettings = lazy(
-  () => import("./pages/settings/OrganizationSettings"),
+  () => import("@/features/settings/OrganizationSettings"),
 );
 const AccommodationService = lazy(
   () => import("@/features/accommodation/AccommodationService"),
@@ -46,10 +46,10 @@ const LocationsService = lazy(
   () => import("@/features/locations/LocationsService"),
 );
 const SuppliersAndOrdersService = lazy(
-  () => import("./pages/services/SuppliersAndOrdersService"),
+  () => import("@/features/suppliers-orders/SuppliersAndOrdersService"),
 );
 const SupplierDetailPage = lazy(
-  () => import("./pages/services/SupplierDetailPage"),
+  () => import("@/features/suppliers-orders/SupplierDetailPage"),
 );
 const RegisterClosureService = lazy(
   () => import("@/features/register-closure/RegisterClosureService"),
@@ -73,7 +73,7 @@ const InvoicingService = lazy(
 );
 const CalendarService = lazy(() => import("@/features/calendar/CalendarService"));
 const HistoryService = lazy(() => import("@/features/history/HistoryService"));
-const ProductsServices = lazy(() => import("./pages/ProductsServices"));
+const ProductsServices = lazy(() => import("@/features/products-services/ProductsServices"));
 
 // Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
 const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {

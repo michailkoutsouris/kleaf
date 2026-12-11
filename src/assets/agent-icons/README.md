@@ -1,6 +1,6 @@
 # Agent icons
 
-The logos Settings > Agents shows for an agent grant (`src/components/agents/agent-icons.tsx`).
+The logos Settings > Agents shows for an agent grant (`src/features/settings/agent-icons.tsx`).
 They ship with the app: nothing is fetched at run time.
 
 Source: the npm package `@lobehub/icons-static-svg` 1.107.0 (https://github.com/lobehub/lobe-icons),

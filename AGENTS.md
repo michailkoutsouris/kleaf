@@ -777,7 +777,7 @@ date): `INV-00042`, or `INV-2026-00042`. Titles are the business file's
 `updateCountrySettings`) in
 the document's language, else English: no handler or template carries a
 title. Tests: `service/tests/local/document-series.test.ts`,
-`business-documents.test.ts`, `src/components/settings/DocumentSeriesSettingsCard.test.tsx`.
+`business-documents.test.ts`, `src/features/settings/DocumentSeriesSettingsCard.test.tsx`.
 
 **Non-fiscal documents** (spec stories 70-72). The business file's
 `documentValidity` setting alone decides what a document says about its
@@ -798,7 +798,7 @@ one bilingual, "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / 
 neutral one in the document's language, else English: on top of every page of
 every printed sheet, in the PDF, the preview and the printout. Tests: `service/tests/local/non-fiscal-documents.test.ts`,
 `src/components/documents/document-notice.test.tsx`, the preset cases in
-`invoice-no-fiscal-marks.test.tsx`, `src/components/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
+`invoice-no-fiscal-marks.test.tsx`, `src/features/settings/DocumentNoticeSettingsCard.test.tsx` and the invoice
 case in `desktop/e2e/offline.spec.ts`.
 
 **Invoices and credit notes** (`routes/invoices.ts`, INV-, spec stories 76-79,
@@ -1626,7 +1626,7 @@ it.** Canonical homes:
 | Loading | `Skeleton`, `PageSkeleton`, `DetailSkeleton`, `TableSkeleton`, `MetricTilesSkeleton`, `LinesSkeleton` (a block of a dialog or panel: `count` text lines, or `controls` for field-high rows; never a hand-stacked `div aria-busy` of `Skeleton`s), `SkeletonRegion` (`ui/skeleton.tsx`); `DataTable loading`; `MetricTile loading`; `Button loading` | content that is loading keeps its shape; a spinner (`LoadingSpinner`) is only for an action in progress. Never a "Loading…" line or a centred spinner for a page or a list |
 | Tooltips | `TooltipLayer` (`ui/tooltip-layer.tsx`), mounted once in `App`, is the only tooltip; its look is `.kleaf-tip` (index.css) | any element with `data-tip="…"`. `Button size="icon"`/`"icon-sm"` sets it from its `aria-label`, so every icon-only button needs only the `aria-label` |
 | Motion | the `--dur-*` / `--ease-*` tokens and the named classes `kleaf-page-in`, `kleaf-pop`, `kleaf-dialog-pop`, `kleaf-sidecar-pane`, `kleaf-overlay`, `kleaf-row-in`, `kleaf-skeleton` (index.css) | built into the primitives (`DESIGN.md`, "Motion"). Never write a duration or a curve by hand, never `transition-all`; a new floating layer takes `kleaf-pop`, a new modal `kleaf-dialog-pop` (plus `kleaf-dialog-firm` for a confirmation) and `DIALOG_OVERLAY_CLASS`, with no `duration-*` class on it (tailwindcss-animate makes that an `animation-duration`). The long durations are tokens too (`--dur-scene`, `--dur-highlight`, `--dur-shimmer`; a hold to confirm fills over `--hold-time`, set on the button from `HOLD_TIME` in `ui/hold-button.ts`). Script-driven motion uses `lib/motion.ts`: `prefersReducedMotion()`, `motionMs("--dur-slow")` (reads the token, no restated fallback) and `INDICATOR_SPRING`. `transition-colors` leaves the background out (hover washes never fade, no global patch); a background that should fade names it in `transition-[…]` |
-| Settings pages | `SettingsStack`, `SettingsSection`, `SettingsPanel`, `SettingsRow`, `SettingsEmptyState` (`ui/settings-panel.tsx`) | a stack of titled sections, each one panel of rows: label and one-line description at the leading edge, the control at the trailing edge (`stacked` for a wide control). A section edited as a whole has one Save in its `actions`; a dangerous setting is the last section. No cards of cards (`DESIGN.md`, "Settings page"). Each section is its own card component that reads `useSettings()` and keeps its own form state (the page only lays them out). Every settings write is in `src/lib/settings-storage.ts`, and every save goes through `useSave()` (`hooks/use-save.ts`): `save(write, done)` toasts "Changes saved" (or `done`) or "Couldn't save changes" with the reason and resolves to whether it saved; `write` may be an RPC write or a desktop shell call (a reply that is not 200 fails). Never hand-roll the saving flag and the two toasts |
+| Settings pages | `SettingsStack`, `SettingsSection`, `SettingsPanel`, `SettingsRow`, `SettingsEmptyState` (`ui/settings-panel.tsx`) | a stack of titled sections, each one panel of rows: label and one-line description at the leading edge, the control at the trailing edge (`stacked` for a wide control). A section edited as a whole has one Save in its `actions`; a dangerous setting is the last section. No cards of cards (`DESIGN.md`, "Settings page"). Each section is its own card component that reads `useSettings()` and keeps its own form state (the page only lays them out). Every settings write is in `src/features/settings/settings-storage.ts`, and every save goes through `useSave()` (`hooks/use-save.ts`): `save(write, done)` toasts "Changes saved" (or `done`) or "Couldn't save changes" with the reason and resolves to whether it saved; `write` may be an RPC write or a desktop shell call (a reply that is not 200 fails). Never hand-roll the saving flag and the two toasts |
 | Steps of a flow | `StepProgress` (`ui/steps.tsx`) | "Step n of N" over a bar per step; the gate's setup uses it |
 | Module icons | Phosphor icons (`ui/phosphor-icons`); a module's icon is `MODULES[id].icon` (`lib/modules.ts`) | import every glyph from `ui/phosphor-icons` under Phosphor's own name (`TrashIcon`, `MagnifyingGlassIcon`), one export per glyph; the icon type is `PhosphorIcon`. ESLint bans importing `@phosphor-icons/react` anywhere else; add a missing glyph to the barrel. icons do not move on hover. The one exception is `AnimatedAddIcon` (`ui/animated-action-icon.tsx`), the add mark of a page's primary (green) button: it lands on the spring and turns a quarter while hovered (`.kleaf-animated-plus`, index.css). Module icons are neutral grey everywhere (sidebar, tiles, empty states): a module has no colour. Empty states use the still `StaticModuleIcon`; the loader is `LoadingSpinner` (`motion-safe:animate-spin`). Never add an icon pack, a Lottie player or per-icon animation files |
 | Product selector | `ProductPicker` (`ui/product-picker.tsx`, on `EntityPicker`) | THE way to pick a product, service or inventory item: a document line (quote, sale, repair order), a purchase order's items, a catalog item's components and bundle items, a price list tier. Each option reads name, then code · details (unit, stock, price) and is searched by all of it. To add on pick, give no `value` and act in `onChange` (purchase orders, components). Never a `Select` of catalog items or a hand-built search list |
@@ -1993,7 +1993,7 @@ settings the country preset seeded (`taxCodes`, `taxGroups`,
 `defaultTaxGroup`); `settings.saveTaxCode` and `settings.saveTaxGroup` add one
 or replace the one with its id (`isDefault: true` makes a group the default),
 and Settings > Tax codes / Tax groups (`TaxSettingsCard`) edits them through
-`src/lib/settings-storage.ts`. A rename keeps the label's other languages.
+`src/features/settings/settings-storage.ts`. A rename keeps the label's other languages.
 Settings > Catalog prices (the same card) changes the business default
 `pricesIncludeTax` through `settings.updateCountrySettings`
 (`savePricesIncludeTax`); the price-list dialog has the per-list switch.
@@ -2010,7 +2010,7 @@ rounded lines. The owner-facing description is `docs/taxes.md`. The catalog
 dialog saves `vatRate` (the group's tax on a net of 100) only for the rate the
 Products & Services table shows, kept in step with the item's tax group; no
 document reads it. Tests: `service/tests/local/taxes.test.ts`,
-`src/components/settings/TaxSettingsCard.test.tsx`.
+`src/features/settings/TaxSettingsCard.test.tsx`.
 
 New customers and suppliers start in the business country, and a phone typed
 without its country code is read as one of its numbers (`useBusiness()`'s

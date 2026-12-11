@@ -28,7 +28,7 @@ import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { addCheckInEntry, closeCheckInEntry, deleteCheckInEntry, type CheckInEntry, type CheckInEntryType } from "./vehicles-storage";
-import { setCheckInAutoEntries } from "@/lib/settings-storage";
+import { setCheckInAutoEntries } from "@/features/settings/settings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";

@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 import { MODULES } from "@/lib/modules";
-import { PreferencesPopup } from "@/components/settings/PreferencesPopup";
+import { PreferencesPopup } from "@/features/settings/PreferencesPopup";
 import { t } from "@/lib/i18n";
 import { NAV_ITEM_CLASS } from "@/components/ui/nav-item";
 import { cn } from "@/lib/utils";

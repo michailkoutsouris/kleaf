@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverrides } from "@/features/personnel/personnel-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";

@@ -20,7 +20,7 @@ import { parseDateTimeValue, toDateTimeValue, toDateValue } from "@/lib/formats"
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { maxLengths, serviceAppointmentSchema } from "@/lib/validation";
 import {
   saveServiceAppointment,

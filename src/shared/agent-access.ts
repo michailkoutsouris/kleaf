@@ -7,7 +7,7 @@ export const AGENT_NAME_MAX = 100;
 export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
 export type AgentArea = (typeof AGENT_AREAS)[number];
 
-/** The logos a grant can show (src/components/agents/agent-icons.tsx); "other" is the generic robot. */
+/** The logos a grant can show (src/features/settings/agent-icons.tsx); "other" is the generic robot. */
 export const AGENT_ICONS = [
   "claude", "openai", "gemini", "copilot", "cursor", "windsurf", "mistral", "perplexity",
   "deepseek", "grok", "meta", "ollama", "lmstudio", "other",

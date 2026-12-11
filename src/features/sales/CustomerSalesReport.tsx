@@ -35,7 +35,7 @@ import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD } from "./sale-payment";
-import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
+import { PAYMENT_STATUS } from "@/features/suppliers-orders/OrderPayment";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/features/customers/customer-ui";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { customerDisplayName } from "@/shared/customer-name";

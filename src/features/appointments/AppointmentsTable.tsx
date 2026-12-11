@@ -26,7 +26,7 @@ import { formatDate } from "@/lib/formats";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/features/personnel/personnel-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import {
   convertAppointmentToRepairOrder,
   deleteServiceAppointment,

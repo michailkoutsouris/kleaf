@@ -28,7 +28,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
+import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";

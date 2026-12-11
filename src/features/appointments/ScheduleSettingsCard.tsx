@@ -12,7 +12,7 @@ import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import type { ScheduleSettings } from "./appointment-scheduling";
-import { saveScheduleSettings } from "@/lib/settings-storage";
+import { saveScheduleSettings } from "@/features/settings/settings-storage";
 import { t } from "@/lib/i18n";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
