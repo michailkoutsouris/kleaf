@@ -201,6 +201,18 @@ describe("the page panel's head", () => {
     expect(within(nav).getByRole("link", { name: /Customers/ })).toHaveAttribute("aria-current", "page");
   });
 
+  it("names the record in the window title on a record's page, and the module on a list page", () => {
+    const { unmount } = renderShell(
+      "/operations/customers/customer/42",
+      <PageHeader title="Maria Example" breadcrumbs={<nav aria-label="Breadcrumb">Customers / Maria Example</nav>} />,
+    );
+    expect(document.title).toBe("kleaf - Maria Example");
+    unmount();
+
+    renderShell("/operations/customers", <PageHeader title="Customers" />);
+    expect(document.title).toBe("kleaf - Customers");
+  });
+
   it("pins as a slim strip once the page is scrolled, and lets go back at the top", () => {
     const { container } = renderShell("/operations/customers", <PageHeader title="Customers" />);
     const panel = container.querySelector<HTMLElement>("[data-shell-scroll]")!;

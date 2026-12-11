@@ -227,13 +227,16 @@ const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // The window's title names the page's module (a record's page, its list's), in the window's language.
-  const pageModule = moduleForPath(location.pathname);
-  useEffect(() => {
-    document.title = pageModule ? `kleaf - ${t(MODULES[pageModule].label)}` : "kleaf";
-  }, [pageModule, language]);
   const pageActions = usePageActions();
   const heading = usePageHeading();
+  // The window's title names the record on a record's page (its heading, once loaded), else the page's
+  // module, in the window's language.
+  const pageModule = moduleForPath(location.pathname);
+  const recordName = heading?.breadcrumbs && typeof heading.title === "string" ? heading.title : null;
+  useEffect(() => {
+    const name = recordName ?? (pageModule ? t(MODULES[pageModule].label) : null);
+    document.title = name ? `kleaf - ${name}` : "kleaf";
+  }, [recordName, pageModule, language]);
   const windowState = useWindowState();
   const trafficLights = hasTrafficLights(desktop, windowState);
   const ownWindowControls = desktop?.windowChrome.controls === "custom";

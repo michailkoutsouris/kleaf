@@ -402,7 +402,7 @@ wash; nothing restates it in a consumer or a global CSS rule.
   about a record or a problem someone can fix carries the actions that lead
   there, in its body: the record's page or its list (`toastLinks` in
   `lib/toast-actions.ts`), History after a deletion (where it can be
-  reversed), Settings' About section (`?tab=settings-about`, the update alert), or Try again. Links are kept with
+  reversed), Settings' About section (`?tab=about`, from `modulePath("settings", "about")` in lib/modules.ts; the update alert), or Try again. Links are kept with
   the toast in the notification history, which the bell's notification
   center lists; a live callback (Try again, Restart to update) is this
   toast's only. The toasts sit in an always-present live region named

@@ -9,7 +9,7 @@ import { compactTick } from "@/components/ui/chart";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
-import { CoinsIcon, PlusIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import { modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -304,18 +304,17 @@ const Dashboard = () => {
               )}
               action={
                 <>
-                  <Button asChild variant="outline">
-                    <Link {...quickCreate("bill")}>
-                      <PlusIcon />
-                      {t("Add Bill")}
-                    </Link>
-                  </Button>
-                  <Button asChild>
-                    <Link {...quickCreate("closure")}>
-                      <PlusIcon />
-                      {t("Add Sale")}
-                    </Link>
-                  </Button>
+                  {(["bill", "closure"] as const).map((id) => {
+                    const { label, icon: Icon } = QUICK_CREATE[id];
+                    return (
+                      <Button key={id} asChild variant={id === "bill" ? "outline" : "default"}>
+                        <Link {...quickCreate(id)}>
+                          <Icon />
+                          {t(label)}
+                        </Link>
+                      </Button>
+                    );
+                  })}
                 </>
               }
             />
