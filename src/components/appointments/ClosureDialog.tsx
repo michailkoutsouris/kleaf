@@ -26,7 +26,8 @@ import {
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeRecurrence } from "@/shared/recurrence";
-import { DEFAULT_OPENING_HOURS, type StaffAvailability } from "@/shared/schedule";
+import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
+import { useSettings } from "@/context/BusinessContext";
 
 type Props = {
   open: boolean;
@@ -38,8 +39,6 @@ type Props = {
 };
 
 const timeOf = (date: Date) => toDateTimeValue(date).slice(11);
-// A new entry's hours are a usual working day's.
-const DEFAULT_DAY = DEFAULT_OPENING_HOURS["1"];
 
 type ErrorKey = "staff" | "start" | "end" | "repeatUntil";
 
@@ -47,6 +46,7 @@ type ErrorKey = "staff" | "start" | "end" | "repeatUntil";
 export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
   const uid = useId();
   const fields = useFieldRegistry();
+  const { data: settings } = useSettings();
   const [personnelId, setPersonnelId] = useState("");
   const [kind, setKind] = useState<StaffAvailability["kind"]>("off");
   const [allDay, setAllDay] = useState(false);
@@ -66,13 +66,15 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   useFormFill(open, [closure?.id, initial?.start], () => {
     const start = initial?.start;
     const end = initial?.end ?? start;
+    // A new entry starts as the business's hours that day.
+    const open = businessDayHours(readScheduleSettings({ data: settings }), start ? toDateValue(start) : toDateValue(new Date()));
     setPersonnelId(closure?.personnelId ?? initial?.personnelId ?? "");
     setKind(closure?.kind ?? "off");
     setAllDay(closure?.allDay ?? false);
     setStartDate(closure?.startDate ?? (start ? toDateValue(start) : toDateValue(new Date())));
     setEndDate(closure?.endDate ?? (end ? toDateValue(end) : toDateValue(new Date())));
-    setStartTime(closure ? closure.startTime ?? "" : start ? timeOf(start) : DEFAULT_DAY.from);
-    setEndTime(closure ? closure.endTime ?? "" : end ? timeOf(end) : DEFAULT_DAY.to);
+    setStartTime(closure ? closure.startTime ?? "" : start ? timeOf(start) : open.from);
+    setEndTime(closure ? closure.endTime ?? "" : end ? timeOf(end) : open.to);
     setRecurrence(closure?.recurrence ?? null);
     setNotes(closure?.notes ?? "");
     setDeleteOpen(false);

@@ -3,7 +3,6 @@ import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
 import OfficialJobTitleLibrary from "@/components/personnel/OfficialJobTitleLibrary";
-import { StaffAppointmentTopicsSection } from "@/components/appointments/StaffAppointmentTopicsSection";
 import PersonnelDialog from "@/components/personnel/PersonnelDialog";
 import PersonnelTable from "@/components/personnel/PersonnelTable";
 import { ShiftsSection } from "@/components/personnel/ShiftsSection";
@@ -22,7 +21,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/lib/official-job-titles";
 import type { Personnel } from "@/lib/personnel-storage";
-import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { api } from "@/lib/rpc-api";
 
 const PersonnelService = () => {
@@ -41,9 +39,6 @@ const PersonnelService = () => {
     refetch: reloadPersonnel,
   } = useRpcQuery(api.pageData.getPersonnelPageData, {});
   const personnelRows = pageData?.personnel as Personnel[] | undefined;
-  const { data: productsPageData } = useRpcQuery<{
-    catalog?: StoreCatalogItem[];
-  }>(api.pageData.getProductsServicesPageData, {});
   const personnel = useMemo(
     () => [...(personnelRows ?? [])].sort(personnelNameSort),
     [personnelRows, personnelNameSort],
@@ -150,7 +145,6 @@ const PersonnelService = () => {
             <TabsTrigger value="team" count={personnel.length}>
               {t("Team")}
             </TabsTrigger>
-            <TabsTrigger value="topics">{t("Appointment topics")}</TabsTrigger>
             <TabsTrigger value="shifts">{t("Shifts")}</TabsTrigger>
             <TabsTrigger value="job-titles">{t("Job titles")}</TabsTrigger>
           </TabsList>
@@ -171,14 +165,6 @@ const PersonnelService = () => {
             ) : (
               <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={filterRequest} />
             )}
-          </TabsContent>
-
-          <TabsContent value="topics">
-            {/* The section renders this tab's own header. */}
-            <StaffAppointmentTopicsSection
-              personnel={personnel}
-              topics={productsPageData?.catalog ?? []}
-            />
           </TabsContent>
 
           <TabsContent value="shifts">

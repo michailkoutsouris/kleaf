@@ -19,8 +19,9 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber, toDateValue } from "@/lib/formats";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
+import { businessToday, formatDate, formatNumber, toDateValue, weekStartsOn } from "@/lib/formats";
+import { businessDayHours, readScheduleSettings } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -30,14 +31,13 @@ import { InsetList } from "@/components/ui/list";
 import { Figure } from "@/components/ui/figure";
 
 
-/** Monday-start week containing `anchor`. */
+/** The week containing `anchor`, starting on the format locale's first day. */
 function weekOf(anchor: Date): { from: string; to: string } {
-  const day = (anchor.getDay() + 6) % 7; // Mon=0
-  const monday = new Date(anchor);
-  monday.setDate(anchor.getDate() - day);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
-  return { from: toDateValue(monday), to: toDateValue(sunday) };
+  const first = new Date(anchor);
+  first.setDate(anchor.getDate() - ((anchor.getDay() - weekStartsOn() + 7) % 7));
+  const last = new Date(first);
+  last.setDate(first.getDate() + 6);
+  return { from: toDateValue(first), to: toDateValue(last) };
 }
 
 interface DialogState {
@@ -59,6 +59,7 @@ export function ShiftsSection({
   personnel: Personnel[];
 }) {
   const { timeZone } = useBusiness();
+  const { data: settings } = useSettings();
   const uid = useId();
   // The unit is a word, so it follows the interface language, as Settings > Idle period does.
   const language = useLanguage();
@@ -98,11 +99,14 @@ export function ShiftsSection({
 
   const openAdd = () => {
     setErrors({});
+    const date = businessToday(timeZone);
+    // A new shift takes the business's opening hours that day.
+    const open = businessDayHours(readScheduleSettings({ data: settings }), date);
     setDialog({
       personnelId: personnel.find(isActiveStaff)?.id ?? "",
-      date: businessToday(timeZone),
-      startTime: "09:00",
-      endTime: "17:00",
+      date,
+      startTime: open.from,
+      endTime: open.to,
       breakMinutes: "30",
       notes: "",
     });

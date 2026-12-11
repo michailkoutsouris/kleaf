@@ -2803,7 +2803,6 @@ export const de: Record<string, string> = {
   "Saving will record 1 reconciliation warning": "Beim Speichern wird 1 Abgleichswarnung erfasst",
   "1 draft": "1 Entwurf",
   "1 topic": "1 Leistung",
-  "1 minute": "1 Minute",
   "1 component": "1 Komponente",
   "1 item": "1 Artikel",
   "1 bundle item": "1 Paketartikel",

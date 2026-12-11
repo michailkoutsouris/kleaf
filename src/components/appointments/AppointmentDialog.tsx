@@ -15,7 +15,8 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { parseDateTimeValue, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
@@ -33,6 +34,17 @@ import type { LocationRecord } from "@/lib/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { customerDisplayName } from "@/shared/customer-name";
+import {
+  businessDayHours,
+  DEFAULT_APPOINTMENT_MINUTES,
+  isBookableTopic,
+  normalizeSlotMinutes,
+  readScheduleSettings,
+  staffOffersTopic,
+  toMin,
+  topicForStaff,
+  type ScheduleSettings,
+} from "@/shared/schedule";
 
 type Props = {
   open: boolean;
@@ -52,17 +64,20 @@ type Props = {
   onSaved?: (appointment: ServiceAppointmentRecord) => void;
 };
 
-function defaultStart(): Date {
+/** A new appointment starts at the next slot boundary of the schedule. */
+function defaultStart(schedule: ScheduleSettings): Date {
   const next = new Date();
-  next.setMinutes(Math.ceil(next.getMinutes() / 15) * 15, 0, 0);
+  const slot = normalizeSlotMinutes(schedule.slotMinutes);
+  next.setMinutes(Math.ceil(next.getMinutes() / slot) * slot, 0, 0);
   return next;
 }
 
-/** A workshop visit is booked ahead: tomorrow at 09:00, with no end until one is set. */
-function workshopStart(): Date {
+/** A workshop visit is booked ahead: tomorrow at the business's opening time, with no end until one is set. */
+function workshopStart(schedule: ScheduleSettings): Date {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(9, 0, 0, 0);
+  const opens = toMin(businessDayHours(schedule, toDateValue(tomorrow)).from);
+  tomorrow.setHours(Math.floor(opens / 60), opens % 60, 0, 0);
   return tomorrow;
 }
 
@@ -73,6 +88,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   const language = useLanguage();
   const uid = useId();
   const fields = useFieldRegistry();
+  const { data: settings } = useSettings();
   const [submitting, setSubmitting] = useState(false);
   // "" is an anonymous client: the picker's none row.
   const [customerId, setCustomerId] = useState("");
@@ -110,34 +126,32 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   });
 
   const eligibleServices = useMemo(
-    () => services.filter((service) => service.isActive !== false && service.isAppointmentTopic !== false),
+    () => services.filter(isBookableTopic),
     [services],
   );
   const selectedPerson = staff.records.find((person) => person.id === personnelId);
   const selectedService = eligibleServices.find((service) => service.id === serviceId);
-  const selectedServiceOverride = selectedService ? selectedPerson?.bookableServiceOverrides?.[selectedService.id] : undefined;
-  const selectedDuration = selectedServiceOverride?.durationMinutes ?? selectedService?.appointmentDurationMinutes ?? 30;
-  const selectedPrice = selectedServiceOverride?.price ?? selectedService?.defaultPrice ?? 0;
+  const selected = selectedService ? topicForStaff(selectedService, selectedPerson) : undefined;
+  const selectedDuration = selected?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
+  const selectedPrice = selected?.price ?? 0;
 
   const serviceOptions = useMemo(
     () =>
       eligibleServices
-        .filter((service) => !selectedPerson?.bookableServiceIds?.length || selectedPerson.bookableServiceIds.includes(service.id))
+        .filter((service) => !selectedPerson || staffOffersTopic(selectedPerson, service.id))
         .map((service) => ({
           value: service.id,
           label: service.customName,
-          description: `${selectedPerson?.bookableServiceOverrides?.[service.id]?.durationMinutes ?? service.appointmentDurationMinutes ?? 30} ${t(
-            "minutes",
-          )}`,
+          description: `${topicForStaff(service, selectedPerson).durationMinutes} ${t("minutes")}`,
           keywords: [service.customName, service.categoryLabel],
         })),
-    [eligibleServices, selectedPerson?.bookableServiceIds, selectedPerson?.bookableServiceOverrides, language],
+    [eligibleServices, selectedPerson, language],
   );
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {
     const newWorkshopVisit = workshop && !appointment && !initial;
     const start =
-      parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart() : defaultStart());
+      parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart(readScheduleSettings({ data: settings })) : defaultStart(readScheduleSettings({ data: settings })));
     const duration = appointment?.durationMinutes ?? 30;
     setCustomerId(appointment?.customerId ?? "");
     setVehicleId(appointment?.vehicleId ?? "");

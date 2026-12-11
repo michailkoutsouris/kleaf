@@ -8,6 +8,7 @@ import ClosureDialog from "@/components/appointments/ClosureDialog";
 import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedule";
 import { AppointmentDurationsSettings } from "@/components/appointments/AppointmentDurationsSettings";
 import { StaffClosuresSettings } from "@/components/appointments/StaffClosuresSettings";
+import { StaffAppointmentTopicsSection } from "@/components/appointments/StaffAppointmentTopicsSection";
 import { StaffWorkingHoursSection } from "@/components/appointments/StaffWorkingHoursSection";
 import { ScheduleSettingsCard } from "@/components/appointments/ScheduleSettingsCard";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -214,8 +215,11 @@ const AppointmentsService = () => {
             </TabsContent>
 
             <TabsContent value="topics">
-              {/* AppointmentTopicsManager renders this tab's own header. */}
-              <AppointmentTopicsManager items={catalog} />
+              {/* Each section renders its own header: which items are topics, then who performs them. */}
+              <SettingsStack className="pt-1">
+                <AppointmentTopicsManager items={catalog} />
+                <StaffAppointmentTopicsSection personnel={personnel} topics={catalog} />
+              </SettingsStack>
             </TabsContent>
 
             <TabsContent value="schedule-settings">

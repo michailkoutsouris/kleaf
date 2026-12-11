@@ -14,7 +14,7 @@ import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverride
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
-import { APPOINTMENT_MINUTES } from "@/shared/schedule";
+import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
 
 type Props = {
   personnel: Personnel[];
@@ -34,14 +34,7 @@ export function StaffAppointmentTopicsSection({
     useState<PersonnelAppointmentTopicOverrides>({});
   const [saving, setSaving] = useState(false);
 
-  const availableTopics = useMemo(
-    () =>
-      topics.filter(
-        (topic) =>
-          topic.isActive !== false && topic.isAppointmentTopic !== false,
-      ),
-    [topics],
-  );
+  const availableTopics = useMemo(() => topics.filter(isBookableTopic), [topics]);
   const editing = personnel.find((person) => person.id === expandedId);
   const { formatAmount } = useOrganizationCurrency();
 
@@ -82,10 +75,7 @@ export function StaffAppointmentTopicsSection({
         .map(([topicId, value]) => [
           topicId,
           {
-            durationMinutes:
-              value.durationMinutes == null
-                ? null
-                : Math.max(APPOINTMENT_MINUTES.min, Math.min(APPOINTMENT_MINUTES.max, Math.trunc(value.durationMinutes))),
+            durationMinutes: value.durationMinutes == null ? null : appointmentMinutes(value.durationMinutes) ?? APPOINTMENT_MINUTES.min,
             price:
               value.price == null ? null : Math.max(0, Number(value.price)),
           },
@@ -120,7 +110,7 @@ export function StaffAppointmentTopicsSection({
   return (
     <section className="space-y-4">
       <SectionHeader
-        className="pt-1"
+        title={t("Staff members")}
         description={t(
           "Choose what each staff member can perform and override the catalog price or duration when their work differs from the default.",
         )}
@@ -161,7 +151,7 @@ export function StaffAppointmentTopicsSection({
                       >
                         <span className="font-medium">{topic.customName}</span>
                         <span className="text-muted-foreground">
-                          {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes === 1 ? t("1 minute") : t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? 30 })}
+                          {" "}· {formatAmount(topicPrice(topic))} · {t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES })}
                         </span>
                       </CheckboxRow>
                       <MoneyInput
@@ -181,7 +171,7 @@ export function StaffAppointmentTopicsSection({
                         step={5}
                         disabled={!selected}
                         value={override.durationMinutes ?? ""}
-                        placeholder={String(topic.appointmentDurationMinutes ?? 30)}
+                        placeholder={String(topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES)}
                         aria-label={`${topic.customName} ${t("Staff duration")}`}
                         onChange={(event) =>
                           patchOverride(

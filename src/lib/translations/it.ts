@@ -2803,7 +2803,6 @@ export const it: Record<string, string> = {
   "Saving will record 1 reconciliation warning": "Il salvataggio registrerà 1 avviso di riconciliazione",
   "1 draft": "1 bozza",
   "1 topic": "1 prestazione",
-  "1 minute": "1 minuto",
   "1 component": "1 componente",
   "1 item": "1 articolo",
   "1 bundle item": "1 articolo del pacchetto",

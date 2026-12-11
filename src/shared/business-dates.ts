@@ -160,6 +160,10 @@ export function addDays(date: string, days: number): string {
   return dateInTimeZone("UTC", at);
 }
 
+/** Whole days from one calendar date to another ("YYYY-MM-DD"), negative when `to` is earlier; no clock, so a DST change never adds a day. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
 /**
  * A calendar date moved by whole months, kept in the target month: 31 January
  * + 1 month is 28 (or 29) February, never a day in March.

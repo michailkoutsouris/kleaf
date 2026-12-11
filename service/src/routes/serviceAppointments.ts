@@ -16,6 +16,7 @@ import {
   computeDaySlots,
   isoWeekday,
   APPOINTMENT_MINUTES,
+  staffOffersTopic,
   DEFAULT_APPOINTMENT_MINUTES,
   DEFAULT_OPENING_HOURS,
   appointmentMinutes,
@@ -129,9 +130,8 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
   if (args.serviceId) {
     const topic = await getService(db, String(args.serviceId));
     if (!topic) throw new HttpError(404, "Appointment topic not found");
-    const offered = staff.bookableServiceIds ?? [];
     if (
-      (offered.length > 0 && !offered.includes(topic.publicId)) ||
+      !staffOffersTopic(staff, topic.publicId) ||
       (topic.locationId && staff.locationId && topic.locationId !== staff.locationId)
     ) {
       return { durationMinutes: null, days: [] };

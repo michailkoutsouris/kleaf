@@ -191,6 +191,29 @@ export function staffServiceDuration(
   return appointmentMinutes(overrides?.[serviceId]?.durationMinutes) ?? durationMinutes;
 }
 
+/** Whether a catalog item can be booked as an appointment topic: active and a topic (both unless turned off). */
+export const isBookableTopic = (item: { isActive?: boolean | null; isAppointmentTopic?: boolean | null }): boolean =>
+  item.isActive !== false && item.isAppointmentTopic !== false;
+
+/** Whether a staff member performs a topic: every topic while their list is empty. */
+export const staffOffersTopic = (person: { bookableServiceIds?: readonly string[] | null }, topicId: string): boolean =>
+  !person.bookableServiceIds?.length || person.bookableServiceIds.includes(topicId);
+
+type TopicOverrides = Record<string, { durationMinutes?: number | null; price?: number | null }>;
+
+/** A topic as one staff member performs it: their own duration and price when they set them, else the topic's. */
+export function topicForStaff(
+  topic: { id: string; appointmentDurationMinutes?: number | null; defaultPrice?: number | null },
+  person: { bookableServiceOverrides?: TopicOverrides | null } | undefined,
+): { durationMinutes: number; price: number } {
+  const overrides = person?.bookableServiceOverrides ?? undefined;
+  const price = overrides?.[topic.id]?.price;
+  return {
+    durationMinutes: staffServiceDuration(topic.id, appointmentMinutes(topic.appointmentDurationMinutes) ?? DEFAULT_APPOINTMENT_MINUTES, overrides),
+    price: price != null && Number.isFinite(Number(price)) ? Math.max(0, Number(price)) : Number(topic.defaultPrice) || 0,
+  };
+}
+
 // ── staff availability ──────────────────────────────────────────────────────
 
 /**

@@ -18,16 +18,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { formatDate, formatMoney } from "@/lib/formats";
+import { dateValueOf, formatDate, formatMoney, parseDateValue } from "@/lib/formats";
 import { deleteBooking, type Booking } from "@/lib/bookings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { t, useLanguage } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
-/** The YYYY-MM-DD date of a stored booking date, or null when there is none. */
-const parseDateString = (value: string | null | undefined): string | null =>
-  value?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? null;
 
 interface BookingsTableProps {
   bookings: Booking[];
@@ -45,10 +42,8 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
   });
 
   const formatDateValue = (value: string | null | undefined) => {
-    const parsed = parseDateString(value);
-    return parsed
-      ? formatDate(new Date(`${parsed}T00:00:00`))
-      : t("Not Available");
+    const date = parseDateValue(dateValueOf(value));
+    return date ? formatDate(date) : t("Not Available");
   };
 
   const columns = useMemo<ColumnDef<Booking>[]>(() => {
@@ -137,9 +132,9 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "checkIn",
-        accessorFn: (booking) => parseDateString(booking.checkInDate) || "",
+        accessorFn: (booking) => dateValueOf(booking.checkInDate) || "",
         cell: ({ row }) =>
-          parseDateString(row.original.checkInDate) ? (
+          dateValueOf(row.original.checkInDate) ? (
             <DataTableDateText>
               {formatDateValue(row.original.checkInDate)}
             </DataTableDateText>
@@ -150,9 +145,9 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       },
       {
         id: "checkOut",
-        accessorFn: (booking) => parseDateString(booking.checkOutDate) || "",
+        accessorFn: (booking) => dateValueOf(booking.checkOutDate) || "",
         cell: ({ row }) =>
-          parseDateString(row.original.checkOutDate) ? (
+          dateValueOf(row.original.checkOutDate) ? (
             <DataTableDateText>
               {formatDateValue(row.original.checkOutDate)}
             </DataTableDateText>

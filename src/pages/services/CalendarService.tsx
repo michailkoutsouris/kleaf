@@ -42,6 +42,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StaleDataNotice } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { useSetPageActions } from "@/context/PageActionsContext";
+import { useSettings } from "@/context/BusinessContext";
+import { readScheduleSettings } from "@/shared/schedule";
 import { formatLocale, formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
@@ -150,6 +152,13 @@ const CalendarService = () => {
   );
 
   const layout = useCalendarLayout({ view: currentView, shellRef: calendarShellRef, calendarRef });
+
+  // The day views show the whole day, opened at the week's earliest opening time.
+  const { data: settings } = useSettings();
+  const scrollTime = useMemo(() => {
+    const week = Object.values(readScheduleSettings({ data: settings }).hours);
+    return `${week.filter((day) => day.open).map((day) => day.from).sort()[0] ?? week[0].from}:00`;
+  }, [settings]);
 
   const calendarEventCounts = useMemo(() => {
     const counts = new Map<CalendarSourceId, number>();
@@ -450,9 +459,7 @@ const CalendarService = () => {
               eventInteractive
               firstDay={weekStartsOn()}
               locale={formatLocale()}
-              slotMinTime="06:00:00"
-              slotMaxTime="22:00:00"
-              scrollTime="08:00:00"
+              scrollTime={scrollTime}
               eventMinHeight={22}
               eventShortHeight={30}
               allDayText={t("All-day")}

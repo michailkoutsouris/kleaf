@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appointmentMinutes, availabilityOn, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, type StaffAvailability } from "./schedule";
+import { appointmentMinutes, availabilityOn, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
 import { recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
@@ -68,5 +68,23 @@ describe("a staff member's day", () => {
 
   it("is closed on a business closure, whatever their own hours", () => {
     expect(staffDay({ date: "2030-07-29", weekly, schedule, entries: [] }).hours.open).toBe(false);
+  });
+});
+
+describe("appointment topics for a staff member", () => {
+  const topic = { id: "PSV-1", appointmentDurationMinutes: 30, defaultPrice: 50 };
+
+  it("takes the staff member's own duration and price, else the topic's", () => {
+    expect(topicForStaff(topic, { bookableServiceOverrides: { "PSV-1": { durationMinutes: 75, price: 85 } } })).toEqual({ durationMinutes: 75, price: 85 });
+    expect(topicForStaff(topic, { bookableServiceOverrides: { "PSV-1": { durationMinutes: null, price: null } } })).toEqual({ durationMinutes: 30, price: 50 });
+    expect(topicForStaff({ id: "PSV-2" }, undefined)).toEqual({ durationMinutes: 30, price: 0 });
+  });
+
+  it("books active topics only, and a staff member's own list when they have one", () => {
+    expect(isBookableTopic({})).toBe(true);
+    expect(isBookableTopic({ isActive: false })).toBe(false);
+    expect(isBookableTopic({ isAppointmentTopic: false })).toBe(false);
+    expect(staffOffersTopic({ bookableServiceIds: [] }, "PSV-1")).toBe(true);
+    expect(staffOffersTopic({ bookableServiceIds: ["PSV-2"] }, "PSV-1")).toBe(false);
   });
 });

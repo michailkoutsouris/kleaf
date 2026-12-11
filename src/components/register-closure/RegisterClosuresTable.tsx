@@ -7,7 +7,7 @@ import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/u
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatDate } from "@/lib/formats";
+import { businessToday, dateValueOf, formatDate, parseDateValue } from "@/lib/formats";
 import { addDays, addMonths } from "@/shared/business-dates";
 import { useBusiness } from "@/context/BusinessContext";
 import { t, useLanguage } from "@/lib/i18n";
@@ -69,17 +69,9 @@ const getExpectedCardBankSales = (
   expectedCashSales: number,
 ) => roundAmount(totalSales - expectedCashSales);
 
-const parseDateString = (dateStr: string): string | null => {
-  if (!dateStr?.trim()) return null;
-  const match = dateStr.match(/(\d{4})-(\d{2})-(\d{2})/);
-  return match ? match[0] : null;
-};
-
-const formatDateDisplay = (dateString: string) => {
-  const parsedDate = parseDateString(dateString);
-  if (!parsedDate) return dateString;
-
-  return formatDate(new Date(`${parsedDate}T00:00:00`));
+const formatDateDisplay = (stored: string) => {
+  const date = parseDateValue(dateValueOf(stored));
+  return date ? formatDate(date) : stored;
 };
 
 /** The first business date a period filter keeps: periods count back from the business day. */

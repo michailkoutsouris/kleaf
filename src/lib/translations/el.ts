@@ -2802,7 +2802,6 @@ export const el: Record<string, string> = {
   "Saving will record 1 reconciliation warning": "Η αποθήκευση θα καταγράψει 1 προειδοποίηση συμφωνίας",
   "1 draft": "1 πρόχειρη",
   "1 topic": "1 θέμα",
-  "1 minute": "1 λεπτό",
   "1 component": "1 συστατικό",
   "1 item": "1 είδος",
   "1 bundle item": "1 στοιχείο πακέτου",

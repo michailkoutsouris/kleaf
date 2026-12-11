@@ -17,7 +17,8 @@ import {
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "@/components/bookings/booking-ui";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
+import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
+import { daysBetween } from "@/shared/business-dates";
 import { saveBooking, type Booking, updateBooking } from "@/lib/bookings-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -29,7 +30,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 
 /** The "YYYY-MM-DD" part of a stored date, or "" when there is none. */
-const dateValueOf = (stored: string | undefined) => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
 
 interface BookingDialogProps {
   open: boolean;
@@ -126,17 +126,11 @@ const BookingDialog = ({
     }
   });
 
-  // Auto-calculate number of nights when dates change
+  // The nights follow the dates as they change; typed nights stay until then.
   useEffect(() => {
-    const checkIn = parseDateValue(checkInDate);
-    const checkOut = parseDateValue(checkOutDate);
-    if (checkIn && checkOut) {
-      const diffTime = checkOut.getTime() - checkIn.getTime();
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      if (diffDays > 0) {
-        setNumNights(diffDays.toString());
-      }
-    }
+    if (!parseDateValue(checkInDate) || !parseDateValue(checkOutDate)) return;
+    const nights = daysBetween(checkInDate, checkOutDate);
+    if (nights > 0) setNumNights(String(nights));
   }, [checkInDate, checkOutDate]);
 
   const handleSave = async () => {

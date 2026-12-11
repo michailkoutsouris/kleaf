@@ -1,5 +1,4 @@
 import {
-  APPOINTMENT_MINUTES,
   DEFAULT_OPENING_HOURS,
   TIME_RE,
   normalizeSlotMinutes,
@@ -28,28 +27,7 @@ export type BookingDurationMode = SharedScheduleSettings["durationMode"];
 export type BookingAnchorMode = SharedScheduleSettings["anchorMode"];
 export type ScheduleInteractionMode = "locked" | "appointment" | "closure";
 
-export type AppointmentTopicOverride = {
-  durationMinutes?: number | null;
-  price?: number | null;
-};
 
-export function resolveAppointmentTopicForStaff<
-  T extends { id: string; durationMinutes: number; price: number },
->(
-  topic: T,
-  overrides?: Record<string, AppointmentTopicOverride> | null,
-): T {
-  const override = overrides?.[topic.id];
-  return {
-    ...topic,
-    durationMinutes:
-      override?.durationMinutes != null
-        ? Math.max(APPOINTMENT_MINUTES.min, Math.min(APPOINTMENT_MINUTES.max, Math.trunc(override.durationMinutes)))
-        : topic.durationMinutes,
-    price:
-      override?.price != null ? Math.max(0, Number(override.price)) : topic.price,
-  };
-}
 
 /** The internal schedule's rules (settings.getSettings → schedule). */
 export type ScheduleSettings = Pick<

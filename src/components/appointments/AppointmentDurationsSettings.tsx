@@ -12,16 +12,13 @@ import {
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/catalog-storage";
-import { APPOINTMENT_MINUTES, DEFAULT_APPOINTMENT_MINUTES } from "@/shared/schedule";
+import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
 
 type Props = { services: StoreCatalogItem[] };
 
 /** Each appointment topic's default duration; a staff member's own duration takes precedence. */
 export function AppointmentDurationsSettings({ services }: Props) {
-  const eligible = services.filter(
-    (service) =>
-      service.isActive !== false && service.isAppointmentTopic !== false,
-  );
+  const eligible = services.filter(isBookableTopic);
   const [draft, setDraft] = useState<Record<string, { duration: number }>>({});
   const [saving, setSaving] = useState(false);
 
@@ -30,14 +27,14 @@ export function AppointmentDurationsSettings({ services }: Props) {
       Object.fromEntries(
         eligible.map((service) => [
           service.id,
-          { duration: service.appointmentDurationMinutes ?? 30 },
+          { duration: service.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES },
         ]),
       ),
     );
   }, [services]);
 
   const changed = eligible.some(
-    (service) => (draft[service.id]?.duration ?? 30) !== (service.appointmentDurationMinutes ?? 30),
+    (service) => (draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES) !== (service.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES),
   );
 
   const save = async () => {
@@ -46,10 +43,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
       await Promise.all(
         eligible.map((service) =>
           updateCatalogItem(service, {
-            appointmentDurationMinutes: Math.max(
-              APPOINTMENT_MINUTES.min,
-              Math.min(APPOINTMENT_MINUTES.max, draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES),
-            ),
+            appointmentDurationMinutes: appointmentMinutes(draft[service.id]?.duration) ?? APPOINTMENT_MINUTES.min,
           }),
         ),
       );
@@ -88,7 +82,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
       ) : (
         <SettingsPanel>
           {eligible.map((service) => {
-            const value = draft[service.id] ?? { duration: 30 };
+            const value = draft[service.id] ?? { duration: DEFAULT_APPOINTMENT_MINUTES };
             return (
               <SettingsRow
                 key={service.id}
@@ -108,7 +102,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
                         ...current,
                         [service.id]: {
                           ...value,
-                          duration: Number(event.target.value) || 30,
+                          duration: Number(event.target.value) || DEFAULT_APPOINTMENT_MINUTES,
                         },
                       }))
                     }

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeSlotMinutes,
   normalizeStaffWorkingHours,
-  resolveAppointmentTopicForStaff,
   roundedDurationMinutes,
   weeklyWorkingMinutes,
 } from "@/lib/appointment-scheduling";
@@ -31,15 +30,5 @@ describe("appointment scheduling helpers", () => {
   it("supports exact and rounded service durations", () => {
     expect(roundedDurationMinutes(50, 15, "exact")).toBe(50);
     expect(roundedDurationMinutes(50, 15, "round")).toBe(60);
-  });
-
-  it("resolves staff-specific topic duration and price without changing defaults", () => {
-    const topic = { id: "PSV-1", durationMinutes: 30, price: 50 };
-    expect(
-      resolveAppointmentTopicForStaff(topic, {
-        "PSV-1": { durationMinutes: 75, price: 85 },
-      }),
-    ).toEqual({ id: "PSV-1", durationMinutes: 75, price: 85 });
-    expect(topic).toEqual({ id: "PSV-1", durationMinutes: 30, price: 50 });
   });
 });

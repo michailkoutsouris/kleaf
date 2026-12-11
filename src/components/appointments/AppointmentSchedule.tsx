@@ -34,7 +34,17 @@ import {
 } from "@/lib/appointments-storage";
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { cn } from "@/lib/utils";
-import { closedBetween, staffDay, toMin, type ClosedTime, type ScheduleSettings } from "@/shared/schedule";
+import {
+  closedBetween,
+  DEFAULT_APPOINTMENT_MINUTES,
+  isBookableTopic,
+  staffDay,
+  staffOffersTopic,
+  toMin,
+  topicForStaff,
+  type ClosedTime,
+  type ScheduleSettings,
+} from "@/shared/schedule";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
@@ -108,6 +118,8 @@ type QuickCreateTarget = {
 
 // Two pixels a minute: an hour is 120px, so a working day fits about two screens.
 const PIXELS_PER_MINUTE = 2;
+/** The grid's lines and hour labels: every half hour, whatever the slot length. */
+const GRID_LINE_MINUTES = 30;
 const GRID_TOP_GAP = 12;
 const GRID_BOTTOM_GAP = 12;
 const EVENT_GAP = 1;
@@ -183,7 +195,7 @@ function appointmentEnd(appointment: ServiceAppointmentRecord): Date {
   return appointment.scheduledEnd
     ? new Date(appointment.scheduledEnd)
     : new Date(
-        start.getTime() + (appointment.durationMinutes ?? 30) * 60_000,
+        start.getTime() + (appointment.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES) * 60_000,
       );
 }
 
@@ -199,10 +211,7 @@ function appointmentFitsStaff(
   appointment: ServiceAppointmentRecord,
   person: Personnel,
 ): boolean {
-  if (!appointment.servicePublicId || !person.bookableServiceIds?.length) {
-    return true;
-  }
-  return person.bookableServiceIds.includes(appointment.servicePublicId);
+  return !appointment.servicePublicId || staffOffersTopic(person, appointment.servicePublicId);
 }
 
 function overlaps(
@@ -355,6 +364,8 @@ function ScheduleGrid({
   const [closureDraft, setClosureDraft] = useState<ClosureDraft | null>(null);
   const suppressEventClickRef = useRef<string | null>(null);
   const columnRefs = useRef(new Map<string, HTMLDivElement>());
+  // A pointer on the grid lands on the schedule's slot length.
+  const step = normalizeSlotMinutes(bookingPolicy.slotMinutes);
   const servicesById = useMemo(
     () => new Map(services.map((service) => [service.id, service])),
     [services],
@@ -398,19 +409,19 @@ function ScheduleGrid({
     });
     const start = Math.max(
       0,
-      Math.floor((starts.length ? Math.min(...starts) : DEFAULT_START) / 30) *
-        30,
+      Math.floor((starts.length ? Math.min(...starts) : DEFAULT_START) / GRID_LINE_MINUTES) *
+        GRID_LINE_MINUTES,
     );
     const end = Math.min(
       24 * 60,
-      Math.ceil((ends.length ? Math.max(...ends) : DEFAULT_END) / 30) * 30,
+      Math.ceil((ends.length ? Math.max(...ends) : DEFAULT_END) / GRID_LINE_MINUTES) * GRID_LINE_MINUTES,
     );
     return { start, end: Math.max(start + 60, end) };
   }, [columnsWithEvents]);
 
   const marks = useMemo(() => {
     const result: number[] = [];
-    for (let minute = range.start; minute <= range.end; minute += 30) {
+    for (let minute = range.start; minute <= range.end; minute += GRID_LINE_MINUTES) {
       result.push(minute);
     }
     return result;
@@ -430,8 +441,8 @@ function ScheduleGrid({
     return Math.max(
       range.start,
       Math.min(
-        options.allowEnd ? range.end : range.end - 15,
-        Math.round(raw / 15) * 15,
+        options.allowEnd ? range.end : range.end - step,
+        Math.round(raw / step) * step,
       ),
     );
   };
@@ -523,7 +534,7 @@ function ScheduleGrid({
         .sort(
           (left, right) =>
             Math.abs(left - rawMinute) - Math.abs(right - rawMinute),
-        )[0] ?? Math.round(rawMinute / 15) * 15;
+        )[0] ?? Math.round(rawMinute / step) * step;
     const endMinute = startMinute + duration;
     let reason: ScheduleDropReason | undefined;
     if (!validColumn) reason = "invalid-column";
@@ -743,22 +754,10 @@ function ScheduleGrid({
       range.start +
       (event.clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE;
     const slotMinutes = normalizeSlotMinutes(bookingPolicy.slotMinutes);
+    // The shortest topic this person performs sizes the target.
     const bookableDurations = services
-      .filter(
-        (service) =>
-          service.isActive !== false &&
-          service.isAppointmentTopic !== false &&
-          (!column.person.bookableServiceIds?.length ||
-            column.person.bookableServiceIds.includes(service.id)),
-      )
-      .map(
-        (service) =>
-          column.person.bookableServiceOverrides?.[service.id]
-            ?.durationMinutes ??
-          service.appointmentDurationMinutes ??
-          slotMinutes,
-      )
-      .filter((duration) => duration >= 5);
+      .filter((service) => isBookableTopic(service) && staffOffersTopic(column.person, service.id))
+      .map((service) => topicForStaff(service, column.person).durationMinutes);
     const targetDuration = bookableDurations.length
       ? Math.min(...bookableDurations)
       : slotMinutes;
@@ -1016,7 +1015,7 @@ function ScheduleGrid({
                   const last = Math.max(draft.startMinute, draft.endMinute);
                   const endMinute = Math.min(
                     range.end,
-                    last === first ? first + 30 : last,
+                    last === first ? first + step : last,
                   );
                   const start = new Date(column.date);
                   start.setHours(Math.floor(first / 60), first % 60, 0, 0);

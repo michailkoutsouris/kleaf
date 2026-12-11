@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, appointmentUtcRange, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
+import { addDays, addMonths, appointmentUtcRange, daysBetween, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
 
 describe("zonedDateTimeToUtc", () => {
   it("converts Athens wall time using the date-specific offset", () => {
@@ -43,5 +43,13 @@ describe("business days", () => {
     expect(addMonths("2027-03-31", 1)).toBe("2027-04-30");
     expect(addMonths("2027-01-15", 12)).toBe("2028-01-15");
     expect(addMonths("2027-03-31", -1)).toBe("2027-02-28");
+  });
+});
+
+describe("daysBetween", () => {
+  it("counts calendar days, across a DST change too", () => {
+    expect(daysBetween("2026-10-24", "2026-10-26")).toBe(2);
+    expect(daysBetween("2026-03-28", "2026-03-30")).toBe(2);
+    expect(daysBetween("2026-03-30", "2026-03-28")).toBe(-2);
   });
 });
