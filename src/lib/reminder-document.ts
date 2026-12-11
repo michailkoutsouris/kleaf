@@ -9,8 +9,8 @@ export type PaymentReminder = {
   customerId: string;
   customerName: string;
   to: string;
-  outstanding: number;
-  currency: string | null;
+  /** What is owed, one amount per currency. */
+  owed: Array<{ currency: string | null; amount: number }>;
   language: Language;
   subject: string;
   body: string;

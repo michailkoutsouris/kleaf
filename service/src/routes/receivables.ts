@@ -13,7 +13,7 @@ import { customers, customerSales, roundTo } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
-import { daysOpen, saleBalance } from "../local/balances";
+import { daysOpen, saleBalance, totalsByCurrency } from "../local/balances";
 import { readSettings } from "../local/business-settings";
 import { findLive } from "../local/entity-store";
 
@@ -21,6 +21,7 @@ const round = (v: number) => roundTo(v, 2);
 
 type SaleRow = {
   customerId: string | null;
+  currency: string | null;
   saleDate: string | null;
   amount: number | null;
   paymentStatus: string | null;
@@ -37,38 +38,39 @@ type CustomerRow = {
 };
 
 /**
- * Aging of the sales' open balances on `today`, one row per customer (walk-in
- * sales together), largest first.
+ * Aging of the sales' open balances on `today`, one row per customer and
+ * currency (walk-in sales together), largest first. Amounts in different
+ * currencies are never added: a sale with no currency is in `businessCurrency`,
+ * and the totals come one per currency.
  */
-export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: string) {
+export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: string, businessCurrency: string | null) {
   const byPublicId = new Map(customerRows.filter((c) => c.deletedAt == null).map((c) => [c.publicId, c] as const));
-  type Row = {
+  type Amounts = { outstanding: number; current: number; d30: number; d60: number; d90: number };
+  type Row = Amounts & {
     customerPublicId: string | null;
     customerName: string;
     customerEmail: string | null;
-    outstanding: number;
-    current: number;
-    d30: number;
-    d60: number;
-    d90: number;
+    currency: string | null;
     oldestDays: number;
     openCount: number;
   };
   const byCustomer = new Map<string, Row>();
-  const totals = { outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
+  const totals = new Map<string | null, Amounts & { currency: string | null }>();
 
   for (const sale of sales) {
     const outstanding = saleBalance(sale);
     if (outstanding <= 0) continue;
     const age = daysOpen(sale.saleDate, today);
     const bucket = agingBucketOf(age);
-    const key = sale.customerId ?? "__walkin__";
+    const currency = sale.currency ?? businessCurrency;
+    const key = `${sale.customerId ?? ""}\u0000${currency ?? ""}`;
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
       customerPublicId: sale.customerId ?? null,
       // Empty for walk-in sales (no customer) and a customer with no name: the window words both.
       customerName: customer ? customerDisplayName(customer) : "",
       customerEmail: customer?.email ?? null,
+      currency,
       outstanding: 0,
       current: 0,
       d30: 0,
@@ -82,10 +84,15 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     row.oldestDays = Math.max(row.oldestDays, age);
     row.openCount += 1;
     byCustomer.set(key, row);
-    totals.outstanding = round(totals.outstanding + outstanding);
-    totals[bucket] = round(totals[bucket] + outstanding);
+    const total = totals.get(currency) ?? { currency, outstanding: 0, current: 0, d30: 0, d60: 0, d90: 0 };
+    total.outstanding = round(total.outstanding + outstanding);
+    total[bucket] = round(total[bucket] + outstanding);
+    totals.set(currency, total);
   }
-  return { rows: [...byCustomer.values()].sort((a, b) => b.outstanding - a.outstanding), totals };
+  return {
+    rows: [...byCustomer.values()].sort((a, b) => b.outstanding - a.outstanding),
+    totals: [...totals.values()].sort((a, b) => String(a.currency).localeCompare(String(b.currency))),
+  };
 }
 
 const getAging = defineHandler(async ({ db, session }) => {
@@ -93,7 +100,7 @@ const getAging = defineHandler(async ({ db, session }) => {
     db.select().from(customerSales),
     db.select().from(customers),
   ]);
-  return agingOf(sales, customerRows, session.today);
+  return agingOf(sales, customerRows, session.today, (await readSettings(db)).currency);
 });
 
 /**
@@ -109,20 +116,22 @@ const getReminder = defineHandler(async ({ db, session, args }) => {
     .select()
     .from(customerSales)
     .where(and(eq(customerSales.customerId, customer.publicId)));
-  const outstanding = round(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
-  if (outstanding <= 0) throw new HttpError(409, "This customer has no outstanding balance");
+  const owed = totalsByCurrency(
+    sales.map((sale) => ({ currency: sale.currency, amount: saleBalance(sale) })),
+    (await readSettings(db)).currency,
+  );
+  if (owed.length === 0) throw new HttpError(409, "This customer has no outstanding balance");
 
   const language = args.language as Language;
   const wording = documentWording(language).reminder;
-  const currency = (await readSettings(db)).currency;
-  const amount = formatDocumentMoney(outstanding, currency, language);
+  // One amount per currency: what is owed in two currencies is never added up.
+  const amount = owed.map((total) => formatDocumentMoney(total.amount, total.currency, language)).join(" + ");
   const name = customerDisplayName(customer);
   return {
     customerId: customer.publicId,
     customerName: name,
     to: customer.email ?? "",
-    outstanding,
-    currency,
+    owed,
     language,
     subject: wording.subject(amount),
     body: wording.body(name, amount),

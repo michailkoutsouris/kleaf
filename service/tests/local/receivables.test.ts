@@ -66,6 +66,7 @@ describe("receivables aging", () => {
         customerPublicId: acme.publicId,
         customerName: "Acme",
         customerEmail: "ar@acme.example",
+        currency: "GBP",
         outstanding: 550,
         current: 100,
         d30: 150,
@@ -78,6 +79,7 @@ describe("receivables aging", () => {
         customerPublicId: beta.publicId,
         customerName: "Beta",
         customerEmail: null,
+        currency: "GBP",
         outstanding: 80,
         current: 0,
         d30: 0,
@@ -87,7 +89,7 @@ describe("receivables aging", () => {
         openCount: 1,
       },
     ]);
-    expect(aging.totals).toEqual({ outstanding: 630, current: 100, d30: 150, d60: 80, d90: 300 });
+    expect(aging.totals).toEqual([{ currency: "GBP", outstanding: 630, current: 100, d30: 150, d60: 80, d90: 300 }]);
   });
 
   it("recording a payment on a sale lowers the customer's balance", async () => {
@@ -120,7 +122,8 @@ describe("the aging buckets", () => {
   // Regression: the over-90 total once left out sales 91 to 120 days old, which sat in a bucket of their own.
   it("puts every sale older than 90 days in the 90+ bucket", () => {
     const sale = (saleDate: string, amount: number) => ({
-      customerPublicId: null,
+      customerId: null,
+      currency: null,
       saleDate,
       amount,
       paymentStatus: "unpaid",
@@ -132,8 +135,9 @@ describe("the aging buckets", () => {
       [sale(addDays(today, -30), 1), sale(addDays(today, -31), 2), sale(addDays(today, -91), 4), sale(addDays(today, -100), 8), sale(addDays(today, -200), 16)],
       [],
       today,
+      "EUR",
     );
-    expect(totals).toEqual({ outstanding: 31, current: 1, d30: 2, d60: 0, d90: 28 });
+    expect(totals).toEqual([{ currency: "EUR", outstanding: 31, current: 1, d30: 2, d60: 0, d90: 28 }]);
   });
 });
 
@@ -155,24 +159,35 @@ describe("the payment reminder", () => {
   it("is prepared in the chosen document language, naming the customer and the outstanding amount", async () => {
     const { service, acme } = await receivablesFile();
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
-    expect(english).toMatchObject({ customerId: acme.publicId, customerName: "Acme", to: "ar@acme.example", outstanding: 550, language: "en" });
+    expect(english).toMatchObject({ customerId: acme.publicId, customerName: "Acme", to: "ar@acme.example", owed: [{ currency: "GBP", amount: 550 }], language: "en" });
     expect(english.subject).toBe("Payment reminder: £550.00 outstanding");
     expect(english.body).toContain("Dear Acme,");
     expect(english.body).toContain("an outstanding balance of £550.00");
 
     const greek = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "el" });
-    expect(greek).toMatchObject({ customerName: "Acme", outstanding: 550, language: "el" });
+    expect(greek).toMatchObject({ customerName: "Acme", owed: [{ currency: "GBP", amount: 550 }], language: "el" });
     const spaced = (text: string) => text.replace(/\s/g, " "); // the amount's space is a no-break one
     expect(spaced(greek.subject)).toBe("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £");
     expect(greek.body).toContain("Αγαπητέ/ή Acme,");
     expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο 550,00 £");
   });
 
-  it("writes the amount with its currency's own decimals, as the app's money format does (STA-19)", async () => {
-    const { service, acme } = await receivablesFile();
+  it("writes each currency's amount with its own decimals and never adds currencies up (STA-19)", async () => {
+    const { service, acme, sale } = await receivablesFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
+    await sale("SAL-RCV00006", acme.publicId, daysAgo(3), 1200, "unpaid", 0);
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
-    expect(english.subject).toBe("Payment reminder: ¥550 outstanding");
+    expect(english.subject).toBe("Payment reminder: £550.00 + ¥1,200 outstanding");
+
+    const aging = await call(service, "receivables.getAging");
+    expect(aging.rows.filter((row: { customerPublicId: string }) => row.customerPublicId === acme.publicId)).toMatchObject([
+      { currency: "JPY", outstanding: 1200, openCount: 1 },
+      { currency: "GBP", outstanding: 550, openCount: 3 },
+    ]);
+    expect(aging.totals.map((total: { currency: string; outstanding: number }) => [total.currency, total.outstanding])).toEqual([
+      ["GBP", 630],
+      ["JPY", 1200],
+    ]);
   });
 
   it("is prepared for a customer with no email too, for a printed letter", async () => {
@@ -180,7 +195,7 @@ describe("the payment reminder", () => {
     expect(await call(service, "receivables.getReminder", { customerId: beta.publicId, language: "en" })).toMatchObject({
       customerName: "Beta",
       to: "",
-      outstanding: 80,
+      owed: [{ currency: "GBP", amount: 80 }],
     });
   });
 

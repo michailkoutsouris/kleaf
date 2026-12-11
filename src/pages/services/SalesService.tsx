@@ -81,7 +81,8 @@ const SalesService = () => {
     error: agingError,
     refetch: reloadAging,
   } = useRpcQuery(api.receivables.getAging, {});
-  const owingCustomers = aging?.rows?.length ?? 0;
+  // A customer who owes in two currencies has a row for each.
+  const owingCustomers = new Set(aging?.rows?.map((row) => row.customerPublicId)).size;
 
   // The client record types are narrower (enum fields) than the service's mapped rows.
   const customers = (pageData?.customers ?? []) as Customer[];

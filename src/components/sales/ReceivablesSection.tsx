@@ -48,7 +48,8 @@ export function ReceivablesSection({
   const language = useLanguage();
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
 
-  const money = (v: number) => formatMoney(v, currency);
+  /** Each row and total is in one currency; one with none is in the business currency. */
+  const money = (v: number, code: string | null) => formatMoney(v, code ?? currency);
   const rows = useMemo(
     () =>
       (aging?.rows ?? []).map((row) => ({
@@ -57,7 +58,8 @@ export function ReceivablesSection({
       })),
     [aging, language],
   );
-  const totals = aging?.totals;
+  const totals = aging?.totals ?? [];
+  const overdue = totals.filter((total) => total.d90 > 0);
 
   /** An age bucket: its amount, or a dash when nothing is owed in it. */
   const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
@@ -65,7 +67,7 @@ export function ReceivablesSection({
     accessorFn: amount,
     cell: ({ row }) =>
       amount(row.original) > 0 ? (
-        <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original))}</DataTableAmountText>
+        <DataTableAmountText className={overdue ? "text-destructive" : undefined}>{money(amount(row.original), row.original.currency)}</DataTableAmountText>
       ) : (
         <DataTablePlaceholder />
       ),
@@ -107,7 +109,7 @@ export function ReceivablesSection({
       id: "outstanding",
       accessorKey: "outstanding",
       cell: ({ row }) => (
-        <DataTableAmountText className="font-semibold">{money(row.original.outstanding)}</DataTableAmountText>
+        <DataTableAmountText className="font-semibold">{money(row.original.outstanding, row.original.currency)}</DataTableAmountText>
       ),
       enableSorting: false,
       enableHiding: false,
@@ -135,7 +137,7 @@ export function ReceivablesSection({
   const table = useDataTable({
     data: rows,
     columns,
-    getRowId: (row) => row.customerPublicId ?? row.customerName,
+    getRowId: (row) => `${row.customerPublicId ?? row.customerName}:${row.currency}`,
     initialState: {
       // Server order preserved (the table was never client-sorted).
       sorting: [],
@@ -151,15 +153,18 @@ export function ReceivablesSection({
       <SectionHeader
         className="pt-1"
         actions={
-          totals && rows.length > 0 ? (
+          totals.length > 0 && rows.length > 0 ? (
             <p className="text-control text-muted-foreground">
-              {t("Outstanding")}: <Figure className="font-semibold text-foreground">{money(totals.outstanding)}</Figure>
-              {totals.d90 > 0 ? (
+              {t("Outstanding")}:{" "}
+              <Figure className="font-semibold text-foreground">
+                {totals.map((total) => money(total.outstanding, total.currency)).join(" · ")}
+              </Figure>
+              {overdue.length > 0 ? (
                 <>
                   {" · "}
                   <span className="text-destructive">
                     {overNinety[0]}
-                    <Figure>{money(totals.d90)}</Figure>
+                    <Figure>{overdue.map((total) => money(total.d90, total.currency)).join(" + ")}</Figure>
                     {overNinety[1]}
                   </span>
                 </>

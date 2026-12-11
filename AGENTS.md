@@ -668,10 +668,11 @@ tax engine (see "Tax engine" below) on the basis the price oracle gives it
 `netAmount` and `taxAmount` are the sums of its lines. Lines no longer copy the
 catalog item's `vatRate`. A payment is the sale's
 `paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
-`receivables.getAging` groups what is open by customer and age bucket on the
-business date. `receivables.getReminder({ customerId, language })` is a read
+`receivables.getAging` groups what is open by customer, currency and age
+bucket on the business date, with one total per currency (amounts in two
+currencies are never added). `receivables.getReminder({ customerId, language })` is a read
 that prepares a payment reminder (the address on file, a subject and a body
-naming the customer and what they owe, in the document language, one of the
+naming the customer and what they owe, one amount per currency, in the document language, one of the
 interface's six) and writes nothing; the window (`PaymentReminderDialog`) turns it
 into a letter (`reminderDocument`, `src/lib/reminder-document.ts`) and hands it
 to `DocumentActions` like every printed document (see "Printed documents"
