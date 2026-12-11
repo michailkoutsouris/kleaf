@@ -284,6 +284,10 @@ export function formatMoney(
   );
 }
 
+/** An amount for a CSV cell: a plain number in its currency's decimals, no grouping or symbol, so a spreadsheet reads it as a number. */
+export const csvAmount = (amount: number | string | null | undefined, currencyCode: string | null | undefined): string =>
+  Number(amount ?? 0).toFixed(getCurrencyData(currencyCode)?.decimals ?? 2);
+
 /**
  * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
  * in different currencies are never added together. With no rows, a zero in

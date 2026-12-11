@@ -93,13 +93,46 @@ const getProductsServicesPageData = defineHandler(async (ctx) => {
   };
 });
 
+type QuarterSale = { date: string; amount: number; items?: Array<{ lineTotal: number; netAmount: number; taxAmount: number }> };
+
+/**
+ * The business year's four quarters of tax, each line's net and tax as the tax
+ * engine saved them (lineTotal is the gross), and the quarter's gross per day.
+ * Sale dates are business dates, so the quarter is read from the date itself.
+ */
+function vatQuarters(sales: QuarterSale[], year: string) {
+  const quarters = [1, 2, 3, 4].map((quarter) => ({ quarter, lines: 0, net: 0, vat: 0, gross: 0, days: new Map<string, number>() }));
+  for (const sale of sales) {
+    if (sale.date?.slice(0, 4) !== year) continue;
+    const q = quarters[Math.floor((Number(sale.date.slice(5, 7)) - 1) / 3)];
+    if (!q) continue;
+    for (const item of sale.items ?? []) {
+      q.lines += 1;
+      q.net += item.netAmount;
+      q.vat += item.taxAmount;
+      q.gross += item.lineTotal;
+    }
+    const day = sale.date.slice(0, 10);
+    q.days.set(day, (q.days.get(day) ?? 0) + sale.amount);
+  }
+  return quarters.map(({ days, ...q }) => ({
+    ...q,
+    net: r2(q.net),
+    vat: r2(q.vat),
+    gross: r2(q.gross),
+    days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, total]) => ({ date, total: r2(total) })),
+  }));
+}
+
 const getReportsPageData = defineHandler(async (ctx) => {
   const [customers, sales] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx)]);
   const totalRevenue = r2(sales.reduce((sum, sale) => sum + sale.amount, 0));
   const totalTransactions = sales.length;
+  const vatYear = ctx.session.today.slice(0, 4);
   return {
     customers,
     sales,
+    vat: { year: Number(vatYear), quarters: vatQuarters(sales, vatYear) },
     metrics: {
       customersWithSales: new Set(sales.filter((s) => s.customerId != null).map((s) => s.customerId)).size,
       totalRevenue,

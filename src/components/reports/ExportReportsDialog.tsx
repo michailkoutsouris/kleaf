@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv-export";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate } from "@/lib/formats";
+import { businessToday, csvAmount, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
 import {
@@ -121,7 +121,7 @@ export function ExportReportsDialog({
           downloadCsv(
             `${slug(report.name)}-${dateStamp()}.csv`,
             [d.groupHeader, d.valueHeader, t("Records")],
-            results[i].rows.map((r) => [r.label, d.l.money ? r.value.toFixed(2) : r.value, r.count]),
+            results[i].rows.map((r) => [r.label, d.l.money ? csvAmount(r.value, r.currency ?? currencyCode) : r.value, r.count]),
           );
         }
       }

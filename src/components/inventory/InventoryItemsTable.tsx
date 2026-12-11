@@ -8,7 +8,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
-import { formatNumber } from "@/lib/formats";
+import { csvAmount, formatNumber } from "@/lib/formats";
 import {
   deleteInventoryItem,
   type InventoryItem,
@@ -228,7 +228,7 @@ const InventoryItemsTable = ({
         meta: {
           label: t("Selling Price"),
           align: "right",
-          exportValue: (item) => ((item.sellingPrice ?? 0) > 0 ? Number(item.sellingPrice).toFixed(2) : ""),
+          exportValue: (item) => ((item.sellingPrice ?? 0) > 0 ? csvAmount(item.sellingPrice, currencyCode) : ""),
         },
       },
       {

@@ -49,14 +49,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { roundMoney } from "@/shared/tax-engine";
-
-type ReportsPageMetrics = {
-  customersWithSales: number;
-  totalRevenue: number;
-  totalTransactions: number;
-  averageTransaction: number;
-};
 
 // Ordinals differ by language ("1er trimestre", "1ο Τρίμηνο"), so each quarter is its own key.
 const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
@@ -85,14 +77,7 @@ const SalesService = () => {
     isPending: isLoading,
     error: pageError,
     refetch: reloadPage,
-  } = useRpcQuery<{
-    customers?: Customer[];
-    sales?: CustomerSaleRecord[];
-    metrics?: ReportsPageMetrics;
-  }>(
-    api.pageData.getReportsPageData,
-    {},
-  );
+  } = useRpcQuery(api.pageData.getReportsPageData, {});
   // What customers still owe, by age: the Receivables tab and its count.
   const {
     data: aging,
@@ -102,8 +87,9 @@ const SalesService = () => {
   } = useRpcQuery(api.receivables.getAging, {});
   const owingCustomers = aging?.rows?.length ?? 0;
 
-  const customers = pageData?.customers ?? [];
-  const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
+  // The client record types are narrower (enum fields) than the service's mapped rows.
+  const customers = (pageData?.customers ?? []) as Customer[];
+  const sales = useMemo(() => (pageData?.sales ?? []) as CustomerSaleRecord[], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
   /** A sale's buyer as its table row names it ("" when unknown). */
   const buyerName = (sale: CustomerSaleRecord) =>
@@ -113,54 +99,16 @@ const SalesService = () => {
     name: (sale) => buyerName(sale) || sale.id,
   });
 
-  // ── VAT summary (client-side, current year's quarters) ─────────────
-  const vatYear = new Date().getFullYear();
+  // ── Tax by quarter: the server adds it up over the business year ──
+  const vatYear = pageData?.vat.year ?? Number(businessToday(timeZone).slice(0, 4));
   const [vatQuarter, setVatQuarter] = useState<number>(
-    () => Math.floor(new Date().getMonth() / 3) + 1,
+    () => Math.floor((Number(businessToday(timeZone).slice(5, 7)) - 1) / 3) + 1,
   );
-
-  const vatSummary = useMemo(() => {
-    const startMonth = (vatQuarter - 1) * 3;
-    const totals = { lines: 0, net: 0, vat: 0, gross: 0 };
-    for (const sale of sales) {
-      if (!sale.date) continue;
-      const saleDate = new Date(sale.date);
-      if (Number.isNaN(saleDate.getTime())) continue;
-      if (saleDate.getFullYear() !== vatYear) continue;
-      const month = saleDate.getMonth();
-      if (month < startMonth || month > startMonth + 2) continue;
-      // Each line's net and tax as the tax engine saved them (lineTotal is the gross).
-      for (const item of sale.items ?? []) {
-        totals.lines += 1;
-        totals.net += Number(item.netAmount ?? item.lineTotal) || 0;
-        totals.vat += Number(item.taxAmount) || 0;
-        totals.gross += Number(item.lineTotal) || 0;
-      }
-    }
-    return totals;
-  }, [sales, vatQuarter, vatYear]);
-
-  // Daily gross sales for the selected quarter (chart series).
-  const vatDailySeries = useMemo(() => {
-    const startMonth = (vatQuarter - 1) * 3;
-    const byDay = new Map<string, number>();
-    for (const sale of sales) {
-      const d = new Date(sale.date);
-      if (Number.isNaN(d.getTime())) continue;
-      if (d.getFullYear() !== vatYear) continue;
-      const q = Math.floor(d.getMonth() / 3);
-      if (q !== vatQuarter - 1) continue;
-      const key = sale.date.slice(0, 10);
-      byDay.set(key, (byDay.get(key) ?? 0) + Number(sale.amount ?? 0));
-    }
-    return [...byDay.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, total]) => ({
-        date,
-        label: date.slice(8, 10) + "/" + date.slice(5, 7),
-        total: roundMoney(total),
-      }));
-  }, [sales, vatQuarter, vatYear]);
+  const vatSummary = pageData?.vat.quarters[vatQuarter - 1] ?? { lines: 0, net: 0, vat: 0, gross: 0, days: [] };
+  const vatDailySeries = vatSummary.days.map(({ date, total }) => ({
+    label: formatDate(`${date}T00:00:00`, { day: "2-digit", month: "2-digit" }),
+    total,
+  }));
 
   const csv = useTableCsv<CustomerSaleRecord>();
 
@@ -217,32 +165,8 @@ const SalesService = () => {
     </>
   );
 
-  const metrics = useMemo<ReportsPageMetrics>(() => {
-    if (pageData?.metrics) {
-      return pageData.metrics;
-    }
-
-    const totalRevenue = sales.reduce(
-      (sum, sale) => sum + Number(sale.amount),
-      0,
-    );
-    const totalTransactions = sales.length;
-
-    return {
-      customersWithSales: new Set(
-        sales
-          .filter(
-            (sale) =>
-              sale.customerId !== null && sale.customerId !== undefined,
-          )
-          .map((sale) => String(sale.customerId)),
-      ).size,
-      totalRevenue,
-      totalTransactions,
-      averageTransaction:
-        totalTransactions > 0 ? totalRevenue / totalTransactions : 0,
-    };
-  }, [pageData?.metrics, sales]);
+  // The all-time figures are the server's.
+  const metrics = pageData?.metrics ?? { customersWithSales: 0, totalRevenue: 0, totalTransactions: 0, averageTransaction: 0 };
 
   // The tiles' periods: each sale counts on its business date.
   const tileSeries = useMemo(() => {
