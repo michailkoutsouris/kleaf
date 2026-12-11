@@ -9,7 +9,7 @@ import { InsetList } from "@/components/ui/list";
 import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { addLeadActivity, type LeadActivityRecord, type LeadRecord } from "@/lib/crm-storage";
+import { addLeadActivity, type LeadActivityRecord, type LeadRecord } from "./crm-storage";
 import { formatDate, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";

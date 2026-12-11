@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "./location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import type { LocationRecord } from "@/lib/locations-storage";
+import type { LocationRecord } from "./locations-storage";
 
 const locations = vi.hoisted(() => ({ list: [] as Array<Record<string, unknown>> }));
 
@@ -13,7 +13,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 }));
 
 // The quick-add pane is the real LocationDialog; here it only reports a saved location.
-vi.mock("@/components/locations/LocationDialog", () => ({
+vi.mock("./LocationDialog", () => ({
   LocationDialog: ({ onSaved }: { onSaved: (location: LocationRecord) => void }) => (
     <button
       type="button"

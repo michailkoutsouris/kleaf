@@ -2,14 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { LocationDialog } from "./LocationDialog";
 
 const saveLocationMock = vi.fn();
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-vi.mock("@/lib/locations-storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/locations-storage")>()),
+vi.mock("./locations-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./locations-storage")>()),
   saveLocation: (...args: unknown[]) => saveLocationMock(...args),
 }));
 

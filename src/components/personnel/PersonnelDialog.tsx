@@ -1,6 +1,6 @@
 import { useRef, useState, useId } from "react";
 
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { OfficialJobTitlePicker } from "@/components/personnel/OfficialJobTitlePicker";
 import { Button } from "@/components/ui/button";

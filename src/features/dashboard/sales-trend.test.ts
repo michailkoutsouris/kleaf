@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSeasonalWeekdaySeries } from "@/lib/sales-trend";
+import { buildSeasonalWeekdaySeries } from "./sales-trend";
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 

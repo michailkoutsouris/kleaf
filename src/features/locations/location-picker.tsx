@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import { LocationDialog } from "./LocationDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { t } from "@/lib/i18n";
-import type { LocationRecord } from "@/lib/locations-storage";
+import type { LocationRecord } from "./locations-storage";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";

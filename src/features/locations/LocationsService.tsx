@@ -2,8 +2,8 @@ import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
 import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
-import LocationsTable from "@/components/locations/LocationsTable";
-import { LocationDialog } from "@/components/locations/LocationDialog";
+import LocationsTable from "./LocationsTable";
+import { LocationDialog } from "./LocationDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import type { LocationRecord } from "@/lib/locations-storage";
+import type { LocationRecord } from "./locations-storage";
 
 const LocationsService = () => {
   const { timeZone } = useBusiness();

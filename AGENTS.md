@@ -956,7 +956,7 @@ first unlock of a run the desktop shell shows one OS notification saying how
 many items need attention (`desktop/attention-notice.ts`), none when the list
 is empty, and none for later unlocks. Tests:
 `service/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
-`src/components/dashboard/NeedsAttentionCard.test.tsx`,
+`src/features/dashboard/NeedsAttentionCard.test.tsx`,
 `desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`. Each
 reminder is data only: its category, the record's own name or id as `title`,
 `amount`, `date`, `meta`, and its `link` (where it is resolved, see "Links"
@@ -1866,7 +1866,7 @@ business file has none. ROs inherit the vehicle's location, appointments the
 staff member's then the vehicle's, stock counts the counted item's, a
 replenishment order its items', a posted recurring expense the default. Edits
 use `optionalLocation` (validated when sent, else unchanged). Every reference is a **manual**
-delete blocker. Client: `useLocationPicker` (`src/components/locations/location-picker.tsx`),
+delete blocker. Client: `useLocationPicker` (`src/features/locations/location-picker.tsx`),
 which shows the default without writing it. The location picker is the one
 place a record says where it is: no free-text location field beside it (the
 staff "work location" text was removed for this).
@@ -1894,13 +1894,13 @@ and the exports never add two currencies together. `getReportSchema` and
 `getFilterOptions` return only labels, kinds and values; the schema also names
 the count metric's field (`countMetric`, every source lists it), so the client
 never spells that sentinel. On the client `resolveReportLabels(catalog, config)`
-(`src/lib/reports-storage.ts`) is the one view of a report: its translated
+(`src/features/reports/reports-storage.ts`) is the one view of a report: its translated
 measure, group, money-ness and summary lines, used by the builder, the save
 dialog and the exports alike. Saved reports (`RPT-`,
 `saved_reports`) are disposable config: idempotent CRUD with soft delete but no
 History entries. PDF and CSV exports go through the native save dialog. Tests:
 `service/tests/local/reports.test.ts`, the report case in
-`currency-never-mixed.test.ts`, `src/pages/services/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
+`currency-never-mixed.test.ts`, `src/features/reports/ReportBuilderService.test.tsx` and `desktop/e2e/reports.spec.ts`.
 The builder's parts (export, PDF, save dialog) are in `src/components/report-builder/`;
 the Sales page is `SalesService.tsx`, its parts in `src/components/sales/`.
 

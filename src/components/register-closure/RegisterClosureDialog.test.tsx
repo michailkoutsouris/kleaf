@@ -28,7 +28,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: () => ({ data: locationList.rows }),
 }));
 
-vi.mock("@/components/locations/LocationDialog", () => ({
+vi.mock("@/features/locations/LocationDialog", () => ({
   LocationDialog: () => null,
 }));
 

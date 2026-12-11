@@ -17,8 +17,8 @@ import {
 import { useReducedMotion } from "motion/react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { ExportReportsDialog } from "@/components/report-builder/ExportReportsDialog";
-import { SaveReportDialog } from "@/components/report-builder/SaveReportDialog";
+import { ExportReportsDialog } from "./ExportReportsDialog";
+import { SaveReportDialog } from "./SaveReportDialog";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -84,7 +84,7 @@ import {
   reportSummary,
   resolveReportLabels,
   saveReport,
-} from "@/lib/reports-storage";
+} from "./reports-storage";
 import { cn } from "@/lib/utils";
 import { errorToast } from "@/lib/errors";
 

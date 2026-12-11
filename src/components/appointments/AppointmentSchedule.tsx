@@ -5,7 +5,7 @@ import type { AppointmentSchedulePreference } from "@/shared/preferences";
 import AppointmentsTable from "@/components/appointments/AppointmentsTable";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { Toggle } from "@/components/ui/toggle";
-import { locationLabel } from "@/components/locations/location-picker";
+import { locationLabel } from "@/features/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { CalendarCheckIcon, CalendarBlankIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
@@ -24,7 +24,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "@/lib/appointment-scheduling";
 import { formatDate, weekStartsOn } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
-import type { LocationRecord } from "@/lib/locations-storage";
+import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/lib/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import {

@@ -11,7 +11,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { FloppyDiskIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { saveLead, type LeadRecord } from "@/lib/crm-storage";
+import { saveLead, type LeadRecord } from "./crm-storage";
 import type { Customer } from "@/lib/customers-storage";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";

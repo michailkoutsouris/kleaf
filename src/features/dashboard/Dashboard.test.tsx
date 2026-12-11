@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setFormatOverride } from "@/lib/formats";
 import { businessWrapper } from "@/test/business";
-import Dashboard from "@/pages/Dashboard";
+import Dashboard from "./Dashboard";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 

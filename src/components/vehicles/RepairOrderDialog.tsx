@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useId } from "react";
 import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/components/catalog/CatalogItemDialog";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";

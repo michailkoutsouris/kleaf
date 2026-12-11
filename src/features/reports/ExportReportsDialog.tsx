@@ -18,8 +18,8 @@ import {
   formatReportValue,
   reportSummary,
   resolveReportLabels,
-} from "@/lib/reports-storage";
-import { type ReportPdfSection, downloadReportPdf } from "@/components/report-builder/ReportPdf";
+} from "./reports-storage";
+import { type ReportPdfSection, downloadReportPdf } from "./ReportPdf";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";

@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LOCATION_TYPE } from "@/components/locations/location-ui";
+import { LOCATION_TYPE } from "./location-ui";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -25,7 +25,7 @@ import {
   saveLocation,
   type LocationRecord,
   type LocationType,
-} from "@/lib/locations-storage";
+} from "./locations-storage";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { locationSchema, maxLengths } from "@/lib/validation";

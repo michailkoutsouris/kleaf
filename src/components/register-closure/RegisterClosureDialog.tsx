@@ -20,7 +20,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { WarningIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "@/lib/sales-storage";

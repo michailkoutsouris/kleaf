@@ -46,7 +46,7 @@ import {
   formatUnitLabel,
   normalizeInventoryUnitValue,
 } from "@/lib/unit-options";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { supplierQuickAdd } from "@/components/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";

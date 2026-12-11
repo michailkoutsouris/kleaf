@@ -25,7 +25,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a location",
     rpc: "locations.upsertLocation",
-    save: async (version) => (await import("./locations-storage")).saveLocation({ id: "LOC-1", name: "Shop", version }),
+    save: async (version) => (await import("@/features/locations/locations-storage")).saveLocation({ id: "LOC-1", name: "Shop", version }),
   },
   {
     name: "a price list",
@@ -36,7 +36,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a lead",
     rpc: "crm.upsertLead",
-    save: async (version) => (await import("./crm-storage")).saveLead({ id: "LEA-1", title: "Fleet deal", version }),
+    save: async (version) => (await import("@/features/crm/crm-storage")).saveLead({ id: "LEA-1", title: "Fleet deal", version }),
   },
   {
     name: "a shift",
@@ -162,17 +162,17 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a lead's stage",
     rpc: "crm.updateLeadStage",
-    save: async (version) => (await import("./crm-storage")).updateLeadStage("LEA-1", version, "contacted"),
+    save: async (version) => (await import("@/features/crm/crm-storage")).updateLeadStage("LEA-1", version, "contacted"),
   },
   {
     name: "a lead's activity",
     rpc: "crm.addActivity",
-    save: async (version) => (await import("./crm-storage")).addLeadActivity("LEA-1", version, "note", "Called", 1),
+    save: async (version) => (await import("@/features/crm/crm-storage")).addLeadActivity("LEA-1", version, "note", "Called", 1),
   },
   {
     name: "a won lead",
     rpc: "crm.convertLead",
-    save: async (version) => (await import("./crm-storage")).convertLead("LEA-1", version),
+    save: async (version) => (await import("@/features/crm/crm-storage")).convertLead("LEA-1", version),
   },
   {
     name: "an appointment's status",
@@ -233,7 +233,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a saved report",
     rpc: "reports.saveReport",
     save: async (version) =>
-      (await import("./reports-storage")).saveReport({ id: "RPT-1", expectedVersion: version, name: "Spend", config: {} as never }),
+      (await import("@/features/reports/reports-storage")).saveReport({ id: "RPT-1", expectedVersion: version, name: "Spend", config: {} as never }),
   },
   {
     name: "a calendar event",

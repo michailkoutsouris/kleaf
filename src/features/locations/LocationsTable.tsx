@@ -13,11 +13,11 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText, DataTableContactLink, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import { LOCATION_TYPE } from "@/components/locations/location-ui";
+import { LOCATION_TYPE } from "./location-ui";
 import {
   deleteLocation,
   type LocationRecord,
-} from "@/lib/locations-storage";
+} from "./locations-storage";
 
 /* ── Types ─────────────────────────────────────────────────────────── */
 

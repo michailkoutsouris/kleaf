@@ -19,11 +19,11 @@ vi.mock("@/lib/rpc-hooks", () => ({
 vi.mock("@/lib/csv-export", () => ({
   downloadCsv: (...args: unknown[]) => downloadCsvMock(...args),
 }));
-vi.mock("@/components/report-builder/ReportPdf", () => ({
+vi.mock("./ReportPdf", () => ({
   downloadReportPdf: (...args: unknown[]) => downloadReportPdfMock(...args),
 }));
-vi.mock("@/lib/reports-storage", async (importActual) => ({
-  ...(await importActual<typeof import("@/lib/reports-storage")>()),
+vi.mock("./reports-storage", async (importActual) => ({
+  ...(await importActual<typeof import("./reports-storage")>()),
   saveReport: vi.fn(),
   deleteReport: vi.fn(),
 }));
@@ -61,9 +61,9 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ),
 }));
 
-import ReportBuilderService from "@/pages/services/ReportBuilderService";
+import ReportBuilderService from "./ReportBuilderService";
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
-import { deleteReport, saveReport } from "@/lib/reports-storage";
+import { deleteReport, saveReport } from "./reports-storage";
 
 // The page's actions (Export, Save report) live in the shell's top bar.
 const TopBarActions = () => <div>{usePageActions()}</div>;

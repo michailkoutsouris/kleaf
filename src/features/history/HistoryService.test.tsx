@@ -24,7 +24,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: () => ({ data: { entries: log.entries }, isPending: false }),
 }));
 
-import HistoryService from "@/pages/services/HistoryService";
+import HistoryService from "./HistoryService";
 
 describe("HistoryService", () => {
   beforeEach(() => {

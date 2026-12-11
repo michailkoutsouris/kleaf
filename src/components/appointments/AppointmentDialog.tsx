@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useId } from "react";
 
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/components/customers/customer-picker";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { useVehiclePicker } from "@/components/vehicles/vehicle-picker";
@@ -31,7 +31,7 @@ import {
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "@/components/appointments/appointment-ui";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "@/lib/appointment-confirmation";
-import type { LocationRecord } from "@/lib/locations-storage";
+import type { LocationRecord } from "@/features/locations/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { customerDisplayName } from "@/shared/customer-name";

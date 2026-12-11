@@ -22,7 +22,7 @@ import { toast } from "@/lib/toast";
 import { errorToast } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { reverseActivity } from "@/lib/history-storage";
+import { reverseActivity } from "./history-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, formatDate, hiddenAmount, isDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";

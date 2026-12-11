@@ -8,7 +8,7 @@ import {
   usePaymentActions,
   billFromOrder,
 } from "@/components/purchase-orders/OrderPayment";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   type SidecarAction,

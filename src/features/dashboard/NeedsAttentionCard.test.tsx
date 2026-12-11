@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NeedsAttentionCard } from "@/components/dashboard/NeedsAttentionCard";
+import { NeedsAttentionCard } from "./NeedsAttentionCard";
 import { setFormatOverride } from "@/lib/formats";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
 

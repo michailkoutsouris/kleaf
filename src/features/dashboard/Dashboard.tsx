@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { NeedsAttentionCard } from "@/components/dashboard/NeedsAttentionCard";
+import { NeedsAttentionCard } from "./NeedsAttentionCard";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,7 +31,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
-import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "@/lib/sales-trend";
+import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "./sales-trend";
 import type { DailySale } from "@/lib/sales-storage";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";

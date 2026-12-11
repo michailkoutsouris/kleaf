@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { setLanguage, t } from "@/lib/i18n";
-import type { LeadRecord } from "@/lib/crm-storage";
+import type { LeadRecord } from "./crm-storage";
 import { RpcError } from "@/lib/rpc-client";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 
@@ -31,9 +31,9 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
 }));
 
-vi.mock("@/lib/crm-storage", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/crm-storage")>(
-    "@/lib/crm-storage",
+vi.mock("./crm-storage", async () => {
+  const actual = await vi.importActual<typeof import("./crm-storage")>(
+    "./crm-storage",
   );
   return {
     ...actual,
@@ -80,7 +80,7 @@ vi.mock("@/components/services/ServicePageShell", () => ({
   ),
 }));
 
-import CrmService from "@/pages/services/CrmService";
+import CrmService from "./CrmService";
 
 const renderCrmService = (path = "/operations/crm") =>
   render(

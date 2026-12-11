@@ -1,7 +1,7 @@
 import { useMemo, useState, useId } from "react";
 
 import { useCustomerPicker } from "@/components/customers/customer-picker";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {

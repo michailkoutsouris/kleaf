@@ -1,4 +1,4 @@
-import type { LeadRecord, LeadStage } from "@/lib/crm-storage";
+import type { LeadRecord, LeadStage } from "./crm-storage";
 import { formatDate, RECORD_DATE } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";

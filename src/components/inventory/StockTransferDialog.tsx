@@ -1,6 +1,6 @@
 import { useState, useId } from "react";
 
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";

@@ -23,7 +23,7 @@ import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
-const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Dashboard = lazy(() => import("@/features/dashboard/Dashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const OrganizationSettings = lazy(
   () => import("./pages/settings/OrganizationSettings"),
@@ -40,10 +40,10 @@ const CustomerDetailPage = lazy(
 );
 const SalesService = lazy(() => import("./pages/services/SalesService"));
 const ReportBuilderService = lazy(
-  () => import("./pages/services/ReportBuilderService"),
+  () => import("@/features/reports/ReportBuilderService"),
 );
 const LocationsService = lazy(
-  () => import("./pages/services/LocationsService"),
+  () => import("@/features/locations/LocationsService"),
 );
 const SuppliersAndOrdersService = lazy(
   () => import("./pages/services/SuppliersAndOrdersService"),
@@ -67,12 +67,12 @@ const AppointmentsService = lazy(
 const QuotesService = lazy(
   () => import("./pages/services/QuotesService"),
 );
-const CrmService = lazy(() => import("./pages/services/CrmService"));
+const CrmService = lazy(() => import("@/features/crm/CrmService"));
 const InvoicingService = lazy(
   () => import("./pages/services/InvoicingService"),
 );
 const CalendarService = lazy(() => import("./pages/services/CalendarService"));
-const HistoryService = lazy(() => import("./pages/services/HistoryService"));
+const HistoryService = lazy(() => import("@/features/history/HistoryService"));
 const ProductsServices = lazy(() => import("./pages/ProductsServices"));
 
 // Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).

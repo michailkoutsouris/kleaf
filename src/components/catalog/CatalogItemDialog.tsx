@@ -31,7 +31,7 @@ import CatalogManualTemplateFields, {
 } from "./CatalogManualTemplateFields";
 import ProductSuppliersManager from "./ProductSuppliersManager";
 import ProductBundleManager from "./ProductBundleManager";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";

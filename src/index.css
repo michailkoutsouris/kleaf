@@ -6,7 +6,7 @@
 @import "./tailwind.css";
 @import "./components/layout.css";
 @import "./components/ui/metric-tile.css";
-@import "./pages/services/report-builder.css";
+@import "./features/reports/report-builder.css";
 @import "./components/ui/toaster.css";
 @import "./components/ui/settings-panel.css";
 @import "./components/command-palette.css";
