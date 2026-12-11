@@ -16,6 +16,10 @@
 // It is also the delete guard's allow-list (`deleteBlockers`, run by
 // ../local/deleteGuard.ts) and names the owned rows an undo puts back
 // (`replacedChildren`, `snapshotLines`), so each entity is declared once.
+// `blockRefs` and `deleteBlockers` are two rules, not one list twice: undoing a
+// creation must leave no live row pointing at the record (a received order
+// too), while a delete counts only what it would break (open orders, say) and
+// says whether that resolves with it (cascade) or by hand (manual).
 
 import { toSnakeCase } from "drizzle-orm/casing";
 
@@ -30,6 +34,12 @@ export interface EntityRef {
   label?: string; // human label for the referencing kind (for blocker messages)
   /** Extra SQL condition ANDed into the blocker count (e.g. only consumed lines). */
   where?: string;
+  /**
+   * A cascadeRef that only History undo of the entity's creation removes, not
+   * a delete: the vehicle check-in log is a register, so a deleted repair
+   * order or rental keeps its entry.
+   */
+  undoOnly?: true;
 }
 
 export interface EntityDescriptor {
@@ -454,7 +464,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
-    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id" }],
+    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id", undoOnly: true }],
     selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "completed rental agreement" },
   },
   booking: {
@@ -596,7 +606,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     ],
     cascadeRefs: [
       { table: "repair_order_items", column: "repair_order_id" },
-      { table: "vehicle_check_ins", column: "related_public_id" },
+      { table: "vehicle_check_ins", column: "related_public_id", undoOnly: true },
     ],
     selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
@@ -665,7 +675,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     table: "personnel",
     // A staff member: undoing its creation waits until its shifts are gone.
     reversible: true,
-    label: (r) => firstOf(r.full_name, r.fullName, r.publicId),
+    label: (r) => firstOf(r.fullName, r.publicId),
     blockRefs: [{ table: "work_shifts", column: "personnel_public_id", label: "shift" }],
     cascadeRefs: [],
   },

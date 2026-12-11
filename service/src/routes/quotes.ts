@@ -3,7 +3,7 @@
 // customer's answer: declining is a status change, accepting converts the
 // quote into a customer sale (./customerSales.ts) in the same write
 // transaction and links the two.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
@@ -54,12 +54,8 @@ async function mapQuote(
   let customerName: string | undefined;
   let customerEmail: string | undefined;
   if (quote.customerPublicId) {
-    const [c] = await db
-      .select()
-      .from(customers)
-      .where(and(eq(customers.publicId, quote.customerPublicId)))
-      .limit(1);
-    if (c && c.deletedAt == null) {
+    const c = await findLive(db, customers, quote.customerPublicId);
+    if (c) {
       customerName = customerDisplayName(c) || undefined;
       customerEmail = c.email ?? undefined;
     }
@@ -98,7 +94,7 @@ async function mapQuote(
     notes: quote.notes ?? undefined,
     acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
     notice: quote.notice ?? null,
-    language: documentLanguage(quote.language, "el"),
+    language: documentLanguage(quote.language), // always stored: upsert sets it
     version: quote.version,
     items,
   };
@@ -126,15 +122,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
   let discountTotal = 0;
   let total = 0;
   for (const [index, raw] of lines.entries()) {
-    const catId = safeNormalizePublicId(raw.catalogItemId);
-    const [catRow] = catId
-      ? await db
-          .select()
-          .from(productsServices)
-          .where(and(eq(productsServices.publicId, catId)))
-          .limit(1)
-      : [];
-    const cat = catRow && catRow.deletedAt == null ? catRow : null;
+    const cat = await findLive(db, productsServices, raw.catalogItemId);
     const quantity = qty(raw.quantity, 1);
     const unitPrice = money(raw.unitPrice, Number(cat?.defaultPrice ?? 0));
     const discountAmount = money(raw.discountAmount ?? 0, 0);
@@ -198,7 +186,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       let customer: Customer | null = null;
       if (customerId) {
-        [customer = null] = await tx.select().from(customers).where(and(eq(customers.publicId, customerId), isNull(customers.deletedAt))).limit(1);
+        customer = await findLive(tx, customers, customerId);
         if (!customer) throw new HttpError(404, "Customer not found");
       }
       const customerPublicId = customer?.publicId ?? null;
@@ -212,7 +200,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
         issueDate: toOptionalString(args.issueDate) ?? session.today,
         validUntil: toOptionalString(args.validUntil),
         currency: normalizeCurrencyCode(args.currency) ?? existing?.currency ?? ((await readSettings(tx)).currency),
-        language: documentLanguage(args.language ?? existing?.language, "el"),
+        language: documentLanguage(args.language ?? existing?.language, (await readSettings(tx)).documentLanguage),
         notes: toOptionalString(args.notes),
       };
       let base: Quote;

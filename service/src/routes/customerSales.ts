@@ -204,11 +204,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
       categoryCode: item.catalog.categoryCode ?? undefined,
       categoryLabel: item.catalog.categoryLabel ?? undefined,
     };
-    const [prior] = await db
-      .select()
-      .from(customerSaleItems)
-      .where(and(eq(customerSaleItems.publicId, publicId)))
-      .limit(1);
+    const prior = await findByPublicId(db, customerSaleItems, publicId);
     if (prior && prior.customerSaleId !== salePublicId) {
       throw new HttpError(409, `Sale line ${publicId} belongs to another sale`);
     }

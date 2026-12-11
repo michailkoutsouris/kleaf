@@ -4,7 +4,8 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { OPEN_PURCHASE_ORDER_STATUSES, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
+import { SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
+import { descriptorFor } from "../lib/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -68,33 +69,24 @@ function supplierBase(s: Supplier) {
   };
 }
 
-// The other modules' tables that refer to a supplier, counted per supplier.
-const DEPENDENT_COUNTS = [
-  { key: "itemCount", table: "inventory_items", column: "primary_supplier_id", where: "" },
-  { key: "productCount", table: "product_service_suppliers", column: "supplier_id", where: "" },
-  {
-    key: "openOrderCount",
-    table: "purchase_orders",
-    column: "supplier_id",
-    where: ` AND status IN (${OPEN_PURCHASE_ORDER_STATUSES.map((status) => `'${status}'`).join(",")})`,
-  },
-] as const;
-type DependentCounts = Record<(typeof DEPENDENT_COUNTS)[number]["key"], number>;
+// The supplier's delete blockers (ENTITY_REGISTRY), counted per supplier, by the list field that shows them.
+const DEPENDENT_COUNTS = { itemCount: "items", productCount: "product_links", openOrderCount: "open_pos" } as const;
+type DependentCounts = Record<keyof typeof DEPENDENT_COUNTS, number>;
 
-/** Each supplier's live items, catalog product links and open purchase orders. */
+/** Each supplier's live items, catalog product links and open purchase orders, in one read. */
 function dependentCounts(db: LocalDb): (publicId: string) => DependentCounts {
-  const byKey = new Map<string, Map<string, number>>();
-  for (const { key, table, column, where } of DEPENDENT_COUNTS) {
-    const rows = db.all<{ supplier: string; n: number }>(sql`
-      SELECT ${sql.raw(column)} AS supplier, count(*) AS n FROM ${sql.raw(table)}
-      WHERE deleted_at IS NULL${sql.raw(where)}
-      GROUP BY 1`);
-    byKey.set(key, new Map(rows.map((r) => [r.supplier, Number(r.n)])));
-  }
-  return (publicId) =>
-    Object.fromEntries(
-      DEPENDENT_COUNTS.map(({ key }) => [key, byKey.get(key)?.get(publicId) ?? 0]),
-    ) as DependentCounts;
+  const rules = descriptorFor("inventory_supplier")!.deleteBlockers!;
+  // Each rule's `$1` (the supplier) becomes the outer row's id: one correlated count per rule.
+  const columns = Object.entries(DEPENDENT_COUNTS).map(([field, key]) => {
+    const rule = rules.find((r) => r.key === key)!;
+    return sql.raw(`(SELECT count(*) FROM "${rule.table}" WHERE ${rule.where.replaceAll("$1", "s.public_id")}) AS "${field}"`);
+  });
+  const rows = db.all<{ supplier: string } & DependentCounts>(sql`
+    SELECT s.public_id AS supplier, ${sql.join(columns, sql.raw(", "))}
+    FROM inventory_suppliers s WHERE s.deleted_at IS NULL`);
+  const bySupplier = new Map(rows.map(({ supplier, ...counts }) => [supplier, counts]));
+  const none = Object.fromEntries(Object.keys(DEPENDENT_COUNTS).map((field) => [field, 0])) as DependentCounts;
+  return (publicId) => bySupplier.get(publicId) ?? none;
 }
 
 /** The full supplier (get and save): its contacts, primary first, and its dependent counts. */

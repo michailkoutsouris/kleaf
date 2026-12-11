@@ -17,18 +17,10 @@ import { NEXT_VERSION } from "./mutations";
 
 const identifier = (name: string) => sql.raw(`"${name}"`);
 
-/**
- * Whether the business file has this table yet. A table whose module is not
- * ported has no rows, so its rules count nothing (as in ./reverse.ts).
- */
-export const hasTable = (db: LocalDb, table: string) =>
-  db.get(sql`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ${table}`) !== undefined;
-
 /** Which dependents block deleting this entity, classified cascade or manual. No writes. */
 export function analyzeDelete(db: LocalDb, entityType: string, publicId: string): DeleteAnalysis {
   const blockers: DeleteBlocker[] = [];
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
-    if (!hasTable(db, rule.table)) continue;
     const row = db.get<{ n: number }>(sql`
       SELECT count(*) AS n FROM ${identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
     const count = Number(row?.n ?? 0);
@@ -71,7 +63,7 @@ export function guardDelete(
   if (analysis.manual.length > 0) throw blocked(manualBlockerMessage(analysis), analysis);
   if (analysis.cascadeable.length === 0) return analysis;
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
-    if (!rule.cascade || !hasTable(tx, rule.table)) continue;
+    if (!rule.cascade) continue;
     const where = guardWhereSql(rule.where, publicId);
     const set =
       rule.cascade.op === "delete"

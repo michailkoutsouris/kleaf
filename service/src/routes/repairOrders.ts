@@ -7,7 +7,7 @@ import { and, eq } from "drizzle-orm";
 
 import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { REPAIR_ORDER_MACHINE } from "../../../src/shared/vocabularies";
@@ -120,9 +120,8 @@ async function replaceLineItems(db: Db, args: {
         version: NEXT_VERSION, updatedAt: args.now,
       }).where(eq(repairOrderItems.id, found.id));
     } else {
-      const claimed = await db.select().from(repairOrderItems)
-        .where(and(eq(repairOrderItems.publicId, publicId))).limit(1);
-      if (claimed[0] && claimed[0].repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
+      const claimed = await findByPublicId(db, repairOrderItems, publicId);
+      if (claimed && claimed.repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
       await db.insert(repairOrderItems).values({
 publicId, repairOrderId: args.roPublicId, createdAt: args.now,
         ...buildCreateSyncFields({ now: args.now }), ...payload,
@@ -171,10 +170,7 @@ export async function consumePartStock(db: Db, args: {
     if (item.consumedFromStock) continue;
     const requestedMovementId = movementByItem.get(item.publicId);
     if (requestedMovementId) {
-      const norm = safeNormalizePublicId(requestedMovementId);
-      const existingMovement = norm
-        ? (await db.select().from(inventoryStockMovements).where(and(eq(inventoryStockMovements.publicId, norm))).limit(1))[0]
-        : undefined;
+      const existingMovement = await findByPublicId(db, inventoryStockMovements, requestedMovementId);
       if (existingMovement && existingMovement.deletedAt == null) {
         if (existingMovement.referenceType !== "repairOrder" || existingMovement.referenceId !== args.ro.publicId) {
           throw new HttpError(409, "Repair order stock movement ID collision");

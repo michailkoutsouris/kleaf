@@ -10,12 +10,11 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { inventorySuppliers, purchaseOrders, recurringExpenses, roundTo } from "../local/schema";
+import { inventorySuppliers, recurringExpenses, roundTo } from "../local/schema";
 import { HttpError } from "../session";
-import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
-import { resolveLocation } from "./locations";
+import { createPurchaseOrder } from "./purchaseOrders";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
@@ -98,36 +97,20 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const rec = await requireRecord(tx, recurringExpenses, args.id, "Recurring expense", expectedVersion);
-      const now = Date.now();
-      const amount = Number(rec.amount ?? 0);
       const billDate = rec.nextDueDate;
+      // A recurring expense with no supplier, or one since deleted, posts an expense without one.
       const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;
-      const billPublicId = args.billId ? normalizePublicId(String(args.billId)) : allocatePublicId(tx, "purchaseOrders");
-      if (await findByPublicId(tx, purchaseOrders, billPublicId)) throw new HttpError(409, "Purchase order ID already exists");
-      await tx.insert(purchaseOrders).values({
-        publicId: billPublicId,
-        // An expense with no supplier stores "" like a hand-entered one (the column is not null).
-        supplierId: supplier?.publicId ?? "",
+      const bill = await createPurchaseOrder({ db: tx, session, args }, {
+        publicId: args.billId ? String(args.billId) : null,
         kind: "expense",
-        locationId: await resolveLocation(tx, undefined),
-        status: "draft",
+        supplierId: supplier?.publicId ?? null,
         orderDate: billDate,
-        paymentStatus: "unpaid",
-        paidAmount: 0,
-        shippingCost: 0,
-        discountAmount: 0,
-        subtotal: amount,
-        taxAmount: 0,
-        totalAmount: amount,
-        currency: (await readSettings(tx)).currency,
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        amount: Number(rec.amount ?? 0),
       });
       const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as Cadence) });
-      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "purchase_order", before: null, after: (await findByPublicId(tx, purchaseOrders, billPublicId))! });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
-      return { result: { billId: billPublicId, generatedForDate: billDate } };
+      return { result: { billId: bill.publicId, generatedForDate: billDate } };
     },
   );
 });

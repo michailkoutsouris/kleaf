@@ -18,7 +18,7 @@ import { customersSchemas } from "../validation/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { saleBalance } from "../local/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
@@ -181,16 +181,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
       async ({ tx, expectedVersion }) => {
         let priceListId: string | null = null;
         if (requestedPriceListId) {
-          const [list] = await tx
-            .select({ publicId: priceLists.publicId })
-            .from(priceLists)
-            .where(
-              and(
-                eq(priceLists.publicId, requestedPriceListId),
-                isNull(priceLists.deletedAt),
-              ),
-            )
-            .limit(1);
+          const list = await findLive(tx, priceLists, requestedPriceListId);
           if (!list) throw new HttpError(404, "Price list not found");
           priceListId = list.publicId;
         }
@@ -244,11 +235,7 @@ const updateCustomerAvatar = defineHandler(async ({ pool, session, args }) => {
  *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
 const getCreditStatus = defineHandler(async ({ db, session, args }) => {
   const customerId = normalizePublicId(String(args.customerId ?? ""));
-  const [cust] = await db
-    .select({ creditLimit: customers.creditLimit })
-    .from(customers)
-    .where(and(eq(customers.publicId, customerId)))
-    .limit(1);
+  const cust = await findByPublicId(db, customers, customerId);
   if (!cust) throw new HttpError(404, "Customer not found");
 
   const sales = await db

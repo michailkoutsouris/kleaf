@@ -10,7 +10,7 @@ import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
 import { HttpError } from "../session";
@@ -33,14 +33,12 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   const saleId = safeNormalizePublicId(args.saleId);
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   if (saleId) {
-    const [sale] = await db.select().from(customerSales)
-      .where(and(eq(customerSales.publicId, saleId), isNull(customerSales.deletedAt))).limit(1);
+    const sale = await findLive(db, customerSales, saleId);
     if (!sale) throw new HttpError(404, "Customer sale not found");
     return { customerSalePublicId: sale.publicId, invoicePublicId: null };
   }
   if (invoiceId) {
-    const [invoice] = await db.select().from(invoices)
-      .where(and(eq(invoices.publicId, invoiceId), isNull(invoices.deletedAt))).limit(1);
+    const invoice = await findLive(db, invoices, invoiceId);
     if (!invoice) throw new HttpError(404, "Invoice not found");
     return { customerSalePublicId: null, invoicePublicId: invoice.publicId };
   }

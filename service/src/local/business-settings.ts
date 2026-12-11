@@ -108,6 +108,8 @@ export async function readSettings(db: Db) {
     tax: { taxCodes: view.taxCodes ?? [], taxGroups: view.taxGroups ?? [], defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
     taxIncluded: view.pricesIncludeTax !== false,
     approvalThreshold: view.procurement.poApprovalThreshold,
+    /** The language documents take when none is asked for: the business country's first (none without a country, so English). */
+    documentLanguage: (view.country && Object.hasOwn(COUNTRY_PRESETS, view.country) ? COUNTRY_PRESETS[view.country].locale.languages[0] : null) ?? null,
   };
 }
 export type BusinessSettings = Awaited<ReturnType<typeof readSettings>>;

@@ -23,7 +23,8 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
  * consulting at 100) and an individual's sale SAL-INV00002 (1 hour at 50).
  */
 async function invoicingFile({ currency = "EUR" as string | null } = {}) {
-  const file = await freshBusinessFile();
+  // A Greek business, whose documents default to Greek; only a file with no country has no currency.
+  const file = await freshBusinessFile({}, currency ? { country: "GR" } : undefined);
   const { service } = file;
   if (currency) await mutate(service, "settings.updateSettings", { baseRegisterAmount: 0, currency });
   await mutate(service, "settings.updateCountrySettings", {
@@ -32,7 +33,7 @@ async function invoicingFile({ currency = "EUR" as string | null } = {}) {
     defaultTaxGroup: "vat-24",
     documentTitles: presetFile.presets.GR.documentTitles,
   });
-  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
+  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
   await mutate(service, "locations.upsertLocation", { name: "Test HQ", type: "warehouse" });
   const business = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",

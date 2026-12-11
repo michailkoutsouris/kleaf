@@ -177,8 +177,9 @@ export async function softDelete<T extends EntityTable>(
   const now = Date.now();
   if (entityType && descriptorFor(entityType)?.deleteBlockers) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
   await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
-  // Owned children (the History registry's cascadeRefs) go with it.
+  // Owned children (the History registry's cascadeRefs, but the undo-only ones) go with it.
   for (const child of (entityType && descriptorFor(entityType)?.cascadeRefs) || []) {
+    if (child.undoOnly) continue;
     ctx.db.run(sql`
       UPDATE ${sql.identifier(child.table)}
       SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}

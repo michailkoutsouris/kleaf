@@ -104,6 +104,13 @@ describe("the vehicle check-in log", () => {
     expect(await entries(service)).toHaveLength(1);
   });
 
+  it("keeps a deleted repair order's entry: the log is a register, only undoing the order's creation removes it", async () => {
+    const { service, vehicleId } = await garage("GR");
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
+    await mutate(service, "repairOrders.deleteRepairOrder", { id: order.id });
+    expect(await entries(service)).toMatchObject([{ relatedPublicId: order.id }]);
+  });
+
   it("opens an entry for the repair order an appointment converts into", async () => {
     const { service, vehicleId } = await garage("GR");
     const appointment = await mutate(service, "serviceAppointments.upsertServiceAppointment", {

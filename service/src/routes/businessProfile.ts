@@ -23,6 +23,8 @@ export const ISSUER_FIELDS = [
 ] as const;
 
 type IssuerField = (typeof ISSUER_FIELDS)[number];
+/** The business profile's issuer details; empty when the owner has not saved one. */
+export type IssuerDetails = Partial<Pick<BusinessProfile, IssuerField>>;
 export type BusinessProfileResponse = Record<IssuerField, string> & { version: number };
 
 function profileResponse(row: BusinessProfile | null | undefined): BusinessProfileResponse {
@@ -30,7 +32,8 @@ function profileResponse(row: BusinessProfile | null | undefined): BusinessProfi
   return { ...(fields as Record<IssuerField, string>), version: row?.version ?? 0 };
 }
 
-async function findProfile(db: LocalDb) {
+/** The business profile row, or null before the owner saves one: the one reader of the issuer details. */
+export async function findProfile(db: LocalDb) {
   const [row] = await db
     .select()
     .from(businessProfile)

@@ -18,8 +18,8 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
  * 24% VAT on top: since #45 its tax group, the business default, on catalog
  * prices that exclude tax, where a quote line used to carry its own rate.
  */
-async function quotesFile() {
-  const file = await freshBusinessFile();
+async function quotesFile(setup?: { country: string }) {
+  const file = await freshBusinessFile({}, setup);
   const { service } = file;
   await mutate(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
@@ -134,6 +134,14 @@ async function widgetQuote() {
 }
 
 describe("a quote's language (SPE-9)", () => {
+  it("defaults to the business country's first language", async () => {
+    for (const [country, language] of [["GR", "el"], ["DE", "de"], ["FR", "fr"]] as const) {
+      const { service, customer, consulting } = await quotesFile({ country });
+      const items = [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }];
+      expect((await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).language).toBe(language);
+    }
+  });
+
   it("is chosen for the quote, kept through edits, and refused when the app has no wording for it", async () => {
     const { service, customer, consulting } = await quotesFile();
     const items = [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }];
@@ -142,8 +150,8 @@ describe("a quote's language (SPE-9)", () => {
     expect(quote.language).toBe("fr");
     expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, items })).language).toBe("fr");
     expect((await mutate(service, "quotes.upsertQuote", { id: quote.id, customerId: customer.publicId, language: "it", items })).language).toBe("it");
-    // A quote saved without one is in Greek, as documents always were.
-    expect((await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).language).toBe("el");
+    // A quote saved without one is in the business country's language: English with no country.
+    expect((await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items })).language).toBe("en");
     await expect(mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, language: "pt", items })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });

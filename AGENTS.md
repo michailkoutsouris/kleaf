@@ -320,7 +320,8 @@ later browser view are thin adapters over it. Its interface is
   meanwhile, a create that carries `expectedVersion`) is `VERSION_CONFLICT`;
   deleting a deleted record changes nothing and succeeds. `softDelete` also
   runs the entity's delete guard and deletes the children it owns
-  (`cascadeRefs`) at the record's own `deletedAt`, and logs the History
+  (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
+  removes: a check-in log entry) at the record's own `deletedAt`, and logs the History
   entry. A deletion is `deletedAt` alone: it never also sets `isActive`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
@@ -337,7 +338,11 @@ later browser view are thin adapters over it. Its interface is
   stock change with its movement (manual movements, purchase order receipts,
   repair order parts, sales, transfers, stock counts, opening stock): it
   guards, saves the item at its read version and stores the movement's
-  quantity as the signed change it made (negative going out).
+  quantity as the signed change it made (negative going out). The one
+  exception is History undo's compensating adjustment (`adjustStock` in
+  `src/local/reverse.ts`): the undo engine writes raw rows synchronously, so
+  it writes the item and its movement itself, under the same
+  `assertStockAvailable` and the same signed quantity.
   `recordOpeningStock` records the stock a new item was created with (a new
   item, a transfer's new destination, an imported item), without saving the
   item again.
@@ -345,7 +350,9 @@ later browser view are thin adapters over it. Its interface is
   function, never its handler table: `createSale` / `recordSale`
   (customerSales), `createRepairOrder` (repairOrders: the order form and an
   appointment's conversion), `insertCustomer` with `customerFields`
-  (customers: a save, an import row, a converted lead), `moveStock` (stock).
+  (customers: a save, an import row, a converted lead), `createPurchaseOrder`
+  (purchaseOrders: the order form, replenishment drafts and a posted
+  recurring expense, which alone may have no supplier), `moveStock` (stock).
 - Balances: what a sale or bill still owes is `saleBalance` / `billBalance`
   (`src/local/balances.ts`): nothing once paid, all of it while unpaid, the
   rest while partly paid. A sale is overdue once it leaves the current aging
@@ -366,8 +373,7 @@ later browser view are thin adapters over it. Its interface is
   `src/local/deleteGuard.ts`). Only the undo strategies that move stock or
   money, or check a slot (a sale, an invoice's number, an item's stock, a
   register closure's date, an appointment's staff slot), stay as code in
-  `src/local/reverse.ts`. A rule
-  naming a table the business file does not have counts no rows. `activity.reverse` is
+  `src/local/reverse.ts`. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
   (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier
@@ -472,7 +478,7 @@ The customer sale save takes each line's basis from the same oracle
 customers to their list, by public id under foreign keys. A list customers
 use refuses deletion, saying how many. A save replaces the list's tiers, and
 its History entry carries them (`items`), so undoing an edit puts them back
-(`REPLACED_CHILDREN` in `src/local/reverse.ts`). Tests:
+(`replacedChildren` on its ENTITY_REGISTRY entry, `src/lib/activity.ts`). Tests:
 `service/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
 
 Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
@@ -628,8 +634,9 @@ draft (`kleafDesktop.emailDraft`: the shell saves the PDF, opens a `mailto:`
 draft and reveals the file) and Print (the document alone on the
 `kleaf-print-only` sheet). A document's language is `documentLanguage`
 (`src/shared/document-wording.ts`): the document's own if it is one of the
-six, else the interface language in the window (the service keeps Greek for
-now), else English. Tests read PDFs back with `src/test/pdf-text.ts` (text
+six, else the interface language in the window (in the service, the
+business country's first language, `readSettings(db).documentLanguage`),
+else English. Tests read PDFs back with `src/test/pdf-text.ts` (text
 through each font's ToUnicode table, the fonts used and any missing-glyph
 boxes) after `src/test/pdf-fonts.ts` points the fonts at `public/fonts/`.
 
@@ -972,8 +979,9 @@ only, changed with `settings.updateCountrySettings`), a new repair order,
 converted appointments included, or rental agreement opens one entry, and
 completing the order or closing the rental closes it; walk-ins are added, closed and deleted by hand
 (`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
-order's edit puts its lines back (`SNAPSHOT_LINES` in `src/local/reverse.ts`);
-undoing its creation takes its automatic check-in entry with it; a completed
+order's edit puts its lines back (`snapshotLines` on its ENTITY_REGISTRY entry,
+`src/lib/activity.ts`); undoing its creation takes its automatic check-in entry
+with it, while deleting the order keeps the entry (the log is a register); a completed
 or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
 `repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`
 and `desktop/e2e/vehicles.spec.ts`.
@@ -1000,7 +1008,7 @@ reserved, active or overdue rental or an unsold listing refuses deletion
 (manual blockers); a completed rental or sold listing can't be deleted, so it
 never blocks. Changes are in History (closing and selling too) and undo there
 until the rental is completed or the listing sold; undoing a rental's creation
-takes its check-in entry with it. The Vehicles calendar shows a rental from
+takes its check-in entry with it (deleting the rental keeps it). The Vehicles calendar shows a rental from
 pickup to return and a listing's acquired, listed and sold dates. Tests:
 `service/tests/local/listings-rentals.test.ts`, the rental and listing case in
 `calendar.test.ts` and

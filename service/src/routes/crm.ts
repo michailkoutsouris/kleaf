@@ -69,7 +69,7 @@ async function insertActivity(
 ) {
   const now = Date.now();
   const publicId = allocatePublicId(db, "leadActivities");
-  await db.insert(leadActivities).values({
+  const [row] = await db.insert(leadActivities).values({
     publicId,
     leadPublicId,
     kind,
@@ -77,11 +77,8 @@ async function insertActivity(
     happenedAt,
     createdAt: now,
     ...buildCreateSyncFields({ now }),
-  });
-  const rows = await db.select().from(leadActivities).where(and(
-    eq(leadActivities.publicId, publicId),
-  )).limit(1);
-  return rows[0]!;
+  }).returning();
+  return row!;
 }
 
 /** Open leads whose next follow-up falls on or before `onOrBefore` (YYYY-MM-DD), soonest first. */

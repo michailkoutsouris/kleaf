@@ -106,6 +106,10 @@ export function computeLineTaxes(
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
 }
 
+/** The business default tax group's rate in percent (a new item's VAT rate); 0 when the business file has no tax setup. */
+export const defaultTaxRate = (settings: TaxSettings): number =>
+  computeLineTaxes(settings, { amount: 100, pricesIncludeTax: false, taxGroupId: settings.defaultTaxGroup ?? null }).tax;
+
 /**
  * A discount on a whole document (a repair order's own), spread over its
  * lines' amounts in proportion to them, so each line is taxed on what is left

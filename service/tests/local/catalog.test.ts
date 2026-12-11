@@ -85,7 +85,7 @@ describe("catalog items", () => {
 
 describe("the Greek starter catalog", () => {
   it("lists its templates with unit codes the UI translates, filtered by sector, type and search", async () => {
-    const { service } = await freshBusinessFile();
+    const { service } = await freshBusinessFile({}, { country: "GR" });
 
     const all = await call(service, "catalog.listTemplates", { limit: 2000 });
     expect(all).toHaveLength(651);
@@ -113,6 +113,16 @@ describe("the Greek starter catalog", () => {
     const services = await call(service, "catalog.listTemplates", { type: "service", limit: 2000 });
     expect(services.every((t: any) => t.itemType === "service")).toBe(true);
     expect(await call(service, "catalog.listTemplates", { limit: 5 })).toHaveLength(5);
+  });
+
+  it("gives its templates the business's own default VAT rate, never Greece's", async () => {
+    const rate = async (setup?: { country: string; currency?: string }) => {
+      const { service } = await freshBusinessFile({}, setup);
+      return (await call(service, "catalog.listTemplates", { query: "9621" }))[0].vatRate;
+    };
+    expect(await rate({ country: "GR" })).toBe(24);
+    expect(await rate({ country: "DE" })).toBe(19);
+    expect(await rate()).toBe(0); // no country, no tax setup
   });
 
   it("creates an item from a template, which keeps its classification and unit", async () => {

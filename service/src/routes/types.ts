@@ -10,7 +10,7 @@ export interface LocalSession {
   changeSource: ChangeSource;
   /** The business time zone (settings), read for each call: what "today" and this month mean. */
   timeZone: string;
-  /** The business date now, by the service's clock: the day an agent grant's daily change count belongs to. */
+  /** The business date now in `timeZone`: what every module calls today. */
   today: string;
   /** What this run knows about each agent grant's agent (the grants list shows it). */
   agents: AgentActivity;

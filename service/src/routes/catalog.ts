@@ -24,12 +24,12 @@ import {
 import { HttpError } from "../session";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
-import { requireTaxGroup } from "../local/business-settings";
+import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { appointmentMinutes } from "../../../src/shared/schedule";
-import { roundMoney } from "../../../src/shared/tax-engine";
-import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { defaultTaxRate, roundMoney } from "../../../src/shared/tax-engine";
+import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -71,7 +71,8 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
       sectorCode: sector,
       sectorLabel: sector && NACE_SECTIONS[sector].label,
       itemType: row.itemType,
-      vatRate: 24,
+      // The business's own default rate, filled in when the template is read.
+      vatRate: null,
       unitLabel: row.unitLabel,
       description: null,
       isActive: true,
@@ -85,17 +86,13 @@ async function getTemplate(db: Db, publicId: string): Promise<Template | null> {
   if (!norm) return null;
   const starter = STARTER_BY_ID.get(norm);
   if (starter) return starter;
-  const rows = await db.select().from(productServiceTemplates)
-    .where(and(eq(productServiceTemplates.publicId, norm))).limit(1);
-  const t = rows[0];
-  return t && t.deletedAt == null ? t : null;
+  return findLive(db, productServiceTemplates, norm);
 }
 async function getProduct(db: Db, publicId: string): Promise<Product | null> {
-  const product = await findByPublicId(db, productsServices, publicId);
-  return product?.deletedAt == null ? product : null;
+  return findLive(db, productsServices, publicId);
 }
 
-function mapTemplate(t: Template) {
+function mapTemplate(t: Template, businessRate: number) {
   return {
     id: t.publicId,
     categoryCode: t.categoryCode,
@@ -104,7 +101,7 @@ function mapTemplate(t: Template) {
     sectorCode: t.sectorCode ?? null,
     sectorLabel: t.sectorLabel ?? null,
     itemType: itemTypeOf(t.itemType),
-    vatRate: Number(t.vatRate ?? 0),
+    vatRate: Number(t.vatRate ?? businessRate),
     unitLabel: t.unitLabel ?? DEFAULT_UNIT,
     description: t.description ?? undefined,
   };
@@ -201,7 +198,7 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
     sectorCode: sector,
     sectorLabel: sector && NACE_SECTIONS[sector].label,
     itemType: itemTypeOf(mt.itemType),
-    vatRate: money(mt.vatRate, 24),
+    vatRate: money(mt.vatRate, defaultTaxRate((await readSettings(db)).tax)),
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
     description: toOptionalString(mt.description),
     isCustom: true,
@@ -236,7 +233,8 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listTemplates = defineHandler(async ({ args }) => {
+export const listTemplates = defineHandler(async ({ db, args }) => {
+  const businessRate = defaultTaxRate((await readSettings(db)).tax);
   const q = String(args.query ?? "").trim().toLowerCase();
   const sector = normalizeNaceSection(args.sector as string | undefined);
   const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
@@ -247,7 +245,7 @@ export const listTemplates = defineHandler(async ({ args }) => {
       (!q || [t.templateName, t.categoryLabel, t.categoryCode].join(" ").toLowerCase().includes(q)),
   )
     .slice(0, limit)
-    .map(mapTemplate);
+    .map((t) => mapTemplate(t, businessRate));
 });
 
 export const listCatalogItems = defineHandler(async ({ db, session }) => {

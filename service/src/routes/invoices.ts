@@ -5,7 +5,7 @@
 // (invoice_sequences) in the same write transaction as its History entry; the
 // series number is unique, and a source has one live document. Nothing is
 // emailed: the window saves the PDF and opens a mailto draft.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { documentTitle, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind } from "../../../src/shared/business-documents";
 import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
@@ -21,14 +21,12 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import {
-  businessProfile,
   customers,
   customerSaleItems,
   customerSales,
   invoices,
   repairOrders,
   vehicles,
-  type BusinessProfile,
   type Customer,
   type CustomerSale,
   type CustomerSaleItem,
@@ -37,12 +35,14 @@ import {
   vehicleSalesListings,
 } from "../local/schema";
 import { HttpError } from "../session";
+import { findProfile, type IssuerDetails } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { dayCount, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { sellListing, vehicleHeadline } from "./vehicleSalesListings";
+import { sellListing } from "./vehicleSalesListings";
+import { vehicleHeadline } from "./vehicles";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
@@ -74,9 +74,6 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
 const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
 export const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
-
-/** The business profile's issuer details; empty when the owner has not saved one. */
-type IssuerDetails = Partial<Pick<BusinessProfile, "companyName" | "taxId" | "taxOffice" | "gemiNumber" | "gemiOffice" | "businessProfession" | "street" | "streetNumber" | "city" | "postalCode" | "region">>;
 
 /** `country`: the business country's two-letter code. */
 export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefined) {
@@ -132,8 +129,9 @@ async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKin
   return { ...documentLabels(language), title: documentTitle(titles, kind, language) };
 }
 
-/** A document's language: one of the document languages when asked for, otherwise Greek, as documents always were here. */
-const documentLanguage = (value: unknown): Language => resolveDocumentLanguage(value, "el");
+/** A document's language: one of the document languages when asked for, otherwise the business country's own. */
+const documentLanguage = async (db: Db, value: unknown): Promise<Language> =>
+  resolveDocumentLanguage(value, (await readSettings(db)).documentLanguage);
 
 /** A source detail's label (in any document language) in `language`; one the wording doesn't know stays as it is. */
 function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
@@ -207,11 +205,6 @@ export function lineFromNet(a: { id: string; description: string; quantity?: num
 
 // ── reads on the business file ─────────────────────────────────────────────
 
-async function loadBusinessProfile(db: Db): Promise<IssuerDetails> {
-  const [row] = await db.select().from(businessProfile).limit(1);
-  return row ?? {};
-}
-
 /**
  * A document is issued in its source's currency (the business currency the
  * record was made in), else the business currency, so one must be chosen first.
@@ -231,19 +224,13 @@ async function findActiveInvoiceBySource(db: Db, sourceType: string, sourcePubli
 
 /** A live customer sale with its live lines and live customer, or 404. */
 async function loadSale(db: Db, salePublicId: string, expectedVersion: number | undefined) {
-  const [sale] = await db.select().from(customerSales)
-    .where(and(eq(customerSales.publicId, salePublicId))).limit(1);
-  if (!sale || sale.deletedAt != null) throw new HttpError(404, "Customer sale not found");
+  const sale = await findLive(db, customerSales, salePublicId);
+  if (!sale) throw new HttpError(404, "Customer sale not found");
   assertVersion(sale, expectedVersion);
   const items = (await db.select().from(customerSaleItems)
     .where(and(eq(customerSaleItems.customerSaleId, sale.publicId))))
     .filter((item) => item.deletedAt == null);
-  let customer: Customer | null = null;
-  if (sale.customerId) {
-    const [row] = await db.select().from(customers)
-      .where(and(eq(customers.publicId, sale.customerId))).limit(1);
-    customer = row && row.deletedAt == null ? row : null;
-  }
+  const customer: Customer | null = await findLive(db, customers, sale.customerId);
   return { sale, items, customer };
 }
 
@@ -295,7 +282,7 @@ const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "
  * business country has one (its preset's tax-ID format, in settings).
  */
 async function requireIssuer(db: Db) {
-  const profile = await loadBusinessProfile(db);
+  const profile: IssuerDetails = (await findProfile(db)) ?? {};
   const { hasTaxId, country, notice } = await readDocumentSettings(db);
   const missing = (Object.keys(ISSUER_DETAILS) as Array<keyof typeof ISSUER_DETAILS>).filter(
     (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
@@ -326,7 +313,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   if (existing) return withId(existing);
 
   const now = Date.now();
-  const language = documentLanguage(args.language);
+  const language = await documentLanguage(db, args.language);
   const totals = {
     ...calculateTotals(args.lineItems, { totalOverride: args.totalOverride, extraDiscountAmount: args.extraDiscountAmount }),
     currency: args.currency,
@@ -406,7 +393,7 @@ const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await findByPublicId(tx, invoices, args.id);
     if (!inv || inv.deletedAt != null) throw new HttpError(404, "Invoice not found");
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata as Array<{ label: string; value: string }> | undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
@@ -442,7 +429,7 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const lines = saleDocumentLines(sale, items);
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
@@ -463,19 +450,12 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
 
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, publicId: string) {
-  const [ro] = await db.select().from(repairOrders)
-    .where(and(eq(repairOrders.publicId, publicId))).limit(1);
-  if (!ro || ro.deletedAt != null || ro.isActive === false) throw new HttpError(404, "Repair order not found");
+  const ro = await findLive(db, repairOrders, publicId);
+  if (!ro || ro.isActive === false) throw new HttpError(404, "Repair order not found");
   const items = await listLineItems(db, ro.publicId);
-  const [vehicle] = await db.select().from(vehicles)
-    .where(and(eq(vehicles.publicId, ro.vehicleId), isNull(vehicles.deletedAt))).limit(1);
-  let customer: Customer | null = null;
-  if (ro.customerId) {
-    const [row] = await db.select().from(customers)
-      .where(and(eq(customers.publicId, ro.customerId))).limit(1);
-    customer = row && row.deletedAt == null ? row : null;
-  }
-  return { repairOrder: ro, vehicle: vehicle ?? null, customer, items };
+  const vehicle = await findLive(db, vehicles, ro.vehicleId);
+  const customer: Customer | null = await findLive(db, customers, ro.customerId);
+  return { repairOrder: ro, vehicle, customer, items };
 }
 
 function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
@@ -527,7 +507,7 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_repair_order) as PaymentMethod;
     const issueDate = normalizeDate(args.issueDate ?? source.repairOrder.closedAt ?? undefined, session.today);
     const repairOrder = await ensureRepairOrderSale(tx, session, args, { ...source, customer: source.customer, paymentMethod, issueDate });
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const w = documentWording(language).source;
     const lines = source.items.map((item) => repairLine(item, language));
     const result = await insertInvoiceSnapshot(tx, {
@@ -582,7 +562,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
     const currency = await loadCurrency(tx);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const sold = await recordedSaleLine(tx, listing.customerSaleId);
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const w = documentWording(language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -636,7 +616,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
     const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
     const rented = await recordedSaleLine(tx, rental.customerSaleId);
     const currency = await loadCurrency(tx, rental.currency);
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
@@ -684,7 +664,7 @@ const createCreditNote = defineHandler(async ({ pool, session, args }) =>
     if (original.documentNumber == null) throw new HttpError(409, "Issue the document before crediting it");
     const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
     if (existing) return issued(withId(existing));
-    const language = documentLanguage(args.language ?? original.language);
+    const language = await documentLanguage(tx, args.language ?? original.language);
     const lines = original.lineItems as LineSnapshot[];
     const originalTotals = original.totals as { grossAmount?: number };
     const result = await insertInvoiceSnapshot(tx, {
@@ -725,7 +705,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
     if (existing) return issued(withId(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
-    const org = await loadBusinessProfile(tx);
+    const org: IssuerDetails = (await findProfile(tx)) ?? {};
     const lines: LineSnapshot[] = (items.length > 0
       ? items.map((item) => ({
           id: item.publicId,
@@ -739,7 +719,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
-    const language = documentLanguage(args.language);
+    const language = await documentLanguage(tx, args.language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,

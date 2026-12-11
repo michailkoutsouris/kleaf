@@ -523,16 +523,8 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
     async ({ tx, expectedVersion }) => {
       // A movement id that already exists is the same movement sent again.
       if (movementPublicId) {
-        const [existing] = await tx
-          .select()
-          .from(inventoryStockMovements)
-          .where(
-            and(
-              eq(inventoryStockMovements.publicId, movementPublicId),
-            ),
-          )
-          .limit(1);
-        if (existing && existing.deletedAt == null) {
+        const existing = await findLive(tx, inventoryStockMovements, movementPublicId);
+        if (existing) {
           return {
             result: mapMovement(existing, existing.inventoryItemId),
           };
@@ -589,7 +581,8 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
           action: "update",
           entityType: "inventory_item",
           before: item,
-          after: await findLive(tx, inventoryItems, item.publicId),
+          // The movement's id lets History undo move back exactly its serials or lots.
+          after: { ...(await findLive(tx, inventoryItems, item.publicId)), movementId: movement.publicId },
         },
       );
       return {

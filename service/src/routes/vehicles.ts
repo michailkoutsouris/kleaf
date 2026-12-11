@@ -1,10 +1,9 @@
 // Vehicles on the business file (ADR-0002). A vehicle change writes the
 // vehicle alone: never a repair order, appointment, sale, rental or stock
 // movement.
-import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
@@ -15,18 +14,18 @@ import { customers, vehicles } from "../local/schema";
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
+/** A vehicle's make, model and year, as documents and sales name it. */
+export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
+  v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
+
 async function resolveCustomer(db: Db, customerPublicId?: string | null) {
   if (!customerPublicId) return null;
-  const norm = safeNormalizePublicId(customerPublicId);
-  const rows = norm
-    ? await db.select().from(customers).where(and(eq(customers.publicId, norm))).limit(1)
-    : [];
-  const c = rows[0];
-  if (!c || c.deletedAt != null) throw new HttpError(404, "Customer not found");
+  const c = await findLive(db, customers, customerPublicId);
+  if (!c) throw new HttpError(404, "Customer not found");
   return c.publicId;
 }
 

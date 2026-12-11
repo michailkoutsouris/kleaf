@@ -24,7 +24,7 @@ import { assertStockAvailable } from "./stock";
 type Row = Record<string, any>;
 
 // Snapshot/meta columns never restored field-by-field on an update reversal.
-export const META_COLS = new Set([
+const META_COLS = new Set([
   "id",
   "public_id",
   "created_at",
@@ -146,10 +146,7 @@ function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null
   );
 }
 
-/**
- * Live rows that still reference the entity, by blocker label. A table not in
- * the business file yet (its module is not ported) has no rows, so it counts 0.
- */
+/** Live rows that still reference the entity, by blocker label. */
 function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string): ReverseBlocker[] {
   const groups = new Map<string, { table: string; label: string; columns: string[]; where?: string }>();
   for (const ref of desc.blockRefs) {
@@ -162,10 +159,8 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string):
   const byLabel = new Map<string, number>();
   for (const group of groups.values()) {
     const columns = columnsOf(db, group.table);
-    const usable = group.columns.filter((c) => columns.has(c));
-    if (usable.length === 0) continue;
     const refers = sql.join(
-      usable.map((c) => sql`${identifier(c)} = ${publicId}`),
+      group.columns.map((c) => sql`${identifier(c)} = ${publicId}`),
       sql.raw(" OR "),
     );
     const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
@@ -371,19 +366,16 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
 }
 
 /**
- * The serial or lot detail of the manual movement this entry recorded, found
- * through its client mutation id's receipt; null when the entry's stock
- * change was not one such movement of `quantity` (a transfer, say).
+ * The serial or lot detail of the manual movement this entry recorded (its
+ * `movement_id`, which a manual movement's History entry carries); null when
+ * the entry's stock change was not one such movement of `quantity` (a transfer, say).
  */
 function recordedDetail(tx: LocalDb, entry: ActivityEntryRow, item: Row, quantity: number) {
-  if (!entry.client_mutation_id) return null;
+  const movementId = entry.after?.movement_id;
+  if (!movementId) return null;
   const movement = tx.get<{ quantity: number; tracking_detail: string | null }>(sql`
-    SELECT m.quantity, m.tracking_detail FROM mutation_receipts r
-    JOIN inventory_stock_movements m
-      ON m.public_id = json_extract(r.result, '$.id')
-    WHERE r.operation_name = 'inventory.createStockMovement'
-      AND r.client_mutation_id = ${entry.client_mutation_id}
-      AND m.inventory_item_id = ${item.public_id} AND m.deleted_at IS NULL`);
+    SELECT quantity, tracking_detail FROM inventory_stock_movements
+    WHERE public_id = ${movementId} AND inventory_item_id = ${item.public_id} AND deleted_at IS NULL`);
   if (!movement?.tracking_detail || roundTo(movement.quantity, 3) !== roundTo(quantity, 3)) return null;
   return JSON.parse(movement.tracking_detail) as TrackingDetail;
 }
@@ -400,7 +392,8 @@ const trackedItem = (item: Row) => ({
  * movement (reference `reversal`, the History entry's id), so stock history
  * stays append-only. Refuses taking out stock the item no longer has. On a
  * serial- or lot-tracked item it inverts exactly the units `detail` names, and
- * refuses without one.
+ * refuses without one. The one stock writer besides moveStock: this engine
+ * writes raw rows synchronously.
  */
 function adjustStock(
   tx: LocalDb,
@@ -619,14 +612,31 @@ export function applyReverse(
   const entityBefore = loadEntity(tx, desc, entry.entity_public_id);
   const blockers = blockersFor(tx, desc, entry, entityBefore);
   if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
-  // One live closure per date and location: an undo that brings one back must not make a second.
-  if (desc.table === "register_closures" && entry.action !== "create" && entry.before) {
-    const clash = tx.get(sql`
-      SELECT 1 FROM register_closures WHERE date = ${entry.before.date}
-        AND location_id = ${entry.before.location_id ?? null} AND public_id <> ${entry.entity_public_id} AND deleted_at IS NULL`);
-    if (clash) throw new HttpError(409, "A register closure already exists for this date and location");
+  try {
+    applyInverse(tx, entry, desc, entityBefore, now, ofImport);
+  } catch (error) {
+    // One live closure per date and location (its unique index): an undo that brings one back must not make a second.
+    if (isUniqueClash(error, "register_closures.date")) throw new HttpError(409, "A register closure already exists for this date and location");
+    throw error;
+  }
+  const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
+  // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
+  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null && entityAfter.is_active !== 0) {
+    assertStaffSlotFree(tx, {
+      publicId: entityAfter.public_id,
+      personnelPublicId: entityAfter.personnel_public_id,
+      status: entityAfter.status,
+      startMs: entityAfter.scheduled_start_utc,
+      endMs: entityAfter.scheduled_end_utc,
+    });
   }
 
+  recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
+  return { reversed: true };
+}
+
+/** Writes the inverse of one History entry on its entity. */
+function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
   if (entry.entity_type === "customer_sale") {
     reverseSale(tx, entry, desc, entityBefore, now);
   } else if (entry.entity_type === "invoice" && (entry.action === "create" || isIssue(entry))) {
@@ -651,20 +661,13 @@ export function applyReverse(
   } else if (entry.action === "delete") {
     if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
   }
-  const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
-  // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
-  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null && entityAfter.is_active !== 0) {
-    assertStaffSlotFree(tx, {
-      publicId: entityAfter.public_id,
-      personnelPublicId: entityAfter.personnel_public_id,
-      status: entityAfter.status,
-      startMs: entityAfter.scheduled_start_utc,
-      endMs: entityAfter.scheduled_end_utc,
-    });
-  }
+}
 
-  recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
-  return { reversed: true };
+/** Whether `error` is SQLite refusing a second row under a unique index that starts with `column` ("table.column"). */
+function isUniqueClash(error: unknown, column: string) {
+  const e = error as { code?: string; message?: string; cause?: { code?: string; message?: string } } | null;
+  const sqlite = e?.code ? e : e?.cause;
+  return sqlite?.code === "SQLITE_CONSTRAINT_UNIQUE" && String(sqlite.message).includes(column);
 }
 
 /** A draft's issue: the update that gave the document its number. */

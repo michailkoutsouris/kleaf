@@ -55,18 +55,12 @@ const buildResponse = (r: Appointment) => ({
 });
 
 async function getPersonnel(db: Db, pid: string) {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(personnel)
-    .where(and(eq(personnel.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null && rows[0].isActive !== false ? rows[0] : null;
+  const row = await findLive(db, personnel, pid);
+  return row?.isActive !== false ? row : null;
 }
 async function getService(db: Db, pid: string) {
-  const norm = safeNormalizePublicId(pid);
-  if (!norm) return null;
-  const rows = await db.select().from(productsServices)
-    .where(and(eq(productsServices.publicId, norm))).limit(1);
-  return rows[0] && rows[0].deletedAt == null && rows[0].isActive !== false ? rows[0] : null;
+  const row = await findLive(db, productsServices, pid);
+  return row?.isActive !== false ? row : null;
 }
 const readSchedule = async (db: Db): Promise<ScheduleSettings> => (await readSettings(db)).schedule;
 

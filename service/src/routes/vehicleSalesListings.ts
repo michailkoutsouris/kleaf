@@ -17,6 +17,7 @@ import { customers, vehicles, vehicleSalesListings } from "../local/schema";
 import { HttpError } from "../session";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
+import { vehicleHeadline } from "./vehicles";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
@@ -24,9 +25,6 @@ export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
 type Customer = typeof customers.$inferSelect;
 
-
-export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
-  v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
 
 /**
  * Sells a listing's vehicle: records the customer sale (one line, the sold

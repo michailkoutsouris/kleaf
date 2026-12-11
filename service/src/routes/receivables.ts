@@ -6,7 +6,6 @@ import { and, eq } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
-import { safeNormalizePublicId } from "../lib/publicIds";
 
 import { customers, customerSales, roundTo } from "../local/schema";
 import { HttpError } from "../session";
@@ -14,6 +13,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 import { daysOpen, saleBalance } from "../local/balances";
 import { readSettings } from "../local/business-settings";
+import { findLive } from "../local/entity-store";
 
 const round = (v: number) => roundTo(v, 2);
 
@@ -99,15 +99,8 @@ const getAging = defineHandler(async ({ db, session }) => {
  * customer and what they owe now. A read: it writes nothing and sends nothing.
  */
 const getReminder = defineHandler(async ({ db, session, args }) => {
-  const customerPublicId = safeNormalizePublicId(args.customerId);
-  const [customer] = customerPublicId
-    ? await db
-        .select()
-        .from(customers)
-        .where(and(eq(customers.publicId, customerPublicId)))
-        .limit(1)
-    : [];
-  if (!customer || customer.deletedAt != null) throw new HttpError(404, "Customer not found");
+  const customer = await findLive(db, customers, args.customerId);
+  if (!customer) throw new HttpError(404, "Customer not found");
 
   const sales = await db
     .select()

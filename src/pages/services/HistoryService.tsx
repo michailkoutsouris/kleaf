@@ -121,6 +121,7 @@ const META_FIELDS = new Set([
   "version",
   "deleted_at",
   "avatar_key",
+  "movement_id", // a manual movement's id, for its undo
 ]);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

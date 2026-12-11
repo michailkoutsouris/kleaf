@@ -38,7 +38,7 @@ import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -344,8 +344,97 @@ export const listExpenses = defineHandler(async ({ db, session }) => {
 
 // ── mutations ───────────────────────────────────────────────────────────────
 
-const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
+/** A new purchase order (kind `order`, made of its lines) or expense (kind `expense`, made of its amount). */
+export type NewPurchaseOrder = {
+  /** The id the caller proposed; one is allocated otherwise. */
+  publicId?: string | null;
+  kind: PurchaseOrderKind;
+  /** A live supplier's id. Only an expense may have none (a recurring expense posted without one): it stores "". */
+  supplierId: string | null;
+  /** The location asked for, else `inheritedLocationId`, else the default (`resolveLocation`). */
+  locationId?: unknown;
+  inheritedLocationId?: string | null;
+  status?: string;
+  orderDate: string;
+  expectedDate?: string | null;
+  notes?: string | null;
+  internalNotes?: string | null;
+  paymentStatus?: unknown;
+  paidAmount?: number;
+  paymentMethod?: string | null;
+  paymentReference?: string | null;
+  shippingAddress?: string | null;
+  shippingCost?: number;
+  discountAmount?: number;
+  currency?: string | null;
+  /** An order's lines. */
+  items?: Array<Record<string, any>>;
+  /** An expense's amount. */
+  amount?: number;
+};
+
+/**
+ * Creates a purchase order or expense and logs it to History: the one writer
+ * of a new purchase_orders row (the order form, replenishment drafts and
+ * recurring expenses). Applies the supplier, location, status and approval
+ * rules, and works out the totals from the lines or the amount.
+ */
+export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrder): Promise<Order> {
+  const tx = ctx.db;
+  let supplierId = "";
+  if (input.supplierId != null || input.kind !== "expense") {
+    const supplier = await findLive(tx, inventorySuppliers, String(input.supplierId));
+    if (!supplier) throw new HttpError(404, "Supplier not found");
+    supplierId = supplier.publicId;
+  }
+  const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
+  if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
+  const paymentStatus = paymentStatusOf(input.paymentStatus);
+  const status = input.status ?? "draft";
+  const shippingCost = input.shippingCost ?? 0;
+  const discountAmount = input.discountAmount ?? 0;
   const now = Date.now();
+  await tx.insert(purchaseOrders).values({
+    publicId,
+    supplierId,
+    kind: input.kind,
+    status,
+    locationId: await resolveLocation(tx, input.locationId, input.inheritedLocationId),
+    orderDate: input.orderDate,
+    expectedDeliveryDate: input.expectedDate ?? null,
+    notes: input.notes ?? null,
+    internalNotes: input.internalNotes ?? null,
+    paymentStatus,
+    paidAmount: 0,
+    paymentMethod: input.paymentMethod ?? null,
+    paymentReference: input.paymentReference ?? null,
+    shippingAddress: input.shippingAddress ?? null,
+    shippingCost,
+    discountAmount,
+    currency: normalizeCurrencyCode(input.currency) ?? ((await readSettings(tx)).currency),
+    subtotal: 0,
+    taxAmount: 0,
+    totalAmount: 0,
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  });
+  const order = (await findLive(tx, purchaseOrders, publicId))!;
+  const totals = input.kind === "expense"
+    ? { subtotal: input.amount ?? 0, taxAmount: 0, total: input.amount ?? 0 }
+    : await replaceOrderItems(tx, order, input.items ?? []);
+  const total = money(totals.total + shippingCost - discountAmount, 0);
+  await assertOrderStatusChange(tx, null, status, total);
+  const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
+    subtotal: totals.subtotal,
+    taxAmount: totals.taxAmount,
+    totalAmount: total,
+    paidAmount: computePaidAmount(paymentStatus, total, input.paidAmount),
+  });
+  await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: created });
+  return created;
+}
+
+const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
   const subtotal = typeof args.subtotal === "number" ? money(args.subtotal, 0) : null;
 
@@ -360,70 +449,28 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
       if (!existing && kind === "expense" && !(subtotal! > 0)) throw new HttpError(400, "An expense needs an amount");
 
       if (!existing) {
-        const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
-        if (!supplier) throw new HttpError(404, "Supplier not found");
-        const publicId = args.id
-          ? normalizePublicId(String(args.id))
-          : allocatePublicId(tx, "purchaseOrders");
-        const paymentStatus = paymentStatusOf(args.paymentStatus);
-        const status = toOptionalString(args.status) ?? "draft";
-        await tx.insert(purchaseOrders).values({
-          publicId,
-          supplierId: supplier.publicId,
+        const created = await createPurchaseOrder({ db: tx, session, args }, {
+          publicId: args.id ? String(args.id) : null,
           kind,
-          status,
-          locationId: await resolveLocation(tx, args.locationId),
+          supplierId: String(args.supplierId),
+          locationId: args.locationId,
+          status: toOptionalString(args.status) ?? "draft",
           orderDate: toOptionalString(args.orderDate) ?? session.today,
-          expectedDeliveryDate: toOptionalString(args.expectedDate),
+          expectedDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
           internalNotes: toOptionalString(args.internalNotes),
-          paymentStatus,
-          paidAmount: 0,
+          paymentStatus: args.paymentStatus,
+          paidAmount: args.paidAmount,
           paymentMethod: toOptionalString(args.paymentMethod),
           paymentReference: toOptionalString(args.paymentReference),
           shippingAddress: toOptionalString(args.shippingAddress),
           shippingCost: money(args.shippingCost, 0),
           discountAmount: money(args.discountAmount, 0),
-          currency: normalizeCurrencyCode(args.currency) ?? ((await readSettings(tx)).currency),
-          subtotal: 0,
-          taxAmount: 0,
-          totalAmount: 0,
-          createdAt: now,
-          ...buildCreateSyncFields({
-            now,
-          }),
+          currency: args.currency,
+          items: args.items,
+          amount: subtotal ?? 0,
         });
-        const order = (await findLive(tx, purchaseOrders, publicId))!;
-        const totals = kind === "expense"
-          ? { subtotal: subtotal!, taxAmount: 0, total: subtotal! }
-          : await replaceOrderItems(tx, order, args.items);
-        const total = money(
-          totals.total + money(args.shippingCost, 0) - money(args.discountAmount, 0),
-          0,
-        );
-        await assertOrderStatusChange(tx, null, status, total);
-        const created = await updateVersioned(tx, purchaseOrders, order, undefined, {
-          subtotal: totals.subtotal,
-          taxAmount: totals.taxAmount,
-          totalAmount: total,
-          paidAmount: computePaidAmount(paymentStatus, total, args.paidAmount),
-        });
-        const result = await mapPurchaseOrder(tx, created, {
-          includeItems: true,
-          includeReceipts: true,
-        });
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: "create",
-            entityType: "purchase_order",
-            before: null,
-            after: created,
-          },
-        );
-        return {
-          result,
-        };
+        return { result: await mapPurchaseOrder(tx, created, { includeItems: true, includeReceipts: true }) };
       }
 
       const set: Record<string, any> = {};
@@ -804,7 +851,6 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
         group.push(item);
         bySupplier.set(item.primarySupplierId, group);
       }
-      const now = Date.now();
       const createdOrders: Array<{
         purchaseOrderId: string;
         supplierId: string;
@@ -819,24 +865,6 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
           }
           continue;
         }
-        const publicId = allocatePublicId(tx, "purchaseOrders");
-        await tx.insert(purchaseOrders).values({
-          publicId,
-          supplierId: supplier.publicId,
-          status: "draft",
-          locationId: await resolveLocation(tx, args.locationId, group.find((item) => item.locationId)?.locationId),
-          orderDate: session.today,
-          notes: "Auto-replenishment draft",
-          paymentStatus: "unpaid",
-          paidAmount: 0,
-          currency: normalizeCurrencyCode(args.currency) ?? ((await readSettings(tx)).currency),
-          subtotal: 0,
-          taxAmount: 0,
-          totalAmount: 0,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
-        });
-        const order = (await findLive(tx, purchaseOrders, publicId))!;
         const lines = group.map((item) => {
           const shortfall = Number(item.minimumStock ?? 0) -
             Number(item.currentStock ?? 0);
@@ -850,21 +878,16 @@ const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) =
             description: item.itemName,
           };
         });
-        const totals = await replaceOrderItems(tx, order, lines);
-        const savedOrder = await updateVersioned(tx, purchaseOrders, order, undefined, {
-          subtotal: totals.subtotal,
-          taxAmount: totals.taxAmount,
-          totalAmount: totals.total,
+        const { publicId } = await createPurchaseOrder({ db: tx, session, args }, {
+          kind: "order",
+          supplierId: supplier.publicId,
+          locationId: args.locationId,
+          inheritedLocationId: group.find((item) => item.locationId)?.locationId,
+          orderDate: session.today,
+          notes: "Auto-replenishment draft",
+          currency: args.currency,
+          items: lines,
         });
-        await logEntityActivity(
-          { db: tx, session, args },
-          {
-            action: "create",
-            entityType: "purchase_order",
-            before: null,
-            after: savedOrder,
-          },
-        );
         createdOrders.push({
           purchaseOrderId: publicId,
           supplierId: supplier.publicId,

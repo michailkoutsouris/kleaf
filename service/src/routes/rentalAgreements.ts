@@ -20,7 +20,7 @@ import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { vehicleHeadline } from "./vehicleSalesListings";
+import { vehicleHeadline } from "./vehicles";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";

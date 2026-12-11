@@ -57,8 +57,8 @@ const formatDate = (dateString: string | undefined) => {
 
 
 const getMovementDirection = (movement: InventoryStockMovement) => {
-  // The stock before and after say which way it went, whatever sign the
-  // quantity was stored with (a "stock out" is stored as a positive number).
+  // Quantities are stored signed (negative going out); the stock before and
+  // after say the same and are read first.
   if (
     movement.stockBefore !== undefined &&
     movement.stockAfter !== undefined &&

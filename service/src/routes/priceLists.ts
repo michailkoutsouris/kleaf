@@ -26,7 +26,7 @@ import { HttpError } from "../session";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
-import { findByPublicId, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 const money = (v: unknown): number => roundMoney(Number(v));
 
@@ -195,16 +195,8 @@ export async function resolveCustomerPrices(
   let list: PriceList | null = null;
   const customerId = safeNormalizePublicId(rawCustomerId);
   if (customerId) {
-    const custRows = await db
-      .select({ priceListId: customers.priceListId })
-      .from(customers)
-      .where(and(eq(customers.publicId, customerId)))
-      .limit(1);
-    const assigned = custRows[0]?.priceListId;
-    if (assigned) {
-      const row = await findByPublicId(db, priceLists, assigned);
-      if (row && row.deletedAt == null) list = row;
-    }
+    const assigned = (await findByPublicId(db, customers, customerId))?.priceListId;
+    if (assigned) list = await findLive(db, priceLists, assigned);
   }
 
   const catRows = itemIds.length

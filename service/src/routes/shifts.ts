@@ -2,7 +2,7 @@
 // with server-computed hours (start→end minus break; end past midnight rolls
 // to the next day). Exports feed the accountant (hours CSV in the accountant
 // export package) — full payroll is an explicit NON-GOAL. On the business file.
-import { and, eq, gte, isNull, lte } from "drizzle-orm";
+import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { DATE_RE, TIME_RE, toMin } from "../../../src/shared/schedule";
@@ -13,7 +13,7 @@ import { runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift } from "../local/schema";
 import { HttpError } from "../session";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -103,14 +103,8 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
 
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const [person] = await tx
-        .select()
-        .from(personnel)
-        .where(and(eq(personnel.publicId, personnelId)))
-        .limit(1);
-      if (!person || person.deletedAt != null) {
-        throw new HttpError(404, "Staff member not found");
-      }
+      const person = await findLive(tx, personnel, personnelId);
+      if (!person) throw new HttpError(404, "Staff member not found");
 
       const now = Date.now();
       const existing = args.id ? await findForUpsert(tx, workShifts, args.id, expectedVersion) : null;
