@@ -251,6 +251,10 @@ describe("approval (scripts/po-approval-test.ts)", () => {
     expect(po.total).toBeGreaterThanOrEqual(500);
 
     const refusal = { status: 409, message: "This purchase order requires approval first" };
+    // A draft may be placed directly, but not over the threshold before its approval.
+    await expect(
+      mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "ordered" }),
+    ).rejects.toMatchObject(refusal);
     // Marking it approved by hand is not an approval: it still may not be placed.
     expect(
       await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: po.id, status: "approved" }),
@@ -326,7 +330,7 @@ describe("approval (scripts/po-approval-test.ts)", () => {
     );
   });
 
-  it("lets an order under the threshold, or any order once the threshold is cleared, advance freely", async () => {
+  it("lets an order under the threshold, or any order once the threshold is cleared, advance freely, straight from draft or pending", async () => {
     const { service, location, supplier, item } = await procurementFile();
     await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
     const order = (unitPrice: number, quantityOrdered: number) =>
@@ -339,11 +343,18 @@ describe("approval (scripts/po-approval-test.ts)", () => {
       await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "approved" });
       return mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "ordered" });
     };
+    // Straight from draft, or from pending, to ordered.
+    const place = (id: string) => mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id, status: "ordered" });
 
     expect(await advance((await order(50, 1)).id)).toMatchObject({ status: "ordered" });
+    expect(await place((await order(50, 1)).id)).toMatchObject({ status: "ordered" });
+    const pending = await order(50, 2);
+    await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: pending.id, status: "pending" });
+    expect(await place(pending.id)).toMatchObject({ status: "ordered" });
 
     await mutate(service, "settings.updateProcurementSettings", { poApprovalThreshold: null });
     expect(await advance((await order(400, 3)).id)).toMatchObject({ status: "ordered" });
+    expect(await place((await order(400, 3)).id)).toMatchObject({ status: "ordered" });
   });
 });
 

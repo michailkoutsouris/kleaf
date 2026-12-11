@@ -169,8 +169,9 @@ export const PURCHASE_ORDER_MACHINE: StatusMachine<PurchaseOrderStatus> = {
   // An order placed before it was entered starts as ordered.
   starts: ["draft", "pending", "approved", "ordered"],
   moves: {
-    draft: ["pending", "approved", "cancelled"],
-    pending: ["approved", "draft", "cancelled"],
+    // An order may be placed straight from draft or pending; one over the approval threshold still waits for its approval.
+    draft: ["pending", "approved", "ordered", "cancelled"],
+    pending: ["approved", "ordered", "draft", "cancelled"],
     approved: ["ordered", "cancelled"],
     ordered: ["cancelled"],
     partial: ["cancelled"],

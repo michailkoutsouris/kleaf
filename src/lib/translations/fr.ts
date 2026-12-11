@@ -2976,4 +2976,5 @@ export const fr: Record<string, string> = {
   "Last purchase": "Dernier achat",
   "Acquired": "Acquis",
   "Still used by {{records}}. Remove or reassign those first.": "Encore utilisé par : {{records}}. Supprimez-les ou réaffectez-les d'abord.",
+  "Approve this order first.": "Approuvez d'abord cette commande.",
 };

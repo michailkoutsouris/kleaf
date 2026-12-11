@@ -5,6 +5,7 @@ import type { Tone } from "@/components/ui/tone";
 import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, ShieldCheckIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { PO_STATUS } from "@/components/purchase-orders/purchase-order-ui";
 import { t } from "@/lib/i18n";
+import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import type {
   PurchaseOrder,
   PurchaseOrderStatus,
@@ -123,7 +124,8 @@ export function purchaseOrderActions(
         title: t(action.title),
         description: t(action.description),
         enabled: availableStatuses.includes(action.target),
-        reason: unavailable,
+        // An order over the approval threshold is placed only once it is approved.
+        reason: canApprove && APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(action.target) ? t("Approve this order first.") : unavailable,
         run: () => onStatusChange(order, action.target),
       }))
     : [];

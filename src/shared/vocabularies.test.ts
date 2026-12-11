@@ -19,10 +19,12 @@ describe("statusMove", () => {
     expect(statusMove(REPAIR_ORDER_MACHINE, null, "estimate")).toBe("move");
     expect(statusMove(PURCHASE_ORDER_MACHINE, null, "closed")).toBe("refused");
     expect(statusMove(PURCHASE_ORDER_MACHINE, "ordered", "approved")).toBe("refused");
-    // An order is placed only once it is approved; one placed outside the app may start as ordered.
-    expect(statusMove(PURCHASE_ORDER_MACHINE, "draft", "ordered")).toBe("refused");
-    expect(statusMove(PURCHASE_ORDER_MACHINE, "pending", "ordered")).toBe("refused");
+    // A draft or pending order may be placed directly (the approval threshold is the service's own check),
+    // and one placed outside the app may start as ordered; a placed order does not go back.
+    expect(statusMove(PURCHASE_ORDER_MACHINE, "draft", "ordered")).toBe("move");
+    expect(statusMove(PURCHASE_ORDER_MACHINE, "pending", "ordered")).toBe("move");
     expect(statusMove(PURCHASE_ORDER_MACHINE, null, "ordered")).toBe("move");
+    expect(statusMove(PURCHASE_ORDER_MACHINE, "ordered", "draft")).toBe("refused");
   });
 });
 

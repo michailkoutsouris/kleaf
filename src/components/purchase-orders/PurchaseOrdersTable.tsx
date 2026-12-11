@@ -48,6 +48,7 @@ import {
   type InventorySupplier,
 } from "@/lib/storage";
 import {
+  APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   CLOSED_PURCHASE_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
   RECEIVABLE_PURCHASE_ORDER_STATUSES,
@@ -298,10 +299,13 @@ const PurchaseOrdersTable = ({
     return ["draft", "pending", "approved", "ordered"].includes(order.status);
   };
 
-  // The plain moves the order's machine allows; receiving owns partial and received.
-  // Cancelled is left out because cancelling is the dialog's own, confirmed, last option.
+  // The plain moves the order's machine allows, but not past approval while it waits for one;
+  // receiving owns partial and received. Cancelled is left out because cancelling is the
+  // dialog's own, confirmed, last option.
   const availableStatusesFor = (order: PurchaseOrder): PurchaseOrderStatus[] =>
-    PURCHASE_ORDER_MACHINE.moves[order.status].filter((s) => s !== "cancelled");
+    PURCHASE_ORDER_MACHINE.moves[order.status].filter(
+      (s) => s !== "cancelled" && !(needsApproval(order) && APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(s)),
+    );
 
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = (order: PurchaseOrder) => {

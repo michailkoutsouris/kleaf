@@ -537,8 +537,8 @@ items) and the Suppliers & Orders page's read (`pageData.getProcurementPageData`
 Only `receivePurchaseOrder` changes stock: a receipt adds what it received with
 an `in` movement referencing the order, a receipt id or client mutation id
 already stored receives nothing, and an edit keeps each line's received
-quantity. An order at or over the procurement settings' `poApprovalThreshold`
-can't move to ordered, partial, received or closed, or be received, until
+quantity. A draft or pending order may be placed (ordered) directly. An order
+at or over the procurement settings' `poApprovalThreshold` can't move to ordered, partial, received or closed, or be received, until
 `approvePurchaseOrder`, which needs no role (the owner approves) and is in
 History. A serial- or lot-tracked item's receipt line must carry its
 `serials` / `lots`, which the registers take in. Tests:
