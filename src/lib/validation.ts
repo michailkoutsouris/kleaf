@@ -1287,7 +1287,8 @@ export const quoteLineSchema = z.object({
  */
 export const closureSchema = z
   .object({
-    personnelId: z.string().min(1, "Choose a staff member before saving the closure."),
+    // The staff it is for, or the "everyone" choice.
+    personnelIds: z.array(z.string()).min(1, "Choose a staff member before saving the closure."),
     startDate: z.string(),
     endDate: z.string(),
     startTime: z.string(),

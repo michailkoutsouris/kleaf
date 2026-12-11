@@ -10,7 +10,7 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
-import { descriptorFor, type EntityDescriptor } from "../lib/activity";
+import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "../lib/activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
@@ -179,19 +179,19 @@ function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null
 
 /** Live rows that still reference the entity, by blocker label. */
 function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string): ReverseBlocker[] {
-  const groups = new Map<string, { table: string; label: string; columns: string[]; where?: string }>();
+  const groups = new Map<string, { table: string; label: string; refs: EntityRef[]; where?: string }>();
   for (const ref of desc.blockRefs) {
     const label = ref.label ?? ref.table;
     const key = `${ref.table}::${label}::${ref.where ?? ""}`;
-    const group = groups.get(key) ?? { table: ref.table, label, columns: [], where: ref.where };
-    group.columns.push(ref.column);
+    const group = groups.get(key) ?? { table: ref.table, label, refs: [], where: ref.where };
+    group.refs.push(ref);
     groups.set(key, group);
   }
   const byLabel = new Map<string, number>();
   for (const group of groups.values()) {
     const columns = columnsOf(db, group.table);
     const refers = sql.join(
-      group.columns.map((c) => sql`${identifier(c)} = ${publicId}`),
+      group.refs.map((ref) => refersTo(ref, publicId)),
       sql.raw(" OR "),
     );
     const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
@@ -287,7 +287,7 @@ function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: numbe
   for (const ref of desc.cascadeRefs) {
     db.run(sql`
       UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}
-      WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" IS NULL`);
+      WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" IS NULL`);
   }
   const columns = columnsOf(db, desc.table);
   db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
@@ -375,7 +375,7 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
       const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
       db.run(sql`
         UPDATE ${identifier(ref.table)} SET ${list(sets)}
-        WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" = ${entity.deleted_at}`);
+        WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
     }
     db.run(sql`UPDATE ${identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
     return;

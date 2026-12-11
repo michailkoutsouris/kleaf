@@ -237,7 +237,7 @@ describe("the business time zone on the internal schedule", () => {
 describe("a staff member's availability on the internal schedule", () => {
   const timeOff = (service: LocalService, personnelId: string, extra: Record<string, unknown>) =>
     mutate(service, "staffAvailability.upsertStaffAvailability", {
-      personnelId, kind: "off", startDate: "2030-07-01", endDate: "2030-07-01", allDay: true, ...extra,
+      personnelIds: [personnelId], kind: "off", startDate: "2030-07-01", endDate: "2030-07-01", allDay: true, ...extra,
     });
 
   it("refuses a closed day or special hours on a date that doesn't exist (STA-8), and time off that ends before it starts", async () => {
@@ -282,13 +282,13 @@ describe("a staff member's availability on the internal schedule", () => {
     const { service, staffId } = await scheduleFile();
     await saveSchedule(service, { slotMinutes: 60 });
     const hours = await mutate(service, "staffAvailability.upsertStaffAvailability", {
-      personnelId: staffId, kind: "hours", startDate: MONDAY, startTime: "13:00", endTime: "15:00",
+      personnelIds: [staffId], kind: "hours", startDate: MONDAY, startTime: "13:00", endTime: "15:00",
     });
     expect(hours).toMatchObject({ id: expect.stringMatching(/^SAV-/), endDate: MONDAY, allDay: false, recurrence: null });
     expect(await slotsOn(service, staffId)).toEqual(["13:00", "14:00"]);
 
     const moved = await mutate(service, "staffAvailability.upsertStaffAvailability", {
-      id: hours.id, expectedVersion: hours.version, personnelId: staffId, kind: "hours", startDate: MONDAY, startTime: "10:00", endTime: "11:00",
+      id: hours.id, expectedVersion: hours.version, personnelIds: [staffId], kind: "hours", startDate: MONDAY, startTime: "10:00", endTime: "11:00",
     });
     expect(await slotsOn(service, staffId)).toEqual(["10:00"]);
     expect(await call(service, "staffAvailability.listStaffAvailability", { personnelId: staffId })).toEqual([expect.objectContaining({ id: hours.id })]);
@@ -296,6 +296,66 @@ describe("a staff member's availability on the internal schedule", () => {
     await mutate(service, "staffAvailability.deleteStaffAvailability", { id: hours.id, expectedVersion: moved.version });
     expect(await call(service, "staffAvailability.listStaffAvailability", {})).toEqual([]);
     expect(await slotsOn(service, staffId)).toEqual(["09:00", "10:00", "11:00"]);
+  });
+
+  it("is one entry for several staff members or for everyone, edited and deleted together", async () => {
+    const { service, staffId } = await scheduleFile();
+    await saveSchedule(service, { slotMinutes: 60 });
+    const colleague = await mutate(service, "personnel.upsertPersonnel", {
+      firstName: "Eleni", lastName: "Colleague", employmentType: "full_time", employmentStatus: "active", workingHours: ALL_WEEK,
+    });
+    const both = await timeOff(service, staffId, { personnelIds: [staffId, colleague.publicId, staffId], startDate: MONDAY, endDate: MONDAY });
+    expect(both).toMatchObject({ personnelIds: [staffId, colleague.publicId], everyone: false });
+    expect(await slotsOn(service, staffId)).toEqual([]);
+    expect(await slotsOn(service, colleague.publicId)).toEqual([]);
+    expect(await call(service, "staffAvailability.listStaffAvailability", { personnelId: colleague.publicId })).toEqual([expect.objectContaining({ id: both.id })]);
+
+    // Everyone: every staff member, one hired later too; the list it was sent is dropped.
+    const all = await mutate(service, "staffAvailability.upsertStaffAvailability", {
+      id: both.id, expectedVersion: both.version, everyone: true, personnelIds: [staffId], kind: "off", startDate: "2030-07-23", allDay: true,
+    });
+    expect(all).toMatchObject({ id: both.id, personnelIds: [], everyone: true });
+    const hired = await mutate(service, "personnel.upsertPersonnel", {
+      firstName: "Nikos", lastName: "New", employmentType: "full_time", employmentStatus: "active", workingHours: ALL_WEEK,
+    });
+    for (const id of [staffId, colleague.publicId, hired.publicId]) {
+      expect(await slotsOn(service, id, {}, "2030-07-23")).toEqual([]);
+      expect(await slotsOn(service, id)).toEqual(["09:00", "10:00", "11:00"]);
+    }
+
+    await mutate(service, "staffAvailability.deleteStaffAvailability", { id: all.id, expectedVersion: all.version });
+    expect(await slotsOn(service, hired.publicId, {}, "2030-07-23")).toEqual(["09:00", "10:00", "11:00"]);
+
+    // Nobody, or a staff member who isn't there, is refused.
+    await expect(timeOff(service, staffId, { personnelIds: [] })).rejects.toMatchObject({ status: 400 });
+    await expect(timeOff(service, staffId, { personnelIds: [staffId, "PER-MISSING1"] })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("lists the appointments still to come that time off would fall on, before it is saved; saving still goes ahead", async () => {
+    const { service, staffId } = await scheduleFile();
+    const colleague = await mutate(service, "personnel.upsertPersonnel", {
+      firstName: "Eleni", lastName: "Colleague", employmentType: "full_time", employmentStatus: "active", workingHours: ALL_WEEK,
+    });
+    const morning = await book(service, staffId, "09:00", "10:00", { customerName: "Morning Client" });
+    await book(service, staffId, "11:00", "12:00", { customerName: "Late Client" });
+    await book(service, colleague.publicId, "09:00", "10:00", { customerName: "Colleague Client" });
+    await book(service, staffId, "10:00", "11:00", { status: "cancelled" });
+    const draft = { kind: "off", startDate: MONDAY, endDate: MONDAY, allDay: false, startTime: "09:30", endTime: "10:30" };
+    const overlapping = (args: Record<string, unknown>) =>
+      call(service, "staffAvailability.listOverlappingAppointments", { ...draft, ...args });
+
+    expect(await overlapping({ personnelIds: [staffId] })).toEqual([
+      { id: morning.publicId, personnelId: staffId, customerName: "Morning Client", scheduledStart: `${MONDAY}T09:00`, scheduledEnd: `${MONDAY}T10:00` },
+    ]);
+    expect((await overlapping({ everyone: true })).map((a: any) => a.customerName)).toEqual(["Morning Client", "Colleague Client"]);
+    expect(await overlapping({ personnelIds: [staffId], startTime: "10:00", endTime: "11:00" })).toEqual([]);
+    expect(await overlapping({ personnelIds: [staffId], kind: "hours" })).toEqual([]);
+    // A weekly repeat falls on Monday too.
+    expect(await overlapping({ personnelIds: [staffId], startDate: "2030-07-15", endDate: "2030-07-15", allDay: true, recurrence: { frequency: "weekly", interval: 1 } }))
+      .toHaveLength(2);
+
+    // The warning doesn't stop the save.
+    await expect(timeOff(service, staffId, { ...draft, personnelIds: [staffId] })).resolves.toMatchObject({ id: expect.stringMatching(/^SAV-/) });
   });
 });
 
@@ -471,14 +531,14 @@ describe("the appointment flow on the internal schedule", () => {
     expect((await topicSlots()).at(-1)).toBe("18:30"); // 75 minutes still fit before 20:00
 
     const closure = await mutate(service, "staffAvailability.upsertStaffAvailability", {
-      personnelId: staffId, kind: "off", startDate: MONDAY, startTime: "09:00", endTime: "10:00",
+      personnelIds: [staffId], kind: "off", startDate: MONDAY, startTime: "09:00", endTime: "10:00",
     });
     expect(closure.id).toMatch(/^SAV-/);
     expect(await topicSlots()).not.toContain("09:00");
     expect(await topicSlots()).not.toContain("08:00"); // 08:00 + 75 minutes runs into the closure
 
     await mutate(service, "staffAvailability.upsertStaffAvailability", {
-      id: closure.id, expectedVersion: closure.version, personnelId: staffId, kind: "off", startDate: MONDAY, startTime: "12:00", endTime: "13:00",
+      id: closure.id, expectedVersion: closure.version, personnelIds: [staffId], kind: "off", startDate: MONDAY, startTime: "12:00", endTime: "13:00",
     });
     expect(await topicSlots()).toContain("09:00");
     expect(await topicSlots()).not.toContain("12:00");

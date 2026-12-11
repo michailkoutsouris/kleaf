@@ -2,8 +2,10 @@ import { useId, useState } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { STAFF_AVAILABILITY_KIND } from "@/components/appointments/appointment-ui";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
@@ -11,17 +13,20 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { InsetList, ListRow } from "@/components/ui/list";
+import { FloppyDiskIcon, TrashIcon, UsersThreeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { toDateTimeValue, toDateValue } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
 import {
   deleteStaffAvailability,
+  listOverlappingAppointments,
   saveStaffAvailability,
+  type OverlappingAppointment,
   type StaffAvailabilityRecord,
 } from "@/lib/staff-availability-storage";
 import { toast } from "@/lib/toast";
@@ -45,15 +50,20 @@ const timeOf = (date: Date) => toDateTimeValue(date).slice(11);
 
 const MAX = maxLengths(closureSchema);
 
-type ErrorKey = "personnelId" | "start" | "end" | "repeatUntil";
+type ErrorKey = "personnelIds" | "start" | "end" | "repeatUntil";
 
-/** THE editor of a staff member's availability entry: time off (once or repeating) or special hours. */
+// The staff list's "Everyone" row: never a staff member's id.
+const EVERYONE = "everyone";
+
+/** THE editor of an availability entry for some staff or everyone: time off (once or repeating) or special hours. */
 export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
   const uid = useId();
   const form = useFormErrors<ErrorKey>();
   const { fields, errors } = form;
   const { data: settings } = useSettings();
-  const [personnelId, setPersonnelId] = useState("");
+  const language = useLanguage();
+  /** The picked staff ids, or [EVERYONE]. */
+  const [staffIds, setStaffIds] = useState<string[]>([]);
   const [kind, setKind] = useState<StaffAvailability["kind"]>("off");
   const [allDay, setAllDay] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -65,13 +75,15 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  /** The appointments the time off would fall on, listed before it is saved. */
+  const [overlaps, setOverlaps] = useState<OverlappingAppointment[] | null>(null);
 
   useFormFill(open, [closure?.id, initial?.start], () => {
     const start = initial?.start;
     const end = initial?.end ?? start;
     // A new entry starts as the business's hours that day.
     const open = businessDayHours(readScheduleSettings({ data: settings }), start ? toDateValue(start) : toDateValue(new Date()));
-    setPersonnelId(closure?.personnelId ?? initial?.personnelId ?? "");
+    setStaffIds(closure ? (closure.everyone ? [EVERYONE] : closure.personnelIds) : initial?.personnelId ? [initial.personnelId] : []);
     setKind(closure?.kind ?? "off");
     setAllDay(closure?.allDay ?? false);
     setStartDate(closure?.startDate ?? (start ? toDateValue(start) : toDateValue(new Date())));
@@ -81,17 +93,26 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     setRecurrence(closure?.recurrence ?? null);
     setNotes(closure?.notes ?? "");
     setDeleteOpen(false);
+    setOverlaps(null);
     form.reset();
   });
 
+  const pickStaff = (values: string[]) => {
+    // Everyone stands alone: picking it clears the staff, picking a staff member clears it.
+    setStaffIds(values.includes(EVERYONE) && !staffIds.includes(EVERYONE) ? [EVERYONE] : values.filter((value) => value !== EVERYONE));
+    form.clear("personnelIds");
+  };
   const staff = useStaffPicker({
-    value: personnelId,
-    onChange: (id) => {
-      setPersonnelId(id);
-      form.clear("personnelId");
-    },
+    value: staffIds,
+    // A quick-added staff member joins the picked.
+    onChange: (id) => pickStaff([...staffIds.filter((value) => value !== EVERYONE), id]),
     records: personnel,
   });
+  const staffOptions = [{ value: EVERYONE, label: t("Everyone"), leftAdornment: <UsersThreeIcon /> }, ...staff.picker.options];
+  const nameOf = (id: string | null) => {
+    const person = id ? staff.records.find((record) => record.id === id) : undefined;
+    return person ? staffDisplay(person, language).name : null;
+  };
 
   const timeOff = kind === "off";
   const shownAllDay = timeOff && allDay;
@@ -101,31 +122,41 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
   const submit = async () => {
     const data = form.check(
       closureSchema,
-      { personnelId, startDate, endDate: spans ? endDate : startDate, startTime, endTime, allDay: shownAllDay, notes },
+      { personnelIds: staffIds, startDate, endDate: spans ? endDate : startDate, startTime, endTime, allDay: shownAllDay, notes },
       { also: { repeatUntil: recurrenceError(recurrence) } },
     );
     if (!data) return;
+    const everyone = data.personnelIds.includes(EVERYONE);
+    const entry = {
+      personnelIds: everyone ? [] : data.personnelIds,
+      everyone,
+      kind,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      allDay: data.allDay,
+      startTime: data.allDay ? null : data.startTime,
+      endTime: data.allDay ? null : data.endTime,
+      recurrence: normalizeRecurrence(recurrence) ?? null,
+      notes: data.notes || null,
+    };
 
     setSubmitting(true);
     try {
-      await saveStaffAvailability({
-        id: closure?.id,
-        version: closure?.version,
-        personnelId: data.personnelId,
-        kind,
-        startDate: data.startDate,
-        endDate: data.endDate,
-        allDay: data.allDay,
-        startTime: data.allDay ? null : data.startTime,
-        endTime: data.allDay ? null : data.endTime,
-        recurrence: normalizeRecurrence(recurrence) ?? null,
-        notes: data.notes || null,
-      });
+      // Time off over booked appointments is allowed: the owner sees which ones first.
+      if (overlaps === null && kind === "off") {
+        const found = await listOverlappingAppointments(entry);
+        if (found.length > 0) {
+          setOverlaps(found);
+          return;
+        }
+      }
+      await saveStaffAvailability({ id: closure?.id, version: closure?.version, ...entry });
       toast({
         title: t("Changes saved"),
         description: closure ? t("The closure was updated.") : t("The closure was added to the schedule."),
         actions: [toastLinks.appointments()],
       });
+      setOverlaps(null);
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);
@@ -230,7 +261,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     <>
       <FormDialogShell
         fields={fields}
-        open={open && !deleteOpen}
+        open={open && !deleteOpen && overlaps === null}
         onClose={onClose}
         quickAdd={[staff.quickAdd]}
         title={closure ? t("Edit closure") : t("Add closure")}
@@ -239,7 +270,18 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
         <div>
           <FieldSection title={t("Closure")}>
             <FieldRow>
-              <EntityPicker {...staff.picker} name="personnelId" label={t("Staff member")} required error={errors.personnelId} />
+              <EntityPicker
+                {...staff.picker}
+                multiple
+                options={staffOptions}
+                value={staffIds}
+                onChange={pickStaff}
+                placeholder={t("Pick staff members")}
+                name="personnelIds"
+                label={t("Staff members")}
+                required
+                error={errors.personnelIds}
+              />
               <Field>
                 <FieldLabel htmlFor={`${uid}-kind`}>{t("Type")}</FieldLabel>
                 <Select value={kind} onValueChange={(value) => setKind(value as StaffAvailability["kind"])}>
@@ -302,6 +344,32 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
           </FormDialogFooter>
         </div>
       </FormDialogShell>
+
+      <ConfirmDialog
+        open={open && overlaps !== null}
+        onClose={() => setOverlaps(null)}
+        title={t("Appointments during this closure")}
+        description={t("These appointments fall within the closure and stay booked when you save it. Move or cancel them if needed.")}
+        confirmLabel={t("Hold to save")}
+        confirmIcon={<FloppyDiskIcon />}
+        onConfirm={() => void submit()}
+        loading={submitting}
+      >
+        <InsetList>
+          {(overlaps ?? []).map((appointment) => (
+            <ListRow
+              key={appointment.id}
+              title={appointment.customerName || t("Walk-in")}
+              description={[
+                formatDate(parseDateTimeValue(appointment.scheduledStart), RECORD_DATE_TIME),
+                nameOf(appointment.personnelId),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          ))}
+        </InsetList>
+      </ConfirmDialog>
 
       <DeleteConfirmDialog
         open={deleteOpen}

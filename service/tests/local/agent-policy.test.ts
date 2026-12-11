@@ -112,6 +112,7 @@ describe("over the sample business", () => {
       "productSuppliers.listProductSuppliers": { productId: product.id },
       "productSuppliers.listSupplierProducts": { supplierId: supplier.id },
       "shifts.listShifts": { from: "2026-01-01", to: "2027-12-31" },
+      "staffAvailability.listOverlappingAppointments": { everyone: true, kind: "off", startDate: "2020-01-01", endDate: "2040-12-31", allDay: true },
       "tracking.listLots": { itemId: item.id },
       "tracking.listSerials": { itemId: item.id },
     };

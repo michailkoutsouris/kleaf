@@ -293,13 +293,28 @@ describe("work naming a staff member", () => {
     await expect(call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() }))
       .rejects.toMatchObject({ code: "DELETE_BLOCKED" });
 
-    const timeOff = await call(service, "staffAvailability.upsertStaffAvailability", {
-      personnelId: person.publicId, kind: "off", startDate: "2030-03-04", endDate: "2030-03-04", allDay: true, clientMutationId: crypto.randomUUID(),
+    const timeOffFor = (personnelIds: string[]) => call(service, "staffAvailability.upsertStaffAvailability", {
+      personnelIds, kind: "off", startDate: "2030-03-04", endDate: "2030-03-04", allDay: true, clientMutationId: crypto.randomUUID(),
     });
+    const colleague = await saveStaff(service, { firstName: "Eleni" });
+    const timeOff = await timeOffFor([person.publicId]);
+    const shared = await timeOffFor([person.publicId, colleague.publicId]);
     await call(service, "serviceAppointments.deleteServiceAppointment", { id: appointment.publicId, clientMutationId: crypto.randomUUID() });
     await call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() });
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).technicianId).toBeNull();
-    // Their time off goes with them.
-    expect((await call(service, "staffAvailability.listStaffAvailability", {})).map((entry: { id: string }) => entry.id)).not.toContain(timeOff.id);
+    // Their own time off goes with them; time off shared with a colleague stays.
+    const left = (await call(service, "staffAvailability.listStaffAvailability", {})).map((entry: { id: string }) => entry.id);
+    expect(left).not.toContain(timeOff.id);
+    expect(left).toContain(shared.id);
+
+    // Undoing their creation waits while the shared time off names them; undoing the delete brings their own back.
+    const entries = (await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; entityPublicId: string }>;
+    const ofPerson = (action: string) => entries.find((e) => e.entityType === "personnel" && e.entityPublicId === person.publicId && e.action === action)!;
+    expect(await call(service, "activity.reverseAnalyze", { id: ofPerson("create").id })).toMatchObject({
+      blockers: expect.arrayContaining([{ label: "Closure", count: 1 }]),
+    });
+    await call(service, "activity.reverse", { id: ofPerson("delete").id, clientMutationId: crypto.randomUUID() });
+    expect((await call(service, "staffAvailability.listStaffAvailability", { personnelId: person.publicId })).map((entry: { id: string }) => entry.id))
+      .toEqual(expect.arrayContaining([timeOff.id, shared.id]));
   });
 });

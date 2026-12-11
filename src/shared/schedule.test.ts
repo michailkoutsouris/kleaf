@@ -16,7 +16,7 @@ describe("the shared schedule rules", () => {
     expect(isoWeekday("2026-07-12")).toBe(7);
     expect(isoWeekday("2026-07-13")).toBe(1);
     const sundays: StaffAvailability = {
-      personnelId: "PER-1", kind: "off", startDate: "2026-07-01", endDate: "2026-07-01", allDay: true,
+      personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-07-01", endDate: "2026-07-01", allDay: true,
       recurrence: { frequency: "weekly", interval: 1, until: "2026-07-31", weekdays: [7] },
     };
     expect(availabilityOn(sundays, "2026-07-12")).toEqual({ from: 0, to: 1440 });
@@ -59,7 +59,7 @@ describe("a staff member's day", () => {
   const schedule = { ...readScheduleSettings(null), closures: ["2030-07-29"] };
 
   it("is their weekly hours and break, with the stretches their time off closes", () => {
-    const off: StaffAvailability = { personnelId: "PER-1", kind: "off", startDate: "2030-07-22", endDate: "2030-07-23", allDay: false, startTime: "15:00", endTime: "10:00" };
+    const off: StaffAvailability = { personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2030-07-22", endDate: "2030-07-23", allDay: false, startTime: "15:00", endTime: "10:00" };
     // Time off once runs on from its start (Monday 15:00) to its end (Tuesday 10:00).
     const monday = staffDay({ date: "2030-07-22", weekly, schedule, entries: [off] });
     expect(monday.hours).toEqual({ open: true, from: "09:00", to: "17:00" });
@@ -69,7 +69,7 @@ describe("a staff member's day", () => {
   });
 
   it("takes an hours entry's hours instead of the usual ones, without the break", () => {
-    const saturday: StaffAvailability = { personnelId: "PER-1", kind: "hours", startDate: "2030-07-27", endDate: "2030-07-27", allDay: false, startTime: "10:00", endTime: "14:00" };
+    const saturday: StaffAvailability = { personnelIds: ["PER-1"], everyone: false, kind: "hours", startDate: "2030-07-27", endDate: "2030-07-27", allDay: false, startTime: "10:00", endTime: "14:00" };
     const day = staffDay({ date: "2030-07-27", weekly, schedule, entries: [saturday] });
     expect(day.hours).toEqual({ open: true, from: "10:00", to: "14:00" });
     expect(day.breakTime).toBeNull();

@@ -37,7 +37,7 @@ function entrySummary(entry: StaffAvailabilityRecord) {
     .join(" · ");
 }
 
-/** The staff availability entries, each opened in ClosureDialog. */
+/** The staff availability entries (for some staff or everyone), each opened in ClosureDialog. */
 export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }: Props) {
   const language = useLanguage();
   const nameById = useMemo(
@@ -48,7 +48,7 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
   return (
     <SettingsSection
       title={t("Staff closures")}
-      description={t("Time off and special working hours for each staff member, once or repeating.")}
+      description={t("Time off and special working hours for staff members or everyone, once or repeating.")}
       actions={
         <Button type="button" variant="outline" onClick={onAdd}>
           <PlusIcon />
@@ -65,7 +65,7 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
               <ListRow
                 key={entry.id}
                 className="py-2 pr-2 pl-5"
-                title={nameById.get(entry.personnelId) ?? entry.personnelId}
+                title={entry.everyone ? t("Everyone") : entry.personnelIds.map((id) => nameById.get(id) ?? id).join(", ")}
                 description={entrySummary(entry)}
                 trailing={
                   <IconActionButton onClick={() => onEdit(entry)} aria-label={t("Edit closure")}>

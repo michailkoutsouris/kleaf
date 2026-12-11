@@ -160,12 +160,8 @@ export function focusPickerList(event: Event) {
   list.focus();
 }
 
-export interface EntityPickerProps extends PickerFieldProps {
+interface EntityPickerBaseProps extends PickerFieldProps {
   options: EntityPickerOption[];
-  /** The picked value; "" (or none given) is nothing picked. */
-  value?: string;
-  /** Gets the picked value, or "" when the none row is picked. */
-  onChange: (value: string) => void;
   /** Offers a "none" row (`noneLabel`, default "None") that clears the value. */
   clearable?: boolean;
   noneLabel?: string;
@@ -185,34 +181,62 @@ export interface EntityPickerProps extends PickerFieldProps {
   className?: string;
 }
 
+/** One value: what the domain pickers (country, currency, product, …) take. */
+export type EntityPickerProps = EntityPickerBaseProps & {
+  multiple?: false;
+  /** The picked value; "" (or none given) is nothing picked. */
+  value?: string;
+  /** Gets the picked value, or "" when the none row is picked. */
+  onChange: (value: string) => void;
+};
+
+/** Several values: each row ticks on and off, the list stays open and the trigger lists the picked. */
+export type MultiEntityPickerProps = EntityPickerBaseProps & {
+  multiple: true;
+  value: readonly string[];
+  onChange: (values: string[]) => void;
+};
+
 /**
  * THE combobox: a field trigger that opens a searchable list. Every domain
  * picker (customer, vehicle, staff, supplier, product, location, country,
  * currency) is this with its own options.
  */
-export function EntityPicker({
-  options,
-  value = "",
-  onChange,
-  clearable = false,
-  noneLabel,
-  placeholder,
-  searchPlaceholder,
-  emptyLabel,
-  disabled = false,
-  align = "start",
-  id,
-  label,
-  required,
-  error,
-  name,
-  className,
-  renderValue,
-  "aria-label": ariaLabel,
-  "aria-describedby": describedBy,
-}: EntityPickerProps) {
+export function EntityPicker(props: EntityPickerProps | MultiEntityPickerProps) {
+  const {
+    options,
+    clearable = false,
+    noneLabel,
+    placeholder,
+    searchPlaceholder,
+    emptyLabel,
+    disabled = false,
+    align = "start",
+    id,
+    label,
+    required,
+    error,
+    name,
+    className,
+    renderValue,
+    "aria-label": ariaLabel,
+    "aria-describedby": describedBy,
+  } = props;
   const [open, setOpen] = useState(false);
-  const selected = value ? options.find((option) => option.value === value) : undefined;
+  const many = props.multiple === true ? props : null;
+  const one = props.multiple === true ? null : props;
+  const picked: readonly string[] = many ? many.value : one?.value ? [one.value] : [];
+  const selected = options.filter((option) => picked.includes(option.value));
+  const shown = selected.length === 1 ? selected[0] : undefined;
+
+  const pick = (next: string) => {
+    if (many) {
+      many.onChange(picked.includes(next) ? picked.filter((value) => value !== next) : [...picked, next]);
+    } else {
+      one?.onChange(next);
+      setOpen(false);
+    }
+  };
 
   return (
     <PickerFrame label={label} required={required} error={error} name={name} id={id} disabled={disabled} className={className}>
@@ -222,16 +246,20 @@ export function EntityPicker({
             role="combobox"
             id={id}
             disabled={disabled}
-            placeholder={!selected}
+            placeholder={selected.length === 0}
             aria-expanded={open}
             aria-label={ariaLabel}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
           >
             <span className="flex min-w-0 items-center gap-2">
-              {selected?.leftAdornment ? <span className="shrink-0">{selected.leftAdornment}</span> : null}
+              {shown?.leftAdornment ? <span className="shrink-0">{shown.leftAdornment}</span> : null}
               <span className="truncate">
-                {selected ? (renderValue ? renderValue(selected) : selected.label) : (placeholder ?? t("Select"))}
+                {selected.length === 0
+                  ? (placeholder ?? t("Select"))
+                  : shown && renderValue
+                    ? renderValue(shown)
+                    : selected.map((option) => option.label).join(", ")}
               </span>
             </span>
           </FieldTrigger>
@@ -242,11 +270,9 @@ export function EntityPicker({
         >
           <PickerList
             options={options}
-            isSelected={(candidate) => candidate === value}
-            onSelect={(next) => {
-              onChange(next);
-              setOpen(false);
-            }}
+            isSelected={(candidate) => picked.includes(candidate) || (candidate === "" && picked.length === 0)}
+            onSelect={pick}
+            multiple={props.multiple}
             searchPlaceholder={searchPlaceholder}
             emptyLabel={emptyLabel}
             noneLabel={clearable ? (noneLabel ?? t("None")) : undefined}
@@ -282,7 +308,10 @@ export function useAddedRecords<T>(records: readonly T[] | undefined, idOf: (rec
 /** What a domain picker hook (useCustomerPicker, useVehiclePicker, …) hands its dialog. */
 export interface DomainPicker<T> {
   /** Spread into an EntityPicker: options, value, onChange and the entity's wording. */
-  picker: Pick<EntityPickerProps, "options" | "value" | "onChange" | "placeholder" | "searchPlaceholder" | "emptyLabel">;
+  picker: Pick<EntityPickerBaseProps, "options" | "placeholder" | "searchPlaceholder" | "emptyLabel"> & {
+    value?: string;
+    onChange: (value: string) => void;
+  };
   /** The records listed, the quick-added ones included. */
   records: T[];
   /** The sidecar's "New …" action: the new record joins the list and is picked. */

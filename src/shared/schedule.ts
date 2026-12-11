@@ -3,8 +3,9 @@
 // (settings.data.schedule) and are saved by settings.updateScheduleSettings;
 // slot times are wall-clock times in the business time zone. Working hours belong to each staff member; the
 // business's weekly hours, special hours and closures are their fallback. A
-// staff member's time off and one-day hours are their availability entries
-// (staffAvailability.*), read through staffDay below, here and in the window.
+// staff member's time off and one-day hours are the availability entries for
+// them (staffAvailability.*: theirs, shared or everyone's), read through
+// staffDay below, here and in the window.
 import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
 import type { EnumValue } from "./vocabulary";
@@ -239,15 +240,18 @@ export function topicForStaff(
 // ── staff availability ──────────────────────────────────────────────────────
 
 /**
- * One staff member's time off ("off") or working hours that replace their
- * usual ones ("hours"), as the service returns it. Once, it runs from the
- * start date and time to the end date and time (an "hours" entry: those hours
- * on each of its dates); repeating, each repeat is one day from the start date,
- * by its `recurrence`.
+ * Time off ("off") or working hours that replace the usual ones ("hours") for
+ * some staff members or everyone, as the service returns it. Once, it runs
+ * from the start date and time to the end date and time (an "hours" entry:
+ * those hours on each of its dates); repeating, each repeat is one day from
+ * the start date, by its `recurrence`.
  */
 export interface StaffAvailability {
   id?: string;
-  personnelId: string;
+  /** The staff members it is for; empty when it is for everyone. */
+  personnelIds: string[];
+  /** For every staff member (a business-wide closure, say), now and later. */
+  everyone: boolean;
   kind: EnumValue<typeof STAFF_AVAILABILITY_KINDS>;
   startDate: string;
   endDate: string;
@@ -259,6 +263,10 @@ export interface StaffAvailability {
 }
 
 const DAY_MINUTES = 24 * 60;
+
+/** Whether an entry is for a staff member: everyone's, or theirs among others. */
+export const availabilityFor = (entry: Pick<StaffAvailability, "personnelIds" | "everyone">, personnelId: string): boolean =>
+  entry.everyone || entry.personnelIds.includes(personnelId);
 
 /** The minutes [from, to) of `date` an entry covers, or null when it does not touch that date. */
 export function availabilityOn(entry: StaffAvailability, date: string): { from: number; to: number } | null {
@@ -301,7 +309,7 @@ export function staffDay(args: {
   schedule: BusinessHours;
   /** The staff member's weekly hours (personnel.workingHours, keyed by ISO weekday). */
   weekly: unknown;
-  /** The staff member's own availability entries. */
+  /** The availability entries for the staff member (availabilityFor). */
   entries: readonly StaffAvailability[];
 }): { hours: DayHours; breakTime: { from: number; to: number } | null; closed: ClosedTime[] } {
   const raw = ((args.weekly ?? {}) as Record<string, Record<string, unknown> | undefined>)[String(isoWeekday(args.date))];

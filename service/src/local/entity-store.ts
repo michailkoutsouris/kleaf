@@ -17,7 +17,7 @@
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { descriptorFor } from "../lib/activity";
+import { descriptorFor, ownedBy } from "../lib/activity";
 import { RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import type { LocalSession } from "../routes/types";
@@ -195,7 +195,7 @@ export async function softDelete<T extends EntityTable>(
     ctx.db.run(sql`
       UPDATE ${sql.identifier(child.table)}
       SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}
-      WHERE ${sql.identifier(child.column)} = ${row.publicId} AND deleted_at IS NULL`);
+      WHERE ${ownedBy(child, row.publicId)} AND deleted_at IS NULL`);
   }
   if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: before ?? row, after: null });
   return { row, deleted: true };

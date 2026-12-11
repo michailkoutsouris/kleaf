@@ -40,7 +40,7 @@ The owner's own appointment book: staff members' free slots, generated from thei
 _Avoid_: booking page, online booking
 
 **Staff availability**  
-One entry of a staff member's time off or special hours. Time off runs once over a span of days or repeats by the calendar's repeat rule (daily, weekly, monthly or yearly), all day or by hours; it removes their slots from the internal schedule. Special hours replace their weekly hours on the days the entry covers.  
+One entry of time off or special hours, for one or several staff members or for everyone. Time off runs once over a span of days or repeats by the calendar's repeat rule (daily, weekly, monthly or yearly), all day or by hours; it removes their slots from the internal schedule. Special hours replace their weekly hours on the days the entry covers.  
 _Avoid_: staff closure, holiday, absence (when meaning the entry)
 
 **Special hours**  

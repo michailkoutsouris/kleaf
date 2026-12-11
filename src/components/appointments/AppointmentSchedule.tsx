@@ -35,6 +35,7 @@ import {
 import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { cn } from "@/lib/utils";
 import {
+  availabilityFor,
   closedBetween,
   DEFAULT_APPOINTMENT_MINUTES,
   isBookableTopic,
@@ -382,7 +383,7 @@ function ScheduleGrid({
           column.person,
           column.date,
           bookingPolicy,
-          availability.filter((entry) => entry.personnelId === column.person.id),
+          availability.filter((entry) => availabilityFor(entry, column.person.id)),
         ),
         events: appointments.filter((appointment) => {
           const start = new Date(appointment.scheduledStart);

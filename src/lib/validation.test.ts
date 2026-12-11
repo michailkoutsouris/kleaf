@@ -74,13 +74,13 @@ describe("serviceAppointmentSchema", () => {
 });
 
 describe("closureSchema", () => {
-  const entry = { personnelId: "PER-1", startDate: "2026-07-20", endDate: "2026-07-20", startTime: "09:00", endTime: "17:00", allDay: false };
+  const entry = { personnelIds: ["PER-1"], startDate: "2026-07-20", endDate: "2026-07-20", startTime: "09:00", endTime: "17:00", allDay: false };
 
   it("shows every refusal at once: the staff member, and an end before the start", () => {
-    const issues = validationIssues(closureSchema, { ...entry, personnelId: "", endTime: "08:00" });
+    const issues = validationIssues(closureSchema, { ...entry, personnelIds: [], endTime: "08:00" });
 
     expect(issues).toEqual([
-      { field: "personnelId", message: "Choose a staff member before saving the closure." },
+      { field: "personnelIds", message: "Choose a staff member before saving the closure." },
       { field: "end", message: "End time must be after start time" },
     ]);
   });

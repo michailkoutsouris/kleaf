@@ -409,6 +409,7 @@ export const RPC_CATALOGUE = {
     rpcs: {
       deleteStaffAvailability: { kind: "write", agent: false },
       listStaffAvailability: READ,
+      listOverlappingAppointments: READ,
       upsertStaffAvailability: { kind: "write", agent: false },
     },
   },

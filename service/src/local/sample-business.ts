@@ -335,16 +335,19 @@ export async function generateSampleBusiness(service: LocalService, path: string
       await write("shifts.upsertShift", { personnelId: member.publicId, date: day(offset), startTime: "09:00", endTime: rng.pick(["15:00", "17:00"]), breakMinutes: SHIFT_BREAK_MINUTES.default });
     }
   }
-  // Time off and special hours: a weekly free afternoon, a day off next week, a long Saturday.
+  // Time off and special hours: a weekly free afternoon, two days off for two of them, special hours, a holiday for everyone.
   await write("staffAvailability.upsertStaffAvailability", {
-    personnelId: staff[0].publicId, kind: "off", startDate: day(1), endDate: day(1), allDay: false, startTime: "15:00", endTime: "17:00",
+    personnelIds: [staff[0].publicId], kind: "off", startDate: day(1), endDate: day(1), allDay: false, startTime: "15:00", endTime: "17:00",
     recurrence: { frequency: "weekly", interval: 1 }, notes: "Σεμινάριο",
   });
   await write("staffAvailability.upsertStaffAvailability", {
-    personnelId: staff[2].publicId, kind: "off", startDate: day(7), endDate: day(8), allDay: true, notes: "Άδεια",
+    personnelIds: [staff[2].publicId, staff[3].publicId], kind: "off", startDate: day(7), endDate: day(8), allDay: true, notes: "Άδεια",
   });
   await write("staffAvailability.upsertStaffAvailability", {
-    personnelId: staff[3].publicId, kind: "hours", startDate: day(5), endDate: day(5), allDay: false, startTime: "10:00", endTime: "14:00",
+    personnelIds: [staff[3].publicId], kind: "hours", startDate: day(5), endDate: day(5), allDay: false, startTime: "10:00", endTime: "14:00",
+  });
+  await write("staffAvailability.upsertStaffAvailability", {
+    everyone: true, kind: "off", startDate: day(21), endDate: day(21), allDay: true, notes: "Αργία",
   });
 
   // ── calendar and CRM ──────────────────────────────────────────────────────

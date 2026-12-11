@@ -198,7 +198,8 @@ describe("AppointmentSchedule platform toggles", () => {
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const entry: StaffAvailabilityRecord = {
       id: "SAV-TEST",
-      personnelId: secondPersonnel.id,
+      personnelIds: [secondPersonnel.id],
+      everyone: false,
       kind: "off",
       startDate: date,
       endDate: date,
@@ -215,6 +216,25 @@ describe("AppointmentSchedule platform toggles", () => {
     expect(block).toHaveTextContent("10:00–11:00");
     fireEvent.click(block);
     expect(opened).toEqual([entry]);
+  });
+
+  it("draws time off for everyone in every staff member's column", () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const entry: StaffAvailabilityRecord = {
+      id: "SAV-ALL",
+      personnelIds: [],
+      everyone: true,
+      kind: "off",
+      startDate: date,
+      endDate: date,
+      allDay: false,
+      startTime: "10:00",
+      endTime: "11:00",
+      notes: "Team meeting",
+    };
+    renderSchedule({ availability: [entry] });
+    expect(screen.getAllByRole("button", { name: "Team meeting 10:00" })).toHaveLength(2);
   });
 
   describe("week view", () => {

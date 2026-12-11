@@ -48,7 +48,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a staff member's time off",
     rpc: "staffAvailability.upsertStaffAvailability",
     save: async (version) =>
-      (await import("./staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelId: "PER-1", kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, version }),
+      (await import("./staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, version }),
   },
   {
     name: "a supplier",

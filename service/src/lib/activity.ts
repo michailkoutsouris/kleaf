@@ -21,6 +21,7 @@
 // too), while a delete counts only what it would break (open orders, say) and
 // says whether that resolves with it (cascade) or by hand (manual).
 
+import { sql, type SQL } from "drizzle-orm";
 import { toSnakeCase } from "drizzle-orm/casing";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
@@ -31,6 +32,12 @@ export type ActivityAction = "create" | "update" | "delete" | "reverse";
 export interface EntityRef {
   table: string; // SQL (snake_case) table name
   column: string; // SQL (snake_case) column holding a reference to the entity
+  /**
+   * The column holds a JSON list of public ids (time off for several staff):
+   * a row refers to the entity when the list names it, and is its owned
+   * child (cascadeRefs) only when the list names it alone.
+   */
+  list?: true;
   label?: string; // human label for the referencing kind (for blocker messages)
   /** Extra SQL condition ANDed into the blocker count (e.g. only consumed lines). */
   where?: string;
@@ -70,6 +77,16 @@ export interface EntityDescriptor {
    */
   snapshotLines?: { table: string; parentColumn: string; values: (line: Record<string, any>) => Record<string, unknown> };
 }
+
+/** SQL: the row refers to `publicId` through `ref` (refersTo) or is owned by it alone (ownedBy). */
+export const refersTo = (ref: EntityRef, publicId: string): SQL =>
+  ref.list
+    ? sql`EXISTS (SELECT 1 FROM json_each(${sql.identifier(ref.column)}) WHERE value = ${publicId})`
+    : sql`${sql.identifier(ref.column)} = ${publicId}`;
+export const ownedBy = (ref: EntityRef, publicId: string): SQL =>
+  ref.list
+    ? sql`json_array_length(${sql.identifier(ref.column)}) = 1 AND json_extract(${sql.identifier(ref.column)}, '$[0]') = ${publicId}`
+    : refersTo(ref, publicId);
 
 const str = (v: unknown): string => (v == null ? "" : String(v).trim());
 const firstOf = (...vals: unknown[]): string => {
@@ -679,10 +696,10 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "work_shifts", column: "personnel_public_id", label: "Shift" },
       { table: "service_appointments", column: "personnel_public_id", label: "Appointment" },
       { table: "repair_orders", column: "technician_id", label: "Repair order" },
-      { table: "staff_availability", column: "personnel_public_id", label: "Closure" },
+      { table: "staff_availability", column: "personnel_public_ids", list: true, label: "Closure" },
     ],
-    // Their time off goes with them.
-    cascadeRefs: [{ table: "staff_availability", column: "personnel_public_id" }],
+    // Their own time off goes with them; time off shared with others stays theirs.
+    cascadeRefs: [{ table: "staff_availability", column: "personnel_public_ids", list: true }],
     // Worked shifts and closed orders keep naming a deleted staff member; work still ahead does not.
     deleteBlockers: [
       {
@@ -713,7 +730,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     cascadeRefs: [],
   },
 
-  // A staff member's time off or one-off hours: nothing references it.
+  // Time off or one-off hours for some staff or everyone: nothing references it.
   staff_availability: {
     type: "staff_availability",
     table: "staff_availability",

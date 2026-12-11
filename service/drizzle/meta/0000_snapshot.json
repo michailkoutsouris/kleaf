@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "53920c05-9c81-40ab-a3c4-3abc54120ea5",
+  "id": "4f3bb430-3df9-4c42-8972-17233ae3eaaf",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -7976,12 +7976,20 @@
           "notNull": false,
           "autoincrement": false
         },
-        "personnel_public_id": {
-          "name": "personnel_public_id",
+        "personnel_public_ids": {
+          "name": "personnel_public_ids",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "everyone": {
+          "name": "everyone",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "kind": {
           "name": "kind",
@@ -8047,13 +8055,6 @@
             "public_id"
           ],
           "isUnique": true
-        },
-        "staff_availability_person": {
-          "name": "staff_availability_person",
-          "columns": [
-            "personnel_public_id"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {},

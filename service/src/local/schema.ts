@@ -1529,7 +1529,7 @@ export const workShifts = sqliteTable(
 
 export type WorkShift = typeof workShifts.$inferSelect;
 
-/** A staff member's time off or one-off working hours (src/shared/schedule.ts StaffAvailability says how they read). */
+/** Time off or one-off working hours for some staff members or everyone (src/shared/schedule.ts StaffAvailability says how they read). */
 export const staffAvailability = sqliteTable(
   "staff_availability",
   {
@@ -1537,7 +1537,9 @@ export const staffAvailability = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(), // SAV-XXXXXXXX
     ...syncState(),
-    personnelPublicId: text().notNull(), // PER-
+    // The staff members it is for (PER-), empty when it is for everyone.
+    personnelPublicIds: text({ mode: "json" }).$type<string[]>().notNull(),
+    everyone: bool().notNull().default(false),
     kind: text().notNull(), // off | hours
     startDate: text().notNull(), // YYYY-MM-DD
     endDate: text().notNull(), // YYYY-MM-DD; the start date for a repeating entry
@@ -1549,7 +1551,6 @@ export const staffAvailability = sqliteTable(
   },
   (t) => [
     uniqueIndex("staff_availability_public").on(t.publicId),
-    index("staff_availability_person").on(t.personnelPublicId),
   ],
 );
 

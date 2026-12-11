@@ -14,8 +14,9 @@ import type { Personnel } from "@/lib/personnel-storage";
 export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active";
 
 interface StaffPickerArgs {
-  value: string;
-  /** Gets the picked id ("" for none) and its record. */
+  /** The picked id, or ids for a picker of several (`multiple` on the EntityPicker). */
+  value: string | readonly string[];
+  /** Gets the picked id ("" for none) and its record; with several, the one just picked (a quick-added one). */
   onChange: (id: string, record?: Personnel) => void;
   /** The staff to list; left out, the picker reads them itself. */
   records?: Personnel[];
@@ -25,17 +26,17 @@ interface StaffPickerArgs {
 
 /**
  * THE staff picker: active staff with their calendar colour, searchable by name
- * and department. The picked person stays listed even when no longer active,
- * so an old record still reads its name.
+ * and department. The picked people stay listed even when no longer active,
+ * so an old record still reads their names.
  */
 export function useStaffPicker({ value, onChange, records, filter }: StaffPickerArgs): DomainPicker<Personnel> {
   const language = useLanguage();
   const { data } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {}, { enabled: records === undefined });
   const [all, add] = useAddedRecords(records ?? data, (person) => person.id);
-  const listed = useMemo(
-    () => all.filter((person) => person.id === value || (isActiveStaff(person) && (!filter || filter(person)))),
-    [all, value, filter],
-  );
+  const listed = useMemo(() => {
+    const picked = typeof value === "string" ? [value] : value;
+    return all.filter((person) => picked.includes(person.id) || (isActiveStaff(person) && (!filter || filter(person))));
+  }, [all, value, filter]);
   const options = useMemo(
     () =>
       listed.map((person) => {
@@ -54,7 +55,7 @@ export function useStaffPicker({ value, onChange, records, filter }: StaffPicker
     records: all,
     picker: {
       options,
-      value,
+      value: typeof value === "string" ? value : undefined,
       onChange: (id) => onChange(id, all.find((person) => person.id === id)),
       placeholder: t("Pick a staff member"),
       searchPlaceholder: t("Search"),
