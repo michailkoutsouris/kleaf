@@ -14,7 +14,7 @@
 @import "./features/calendar/calendar.css";
 @import "./features/appointments/appointment-schedule.css";
 @import "./features/appointments/staff-schedule.css";
-@import "./features/settings/preferences.css";
+@import "./components/preferences.css";
 @import "./components/documents/documents.css";
 
 /* The design tokens. DESIGN.md is the reference for what each one is for;

@@ -32,7 +32,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "./sales-trend";
-import type { DailySale } from "@/features/sales/sales-storage";
+import type { DailySale } from "@/features/register-closure/register-closures-storage";
 
 type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 

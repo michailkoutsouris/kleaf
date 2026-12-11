@@ -5,13 +5,6 @@ import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 import type { PurchaseOrderPaymentStatus } from "@/features/suppliers-orders/purchase-orders-storage";
 
-/** A day's takings on the dashboard: a register closure, as registerClosures.list returns it. */
-export interface DailySale {
-  id: string;
-  date: string;
-  totalSales: number;
-}
-
 export interface CustomerSaleRecord {
   id: string;
   /** The version this row was loaded at: an edit sends it back so a stale save is refused. */
@@ -70,44 +63,6 @@ interface CustomerSaleItemStockImpact {
   reversalMovementId?: string;
   notes?: string;
 }
-
-type RegisterClosureMutationPayload = {
-  id?: string;
-  date: string;
-  openingCash?: number;
-  cashSales: number;
-  cardSales: number;
-  totalSales: number;
-  closingCash: number;
-  notes?: string;
-  locationId?: string | null;
-  /** The version an edited closure was opened at: a newer save from another window refuses this one. */
-  version?: number;
-};
-
-export const saveRegisterClosure = async (
-  payload: RegisterClosureMutationPayload,
-): Promise<void> => {
-  const closureId = payload.id ?? publicIdWith("RCL");
-  await rpcMutation(api.registerClosures.upsertRegisterClosure, {
-    id: closureId,
-    date: payload.date,
-    openingCash: payload.openingCash,
-    cashSales: payload.cashSales,
-    cardSales: payload.cardSales,
-    totalSales: payload.totalSales,
-    closingCash: payload.closingCash,
-    notes: payload.notes,
-    locationId: payload.locationId ?? undefined,
-    expectedVersion: payload.id ? payload.version : undefined,
-  });
-};
-
-export const deleteRegisterClosure = async (id: string): Promise<void> => {
-  await rpcMutation(api.registerClosures.deleteRegisterClosure, {
-    id,
-  });
-};
 
 type CustomerSaleMutationPayload = {
   customerId: string | null;

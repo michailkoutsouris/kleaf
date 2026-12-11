@@ -154,7 +154,7 @@ const RESTRICTED_PATTERNS = [
 const NO_FEATURE_IMPORTS = {
   group: ["@/features/*", "**/features/*"],
   message:
-    "Shared code never imports a feature: move the piece into the feature that owns it, or let the feature pass it in. Only the shell (App, Layout, SidebarUserPopup) mounts features.",
+    "Shared code never imports a feature: move the piece into the feature that owns it, or let the feature pass it in. Only the shell (App, Layout) mounts features.",
 };
 
 export default tseslint.config(
@@ -191,7 +191,7 @@ export default tseslint.config(
   {
     // Shared window code (everything outside src/features but the shell) stays independent of the features.
     files: ["src/components/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}", "src/hooks/**/*.{ts,tsx}", "src/context/**/*.{ts,tsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}", "src/components/Layout.tsx", "src/components/SidebarUserPopup.tsx"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/components/Layout.tsx"],
     rules: {
       "no-restricted-imports": ["error", { paths: RESTRICTED_PATHS, patterns: [...RESTRICTED_PATTERNS, NO_FEATURE_IMPORTS] }],
     },

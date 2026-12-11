@@ -102,7 +102,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a register closure",
     rpc: "registerClosures.upsertRegisterClosure",
     save: async (version) =>
-      (await import("@/features/sales/sales-storage")).saveRegisterClosure({ id: "RCL-1", date: "2026-11-02", cashSales: 1, cardSales: 1, totalSales: 2, closingCash: 101, version }),
+      (await import("@/features/register-closure/register-closures-storage")).saveRegisterClosure({ id: "RCL-1", date: "2026-11-02", cashSales: 1, cardSales: 1, totalSales: 2, closingCash: 101, version }),
   },
   {
     name: "a customer sale",

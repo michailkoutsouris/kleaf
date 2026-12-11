@@ -5,7 +5,7 @@
 // aggregator into a shared module lets it be unit-tested as the local-first
 // rollup that bridges the local sales array to the displayed sparkline.
 
-import type { DailySale } from "@/features/sales/sales-storage";
+import type { DailySale } from "@/features/register-closure/register-closures-storage";
 
 export type SeasonTimeframe = "spring" | "summer" | "fall" | "winter";
 
