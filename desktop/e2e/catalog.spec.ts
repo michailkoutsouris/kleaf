@@ -138,5 +138,5 @@ test("the owner builds a bundle from catalog items", async () => {
   await edit.getByRole("button", { name: "Cancel" }).click();
   await expect(edit).toBeHidden();
 
-  await expect(row(page, "Wash and cut")).toContainText("1 bundle items");
+  await expect(row(page, "Wash and cut")).toContainText(/\b1 bundle item\b/);
 });

@@ -117,7 +117,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     companyName: "Acme SA",
     date: "2026-03-02",
     amount: 80,
-    paymentMethod: "bank_transfer",
+    paymentMethod: "transfer",
     notes: "Second sale",
     items: [],
   },
@@ -352,7 +352,7 @@ describe("/operations/sales", () => {
     expect(within(deleteDialog).queryByText("Alice Doe")).not.toBeInTheDocument();
   });
 
-  it("normalizes bank_transfer labels and keeps Bank Transfer filtering working", async () => {
+  it("labels a transfer sale \"Bank transfer\" and filters by it", async () => {
     const user = userEvent.setup();
 
     render(<SalesService />, { wrapper: MemoryRouter });
@@ -361,7 +361,7 @@ describe("/operations/sales", () => {
 
     const salesTable = screen.getByRole("table");
     expect(within(salesTable).getByText("Bank transfer")).toBeInTheDocument();
-    expect(within(salesTable).queryByText("bank_transfer")).not.toBeInTheDocument();
+    expect(within(salesTable).queryByText("transfer")).not.toBeInTheDocument();
 
     await user.click(
       within(screen.getByRole("toolbar")).getByRole("button", {

@@ -72,7 +72,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await editor.getByLabel("Unit price").fill("80");
   await editor.getByRole("button", { name: "Create price list" }).click();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Wholesale")).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("-5% · Tax included · 1 tiers (Widget)")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("-5% · Tax included · 1 tier (Widget)")).toBeVisible();
 
   // Edit it: a new name, adjustment and a second tier.
   await page.getByRole("button", { name: "Edit price list" }).click();
@@ -150,7 +150,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await expect(page.getByRole("dialog", { name: "Price lists" }).getByText(name, { exact: true })).toBeVisible();
   }
   const lists = page.getByRole("dialog", { name: "Price lists" });
-  await expect(lists.getByText("No adjustment · Tax excluded · 1 tiers (Widget)")).toBeVisible();
+  await expect(lists.getByText("No adjustment · Tax excluded · 1 tier (Widget)")).toBeVisible();
   await lists.getByRole("button", { name: "Close", exact: true }).click();
   for (const list of (await rpc("priceLists.listPriceLists", {})).body as Array<{ id: string; name: string }>) {
     expect((await rpc("customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id })).status).toBe(200);
