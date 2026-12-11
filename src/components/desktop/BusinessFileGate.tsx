@@ -32,7 +32,7 @@ import { hasTrafficLights, useWindowState, WindowControls } from "./WindowContro
 import { GateBackdrop } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
-import { businessFileName } from "@/shared/business-file";
+import { AUTOMATIC_BACKUPS_KEPT, businessFileName } from "@/shared/business-file";
 import { desktop, desktopErrorText, onShowRestoreScreen } from "@/lib/desktop";
 import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDesktop } from "@/shared/desktop-contract";
 import { passphraseProblems } from "@/lib/passphrase";
@@ -693,8 +693,8 @@ function BackupFolderScreen({
     <Screen
       title={t("Choose a backup folder")}
       description={t(
-        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
-      )}
+        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last {{count}}. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
+      ).replace("{{count}}", String(AUTOMATIC_BACKUPS_KEPT))}
       secondaryAction={{ label: t("Not now"), hint: t("You can choose or change it later in Settings."), onClick: onDone }}
       busy={busy}
       pattern={restored ? 7 : 4}

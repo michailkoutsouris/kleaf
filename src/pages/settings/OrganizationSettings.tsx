@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { AboutSettingsCard } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/services/ServicePageShell";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
-import { useUpdateState } from "@/components/desktop/UpdateReadyNotice";
+import { useUpdateState } from "@/hooks/use-update-state";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
@@ -13,7 +13,7 @@ import { t } from "@/lib/i18n";
  * Turning it off stops all update traffic at once.
  */
 export const UpdateSettingsCard = desktopOnly(function UpdateSettingsCard({ api }: DesktopProps) {
-  const [state, setState] = useUpdateState(api);
+  const { state, setState, note } = useUpdateState(api);
   const [saving, setSaving] = useState(false);
 
   const save = async (on: boolean) => {
@@ -30,20 +30,7 @@ export const UpdateSettingsCard = desktopOnly(function UpdateSettingsCard({ api 
   };
 
   // A copy that does not update itself has no check to turn on or off.
-  if (state && state.channel !== "github") {
-    return (
-      <SettingsSection
-        title={t("Updates")}
-        description={
-          state.channel === "store"
-            ? t("This copy of kleaf came from the Microsoft Store, which installs its updates. kleaf itself asks no server for a newer version.")
-            : t(
-                "This copy of kleaf does not update itself: its Windows installer is unsigned, so nothing could prove where an update came from. To update, install a newer version over this one. kleaf itself asks no server for a newer version.",
-              )
-        }
-      />
-    );
-  }
+  if (note) return <SettingsSection title={t("Updates")} description={note} />;
 
   return (
     <SettingsSection

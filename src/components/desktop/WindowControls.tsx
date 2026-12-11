@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FolderOpenIcon, LockIcon, SignOutIcon, CornersOutIcon, ListIcon, CornersInIcon, PlusIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@/components/ui/phosphor-icons";
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { desktop } from "@/lib/desktop";
 import { ariaShortcut, MENU_COMMANDS, type KleafDesktop, type MenuCommand, type WindowState } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
@@ -53,9 +54,9 @@ const ICONS: Record<MenuCommand, typeof LockIcon> = {
   quit: SignOutIcon,
 };
 
-export function WindowControls({ api = desktop }: { api?: KleafDesktop }) {
+export const WindowControls = desktopOnly(function WindowControls({ api }: DesktopProps) {
   const state = useWindowState(api);
-  if (!api || api.windowChrome.controls !== "custom") return null;
+  if (api.windowChrome.controls !== "custom") return null;
   const restore = state.maximized || state.fullScreen;
 
   return (
@@ -103,4 +104,4 @@ export function WindowControls({ api = desktop }: { api?: KleafDesktop }) {
       </button>
     </div>
   );
-}
+});

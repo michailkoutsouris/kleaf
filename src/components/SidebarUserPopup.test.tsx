@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
-import { AboutSettingsCard } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
 import { getLanguage, LANGUAGES, setLanguage } from "@/lib/i18n";
 

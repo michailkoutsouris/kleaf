@@ -1,9 +1,9 @@
 import BrandLogo from "@/components/BrandLogo";
-import { readyText, useRestartToUpdate, useUpdateState } from "@/components/desktop/UpdateReadyNotice";
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
+import { readyText, useRestartToUpdate, useUpdateState } from "@/hooks/use-update-state";
 import { Button } from "@/components/ui/button";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { BugIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
-import { desktop } from "@/lib/desktop";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -17,7 +17,7 @@ function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
 }
 
 /** The app version, the desktop app's update check, and where releases are published. */
-export function AboutSettingsCard({ api = desktop }: { api?: KleafDesktop }) {
+export function AboutSettingsCard({ api }: { api?: KleafDesktop }) {
   return (
     <SettingsSection title={t("About kleaf")} aria-label={t("About kleaf")}
       description={t("Find app and update information, or report a problem.")} actions={
@@ -37,7 +37,7 @@ export function AboutSettingsCard({ api = desktop }: { api?: KleafDesktop }) {
         >
           <span className="font-mono text-sm">{APP_VERSION}</span>
         </SettingsRow>
-        {api ? <AboutUpdates api={api} /> : null}
+        <AboutUpdates api={api} />
         <SettingsRow
           title={t("Releases")}
           description={t("Where to find release notes and download published versions.")}
@@ -50,11 +50,11 @@ export function AboutSettingsCard({ api = desktop }: { api?: KleafDesktop }) {
   );
 }
 
-function AboutUpdates({ api }: { api: KleafDesktop }) {
-  const [state] = useUpdateState(api);
+const AboutUpdates = desktopOnly(function AboutUpdates({ api }: DesktopProps) {
+  const { state, note } = useUpdateState(api);
   const restart = useRestartToUpdate(api);
 
-  if (state && state.channel !== "github") return null; // no check to report: the Store or the person updates this copy
+  if (note) return null; // no check to report: the Store or the person updates this copy
   return (
     <>
       <SettingsRow
@@ -76,4 +76,4 @@ function AboutUpdates({ api }: { api: KleafDesktop }) {
       ) : null}
     </>
   );
-}
+});

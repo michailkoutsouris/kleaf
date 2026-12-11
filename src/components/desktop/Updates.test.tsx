@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AboutSettingsCard } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";

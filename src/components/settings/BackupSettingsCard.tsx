@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/formats";
 import { desktopErrorText, showRestoreScreen } from "@/lib/desktop";
 import type { BackupRecord, BackupStatus, KleafDesktop } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
+import { AUTOMATIC_BACKUPS_KEPT } from "@/shared/business-file";
 
 function lastBackupText(last: BackupRecord | null) {
   if (!last) return t("No backup yet");
@@ -70,8 +71,8 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
       aria-label={t("Backups")}
       title={t("Backups")}
       description={t(
-        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close kleaf, it writes one to the backup folder and keeps the last 14.",
-      )}
+        "Each backup is one encrypted file that restores on any computer with your passphrase or recovery key. Each day you close kleaf, it writes one to the backup folder and keeps the last {{count}}.",
+      ).replace("{{count}}", String(AUTOMATIC_BACKUPS_KEPT))}
       actions={
         <Button
           variant="ghost"
