@@ -113,6 +113,30 @@ describe("reconciling a stock count", () => {
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_counts")).toEqual([{ n: 0 }]);
   });
 
+  it("takes each item's expectedVersion; one for a count of several items is refused", async () => {
+    const { service, bolt, nut } = await countFile();
+    await expect(
+      mutate(service, "inventory.reconcileStockCount", {
+        id: "CNT-AAAA1111",
+        expectedVersion: bolt.version,
+        items: [
+          { itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20 },
+          { itemId: nut.id, countItemId: "CTI-BBBB2222", countedQuantity: 4 },
+        ],
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(await stockOf(service, bolt.id)).toBe(15);
+    await expect(
+      mutate(service, "inventory.reconcileStockCount", {
+        id: "CNT-AAAA1111",
+        items: [
+          { itemId: bolt.id, countItemId: "CTI-AAAA1111", countedQuantity: 20, expectedVersion: bolt.version + 1 },
+          { itemId: nut.id, countItemId: "CTI-BBBB2222", countedQuantity: 4 },
+        ],
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
   it("refuses a negative count", async () => {
     const { service, bolt } = await countFile();
     await expect(

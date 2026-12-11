@@ -3,7 +3,7 @@
 // which the window uses too.
 import { eq } from "drizzle-orm";
 
-import { PUBLIC_ID_PREFIXES, publicIdWith, type PublicIdTableName } from "../../../src/shared/public-ids";
+import { PUBLIC_ID_PREFIXES, publicIdWith, type PublicIdPrefix, type PublicIdTableName } from "../../../src/shared/public-ids";
 import type { LocalDb } from "../local/database";
 import * as schema from "../local/schema";
 
@@ -49,3 +49,7 @@ export function allocatePublicId(db: LocalDb, table: PublicIdTable): string {
   }
   throw new Error(`Unable to allocate public ID for ${table}`);
 }
+
+/** `publicId` under `prefix`: a record made from another keeps its source's suffix (QUO-AB12CD34 → SAL-AB12CD34). */
+export const rePrefixPublicId = (publicId: string, prefix: PublicIdPrefix) =>
+  `${prefix}-${publicId.slice(publicId.indexOf("-") + 1)}`;

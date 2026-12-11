@@ -21,7 +21,7 @@ export async function markBusinessFileFolder(path: string) {
   if (process.platform === "win32") {
     // Explorer: desktop.ini, UTF-16 with a byte-order mark so the program's path may hold any
     // character. The icon is the running program's: in the desktop app, the installed kleaf.exe.
-    const ini = join(path, "desktop.ini");
+    const ini = join(path, FOLDER_LOOK_FILE!);
     const text = `[.ShellClassInfo]\r\nIconResource=${process.execPath},0\r\nInfoTip=${TYPE_NAME}\r\n`;
     await writeFile(ini, `\ufeff${text}`, "utf16le");
     // Explorer reads desktop.ini only in a system (or read-only) folder; hidden + system keeps it out of sight.
@@ -30,6 +30,6 @@ export async function markBusinessFileFolder(path: string) {
     await run("attrib", ["+s", path]);
   } else if (process.platform === "linux") {
     // KDE's file managers. The icon is the one the deb and rpm install (linux.executableName).
-    await writeFile(join(path, ".directory"), `[Desktop Entry]\nIcon=kleaf\nComment=${TYPE_NAME}\n`);
+    await writeFile(join(path, FOLDER_LOOK_FILE!), `[Desktop Entry]\nIcon=kleaf\nComment=${TYPE_NAME}\n`);
   }
 }

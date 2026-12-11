@@ -59,6 +59,24 @@ describe("categories and items", () => {
       "initial",
     ]);
   });
+
+  it("refuse a parent that would make a loop: the category itself or one of its subcategories", async () => {
+    const { service } = await inventoryFile();
+    const top = await mutate(service, "inventory.upsertInventoryCategory", { name: "Engine" });
+    const middle = await mutate(service, "inventory.upsertInventoryCategory", { name: "Filters", parentId: top.id });
+    const bottom = await mutate(service, "inventory.upsertInventoryCategory", { name: "Oil filters", parentId: middle.id });
+
+    for (const parentId of [top.id, bottom.id]) {
+      await expect(
+        mutate(service, "inventory.upsertInventoryCategory", { id: top.id, name: "Engine", parentId }),
+      ).rejects.toMatchObject({ status: 409 });
+    }
+    // Moving a category under a sibling branch is no loop.
+    const other = await mutate(service, "inventory.upsertInventoryCategory", { name: "Brakes" });
+    await expect(
+      mutate(service, "inventory.upsertInventoryCategory", { id: bottom.id, name: "Oil filters", parentId: other.id }),
+    ).resolves.toMatchObject({ parentId: other.id });
+  });
 });
 
 /** An item "Bolt" with 10 in stock at the default location. */

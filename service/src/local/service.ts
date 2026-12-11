@@ -284,7 +284,7 @@ export function createLocalService(
   /**
    * Writes a backup of the open database into `folder` (the backup folder
    * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
-   * the newest 14; manual backups and other files are never touched.
+   * the newest AUTOMATIC_BACKUPS_KEPT; manual backups and other files are never touched.
    */
   async function backUp(
     connections: { reader: Connection },

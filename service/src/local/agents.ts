@@ -17,8 +17,13 @@ import { agentGrants } from "./schema";
 /** How many tool calls each agent grant may make in any minute; the local service refuses the rest. */
 export const AGENT_CALLS_PER_MINUTE = 60;
 
+const MINUTE_MS = 60_000;
+
 /** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
-const LAST_USED_SAVE_MS = 60_000;
+const LAST_USED_SAVE_MS = MINUTE_MS;
+
+/** The longest client label kept: it is only shown, so a long one is cut rather than refused. */
+const CLIENT_LABEL_MAX = 200;
 
 /** The hash a grant's token is found by; the token itself is never stored. */
 export const agentTokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -58,10 +63,10 @@ export function createAgentAccess({
 
   function limit(grantId: string) {
     const at = now().getTime();
-    const recent = (calls.get(grantId) ?? []).filter((time) => time > at - 60_000);
+    const recent = (calls.get(grantId) ?? []).filter((time) => time > at - MINUTE_MS);
     calls.set(grantId, recent);
     if (recent.length >= callsPerMinute) {
-      const seconds = Math.ceil((recent[0]! + 60_000 - at) / 1000);
+      const seconds = Math.ceil((recent[0]! + MINUTE_MS - at) / 1000);
       throw new RpcError({
         status: 429,
         code: "RATE_LIMITED",
@@ -116,7 +121,7 @@ export function createAgentAccess({
       if (grant.lastUsedAt == null || usedAt - grant.lastUsedAt >= LAST_USED_SAVE_MS) {
         await file.writer.update(agentGrants).set({ lastUsedAt: usedAt }).where(eq(agentGrants.publicId, grant.publicId));
       }
-      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, 200);
+      const label = clientLabel?.replace(/\s+/g, " ").trim().slice(0, CLIENT_LABEL_MAX);
       if (label) labels.set(grant.publicId, label);
       const changeSource = agentChangeSource(grant.agentName);
       // Every call refreshes the grants list on screen: the top bar says which agent was used and when.

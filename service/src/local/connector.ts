@@ -50,6 +50,7 @@ export const nativeParts = (nativeDir: string) =>
 
 const MAX_HELLO = 1024;
 const READY_TIMEOUT_MS = 10_000;
+const STOP_TIMEOUT_MS = 2_000;
 const pipeRefused = (why: string) =>
   new RpcError({
     status: 409,
@@ -106,8 +107,8 @@ function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Dupl
           address,
           close: async () => {
             child.stdin.end(); // it exits, which closes every client's pipe
-            // Stopped by force if it has not left in two seconds, so that turning the connector off never hangs.
-            const forced = setTimeout(() => child.kill(), 2_000);
+            // Stopped by force if it has not left in time, so that turning the connector off never hangs.
+            const forced = setTimeout(() => child.kill(), STOP_TIMEOUT_MS);
             await exited;
             clearTimeout(forced);
           },

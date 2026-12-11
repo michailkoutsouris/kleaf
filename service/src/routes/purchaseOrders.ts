@@ -73,6 +73,8 @@ async function mapOrderItem(db: Db, item: OrderItem) {
     itemId: inv?.publicId ?? "",
     sku: inv?.sku ?? undefined,
     itemName: inv?.itemName ?? undefined,
+    // Receiving a serial- or lot-tracked item takes its serials or lots.
+    trackingMode: inv ? itemTrackingMode(inv) : null,
     description: item.description ?? undefined,
     quantityOrdered: Number(item.quantityOrdered ?? 0),
     quantityReceived: Number(item.quantityReceived ?? 0),
@@ -184,12 +186,9 @@ async function replaceOrderItems(
   items: Array<Record<string, any>>,
 ) {
   const now = Date.now();
+  // Deleted lines too: a line sent again is restored, not duplicated.
   const existing = await db.select().from(purchaseOrderItems)
-    .where(
-      and(
-        eq(purchaseOrderItems.purchaseOrderId, order.publicId),
-      ),
-    );
+    .where(eq(purchaseOrderItems.purchaseOrderId, order.publicId));
   const existingByPublic = new Map(existing.map((i) => [i.publicId, i]));
   const incoming = new Set(
     items.map((i) => (i.id ? normalizePublicId(String(i.id)) : null)).filter(Boolean) as string[],

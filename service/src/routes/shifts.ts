@@ -1,6 +1,5 @@
-// Personnel hours capture (Tier 2 #5, ΕΡΓΑΝΗ-ready). Worked shifts per person
-// with server-computed hours (start→end minus break; end past midnight rolls
-// to the next day). Exports feed the accountant (hours CSV in the accountant
+// Personnel hours capture. Worked shifts per person with server-computed
+// hours (start→end minus break; end past midnight rolls to the next day). Exports feed the accountant (hours CSV in the accountant
 // export package) — full payroll is an explicit NON-GOAL. On the business file.
 import { and, gte, isNull, lte } from "drizzle-orm";
 

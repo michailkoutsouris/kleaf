@@ -9,8 +9,11 @@ import { files } from "./schema";
 
 export type FileUpload = { mimeType: string; data: string };
 
+/** Where a window reads stored files from: `<FILES_PATH><id>`. */
+export const FILES_PATH = "/api/files/";
+
 /** The URL a window reads a stored file from. */
-export const fileUrl = (id: string | null | undefined) => (id ? `/api/files/${id}` : null);
+export const fileUrl = (id: string | null | undefined) => (id ? `${FILES_PATH}${id}` : null);
 
 /**
  * Stores `upload` (base64) in place of the file `previousId`, inside the

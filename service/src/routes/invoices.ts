@@ -735,7 +735,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
         vehiclePlate: toOptionalString(args.vehiclePlate) ?? null,
-        loadingAddress: toOptionalString(args.loadingAddress) ?? defaultLoading ?? null,
+        loadingAddress: toOptionalString(args.loadingAddress) ?? (defaultLoading || null),
         unloadingAddress: toOptionalString(args.unloadingAddress) ?? (defaultUnloading || null),
         purpose,
         dispatchDate: normalizeDate(args.dispatchDate ?? args.issueDate, session.today),

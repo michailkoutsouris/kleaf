@@ -252,8 +252,6 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
 
 function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: number) {
   for (const ref of desc.cascadeRefs) {
-    const columns = columnsOf(db, ref.table);
-    if (!columns.has(ref.column) || !columns.has("deleted_at")) continue;
     db.run(sql`
       UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}
       WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" IS NULL`);
@@ -343,9 +341,7 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
   if (entity) {
     // Owned children deleted with it (same timestamp) come back with it.
     for (const ref of entity.deleted_at == null ? [] : desc.cascadeRefs) {
-      const childColumns = columnsOf(db, ref.table);
-      if (!childColumns.has(ref.column) || !childColumns.has("deleted_at")) continue;
-      const sets = [sql`"deleted_at" = NULL`, ...touched(childColumns, now)];
+      const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
       db.run(sql`
         UPDATE ${identifier(ref.table)} SET ${list(sets)}
         WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" = ${entity.deleted_at}`);

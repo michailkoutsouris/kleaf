@@ -10,12 +10,13 @@ import { createServer } from "node:http";
 
 import { toRpcError } from "../lib/rpc-error";
 import type { ChangeSource } from "../routes/types";
+import { FILES_PATH } from "./files";
 import type { LocalService } from "./service";
 
 const LOOPBACK_HOST = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
 
 const RPC_PATH = /^\/api\/rpc\/([\w.]+)$/;
-const FILE_PATH = /^\/api\/files\/([\w-]+)$/;
+const FILE_PATH = new RegExp(`^${FILES_PATH}([\\w-]+)$`);
 
 /** JSON, or a stored file's bytes with its `contentType`. */
 export type ApiResponse = { status: number; body: unknown; contentType?: string };

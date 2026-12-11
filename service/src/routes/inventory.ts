@@ -89,8 +89,11 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
       const parentId = args.parentId ? normalizePublicId(String(args.parentId)) : null;
       const parent = parentId ? await findLive(tx, inventoryCategories, parentId) : null;
       if (parentId && !parent) throw new HttpError(404, "Parent category not found");
-      if (requestedId && parent?.publicId === requestedId) {
-        throw new HttpError(409, "A category cannot be its own parent");
+      // A parent that is the category itself or one of its own subcategories would make a loop.
+      for (let ancestor = parent, seen = new Set<string>(); requestedId && ancestor && !seen.has(ancestor.publicId); ) {
+        if (ancestor.publicId === requestedId) throw new HttpError(409, "A category cannot be its own parent");
+        seen.add(ancestor.publicId);
+        ancestor = ancestor.parentCategoryId ? await findLive(tx, inventoryCategories, ancestor.parentCategoryId) : null;
       }
       const payload = {
         name,
@@ -605,17 +608,14 @@ const listLowStockItems = defineHandler(async ({ db, session }) => {
  * SKU, at the destination location. Both sides get linked transfer_out /
  * transfer_in movements (referenceId = the out-movement id), in one transaction.
  */
-const transferStock = defineHandler(async ({ db, session, args, pool }) => {
+const transferStock = defineHandler(async ({ session, args, pool }) => {
   const quantity = Math.abs(Number(args.quantity ?? 0));
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new HttpError(400, "Quantity must be a positive number");
   }
-  const sourceHint = await findLive(db, inventoryItems, String(args.itemId));
-  if (!sourceHint) throw new HttpError(404, "Item not found");
-  await requireLocation(db, args.toLocationId);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const source = await findLive(tx, inventoryItems, sourceHint.publicId);
+      const source = await findLive(tx, inventoryItems, String(args.itemId));
       if (!source) throw new HttpError(404, "Item not found");
       const toLocationId = await requireLocation(tx, args.toLocationId);
       if (source.locationId === toLocationId) {
@@ -634,32 +634,20 @@ const transferStock = defineHandler(async ({ db, session, args, pool }) => {
         .limit(1);
       const notes = toOptionalString(args.notes);
       const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
-      // A destination without the item gets a copy of it, holding what the transfer brings.
+      // A destination without the item gets a copy of it, minus what belongs to the source's place
+      // (bin, storage notes, reserved stock), holding what the transfer brings.
+      const {
+        id: _id, publicId: _publicId, createdAt: _createdAt, updatedAt: _updatedAt, version: _version, deletedAt: _deletedAt,
+        warehouseLocation: _bin, storageNotes: _storageNotes, reservedStock: _reserved, ...copy
+      } = source;
+      const now = Date.now();
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
+        ...copy,
         publicId: allocatePublicId(tx, "inventoryItems"),
-        createdAt: Date.now(),
-        ...buildCreateSyncFields({ now: Date.now() }),
-        sku: source.sku,
-        barcode: source.barcode,
-        barcodeType: source.barcodeType,
-        itemName: source.itemName,
-        itemNameEn: source.itemNameEn,
-        itemDescription: source.itemDescription,
-        categoryId: source.categoryId,
-        primarySupplierId: source.primarySupplierId,
+        createdAt: now,
+        ...buildCreateSyncFields({ now }),
         locationId: toLocationId,
-        unitOfMeasure: source.unitOfMeasure,
-        costPrice: source.costPrice,
-        retailPrice: source.retailPrice,
-        wholesalePrice: source.wholesalePrice,
         currentStock: quantity,
-        minimumStock: source.minimumStock,
-        reorderQuantity: source.reorderQuantity,
-        weightKg: source.weightKg,
-        trackStock: source.trackStock,
-        allowNegativeStock: source.allowNegativeStock,
-        trackingMode: source.trackingMode,
-        warrantyMonths: source.warrantyMonths,
         isActive: true,
       }).returning())[0]!;
       const destinationPublicId = destination.publicId;
@@ -799,6 +787,10 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
       }
 
       if (inputItems.length === 0) throw new HttpError(400, "At least one counted item is required");
+      // One version cannot stand for several items: each counted item carries its own.
+      if (expectedVersion != null && inputItems.length > 1) {
+        throw new HttpError(400, "A count of several items takes each item's expectedVersion, not one for the count");
+      }
       const countedItemIds = new Set<string>();
       const countItemIds = new Set<string>();
       const movementIds = new Set<string>();
@@ -848,7 +840,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
         const expectedQuantity = Number(item.currentStock ?? 0);
         const countedQuantity = sanitizeQuantity(input.countedQuantity);
         const varianceQuantity = sanitizeQuantity(countedQuantity - expectedQuantity);
-        const itemExpectedVersion = input.expectedVersion ?? (prepared.length === 1 ? expectedVersion : undefined);
+        const itemExpectedVersion = input.expectedVersion ?? expectedVersion;
         await tx.insert(inventoryStockCountItems).values({
           publicId: String(input.countItemId),
           stockCountId: count.publicId,

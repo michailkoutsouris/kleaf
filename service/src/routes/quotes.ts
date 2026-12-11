@@ -10,7 +10,7 @@ import { documentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
-import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { allocatePublicId, PUBLIC_ID_PREFIXES, rePrefixPublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
@@ -266,8 +266,7 @@ const convertToSale = defineHandler(async ({ pool, session, args }) => {
 
       // The canonical sale save, inside this transaction, so stock, the
       // customer's totals, the sale and the quote's link commit or roll back together.
-      const quoteSuffix = quote.publicId.includes("-") ? quote.publicId.slice(quote.publicId.indexOf("-") + 1) : quote.publicId;
-      const salePublicId = `SAL-${quoteSuffix}`;
+      const salePublicId = rePrefixPublicId(quote.publicId, PUBLIC_ID_PREFIXES.customerSales);
       await createSale(tx, session, {
         id: salePublicId,
         clientMutationId: args.clientMutationId,
