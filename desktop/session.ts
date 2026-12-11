@@ -8,6 +8,7 @@ import type { BrowserWindow } from "electron";
 
 import { BUSINESS_FILE_EXTENSION, withBusinessFileExtension } from "../src/shared/business-file";
 import type { BusinessFileStatus } from "../src/shared/desktop-contract";
+import { messageText } from "../src/shared/errors";
 import { isBusinessFile } from "./command-line";
 import { inDocuments, pickPath, pickSavePath, showError, warn } from "./dialogs";
 import type { createIdleLock } from "./idle-lock";
@@ -77,7 +78,7 @@ export function createSession({
     await close();
     const reply = await call({ op: "open", path });
     if (served(reply)) await rememberBusinessFile(path);
-    else showError(t("This business file can't be opened"), t(reply.body.message ?? ""));
+    else showError(t("This business file can't be opened"), messageText(reply.body, t));
     closeOthers(win);
     loadStart(win);
   }

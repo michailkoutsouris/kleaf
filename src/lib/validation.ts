@@ -844,22 +844,9 @@ export const validateInput = <S extends z.ZodTypeAny>(
   schema: S,
   data: unknown
 ): { success: boolean; data?: z.infer<S>; error?: string } => {
-  try {
-    const result = schema.parse(data);
-    return { success: true, data: result };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.errors[0];
-      const errorMessage = firstError.message;
-      // Translate error message to Greek if available
-      const translatedError = t(errorMessage);
-      return { success: false, error: translatedError };
-    }
-    return {
-      success: false,
-      error: t("Validation failed"),
-    };
-  }
+  // safeParse: only the schema's own refusals are validation errors; anything else is a bug and throws.
+  const result = schema.safeParse(data);
+  return result.success ? { success: true, data: result.data } : { success: false, error: t(result.error.errors[0].message) };
 };
 
 // Extract the first validation error message from a react-hook-form FieldErrors tree.

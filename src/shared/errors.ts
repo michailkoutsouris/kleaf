@@ -2,7 +2,7 @@
 // window's transport: a code from ERROR_CODES, the English message (what an
 // agent reads), and for a message with slots its template `key` and `params`.
 // The window words a failure from these in one place (src/lib/errors.ts).
-import type { TranslationParams } from "./i18n-core";
+import type { Translate, TranslationParams } from "./i18n-core";
 
 /** Every code a failure can carry. AGENTS.md names each (service/tests/error-codes-documented.test.ts). */
 export const ERROR_CODES = [
@@ -92,6 +92,9 @@ export type ErrorBody = {
   key?: string;
   params?: TranslationParams;
 };
+
+/** A failure's own message in the reader's language: its template translated and filled, else the message as a key. */
+export const messageText = (body: Partial<ErrorBody>, t: Translate) => t(body.key ?? body.message ?? "", body.params);
 
 /** What a VERSION_CONFLICT carries (service/src/local/entity-store.ts builds it). */
 export type VersionConflictDetails = {

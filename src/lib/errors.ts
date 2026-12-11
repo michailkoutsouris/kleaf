@@ -5,7 +5,7 @@
 // other error by its message. Display code never reads `error.message` itself.
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { isErrorCode, type ErrorBody, type ErrorCode } from "@/shared/errors";
+import { isErrorCode, messageText, type ErrorBody, type ErrorCode } from "@/shared/errors";
 
 const GENERIC = "Something went wrong. Please try again.";
 
@@ -52,7 +52,7 @@ export function errorText(error: unknown, fallback: string = GENERIC): string {
     const own = CODE_TEXT[coded.code];
     if (own) return t(own);
     if (coded.code === "INTERNAL_ERROR" || !coded.message) return t(fallback);
-    return t(coded.key ?? coded.message, coded.params);
+    return messageText(coded, t);
   }
   // eslint-disable-next-line no-restricted-syntax -- the one place a plain error's message is read
   return t(error instanceof Error && error.message ? error.message : fallback);
