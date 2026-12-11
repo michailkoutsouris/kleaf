@@ -22,6 +22,11 @@ describe("the main process's messages", () => {
     expect(pickLanguage([undefined, "ja-JP"])).toBe("en");
   });
 
+  it("include the menu's File and View headers", () => {
+    expect(message("el", "File")).toBe("Αρχείο");
+    expect((["el", "de", "fr", "es", "it"] as const).map((language) => message(language, "View"))).toEqual(["Προβολή", "Ansicht", "Affichage", "Ver", "Visualizza"]);
+  });
+
   it("each have their English key in the translation files", () => {
     const sources = ["main.ts", "ipc.ts", "session.ts", "service-client.ts", "attention-notice.ts", "keyring.ts", "updates.ts", "windows.ts"].map((file) =>
       readFileSync(new URL(file, import.meta.url), "utf8"),

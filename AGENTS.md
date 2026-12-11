@@ -1497,7 +1497,8 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   interface language each page reports (`kleafDesktop.setLanguage`, also kept
   in `desktop-settings.json` for dialogs shown before a window opens).
   `desktop/messages.test.ts` fails for a string there with no English key.
-  Menu item labels are translated; the File and View headers are English for now.
+  The menu's labels are translated, the File and View headers included
+  (`buildMenu` in `desktop/windows.ts`).
 
 `bun run desktop` builds the SPA and the shell (`desktop/build.mjs`) and starts
 it from source. The service bundle goes to `service/build/desktop/` so its
