@@ -4,8 +4,7 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -24,13 +23,16 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { customerSchema, validateInput } from "@/lib/validation";
+import { customerSchema, maxLengths } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { PriceListRecord } from "@/lib/price-lists-storage";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(customerSchema);
 
 interface CustomerDialogProps {
   open: boolean;
@@ -48,7 +50,8 @@ const CustomerDialog = ({
   onSaved,
 }: CustomerDialogProps) => {
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"fullName" | "email">();
+  const { fields, errors } = form;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form state
@@ -76,14 +79,13 @@ const CustomerDialog = ({
   // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
   const [taxGroupId, setTaxGroupId] = useState("");
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<{ fullName?: string; email?: string }>({});
   
   // Price lists are an optional assignment, read while the dialog is open.
   const { data: priceListRows } = useRpcQuery<PriceListRecord[]>(api.priceLists.listPriceLists, {}, { enabled: open });
   const priceLists = priceListRows ?? [];
 
   useFormFill(open, [customer], () => {
-    setErrors({});
+    form.reset();
     if (customer) {
       // Editing existing customer
       setCustomerType(customer.customerType);
@@ -129,17 +131,7 @@ const CustomerDialog = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const refused = {
-      fullName: fullName.trim() ? undefined : t("Customer name is required"),
-      email: !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : t("Invalid email format"),
-    };
-    setErrors(refused);
-    if (refused.fullName || refused.email) {
-      fields.focus(refused.fullName ? "fullName" : "email");
-      return;
-    }
-
-    const validation = validateInput(customerSchema, {
+    const data = form.check(customerSchema, {
       businessCountry: business.countryAlpha2,
       customerType: customerType,
       fullName: fullName.trim(),
@@ -158,33 +150,26 @@ const CustomerDialog = ({
       notes: notes.trim() || undefined,
     });
 
-    if (!validation.success) {
-      toast({
-        title: t("Validation error"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
 
     setIsSubmitting(true);
 
     try {
       const customerData = {
-        customerType: validation.data.customerType,
-        fullName: validation.data.fullName,
-        companyName: validation.data.companyName || null,
-        taxId: validation.data.taxId || null,
-        taxOffice: validation.data.taxOffice || null,
-        email: validation.data.email || null,
-        phone: validation.data.phone || null,
-        address: validation.data.address || null,
-        city: validation.data.city || null,
-        postalCode: validation.data.postalCode || null,
-        country: validation.data.country,
-        preferredContactMethod: validation.data.preferredContactMethod,
-        marketingConsent: validation.data.marketingConsent,
-        notes: validation.data.notes || null,
+        customerType: data.customerType,
+        fullName: data.fullName,
+        companyName: data.companyName || null,
+        taxId: data.taxId || null,
+        taxOffice: data.taxOffice || null,
+        email: data.email || null,
+        phone: data.phone || null,
+        address: data.address || null,
+        city: data.city || null,
+        postalCode: data.postalCode || null,
+        country: data.country,
+        preferredContactMethod: data.preferredContactMethod,
+        marketingConsent: data.marketingConsent,
+        notes: data.notes || null,
         priceListId: priceListId || null,
         creditLimit: creditLimit.trim() === "" ? null : Number(creditLimit),
         taxGroupId: taxGroupId || null,
@@ -252,10 +237,10 @@ const CustomerDialog = ({
                 value={fullName}
                 onChange={(e) => {
                   setFullName(e.target.value);
-                  if (errors.fullName) setErrors((current) => ({ ...current, fullName: undefined }));
+                  form.clear("fullName");
                 }}
                 placeholder={t("Enter customer name")}
-                maxLength={200}
+                maxLength={MAX.fullName}
                 aria-required="true"
                 aria-invalid={errors.fullName ? true : undefined}
                 aria-describedby={errors.fullName ? `${uid}-fullName-error` : undefined}
@@ -272,7 +257,7 @@ const CustomerDialog = ({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder={t("Enter company name")}
-                maxLength={200}
+                maxLength={MAX.companyName}
               />
             </Field>
           )}
@@ -298,10 +283,10 @@ const CustomerDialog = ({
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  if (errors.email) setErrors((current) => ({ ...current, email: undefined }));
+                  form.clear("email");
                 }}
                 placeholder={t("Enter email address")}
-                maxLength={255}
+                maxLength={MAX.email}
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={errors.email ? `${uid}-email-error` : undefined}
               />
@@ -411,7 +396,7 @@ const CustomerDialog = ({
               placeholder={t(
                 "Enter any additional notes about this customer"
               )}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.notes}
               rows={3}
             />
           </Field>
