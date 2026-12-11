@@ -6,6 +6,8 @@ import { AppointmentSchedule } from "@/components/appointments/AppointmentSchedu
 import { setFormatOverride } from "@/lib/formats";
 import type { LocationRecord } from "@/lib/locations-storage";
 import type { Personnel } from "@/lib/personnel-storage";
+import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
+import { readScheduleSettings } from "@/shared/schedule";
 
 const personnel: Personnel = {
   id: "PER-TEST",
@@ -55,15 +57,20 @@ const secondPersonnel: Personnel = {
   calendarColor: "#0f766e",
 };
 
-const renderSchedule = () =>
+const renderSchedule = ({
+  availability = [],
+  onEditClosure = () => undefined,
+}: { availability?: StaffAvailabilityRecord[]; onEditClosure?: (entry: StaffAvailabilityRecord) => void } = {}) =>
   render(
     <AppointmentSchedule
       appointments={[]}
       personnel={[personnel, secondPersonnel]}
       services={[]}
       locations={[location]}
+      availability={availability}
+      schedule={readScheduleSettings(null)}
       onEdit={() => undefined}
-      onEditClosure={() => undefined}
+      onEditClosure={onEditClosure}
       onCreate={() => undefined}
       onCreateClosure={() => undefined}
     />,
@@ -186,6 +193,30 @@ describe("AppointmentSchedule platform toggles", () => {
       name: "New appointment 09:00",
     });
     expect(quickCreate).toHaveTextContent("09:00–09:30");
+  });
+
+  it("draws a staff member's time off from the availability entries and opens it on click", () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    const entry: StaffAvailabilityRecord = {
+      id: "SAV-TEST",
+      personnelId: secondPersonnel.id,
+      kind: "off",
+      startDate: date,
+      endDate: date,
+      allDay: false,
+      startTime: "10:00",
+      endTime: "11:00",
+      recurrence: { frequency: "daily", interval: 1 },
+      notes: "Dentist",
+    };
+    const opened: StaffAvailabilityRecord[] = [];
+    renderSchedule({ availability: [entry], onEditClosure: (closure) => opened.push(closure) });
+
+    const block = screen.getByRole("button", { name: "Dentist 10:00" });
+    expect(block).toHaveTextContent("10:00–11:00");
+    fireEvent.click(block);
+    expect(opened).toEqual([entry]);
   });
 
   describe("week view", () => {

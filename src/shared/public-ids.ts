@@ -54,6 +54,7 @@ export const PUBLIC_ID_PREFIXES = {
   inventorySerials: "SER",
   inventoryLots: "LTN",
   workShifts: "WSH",
+  staffAvailability: "SAV",
   leads: "LED",
   leadActivities: "LDA",
   agentGrants: "AGT",

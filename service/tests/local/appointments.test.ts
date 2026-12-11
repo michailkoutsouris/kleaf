@@ -234,34 +234,27 @@ describe("the business time zone on the internal schedule", () => {
   });
 });
 
-describe("staff closure rules on the internal schedule", () => {
-  const rule = (staffId: string, extra: Record<string, unknown>) => ({
-    id: crypto.randomUUID(),
-    staffIds: [staffId],
-    dateFrom: "2030-07-01",
-    dateTo: "2030-07-31",
-    allDay: true,
-    start: "09:00",
-    end: "17:00",
-    recurrence: "none",
-    ...extra,
-  });
+describe("a staff member's availability on the internal schedule", () => {
+  const timeOff = (service: LocalService, personnelId: string, extra: Record<string, unknown>) =>
+    mutate(service, "staffAvailability.upsertStaffAvailability", {
+      personnelId, kind: "off", startDate: "2030-07-01", endDate: "2030-07-01", allDay: true, ...extra,
+    });
 
-  it("refuses a closure, a closed day or special hours on a date that doesn't exist (STA-8)", async () => {
+  it("refuses a closed day or special hours on a date that doesn't exist (STA-8), and time off that ends before it starts", async () => {
     const { service, staffId } = await scheduleFile();
-    for (const args of [
-      { staffClosures: [rule(staffId, { dateFrom: "2030-02-30", dateTo: "2030-03-01" })] },
-      { closures: ["2030-02-30"] },
-      { specialHours: { "2030-02-30": { open: true, from: "09:00", to: "12:00" } } },
-    ]) {
+    for (const args of [{ closures: ["2030-02-30"] }, { specialHours: { "2030-02-30": { open: true, from: "09:00", to: "12:00" } } }]) {
       await expect(saveSchedule(service, args)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     }
+    await expect(timeOff(service, staffId, { startDate: "2030-02-30" })).rejects.toMatchObject({ status: 400 });
+    await expect(timeOff(service, staffId, { startDate: MONDAY, endDate: "2030-07-21" })).rejects.toMatchObject({ status: 400 });
+    await expect(timeOff(service, staffId, { startDate: MONDAY, allDay: false, startTime: "10:00", endTime: "09:00" })).rejects.toMatchObject({ status: 400 });
   });
 
   it.each([
-    { name: "a one-off day off", extra: { dateFrom: MONDAY, dateTo: MONDAY }, free: [] as string[] },
-    { name: "a weekly morning off", extra: { recurrence: "weekly", weekdays: [1], allDay: false, start: "09:00", end: "10:00" }, free: ["10:00", "11:00"] },
-    { name: "a monthly day off", extra: { recurrence: "monthly", dateFrom: "2030-06-22", dateTo: "2030-12-31" }, free: [] as string[] },
+    { name: "a one-off day off", extra: { startDate: MONDAY, endDate: MONDAY }, free: [] as string[] },
+    { name: "a weekly morning off", extra: { allDay: false, startTime: "09:00", endTime: "10:00", recurrence: { frequency: "weekly", interval: 1, until: "2030-07-31", weekdays: [1] } }, free: ["10:00", "11:00"] },
+    { name: "a monthly day off", extra: { startDate: "2030-06-22", recurrence: { frequency: "monthly", interval: 1, until: "2030-12-31" } }, free: [] as string[] },
+    { name: "time off from the evening before to mid-morning", extra: { startDate: "2030-07-21", endDate: MONDAY, allDay: false, startTime: "18:00", endTime: "10:00" }, free: ["10:00", "11:00"] },
   ])("$name removes the staff member's slots and refuses an appointment inside it", async ({ extra, free }) => {
     const { service, staffId } = await scheduleFile();
     const colleague = await mutate(service, "personnel.upsertPersonnel", {
@@ -271,7 +264,8 @@ describe("staff closure rules on the internal schedule", () => {
       employmentStatus: "active",
       workingHours: ALL_WEEK,
     });
-    await saveSchedule(service, { slotMinutes: 60, staffClosures: [rule(staffId, extra)] });
+    await saveSchedule(service, { slotMinutes: 60 });
+    await timeOff(service, staffId, extra);
 
     expect(await slotsOn(service, staffId)).toEqual(free);
     expect(await slotsOn(service, colleague.publicId)).toEqual(["09:00", "10:00", "11:00"]);
@@ -282,6 +276,26 @@ describe("staff closure rules on the internal schedule", () => {
     expect((await call(service, "serviceAppointments.listServiceAppointments")).map((a: any) => a.personnelPublicId)).toEqual([
       colleague.publicId,
     ]);
+  });
+
+  it("works special hours instead of the usual ones on a date, and lists, edits and deletes an entry", async () => {
+    const { service, staffId } = await scheduleFile();
+    await saveSchedule(service, { slotMinutes: 60 });
+    const hours = await mutate(service, "staffAvailability.upsertStaffAvailability", {
+      personnelId: staffId, kind: "hours", startDate: MONDAY, startTime: "13:00", endTime: "15:00",
+    });
+    expect(hours).toMatchObject({ id: expect.stringMatching(/^SAV-/), endDate: MONDAY, allDay: false, recurrence: null });
+    expect(await slotsOn(service, staffId)).toEqual(["13:00", "14:00"]);
+
+    const moved = await mutate(service, "staffAvailability.upsertStaffAvailability", {
+      id: hours.id, expectedVersion: hours.version, personnelId: staffId, kind: "hours", startDate: MONDAY, startTime: "10:00", endTime: "11:00",
+    });
+    expect(await slotsOn(service, staffId)).toEqual(["10:00"]);
+    expect(await call(service, "staffAvailability.listStaffAvailability", { personnelId: staffId })).toEqual([expect.objectContaining({ id: hours.id })]);
+
+    await mutate(service, "staffAvailability.deleteStaffAvailability", { id: hours.id, expectedVersion: moved.version });
+    expect(await call(service, "staffAvailability.listStaffAvailability", {})).toEqual([]);
+    expect(await slotsOn(service, staffId)).toEqual(["09:00", "10:00", "11:00"]);
   });
 });
 
@@ -456,12 +470,16 @@ describe("the appointment flow on the internal schedule", () => {
     expect(durationMinutes).toBe(75);
     expect((await topicSlots()).at(-1)).toBe("18:30"); // 75 minutes still fit before 20:00
 
-    const closure = await book(service, staffId, "09:00", "10:00", { customerName: "Closure", source: "closure", status: "confirmed", totalPrice: 0 });
-    expect(closure.publicId).toMatch(/^APT-/);
+    const closure = await mutate(service, "staffAvailability.upsertStaffAvailability", {
+      personnelId: staffId, kind: "off", startDate: MONDAY, startTime: "09:00", endTime: "10:00",
+    });
+    expect(closure.id).toMatch(/^SAV-/);
     expect(await topicSlots()).not.toContain("09:00");
     expect(await topicSlots()).not.toContain("08:00"); // 08:00 + 75 minutes runs into the closure
 
-    await book(service, staffId, "12:00", "13:00", { id: closure.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", closure.publicId), customerName: "Closure", source: "closure", status: "confirmed" });
+    await mutate(service, "staffAvailability.upsertStaffAvailability", {
+      id: closure.id, expectedVersion: closure.version, personnelId: staffId, kind: "off", startDate: MONDAY, startTime: "12:00", endTime: "13:00",
+    });
     expect(await topicSlots()).toContain("09:00");
     expect(await topicSlots()).not.toContain("12:00");
 
@@ -476,35 +494,30 @@ describe("the appointment flow on the internal schedule", () => {
     expect(booked).toMatchObject({ durationMinutes: 75, totalPrice: 55, locationId, vehicleId: null });
 
     const page = await call(service, "pageData.getAppointmentsPageData");
-    expect(page.appointments.map((a: any) => [a.publicId, a.source])).toEqual([
-      [booked.publicId, "internal"],
-      [closure.publicId, "closure"],
-    ]);
+    expect(page.appointments.map((a: any) => [a.publicId, a.source])).toEqual([[booked.publicId, "internal"]]);
     expect(page.metrics).toEqual({ totalAppointments: 1, openAppointments: 1, upcomingThisWeek: 0 }); // 2030 is not this week
   });
 
-  it("counts this week's open appointments, never closures, and lists the customers to book", async () => {
+  it("counts this week's open appointments and lists the customers to book", async () => {
     const { service, staffId } = await scheduleFile();
     const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Weekly Customer", country: "GRC" });
     const tomorrow = new Date(Date.now() + 86_400_000);
     const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
     const at = (time: string) => `${date}T${time}`;
     await book(service, staffId, "", "", { scheduledStart: at("09:00"), scheduledEnd: at("10:00"), customerId: customer.publicId });
-    await book(service, staffId, "", "", { scheduledStart: at("10:00"), scheduledEnd: at("11:00"), source: "closure" });
     await book(service, staffId, "", "", { scheduledStart: at("11:00"), scheduledEnd: at("12:00"), status: "cancelled" });
 
     const page = await call(service, "pageData.getAppointmentsPageData");
-    // The closure is no appointment; the cancelled one is no longer open.
+    // The cancelled one is no longer open.
     expect(page.metrics).toEqual({ totalAppointments: 2, openAppointments: 1, upcomingThisWeek: 1 });
     expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, fullName: "Weekly Customer" })]);
   });
 });
 
 describe("appointments on the calendar", () => {
-  it("show as read-only entries linking to the schedule, without closures", async () => {
+  it("show as read-only entries linking to the schedule", async () => {
     const { service, staffId } = await scheduleFile();
     const booked = await book(service, staffId, "09:00", "10:00", { customerName: "Calendar Client", notes: "Bring the form" });
-    await book(service, staffId, "10:00", "11:00", { source: "closure", customerName: "Closure" });
 
     const { events } = await call(service, "calendar.listCalendarPageData", { from: MONDAY, to: "2030-07-23" });
     expect(events.filter((event: any) => event.recordTable === "serviceAppointments")).toEqual([
@@ -557,7 +570,6 @@ describe("the public booking page is gone", () => {
       "recurringClosures",
       "slotMinutes",
       "specialHours",
-      "staffClosures",
     ]);
     expect(settings.schedule.slotMinutes).toBe(45);
     const [{ data }] = (await inspect(path)).all("SELECT data FROM settings");

@@ -680,8 +680,10 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "work_shifts", column: "personnel_public_id", label: "Shift" },
       { table: "service_appointments", column: "personnel_public_id", label: "Appointment" },
       { table: "repair_orders", column: "technician_id", label: "Repair order" },
+      { table: "staff_availability", column: "personnel_public_id", label: "Closure" },
     ],
-    cascadeRefs: [],
+    // Their time off goes with them.
+    cascadeRefs: [{ table: "staff_availability", column: "personnel_public_id" }],
     // Worked shifts and closed orders keep naming a deleted staff member; work still ahead does not.
     deleteBlockers: [
       {
@@ -708,6 +710,16 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     // A worked shift: nothing references it.
     reversible: true,
     label: (r) => firstOf(r.date && `${str(r.date)} ${str(r.startTime)}–${str(r.endTime)}`, r.publicId),
+    blockRefs: [],
+    cascadeRefs: [],
+  },
+
+  // A staff member's time off or one-off hours: nothing references it.
+  staff_availability: {
+    type: "staff_availability",
+    table: "staff_availability",
+    reversible: true,
+    label: (r) => firstOf(r.notes, r.startDate, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
   },

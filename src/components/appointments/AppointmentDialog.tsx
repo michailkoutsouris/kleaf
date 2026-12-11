@@ -189,7 +189,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   );
   const bookedPerson = staff.records.find((person) => person.id === appointment?.personnelPublicId);
   const confirmation =
-    appointment && appointment.source !== "closure"
+    appointment
       ? appointmentConfirmation({
           appointment,
           topic: services.find((service) => service.id === appointment.servicePublicId)?.customName,

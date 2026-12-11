@@ -3,6 +3,7 @@ import { t } from "@/lib/i18n";
 import { resolveLink } from "@/lib/toast-actions";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, type BuiltInCalendarId } from "@/shared/calendar";
 import type { Link } from "@/shared/links";
+import type { RecurrenceRule } from "@/shared/recurrence";
 
 export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar.id);
 
@@ -16,19 +17,6 @@ export type CalendarSourceRecord = {
   defaultVisible: boolean;
   /** Set on local calendars (CLS- ids), which the owner edits. */
   version?: number;
-};
-
-export type CalendarRecurrenceFrequency =
-  | "daily"
-  | "weekly"
-  | "monthly"
-  | "yearly";
-
-export type CalendarRecurrenceRule = {
-  frequency: CalendarRecurrenceFrequency;
-  interval: number;
-  until?: string;
-  count?: number;
 };
 
 export type CalendarEventRecord = {
@@ -51,7 +39,7 @@ export type CalendarEventRecord = {
   location?: string;
   color?: string;
   amount?: number;
-  recurrence?: CalendarRecurrenceRule;
+  recurrence?: RecurrenceRule;
   recurrenceMasterStart?: string;
   recurrenceMasterEnd?: string;
   /** Set on local events, which the owner edits. */
@@ -85,12 +73,8 @@ export type CalendarEventFormValues = {
   allDay: boolean;
   color?: string;
   notes?: string;
-  recurrence?: CalendarRecurrenceRule;
-  repeatFrequency?: CalendarRecurrenceFrequency | "none";
-  repeatInterval?: number;
-  repeatEndMode?: "never" | "on" | "after";
-  repeatUntil?: string;
-  repeatCount?: number;
+  /** The repeat as the form edits it (RecurrenceFields); the save normalizes it. */
+  recurrence?: RecurrenceRule | null;
 };
 
 // A hex value, not a token: it is stored on the calendar or event and fills a colour input.

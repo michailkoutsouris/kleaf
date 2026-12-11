@@ -385,6 +385,20 @@ export const PERSONNEL_PAY_TYPES = defineEnum({
   contract: { label: "Contract" },
 });
 
+/** A staff availability entry: time off, or working hours that replace the usual ones on its dates. */
+export const STAFF_AVAILABILITY_KINDS = defineEnum({
+  off: { label: "Closure" },
+  hours: { label: "Special hours" },
+});
+
+/** How a calendar event or a staff availability entry repeats. */
+export const RECURRENCE_FREQUENCIES = defineEnum({
+  daily: { label: "Daily" },
+  weekly: { label: "Weekly" },
+  monthly: { label: "Monthly" },
+  yearly: { label: "Yearly" },
+});
+
 /** A location's kind. It is not a status, so its chip stays neutral. */
 export const LOCATION_TYPES = defineEnum({
   warehouse: { label: "Warehouse" },

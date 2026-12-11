@@ -30,6 +30,8 @@ import type { Customer } from "@/lib/customers-storage";
 import type { Personnel } from "@/lib/personnel-storage";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
 import type { ServiceAppointmentRecord } from "@/lib/appointments-storage";
+import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
+import { readScheduleSettings } from "@/shared/schedule";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
@@ -70,15 +72,14 @@ const AppointmentsService = () => {
       api.locations.listLocations,
       {},
     );
+  const { data: availabilityRows } = useRpcQuery(api.staffAvailability.listStaffAvailability, {});
   const { data: settings } = useSettings();
+  const schedule = useMemo(() => readScheduleSettings({ data: settings }), [settings]);
+  const availability = useMemo(() => (availabilityRows ?? []) as StaffAvailabilityRecord[], [availabilityRows]);
 
   const appointments = (appointmentsPageData?.appointments ?? []) as ServiceAppointmentRecord[];
   // The counts are the server's: it decides which appointments are open and upcoming.
   const counts = appointmentsPageData?.metrics;
-  const regularAppointments = useMemo(
-    () => appointments.filter((appointment) => appointment.source !== "closure"),
-    [appointments],
-  );
   const catalog = productsData?.catalog ?? [];
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
@@ -86,13 +87,13 @@ const AppointmentsService = () => {
   // The week ahead, a bar per day, as the server counts it: open appointments from now on.
   const upcomingPerDay = useMemo(() => {
     const now = Date.now();
-    const upcoming = regularAppointments.filter(
+    const upcoming = appointments.filter(
       (appointment) =>
         Date.parse(appointment.scheduledStart ?? "") >= now &&
         UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled"),
     );
     return dailySeries(upcoming, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(businessToday(timeZone), 6) });
-  }, [regularAppointments, timeZone]);
+  }, [appointments, timeZone]);
   const topicCount = catalog.filter(
     (item) => item.isAppointmentTopic !== false,
   ).length;
@@ -101,13 +102,11 @@ const AppointmentsService = () => {
   const [editingAppointment, setEditingAppointment] =
     useState<ServiceAppointmentRecord>();
   const [initial, setInitial] = useState<{ start?: Date; end?: Date; personnelId?: string; locationId?: string }>();
-  const [closureDialogOpen, setClosureDialogOpen] = useState(false);
-  const [editingClosure, setEditingClosure] =
-    useState<ServiceAppointmentRecord>();
-  const [closureStart, setClosureStart] = useState<Date>();
-  const [closureEnd, setClosureEnd] = useState<Date>();
-  const [closurePersonnelId, setClosurePersonnelId] = useState<string>();
-  const [closureLocationId, setClosureLocationId] = useState<string>();
+  // The closure dialog: an entry to edit, or where a new one starts.
+  const [closureDialog, setClosureDialog] = useState<{
+    closure?: StaffAvailabilityRecord;
+    initial?: { start?: Date; end?: Date; personnelId?: string };
+  } | null>(null);
 
   const openAddAppointment = () => {
     setEditingAppointment(undefined);
@@ -135,38 +134,6 @@ const AppointmentsService = () => {
     setAppointmentDialogOpen(false);
     setEditingAppointment(undefined);
     setInitial(undefined);
-  };
-
-  const openClosureAt = (
-    start: Date,
-    end: Date,
-    personnelId: string,
-    locationId?: string,
-  ) => {
-    setEditingClosure(undefined);
-    setClosureStart(start);
-    setClosureEnd(end);
-    setClosurePersonnelId(personnelId);
-    setClosureLocationId(locationId);
-    setClosureDialogOpen(true);
-  };
-
-  const openEditClosure = (closure: ServiceAppointmentRecord) => {
-    setEditingClosure(closure);
-    setClosureStart(undefined);
-    setClosureEnd(undefined);
-    setClosurePersonnelId(undefined);
-    setClosureLocationId(undefined);
-    setClosureDialogOpen(true);
-  };
-
-  const closeClosureDialog = () => {
-    setClosureDialogOpen(false);
-    setEditingClosure(undefined);
-    setClosureStart(undefined);
-    setClosureEnd(undefined);
-    setClosurePersonnelId(undefined);
-    setClosureLocationId(undefined);
   };
 
   const addAction = useMemo(() => {
@@ -220,7 +187,7 @@ const AppointmentsService = () => {
             onValueChange={handleTabChange}
           >
             <TabsList macroKeys>
-              <TabsTrigger value="appointments" count={regularAppointments.length}>
+              <TabsTrigger value="appointments" count={appointments.length}>
                 {t("Appointments")}
               </TabsTrigger>
               <TabsTrigger value="topics" count={topicCount}>
@@ -237,11 +204,12 @@ const AppointmentsService = () => {
                 personnel={personnel}
                 services={catalog}
                 locations={locations}
-                bookingPolicy={settings?.schedule}
+                availability={availability}
+                schedule={schedule}
                 onEdit={openEditAppointment}
-                onEditClosure={openEditClosure}
+                onEditClosure={(closure) => setClosureDialog({ closure })}
                 onCreate={openAppointmentAt}
-                onCreateClosure={openClosureAt}
+                onCreateClosure={(start, end, personnelId) => setClosureDialog({ initial: { start, end, personnelId } })}
               />
             </TabsContent>
 
@@ -255,7 +223,12 @@ const AppointmentsService = () => {
               <SettingsStack className="pt-1">
                 <ScheduleSettingsCard />
                 <StaffWorkingHoursSection personnel={personnel} />
-                <StaffClosuresSettings personnel={personnel} />
+                <StaffClosuresSettings
+                  personnel={personnel}
+                  availability={availability}
+                  onAdd={() => setClosureDialog({})}
+                  onEdit={(closure) => setClosureDialog({ closure })}
+                />
                 <AppointmentDurationsSettings services={catalog} />
               </SettingsStack>
             </TabsContent>
@@ -272,14 +245,11 @@ const AppointmentsService = () => {
       />
 
       <ClosureDialog
-        open={closureDialogOpen}
-        onClose={closeClosureDialog}
-        closure={editingClosure}
+        open={closureDialog !== null}
+        onClose={() => setClosureDialog(null)}
+        closure={closureDialog?.closure}
+        initial={closureDialog?.initial}
         personnel={personnel}
-        initialStart={closureStart}
-        initialEnd={closureEnd}
-        initialPersonnelId={closurePersonnelId}
-        initialLocationId={closureLocationId}
       />
 
     </>

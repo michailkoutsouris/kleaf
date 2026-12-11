@@ -3,16 +3,14 @@ import {
   DEFAULT_OPENING_HOURS,
   TIME_RE,
   normalizeSlotMinutes,
-  blockingStaffClosure,
   roundedServiceDuration,
   toMin,
   type ScheduleSettings as SharedScheduleSettings,
-  type StaffClosureRule,
 } from "@/shared/schedule";
 
 // The window's side of the schedule: staff working hours and the schedule
-// view's helpers. The rules themselves (closures, durations, slots) are
-// src/shared/schedule.ts, the same code the local service runs.
+// view's helpers. The rules themselves (a staff member's day, durations,
+// slots) are src/shared/schedule.ts, the same code the local service runs.
 export { normalizeSlotMinutes };
 
 export type StaffWorkingDay = {
@@ -29,9 +27,6 @@ export type BackToBackPolicy = SharedScheduleSettings["backToBack"];
 export type BookingDurationMode = SharedScheduleSettings["durationMode"];
 export type BookingAnchorMode = SharedScheduleSettings["anchorMode"];
 export type ScheduleInteractionMode = "locked" | "appointment" | "closure";
-
-export type StaffClosureRecurrence = StaffClosureRule["recurrence"];
-export type { StaffClosureRule };
 
 export type AppointmentTopicOverride = {
   durationMinutes?: number | null;
@@ -56,35 +51,10 @@ export function resolveAppointmentTopicForStaff<
   };
 }
 
-/** Whether one of the staff member's closure rules keeps them off between two minutes of a date. */
-export function staffClosureBlocks(
-  rules: StaffClosureRule[] | undefined,
-  staffId: string,
-  date: string,
-  startMinute: number,
-  endMinute: number,
-): boolean {
-  return blockingStaffClosure(rules ?? [], staffId, date, startMinute, endMinute) !== undefined;
-}
-
-export function isScheduleClosure(source?: string | null): boolean {
-  return source === "closure";
-}
-
-export function canMoveScheduleItem(
-  source: string | null | undefined,
-  mode: ScheduleInteractionMode,
-): boolean {
-  if (mode === "locked") return false;
-  return isScheduleClosure(source)
-    ? mode === "closure"
-    : mode === "appointment";
-}
-
 /** The internal schedule's rules (settings.getSettings → schedule). */
 export type ScheduleSettings = Pick<
   SharedScheduleSettings,
-  "slotMinutes" | "backToBack" | "bufferMinutes" | "durationMode" | "anchorMode" | "staffClosures"
+  "slotMinutes" | "backToBack" | "bufferMinutes" | "durationMode" | "anchorMode"
 >;
 
 /** A new staff member's week: the business's default opening hours. */
@@ -129,22 +99,12 @@ export function normalizeStaffWorkingHours(
       ];
     }),
   );
-  const overrides = Object.fromEntries(
-    Object.entries(value ?? {}).filter(
-      ([key, day]) =>
-        /^date:\d{4}-\d{2}-\d{2}$/.test(key) &&
-        Boolean(day) &&
-        TIME_RE.test(day?.start ?? "") &&
-        TIME_RE.test(day?.end ?? ""),
-    ),
-  );
-  return { ...weekly, ...overrides };
+  return weekly;
 }
 
 export function weeklyWorkingMinutes(hours: StaffWorkingHours): number {
   return Object.entries(normalizeStaffWorkingHours(hours)).reduce(
     (total, [key, day]) => {
-      if (!/^\d$/.test(key)) return total;
       if (!day.enabled) return total;
       const work = Math.max(0, timeToMinutes(day.end) - timeToMinutes(day.start));
       const breakMinutes =

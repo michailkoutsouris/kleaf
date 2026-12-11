@@ -1,298 +1,81 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
+import { STAFF_AVAILABILITY_KIND } from "@/components/appointments/appointment-ui";
+import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { Button } from "@/components/ui/button";
-import { Toggle } from "@/components/ui/toggle";
-import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import { InsetList, ListRow } from "@/components/ui/list";
+import { PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
 import { SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
-import { Switch } from "@/components/ui/switch";
-import { toast } from "@/lib/toast";
-import { type StaffClosureRecurrence, type StaffClosureRule } from "@/lib/appointment-scheduling";
-import { saveScheduleSettings } from "@/lib/settings-storage";
-import { formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { formatDate, parseDateValue } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
-import { InsetList, CheckboxRow, ListRow, toggleId } from "@/components/ui/list";
-import { useSettings } from "@/context/BusinessContext";
-
-type ScheduleSettingsResponse = {
-  schedule?: { staffClosures?: StaffClosureRule[] };
-};
+import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 
 type Props = {
   personnel: Personnel[];
+  availability: StaffAvailabilityRecord[];
+  onAdd: () => void;
+  onEdit: (entry: StaffAvailabilityRecord) => void;
 };
 
-const WEEKDAYS = [
-  [1, "Mon"],
-  [2, "Tue"],
-  [3, "Wed"],
-  [4, "Thu"],
-  [5, "Fri"],
-  [6, "Sat"],
-  [7, "Sun"],
-] as const;
+const dateLabel = (value: string) => formatDate(parseDateValue(value), { dateStyle: "medium" });
 
-export function StaffClosuresSettings({ personnel }: Props) {
-  const { data } = useSettings();
-  const [rules, setRules] = useState<StaffClosureRule[]>([]);
-  const [range, setRange] = useState<DateRangeValue>({});
-  const [staffIds, setStaffIds] = useState<string[]>([]);
-  const [allDay, setAllDay] = useState(true);
-  const [start, setStart] = useState("09:00");
-  const [end, setEnd] = useState("17:00");
-  const [recurrence, setRecurrence] =
-    useState<StaffClosureRecurrence>("none");
-  const [weekdays, setWeekdays] = useState<number[]>([]);
-  const [label, setLabel] = useState("");
-  const [saving, setSaving] = useState(false);
-  // Shown under a field once Add closure is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"staff" | "range" | "end", string>>>({});
+/** One line of what an entry is: its dates, how it repeats, its hours, its note. */
+function entrySummary(entry: StaffAvailabilityRecord) {
+  const dates = entry.endDate !== entry.startDate ? `${dateLabel(entry.startDate)} – ${dateLabel(entry.endDate)}` : dateLabel(entry.startDate);
+  const hours = entry.allDay ? t("All day") : `${entry.startTime}–${entry.endTime}`;
+  return [
+    STAFF_AVAILABILITY_KIND.label(entry.kind),
+    dates,
+    entry.recurrence ? RECURRENCE_FREQUENCY.label(entry.recurrence.frequency) : null,
+    hours,
+    entry.notes,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
-  useEffect(() => {
-    if (data?.schedule?.staffClosures) {
-      setRules(data.schedule.staffClosures);
-    }
-  }, [data?.schedule?.staffClosures]);
-
-  const activePersonnel = useMemo(
-    () => personnel.filter((person) => person.employmentStatus === "active"),
-    [personnel],
-  );
+/** The staff availability entries, each opened in ClosureDialog. */
+export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }: Props) {
+  const language = useLanguage();
   const nameById = useMemo(
-    () =>
-      new Map(
-        personnel.map((person) => [
-          person.id,
-          person.preferredName || person.fullName,
-        ]),
-      ),
-    [personnel],
+    () => new Map(personnel.map((person) => [person.id, staffDisplay(person, language).name])),
+    [personnel, language],
   );
-
-  const addRule = () => {
-    const refused = {
-      staff: staffIds.length === 0 ? t("Choose at least one staff member and a date range.") : undefined,
-      range: !range.from || !range.to ? t("Choose at least one staff member and a date range.") : undefined,
-      end: !allDay && end <= start ? t("End time must be after start time") : undefined,
-    };
-    setErrors(refused);
-    if (refused.staff || refused.range || refused.end) return;
-    const recurrenceWeekdays =
-      recurrence === "weekly"
-        ? weekdays.length
-          ? weekdays
-          : [new Date(`${range.from}T12:00:00`).getDay() || 7]
-        : undefined;
-    setRules((current) => [
-      ...current,
-      {
-        id: crypto.randomUUID(),
-        staffIds,
-        dateFrom: range.from!,
-        dateTo: range.to!,
-        allDay,
-        start,
-        end,
-        recurrence,
-        weekdays: recurrenceWeekdays,
-        label: label.trim() || undefined,
-      },
-    ]);
-    setRange({});
-    setStaffIds([]);
-    setLabel("");
-    setWeekdays([]);
-  };
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      await saveScheduleSettings({ staffClosures: rules });
-      toast({
-        title: t("Staff closures saved"),
-        description: t("The selected staff schedules were updated."),
-      });
-    } catch (error) {
-      toast({
-        title: t("Couldn't save staff closures"),
-        description: error instanceof Error ? error.message : String(error),
-        variant: "destructive",
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const changed = JSON.stringify(rules) !== JSON.stringify(data?.schedule?.staffClosures ?? []);
 
   return (
     <SettingsSection
       title={t("Staff closures")}
-      description={t(
-        "Block one or more staff members for a date span, a partial day or a recurring pattern.",
-      )}
+      description={t("Time off and special working hours for each staff member, once or repeating.")}
       actions={
-        <Button type="button" onClick={() => void save()} loading={saving} loadingLabel={t("Saving…")} disabled={!changed}>
-          <FloppyDiskIcon />
-          {t("Save staff closures")}
+        <Button type="button" variant="outline" onClick={onAdd}>
+          <PlusIcon />
+          {t("Add closure")}
         </Button>
       }
     >
       <SettingsPanel>
-        {rules.length === 0 ? (
-          <p className="py-4 text-control text-muted-foreground px-5">
-            {t("No staff closures configured.")}
-          </p>
+        {availability.length === 0 ? (
+          <p className="py-4 text-control text-muted-foreground px-5">{t("No staff closures configured.")}</p>
         ) : (
           <InsetList bare>
-            {rules.map((rule) => (
+            {availability.map((entry) => (
               <ListRow
-                key={rule.id}
+                key={entry.id}
                 className="py-2 pr-2 pl-5"
-                title={rule.staffIds.map((id) => nameById.get(id) || id).join(", ")}
-                description={
-                  <>
-                    {formatDate(new Date(`${rule.dateFrom}T12:00:00`), { dateStyle: "medium" })} –{" "}
-                    {formatDate(new Date(`${rule.dateTo}T12:00:00`), { dateStyle: "medium" })} · {t(
-                      rule.recurrence === "weekly"
-                        ? "Weekly"
-                        : rule.recurrence === "monthly"
-                          ? "Monthly"
-                          : "No recurrence",
-                    )} · {rule.allDay ? t("All day") : `${rule.start}–${rule.end}`}
-                    {rule.label ? ` · ${rule.label}` : ""}
-                  </>
-                }
+                title={nameById.get(entry.personnelId) ?? entry.personnelId}
+                description={entrySummary(entry)}
                 trailing={
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() =>
-                      setRules((current) => current.filter((item) => item.id !== rule.id))
-                    }
-                    aria-label={t("Remove closure")}
-                  >
-                    <TrashIcon />
-                  </Button>
+                  <IconActionButton onClick={() => onEdit(entry)} aria-label={t("Edit closure")}>
+                    <PencilIcon />
+                  </IconActionButton>
                 }
               />
             ))}
           </InsetList>
         )}
-
-        <div className="border-t border-border px-5">
-          <FieldSection title={t("Add closure")}>
-            <Field invalid={Boolean(errors.staff)}>
-              <FieldLabel required>
-                {t("Staff members")}
-              </FieldLabel>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
-                {activePersonnel.map((person) => (
-                  <CheckboxRow
-                    key={person.id}
-                    checked={staffIds.includes(person.id)}
-                    onCheckedChange={(checked) => {
-                      setErrors((current) => ({ ...current, staff: undefined }));
-                      setStaffIds((current) => toggleId(current, person.id, checked));
-                    }}
-                  >
-                    {person.preferredName || person.fullName}
-                  </CheckboxRow>
-                ))}
-              </div>
-              {errors.staff ? <FieldError>{errors.staff}</FieldError> : null}
-            </Field>
-            <FieldRow>
-              <DateRangePicker
-                label={t("Date range")}
-                required
-                error={errors.range}
-                value={range}
-                onChange={(next) => {
-                  setRange(next);
-                  setErrors((current) => ({ ...current, range: undefined }));
-                }}
-                placeholder={t("Pick a date range")}
-                className="w-full"
-              />
-              <Field>
-                <FieldLabel>{t("Recurrence")}</FieldLabel>
-                <Select
-                  value={recurrence}
-                  onValueChange={(value) => setRecurrence(value as StaffClosureRecurrence)}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">{t("No recurrence")}</SelectItem>
-                    <SelectItem value="weekly">{t("Weekly")}</SelectItem>
-                    <SelectItem value="monthly">{t("Monthly")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            </FieldRow>
-            {recurrence === "weekly" ? (
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Recurrence")}>
-                {WEEKDAYS.map(([day, dayLabel]) => (
-                  <Toggle
-                    key={day}
-                    size="sm"
-                    variant="outline"
-                    pressed={weekdays.includes(day)}
-                    onClick={() =>
-                      setWeekdays((current) =>
-                        current.includes(day)
-                          ? current.filter((value) => value !== day)
-                          : [...current, day],
-                      )
-                    }
-                  >
-                    {t(dayLabel)}
-                  </Toggle>
-                ))}
-              </div>
-            ) : null}
-            <FieldToggle label={t("All day")} htmlFor="staff-closure-all-day">
-              <Switch id="staff-closure-all-day" checked={allDay} onCheckedChange={setAllDay} />
-            </FieldToggle>
-            {allDay ? null : (
-              <FieldRow>
-                <TimePickerField id="staff-closure-start" label={t("Start")} value={start} onChange={setStart} />
-                <TimePickerField
-                  id="staff-closure-end"
-                  label={t("End")}
-                  error={errors.end}
-                  value={end}
-                  onChange={(value) => {
-                    setEnd(value);
-                    setErrors((current) => ({ ...current, end: undefined }));
-                  }}
-                />
-              </FieldRow>
-            )}
-            <Field>
-              <FieldLabel htmlFor="staff-closure-label">{t("Notes")}</FieldLabel>
-              <Input
-                id="staff-closure-label"
-                value={label}
-                onChange={(event) => setLabel(event.target.value)}
-                placeholder={t("Optional closure label")}
-                maxLength={200}
-              />
-            </Field>
-            <div className="flex justify-end">
-              <Button type="button" variant="outline" onClick={addRule}>
-                <PlusIcon />
-                {t("Add closure")}
-              </Button>
-            </div>
-          </FieldSection>
-        </div>
       </SettingsPanel>
     </SettingsSection>
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { appointmentMinutes, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffClosureApplies } from "./schedule";
+import { appointmentMinutes, availabilityOn, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, type StaffAvailability } from "./schedule";
+import { recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
   it("keeps a duration within 5 minutes and a day, and refuses anything shorter", () => {
@@ -14,22 +15,58 @@ describe("the shared schedule rules", () => {
   it("reads a weekday the same on any computer: from the date, not the local clock", () => {
     expect(isoWeekday("2026-07-12")).toBe(7);
     expect(isoWeekday("2026-07-13")).toBe(1);
-    const weekly = {
-      id: "c1",
-      staffIds: ["PER-1"],
-      dateFrom: "2026-07-01",
-      dateTo: "2026-07-31",
-      allDay: true,
-      start: "09:00",
-      end: "17:00",
-      recurrence: "weekly" as const,
-      weekdays: [7],
+    const sundays: StaffAvailability = {
+      personnelId: "PER-1", kind: "off", startDate: "2026-07-01", endDate: "2026-07-01", allDay: true,
+      recurrence: { frequency: "weekly", interval: 1, until: "2026-07-31", weekdays: [7] },
     };
-    expect(staffClosureApplies(weekly, "2026-07-12", "PER-1")).toBe(true);
-    expect(staffClosureApplies(weekly, "2026-07-13", "PER-1")).toBe(false);
+    expect(availabilityOn(sundays, "2026-07-12")).toEqual({ from: 0, to: 1440 });
+    expect(availabilityOn(sundays, "2026-07-13")).toBeNull();
   });
 
   it("has the service's defaults for a business that saved none", () => {
     expect(readScheduleSettings(null)).toMatchObject({ slotMinutes: 30, bufferMinutes: 0, backToBack: "on", durationMode: "exact", anchorMode: "clock" });
+  });
+});
+
+describe("a repeat", () => {
+  it("lands on its pattern from the first date, within its end date and count", () => {
+    const fortnightly = { frequency: "weekly" as const, interval: 2, weekdays: [1, 3] };
+    // Wednesday 1 July 2026 starts it: Mon 13 and Wed 15 are the next week it repeats.
+    expect(recurrenceOccursOn(fortnightly, "2026-07-01", "2026-07-01")).toBe(true);
+    expect(recurrenceOccursOn(fortnightly, "2026-07-06", "2026-07-06")).toBe(true);
+    expect(recurrenceOccursOn(fortnightly, "2026-07-01", "2026-07-08")).toBe(false);
+    expect(recurrenceOccursOn(fortnightly, "2026-07-01", "2026-07-13")).toBe(true);
+    expect(recurrenceOccursOn(fortnightly, "2026-07-01", "2026-06-29")).toBe(false);
+    expect(recurrenceOccursOn({ frequency: "daily", interval: 1, count: 3 }, "2026-07-01", "2026-07-03")).toBe(true);
+    expect(recurrenceOccursOn({ frequency: "daily", interval: 1, count: 3 }, "2026-07-01", "2026-07-04")).toBe(false);
+    expect(recurrenceOccursOn({ frequency: "monthly", interval: 1 }, "2026-01-31", "2026-02-28")).toBe(true);
+    expect(recurrenceOccursOn({ frequency: "monthly", interval: 1, until: "2026-03-30" }, "2026-01-31", "2026-03-31")).toBe(false);
+    expect(recurrenceOccursOn({ frequency: "yearly", interval: 1 }, "2026-07-01", "2027-07-01")).toBe(true);
+  });
+});
+
+describe("a staff member's day", () => {
+  const weekly = { "1": { enabled: true, start: "09:00", end: "17:00", breakStart: "13:00", breakEnd: "13:30" } };
+  const schedule = { ...readScheduleSettings(null), closures: ["2030-07-29"] };
+
+  it("is their weekly hours and break, with the stretches their time off closes", () => {
+    const off: StaffAvailability = { personnelId: "PER-1", kind: "off", startDate: "2030-07-22", endDate: "2030-07-23", allDay: false, startTime: "15:00", endTime: "10:00" };
+    // Time off once runs on from its start (Monday 15:00) to its end (Tuesday 10:00).
+    const monday = staffDay({ date: "2030-07-22", weekly, schedule, entries: [off] });
+    expect(monday.hours).toEqual({ open: true, from: "09:00", to: "17:00" });
+    expect(monday.breakTime).toEqual({ from: 780, to: 810 });
+    expect(monday.closed.map(({ from, to }) => [from, to])).toEqual([[900, 1440]]);
+    expect(staffDay({ date: "2030-07-23", weekly, schedule, entries: [off] }).closed.map(({ from, to }) => [from, to])).toEqual([[0, 600]]);
+  });
+
+  it("takes an hours entry's hours instead of the usual ones, without the break", () => {
+    const saturday: StaffAvailability = { personnelId: "PER-1", kind: "hours", startDate: "2030-07-27", endDate: "2030-07-27", allDay: false, startTime: "10:00", endTime: "14:00" };
+    const day = staffDay({ date: "2030-07-27", weekly, schedule, entries: [saturday] });
+    expect(day.hours).toEqual({ open: true, from: "10:00", to: "14:00" });
+    expect(day.breakTime).toBeNull();
+  });
+
+  it("is closed on a business closure, whatever their own hours", () => {
+    expect(staffDay({ date: "2030-07-29", weekly, schedule, entries: [] }).hours.open).toBe(false);
   });
 });

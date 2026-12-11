@@ -120,7 +120,6 @@ export async function remindersOn(db: LocalDb, today: string) {
   // Upcoming appointments (today .. +horizon), not cancelled/completed.
   const apptHorizon = daysFromNow(APPOINTMENT_HORIZON_DAYS);
   for (const ap of appts) {
-    if (ap.source === "closure") continue;
     if (!UPCOMING_APPOINTMENT_STATUSES.includes(ap.status as AppointmentStatus)) continue;
     const start = ap.scheduledStart.slice(0, 10); // a business date and time
     if (start < today || start > apptHorizon) continue;

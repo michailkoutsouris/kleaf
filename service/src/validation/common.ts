@@ -10,6 +10,8 @@ import { z } from "zod";
 
 import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
 import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
+import { RECURRENCE_LIMITS } from "../../../src/shared/recurrence";
+import { RECURRENCE_FREQUENCIES } from "../../../src/shared/vocabularies";
 
 /** A publicId-style identifier ("CUS-…"). */
 export const idArg = z.string().min(1).max(64);
@@ -81,3 +83,12 @@ export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {})
 }
 
 export { z };
+
+/** A repeat, within the limits calendar events and staff availability share (src/shared/recurrence.ts). */
+export const recurrenceArg = z.object({
+  frequency: z.enum(RECURRENCE_FREQUENCIES.values),
+  interval: z.number().int().min(RECURRENCE_LIMITS.interval.min).max(RECURRENCE_LIMITS.interval.max),
+  until: calendarDate.optional().nullable(),
+  count: z.number().int().min(RECURRENCE_LIMITS.count.min).max(RECURRENCE_LIMITS.count.max).optional().nullable(),
+  weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional().nullable(),
+});

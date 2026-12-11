@@ -403,6 +403,14 @@ export const RPC_CATALOGUE = {
       updateTimeZone: { kind: "write", agent: false },
     },
   },
+  staffAvailability: {
+    area: "schedule",
+    rpcs: {
+      deleteStaffAvailability: { kind: "write", agent: false },
+      listStaffAvailability: READ,
+      upsertStaffAvailability: { kind: "write", agent: false },
+    },
+  },
   shifts: {
     area: "business",
     rpcs: {

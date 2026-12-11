@@ -117,10 +117,7 @@ const VehiclesService = () => {
   const week = useMemo(() => {
     const today = businessToday(timeZone);
     const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
-    const due = appointments.filter(
-      (appointment) =>
-        appointment.source !== "closure" && appointment.status !== "cancelled" && appointment.status !== "completed",
-    );
+    const due = appointments.filter((appointment) => appointment.status !== "cancelled" && appointment.status !== "completed");
     return {
       perDay: dailySeries(due, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(today, 6 - weekday) }),
       today: weekday,

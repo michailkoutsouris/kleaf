@@ -1185,6 +1185,26 @@ CREATE TABLE `settings` (
 	`data` text
 );
 --> statement-breakpoint
+CREATE TABLE `staff_availability` (
+	`id` text PRIMARY KEY NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer,
+	`public_id` text NOT NULL,
+	`version` integer DEFAULT 1 NOT NULL,
+	`deleted_at` integer,
+	`personnel_public_id` text NOT NULL,
+	`kind` text NOT NULL,
+	`start_date` text NOT NULL,
+	`end_date` text NOT NULL,
+	`all_day` integer,
+	`start_time` text,
+	`end_time` text,
+	`recurrence` text,
+	`notes` text
+);
+--> statement-breakpoint
+CREATE UNIQUE INDEX `staff_availability_public` ON `staff_availability` (`public_id`);--> statement-breakpoint
+CREATE INDEX `staff_availability_person` ON `staff_availability` (`personnel_public_id`);--> statement-breakpoint
 CREATE TABLE `vehicle_check_ins` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,

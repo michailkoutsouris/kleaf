@@ -21,7 +21,7 @@ export type ServiceAppointmentRecord = {
   servicePublicId?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "closure";
+  source?: "internal";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;
@@ -48,7 +48,7 @@ export type ServiceAppointmentSavePayload = {
   customerEmail?: string;
   durationMinutes?: number;
   totalPrice?: number;
-  source?: "internal" | "closure";
+  source?: "internal";
   scheduledStart: string;
   scheduledEnd?: string;
   bayLabel?: string;

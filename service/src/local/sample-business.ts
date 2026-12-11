@@ -334,6 +334,17 @@ export async function generateSampleBusiness(service: LocalService, path: string
       await write("shifts.upsertShift", { personnelId: member.publicId, date: day(offset), startTime: "09:00", endTime: rng.pick(["15:00", "17:00"]), breakMinutes: 30 });
     }
   }
+  // Time off and special hours: a weekly free afternoon, a day off next week, a long Saturday.
+  await write("staffAvailability.upsertStaffAvailability", {
+    personnelId: staff[0].publicId, kind: "off", startDate: day(1), endDate: day(1), allDay: false, startTime: "15:00", endTime: "17:00",
+    recurrence: { frequency: "weekly", interval: 1 }, notes: "Σεμινάριο",
+  });
+  await write("staffAvailability.upsertStaffAvailability", {
+    personnelId: staff[2].publicId, kind: "off", startDate: day(7), endDate: day(8), allDay: true, notes: "Άδεια",
+  });
+  await write("staffAvailability.upsertStaffAvailability", {
+    personnelId: staff[3].publicId, kind: "hours", startDate: day(5), endDate: day(5), allDay: false, startTime: "10:00", endTime: "14:00",
+  });
 
   // ── calendar and CRM ──────────────────────────────────────────────────────
   const meeting = await write("calendar.upsertCalendarEvent", {

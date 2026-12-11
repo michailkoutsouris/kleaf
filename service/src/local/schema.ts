@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
 import type { Link } from "../../../src/shared/links";
+import type { RecurrenceRule } from "../../../src/shared/recurrence";
 import type { PurchaseOrderKind } from "../../../src/shared/vocabularies";
 
 /**
@@ -1540,6 +1541,32 @@ export const workShifts = sqliteTable(
 );
 
 export type WorkShift = typeof workShifts.$inferSelect;
+
+/** A staff member's time off or one-off working hours (src/shared/schedule.ts StaffAvailability says how they read). */
+export const staffAvailability = sqliteTable(
+  "staff_availability",
+  {
+    id: pk(),
+    ...timestamps(),
+    publicId: text().notNull(), // SAV-XXXXXXXX
+    ...syncState(),
+    personnelPublicId: text().notNull(), // PER-
+    kind: text().notNull(), // off | hours
+    startDate: text().notNull(), // YYYY-MM-DD
+    endDate: text().notNull(), // YYYY-MM-DD; the start date for a repeating entry
+    allDay: bool(),
+    startTime: text(), // HH:MM
+    endTime: text(), // HH:MM
+    recurrence: text({ mode: "json" }).$type<RecurrenceRule>(),
+    notes: text(),
+  },
+  (t) => [
+    uniqueIndex("staff_availability_public").on(t.publicId),
+    index("staff_availability_person").on(t.personnelPublicId),
+  ],
+);
+
+export type StaffAvailabilityRow = typeof staffAvailability.$inferSelect;
 
 // ── calendar ────────────────────────────────────────────────────────────────
 

@@ -139,7 +139,7 @@ export function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any
     rentalFleet: a.vehicles.filter((v) => v.ownership === "rental_fleet").length,
     openRepairOrders: a.repairOrders.filter((o) => OPEN_REPAIR_ORDER_STATUSES.includes(o.status)).length,
     upcomingThisWeek: a.appointments.filter((ap) => {
-      if (ap.source === "closure" || !ap.scheduledStartUtc) return false;
+      if (!ap.scheduledStartUtc) return false;
       const ts = Date.parse(ap.scheduledStartUtc);
       return ts >= startOfWeek && ts < endOfWeek && UPCOMING_APPOINTMENT_STATUSES.includes(ap.status);
     }).length,

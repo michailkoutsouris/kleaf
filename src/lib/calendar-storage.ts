@@ -5,23 +5,18 @@ import type {
   CalendarSourceRecord,
 } from "@/lib/calendar-events";
 import { publicIdWith } from "@/shared/public-ids";
+import { normalizeRecurrence } from "@/shared/recurrence";
 import { api } from "@/lib/rpc-api";
 
 
 export async function saveCalendarEvent(values: CalendarEventFormValues) {
-  const {
-    repeatFrequency: _repeatFrequency,
-    repeatInterval: _repeatInterval,
-    repeatEndMode: _repeatEndMode,
-    repeatUntil: _repeatUntil,
-    repeatCount: _repeatCount,
-    ...eventValues
-  } = values;
+  const { recurrence, ...eventValues } = values;
   const eventId = values.id ?? publicIdWith("CAL");
   const saved = await rpcMutation<CalendarEventRecord>(
     api.calendar.upsertCalendarEvent,
     {
       ...eventValues,
+      recurrence: normalizeRecurrence(recurrence) ?? null,
       id: eventId,
     },
   );

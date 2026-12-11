@@ -1,6 +1,7 @@
 // The calendar on the business file: custom events (with recurrence), local
 // calendars and the read-only projection of records from other modules.
 
+import { normalizeRecurrence, RECURRENCE_LIMITS, type RecurrenceFrequency, type RecurrenceRule } from "../../../src/shared/recurrence";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -19,10 +20,6 @@ type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_RECURRENCE_INSTANCES = 500;
-
-type CalendarRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
-type CalendarRecurrenceRule = { frequency: CalendarRecurrenceFrequency; interval: number; until?: string; count?: number };
 /** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
 type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
 type CalendarEventProjection = {
@@ -33,7 +30,7 @@ type CalendarEventProjection = {
   /** Where the event's record opens. */
   link?: Link;
   status?: string; description?: string; location?: string; color?: string;
-  amount?: number; recurrence?: CalendarRecurrenceRule; recurrenceMasterStart?: string; recurrenceMasterEnd?: string;
+  amount?: number; recurrence?: RecurrenceRule; recurrenceMasterStart?: string; recurrenceMasterEnd?: string;
   version?: number;
 };
 
@@ -60,16 +57,14 @@ function normalizeCalendarTitle(value: unknown) {
 function buildCustomCalendarSource(row: CalendarSourceRow): CalendarSource {
   return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true, version: row.version };
 }
-function normalizeRecurrence(value: CalendarRecurrenceRule | undefined, startAt: string): CalendarRecurrenceRule | undefined {
-  if (!value) return undefined;
-  const interval = Math.min(365, Math.max(1, Math.floor(Number(value.interval) || 1)));
-  const until = toOptionalString(value.until);
-  if (until) {
-    normalizeDateInput(until, "Repeat end date");
-    if (new Date(until).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "Repeat end date must be after start date");
+/** The event's repeat within the shared limits; its end date may not come before the event. */
+function eventRecurrence(value: unknown, startAt: string): RecurrenceRule | undefined {
+  const rule = normalizeRecurrence(value);
+  if (rule?.until && new Date(rule.until).getTime() < new Date(startAt.slice(0, 10)).getTime()) {
+    throw new HttpError(400, "Repeat end date must be after start date");
   }
-  const count = Number.isFinite(value.count) ? Math.min(MAX_RECURRENCE_INSTANCES, Math.max(1, Math.floor(value.count ?? 1))) : undefined;
-  return { frequency: value.frequency, interval, until, count };
+  // Weekdays are a staff availability repeat's; an event repeats on its own weekday.
+  return rule && { ...rule, weekdays: undefined };
 }
 function dateMs(value: string | null | undefined) {
   if (!value) return null;
@@ -95,7 +90,7 @@ function addMonths(date: Date, months: number) {
   next.setDate(Math.min(day, lastDay));
   return next;
 }
-function addRecurrenceInterval(date: Date, frequency: CalendarRecurrenceFrequency, interval: number) {
+function addRecurrenceInterval(date: Date, frequency: RecurrenceFrequency, interval: number) {
   const next = new Date(date);
   if (frequency === "daily") { next.setDate(next.getDate() + interval); return next; }
   if (frequency === "weekly") { next.setDate(next.getDate() + interval * 7); return next; }
@@ -132,8 +127,8 @@ function pushEvent(events: CalendarEventProjection[], event: Omit<CalendarEventP
 function activeRow<T extends { deletedAt: number | null; isActive?: boolean | null }>(row: T) {
   return row.deletedAt == null && row.isActive !== false;
 }
-function getRecurrence(row: CalendarEvent): CalendarRecurrenceRule | undefined {
-  return (row.recurrence as CalendarRecurrenceRule | null) ?? undefined;
+function getRecurrence(row: CalendarEvent): RecurrenceRule | undefined {
+  return normalizeRecurrence(row.recurrence);
 }
 function buildCustomEvent(row: CalendarEvent, calendars = CALENDAR_SOURCES, occurrence?: { start: Date; end: Date }): CalendarEventProjection {
   const recurrence = getRecurrence(row);
@@ -161,8 +156,8 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   const events: CalendarEventProjection[] = [];
   const toMs = dateMs(to);
   const untilMs = dateMs(recurrence.until);
-  const interval = Math.min(365, Math.max(1, Math.floor(Number(recurrence.interval) || 1)));
-  const maxOccurrences = Math.min(MAX_RECURRENCE_INSTANCES, Math.max(1, Math.floor(recurrence.count ?? MAX_RECURRENCE_INSTANCES)));
+  const interval = recurrence.interval;
+  const maxOccurrences = recurrence.count ?? RECURRENCE_LIMITS.count.max;
   let occurrenceStart = startDate;
   for (let i = 0; i < maxOccurrences; i += 1) {
     if (untilMs !== null && occurrenceStart.getTime() > untilMs) break;
@@ -214,8 +209,7 @@ const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
     pushEvent(events, { id: `booking:${booking.publicId}`, calendarId: "accommodation", label: "Booking", title: booking.guestName ?? "", start: booking.checkInDate ?? "", end: booking.checkOutDate ?? undefined, allDay: true, editable: false, source: "operation", recordId: booking.publicId, recordTable: "bookings", link: { to: "bookings" }, status: booking.bookingStatus ?? undefined, description: booking.propertyName ?? booking.platformConfirmationCode ?? undefined, amount: booking.totalPrice ?? undefined });
   }
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
-  // A closure only blocks a staff member's time, so the calendar leaves it out.
-  for (const appointment of appointmentRows.filter((row) => activeRow(row) && row.source !== "closure")) {
+  for (const appointment of appointmentRows.filter(activeRow)) {
     const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
     const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
     pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "vehicles", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
@@ -263,7 +257,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
   const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "End date") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
-  const recurrence = normalizeRecurrence(args.recurrence as CalendarRecurrenceRule | undefined, startAt);
+  const recurrence = eventRecurrence(args.recurrence, startAt);
 
   const newCalendarTitle = toOptionalString(args.newCalendarTitle);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {

@@ -955,7 +955,7 @@ access. Working hours, bookable services and per-service overrides are JSON
 text. The official job title (an ESCO occupation) is optional: each title field
 is kept as given, and a save without one clears it. Shift hours are computed on
 save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
-Undoing a staff member's creation waits until no shift, appointment or repair order names them. Deleting one is refused while they have an upcoming appointment; a cascade delete takes them off open repair orders (closed ones and worked shifts keep naming them). The
+Undoing a staff member's creation waits until no shift, appointment or repair order names them. Deleting one is refused while they have an upcoming appointment; a cascade delete takes them off open repair orders (closed ones and worked shifts keep naming them) and deletes their availability entries. The
 accountant export lists the period's shifts. Tests:
 `service/tests/local/staff.test.ts`, `service/tests/local/shifts.test.ts`.
 
@@ -988,18 +988,28 @@ through the native save dialog. Tests: `service/tests/local/calendar.test.ts`,
 (APT-) into staff members' free slots. `serviceAppointments.getAvailableSlots`
 (`{ staffId, serviceId?, durationMinutes?, from?, to? }`, business dates)
 runs the slot engine: the staff member's working hours (the schedule's opening
-hours as fallback) on the slot grid, minus business closures, staff closure
-rules, breaks, live appointments and anything already past in the business
+hours as fallback) on the slot grid, minus business closures, their time off,
+breaks, live appointments and anything already past in the business
 time zone. The rules (`settings.data.schedule`: slot length, buffer,
 back-to-back off/on/only, anchoring on the clock or the shift start, duration
-rounding, opening hours, closures and staff closure rules) are saved by
+rounding, opening hours and closures) are saved by
 `settings.updateScheduleSettings`, whose `timeZone` sets the one business time
 zone. Double-booking is refused by
 `assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
 transaction by every write that leaves an appointment active, History undo
 included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
-time. An appointment inside a staff closure rule is refused (`STAFF_CLOSED`); a
-`source: "closure"` appointment is an ad-hoc block. Appointments create no
+time. A staff member's availability is ONE model, `staffAvailability.*` (SAV-,
+`routes/staffAvailability.ts`): an entry is one staff member's time off
+(`kind: "off"`, all day or hours, once over a span of days or repeating) or
+special hours (`kind: "hours"`, which replace their weekly hours and break on
+the days it covers), with a `recurrence` in the calendar's vocabulary
+(`src/shared/recurrence.ts`: frequency, interval, weekdays, until or count,
+limits in `RECURRENCE_LIMITS`). Weekly hours stay on the staff member
+(`personnel.workingHours`, ISO weekday keys only). `staffDay`
+(`src/shared/schedule.ts`) is THE reading of a staff member's day: the slot
+engine, the `STAFF_CLOSED` refusal (an appointment inside time off) and the
+schedule grid all go through it; never read hours, breaks or time off another
+way, and never block time with a fake appointment. Appointments create no
 repair order, stock movement, sale or invoice; only
 `serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
 for the appointment's vehicle and customer, at its location (else the
@@ -1575,7 +1585,8 @@ it.** Canonical homes:
 | Country and currency pickers | `CountryPicker` (`ui/country-picker.tsx`), `CurrencyPicker` (`ui/currency-picker.tsx`) | on `EntityPicker`; values are ISO alpha-3 and the currency code |
 | An enum's words (status, type, segment) | the definition in `src/shared/vocabularies.ts` (`defineEnum`), wrapped for the window by `defineVocabulary(X.entries, icons)` (`lib/vocabulary.ts`) | values, label key, badge tone and order are defined once in `src/shared/vocabularies.ts`, which the service's zod schemas (`z.enum(X.values)`), the window's `lib/validation.ts` and its types (`EnumValue<typeof X>`) all read; the window adds only icons. Then: `X.label(v)` for text, `X.tone(v)` for a badge, `X.icon(v)` for a cell's icon, `X.options(disabled?)` for a `StatusSelect`, a faceted filter's `options` and a Select's items (`<SelectOptions options={X.options()} />`, `ui/select.tsx`). Never a second label map, tone map or hand-typed `SelectItem` list for the same enum. Each window vocabulary lives in its feature's ui module (`vehicle-ui`, `quote-status`, `supplier-ui`, `customer-ui`, `inventory-ui`, `personnel-ui`, `location-ui`, `booking-ui`, `reports/sale-payment`, `lib/invoice-format`, `lib/naceSectors`, …); a rule that groups values (an open repair order, an upcoming appointment, an order that can be received, the aging buckets) is a named list in `src/shared/vocabularies.ts` that both sides use, never retyped as `a === "x" \|\| a === "y"` or a SQL literal. An unknown value reads as itself. Payment status is one enum everywhere: `unpaid`, `partial`, `paid` |
 | Status changes | a `StatusMachine` in `src/shared/vocabularies.ts` (`starts`, `moves`, `actions`); `assertStatusChange` (`service/src/lib/status-change.ts`) | repair orders, purchase orders, rentals, listings and quotes. The service checks every status a handler sets, in its upsert and its status endpoint alike, and refuses (409) a status only a dedicated action reaches (completing or invoicing a repair order, receiving an order, returning a rental, selling a listing, accepting a quote) or a move out of a final status. The window asks the same machine what its menus offer (`statusMove`, `statusesOutOfReach`); never a second transition table |
-| A select that can pick nothing | `Select none={label}` (`ui/select.tsx`) | "" is the none value both ways and the list opens on that row; never a `"__none__"`/`"none"` item mapped by hand (a real enum value named "none", like a closure's recurrence, stays an item) |
+| A select that can pick nothing | `Select none={label}` (`ui/select.tsx`) | "" is the none value both ways and the list opens on that row; never a `"__none__"`/`"none"` item mapped by hand (a real enum value named "none" stays an item) |
+| How something repeats | `RecurrenceFields` + `recurrenceError` (`ui/recurrence-fields.tsx`); `normalizeRecurrence`, `recurrenceOccursOn`, `RECURRENCE_LIMITS` (`src/shared/recurrence.ts`) | THE repeat editor of a calendar event and a staff availability entry (frequency, every N, weekdays with `weekdays`, ends never / on a date / after N), and the one rule both the window and the service read. Never a second repeat vocabulary or hand-kept limits |
 | Phone numbers | `PhoneInput` (`ui/phone-input.tsx`) | `onChange(value)` gets the number, E.164 once it resolves; pass the record's `country` as it is stored (the input resolves it, never the caller); the flag shows the default country and nothing is written until the person types |
 | Day-by-day navigation | `DateNavigator` (`ui/date-navigator.tsx`) | previous, Today, next and the day/range label that opens a calendar: the appointment schedule, the calendar and shifts use it. Never hand-build these buttons |
 | Time views (the calendar, the appointments schedule) | `.kleaf-calendar-frame` / `.kleaf-calendar-shell` (`calendar/calendar.css`) and `.kleaf-schedule-*` (`appointments/appointment-schedule.css`); `calendar/calendar-layout.ts`, `appointments/AppointmentSchedule.tsx` | one frame that scrolls inside itself so day names, staff names and hours stay in sight; events are tinted chips with an edge in the owner's colour (`--kleaf-event-color`, `--event-color`), today and "now" are the accent, off hours a neutral fill, closures neutral and hatched. Restyle there, on the tokens; every calendar rule names `.fc` so it outranks the styles FullCalendar injects |

@@ -28,6 +28,7 @@ export const ENTITY_TYPE_LABELS: Record<string, string> = {
   settings: "Settings",
   personnel: "Personnel",
   work_shift: "Shift",
+  staff_availability: "Closure",
   location: "Location",
   quote: "Quote",
   lead: "Lead",

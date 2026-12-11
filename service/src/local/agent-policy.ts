@@ -55,7 +55,7 @@ const MONEY_FIELD =
 
 /** The numbers that are not money, by a word of their name: quantities, counts, times, measures and tax rates. */
 const SAFE_NUMBER =
-  /(^|_)(quantity|qty|stock|count|minutes|months|days|hours|nights|guests|mileage|version|at|time|year|order|number|reorder|point|vat_rate|percent|kg|cc|kw|rating|modulus|weights|min|warning|events|page|limit|offset)(_|$)|^rate$/;
+  /(^|_)(quantity|qty|stock|count|minutes|months|days|hours|nights|guests|mileage|version|at|time|year|order|number|reorder|point|vat_rate|percent|kg|cc|kw|rating|modulus|weights|min|warning|events|page|limit|offset|interval|weekdays)(_|$)|^rate$/;
 
 /**
  * Whether See prices hides the field `name` holding `value`. Fail closed: a number is hidden

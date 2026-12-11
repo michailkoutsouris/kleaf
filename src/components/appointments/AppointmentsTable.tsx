@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { Badge } from "@/components/ui/badge";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
@@ -22,7 +21,6 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
-import { isScheduleClosure } from "@/lib/appointment-scheduling";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
@@ -172,9 +170,7 @@ export default function AppointmentsTable({
         accessorFn: (appointment) => appointment.customerName ?? "",
         cell: ({ row }) => {
           const appointment = row.original;
-          return isScheduleClosure(appointment.source) ? (
-            <DataTablePrimaryText>{t("Closure")}</DataTablePrimaryText>
-          ) : appointment.customerName ? (
+          return appointment.customerName ? (
             <DataTablePrimaryText>{appointment.customerName}</DataTablePrimaryText>
           ) : (
             <DataTablePlaceholder />
@@ -195,14 +191,7 @@ export default function AppointmentsTable({
       {
         id: "service",
         accessorFn: (appointment) => serviceName(appointment) ?? "",
-        cell: ({ row }) => {
-          const appointment = row.original;
-          return isScheduleClosure(appointment.source) ? (
-            <DataTableSecondaryText>{appointment.notes || t("Unavailable")}</DataTableSecondaryText>
-          ) : (
-            serviceName(appointment) || <DataTablePlaceholder />
-          );
-        },
+        cell: ({ row }) => serviceName(row.original) || <DataTablePlaceholder />,
         meta: { label: t("Service") },
       },
       {
@@ -224,11 +213,7 @@ export default function AppointmentsTable({
         accessorKey: "status",
         cell: ({ row }) => {
           const appointment = row.original;
-          return isScheduleClosure(appointment.source) ? (
-            <Badge tone="neutral" icon={null}>
-              {t("Closure")}
-            </Badge>
-          ) : (
+          return (
             <StatusSelect
               label={t("Status")}
               value={appointment.status}
@@ -296,7 +281,7 @@ export default function AppointmentsTable({
       </DataTable>
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t(remove.pending && isScheduleClosure(remove.pending.source) ? "Delete closure?" : "Delete Appointment")}
+        title={t("Delete Appointment")}
       />
     </>
   );

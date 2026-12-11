@@ -1,160 +1,139 @@
-import { useRef, useState, useId } from "react";
+import { useId, useState } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { useLocationPicker } from "@/components/locations/location-picker";
+import { STAFF_AVAILABILITY_KIND } from "@/components/appointments/appointment-ui";
 import { useStaffPicker } from "@/components/personnel/staff-picker";
 import { Button } from "@/components/ui/button";
-import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
-import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
+import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, NOTES_MAX, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
-import {
-  deleteServiceAppointment,
-  saveServiceAppointment,
-  type ServiceAppointmentRecord,
-} from "@/lib/appointments-storage";
-import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Personnel } from "@/lib/personnel-storage";
+import {
+  deleteStaffAvailability,
+  saveStaffAvailability,
+  type StaffAvailabilityRecord,
+} from "@/lib/staff-availability-storage";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { normalizeRecurrence } from "@/shared/recurrence";
+import { DEFAULT_OPENING_HOURS, type StaffAvailability } from "@/shared/schedule";
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  closure?: ServiceAppointmentRecord;
+  closure?: StaffAvailabilityRecord;
   personnel: Personnel[];
-  initialStart?: Date;
-  initialEnd?: Date;
-  initialPersonnelId?: string;
-  initialLocationId?: string;
+  /** Where a new entry starts: the stretch dragged on the schedule. */
+  initial?: { start?: Date; end?: Date; personnelId?: string };
 };
 
-export default function ClosureDialog({
-  open,
-  onClose,
-  closure,
-  personnel,
-  initialStart,
-  initialEnd,
-  initialPersonnelId,
-  initialLocationId,
-}: Props) {
+const timeOf = (date: Date) => toDateTimeValue(date).slice(11);
+// A new entry's hours are a usual working day's.
+const DEFAULT_DAY = DEFAULT_OPENING_HOURS["1"];
+
+type ErrorKey = "staff" | "start" | "end" | "repeatUntil";
+
+/** THE editor of a staff member's availability entry: time off (once or repeating) or special hours. */
+export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
   const uid = useId();
   const fields = useFieldRegistry();
   const [personnelId, setPersonnelId] = useState("");
-  const [locationId, setLocationId] = useState("");
-  const [startAt, setStartAt] = useState<Date>();
-  const [endAt, setEndAt] = useState<Date>();
+  const [kind, setKind] = useState<StaffAvailability["kind"]>("off");
+  const [allDay, setAllDay] = useState(false);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [recurrence, setRecurrence] = useState<RecurrenceDraft>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
-  const [errors, setErrors] = useState<Partial<Record<"staff" | "location" | "start" | "end", string>>>({});
-  const clearError = (key: keyof typeof errors) =>
-    setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
+  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
+  const clearError = (key: ErrorKey) => setErrors((current) => (current[key] ? { ...current, [key]: undefined } : current));
 
-
-  useFormFill(open, [closure?.publicId, initialStart], () => {
-    const start = parseDateTimeValue(closure?.scheduledStart) ?? initialStart;
-    const personId =
-      closure?.personnelPublicId ?? initialPersonnelId ?? personnel[0]?.id ?? "";
-    const person = personnel.find((candidate) => candidate.id === personId);
-    setPersonnelId(personId);
-    setLocationId(
-      closure?.locationId ?? initialLocationId ?? person?.locationId ?? "",
-    );
-    setStartAt(start);
-    setEndAt(
-      parseDateTimeValue(closure?.scheduledEnd) ??
-        initialEnd ??
-        (start ? new Date(start.getTime() + 30 * 60_000) : undefined),
-    );
+  useFormFill(open, [closure?.id, initial?.start], () => {
+    const start = initial?.start;
+    const end = initial?.end ?? start;
+    setPersonnelId(closure?.personnelId ?? initial?.personnelId ?? "");
+    setKind(closure?.kind ?? "off");
+    setAllDay(closure?.allDay ?? false);
+    setStartDate(closure?.startDate ?? (start ? toDateValue(start) : toDateValue(new Date())));
+    setEndDate(closure?.endDate ?? (end ? toDateValue(end) : toDateValue(new Date())));
+    setStartTime(closure ? closure.startTime ?? "" : start ? timeOf(start) : DEFAULT_DAY.from);
+    setEndTime(closure ? closure.endTime ?? "" : end ? timeOf(end) : DEFAULT_DAY.to);
+    setRecurrence(closure?.recurrence ?? null);
     setNotes(closure?.notes ?? "");
     setDeleteOpen(false);
     setErrors({});
   });
 
-  // A closure sits where its staff member works.
   const staff = useStaffPicker({
     value: personnelId,
-    onChange: (id, person) => {
+    onChange: (id) => {
       setPersonnelId(id);
       clearError("staff");
-      if (person?.locationId) setLocationId(person.locationId);
     },
     records: personnel,
   });
-  const location = useLocationPicker({
-    value: locationId,
-    onChange: (id) => {
-      setLocationId(id);
-      clearError("location");
-    },
-  });
+
+  const timeOff = kind === "off";
+  const shownAllDay = timeOff && allDay;
+  // Time off once may run over several days; a repeat, or special hours, is one day at a time.
+  const spans = timeOff && !recurrence;
 
   const submit = async () => {
-    const refused = {
+    const end = spans ? endDate : startDate;
+    const endsBeforeStart = end < startDate || (!shownAllDay && end === startDate && endTime <= startTime);
+    const refused: Partial<Record<ErrorKey, string>> = {
       staff: personnelId ? undefined : t("Choose a staff member before saving the closure."),
-      // An empty location takes the staff member's, else the business default, on the server.
-      location: locationId || location.defaultId ? undefined : t("Select location"),
-      start: startAt ? undefined : t("Pick a start and end time for the closure."),
-      end: !endAt
-        ? t("Pick a start and end time for the closure.")
-        : startAt && endAt.getTime() <= startAt.getTime()
-          ? t("End time must be after start time")
-          : undefined,
+      start: startDate && (shownAllDay || startTime) ? undefined : t("Pick a start and end time for the closure."),
+      end: !shownAllDay && !endTime ? t("Pick a start and end time for the closure.") : endsBeforeStart ? t("End time must be after start time") : undefined,
+      repeatUntil: recurrenceError(recurrence),
     };
     setErrors(refused);
-    const firstRefused = (["staff", "location", "start", "end"] as const).find((key) => refused[key]);
-    if (firstRefused || !startAt || !endAt) {
+    const firstRefused = (["staff", "start", "end", "repeatUntil"] as const).find((key) => refused[key]);
+    if (firstRefused) {
       fields.focus(firstRefused);
       return;
     }
 
     setSubmitting(true);
     try {
-      const durationMinutes = Math.max(
-        5,
-        Math.round((endAt.getTime() - startAt.getTime()) / 60_000),
-      );
-      await saveServiceAppointment(
-        {
-          personnelId,
-          serviceId: null,
-          customerId: null,
-          customerName: t("Closure"),
-          durationMinutes,
-          totalPrice: 0,
-          source: "closure",
-          scheduledStart: toDateTimeValue(startAt),
-          scheduledEnd: toDateTimeValue(endAt),
-          status: "confirmed",
-          appointmentType: "service",
-          notes: notes.trim() || undefined,
-          locationId,
-        },
-        { id: closure?.publicId, expectedVersion: closure?.version },
-      );
+      await saveStaffAvailability({
+        id: closure?.id,
+        version: closure?.version,
+        personnelId,
+        kind,
+        startDate,
+        endDate: end,
+        allDay: shownAllDay,
+        startTime: shownAllDay ? null : startTime,
+        endTime: shownAllDay ? null : endTime,
+        recurrence: normalizeRecurrence(recurrence) ?? null,
+        notes: notes.trim() || null,
+      });
       toast({
         title: t("Changes saved"),
-        description: closure
-          ? t("The closure was updated.")
-          : t("The closure was added to the schedule."),
-          actions: [toastLinks.appointments()],
+        description: closure ? t("The closure was updated.") : t("The closure was added to the schedule."),
+        actions: [toastLinks.appointments()],
       });
       onClose();
     } catch (error) {
       toast({
         title: t("Couldn't save changes"),
-        description: error instanceof Error ? error.message : String(error),
+        description: error instanceof Error ? t(error.message) : String(error),
         variant: "destructive",
       });
     } finally {
@@ -166,9 +145,7 @@ export default function ClosureDialog({
     if (!closure) return;
     setDeleting(true);
     try {
-      await deleteServiceAppointment(closure.publicId, {
-        expectedVersion: closure.version,
-      });
+      await deleteStaffAvailability(closure.id, closure.version);
       toast({
         title: t("Closure deleted"),
         description: t("The closure was removed from the schedule."),
@@ -187,14 +164,85 @@ export default function ClosureDialog({
     }
   };
 
-  const sidecarActions: SidecarAction[] = [staff.quickAdd, location.quickAdd];
+  const whenFields = spans && shownAllDay ? (
+    <DateRangePicker
+      name="start"
+      label={t("Date range")}
+      required
+      error={errors.start ?? errors.end}
+      value={{ from: startDate, to: endDate }}
+      onChange={(range) => {
+        setStartDate(range.from ?? "");
+        setEndDate(range.to ?? range.from ?? "");
+        clearError("start");
+        clearError("end");
+      }}
+    />
+  ) : spans ? (
+    <FieldRow>
+      <DateTimePickerField
+        name="start"
+        label={t("Start Time")}
+        required
+        error={errors.start}
+        value={startDate && startTime ? `${startDate}T${startTime}` : ""}
+        onChange={(value) => {
+          setStartDate(value.slice(0, 10));
+          setStartTime(value.slice(11, 16));
+          clearError("start");
+        }}
+      />
+      <DateTimePickerField
+        name="end"
+        label={t("End Time")}
+        required
+        error={errors.end}
+        value={endDate && endTime ? `${endDate}T${endTime}` : ""}
+        onChange={(value) => {
+          setEndDate(value.slice(0, 10));
+          setEndTime(value.slice(11, 16));
+          clearError("end");
+        }}
+      />
+    </FieldRow>
+  ) : (
+    <FieldRow>
+      <DatePickerField
+        name="start"
+        label={t("Date")}
+        required
+        error={errors.start}
+        value={startDate}
+        onChange={(value) => {
+          setStartDate(value);
+          clearError("start");
+        }}
+      />
+      {shownAllDay ? null : (
+        <>
+          <TimePickerField id={`${uid}-start`} label={t("Start")} value={startTime} onChange={setStartTime} />
+          <TimePickerField
+            id={`${uid}-end`}
+            label={t("End")}
+            error={errors.end}
+            value={endTime}
+            onChange={(value) => {
+              setEndTime(value);
+              clearError("end");
+            }}
+          />
+        </>
+      )}
+    </FieldRow>
+  );
 
   return (
     <>
-      <FormDialogShell fields={fields}
+      <FormDialogShell
+        fields={fields}
         open={open && !deleteOpen}
         onClose={onClose}
-        quickAdd={sidecarActions}
+        quickAdd={[staff.quickAdd]}
         title={closure ? t("Edit closure") : t("Add closure")}
         size="3xl"
       >
@@ -202,39 +250,41 @@ export default function ClosureDialog({
           <FieldSection title={t("Closure")}>
             <FieldRow>
               <EntityPicker {...staff.picker} name="staff" label={t("Staff member")} required error={errors.staff} />
-              <EntityPicker {...location.picker} name="location" label={t("Location")} required error={errors.location} />
+              <Field>
+                <FieldLabel htmlFor={`${uid}-kind`}>{t("Type")}</FieldLabel>
+                <Select value={kind} onValueChange={(value) => setKind(value as StaffAvailability["kind"])}>
+                  <SelectTrigger id={`${uid}-kind`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectOptions options={STAFF_AVAILABILITY_KIND.options()} />
+                  </SelectContent>
+                </Select>
+              </Field>
             </FieldRow>
           </FieldSection>
 
           <FieldSection title={t("When")}>
-            <FieldRow>
-              <DateTimePickerField
-                name="start"
-                label={t("Start Time")}
-                required
-                error={errors.start}
-                value={startAt ? toDateTimeValue(startAt) : ""}
-                onChange={(value) => {
-                  setStartAt(parseDateTimeValue(value));
-                  clearError("start");
-                }}
-              />
-              <DateTimePickerField
-                name="end"
-                label={t("End Time")}
-                required
-                error={errors.end}
-                value={endAt ? toDateTimeValue(endAt) : ""}
-                onChange={(value) => {
-                  setEndAt(parseDateTimeValue(value));
-                  clearError("end");
-                }}
-              />
-            </FieldRow>
+            {timeOff ? (
+              <FieldToggle label={t("All day")} htmlFor={`${uid}-all-day`}>
+                <Switch id={`${uid}-all-day`} checked={allDay} onCheckedChange={setAllDay} />
+              </FieldToggle>
+            ) : null}
+            {whenFields}
+            <RecurrenceFields
+              value={recurrence}
+              onChange={(next) => {
+                setRecurrence(next);
+                clearError("repeatUntil");
+              }}
+              firstDate={startDate}
+              weekdays
+              error={errors.repeatUntil}
+            />
             <Field>
-              <FieldLabel htmlFor={`${uid}-appointment-closure-notes`}>{t("Notes")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
               <Textarea
-                id={`${uid}-appointment-closure-notes`}
+                id={`${uid}-notes`}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
                 rows={3}
@@ -246,12 +296,7 @@ export default function ClosureDialog({
 
           <FormDialogFooter>
             {closure ? (
-              <Button
-                type="button"
-                variant="danger"
-                className="mr-auto"
-                onClick={() => setDeleteOpen(true)}
-              >
+              <Button type="button" variant="danger" className="mr-auto" onClick={() => setDeleteOpen(true)}>
                 <TrashIcon />
                 {t("Delete")}
               </Button>

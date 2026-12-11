@@ -3,7 +3,7 @@
 // rules and what the country preset seeded), created with the business
 // file; a read gives the defaults for anything not saved.
 
-import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings, type StaffClosureRule } from "../../../src/shared/schedule";
+import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings } from "../../../src/shared/schedule";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { logEntityActivity } from "../local/activity";
 import {
@@ -128,8 +128,7 @@ const updateTimeZone = defineHandler(async (ctx) =>
 
 /**
  * The internal schedule's rules (slot length, buffer, back-to-back rule,
- * anchoring, duration rounding, opening hours, business closures and staff
- * closure rules), merged over the saved ones: a field left out keeps its
+ * anchoring, duration rounding, opening hours and business closures), merged over the saved ones: a field left out keeps its
  * value. `timeZone` sets the one business time zone, as updateTimeZone does.
  */
 const updateScheduleSettings = defineHandler(async (ctx) => {
@@ -152,17 +151,6 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
       backToBack: args.backToBack ?? current.backToBack,
       durationMode: args.durationMode ?? current.durationMode,
       anchorMode: args.anchorMode ?? current.anchorMode,
-      // The schema checked each rule's dates, times and repeat; a range that ends before it starts is dropped.
-      staffClosures: Array.isArray(args.staffClosures)
-        ? (args.staffClosures as StaffClosureRule[])
-            .filter((rule) => rule.dateFrom <= rule.dateTo)
-            .map((rule) => ({
-              ...rule,
-              staffIds: [...new Set(rule.staffIds.map(String))],
-              weekdays: rule.weekdays ? [...new Set(rule.weekdays)] : undefined,
-              label: rule.label?.trim() || undefined,
-            }))
-        : current.staffClosures,
       closures: Array.isArray(args.closures) ? [...new Set(args.closures.map(String))] as string[] : current.closures,
       recurringClosures: Array.isArray(args.recurringClosures)
         ? args.recurringClosures.map((item: { monthDay: string; label?: string | null }) => ({

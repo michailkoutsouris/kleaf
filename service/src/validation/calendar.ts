@@ -9,6 +9,7 @@ import {
   mediumText,
   mutationBase,
   optionalIdArg,
+  recurrenceArg,
   shortText,
   z,
 } from "./common";
@@ -27,9 +28,7 @@ const upsertCalendarEvent = z
     allDay: z.boolean().optional(),
     color: z.string().max(32).optional().nullable(),
     notes: longText.optional().nullable(),
-    // jsonb recurrence rule ({ frequency, interval, until?, count? }) — the
-    // handler normalizes/bounds it itself; don't over-specify here.
-    recurrence: z.record(z.unknown()).optional().nullable(),
+    recurrence: recurrenceArg.optional().nullable(),
     newCalendarTitle: shortText.optional().nullable(),
     newCalendarColor: z.string().max(32).optional().nullable(),
   })

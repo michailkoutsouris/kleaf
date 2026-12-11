@@ -30,6 +30,7 @@ import { priceListHandlers } from "./priceLists";
 import { accountantHandlers } from "./accountant";
 import { trackingHandlers } from "./tracking";
 import { shiftHandlers } from "./shifts";
+import { staffAvailabilityHandlers } from "./staffAvailability";
 import { crmHandlers } from "./crm";
 import { rentalAgreementHandlers } from "./rentalAgreements";
 import { repairOrderHandlers } from "./repairOrders";
@@ -58,6 +59,7 @@ export const localRpcHandlers = {
   ...purchaseOrderHandlers,
   ...personnelHandlers,
   ...shiftHandlers,
+  ...staffAvailabilityHandlers,
   ...calendarHandlers,
   ...crmHandlers,
   ...priceListHandlers,

@@ -120,6 +120,17 @@ export function weekStartsOn(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
   return (firstDay % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }
 
+/** The ISO weekdays (1 Mon … 7 Sun) in the locale's week order. */
+export function weekdaysInOrder(): number[] {
+  const first = weekStartsOn() || 7;
+  return Array.from({ length: 7 }, (_, index) => ((first - 1 + index) % 7) + 1);
+}
+
+/** An ISO weekday's name (1 Mon … 7 Sun) in the format locale. */
+export const weekdayName = (isoDay: number, width: "long" | "short" = "long"): string =>
+  // 1 January 2024 was a Monday.
+  formatDate(new Date(2024, 0, isoDay), { weekday: width });
+
 /** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
 export const countryName = (alpha2: string): string | undefined => regionName(alpha2, getLanguage());
 

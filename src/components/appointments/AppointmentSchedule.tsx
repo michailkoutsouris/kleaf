@@ -21,16 +21,7 @@ import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import {
-  canMoveScheduleItem,
-  isScheduleClosure,
-  normalizeSlotMinutes,
-  normalizeStaffWorkingHours,
-  type ScheduleSettings,
-  type ScheduleInteractionMode,
-  staffClosureBlocks,
-  timeToMinutes,
-} from "@/lib/appointment-scheduling";
+import { normalizeSlotMinutes, type ScheduleInteractionMode } from "@/lib/appointment-scheduling";
 import { formatDate, weekStartsOn } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -41,40 +32,33 @@ import {
   saveServiceAppointment,
   type ServiceAppointmentRecord,
 } from "@/lib/appointments-storage";
+import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { cn } from "@/lib/utils";
-import { readScheduleSettings } from "@/shared/schedule";
+import { closedBetween, staffDay, toMin, type ClosedTime, type ScheduleSettings } from "@/shared/schedule";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
 const isInteractionMode = (value: unknown): value is ScheduleInteractionMode =>
   value === "locked" || value === "appointment" || value === "closure";
 
-/** The schedule rules the grid generates start times from, the staff closure rules included. */
-type SchedulePolicy = Pick<
-  ScheduleSettings,
-  "slotMinutes" | "backToBack" | "bufferMinutes" | "anchorMode" | "staffClosures"
->;
-
 type Props = {
   appointments: ServiceAppointmentRecord[];
   personnel: Personnel[];
   services: StoreCatalogItem[];
   locations: LocationRecord[];
+  /** Every staff member's time off and special hours. */
+  availability: StaffAvailabilityRecord[];
   onEdit: (appointment: ServiceAppointmentRecord) => void;
-  onEditClosure: (closure: ServiceAppointmentRecord) => void;
+  onEditClosure: (closure: StaffAvailabilityRecord) => void;
   onCreate: (
     start: Date,
     end?: Date,
     personnelId?: string,
     locationId?: string,
   ) => void;
-  onCreateClosure: (
-    start: Date,
-    end: Date,
-    personnelId: string,
-    locationId?: string,
-  ) => void;
-  bookingPolicy?: Partial<SchedulePolicy> | null;
+  onCreateClosure: (start: Date, end: Date, personnelId: string) => void;
+  /** The business's schedule rules (readScheduleSettings): start times, buffer, hours and closures. */
+  schedule: ScheduleSettings;
 };
 
 type ScheduleColumn = {
@@ -133,15 +117,6 @@ const COMPACT_EVENT_HEIGHT = 40;
 const DRAG_THRESHOLD_PX = 5;
 const DEFAULT_START = 8 * 60;
 const DEFAULT_END = 18 * 60;
-// Until the settings load, the service's own defaults (back-to-back on, 30-minute slots).
-const SERVICE_DEFAULTS = readScheduleSettings(null);
-const DEFAULT_BOOKING_POLICY: SchedulePolicy = {
-  slotMinutes: SERVICE_DEFAULTS.slotMinutes,
-  backToBack: SERVICE_DEFAULTS.backToBack,
-  bufferMinutes: SERVICE_DEFAULTS.bufferMinutes,
-  anchorMode: SERVICE_DEFAULTS.anchorMode,
-  staffClosures: [],
-};
 
 function startOfDay(date: Date): Date {
   const next = new Date(date);
@@ -176,11 +151,23 @@ function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-function daySchedule(person: Personnel, date: Date) {
-  const hours = normalizeStaffWorkingHours(person.workingHours);
-  const override = hours[`date:${dateKey(date)}`];
-  const weekday = date.getDay() === 0 ? "7" : String(date.getDay());
-  return override ?? hours[weekday];
+/** A staff member's day in minutes, as staffDay (src/shared/schedule.ts) reads it for the server too. */
+type DaySchedule = {
+  enabled: boolean;
+  start: number;
+  end: number;
+  breakTime: { from: number; to: number } | null;
+  closed: ClosedTime[];
+};
+
+function daySchedule(
+  person: Personnel,
+  date: Date,
+  schedule: ScheduleSettings,
+  entries: readonly StaffAvailabilityRecord[],
+): DaySchedule {
+  const day = staffDay({ date: dateKey(date), schedule, weekly: person.workingHours, entries });
+  return { enabled: day.hours.open, start: toMin(day.hours.from), end: toMin(day.hours.to), breakTime: day.breakTime, closed: day.closed };
 }
 
 function formatTime(minutes: number): string {
@@ -212,9 +199,6 @@ function appointmentFitsStaff(
   appointment: ServiceAppointmentRecord,
   person: Personnel,
 ): boolean {
-  if (isScheduleClosure(appointment.source)) {
-    return appointment.personnelPublicId === person.id;
-  }
   if (!appointment.servicePublicId || !person.bookableServiceIds?.length) {
     return true;
   }
@@ -235,15 +219,10 @@ function overlaps(
   );
 }
 
-function overlapsScheduleBreak(
-  startMinute: number,
-  endMinute: number,
-  schedule: ReturnType<typeof daySchedule>,
-): boolean {
-  if (!schedule?.breakStart || !schedule.breakEnd) return false;
-  const breakStart = timeToMinutes(schedule.breakStart);
-  const breakEnd = timeToMinutes(schedule.breakEnd);
-  return startMinute < breakEnd && endMinute > breakStart;
+/** Whether a stretch of the day runs into the break or time off. */
+function blockedBy(schedule: DaySchedule, startMinute: number, endMinute: number): boolean {
+  const { breakTime } = schedule;
+  return Boolean(breakTime && startMinute < breakTime.to && endMinute > breakTime.from) || Boolean(closedBetween(schedule.closed, startMinute, endMinute));
 }
 
 function isSameDay(left: Date, right: Date): boolean {
@@ -288,9 +267,7 @@ function AppointmentCard({
   const color = staffDisplay(person, getLanguage()).color;
   const { formatAmount } = useOrganizationCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
-  const isClosure = isScheduleClosure(appointment.source);
-  const draggable =
-    canMoveScheduleItem(appointment.source, interactionMode);
+  const draggable = interactionMode === "appointment";
 
   return (
     <button
@@ -305,7 +282,6 @@ function AppointmentCard({
       }}
       className={cn(
         "kleaf-schedule-event",
-        isClosure && "is-closure",
         draggable && "is-draggable",
         isDragging && "is-dragging",
         isSaving && "is-saving",
@@ -317,7 +293,7 @@ function AppointmentCard({
         touchAction: isDragging ? "none" : "manipulation",
       } as React.CSSProperties}
       data-compact={height < COMPACT_EVENT_HEIGHT || undefined}
-      aria-label={`${isClosure ? t("Closure") : appointment.customerName || t("Appointment")} ${formatTime(
+      aria-label={`${appointment.customerName || t("Appointment")} ${formatTime(
         minutesOfDay(start),
       )}`}
     >
@@ -325,30 +301,20 @@ function AppointmentCard({
         {formatTime(minutesOfDay(start))}–{formatTime(minutesOfDay(end))}
       </span>
       <span className="kleaf-schedule-event__customer">
-        {isClosure
-          ? appointment.notes || t("Closure")
-          : appointment.customerName || t("Appointment")}
+        {appointment.customerName || t("Appointment")}
       </span>
-      {isClosure ? (
-        <span className="kleaf-schedule-event__service">
-          {t("Unavailable")}
+      <span className="kleaf-schedule-event__service">
+        {service?.customName || t("Service")}
+        {appointment.durationMinutes
+          ? ` · ${appointment.durationMinutes}'`
+          : ""}
+        {price ? ` · ${price}` : ""}
+      </span>
+      {appointment.bayLabel ? (
+        <span className="kleaf-schedule-event__resource">
+          {appointment.bayLabel}
         </span>
-      ) : (
-        <>
-          <span className="kleaf-schedule-event__service">
-            {service?.customName || t("Service")}
-            {appointment.durationMinutes
-              ? ` · ${appointment.durationMinutes}'`
-              : ""}
-            {price ? ` · ${price}` : ""}
-          </span>
-          {appointment.bayLabel ? (
-            <span className="kleaf-schedule-event__resource">
-              {appointment.bayLabel}
-            </span>
-          ) : null}
-        </>
-      )}
+      ) : null}
     </button>
   );
 }
@@ -359,7 +325,9 @@ function ScheduleGrid({
   services,
   interactionMode,
   bookingPolicy,
+  availability,
   onEdit,
+  onEditClosure,
   onCreate,
   onCreateClosure,
 }: {
@@ -367,20 +335,17 @@ function ScheduleGrid({
   appointments: ServiceAppointmentRecord[];
   services: StoreCatalogItem[];
   interactionMode: ScheduleInteractionMode;
-  bookingPolicy: SchedulePolicy;
+  bookingPolicy: ScheduleSettings;
+  availability: StaffAvailabilityRecord[];
   onEdit: (appointment: ServiceAppointmentRecord) => void;
+  onEditClosure: (closure: StaffAvailabilityRecord) => void;
   onCreate: (
     start: Date,
     end?: Date,
     personnelId?: string,
     locationId?: string,
   ) => void;
-  onCreateClosure: (
-    start: Date,
-    end: Date,
-    personnelId: string,
-    locationId?: string,
-  ) => void;
+  onCreateClosure: (start: Date, end: Date, personnelId: string) => void;
 }) {
   const language = useLanguage();
   const [dragState, setDragState] = useState<ScheduleDragState | null>(null);
@@ -398,6 +363,12 @@ function ScheduleGrid({
     () =>
       columns.map((column) => ({
         ...column,
+        schedule: daySchedule(
+          column.person,
+          column.date,
+          bookingPolicy,
+          availability.filter((entry) => entry.personnelId === column.person.id),
+        ),
         events: appointments.filter((appointment) => {
           const start = new Date(appointment.scheduledStart);
           return (
@@ -406,17 +377,17 @@ function ScheduleGrid({
           );
         }),
       })),
-    [appointments, columns],
+    [appointments, availability, bookingPolicy, columns],
   );
 
   const range = useMemo(() => {
     const starts: number[] = [];
     const ends: number[] = [];
     columnsWithEvents.forEach((column) => {
-      const schedule = daySchedule(column.person, column.date);
-      if (schedule?.enabled) {
-        starts.push(timeToMinutes(schedule.start));
-        ends.push(timeToMinutes(schedule.end));
+      const { schedule } = column;
+      if (schedule.enabled) {
+        starts.push(schedule.start);
+        ends.push(schedule.end);
       }
       column.events.forEach((appointment) => {
         const start = new Date(appointment.scheduledStart);
@@ -483,19 +454,17 @@ function ScheduleGrid({
     appointment: ServiceAppointmentRecord,
     duration: number,
   ) => {
-    const schedule = daySchedule(column.person, column.date);
-    if (!schedule?.enabled) return [];
-    const scheduleStart = timeToMinutes(schedule.start);
-    const scheduleEnd = timeToMinutes(schedule.end);
+    const { schedule } = column;
+    if (!schedule.enabled) return [];
+    const scheduleStart = schedule.start;
+    const scheduleEnd = schedule.end;
     const slotMinutes = normalizeSlotMinutes(bookingPolicy.slotMinutes);
     const first =
       bookingPolicy.anchorMode === "open"
         ? scheduleStart
         : Math.ceil(scheduleStart / slotMinutes) * slotMinutes;
     const busyAppointments = column.events.filter(
-      (candidate) =>
-        candidate.publicId !== appointment.publicId &&
-        !isScheduleClosure(candidate.source),
+      (candidate) => candidate.publicId !== appointment.publicId,
     );
     const candidates: number[] = [];
     for (
@@ -514,16 +483,7 @@ function ScheduleGrid({
       });
     }
     const unique = [...new Set(candidates)]
-      .filter(
-        (minute) =>
-          !staffClosureBlocks(
-            bookingPolicy.staffClosures,
-            column.person.id,
-            dateKey(column.date),
-            minute,
-            minute + duration,
-          ),
-      )
+      .filter((minute) => !closedBetween(schedule.closed, minute, minute + duration))
       .sort((left, right) => left - right);
     if (bookingPolicy.backToBack !== "only" || busyAppointments.length === 0) {
       return unique;
@@ -556,12 +516,7 @@ function ScheduleGrid({
       (clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE -
       state.grabOffsetMinutes;
     const validColumn = state.validColumnKeys.has(column.key);
-    const candidates = isScheduleClosure(state.appointment.source)
-      ? Array.from(
-          { length: Math.max(0, Math.floor((range.end - range.start) / 15)) },
-          (_, index) => range.start + index * 15,
-        ).filter((minute) => minute + duration <= range.end)
-      : startCandidates(column, state.appointment, duration);
+    const candidates = startCandidates(column, state.appointment, duration);
     const startMinute =
       candidates
         .slice()
@@ -572,37 +527,21 @@ function ScheduleGrid({
     const endMinute = startMinute + duration;
     let reason: ScheduleDropReason | undefined;
     if (!validColumn) reason = "invalid-column";
-    const schedule = daySchedule(column.person, column.date);
-    const scheduleStart = schedule?.enabled
-      ? timeToMinutes(schedule.start)
-      : Number.POSITIVE_INFINITY;
-    const scheduleEnd = schedule?.enabled
-      ? timeToMinutes(schedule.end)
-      : Number.NEGATIVE_INFINITY;
+    const { schedule } = column;
+    const scheduleStart = schedule.enabled ? schedule.start : Number.POSITIVE_INFINITY;
+    const scheduleEnd = schedule.enabled ? schedule.end : Number.NEGATIVE_INFINITY;
     if (
       !reason &&
-      (!schedule?.enabled ||
+      (!schedule.enabled ||
         rawMinute < scheduleStart ||
         rawMinute + duration > scheduleEnd ||
         startMinute < scheduleStart ||
         endMinute > scheduleEnd ||
-        overlapsScheduleBreak(startMinute, endMinute, schedule) ||
-        (!isScheduleClosure(state.appointment.source) &&
-          staffClosureBlocks(
-            bookingPolicy.staffClosures,
-            column.person.id,
-            dateKey(column.date),
-            startMinute,
-            endMinute,
-          )))
+        blockedBy(schedule, startMinute, endMinute))
     ) {
       reason = "outside-hours";
     }
-    if (
-      !reason &&
-      !isScheduleClosure(state.appointment.source) &&
-      !candidates.includes(startMinute)
-    ) {
+    if (!reason && !candidates.includes(startMinute)) {
       reason = "slot-unavailable";
     }
     const start = new Date(column.date);
@@ -613,9 +552,7 @@ function ScheduleGrid({
       0,
     );
     if (!reason && start.getTime() < Date.now() - 60_000) reason = "past";
-    const bufferMinutes = isScheduleClosure(state.appointment.source)
-      ? 0
-      : Math.max(0, bookingPolicy.bufferMinutes);
+    const bufferMinutes = Math.max(0, bookingPolicy.bufferMinutes);
     if (
       !reason &&
       column.events.some(
@@ -667,9 +604,7 @@ function ScheduleGrid({
         },
       );
       toast({
-        title: isScheduleClosure(appointment.source)
-          ? t("Closure moved")
-          : t("Appointment moved"),
+        title: t("Appointment moved"),
         description: t("The schedule was updated with the new time and staff member."),
         actions: [toastLinks.appointments()],
       });
@@ -709,7 +644,7 @@ function ScheduleGrid({
     if (
       event.button !== 0 ||
       savingId ||
-      !canMoveScheduleItem(appointment.source, interactionMode)
+      interactionMode !== "appointment"
     ) {
       return;
     }
@@ -798,8 +733,8 @@ function ScheduleGrid({
       setQuickCreateTarget(null);
       return;
     }
-    const schedule = daySchedule(column.person, column.date);
-    if (!schedule?.enabled) {
+    const { schedule } = column;
+    if (!schedule.enabled) {
       setQuickCreateTarget(null);
       return;
     }
@@ -827,8 +762,8 @@ function ScheduleGrid({
     const targetDuration = bookableDurations.length
       ? Math.min(...bookableDurations)
       : slotMinutes;
-    const scheduleStart = timeToMinutes(schedule.start);
-    const scheduleEnd = timeToMinutes(schedule.end);
+    const scheduleStart = schedule.start;
+    const scheduleEnd = schedule.end;
     if (rawMinute < scheduleStart || rawMinute >= scheduleEnd) {
       setQuickCreateTarget(null);
       return;
@@ -845,9 +780,7 @@ function ScheduleGrid({
     ) {
       starts.push(minute);
     }
-    const busyAppointments = column.events.filter(
-      (appointment) => !isScheduleClosure(appointment.source),
-    );
+    const busyAppointments = column.events;
     if (bookingPolicy.backToBack !== "off") {
       busyAppointments.forEach((appointment) => {
         const minute = minutesOfDay(appointmentEnd(appointment));
@@ -862,14 +795,7 @@ function ScheduleGrid({
         if (
           rawMinute < minute ||
           rawMinute >= endMinute ||
-          overlapsScheduleBreak(minute, endMinute, schedule) ||
-          staffClosureBlocks(
-            bookingPolicy.staffClosures,
-            column.person.id,
-            dateKey(column.date),
-            minute,
-            endMinute,
-          )
+          blockedBy(schedule, minute, endMinute)
         ) {
           return false;
         }
@@ -1003,22 +929,17 @@ function ScheduleGrid({
           </div>
 
           {columnsWithEvents.map((column) => {
-            const schedule = daySchedule(column.person, column.date);
+            const { schedule } = column;
             const regions: Array<{ start: number; end: number }> = [];
-            if (!schedule?.enabled) {
+            if (!schedule.enabled) {
               regions.push({ start: range.start, end: range.end });
             } else {
-              const start = timeToMinutes(schedule.start);
-              const end = timeToMinutes(schedule.end);
-              if (start > range.start) {
-                regions.push({ start: range.start, end: start });
+              if (schedule.start > range.start) {
+                regions.push({ start: range.start, end: schedule.start });
               }
-              if (end < range.end) regions.push({ start: end, end: range.end });
-              if (schedule.breakStart && schedule.breakEnd) {
-                regions.push({
-                  start: timeToMinutes(schedule.breakStart),
-                  end: timeToMinutes(schedule.breakEnd),
-                });
+              if (schedule.end < range.end) regions.push({ start: schedule.end, end: range.end });
+              if (schedule.breakTime) {
+                regions.push({ start: schedule.breakTime.from, end: schedule.breakTime.to });
               }
             }
             const showNow =
@@ -1106,12 +1027,7 @@ function ScheduleGrid({
                     0,
                     0,
                   );
-                  onCreateClosure(
-                    start,
-                    end,
-                    column.person.id,
-                    column.locationId,
-                  );
+                  onCreateClosure(start, end, column.person.id);
                 }}
                 onPointerCancel={() => {
                   setClosureDraft(null);
@@ -1280,6 +1196,36 @@ function ScheduleGrid({
                     )}
                   </span>
                 ) : null}
+                {schedule.closed.map(({ from, to, entry }) => {
+                  // Time off past the shown hours is drawn to their edge.
+                  const top = Math.max(from, range.start);
+                  const bottom = Math.min(to, range.end);
+                  if (bottom <= top) return null;
+                  return (
+                    <button
+                      key={`${entry.id}-${from}`}
+                      type="button"
+                      className="kleaf-schedule-event is-closure"
+                      style={{
+                        "--event-top": `${GRID_TOP_GAP + (top - range.start) * PIXELS_PER_MINUTE}px`,
+                        "--event-height": `${Math.max(MIN_EVENT_HEIGHT, (bottom - top) * PIXELS_PER_MINUTE - EVENT_GAP * 2)}px`,
+                      } as React.CSSProperties}
+                      data-compact={(bottom - top) * PIXELS_PER_MINUTE < COMPACT_EVENT_HEIGHT || undefined}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onEditClosure(entry as StaffAvailabilityRecord);
+                      }}
+                      aria-label={`${entry.notes || t("Closure")} ${formatTime(from)}`}
+                    >
+                      <span className="kleaf-schedule-event__time">
+                        {formatTime(from)}–{formatTime(to)}
+                      </span>
+                      <span className="kleaf-schedule-event__customer">{entry.notes || t("Closure")}</span>
+                      <span className="kleaf-schedule-event__service">{t("Unavailable")}</span>
+                    </button>
+                  );
+                })}
                 {column.events.map((appointment) => (
                   <AppointmentCard
                     key={appointment.publicId}
@@ -1327,7 +1273,8 @@ export function AppointmentSchedule({
   personnel,
   services,
   locations,
-  bookingPolicy,
+  availability,
+  schedule,
   onEdit,
   onEditClosure,
   onCreate,
@@ -1365,17 +1312,6 @@ export function AppointmentSchedule({
   const [interactionMode, setInteractionMode] = useState<ScheduleInteractionMode>(
     isInteractionMode(preferences.interactionMode) ? preferences.interactionMode : "appointment",
   );
-  const resolvedBookingPolicy = {
-    ...DEFAULT_BOOKING_POLICY,
-    ...bookingPolicy,
-    slotMinutes: normalizeSlotMinutes(
-      bookingPolicy?.slotMinutes ?? DEFAULT_BOOKING_POLICY.slotMinutes,
-    ),
-    bufferMinutes: Math.max(
-      0,
-      bookingPolicy?.bufferMinutes ?? DEFAULT_BOOKING_POLICY.bufferMinutes,
-    ),
-  };
 
   useEffect(() => {
     const known = new Set(visiblePersonnel.map((person) => person.id));
@@ -1589,11 +1525,7 @@ export function AppointmentSchedule({
           appointments={scheduleAppointments}
           personnel={personnel}
           services={services}
-          onEdit={(appointment) =>
-            isScheduleClosure(appointment.source)
-              ? onEditClosure(appointment)
-              : onEdit(appointment)
-          }
+          onEdit={onEdit}
         />
       ) : (
         <ScheduleGrid
@@ -1601,12 +1533,10 @@ export function AppointmentSchedule({
           appointments={scheduleAppointments}
           services={services}
           interactionMode={interactionMode}
-          bookingPolicy={resolvedBookingPolicy}
-          onEdit={(appointment) =>
-            isScheduleClosure(appointment.source)
-              ? onEditClosure(appointment)
-              : onEdit(appointment)
-          }
+          bookingPolicy={schedule}
+          availability={availability}
+          onEdit={onEdit}
+          onEditClosure={onEditClosure}
           onCreate={onCreate}
           onCreateClosure={onCreateClosure}
         />

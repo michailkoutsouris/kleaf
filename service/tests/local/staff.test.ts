@@ -281,7 +281,7 @@ describe("work naming a staff member", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("blocks deleting a staff member with an upcoming appointment, and a cascade unlinks them from open repair orders", async () => {
+  it("blocks deleting a staff member with an upcoming appointment; a cascade unlinks open repair orders and deletes their time off", async () => {
     const { service } = await freshBusinessFile();
     await addLocation(service);
     const person = await saveStaff(service, {});
@@ -294,8 +294,13 @@ describe("work naming a staff member", () => {
     await expect(call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() }))
       .rejects.toMatchObject({ code: "DELETE_BLOCKED" });
 
+    const timeOff = await call(service, "staffAvailability.upsertStaffAvailability", {
+      personnelId: person.publicId, kind: "off", startDate: "2030-03-04", endDate: "2030-03-04", allDay: true, clientMutationId: crypto.randomUUID(),
+    });
     await call(service, "serviceAppointments.deleteServiceAppointment", { id: appointment.publicId, clientMutationId: crypto.randomUUID() });
     await call(service, "personnel.deletePersonnel", { id: person.publicId, cascade: true, clientMutationId: crypto.randomUUID() });
     expect((await call(service, "repairOrders.getRepairOrder", { id: order.id })).technicianId).toBeNull();
+    // Their time off goes with them.
+    expect((await call(service, "staffAvailability.listStaffAvailability", {})).map((entry: { id: string }) => entry.id)).not.toContain(timeOff.id);
   });
 });

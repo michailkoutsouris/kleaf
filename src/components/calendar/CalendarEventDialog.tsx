@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RecurrenceFields, recurrenceError } from "@/components/ui/recurrence-fields";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
@@ -31,8 +32,6 @@ import {
   getEventPublicId,
   type CalendarEventFormValues,
   type CalendarEventRecord,
-  type CalendarRecurrenceFrequency,
-  type CalendarRecurrenceRule,
   type CalendarSourceId,
   type CalendarSourceRecord,
 } from "@/lib/calendar-events";
@@ -40,77 +39,12 @@ import { saveCalendarEvent } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 
-const REPEAT_FREQUENCY_OPTIONS: Array<{
-  value: CalendarRecurrenceFrequency | "none";
-  label: string;
-}> = [
-  { value: "none", label: "Does not repeat" },
-  { value: "daily", label: "Daily" },
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
-];
-
-const REPEAT_END_OPTIONS = [
-  { value: "never", label: "Never" },
-  { value: "on", label: "On date" },
-  { value: "after", label: "After occurrences" },
-] as const;
-
-function getRecurrenceFields(recurrence?: CalendarRecurrenceRule) {
-  return {
-    repeatFrequency: recurrence?.frequency ?? "none",
-    repeatInterval: recurrence?.interval ?? 1,
-    repeatEndMode: recurrence?.until ? "on" : recurrence?.count ? "after" : "never",
-    repeatUntil: recurrence?.until ?? "",
-    repeatCount: recurrence?.count ?? 10,
-    recurrence,
-  } satisfies Pick<
-    CalendarEventFormValues,
-    | "repeatFrequency"
-    | "repeatInterval"
-    | "repeatEndMode"
-    | "repeatUntil"
-    | "repeatCount"
-    | "recurrence"
-  >;
-}
-
-function buildRecurrenceRule(
-  values: CalendarEventFormValues,
-): CalendarRecurrenceRule | undefined {
-  if (!values.repeatFrequency || values.repeatFrequency === "none") {
-    return undefined;
-  }
-
-  const recurrence: CalendarRecurrenceRule = {
-    frequency: values.repeatFrequency,
-    interval: Math.min(
-      365,
-      Math.max(1, Math.floor(Number(values.repeatInterval) || 1)),
-    ),
-  };
-
-  if (values.repeatEndMode === "on" && values.repeatUntil) {
-    recurrence.until = values.repeatUntil;
-  }
-  if (values.repeatEndMode === "after") {
-    recurrence.count = Math.min(
-      500,
-      Math.max(1, Math.floor(Number(values.repeatCount) || 1)),
-    );
-  }
-
-  return recurrence;
-}
-
 function getFormValues(
   event?: CalendarEventRecord,
   preset?: EventDialogPreset,
   defaultCalendarId: CalendarSourceId = "custom",
 ): CalendarEventFormValues {
   if (event) {
-    const recurrenceFields = getRecurrenceFields(event.recurrence);
     return {
       id: getEventPublicId(event),
       expectedVersion: event.version,
@@ -123,7 +57,7 @@ function getFormValues(
       allDay: event.allDay,
       color: event.color ?? CUSTOM_CALENDAR_COLOR,
       notes: "",
-      ...recurrenceFields,
+      recurrence: event.recurrence ?? null,
     };
   }
 
@@ -147,7 +81,7 @@ function getFormValues(
     allDay,
     color: CUSTOM_CALENDAR_COLOR,
     notes: "",
-    ...getRecurrenceFields(),
+    recurrence: null,
   };
 }
 
@@ -204,8 +138,6 @@ export function CalendarEventDialog({
     setErrors({});
   });
 
-  const repeats = Boolean(values.repeatFrequency && values.repeatFrequency !== "none");
-
   const updateValue = <K extends keyof CalendarEventFormValues>(
     key: K,
     value: CalendarEventFormValues[K],
@@ -220,10 +152,7 @@ export function CalendarEventDialog({
     const refused: Errors = {
       title: values.title.trim() ? undefined : t("Title is required."),
       startAt: startAt ? undefined : t("Start date is required."),
-      repeatUntil:
-        repeats && values.repeatEndMode === "on" && !values.repeatUntil
-          ? t("Repeat end date is required.")
-          : undefined,
+      repeatUntil: recurrenceError(values.recurrence),
     };
     setErrors(refused);
     const firstRefused = (["title", "startAt", "repeatUntil"] as const).find(
@@ -233,8 +162,6 @@ export function CalendarEventDialog({
       fields.focus(firstRefused);
       return;
     }
-    const recurrence = buildRecurrenceRule(values);
-
     setIsSaving(true);
     try {
       await saveCalendarEvent({
@@ -247,7 +174,6 @@ export function CalendarEventDialog({
         endAt,
         allDay: values.allDay,
         color: values.color || CUSTOM_CALENDAR_COLOR,
-        recurrence,
       });
       toast({
         title: event ? t("Event updated") : t("Event created"),
@@ -404,99 +330,12 @@ export function CalendarEventDialog({
             )}
           </FieldRow>
 
-          <FieldRow>
-            <Field>
-              <FieldLabel>{t("Repeats")}</FieldLabel>
-              <Select
-                value={values.repeatFrequency ?? "none"}
-                onValueChange={(value) =>
-                  setValues((current) => ({
-                    ...current,
-                    repeatFrequency: value as CalendarRecurrenceFrequency | "none",
-                    repeatInterval: current.repeatInterval ?? 1,
-                    repeatEndMode: current.repeatEndMode ?? "never",
-                    repeatUntil: current.repeatUntil ?? "",
-                    repeatCount: current.repeatCount ?? 10,
-                  }))
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {REPEAT_FREQUENCY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {t(option.label)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            {repeats ? (
-              <Field>
-                <FieldLabel htmlFor={`${uid}-calendar-repeat-interval`}>{t("Repeat every")}</FieldLabel>
-                <NumberInput
-                  id={`${uid}-calendar-repeat-interval`}
-                  min={1}
-                  max={365}
-                  value={values.repeatInterval ?? 1}
-                  onChange={(inputEvent) =>
-                    updateValue("repeatInterval", Number(inputEvent.target.value) || 1)
-                  }
-                />
-              </Field>
-            ) : null}
-          </FieldRow>
-
-          {repeats ? (
-            <FieldRow>
-              <Field>
-                <FieldLabel>{t("Ends")}</FieldLabel>
-                <Select
-                  value={values.repeatEndMode ?? "never"}
-                  onValueChange={(value) =>
-                    updateValue("repeatEndMode", value as CalendarEventFormValues["repeatEndMode"])
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {REPEAT_END_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {t(option.label)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              {values.repeatEndMode === "on" ? (
-                <DatePickerField
-                  name="repeatUntil"
-                  label={t("Repeat until")}
-                  required
-                  error={errors.repeatUntil}
-                  value={values.repeatUntil ?? ""}
-                  onChange={(date) => updateValue("repeatUntil", date)}
-                />
-              ) : values.repeatEndMode === "after" ? (
-                <Field>
-                  <FieldLabel htmlFor={`${uid}-calendar-repeat-count`}>{t("Occurrences")}</FieldLabel>
-                  <NumberInput
-                    id={`${uid}-calendar-repeat-count`}
-                    min={1}
-                    max={500}
-                    value={values.repeatCount ?? 10}
-                    onChange={(inputEvent) =>
-                      updateValue("repeatCount", Number(inputEvent.target.value) || 1)
-                    }
-                  />
-                </Field>
-              ) : null}
-            </FieldRow>
-          ) : null}
+          <RecurrenceFields
+            value={values.recurrence}
+            onChange={(recurrence) => updateValue("recurrence", recurrence)}
+            firstDate={values.startAt.slice(0, 10)}
+            error={errors.repeatUntil}
+          />
         </FieldSection>
 
         <FieldSection title={t("Details")}>

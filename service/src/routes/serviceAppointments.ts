@@ -1,9 +1,8 @@
 // Appointments on the business file's internal schedule: the owner books
 // customers into staff members' free slots (no public booking page). A staff
 // member cannot be double-booked: a check inside the write transaction here
-// refuses it, and staff
-// closure rules (settings.data.schedule) block the schedule too. An
-// appointment becomes a repair order only through its explicit conversion.
+// refuses it, and their time off (staffAvailability.*) blocks the schedule
+// too. An appointment becomes a repair order only through its explicit conversion.
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -13,7 +12,7 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { RpcError } from "../lib/rpc-error";
 import {
   DATE_RE,
-  blockingStaffClosure,
+  closedBetween,
   computeDaySlots,
   isoWeekday,
   APPOINTMENT_MINUTES,
@@ -22,8 +21,8 @@ import {
   appointmentMinutes,
   roundedServiceDuration,
   staffServiceDuration,
-  staffClosureApplies,
-  staffDayHours,
+  staffDay,
+  toHHMM,
   toMin,
   TIME_RE,
   type ExistingAppointment,
@@ -39,6 +38,7 @@ import { customers, personnel, productsServices, repairOrders, serviceAppointmen
 import { HttpError } from "../session";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
+import { listAvailability } from "./staffAvailability";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
@@ -64,7 +64,7 @@ async function getService(db: Db, pid: string) {
 }
 const readSchedule = async (db: Db): Promise<ScheduleSettings> => (await readSettings(db)).schedule;
 
-/** A staff member's live appointments (closures included); cancelled, no-show and deleted ones free their time. */
+/** A staff member's live appointments; cancelled, no-show and deleted ones free their time. */
 async function staffAppointments(db: Db, personnelPublicId: string) {
   const rows = await db.select().from(serviceAppointments).where(and(
     eq(serviceAppointments.personnelPublicId, personnelPublicId),
@@ -73,24 +73,27 @@ async function staffAppointments(db: Db, personnelPublicId: string) {
   return rows.filter((row) => row.isActive !== false && !FREEING_APPOINTMENT_STATUSES.includes(row.status));
 }
 
-/** Refuses an appointment inside one of the staff member's closure rules (time off, recurring days off). */
-function assertStaffNotClosed(
+/** Refuses an appointment inside the staff member's time off. */
+async function assertStaffNotClosed(
+  db: Db,
   schedule: ScheduleSettings,
-  appointment: { personnelPublicId: string | null; source: string; status: string; scheduledStart: string; durationMinutes: number },
+  appointment: { person: typeof personnel.$inferSelect | null; status: string; scheduledStart: string; durationMinutes: number },
 ) {
-  if (!appointment.personnelPublicId || appointment.source === "closure" || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
+  const { person } = appointment;
+  if (!person || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
   const date = appointment.scheduledStart.slice(0, 10);
   const time = appointment.scheduledStart.slice(11, 16);
   if (!DATE_RE.test(date) || !TIME_RE.test(time)) return;
   const start = toMin(time);
+  const { closed } = staffDay({ date, schedule, weekly: person.workingHours, entries: await listAvailability(db, person.publicId) });
   // shortcut: an appointment running past midnight is checked against its start day only; split it per day if overnight appointments appear.
-  const rule = blockingStaffClosure(schedule.staffClosures, appointment.personnelPublicId, date, start, start + appointment.durationMinutes);
-  if (rule) {
+  const off = closedBetween(closed, start, start + appointment.durationMinutes);
+  if (off) {
     throw new RpcError({
       status: 409,
       code: "STAFF_CLOSED",
       message: "This staff member is off at that time.",
-      details: { rule: rule.id, label: rule.label ?? null },
+      details: { availability: off.entry.id ?? null, notes: off.entry.notes ?? null },
     });
   }
 }
@@ -149,33 +152,18 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
       appointment.scheduledStart >= from &&
       appointment.scheduledStart <= `${last}T23:59`,
   );
-  const staffHours = (staff.workingHours ?? {}) as Record<string, Record<string, unknown>>;
+  const entries = await listAvailability(db, staff.publicId);
   const notBeforeMs = Date.now();
   const days: Array<{ date: string; slots: string[] }> = [];
   for (let date = from; date <= last; date = addDays(date, 1)) {
-    const closures = schedule.staffClosures.filter((rule) => staffClosureApplies(rule, date, staff.publicId));
-    if (
-      schedule.closures.includes(date) ||
-      schedule.recurringClosures.some((closure) => closure.monthDay === date.slice(5)) ||
-      closures.some((closure) => closure.allDay)
-    ) {
-      continue;
-    }
-    const dayKey = String(isoWeekday(date));
-    const fallback = schedule.specialHours[date] ?? schedule.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
-    const rawDay = staffHours[`date:${date}`] ?? staffHours[dayKey];
+    const day = staffDay({ date, schedule, weekly: staff.workingHours, entries });
     const busy: ExistingAppointment[] = [...existing];
-    for (const closure of closures) {
-      if (TIME_RE.test(closure.start) && TIME_RE.test(closure.end)) {
-        busy.push({ scheduledStart: `${date}T${closure.start}`, scheduledEnd: `${date}T${closure.end}` });
-      }
-    }
-    if (rawDay && typeof rawDay.breakStart === "string" && typeof rawDay.breakEnd === "string" && TIME_RE.test(rawDay.breakStart) && TIME_RE.test(rawDay.breakEnd)) {
-      busy.push({ scheduledStart: `${date}T${rawDay.breakStart}`, scheduledEnd: `${date}T${rawDay.breakEnd}` });
+    for (const time of [...day.closed, ...(day.breakTime ? [day.breakTime] : [])]) {
+      busy.push({ scheduledStart: `${date}T${toHHMM(time.from)}`, scheduledEnd: `${date}T${toHHMM(time.to)}` });
     }
     const slots = computeDaySlots({
       date,
-      day: staffDayHours(rawDay, fallback),
+      day: day.hours,
       slotMinutes: schedule.slotMinutes,
       durationMinutes,
       bufferMinutes: schedule.bufferMinutes,
@@ -237,9 +225,8 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
           : allocatePublicId(db, "serviceAppointments");
       const status = String(args.status ?? "scheduled");
       const source = toOptionalString(args.source) ?? "internal";
-      assertStaffNotClosed(await readSchedule(db), {
-        personnelPublicId: assignedPerson?.publicId ?? null,
-        source,
+      await assertStaffNotClosed(db, await readSchedule(db), {
+        person: assignedPerson,
         status,
         scheduledStart,
         durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / 60_000),

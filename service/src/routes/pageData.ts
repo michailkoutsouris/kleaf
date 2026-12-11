@@ -192,15 +192,13 @@ const getAppointmentsPageData = defineHandler(async (ctx) => {
   const [appointments, customers] = await Promise.all([all(listServiceAppointments, ctx), all(listCustomers, ctx)]);
   const now = Date.now();
   const weekEnd = now + 7 * 86_400_000;
-  // A staff closure blocks the calendar; it is no appointment.
-  const regular = appointments.filter((appointment) => appointment.source !== "closure");
   return {
     appointments,
     customers,
     metrics: {
-      totalAppointments: regular.length,
-      openAppointments: regular.filter((appointment) => !["completed", "cancelled", "no_show"].includes(appointment.status ?? "scheduled")).length,
-      upcomingThisWeek: regular.filter((appointment) => {
+      totalAppointments: appointments.length,
+      openAppointments: appointments.filter((appointment) => !["completed", "cancelled", "no_show"].includes(appointment.status ?? "scheduled")).length,
+      upcomingThisWeek: appointments.filter((appointment) => {
         const start = Date.parse(appointment.scheduledStartUtc ?? "");
         return start >= now && start < weekEnd && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
       }).length,
