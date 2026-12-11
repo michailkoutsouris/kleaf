@@ -1,5 +1,5 @@
 /** Below this profit margin (percent of the price) an item reads as Low margin. */
-export const LOW_MARGIN_PERCENT = 20;
+const LOW_MARGIN_PERCENT = 20;
 
 /**
  * The profit margin as a percent of the selling price: (price - cost) / price.

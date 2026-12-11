@@ -18,7 +18,7 @@ export interface DataTableOption {
   count?: number;
 }
 
-export type DataTableFilterVariant =
+type DataTableFilterVariant =
   | "text"
   | "select"
   | "multiSelect"

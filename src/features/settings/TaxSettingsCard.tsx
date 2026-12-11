@@ -23,7 +23,7 @@ import { maxLengths, taxCodeSchema, taxGroupSchema } from "@/lib/validation";
 const CODE_MAX = maxLengths(taxCodeSchema);
 const GROUP_MAX = maxLengths(taxGroupSchema);
 
-export const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
+const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
 
 /** `wording` with `text` in `language`; the other languages keep theirs. */
 const withWording = (wording: Wording | undefined, language: string, text: string): Wording => {

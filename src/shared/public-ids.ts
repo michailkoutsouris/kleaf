@@ -3,9 +3,9 @@
 // idempotency hint) and the service draws for everything else. One alphabet,
 // one shape and one prefix per kind of record, for both.
 
-export const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-export const PUBLIC_ID_SUFFIX_LENGTH = 8;
-export const PUBLIC_ID_PATTERN = /^[A-Z]{3}-[A-Z0-9]{8}$/;
+const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const PUBLIC_ID_SUFFIX_LENGTH = 8;
+const PUBLIC_ID_PATTERN = /^[A-Z]{3}-[A-Z0-9]{8}$/;
 
 /** The prefix of each kind of record's id, by its table (or, for tax codes and groups, its settings list). */
 export const PUBLIC_ID_PREFIXES = {

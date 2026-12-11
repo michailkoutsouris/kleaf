@@ -187,7 +187,7 @@ export function computeDaySlots(args: {
 }
 
 /** A staff member's hours for one day (their weekly hours or a dated override), on the business's hours as fallback. */
-export function staffDayHours(raw: unknown, fallback: DayHours): DayHours {
+function staffDayHours(raw: unknown, fallback: DayHours): DayHours {
   const day = (raw ?? {}) as Record<string, unknown>;
   return {
     open: day.enabled === undefined ? fallback.open : day.enabled === true,

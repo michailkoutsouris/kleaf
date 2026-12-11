@@ -24,7 +24,7 @@ export function computeShiftHours(startTime: string, endTime: string, breakMinut
   return Math.round((minutes / 60) * 100) / 100;
 }
 
-export function shiftResponse(row: WorkShift, personName?: string) {
+function shiftResponse(row: WorkShift, personName?: string) {
   return {
     id: row.publicId,
     personnelId: row.personnelPublicId,

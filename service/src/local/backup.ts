@@ -19,7 +19,7 @@ import { openConnection, type Connection } from "./database";
 import { parseEnvelope, type KeyEnvelope } from "./envelope";
 import { upgrade, type Migrations } from "./upgrade";
 
-export const BACKUP_FORMAT_VERSION = 1;
+const BACKUP_FORMAT_VERSION = 1;
 
 const MAGIC = Buffer.from("KLEAF-BACKUP\n");
 const PREFIX_BYTES = MAGIC.length + 8;

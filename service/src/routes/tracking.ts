@@ -54,7 +54,7 @@ interface TrackedItem {
   warrantyMonths?: number | null;
 }
 
-export const qty3 = (v: number) => roundTo(v, 3);
+const qty3 = (v: number) => roundTo(v, 3);
 
 export function itemTrackingMode(item: { trackingMode?: string | null }): TrackingMode | null {
   return item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null;
@@ -103,7 +103,7 @@ export function cleanLots(raw: unknown): Array<{ lotNumber: string; quantity: nu
 }
 
 /** FEFO order: earliest expiry first (null expiry last), then oldest receipt. */
-export function fefoSort<T extends { expiryDate: string | null; receivedAt: number }>(lots: T[]): T[] {
+function fefoSort<T extends { expiryDate: string | null; receivedAt: number }>(lots: T[]): T[] {
   return [...lots].sort((a, b) => {
     if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate) || a.receivedAt - b.receivedAt;
     if (a.expiryDate) return -1;

@@ -158,7 +158,7 @@ const requirePassphrase = (passphrase: string) => {
 };
 
 /** Replaces the key envelope atomically: an interruption leaves the old envelope or the new one, never neither. */
-export const writeEnvelope = (folder: string, envelope: KeyEnvelope) =>
+const writeEnvelope = (folder: string, envelope: KeyEnvelope) =>
   writeFileAtomic(join(folder, BUSINESS_FILE.envelope), JSON.stringify(envelope, null, 2));
 
 /**

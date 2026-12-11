@@ -23,9 +23,6 @@ type Coded = Partial<Omit<ErrorBody, "code">> & { code: ErrorCode };
 export const codedError = (error: unknown): Coded | null =>
   typeof error === "object" && error !== null && "code" in error && isErrorCode(error.code) ? (error as Coded) : null;
 
-/** Whether `error` is a failure with `code`. */
-export const hasErrorCode = (error: unknown, code: ErrorCode) => codedError(error)?.code === code;
-
 type Blocker = { label: string; count: number };
 
 /** A refused delete names what still uses the record (its DELETE_BLOCKED analysis); a refused cascade only what can't go with it. */

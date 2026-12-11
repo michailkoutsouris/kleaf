@@ -8,7 +8,7 @@ import type { z } from "zod";
 import { AGENT_AREAS, type AgentArea } from "../../../src/shared/agent-access";
 import { rpcEntry } from "../../../src/shared/rpc-catalogue";
 
-export { AGENT_AREAS, type AgentArea };
+export { AGENT_AREAS };
 
 export interface OperationPolicy {
   area: AgentArea;

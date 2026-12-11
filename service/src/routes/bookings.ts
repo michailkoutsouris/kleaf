@@ -20,7 +20,7 @@ import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : undefined);
 const optNum = (v: unknown) => (v === undefined || v === null ? undefined : num(v));
 /** A booking as every read and save returns it: the publicId is its id, the amounts and labels never null. */
-export const bookingResponse = (r: Booking) => ({
+const bookingResponse = (r: Booking) => ({
   ...r,
   id: r.publicId,
   platform: r.platform ?? DEFAULT_BOOKING_PLATFORM,

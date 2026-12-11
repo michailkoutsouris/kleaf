@@ -28,7 +28,7 @@ export interface CustomerSaleRecord {
   items: CustomerSaleItemRecord[];
 }
 
-export interface CustomerSaleItemRecord {
+interface CustomerSaleItemRecord {
   id?: string;
   catalogItemId: string;
   templateId?: string;

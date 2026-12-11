@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
    page (`showsPagination`). */
 
 /** Sentinel pageSize meaning "show every row on one page". */
-export const PAGE_SIZE_ALL = 100000;
+const PAGE_SIZE_ALL = 100000;
 
 /** The rows-per-page every list table opens on (useDataTable), so long
  *  lists paginate instead of rendering in full; "All" stays one pick away

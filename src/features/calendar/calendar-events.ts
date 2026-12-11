@@ -7,7 +7,7 @@ import type { RecurrenceRule } from "@/shared/recurrence";
 
 export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar.id);
 
-export type BuiltInCalendarSourceId = BuiltInCalendarId;
+type BuiltInCalendarSourceId = BuiltInCalendarId;
 export type CalendarSourceId = BuiltInCalendarSourceId | (string & {});
 
 export type CalendarSourceRecord = {
@@ -108,7 +108,7 @@ export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) 
   );
 }
 
-export function eventMatchesCalendarSelection(
+function eventMatchesCalendarSelection(
   event: CalendarEventRecord,
   selectedCalendarIds: Set<CalendarSourceId>,
 ) {

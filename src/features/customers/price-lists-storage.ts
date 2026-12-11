@@ -5,7 +5,7 @@
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
-export interface PriceListTier {
+interface PriceListTier {
   id?: string; // PLI-
   catalogItemId: string; // PSV-
   minQuantity: number;
@@ -38,9 +38,9 @@ export interface PriceListSavePayload {
   items: Array<{ catalogItemId: string; minQuantity: number; unitPrice: number }>;
 }
 
-export type ResolvedPriceSource = "tier" | "adjustment" | "default";
+type ResolvedPriceSource = "tier" | "adjustment" | "default";
 
-export interface ResolvedPrice {
+interface ResolvedPrice {
   catalogItemId: string;
   quantity: number;
   unitPrice: number | null;

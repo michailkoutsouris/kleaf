@@ -1,14 +1,11 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { computerTimeZone } from "@/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
 import { normalizeCurrencyCode } from "@/shared/currency";
-
-/** The business file's settings as the service returns them: the one typed settings model. */
-export type BusinessSettings = RpcResult<"settings.getSettings">;
 
 /** The settings read; every component that needs a setting reads it here. */
 export const useSettings = () => useRpcQuery(api.settings.getSettings, {});

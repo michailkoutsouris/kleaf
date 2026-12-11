@@ -51,7 +51,7 @@ interface LineItem {
  * One column of the tax breakdown: a tax code at its rate (`<code>@<rate>`).
  * A line with no tax at all is under "0", with no label or kind.
  */
-export type TaxColumn = { key: string; label: Wording | null; rate: number; kind: TaxKind | null };
+type TaxColumn = { key: string; label: Wording | null; rate: number; kind: TaxKind | null };
 
 /** The columns a line's taxes go under, each with its tax. */
 function taxColumns(line: LineItem): Array<TaxColumn & { vat: number }> {
@@ -75,13 +75,13 @@ interface CustomerSnapshot {
 }
 
 /** A recorded fiscal document as the owner entered it. */
-export interface RecordedFiscalDocument {
+interface RecordedFiscalDocument {
   channel: string;
   documentNumber: string;
   authorityMark: string;
 }
 
-export interface SalesJournalRow {
+interface SalesJournalRow {
   issueDate: string;
   documentNumber: string;
   kind: string;
@@ -96,7 +96,7 @@ export interface SalesJournalRow {
   fiscalDocuments: RecordedFiscalDocument[];
 }
 
-export interface ExpenseJournalRow {
+interface ExpenseJournalRow {
   orderDate: string;
   reference: string;
   supplierName: string;
@@ -112,7 +112,7 @@ export interface ExpenseJournalRow {
 }
 
 /** One currency's output tax per tax column against its input tax. */
-export interface TaxSummary {
+interface TaxSummary {
   currency: string;
   sales: Array<TaxColumn & { net: number; vat: number }>;
   salesTotals: { net: number; vat: number; gross: number };
@@ -206,7 +206,7 @@ function parseRange(args: Record<string, string>): { from: string; to: string } 
 }
 
 /** The period's journals. A record that names no currency is in the business currency. */
-export async function computeExport(db: Db, from: string, to: string) {
+async function computeExport(db: Db, from: string, to: string) {
   const [shifts, docs, orders, suppliers, businessCurrency] = await Promise.all([
     listShiftsInRange(db, from, to),
     db.select().from(invoices).where(and(

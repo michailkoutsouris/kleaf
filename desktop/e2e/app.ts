@@ -13,7 +13,7 @@ import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
 
 /** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
-export const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
+const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
@@ -108,7 +108,7 @@ export async function recordErrorBoxes(app: ElectronApplication) {
 }
 
 /** Changes desktop-settings.json, the app's settings on this computer, before a launch. */
-export async function seedSettings(userData: string, change: (saved: DesktopSettings) => DesktopSettings) {
+async function seedSettings(userData: string, change: (saved: DesktopSettings) => DesktopSettings) {
   const file = join(userData, SETTINGS_FILE_NAME);
   await mkdir(userData, { recursive: true });
   const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));

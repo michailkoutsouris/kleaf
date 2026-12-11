@@ -40,7 +40,7 @@ function searchToken(value: string) {
 }
 
 /** The one search every picker list runs: the typed text inside the option's value or keywords. */
-export function matchPickerSearch(value: string, search: string, keywords: string[] = []) {
+function matchPickerSearch(value: string, search: string, keywords: string[] = []) {
   const needle = searchToken(search);
   if (!needle) return 1;
   return [value, ...keywords].some((entry) => searchToken(entry).includes(needle)) ? 1 : 0;

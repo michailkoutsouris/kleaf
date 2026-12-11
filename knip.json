@@ -1,0 +1,45 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "src/main.tsx",
+        "src/boot.ts",
+        "desktop/{main,preload,service-process}.ts",
+        "tools/*.mjs"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "desktop/**/*.{ts,mjs}",
+        "tools/**/*.{ts,mjs}"
+      ],
+      "ignoreBinaries": [
+        "objdump",
+        "reg",
+        "tcpdump",
+        "netstat",
+        "gio"
+      ],
+      "ignoreUnresolved": [
+        "service/native/build.ts"
+      ]
+    },
+    "service": {
+      "entry": [
+        "scripts/*.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "scripts/*.ts",
+        "native/build.ts",
+        "tests/**/*.ts"
+      ],
+      "ignoreBinaries": [
+        "attrib"
+      ],
+      "ignoreDependencies": [
+        "node-api-headers"
+      ]
+    }
+  }
+}

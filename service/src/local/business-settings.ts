@@ -61,7 +61,7 @@ type CountrySettings = {
 };
 
 type Wording = Record<string, string>;
-export type BusinessRegistry = { number: { label: Wording }; office: { label: Wording } };
+type BusinessRegistry = { number: { label: Wording }; office: { label: Wording } };
 
 export const readCountrySettings = (row: Row): CountrySettings => {
   const data = (row.data ?? {}) as Record<string, unknown>;
@@ -118,7 +118,6 @@ export async function readSettings(db: Db) {
     documentLanguage: COUNTRY_PRESETS[view.country].locale.languages[0],
   };
 }
-export type BusinessSettings = Awaited<ReturnType<typeof readSettings>>;
 
 /**
  * One business document line through the tax engine: its group is the first

@@ -4,7 +4,7 @@ import { EntityPicker, type EntityPickerProps } from "@/components/ui/entity-pic
 import { t, useLanguage } from "@/lib/i18n";
 
 /** A product, service or inventory item as the product picker lists it. */
-export interface ProductPickerItem {
+interface ProductPickerItem {
   id: string;
   name: string;
   /** SKU or code: first under the name, and searched like the name. */

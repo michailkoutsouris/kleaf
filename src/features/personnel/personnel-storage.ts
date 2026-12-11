@@ -9,7 +9,7 @@ export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPE
 export type PersonnelStatus = EnumValue<typeof PERSONNEL_STATUSES>;
 export type PersonnelPayType = EnumValue<typeof PERSONNEL_PAY_TYPES>;
 
-export type PersonnelAppointmentTopicOverride = {
+type PersonnelAppointmentTopicOverride = {
   durationMinutes?: number | null;
   price?: number | null;
 };

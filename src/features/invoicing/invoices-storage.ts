@@ -21,7 +21,7 @@ export type DeliveryPurpose = EnumValue<typeof DELIVERY_PURPOSES>;
 
 export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;
 
-export type DeliveryDetails = {
+type DeliveryDetails = {
   vehiclePlate?: string | null;
   loadingAddress?: string | null;
   unloadingAddress?: string | null;
@@ -76,7 +76,7 @@ type InvoiceTotals = {
   currency: string;
 };
 
-export type InvoiceLabels = {
+type InvoiceLabels = {
   title: string;
   invoiceNumber: string;
   issueDate: string;

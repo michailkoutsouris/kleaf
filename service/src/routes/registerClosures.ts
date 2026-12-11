@@ -39,7 +39,7 @@ type SaleLike = {
  * computeClosureWarnings (src/shared/register-closure.ts), the same rules the
  * closure dialog predicts with.
  */
-export function buildRegisterClosureViews(
+function buildRegisterClosureViews(
   closures: ClosureLike[],
   sales: SaleLike[],
 ) {

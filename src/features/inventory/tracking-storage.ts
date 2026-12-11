@@ -4,7 +4,7 @@
 import { rpcQuery } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
-export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
+type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
 
 export interface SerialRecord {
   id: string; // SER-

@@ -7,7 +7,7 @@ import type { EnumEntry, Tone } from "@/shared/vocabulary";
 /** An icon shown before a value's label in selects, filters and cells. */
 type VocabularyIcon = ComponentType<{ className?: string }>;
 
-export type VocabularyOption<T extends string> = StatusOption<T> & { icon?: VocabularyIcon };
+type VocabularyOption<T extends string> = StatusOption<T> & { icon?: VocabularyIcon };
 
 export interface Vocabulary<T extends string> {
   /** Every value, in the order lists show them. */

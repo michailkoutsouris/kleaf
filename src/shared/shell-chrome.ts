@@ -3,13 +3,13 @@
 // (applyShellChrome, at boot). No imports: the main process bundles this file.
 
 /** The top bar, which is the window's title bar (no OS has a native one here). */
-export const TITLEBAR_HEIGHT = 48;
+const TITLEBAR_HEIGHT = 48;
 
 /** macOS's traffic lights: 16px in, centred in the top bar (and the gate's logo bar). */
 const TRAFFIC_LIGHTS = { inset: 16, height: 14 };
 export const TRAFFIC_LIGHT_POSITION = { x: TRAFFIC_LIGHTS.inset, y: (TITLEBAR_HEIGHT - TRAFFIC_LIGHTS.height) / 2 };
 /** The room the traffic lights take at the top bar's left. */
-export const TRAFFIC_LIGHTS_WIDTH = 84;
+const TRAFFIC_LIGHTS_WIDTH = 84;
 
 /**
  * A new window's size, and the smallest it may get. The shell with its sidebar
@@ -19,7 +19,7 @@ export const TRAFFIC_LIGHTS_WIDTH = 84;
 export const WINDOW_SIZE = { width: 1280, height: 860, minWidth: 1024, minHeight: 680 };
 
 /** The geometry above, as the CSS variables the shell's styles read. */
-export const SHELL_CHROME_VARIABLES = {
+const SHELL_CHROME_VARIABLES = {
   "--titlebar-h": `${TITLEBAR_HEIGHT}px`,
   "--traffic-lights-w": `${TRAFFIC_LIGHTS_WIDTH}px`,
 } as const;

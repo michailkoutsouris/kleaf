@@ -8,11 +8,9 @@ import type { LocalDb } from "../local/database";
 import * as schema from "../local/schema";
 
 export {
-  PUBLIC_ID_PATTERN,
   PUBLIC_ID_PREFIXES,
   normalizePublicId,
   safeNormalizePublicId,
-  type PublicIdTableName,
 } from "../../../src/shared/public-ids";
 
 /** Fills `bytes` with random values; the system's source unless a business file was opened with its own. */

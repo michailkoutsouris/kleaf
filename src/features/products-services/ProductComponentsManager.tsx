@@ -32,7 +32,7 @@ import { isLowMargin, profitMargin } from "@/shared/margin";
 import { errorToast } from "@/lib/errors";
 
 /** A component's cost with its waste, as the local service computes it (productCatalogLinks.ts). */
-export const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
+const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
   component.quantityRequired * component.unitCost * (1 + (component.wastePercent || 0) / 100);
 
 interface ProductComponentsManagerProps {

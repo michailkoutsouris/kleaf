@@ -4,7 +4,7 @@
 import type { AgentActivity } from "../shared/desktop-contract";
 import type { Translate } from "../shared/i18n-core";
 
-export const ENTITY_TYPE_LABELS: Record<string, string> = {
+const ENTITY_TYPE_LABELS: Record<string, string> = {
   customer: "Customer",
   customer_import: "Customer import",
   supplier_import: "Supplier import",

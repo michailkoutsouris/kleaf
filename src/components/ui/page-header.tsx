@@ -127,4 +127,4 @@ const FactList = ({ items, className }: { items: Fact[]; className?: string }) =
 );
 
 export { Breadcrumbs, DetailFacts, FactList, PageHeader };
-export type { Crumb, Fact };
+export type { Fact };

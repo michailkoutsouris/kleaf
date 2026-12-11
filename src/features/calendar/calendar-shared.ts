@@ -42,26 +42,6 @@ export function toDateInputValue(value: Date | string | undefined) {
   return `${year}-${month}-${day}`;
 }
 
-export function toDateTimeInputValue(value: Date | string | undefined) {
-  if (!value) {
-    return "";
-  }
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-export function toIsoFromDateTimeInput(value: string) {
-  return value ? new Date(value).toISOString() : "";
-}
-
 // An operation event's status is its record's own status (a customer's is its
 // segment), so the record's vocabulary words it.
 const STATUS_BY_RECORD_TABLE: Record<string, Vocabulary<string>> = {

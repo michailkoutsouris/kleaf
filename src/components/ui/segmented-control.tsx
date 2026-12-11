@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { SlidingIndicator, useActiveBox } from "@/components/ui/sliding-indicator";
 import { cn } from "@/lib/utils";
 
-export type SegmentedControlItem<T extends string> = {
+type SegmentedControlItem<T extends string> = {
   value: T;
   label: string;
   content: ReactNode;

@@ -12,7 +12,7 @@ import {
 // slots) are src/shared/schedule.ts, the same code the local service runs.
 export { normalizeSlotMinutes };
 
-export type StaffWorkingDay = {
+type StaffWorkingDay = {
   enabled: boolean;
   start: string;
   end: string;
@@ -22,9 +22,7 @@ export type StaffWorkingDay = {
 
 export type StaffWorkingHours = Record<string, StaffWorkingDay>;
 
-export type BackToBackPolicy = SharedScheduleSettings["backToBack"];
 export type BookingDurationMode = SharedScheduleSettings["durationMode"];
-export type BookingAnchorMode = SharedScheduleSettings["anchorMode"];
 export type ScheduleInteractionMode = "locked" | "appointment" | "closure";
 
 
@@ -36,13 +34,13 @@ export type ScheduleSettings = Pick<
 >;
 
 /** A new staff member's week: the business's default opening hours. */
-export const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = Object.fromEntries(
+const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = Object.fromEntries(
   Object.entries(DEFAULT_OPENING_HOURS).map(([day, hours]) => [day, { enabled: hours.open, start: hours.from, end: hours.to }]),
 );
 
 
 /** Minutes since midnight of an HH:MM time; 0 for a time that isn't one. */
-export function timeToMinutes(value: string): number {
+function timeToMinutes(value: string): number {
   return TIME_RE.test(value) ? toMin(value) : 0;
 }
 

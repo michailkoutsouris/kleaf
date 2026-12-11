@@ -115,7 +115,7 @@ function releasePackages() {
 }
 
 /** The release package with extension `ext`. */
-export const find = (ext: string) => {
+const find = (ext: string) => {
   const name = releasePackages().find((p) => p.endsWith(ext));
   if (!name) throw new Error(`No ${ext} package was built`);
   return join(process.cwd(), RELEASE, name);

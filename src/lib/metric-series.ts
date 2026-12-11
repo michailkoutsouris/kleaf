@@ -18,10 +18,10 @@ export const METRIC_PERIODS: readonly MetricPeriod[] = ["all", "today", "7d", "3
 
 export const DAY_PERIODS: readonly DayPeriod[] = ["today", "7d", "30d"];
 
-export const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
+const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /** How many days a series holds: the longest period and the one before it. */
-export const SERIES_DAYS = 60;
+const SERIES_DAYS = 60;
 
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
 export function lastDayKeys(days: number, today: string): string[] {

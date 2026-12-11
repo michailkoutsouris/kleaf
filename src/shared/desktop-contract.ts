@@ -15,7 +15,7 @@ import type { ServiceResult } from "../../service/src/local/process-adapter";
 import type { LoggedChange } from "../../service/src/routes/types";
 import type { ErrorBody } from "./errors";
 
-export type { BackupRecord, CountrySetup, LocalChange, UnlockSecret };
+export type { BackupRecord, LocalChange, UnlockSecret };
 
 /** Changes one agent made, oldest first, as the shell hands them to the window. */
 export type AgentActivity = { agent: string; changes: LoggedChange[] };
@@ -29,7 +29,7 @@ export const DESKTOP_GLOBAL = "kleafDesktop";
 export type DesktopError = Partial<ErrorBody>;
 export type DesktopReply<T = unknown> = { status: number; body: T };
 /** A call's answer: the result with status 200, else the error. */
-export type Reply<T> = DesktopReply<T | DesktopError>;
+type Reply<T> = DesktopReply<T | DesktopError>;
 
 /** Whether the shell answered with success: the body is then the result, not an error. */
 export const succeeded = <T>(reply: DesktopReply<T | DesktopError>): reply is DesktopReply<T> => reply.status === 200;

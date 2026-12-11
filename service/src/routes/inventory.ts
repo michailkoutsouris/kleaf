@@ -996,7 +996,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
  * counted or last counted more than `days` ago, longest-waiting first.
  * Serial- and lot-tracked items are left out: counts cannot adjust them.
  */
-export function countDueItems(
+function countDueItems(
   items: ReadonlyArray<Pick<Item, "publicId" | "itemName" | "sku" | "currentStock" | "isActive" | "trackStock" | "trackingMode" | "deletedAt">>,
   counts: ReadonlyArray<Pick<Count, "publicId" | "completedAt" | "createdAt" | "deletedAt">>,
   countItems: ReadonlyArray<Pick<CountItem, "stockCountId" | "inventoryItemId" | "deletedAt">>,

@@ -39,17 +39,6 @@ export interface Customer {
   version: number;
 }
 
-export interface CustomerStats {
-  total_customers: number;
-  new_customers: number;
-  regular_customers: number;
-  vip_customers: number;
-  inactive_customers: number;
-  avg_purchase_value: number;
-  total_revenue: number;
-  new_this_month: number;
-}
-
 /**
  * The save arguments: the edit over the saved customer, so a partial edit
  * never clears a field it leaves out. Only the price list, credit limit and

@@ -20,7 +20,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 /** An entry as every read and save returns it: the publicId is its id. */
-export function staffAvailabilityResponse(row: StaffAvailabilityRow) {
+function staffAvailabilityResponse(row: StaffAvailabilityRow) {
   return {
     id: row.publicId,
     personnelIds: row.personnelPublicIds,

@@ -12,7 +12,7 @@ import type { LocalDb, LocalPool } from "./database";
 import { runMutation } from "./mutations";
 import { activityLog } from "./schema";
 
-export type ImportRowError = { row: number; field: string | null; message: string };
+type ImportRowError = { row: number; field: string | null; message: string };
 export type ImportRequest = { rows: string[][]; mapping: Record<string, number | null | undefined> };
 export type CheckedRows<T> = { records: Array<{ row: number; record: T }>; errors: ImportRowError[] };
 

@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
   footer: { position: "absolute", bottom: 24, left: 36, right: 36, fontSize: 8, color: PAPER.muted, textAlign: "center" },
 });
 
-export interface ReportPdfRow {
+interface ReportPdfRow {
   label: string;
   value: number;
   display: string;
@@ -107,7 +107,7 @@ function ReportSection(section: ReportPdfSection) {
   );
 }
 
-export function ReportPdfDocument({ sections }: { sections: ReportPdfSection[] }) {
+function ReportPdfDocument({ sections }: { sections: ReportPdfSection[] }) {
   return <Document title={sections[0]?.title ?? "Report"}>{sections.map((s, i) => <ReportSection key={i} {...s} />)}</Document>;
 }
 

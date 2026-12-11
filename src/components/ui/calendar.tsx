@@ -9,7 +9,7 @@ import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 /* The look lives in calendar.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
    head (the month and year as quiet text buttons, the arrows at its right),

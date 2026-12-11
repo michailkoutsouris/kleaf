@@ -21,7 +21,7 @@ import {
 import type { Language } from "@/shared/i18n-core";
 import { triggerThemeTransition } from "@/lib/theme-transition";
 
-export type { CornersPreference, MasterKey, ThemePreference } from "@/shared/preferences";
+export type { MasterKey, ThemePreference } from "@/shared/preferences";
 
 // A Node test environment (PDF rendering) has no localStorage: every preference reads as its default there.
 const storage: Storage | undefined = typeof localStorage === "undefined" ? undefined : localStorage;
@@ -88,7 +88,7 @@ export const THEMES = ["light", "system", "dark"] as const satisfies readonly Th
 export const THEME_LABELS: Record<ThemePreference, string> = { light: "Light mode", system: "System theme", dark: "Dark mode" };
 
 /** Whether the window paints dark now. */
-export const isDark = () => isDarkTheme(getPreference("theme"), darkScheme?.matches ?? false);
+const isDark = () => isDarkTheme(getPreference("theme"), darkScheme?.matches ?? false);
 
 /**
  * Switches the theme. From a click (`origin`, its point on screen) the new

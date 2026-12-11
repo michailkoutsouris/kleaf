@@ -164,7 +164,7 @@ const CONDITION: Record<Reminder["category"], (r: Reminder) => string> = {
 };
 
 /** The stable key a Needs attention item is recorded once under, e.g. `attention:receivable:SAL-…:overdue`. */
-export const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.category](r)}`;
+const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.category](r)}`;
 
 /**
  * Records each Needs attention item (reminders.listReminders) not recorded

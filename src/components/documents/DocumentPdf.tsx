@@ -20,7 +20,7 @@ const PDF: DocumentPrimitives = {
   Text: ({ style: value, ...props }) => <Text style={style(value)} {...props} />,
 };
 
-export function DocumentPdf({ document }: { document: PrintedDocument }) {
+function DocumentPdf({ document }: { document: PrintedDocument }) {
   return (
     <Document title={document.title} author={document.author || "kleaf"}>
       <DocumentLayout document={document} ui={PDF} />

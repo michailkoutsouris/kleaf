@@ -10,7 +10,7 @@ import { api } from "@/lib/rpc-api";
 
 export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 
-export type QuoteLine = {
+type QuoteLine = {
   id?: string;
   catalogItemId?: string;
   name: string;

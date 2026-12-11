@@ -33,7 +33,7 @@ const META_COLS = new Set([
   "deleted_at",
 ]);
 
-export interface ActivityEntryRow {
+interface ActivityEntryRow {
   id: string;
   action: string;
   entity_type: string;
@@ -46,16 +46,16 @@ export interface ActivityEntryRow {
   reversal_of_id: string | null;
 }
 
-export interface ReverseBlocker {
+interface ReverseBlocker {
   label: string; // human kind, e.g. "sale", "appointment"
   count: number; // how many live rows still reference the entity
 }
 
 /** Why an entry is not reversed. */
-export type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_not_reversible" | "no_entity" | "blocked";
+type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_not_reversible" | "no_entity" | "blocked";
 
 /** What reversing an entry does, for the confirm dialog to say. */
-export type ReverseEffect =
+type ReverseEffect =
   | "remove_created"
   | "restore_values"
   | "restore_deleted"
@@ -97,7 +97,7 @@ export interface ReverseAnalysis {
 
 /** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
  *  block when the entry itself moved the column into/out of a blocked value. */
-export function selfBlockerFor(
+function selfBlockerFor(
   desc: EntityDescriptor,
   entry: ActivityEntryRow,
   currentRow: Record<string, any> | null,

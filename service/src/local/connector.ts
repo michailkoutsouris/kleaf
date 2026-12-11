@@ -25,10 +25,10 @@ import { serialQueue } from "../lib/serial-queue";
 import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE, runAgentTool } from "./agent-tools";
 import type { LocalService } from "./service";
 
-export const CONNECTOR_SOCKET = "agent.sock";
+const CONNECTOR_SOCKET = "agent.sock";
 
 /** The connector's folder: <home>/.kleaf, as the bridge computes it (KLEAF_CONNECTOR_DIR overrides both). */
-export const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
+const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
   env.KLEAF_CONNECTOR_DIR || join(userInfo().homedir, ".kleaf");
 
 /** The peer check's native addon, built by native/build.ts into `nativeDir` and loaded at the first connection. */

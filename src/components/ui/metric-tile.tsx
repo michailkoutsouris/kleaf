@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
  * - `compare`: this span against the one before it, two bars and the change.
  * - `status`: a short fact (a date, a name, a reading) at text size on a quiet surface.
  */
-export type MetricVariant = "standard" | "hero" | "progress" | "breakdown" | "attention" | "compare" | "status";
+type MetricVariant = "standard" | "hero" | "progress" | "breakdown" | "attention" | "compare" | "status";
 
 /** One record behind an attention tile's figure: its name and a quiet detail (a date, the stock left). */
 export type MetricItem = { key: string; label: React.ReactNode; detail?: React.ReactNode };

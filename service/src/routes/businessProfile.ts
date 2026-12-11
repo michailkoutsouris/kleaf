@@ -9,7 +9,7 @@ import { businessProfile, type BusinessProfile } from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { ISSUER_FIELDS, type IssuerField } from "../../../src/shared/business-documents";
 
-export type BusinessProfileResponse = Record<IssuerField, string> & { version: number };
+type BusinessProfileResponse = Record<IssuerField, string> & { version: number };
 
 function profileResponse(row: BusinessProfile | null | undefined): BusinessProfileResponse {
   const fields = Object.fromEntries(ISSUER_FIELDS.map((field) => [field, row?.[field] ?? ""]));

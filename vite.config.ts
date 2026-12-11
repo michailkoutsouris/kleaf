@@ -3,7 +3,6 @@ import { buildSync } from "esbuild";
 import react from "@vitejs/plugin-react-swc";
 import { readFileSync } from "node:fs";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 
 // /boot.js, which index.html runs before the first paint, built from
 // src/boot.ts so it shares the preference keys with the app. A classic script,
@@ -47,11 +46,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: { "/api": "http://127.0.0.1:8787" },
     },
-    plugins: [
-      react(),
-      bootScript(),
-      mode === "development" && componentTagger(),
-    ].filter(Boolean),
+    plugins: [react(), bootScript()],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 import { ADDRESS_MAX } from "@/shared/field-limits";
 
-export interface AddressFieldsValue {
+interface AddressFieldsValue {
   address: string;
   city: string;
   postalCode: string;

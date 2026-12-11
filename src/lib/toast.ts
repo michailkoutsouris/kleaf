@@ -23,7 +23,7 @@ import { recordNotification, type NotificationKind } from "@/lib/notifications-s
 import type { Link } from "@/shared/links";
 import { NOTIFICATION_LIMITS } from "@/shared/notification-limits";
 
-export type ToastVariant = "default" | "success" | "destructive" | "warning" | "info";
+type ToastVariant = "default" | "success" | "destructive" | "warning" | "info";
 
 /** A toast action leads somewhere (`link`, resolved to its route `to` by src/lib/toast-actions.ts) or runs a callback. */
 export type LinkAction = { label: string; to: string; link: Link; onClick?: never };

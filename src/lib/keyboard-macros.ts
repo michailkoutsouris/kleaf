@@ -58,7 +58,7 @@ const setHeld = (next: boolean) => {
 };
 
 /** The master key, a preference of this computer (a keyboard differs per machine). */
-export const getMasterKey = (): MasterKey => getPreference("masterKey");
+const getMasterKey = (): MasterKey => getPreference("masterKey");
 
 export function setMasterKey(next: MasterKey) {
   setPreference("masterKey", next);
@@ -81,7 +81,7 @@ export const useMacroHeld = (): boolean => useSyncExternalStore(subscribe, () =>
 type Platform = "mac" | "windows" | "linux";
 
 /** The keyboard's platform: the desktop app says, the web dev build guesses from the browser. */
-export function keyboardPlatform(): Platform {
+function keyboardPlatform(): Platform {
   const platform = desktop?.windowChrome.platform;
   if (platform) return platform === "darwin" ? "mac" : platform === "win32" ? "windows" : "linux";
   if (typeof navigator === "undefined") return "linux";
@@ -144,7 +144,7 @@ const hasMasterModifier = (key: MasterKey, event: Pick<KeyboardEvent, "altKey" |
  * no shift) — the exact gesture that fires a macro. Prevents e.g. Ctrl+Alt+1 or
  * Alt+Shift+1 from hijacking a real OS/browser combo.
  */
-export const hasOnlyMasterModifier = (
+const hasOnlyMasterModifier = (
   key: MasterKey,
   event: Pick<KeyboardEvent, "altKey" | "metaKey" | "ctrlKey" | "shiftKey">,
 ): boolean =>
@@ -166,7 +166,7 @@ export const tabLettersForMaster = (key: MasterKey): readonly string[] =>
   key === "alt" ? TAB_LETTERS_FULL : TAB_LETTERS_SAFE;
 
 /** Map a page-tab code to its 0-based tab index for this master, or null. */
-export const tabIndexFromCode = (key: MasterKey, code: string): number | null => {
+const tabIndexFromCode = (key: MasterKey, code: string): number | null => {
   const index = tabLettersForMaster(key).findIndex((letter) => code === `Key${letter}`);
   return index === -1 ? null : index;
 };
@@ -188,7 +188,7 @@ const PEEK_HOLD_MS = 400;
  * Digit1→0 … Digit9→8, Digit0→9 (numpad equivalents accepted). Numbering starts
  * at the FIRST operations module (the Dashboard uses its letter instead).
  */
-export const navIndexFromCode = (code: string): number | null => {
+const navIndexFromCode = (code: string): number | null => {
   const match = /^(?:Digit|Numpad)([0-9])$/.exec(code);
   if (!match) return null;
   const digit = Number(match[1]);
@@ -201,7 +201,7 @@ export const navIndexFromCode = (code: string): number | null => {
  * A text-entry target where a shortcut keypress must be ignored (so the user
  * can still type). The typing rule every global shortcut uses.
  */
-export const isTextEntryElement = (target: EventTarget | null): boolean =>
+const isTextEntryElement = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     Boolean(target.closest('[contenteditable="true"]')) ||
@@ -211,7 +211,7 @@ export const isTextEntryElement = (target: EventTarget | null): boolean =>
     target instanceof HTMLSelectElement);
 
 /** True when a Radix modal (dialog/alertdialog/sheet) is currently open. */
-export const isModalOpen = (): boolean =>
+const isModalOpen = (): boolean =>
   typeof document !== "undefined" &&
   Boolean(document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'));
 

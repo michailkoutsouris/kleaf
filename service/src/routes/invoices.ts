@@ -72,7 +72,7 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
 
 const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
-export const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
+const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
 
 /** The customer fields a document copies. */
 export type CustomerDetails = Pick<
@@ -100,7 +100,7 @@ export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInNa
 }
 
 /** A document's fixed wording in its language, apart from the title (src/shared/document-wording.ts). */
-export function documentLabels(language: Language) {
+function documentLabels(language: Language) {
   const { labels, paymentMethods } = documentWording(language);
   return { ...labels, paymentMethods };
 }

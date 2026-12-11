@@ -49,7 +49,7 @@ export function onVersionConflict(listener: (conflict: VersionConflict) => void)
 }
 
 /** A write's idempotency key; rpcMutation draws a fresh one for every call. */
-export function createClientMutationId(): string {
+function createClientMutationId(): string {
   return crypto.randomUUID();
 }
 

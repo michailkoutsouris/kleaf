@@ -69,7 +69,7 @@ export function regionName(alpha2: string, language: string): string | undefined
   }
 }
 
-export function normalizeCountrySearchToken(value: string) {
+function normalizeCountrySearchToken(value: string) {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

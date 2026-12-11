@@ -44,7 +44,7 @@ export interface InventoryStockMovement {
   createdBy?: number;
 }
 
-export interface InventoryStockCountItem {
+interface InventoryStockCountItem {
   id: string;
   stockCountId: string;
   itemId: string;

@@ -6,8 +6,8 @@ import { dateInTimeZone } from "./business-dates";
 
 import { normalizeCurrencyCode } from "./currency";
 
-export const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
-export const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
+const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
+const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
 const sources = z
@@ -74,7 +74,7 @@ const presetSchema = z.object({
 });
 
 export type CountryPreset = z.infer<typeof presetSchema>;
-export type TaxIdChecksum = z.infer<typeof checksum>;
+type TaxIdChecksum = z.infer<typeof checksum>;
 export type TaxIdDefinition = Pick<NonNullable<CountryPreset["taxId"]>, "prefix" | "format" | "checksum">;
 
 function compiles(pattern: string) {

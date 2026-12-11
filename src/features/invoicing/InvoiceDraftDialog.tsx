@@ -28,7 +28,7 @@ import type { PaymentMethod } from "@/shared/vocabularies";
 import type { Language } from "@/shared/i18n-core";
 import { toastLinks } from "@/lib/toast-actions";
 
-export type InvoiceDraftValues = {
+type InvoiceDraftValues = {
   /** The owner's choice of invoice or receipt, when the dialog offers one. */
   kind?: "invoice" | "receipt";
   /** Saved unnumbered, to issue later. */

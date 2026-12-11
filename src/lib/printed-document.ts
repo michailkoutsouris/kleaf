@@ -17,7 +17,7 @@ export type DocumentParty = {
   details: DocumentRow[];
 };
 
-export type DocumentLine = {
+type DocumentLine = {
   name: string;
   notes: string[];
   quantity: string;
@@ -27,7 +27,7 @@ export type DocumentLine = {
 };
 
 /** The PDF's file name and the email draft that goes with it. */
-export type DocumentDraft = { fileName: string; to: string; subject: string; body: string };
+type DocumentDraft = { fileName: string; to: string; subject: string; body: string };
 
 type DocumentBase = DocumentDraft & {
   title: string;

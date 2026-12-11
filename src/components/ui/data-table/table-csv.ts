@@ -16,7 +16,7 @@ import "./types";
    (`meta.money`, the business currency). */
 
 /** The text a column's header shows (`meta.headerLabel`, else `meta.label`, else a plain string header). */
-export function columnHeaderText<TData>(column: Column<TData, unknown>): string {
+function columnHeaderText<TData>(column: Column<TData, unknown>): string {
   const { header, meta } = column.columnDef;
   return meta?.headerLabel ?? meta?.label ?? (typeof header === "string" ? header : column.id);
 }
@@ -50,7 +50,7 @@ export function tableCsv<TData>(
   };
 }
 
-export function downloadTableCsv<TData>(
+function downloadTableCsv<TData>(
   table: Table<TData>,
   filename: string,
   include?: (row: TData) => boolean,

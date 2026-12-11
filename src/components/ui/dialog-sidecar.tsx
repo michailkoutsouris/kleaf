@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
  * strip of its own, so a dialog opened as a pane shows no quick-add buttons.
  */
 
-export interface SidecarRenderApi {
+interface SidecarRenderApi {
   /** Close just the secondary dialog and return focus to the host. */
   close: () => void;
 }

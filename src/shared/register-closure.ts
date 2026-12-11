@@ -14,7 +14,7 @@ export const RECONCILIATION_EPSILON = 0.01;
 /** The cash a drawer opens with when the business has not set its own. */
 export const DEFAULT_BASE_REGISTER_AMOUNT = 100;
 
-export type ClosureWarningType =
+type ClosureWarningType =
   | "sales_total_mismatch"
   | "card_sales_mismatch"
   | "cash_total_mismatch";

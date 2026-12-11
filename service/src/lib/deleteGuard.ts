@@ -24,8 +24,8 @@ import {
   UPCOMING_APPOINTMENT_STATUSES,
 } from "../../../src/shared/vocabularies";
 
-export type BlockerKind = "cascade" | "manual";
-export type CascadeOp =
+type BlockerKind = "cascade" | "manual";
+type CascadeOp =
   | { op: "delete" }
   | { op: "unlink"; columns: string[] };
 

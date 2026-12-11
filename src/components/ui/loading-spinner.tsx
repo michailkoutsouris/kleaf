@@ -68,4 +68,3 @@ const LoadingSpinner = React.forwardRef<HTMLSpanElement, LoadingSpinnerProps>(
 LoadingSpinner.displayName = "LoadingSpinner";
 
 export { LoadingSpinner };
-export type { LoadingSpinnerProps };

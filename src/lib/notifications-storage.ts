@@ -7,7 +7,7 @@ import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcName } from "@/lib/rpc-api";
 import type { Link } from "@/shared/links";
 
-export type NotificationSource = "toast" | "update" | "attention";
+type NotificationSource = "toast" | "update" | "attention";
 export type NotificationKind = "success" | "error" | "warning" | "info";
 
 

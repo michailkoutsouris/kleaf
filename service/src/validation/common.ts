@@ -19,8 +19,8 @@ import { RECURRENCE_FREQUENCIES } from "../../../src/shared/vocabularies";
 export const idArg = z.string().min(1).max(64);
 export const optionalIdArg = idArg.optional().nullable();
 
-export const clientMutationId = z.string().max(200).optional();
-export const expectedVersion = z.number().int().positive().optional();
+const clientMutationId = z.string().max(200).optional();
+const expectedVersion = z.number().int().positive().optional();
 
 /** Fields every mutation may carry. Extend module schemas with `.extend()`
  *  or spread `...mutationBase` into the object shape. */
@@ -50,7 +50,6 @@ export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_00
 export const percent = z.number().finite().min(0).max(100);
 
 /** Epoch-milliseconds timestamp (bigint columns arrive as JS numbers). */
-export const epochMs = z.number().finite().min(0).max(4_102_444_800_000); // ≤ year 2100
 
 /** ISO-ish date string ("2026-03-15" or full ISO). Format is validated by the
  *  client; here we only bound it. */

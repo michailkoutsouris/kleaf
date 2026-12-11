@@ -22,7 +22,7 @@ import { readShellEnv } from "./env";
 import { createIdleLock, isPersonInput } from "./idle-lock";
 import { registerIpc } from "./ipc";
 import { createRemember } from "./keyring";
-import { APP_HOST, APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile, storeBridgePath } from "./layout.mjs";
+import { APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile, storeBridgePath } from "./layout.mjs";
 import type { Language, Translate } from "../src/shared/i18n-core";
 import { message, pickLanguage } from "./messages";
 import { applyNetworkPolicy, applyUpdatePolicy, CONTENT_SECURITY_POLICY, isUpdateRequest, testFeed, UPDATE_PARTITION } from "./network-policy";
@@ -223,7 +223,7 @@ if (!app.requestSingleInstanceLock()) {
     else if (launchFile) await businessFile.rememberBusinessFile(launchFile);
     protocol.handle(APP_SCHEME, async (request) => {
       const url = new URL(request.url);
-      if (url.host !== APP_HOST) return new Response("Not found", { status: 404 });
+      if (url.host !== APP_NAME) return new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) {
         const reply: Reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
         // no-store: nothing from the records may land in Chromium's disk cache.

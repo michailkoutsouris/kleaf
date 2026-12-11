@@ -1,4 +1,3 @@
-import { lookup } from "country-data-list";
 import {
   getCountries,
   getCountryCallingCode,
@@ -12,18 +11,6 @@ import { resolveCountryInput } from "./country";
 const PREFERRED_CALLING_CODE_COUNTRIES: Record<string, CountryCode> = {
   "1": "US",
   "44": "GB",
-};
-
-export type PhoneCountryData = {
-  alpha2: string;
-  alpha3: string;
-  countryCallingCodes: string[];
-  currencies: string[];
-  emoji?: string;
-  ioc: string;
-  languages: string[];
-  name: string;
-  status: string;
 };
 
 type PhoneResolution =
@@ -293,17 +280,6 @@ export function formatPhoneDisplayValue(
   }
 
   return resolved.normalizedInput || undefined;
-}
-
-export function getPhoneCountryData(alpha2: string | null | undefined) {
-  const normalizedAlpha2 = normalizeAlpha2(alpha2);
-  if (!normalizedAlpha2) {
-    return undefined;
-  }
-
-  return lookup.countries({
-    alpha2: normalizedAlpha2.toLowerCase(),
-  })[0] as PhoneCountryData | undefined;
 }
 
 export function getPhoneCallingCode(alpha2: string | null | undefined) {

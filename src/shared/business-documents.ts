@@ -14,7 +14,7 @@ export type DocumentSeries = { kind: BusinessDocumentKind; prefix: string; yearl
 export const DOCUMENT_PREFIX_MAX = 16;
 
 /** The prefixes a business file starts with; the owner changes them in Settings. */
-export const DEFAULT_DOCUMENT_PREFIXES: Record<BusinessDocumentKind, string> = {
+const DEFAULT_DOCUMENT_PREFIXES: Record<BusinessDocumentKind, string> = {
   invoice: "INV",
   receipt: "RCT",
   credit_note: "CRN",

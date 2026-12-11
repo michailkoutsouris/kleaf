@@ -175,7 +175,7 @@ function usePinnedScrollFlags(
 }
 
 /** A row's state colour: `muted` (a row that is only a suggestion), `attention` (a record that is off). */
-export type DataTableRowTone = "muted" | "attention";
+type DataTableRowTone = "muted" | "attention";
 
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;

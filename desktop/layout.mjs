@@ -13,10 +13,9 @@ export const APP_ID = "app.kleaf.desktop";
 /** The macOS document type of a business file (a package folder ending in .kleaf). */
 export const BUSINESS_FILE_UTI = "app.kleaf.business-file";
 
-/** The internal protocol the window loads from: app://kleaf/. */
+/** The internal protocol the window loads from: app://kleaf/ (its host is the app name). */
 export const APP_SCHEME = "app";
-export const APP_HOST = APP_NAME;
-export const APP_ORIGIN = `${APP_SCHEME}://${APP_HOST}`;
+export const APP_ORIGIN = `${APP_SCHEME}://${APP_NAME}`;
 
 /** Where the build writes each part, relative to the repository (or to the staged app, which keeps the same layout). */
 export const BUILD = {

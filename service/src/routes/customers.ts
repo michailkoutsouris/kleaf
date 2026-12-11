@@ -25,7 +25,7 @@ import { toOptionalPhone } from "../lib/normalize";
 // ── helpers ──────────────────────────────────────────────────────────────
 
 /** A customer as every read, save and page returns it: the publicId is its id, with the window's defaults. */
-export function customerResponse(row: Customer) {
+function customerResponse(row: Customer) {
   return {
     ...row,
     id: row.publicId,

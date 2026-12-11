@@ -5,7 +5,7 @@ import { currentLanguage, setPreference, subscribePreference } from "./preferenc
 
 import { translationTable } from "./translations";
 
-export { isLanguage, LANGUAGE_CODES, LANGUAGES, type Language, type TranslationParams } from "../shared/i18n-core";
+export { LANGUAGE_CODES, LANGUAGES, type Language, type TranslationParams } from "../shared/i18n-core";
 
 // The chosen language is a preference of this computer (src/lib/preferences.ts,
 // which also marks <html lang>). Nothing is stored until the user chooses, so

@@ -9,9 +9,9 @@ import { api } from "@/lib/rpc-api";
 
 export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
 export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";
-export type ReportDimensionKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
+type ReportDimensionKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
 
-export interface ReportMetricDef {
+interface ReportMetricDef {
   field: string;
   label: string;
   aggs: ReportAgg[];
@@ -41,7 +41,7 @@ export interface ReportFilter {
   field: string;
   value: string;
 }
-export interface ReportDateRange {
+interface ReportDateRange {
   from?: string;
   to?: string;
 }
@@ -56,7 +56,7 @@ export interface ReportQuery {
   sort?: string;
 }
 
-export interface ReportRow {
+interface ReportRow {
   key: string;
   label: string;
   value: number;

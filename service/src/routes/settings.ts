@@ -39,7 +39,7 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-export const getSettings = defineHandler(async ({ db }) => settingsView(await findSettingsRow(db)));
+const getSettings = defineHandler(async ({ db }) => settingsView(await findSettingsRow(db)));
 
 /** A settings row as History keeps it: snake_case columns, `data` as stored. */
 type SettingsSnapshot = { version?: number; base_register_amount?: unknown; currency?: unknown; data?: unknown };
