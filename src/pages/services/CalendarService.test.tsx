@@ -295,6 +295,26 @@ describe("/operations/calendar", () => {
     expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
   });
 
+  it("keeps the last range's events under the stale-data notice when a new range fails", async () => {
+    const { rerender } = render(<CalendarService />);
+    await screen.findByText("Team planning");
+
+    // A new range's failed query has no data: placeholderData only covers pending.
+    useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
+    rerender(<CalendarService />);
+
+    expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
+    expect(screen.getByText("Team planning")).toBeInTheDocument();
+    expect(screen.queryByText("Unable to load data. Please try again.")).not.toBeInTheDocument();
+  });
+
+  it("shows the error state when the first load fails", () => {
+    useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
+    render(<CalendarService />);
+
+    expect(screen.getByText("Unable to load data. Please try again.")).toBeInTheDocument();
+  });
+
   it("lists only the local calendars and saves an edit to one with its version", async () => {
     const user = userEvent.setup();
     saveCalendarMock.mockResolvedValue({ id: "CLS-1", title: "Garage" });

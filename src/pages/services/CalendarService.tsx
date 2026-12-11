@@ -102,7 +102,11 @@ const CalendarService = () => {
     refetch: reloadCalendar,
   } = useRpcQuery(api.calendar.listCalendarPageData, range, { placeholderData: keepPreviousData });
 
-  const data = calendarData as CalendarPageData | undefined;
+  // A new range that fails to load has no data of its own, so the page keeps
+  // the last range it loaded, under the stale-data notice, as a failed refresh does.
+  const [lastData, setLastData] = useState(calendarData);
+  if (calendarData !== undefined && calendarData !== lastData) setLastData(calendarData);
+  const data = (calendarData ?? lastData) as CalendarPageData | undefined;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
   const language = useLanguage();
   // `language`: the titles are worded in the window's language.
