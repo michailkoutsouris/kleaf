@@ -1,20 +1,13 @@
 // Argument schemas for the read-only page
-// aggregations. Most take no args; getProductsServicesPageData forwards
-// query/type/sector/limit to catalog.listTemplates, and the procurement page
-// takes an include flag.
-import { noArgs, shortText, z } from "./common";
+// aggregations. Most take no args; getProductsServicesPageData forwards its
+// template search to catalog.listTemplates, and the procurement page takes an
+// include flag.
+import { noArgs, z } from "./common";
+import { templateSearch } from "./catalog";
 import type { RpcTable } from "../routes/types";
 
 const productsServicesArgs = z
-  .object({
-    query: shortText.optional().nullable(),
-    // One value or several (the page's multi-select filters).
-    type: z.union([shortText, z.array(shortText).max(10)]).optional().nullable(),
-    sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
-    // Forwarded to catalog.listTemplates, which clamps it to 1..2000.
-    limit: z.number().int().min(1).max(2000).optional().nullable(),
-    includeCatalog: z.boolean().optional(),
-  })
+  .object({ ...templateSearch, includeCatalog: z.boolean().optional() })
   .passthrough();
 
 export const pageDataSchemas = {

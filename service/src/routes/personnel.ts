@@ -9,7 +9,6 @@ import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { personnel, type Person } from "../local/schema";
-import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
@@ -50,16 +49,7 @@ export const listPersonnel = defineHandler(async ({ db, session }) => {
 });
 
 function buildPayload(args: Record<string, any>, businessCountry: string) {
-  const firstName = String(args.firstName ?? "").trim();
-  const lastName = String(args.lastName ?? "").trim();
-  if (!firstName || !lastName) {
-    throw new HttpError(400, "First and last name are required");
-  }
-  const required = (v: unknown, label: string) => {
-    const next = typeof v === "string" ? v.trim() : "";
-    if (!next) throw new HttpError(400, `${label} is required`);
-    return next;
-  };
+  const { firstName, lastName } = args;
   // The job title is optional: each field is kept as given, and a save without one clears it.
   const titleField = (v: unknown) => toOptionalString(v) ?? null;
   return {
@@ -74,24 +64,14 @@ function buildPayload(args: Record<string, any>, businessCountry: string) {
     iscoCode: titleField(args.iscoCode),
     iscoGroup: titleField(args.iscoGroup),
     department: toOptionalString(args.department),
-    employmentType: required(args.employmentType, "Employment type"),
-    employmentStatus: required(args.employmentStatus, "Employment status"),
+    employmentType: args.employmentType,
+    employmentStatus: args.employmentStatus,
     startDate: toOptionalString(args.startDate),
     endDate: toOptionalString(args.endDate),
     weeklyHours: args.weeklyHours ?? null,
-    workingHours:
-      args.workingHours && typeof args.workingHours === "object"
-        ? args.workingHours
-        : null,
-    bookableServiceIds: Array.isArray(args.bookableServiceIds)
-      ? args.bookableServiceIds.map(String)
-      : [],
-    bookableServiceOverrides:
-      args.bookableServiceOverrides &&
-      typeof args.bookableServiceOverrides === "object" &&
-      !Array.isArray(args.bookableServiceOverrides)
-        ? args.bookableServiceOverrides
-        : {},
+    workingHours: args.workingHours ?? null,
+    bookableServiceIds: args.bookableServiceIds ?? [],
+    bookableServiceOverrides: args.bookableServiceOverrides ?? {},
     calendarColor: toOptionalString(args.calendarColor),
     payType: toOptionalString(args.payType) ?? null,
     salaryAmount: args.salaryAmount ?? null,

@@ -43,6 +43,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { PAYMENT_STATUSES, type PaymentStatus } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
 
@@ -200,7 +201,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
       taxes: item.taxes,
       notes: item.notes,
       name: item.catalog.customName,
-      unitLabel: item.catalog.unitLabel ?? "pcs",
+      unitLabel: item.catalog.unitLabel ?? DEFAULT_UNIT,
       categoryCode: item.catalog.categoryCode ?? undefined,
       categoryLabel: item.catalog.categoryLabel ?? undefined,
     };

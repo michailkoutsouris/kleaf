@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/reports.ts. Types/bounds only — the
 // handler enforces registry membership (which source/metric/dimension names are
 // real) since zod can't know the server-side whitelist.
-import { idArg, mutationBase, noArgs, optionalIdArg, z } from "./common";
+import { idArg, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 const metricSelector = z.object({
@@ -30,7 +30,7 @@ const reportQuery = z
       })
       .optional(),
     sort: z.string().max(32).optional(),
-    limit: z.number().int().min(1).max(1000).optional(),
+    limit: pageSize(1000),
   })
   .passthrough();
 

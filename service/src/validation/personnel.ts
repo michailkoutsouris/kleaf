@@ -1,6 +1,5 @@
 // Argument schemas for service/src/routes/personnel.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; buildPayload keeps its own
-// domain-specific "X is required" errors.
+// `args.*` read in the handlers. The handler takes what passes as given.
 import {
   clockTime,
   dateString,
@@ -23,8 +22,8 @@ const upsertPersonnel = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    firstName: z.string().min(1).max(150),
-    lastName: z.string().min(1).max(150),
+    firstName: z.string().trim().min(1, "First and last name are required").max(150),
+    lastName: z.string().trim().min(1, "First and last name are required").max(150),
     preferredName: shortText.optional().nullable(),
     // The official job title is optional.
     officialTitleUri: z.string().max(500).optional().nullable(),

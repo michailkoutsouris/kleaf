@@ -1,9 +1,9 @@
 // Argument schemas for service/src/routes/accountant.ts.
-import { dateString, z } from "./common";
+import { calendarDate, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 export const accountantSchemas = {
   "accountant.getExport": z
-    .object({ from: dateString, to: dateString })
+    .object({ from: calendarDate, to: calendarDate })
     .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

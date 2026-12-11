@@ -19,7 +19,6 @@ import {
   staffOffersTopic,
   DEFAULT_APPOINTMENT_MINUTES,
   DEFAULT_OPENING_HOURS,
-  appointmentMinutes,
   roundedServiceDuration,
   staffServiceDuration,
   staffDay,
@@ -125,7 +124,7 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
   const schedule = await readSchedule(db);
   const staff = await getPersonnel(db, String(args.staffId));
   if (!staff) throw new HttpError(404, "Staff member not found");
-  let duration = appointmentMinutes(args.durationMinutes);
+  let duration: number | undefined = args.durationMinutes ?? undefined;
   if (args.serviceId) {
     const topic = await getService(db, String(args.serviceId));
     if (!topic) throw new HttpError(404, "Appointment topic not found");
@@ -205,7 +204,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
       const scheduledStart = String(args.scheduledStart ?? "").trim();
       if (!scheduledStart) throw new HttpError(400, "Scheduled start is required");
       const durationMinutes =
-        appointmentMinutes(args.durationMinutes) ??
+        args.durationMinutes ??
         service?.appointmentDurationMinutes ??
         existing?.durationMinutes ??
         DEFAULT_APPOINTMENT_MINUTES;

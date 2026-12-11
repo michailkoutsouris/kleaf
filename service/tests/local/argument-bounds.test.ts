@@ -1,0 +1,43 @@
+// A field's bound lives in its argument schema alone: the handler takes what
+// passes as given, so what it used to clamp or re-check is refused at dispatch.
+import { describe, expect, it } from "vitest";
+
+import type { LocalService } from "../../src/local/service";
+import { freshBusinessFile } from "./helpers";
+
+const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
+  service.dispatch(name, args, "desktop") as Promise<any>;
+const write = (service: LocalService, name: string, args: Record<string, unknown>) =>
+  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+
+describe("argument bounds", () => {
+  it("refuse a blank required name, trimming it first", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(write(service, "locations.upsertLocation", { name: "   " })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("Location name is required"),
+    });
+    const saved = await write(service, "locations.upsertLocation", { name: "  Shop  " });
+    expect(saved.name).toBe("Shop");
+  });
+
+  it("refuse a page size over the list's cap instead of cutting it down", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(call(service, "activity.list", { limit: 301 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(call(service, "activity.list", { limit: 300 })).resolves.toMatchObject({ entries: [] });
+  });
+
+  it("refuse a mileage out of range on every vehicle write", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(
+      write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", mileage: -1 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("take the accountant export's dates only as real calendar dates", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(call(service, "accountant.getExport", { from: "2026-02-30", to: "2026-03-31" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+  });
+});

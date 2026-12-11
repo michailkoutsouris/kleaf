@@ -14,8 +14,7 @@ import { FieldError } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { locations, type Location } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { isEnumValue } from "../../../src/shared/vocabulary";
-import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
+import type { LocationType } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
@@ -132,10 +131,8 @@ const getLocation = defineHandler(async ({ db, session, args }) => {
 
 
 const upsertLocation = defineHandler(async ({ pool, session, args }) => {
-  const type = String(args.type ?? "warehouse");
-  if (!isEnumValue(LOCATION_TYPES, type)) throw new HttpError(400, "Invalid location type");
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Location name is required");
+  const type: LocationType = args.type ?? "warehouse";
+  const name: string = args.name;
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, locations, args.id, expectedVersion) : null;

@@ -88,7 +88,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
   if (!TIME_RE.test(startTime) || !TIME_RE.test(endTime)) {
     throw new HttpError(400, "Start and end must be HH:MM times");
   }
-  const breakMinutes = Math.min(720, Math.max(0, Math.trunc(Number(args.breakMinutes) || 0)));
+  const breakMinutes: number = args.breakMinutes ?? 0;
   const hours = computeShiftHours(startTime, endTime, breakMinutes);
 
   const fields = {

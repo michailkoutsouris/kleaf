@@ -118,7 +118,7 @@ async function liveSuppliers(db: LocalDb) {
 
 export const listInventorySuppliers = defineHandler(async ({ db, session, args }) => {
   const q = String(args.q ?? "").trim().toLowerCase();
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
+  const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
   if (args.status) {
     const wantActive = args.status === "active";

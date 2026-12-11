@@ -18,7 +18,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
   SelectContent,
-  SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -41,17 +41,12 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
+import { defineVocabulary } from "@/lib/vocabulary";
+import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
 
 
 type Cadence = RecurringExpenseRecord["cadence"];
-const CADENCES: Cadence[] = ["weekly", "monthly", "quarterly", "yearly"];
-const cadenceLabel = (c: Cadence) =>
-  ({
-    weekly: t("Weekly"),
-    monthly: t("Monthly"),
-    quarterly: t("Quarterly"),
-    yearly: t("Yearly"),
-  })[c];
+const CADENCE = defineVocabulary(RECURRING_EXPENSE_CADENCES.entries);
 
 interface RecurringExpensesPanelProps {
   suppliers?: InventorySupplier[];
@@ -187,7 +182,7 @@ export default function RecurringExpensesPanel({
       {
         id: "cadence",
         accessorKey: "cadence",
-        cell: ({ row }) => cadenceLabel(row.original.cadence),
+        cell: ({ row }) => CADENCE.label(row.original.cadence),
         enableSorting: false,
         meta: { label: t("Cadence") },
       },
@@ -346,11 +341,7 @@ export default function RecurringExpensesPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {CADENCES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {cadenceLabel(c)}
-                  </SelectItem>
-                ))}
+                <SelectOptions options={CADENCE.options()} />
               </SelectContent>
             </Select>
           </Field>

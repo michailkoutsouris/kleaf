@@ -11,20 +11,18 @@ import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventorySuppliers, recurringExpenses, roundTo } from "../local/schema";
-import { HttpError } from "../lib/rpc-error";
+import type { RecurringExpenseCadence } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { createPurchaseOrder } from "./purchaseOrders";
 
 type Recurring = typeof recurringExpenses.$inferSelect;
 
-const CADENCES = ["weekly", "monthly", "quarterly", "yearly"] as const;
-type Cadence = (typeof CADENCES)[number];
 
 const money = (v: unknown) => (Number.isFinite(Number(v)) ? roundTo(Number(v), 2) : 0);
 
 /** A due date (YYYY-MM-DD) moved on by one cadence period. */
-const advanceDate = (date: string, cadence: Cadence) =>
+const advanceDate = (date: string, cadence: RecurringExpenseCadence) =>
   cadence === "weekly" ? addDays(date, 7) : addMonths(date, { monthly: 1, quarterly: 3, yearly: 12 }[cadence]);
 
 function mapRecurring(row: Recurring) {
@@ -52,11 +50,8 @@ const listRecurringExpenses = defineHandler(async ({ db, session }) => {
 });
 
 const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => {
-  const name = String(args.name ?? "").trim();
-  if (!name) throw new HttpError(400, "Name is required");
-  const cadence = CADENCES.includes(String(args.cadence) as Cadence)
-    ? (String(args.cadence) as Cadence)
-    : "monthly";
+  const name: string = args.name;
+  const cadence: RecurringExpenseCadence = args.cadence ?? "monthly";
   const payload = {
     name,
     supplierId: toOptionalString(args.supplierId) ?? null,
@@ -108,7 +103,7 @@ const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool 
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
         amount: Number(rec.amount ?? 0),
       });
-      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as Cadence) });
+      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as RecurringExpenseCadence) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
       return { result: { billId: bill.publicId, generatedForDate: billDate } };
     },

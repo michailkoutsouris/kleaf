@@ -147,7 +147,7 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
     }
     return {
       slotMinutes: args.slotMinutes ? normalizeSlotMinutes(Number(args.slotMinutes)) : current.slotMinutes,
-      bufferMinutes: args.bufferMinutes == null ? current.bufferMinutes : Math.min(120, Math.max(0, Math.trunc(Number(args.bufferMinutes)))),
+      bufferMinutes: args.bufferMinutes ?? current.bufferMinutes,
       backToBack: args.backToBack ?? current.backToBack,
       durationMode: args.durationMode ?? current.durationMode,
       anchorMode: args.anchorMode ?? current.anchorMode,

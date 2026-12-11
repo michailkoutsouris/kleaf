@@ -65,7 +65,13 @@ Read before you change anything:
   catalogue `src/shared/rpc-catalogue.ts` (read/write kind, change kind, agent
   area/money/getter); `service/src/routes/registry.ts` binds a handler and
   `service/src/validation` a zod schema to every catalogue name (both typed by
-  `RpcName`, so a missing or extra one does not compile).
+  `RpcName`, so a missing or extra one does not compile). A field's bounds,
+  enum, trimming and "is required" live in that schema alone (`.trim().min(1,
+  "X is required")`, `z.enum(X.values)`, `pageSize(max)` for a list's
+  `limit`); the handler takes the parsed `args` as given and never clamps,
+  re-checks or re-trims them. It fills in defaults for a field left out
+  (`args.limit ?? 100`), since other handlers call it without dispatch. Only
+  rules across fields or records stay in the handler.
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
   migrations `service/drizzle/` (see "Local service" below).

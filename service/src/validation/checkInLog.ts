@@ -1,11 +1,11 @@
 // Argument schemas for service/src/routes/checkInLog.ts.
-import { idArg, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { idArg, mediumText, mutationBase, optionalIdArg, pageSize, z } from "./common";
 import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 export const checkInLogSchemas = {
   "checkInLog.listEntries": z
-    .object({ limit: z.number().int().min(1).max(1000).optional().nullable() })
+    .object({ limit: pageSize(1000) })
     .passthrough(),
   "checkInLog.addEntry": z
     .object({

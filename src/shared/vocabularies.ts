@@ -399,6 +399,15 @@ export const RECURRENCE_FREQUENCIES = defineEnum({
   yearly: { label: "Yearly" },
 });
 
+/** How often a recurring expense falls due. */
+export const RECURRING_EXPENSE_CADENCES = defineEnum({
+  weekly: { label: "Weekly" },
+  monthly: { label: "Monthly" },
+  quarterly: { label: "Quarterly" },
+  yearly: { label: "Yearly" },
+});
+export type RecurringExpenseCadence = EnumValue<typeof RECURRING_EXPENSE_CADENCES>;
+
 /** A location's kind. It is not a status, so its chip stays neutral. */
 export const LOCATION_TYPES = defineEnum({
   warehouse: { label: "Warehouse" },

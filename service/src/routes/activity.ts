@@ -10,9 +10,8 @@ import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 // activity.list — newest-first page of the History log.
 const listActivity = defineHandler(async ({ db, session, args }) => {
-  const limit = Math.min(Math.max(Number(args?.limit ?? 150) || 150, 1), 300);
   // Optional per-entity filter (e.g. a single order's full history).
-  const entityPublicId = String(args?.entityPublicId ?? "").trim();
+  const entityPublicId = String(args.entityPublicId ?? "").trim();
   const rows = await db
     .select()
     .from(activityLog)
@@ -25,7 +24,7 @@ const listActivity = defineHandler(async ({ db, session, args }) => {
     )
     // Entries of one change share a millisecond: the last one written lists first.
     .orderBy(desc(activityLog.createdAt), sql`rowid DESC`)
-    .limit(limit);
+    .limit(args.limit ?? 150);
 
   return {
     entries: rows.map((r) => ({

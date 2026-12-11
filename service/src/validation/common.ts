@@ -1,9 +1,9 @@
 // Shared building blocks for per-module RPC argument schemas.
 //
-// Philosophy: validate TYPES and BOUNDS at the trust boundary, not business
-// formats the client alone enforces (email shape, phone format, country
-// spelling) — handlers keep their own normalization/required checks so error
-// messages stay domain-specific. Every object schema uses .passthrough() so a
+// Philosophy: the schema is the one home of a field's type, bounds, enum,
+// trimming and "is required" (with its message); the handler takes what passes
+// as given. Business formats the window alone checks (email shape, phone
+// format, country spelling) stay out. Every object schema uses .passthrough() so a
 // field a schema missed is never silently stripped (handlers read explicit
 // fields and never spread raw args into the DB, so extra keys are inert).
 import { z } from "zod";
@@ -57,8 +57,8 @@ export const taxGroupId = z.string().max(64).optional().nullable();
 /** A time of day on the 24-hour clock, HH:MM. */
 export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
 
-/** Bounded list page size. */
-export const listLimit = z.number().int().min(1).max(1_000).optional();
+/** A list's page size, at most `max`; the handler takes it as given and fills in its own default when left out. */
+export const pageSize = (max: number) => z.number().int().min(1).max(max).optional();
 
 /** An args object with no expected fields (still passthrough for safety). */
 export const noArgs = z.object({}).passthrough();

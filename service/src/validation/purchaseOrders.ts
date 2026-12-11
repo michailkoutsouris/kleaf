@@ -4,7 +4,7 @@
 import {
   dateString,
   idArg,
-  listLimit,
+  pageSize,
   longText,
   mediumText,
   money,
@@ -23,7 +23,7 @@ const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 const listPurchaseOrders = z
   .object({
     q: shortText.optional().nullable(),
-    limit: listLimit,
+    limit: pageSize(500),
     supplierId: optionalIdArg,
     status,
     from: dateString.optional().nullable(),

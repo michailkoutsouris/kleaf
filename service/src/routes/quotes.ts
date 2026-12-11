@@ -19,8 +19,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
-import { isEnumValue } from "../../../src/shared/vocabulary";
-import { QUOTE_MACHINE, QUOTE_STATUSES } from "../../../src/shared/vocabularies";
+import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
@@ -224,7 +223,6 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
 
 const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   const status = args.status;
-  if (!isEnumValue(QUOTE_STATUSES, status)) throw new HttpError(400, "Invalid status");
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);

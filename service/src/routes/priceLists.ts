@@ -113,9 +113,6 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
   const name = String(args.name ?? "").trim();
   if (!name) throw new HttpError(400, "Price list name is required");
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
-  if (adjustmentPercent < -100 || adjustmentPercent > 1000) {
-    throw new HttpError(400, "Adjustment percent must be between -100 and 1000");
-  }
 
   // Validate every tier's catalog item is a real PSV- row, and
   // (item, minQuantity) tiers don't collide.

@@ -27,9 +27,9 @@ import { importLocationMatcher, optionalLocation, resolveLocation } from "./loca
 import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { appointmentMinutes } from "../../../src/shared/schedule";
 import { defaultTaxRate, roundMoney } from "../../../src/shared/tax-engine";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -51,7 +51,6 @@ type Template = Pick<
 const ITEM_TYPES = new Set(["product", "service", "bundle"]);
 /** The owner's choice of item type; anything else reads as a product. */
 const itemTypeOf = (value: unknown) => (typeof value === "string" && ITEM_TYPES.has(value) ? value : "product");
-const DEFAULT_UNIT = "pcs";
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? roundMoney(n) : f;
@@ -220,8 +219,8 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
     isAppointmentTopic: args.isAppointmentTopic === undefined ? true : Boolean(args.isAppointmentTopic),
-    appointmentDurationMinutes:
-      itemType === "service" ? (appointmentMinutes(args.appointmentDurationMinutes) ?? null) : null,
+    // Only a service is booked for a length of time.
+    appointmentDurationMinutes: itemType === "service" ? (args.appointmentDurationMinutes ?? null) : null,
     bookableOnline: itemType === "service" && args.bookableOnline === true,
     isMadeInHouse: Boolean(args.isMadeInHouse),
     notes: toOptionalString(args.notes),
@@ -239,14 +238,13 @@ export const listTemplates = defineHandler(async ({ db, args }) => {
   // A type or a sector is one value or several (the page's multi-select filters); none means all.
   const types = [args.type ?? []].flat() as string[];
   const sectors = ([args.sector ?? []].flat() as string[]).flatMap((code) => normalizeNaceSection(code) ?? []);
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 2000);
   return STARTER_TEMPLATES.filter(
     (t) =>
       (types.length === 0 || types.includes(t.itemType ?? "")) &&
       (sectors.length === 0 || sectors.some((code) => code === t.sectorCode)) &&
       (!q || [t.templateName, t.categoryLabel, t.categoryCode].join(" ").toLowerCase().includes(q)),
   )
-    .slice(0, limit)
+    .slice(0, args.limit ?? 100)
     .map((t) => mapTemplate(t, businessRate));
 });
 
@@ -346,7 +344,7 @@ const searchCatalog = defineHandler(async ({ db, session, args }) => {
   return items
     .filter((item) => !query || fold([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
     .sort((l, r) => Number(r.isActive !== false) - Number(l.isActive !== false) || l.customName.localeCompare(r.customName))
-    .slice(0, Number(args.limit ?? 20))
+    .slice(0, args.limit ?? 20)
     .map((item) => ({
       id: item.publicId,
       name: item.customName,

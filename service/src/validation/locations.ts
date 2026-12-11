@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/locations.ts. The handler enforces
-// name-required, type whitelist, and one default per business file; these
-// bound the shapes.
+// Argument schemas for service/src/routes/locations.ts. The handler keeps one
+// default per business file; the fields that pass it takes as given.
 import {
   idArg,
   mediumText,
@@ -10,17 +9,16 @@ import {
   shortText,
   z,
 } from "./common";
+import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const upsertLocation = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    name: shortText.min(1),
+    name: shortText.trim().min(1, "Location name is required"),
     code: shortText.optional().nullable(),
-    type: z
-      .enum(["warehouse", "store", "office", "garage", "site", "other"])
-      .optional(),
+    type: z.enum(LOCATION_TYPES.values).optional(),
     address: shortText.optional().nullable(),
     city: shortText.optional().nullable(),
     postalCode: shortText.optional().nullable(),

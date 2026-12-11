@@ -5,7 +5,7 @@ import {
   idArg,
   importColumn,
   importSchemas,
-  listLimit,
+  pageSize,
   longText,
   mediumText,
   money,
@@ -206,7 +206,7 @@ const reconcileStockCount = z
 const listSuppliers = z
   .object({
     q: shortText.optional().nullable(),
-    limit: listLimit,
+    limit: pageSize(500),
     status: boundedStatus,
   })
   .passthrough();
@@ -214,7 +214,7 @@ const listSuppliers = z
 const listItems = z
   .object({
     q: shortText.optional().nullable(),
-    limit: listLimit,
+    limit: pageSize(500),
     categoryId: optionalIdArg,
     supplierId: optionalIdArg,
     status: boundedStatus,
@@ -261,7 +261,7 @@ export const inventorySchemas = {
     .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
     .passthrough(),
   "inventory.listStockMovements": z
-    .object({ itemId: optionalIdArg, limit: listLimit })
+    .object({ itemId: optionalIdArg, limit: pageSize(200) })
     .passthrough(),
   "inventory.createStockMovement": createStockMovement,
   // Inter-location transfer: source item + destination location + quantity.
@@ -286,7 +286,7 @@ export const inventorySchemas = {
       notes: mediumText.optional().nullable(),
     })
     .passthrough(),
-  "inventory.listStockCounts": z.object({ limit: listLimit }).passthrough(),
+  "inventory.listStockCounts": z.object({ limit: pageSize(200) }).passthrough(),
   "inventory.listCountDueItems": z
     .object({ days: z.number().int().min(1).max(365).optional() })
     .passthrough(),
@@ -294,6 +294,6 @@ export const inventorySchemas = {
   "inventory.listLowStockItems": noArgs,
   // An agent grant's stock summary; agent-tools.ts caps its rows per call.
   "inventory.listStockLevels": z
-    .object({ query: z.string().max(200).optional().nullable(), limit: z.number().int().min(1).max(500).optional().nullable() })
+    .object({ query: z.string().max(200).optional().nullable(), limit: pageSize(500) })
     .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

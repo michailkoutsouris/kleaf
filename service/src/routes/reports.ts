@@ -233,7 +233,6 @@ const TIME_FIELDS = new Set(TIME_GRANULARITIES.map((g) => g.field));
 const CHART_TYPES = ["bar", "line", "area", "pie", "table"] as const;
 const SORTS = new Set(["value_desc", "value_asc", "label_asc", "label_desc"]);
 const DEFAULT_LIMIT = 100;
-const MAX_LIMIT = 1000;
 
 // ── SQL fragment builders (registry-driven, never user strings) ──────────────
 /** A registry entry by its key: never an inherited property such as "constructor". */
@@ -409,7 +408,7 @@ const getReportData = defineHandler(async ({ db, session, args }) => {
     sort === "label_desc" ? "report_dim DESC NULLS LAST" :
     sort === "value_asc" ? "report_value ASC NULLS LAST" : "report_value DESC NULLS LAST",
   );
-  const limit = Math.min(MAX_LIMIT, Math.max(1, Number(args.limit) || DEFAULT_LIMIT));
+  const limit = args.limit ?? DEFAULT_LIMIT;
 
   // Aliases no source has as a column: SQLite resolves a GROUP BY name to a table column first.
   type Row = { report_dim: string | number | null; report_currency: string | null; report_value: number | null; report_count: number };

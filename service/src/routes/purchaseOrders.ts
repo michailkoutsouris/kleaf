@@ -265,7 +265,7 @@ async function replaceOrderItems(
 // ── queries ─────────────────────────────────────────────────────────────────
 
 export const listPurchaseOrders = defineHandler(async ({ db, session, args }) => {
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 200)), 1), 500);
+  const limit = args.limit ?? 200;
   const q = String(args.q ?? "").trim().toLowerCase();
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
 

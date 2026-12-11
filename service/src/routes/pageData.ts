@@ -10,6 +10,7 @@ import { owed, totalsByCurrency } from "../local/balances";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
 import { listCatalogItems, listTemplates } from "./catalog";
+import { TEMPLATE_LIST_MAX } from "../validation/catalog";
 import { listCustomers } from "./customers";
 import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
@@ -80,7 +81,7 @@ const getAccommodationPageData = defineHandler(async (ctx) => {
 
 const getProductsServicesPageData = defineHandler(async (ctx) => {
   const { query, type, sector, limit, includeCatalog } = ctx.args;
-  const templates = await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? 2000 } });
+  const templates = await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? TEMPLATE_LIST_MAX } });
   const catalog = includeCatalog === false ? [] : await all(listCatalogItems, ctx);
   const activeCatalogCount = catalog.filter((item) => item.isActive).length;
   return {

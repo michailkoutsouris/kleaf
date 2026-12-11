@@ -34,6 +34,7 @@ import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -238,7 +239,7 @@ export async function insertRepairOrderSale(db: Db, a: {
       taxes: item.taxes,
       notes: item.notes,
       name: item.description ?? "Line item",
-      unitLabel: item.lineType === "labor" ? "hour" : "pcs",
+      unitLabel: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
     })),
   });
 }

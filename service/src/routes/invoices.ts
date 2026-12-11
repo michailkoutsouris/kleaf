@@ -45,6 +45,7 @@ import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "./vehicles";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 export type PaymentMethod = "cash" | "card" | "transfer" | "other";
 
@@ -193,7 +194,7 @@ export function lineFromGross(a: { id: string; description: string; quantity?: n
   const grossAmount = roundMoney(Math.max(0, Number(a.grossAmount ?? quantity * Number(a.unitPrice ?? 0) - Number(a.discountAmount ?? 0))));
   const netAmount = roundMoney(grossAmount / (1 + vatRate / 100));
   return {
-    id: a.id, description: a.description, quantity, unit: a.unit || "pcs",
+    id: a.id, description: a.description, quantity, unit: a.unit || DEFAULT_UNIT,
     unitPrice: roundMoney(Number(a.unitPrice ?? grossAmount / quantity)),
     discountAmount: roundMoney(Number(a.discountAmount ?? 0)),
     vatRate, netAmount, vatAmount: roundMoney(grossAmount - netAmount), grossAmount, notes: a.notes,
@@ -206,7 +207,7 @@ export function lineFromNet(a: { id: string; description: string; quantity?: num
   const netAmount = roundMoney(Math.max(0, Number(a.netAmount ?? quantity * Number(a.unitPrice ?? 0) - Number(a.discountAmount ?? 0))));
   const vatAmount = roundMoney(netAmount * (vatRate / 100));
   return {
-    id: a.id, description: a.description, quantity, unit: a.unit || "pcs",
+    id: a.id, description: a.description, quantity, unit: a.unit || DEFAULT_UNIT,
     unitPrice: roundMoney(Number(a.unitPrice ?? netAmount / quantity)),
     discountAmount: roundMoney(Number(a.discountAmount ?? 0)),
     vatRate, netAmount, vatAmount, grossAmount: roundMoney(netAmount + vatAmount), notes: a.notes ?? undefined,
@@ -422,7 +423,7 @@ export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[],
   return items.map((item) => {
     const line = lineFromGross({
       id: item.publicId, description: saleLineDescription(language, item),
-      quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? "pcs",
+      quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? DEFAULT_UNIT,
       unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
       vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
     });
@@ -473,7 +474,7 @@ function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
   const line = {
     id: item.publicId, description: item.description ?? item.notes ?? documentWording(language).source.repairWork,
     // The same unit codes as the order's sale (insertRepairOrderSale).
-    quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "hour" : "pcs",
+    quantity: Number(item.quantity ?? 1), unit: item.lineType === "labor" ? "hour" : DEFAULT_UNIT,
     unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), notes: item.notes ?? undefined,
   };
   // A line saved before the tax engine stored its net as its total, with a single rate on top.
@@ -725,9 +726,9 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
           id: item.publicId,
           description: saleLineDescription(language, item),
           quantity: Math.max(1, Number(item.quantity ?? 1)),
-          unit: item.unitLabel ?? "pcs",
+          unit: item.unitLabel ?? DEFAULT_UNIT,
         }))
-      : [{ id: sale.publicId, description: saleLineDescription(language, undefined, sale), quantity: 1, unit: "pcs" }]
+      : [{ id: sale.publicId, description: saleLineDescription(language, undefined, sale), quantity: 1, unit: DEFAULT_UNIT }]
     ).map((line) => ({ ...line, unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0 }));
     const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();

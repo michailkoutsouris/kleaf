@@ -5,6 +5,7 @@ import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
 import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
+import { MILEAGE_MAX } from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
@@ -1099,7 +1100,7 @@ export const vehicleSchema = z
     mileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     firstRegistrationDate: z
       .string()
@@ -1118,7 +1119,7 @@ export const vehicleSchema = z
     nextServiceDueMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     motDueDate: z
       .string()
@@ -1212,7 +1213,7 @@ export const repairOrderSchema = z.object({
   mileageAtService: z
     .number()
     .min(0, "Mileage cannot be negative")
-    .max(99999999, "Mileage is too large")
+    .max(MILEAGE_MAX, "Mileage is too large")
     .optional(),
   complaint: z.string().max(2000).trim().optional(),
   diagnosis: z.string().max(2000).trim().optional(),
@@ -1351,7 +1352,7 @@ export const rentalAgreementSchema = z
     pickupMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     dailyRate: z
       .number({ invalid_type_error: "Daily rate is required" })
@@ -1398,7 +1399,7 @@ export const rentalAgreementCloseSchema = z
     returnMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     finalAmount: z
       .number()

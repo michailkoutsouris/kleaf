@@ -51,7 +51,6 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 import { errorToast } from "@/lib/errors";
 
-const TEMPLATE_LIMIT = 2000;
 const ProductsServicesIcon = MODULES["products-services"].icon;
 
 
@@ -119,7 +118,6 @@ const ProductsServices = () => {
       // The server filters by every chosen type and sector.
       type: templateFilters.type.length > 0 ? templateFilters.type : undefined,
       sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
-      limit: TEMPLATE_LIMIT,
       includeCatalog: false,
     }),
     [templateFilters, debouncedQuery],

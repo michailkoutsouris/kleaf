@@ -207,14 +207,9 @@ async function undocumentedSales(
   });
 }
 
-function parseRange(args: Record<string, unknown>): { from: string; to: string } {
-  const from = String(args.from ?? "").slice(0, 10);
-  const to = String(args.to ?? "").slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
-    throw new HttpError(400, "A from/to date range (YYYY-MM-DD) is required");
-  }
-  if (from > to) throw new HttpError(400, "The from date must not be after the to date");
-  return { from, to };
+function parseRange(args: Record<string, string>): { from: string; to: string } {
+  if (args.from > args.to) throw new HttpError(400, "The from date must not be after the to date");
+  return { from: args.from, to: args.to };
 }
 
 /** The period's journals. A record that names no currency is in the business currency. */

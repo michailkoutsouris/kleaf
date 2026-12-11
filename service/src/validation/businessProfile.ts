@@ -22,5 +22,5 @@ export const businessProfileSchemas = {
       postalCode: issuerField,
       region: issuerField,
     })
-    .strict(),
+    .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

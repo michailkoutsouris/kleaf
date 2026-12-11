@@ -40,6 +40,7 @@ import {
 } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -276,10 +277,9 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
   return { ...base, suppliers, recentMovements };
 }
 
-const DEFAULT_UNIT = "pcs";
 
 export const listInventoryItems = defineHandler(async ({ db, session, args }) => {
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 500)), 1), 500);
+  const limit = args.limit ?? 500;
   const q = String(args.q ?? "").trim().toLowerCase();
 
   const [allItems, cats, sups] = await Promise.all([
@@ -342,7 +342,7 @@ const listStockLevels = defineHandler(async (ctx) => {
       quantityOnHand: item.currentStock,
     }))
     .sort((l, r) => l.name.localeCompare(r.name) || (l.location?.name ?? "").localeCompare(r.location?.name ?? ""))
-    .slice(0, Number(args.limit ?? 20));
+    .slice(0, args.limit ?? 20);
 });
 
 const getInventoryItem = defineHandler(async ({ db, session, args }) => {
@@ -505,7 +505,7 @@ const deleteInventoryItem = defineHandler(async ({ pool, session, args }) =>
   }));
 
 const listStockMovements = defineHandler(async ({ db, session, args }) => {
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
+  const limit = args.limit ?? 100;
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
     const item = await findLive(db, inventoryItems, String(args.itemId));
@@ -731,7 +731,7 @@ async function mapStockCount(db: Db, count: Count) {
 }
 
 const listStockCounts = defineHandler(async ({ db, session, args }) => {
-  const limit = Math.min(Math.max(Math.trunc(Number(args.limit ?? 100)), 1), 200);
+  const limit = args.limit ?? 100;
   const counts = await db
     .select()
     .from(inventoryStockCounts)
@@ -1046,7 +1046,7 @@ export function countDueItems(
 }
 
 const listCountDueItems = defineHandler(async ({ db, session, args }) => {
-  const days = Math.min(365, Math.max(1, Math.trunc(Number(args.days)) || COUNT_DUE_DAYS));
+  const days = args.days ?? COUNT_DUE_DAYS;
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),
     db.select().from(inventoryStockCounts),

@@ -11,6 +11,7 @@ import {
   mutationBase,
   noArgs,
   optionalIdArg,
+  pageSize,
   shortText,
   taxGroupId,
   z,
@@ -20,6 +21,17 @@ import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const itemType = z.enum(CATALOG_ITEM_TYPES.values);
+
+/** The most starter templates one search lists: more than the starter catalog holds, so a page can ask for them all. */
+export const TEMPLATE_LIST_MAX = 2000;
+
+/** A starter-template search: a type or a sector is one value or several (a page's multi-select filters). */
+export const templateSearch = {
+  query: shortText.optional().nullable(),
+  sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
+  type: z.union([itemType, z.array(itemType).max(10)]).optional().nullable(),
+  limit: pageSize(TEMPLATE_LIST_MAX),
+};
 
 const manualTemplate = z
   .object({
@@ -84,22 +96,14 @@ export const catalogImportCells = z
   .passthrough();
 
 export const catalogSchemas = {
-  "catalog.listTemplates": z
-    .object({
-      query: shortText.optional().nullable(),
-      sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
-      type: z.union([itemType, z.array(itemType).max(10)]).optional().nullable(),
-      // Handler clamps to [1, 2000] (wider than the shared listLimit).
-      limit: z.number().finite().min(1).max(2000).optional().nullable(),
-    })
-    .passthrough(),
+  "catalog.listTemplates": z.object(templateSearch).passthrough(),
   "catalog.listCatalogItems": noArgs,
   "catalog.getCatalogItem": z.object({ id: optionalIdArg }).passthrough(),
   // An agent grant's catalog search; agent-tools.ts caps its rows per call.
   "catalog.searchCatalog": z
     .object({
       query: z.string().max(200).optional().nullable(),
-      limit: z.number().int().min(1).max(500).optional().nullable(),
+      limit: pageSize(500),
     })
     .passthrough(),
   "catalog.upsertCatalogItem": upsertCatalogItem,

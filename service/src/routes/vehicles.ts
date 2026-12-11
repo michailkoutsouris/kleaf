@@ -30,9 +30,7 @@ async function resolveCustomer(db: Db, customerPublicId?: string | null) {
 }
 
 function buildPayload(args: Record<string, any>, customerPublicId: string | null, today: string) {
-  const make = String(args.make ?? "").trim();
-  const model = String(args.model ?? "").trim();
-  if (!make || !model) throw new HttpError(400, "Make and model are required");
+  const { make, model } = args;
   const mileage = args.mileage ?? null;
   return {
     ownership: String(args.ownership ?? "customer"),
@@ -114,10 +112,7 @@ const deleteVehicle = defineHandler(async ({ pool, session, args }) =>
   }));
 
 const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
-  const mileage = Number(args.mileage);
-  if (!Number.isFinite(mileage) || mileage < 0 || mileage > 99999999) {
-    throw new HttpError(400, "Invalid mileage");
-  }
+  const mileage: number = args.mileage;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, vehicles, args.id, "Vehicle", expectedVersion);
     const updated = await updateVersioned(tx, vehicles, existing, expectedVersion, { mileage, mileageUpdatedAt: session.today });

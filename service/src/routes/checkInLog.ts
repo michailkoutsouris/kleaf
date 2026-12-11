@@ -83,7 +83,7 @@ const listEntries = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
     .orderBy(desc(vehicleCheckIns.checkedInAt))
-    .limit(Math.min(Number(args.limit ?? 500), 1000));
+    .limit(args.limit ?? 500);
   return rows.map(withId);
 });
 

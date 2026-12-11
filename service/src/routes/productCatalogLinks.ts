@@ -20,6 +20,7 @@ import {
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
+import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -103,7 +104,7 @@ function mapComponent(c: Component, inv: InvItem) {
     inventoryItemId: inv.publicId,
     sku: inv.sku,
     itemName: inv.itemName,
-    unit: inv.unitOfMeasure ?? "pcs",
+    unit: inv.unitOfMeasure ?? DEFAULT_UNIT,
     currentStock: Number(inv.currentStock ?? 0),
     itemCostPrice: Number(inv.costPrice ?? 0),
     quantityRequired,

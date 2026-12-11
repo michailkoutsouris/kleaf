@@ -1,6 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind } from "@/shared/vocabularies";
+import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, RecurringExpenseCadence } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 
@@ -276,7 +276,7 @@ export interface RecurringExpenseRecord {
   name: string;
   supplierId: string | null;
   amount: number;
-  cadence: "weekly" | "monthly" | "quarterly" | "yearly";
+  cadence: RecurringExpenseCadence;
   nextDueDate: string;
   isActive: boolean;
   notes?: string;
@@ -290,7 +290,7 @@ export const saveRecurringExpense = async (payload: {
   name: string;
   supplierId?: string | null;
   amount: number;
-  cadence: "weekly" | "monthly" | "quarterly" | "yearly";
+  cadence: RecurringExpenseCadence;
   nextDueDate: string;
   isActive?: boolean;
   notes?: string;
