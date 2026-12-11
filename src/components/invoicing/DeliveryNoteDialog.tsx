@@ -126,7 +126,7 @@ export function DeliveryNoteDialog({
               <Input
                 id={`${uid}-da-plate`}
                 value={vehiclePlate}
-                placeholder={t("e.g. ΑΒΧ-1234")}
+                placeholder={t("ABC-1234")}
                 onChange={(e) => setVehiclePlate(e.target.value)}
                 maxLength={MAX.vehiclePlate}
               />

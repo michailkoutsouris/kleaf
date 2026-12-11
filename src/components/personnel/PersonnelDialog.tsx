@@ -33,6 +33,7 @@ import { JOB_TITLE_FIELDS, savePersonnel, updatePersonnel, type Personnel, type 
 import { maxLengths, personnelSchema } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 import { errorToast } from "@/lib/errors";
+import { numberOrUndefined } from "@/lib/formats";
 
 const MAX = maxLengths(personnelSchema);
 
@@ -44,14 +45,6 @@ interface PersonnelDialogProps {
   /** Receives the saved person, so a host form (sidecar quick-add) can pick them. */
   onSaved?: (person: Personnel) => void;
 }
-
-const optionalNumber = (value: string) => {
-  if (!value.trim()) {
-    return undefined;
-  }
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : undefined;
-};
 
 const PersonnelDialog = ({
   open,
@@ -144,8 +137,8 @@ const PersonnelDialog = ({
       startDate: startDate || undefined,
       endDate: endDate || undefined,
       payType: payType || undefined,
-      salaryAmount: optionalNumber(salaryAmount),
-      hourlyRate: optionalNumber(hourlyRate),
+      salaryAmount: numberOrUndefined(salaryAmount),
+      hourlyRate: numberOrUndefined(hourlyRate),
       email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       taxId: taxId.trim() || undefined,

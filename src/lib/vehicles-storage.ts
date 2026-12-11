@@ -389,6 +389,22 @@ export async function completeRepairOrder(id: string, version: number) {
 
 export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
+/** A vehicle in or out of the yard (VCI-), as checkInLog.listEntries returns it. */
+export type CheckInEntry = {
+  id: string;
+  publicId: string;
+  vehiclePlate: string;
+  vehiclePublicId?: string | null;
+  customerPublicId?: string | null;
+  entryType: CheckInEntryType;
+  checkedInAt: number;
+  checkedOutAt?: number | null;
+  relatedEntityType?: string | null;
+  relatedPublicId?: string | null;
+  notes?: string | null;
+  version: number;
+};
+
 /** A walk-in, or an entry a repair order did not open on its own. */
 export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
   const saved = await rpcMutation(api.checkInLog.addEntry, {

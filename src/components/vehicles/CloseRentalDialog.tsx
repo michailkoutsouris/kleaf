@@ -9,7 +9,7 @@ import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday } from "@/lib/formats";
+import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
 import { maxLengths, rentalAgreementCloseSchema } from "@/lib/validation";
@@ -23,12 +23,6 @@ interface CloseRentalDialogProps {
   open: boolean;
   onClose: () => void;
   rental: RentalAgreementRecord | null;
-}
-
-function toNumberOrUndefined(value: string): number | undefined {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) => {
@@ -59,8 +53,8 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
         if (!rental) return null;
         const data = form.check(rentalAgreementCloseSchema, {
           actualReturnAt,
-          returnMileage: toNumberOrUndefined(returnMileage),
-          finalAmount: toNumberOrUndefined(finalAmount),
+          returnMileage: numberOrUndefined(returnMileage),
+          finalAmount: numberOrUndefined(finalAmount),
           damageNotes: damageNotes.trim() || undefined,
         });
         if (!data) return null;

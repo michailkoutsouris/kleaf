@@ -51,6 +51,7 @@ import {
   VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
 import { errorToast } from "@/lib/errors";
+import { numberOrUndefined } from "@/lib/formats";
 
 const MAX = maxLengths(vehicleSchema);
 
@@ -67,12 +68,6 @@ interface VehicleDialogProps {
 
 
 type VehicleField = "make" | "model" | "customerId";
-
-function toNumberOrUndefined(value: string): number | undefined {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
 
 function toStringOrEmpty(value: number | undefined | null): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "";
@@ -165,9 +160,9 @@ const VehicleDialog = ({
     () =>
       VEHICLE_COLORS.map((entry) => ({
         value: entry.value,
-        label: t(entry.label),
+        label: t(entry.value),
         leftAdornment: <ColorDot color={entry.hex} />,
-        keywords: [entry.label, entry.value],
+        keywords: [entry.value],
       })),
     [language],
   );
@@ -233,19 +228,19 @@ const VehicleDialog = ({
       licensePlate: licensePlate.trim() || undefined,
       make: make.trim(),
       model: model.trim(),
-      year: toNumberOrUndefined(year),
+      year: numberOrUndefined(year),
       trim: trim.trim() || undefined,
       bodyType: bodyType || undefined,
       fuelType: fuelType || undefined,
       transmission: transmission || undefined,
       color: color || undefined,
-      engineSizeCc: toNumberOrUndefined(engineSizeCc),
-      enginePowerKw: toNumberOrUndefined(enginePowerKw),
+      engineSizeCc: numberOrUndefined(engineSizeCc),
+      enginePowerKw: numberOrUndefined(enginePowerKw),
       driveType: driveType || undefined,
-      mileage: toNumberOrUndefined(mileage),
+      mileage: numberOrUndefined(mileage),
       firstRegistrationDate: firstRegistrationDate || undefined,
       nextServiceDueDate: nextServiceDueDate || undefined,
-      nextServiceDueMileage: toNumberOrUndefined(nextServiceDueMileage),
+      nextServiceDueMileage: numberOrUndefined(nextServiceDueMileage),
       motDueDate: motDueDate || undefined,
       insuranceExpiryDate: insuranceExpiryDate || undefined,
       notes: notes.trim() || undefined,
@@ -505,7 +500,7 @@ const VehicleDialog = ({
               id={`${uid}-vehicle-trim`}
               value={trim}
               onChange={(event) => setTrim(event.target.value)}
-              placeholder="GT-Line, RS, …"
+              placeholder={t("GT-Line, RS, …")}
               maxLength={MAX.trim}
             />
           </Field>

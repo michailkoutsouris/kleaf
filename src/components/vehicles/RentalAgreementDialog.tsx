@@ -33,7 +33,7 @@ import {
   RENTAL_STATUS,
 } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
+import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
@@ -50,12 +50,6 @@ interface RentalAgreementDialogProps {
 }
 
 type RentalField = "vehicleId" | "customerId" | "expectedReturnAt";
-
-function toNumberOrUndefined(value: string): number | undefined {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
 
 const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
   const { timeZone } = useBusiness();
@@ -146,9 +140,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       customerId,
       pickupAt,
       expectedReturnAt,
-      pickupMileage: toNumberOrUndefined(pickupMileage),
+      pickupMileage: numberOrUndefined(pickupMileage),
       dailyRate: Number(dailyRate),
-      depositAmount: toNumberOrUndefined(depositAmount),
+      depositAmount: numberOrUndefined(depositAmount),
       paymentStatus,
       agreementStatus,
       pickupLocation: pickupLocation.trim() || undefined,

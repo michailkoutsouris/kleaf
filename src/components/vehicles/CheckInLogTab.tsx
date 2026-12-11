@@ -10,14 +10,13 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
@@ -28,7 +27,7 @@ import { defineVocabulary } from "@/lib/vocabulary";
 import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { addCheckInEntry, closeCheckInEntry, deleteCheckInEntry, type CheckInEntryType } from "@/lib/vehicles-storage";
+import { addCheckInEntry, closeCheckInEntry, deleteCheckInEntry, type CheckInEntry, type CheckInEntryType } from "@/lib/vehicles-storage";
 import { setCheckInAutoEntries } from "@/lib/settings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSettings } from "@/context/BusinessContext";
@@ -39,20 +38,6 @@ import { checkInEntrySchema, maxLengths } from "@/lib/validation";
 
 const MAX = maxLengths(checkInEntrySchema);
 
-export type CheckInEntry = {
-  id: string;
-  publicId: string;
-  vehiclePlate: string;
-  vehiclePublicId?: string | null;
-  customerPublicId?: string | null;
-  entryType: CheckInEntryType;
-  checkedInAt: number;
-  checkedOutAt?: number | null;
-  relatedEntityType?: string | null;
-  relatedPublicId?: string | null;
-  notes?: string | null;
-  version: number;
-};
 
 const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries);
 
@@ -286,56 +271,48 @@ export function CheckInLogTab({
         )}
       >
         <div>
-          <FieldRow>
-            <Field name="vehiclePlate">
-              <FieldLabel htmlFor={`${uid}-check-in-plate`} required>
-                {t("Vehicle plate")}
-              </FieldLabel>
-              <Input
-                id={`${uid}-check-in-plate`}
-                value={plate}
-                placeholder={t("e.g. ΑΒΧ-1234")}
-                onChange={(e) => {
-                  setPlate(e.target.value);
-                  form.clear("vehiclePlate");
-                }}
-                maxLength={MAX.vehiclePlate}
-                aria-required="true"
-                aria-invalid={plateError ? true : undefined}
-                aria-describedby={plateError ? `${uid}-check-in-plate-error` : undefined}
-              />
-              {plateError ? (
-                <FieldError id={`${uid}-check-in-plate-error`}>{plateError}</FieldError>
-              ) : null}
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-check-in-type`}>{t("Type")}</FieldLabel>
-              <Select
-                value={entryType}
-                onValueChange={(v) =>
-                  setEntryType(v as CheckInEntryType)
-                }
-              >
-                <SelectTrigger id={`${uid}-check-in-type`}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectOptions options={ENTRY_TYPE.options()} />
-                </SelectContent>
-              </Select>
-            </Field>
-          </FieldRow>
-          <Field className="mt-4">
-            <FieldLabel htmlFor={`${uid}-check-in-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-check-in-notes`}
-              value={notes}
-              placeholder={t("Optional")}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={MAX.notes}
-              rows={2}
-            />
-          </Field>
+          <FieldSection title={t("Vehicle")}>
+            <FieldRow>
+              <Field name="vehiclePlate">
+                <FieldLabel htmlFor={`${uid}-check-in-plate`} required>
+                  {t("Vehicle plate")}
+                </FieldLabel>
+                <Input
+                  id={`${uid}-check-in-plate`}
+                  value={plate}
+                  placeholder={t("ABC-1234")}
+                  onChange={(e) => {
+                    setPlate(e.target.value);
+                    form.clear("vehiclePlate");
+                  }}
+                  maxLength={MAX.vehiclePlate}
+                  aria-required="true"
+                  aria-invalid={plateError ? true : undefined}
+                  aria-describedby={plateError ? `${uid}-check-in-plate-error` : undefined}
+                />
+                {plateError ? (
+                  <FieldError id={`${uid}-check-in-plate-error`}>{plateError}</FieldError>
+                ) : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-check-in-type`}>{t("Type")}</FieldLabel>
+                <Select
+                  value={entryType}
+                  onValueChange={(v) =>
+                    setEntryType(v as CheckInEntryType)
+                  }
+                >
+                  <SelectTrigger id={`${uid}-check-in-type`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectOptions options={ENTRY_TYPE.options()} />
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldRow>
+          </FieldSection>
+          <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
           <FormDialogFooter>
             <Button
               type="button"

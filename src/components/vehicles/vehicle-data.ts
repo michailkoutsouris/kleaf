@@ -409,48 +409,46 @@ export const VEHICLE_DRIVE_TYPE = defineVocabulary({
 });
 
 interface VehicleColor {
-  /** Stable internal id stored on the record. */
+  /** Stable id stored on the record; also its untranslated label key, passed through `t()` in the UI. */
   value: string;
-  /** Untranslated label key — passed through `t()` in the UI. */
-  label: string;
   /** Visual swatch color (CSS color string). */
   hex: string;
 }
 
 export const VEHICLE_COLORS: readonly VehicleColor[] = [
-  { value: "Black", label: "Black", hex: "#0a0a0a" },
-  { value: "White", label: "White", hex: "#fafafa" },
-  { value: "Pearl White", label: "Pearl White", hex: "#f5f5f4" },
-  { value: "Silver", label: "Silver", hex: "#c0c0c0" },
-  { value: "Light Grey", label: "Light Grey", hex: "#a1a1aa" },
-  { value: "Grey", label: "Grey", hex: "#6b7280" },
-  { value: "Dark Grey", label: "Dark Grey", hex: "#3f3f46" },
-  { value: "Anthracite", label: "Anthracite", hex: "#1f2937" },
-  { value: "Champagne", label: "Champagne", hex: "#d4af96" },
-  { value: "Beige", label: "Beige", hex: "#e7d2b6" },
-  { value: "Cream", label: "Cream", hex: "#f5e6c8" },
-  { value: "Gold", label: "Gold", hex: "#d4af37" },
-  { value: "Bronze", label: "Bronze", hex: "#9c6f3a" },
-  { value: "Brown", label: "Brown", hex: "#7c5a3a" },
-  { value: "Maroon", label: "Maroon", hex: "#7f1d1d" },
-  { value: "Red", label: "Red", hex: "#dc2626" },
-  { value: "Dark Red", label: "Dark Red", hex: "#991b1b" },
-  { value: "Pink", label: "Pink", hex: "#ec4899" },
-  { value: "Orange", label: "Orange", hex: "#f97316" },
-  { value: "Yellow", label: "Yellow", hex: "#facc15" },
-  { value: "Lime", label: "Lime", hex: "#a3e635" },
-  { value: "Light Green", label: "Light Green", hex: "#86efac" },
-  { value: "Green", label: "Green", hex: "#16a34a" },
-  { value: "Dark Green", label: "Dark Green", hex: "#14532d" },
-  { value: "British Racing Green", label: "British Racing Green", hex: "#004225" },
-  { value: "Turquoise", label: "Turquoise", hex: "#06b6d4" },
-  { value: "Light Blue", label: "Light Blue", hex: "#7dd3fc" },
-  { value: "Blue", label: "Blue", hex: "#2563eb" },
-  { value: "Dark Blue", label: "Dark Blue", hex: "#1e3a8a" },
-  { value: "Navy", label: "Navy", hex: "#1e293b" },
-  { value: "Purple", label: "Purple", hex: "#7c3aed" },
-  { value: "Magenta", label: "Magenta", hex: "#d946ef" },
-  { value: "Other", label: "Other", hex: "transparent" },
+  { value: "Black", hex: "#0a0a0a" },
+  { value: "White", hex: "#fafafa" },
+  { value: "Pearl White", hex: "#f5f5f4" },
+  { value: "Silver", hex: "#c0c0c0" },
+  { value: "Light Grey", hex: "#a1a1aa" },
+  { value: "Grey", hex: "#6b7280" },
+  { value: "Dark Grey", hex: "#3f3f46" },
+  { value: "Anthracite", hex: "#1f2937" },
+  { value: "Champagne", hex: "#d4af96" },
+  { value: "Beige", hex: "#e7d2b6" },
+  { value: "Cream", hex: "#f5e6c8" },
+  { value: "Gold", hex: "#d4af37" },
+  { value: "Bronze", hex: "#9c6f3a" },
+  { value: "Brown", hex: "#7c5a3a" },
+  { value: "Maroon", hex: "#7f1d1d" },
+  { value: "Red", hex: "#dc2626" },
+  { value: "Dark Red", hex: "#991b1b" },
+  { value: "Pink", hex: "#ec4899" },
+  { value: "Orange", hex: "#f97316" },
+  { value: "Yellow", hex: "#facc15" },
+  { value: "Lime", hex: "#a3e635" },
+  { value: "Light Green", hex: "#86efac" },
+  { value: "Green", hex: "#16a34a" },
+  { value: "Dark Green", hex: "#14532d" },
+  { value: "British Racing Green", hex: "#004225" },
+  { value: "Turquoise", hex: "#06b6d4" },
+  { value: "Light Blue", hex: "#7dd3fc" },
+  { value: "Blue", hex: "#2563eb" },
+  { value: "Dark Blue", hex: "#1e3a8a" },
+  { value: "Navy", hex: "#1e293b" },
+  { value: "Purple", hex: "#7c3aed" },
+  { value: "Magenta", hex: "#d946ef" },
+  { value: "Other", hex: "transparent" },
 ];
 
 /** A vehicle's paint as a CSS colour, for its `ColorDot`; undefined for a colour not in the list. */

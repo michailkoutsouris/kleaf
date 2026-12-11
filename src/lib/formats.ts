@@ -161,6 +161,13 @@ export function formatNumber(
   return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
 }
 
+/** A typed number field's value; blank or not a number is undefined. */
+export function numberOrUndefined(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 /** The number formatter itself, for code that keeps one (charts); ask again after a format change. */
 export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) => {
   const format = cached("number", locale, options, () => new Intl.NumberFormat(locale, options));

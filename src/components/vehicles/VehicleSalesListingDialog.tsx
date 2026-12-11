@@ -44,7 +44,7 @@ import {
   LISTING_STATUS,
 } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday } from "@/lib/formats";
+import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
@@ -57,12 +57,6 @@ interface VehicleSalesListingDialogProps {
   listing?: VehicleSalesListingRecord;
   vehicles: VehicleRecord[];
   onSaved?: (listing: VehicleSalesListingRecord) => void;
-}
-
-function toNumberOrUndefined(value: string): number | undefined {
-  if (!value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
 }
 
 const VehicleSalesListingDialog = ({
@@ -149,11 +143,11 @@ const VehicleSalesListingDialog = ({
       .filter(Boolean);
     const data = form.check(vehicleSalesListingSchema, {
       vehicleId,
-      acquisitionCost: toNumberOrUndefined(acquisitionCost),
+      acquisitionCost: numberOrUndefined(acquisitionCost),
       acquisitionDate: acquisitionDate || undefined,
       acquisitionSource: acquisitionSource || undefined,
-      askingPrice: toNumberOrUndefined(askingPrice),
-      minimumPrice: toNumberOrUndefined(minimumPrice),
+      askingPrice: numberOrUndefined(askingPrice),
+      minimumPrice: numberOrUndefined(minimumPrice),
       listingStatus,
       description: description.trim() || undefined,
       featurePoints: features.length > 0 ? features : undefined,

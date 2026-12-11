@@ -163,3 +163,13 @@ describe("discreet mode", () => {
     restarted.setDiscreet(false);
   });
 });
+
+describe("numberOrUndefined", () => {
+  it("reads a typed number and leaves blank or junk undefined", async () => {
+    const { numberOrUndefined } = await formatsOn("en-US");
+    expect(numberOrUndefined("12.5")).toBe(12.5);
+    expect(numberOrUndefined("0")).toBe(0);
+    expect(numberOrUndefined("  ")).toBeUndefined();
+    expect(numberOrUndefined("abc")).toBeUndefined();
+  });
+});
