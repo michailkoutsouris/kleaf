@@ -1006,6 +1006,7 @@ export const en: Record<string, string> = {
   "Document kind": "Document kind",
   "Customer sale": "Customer sale",
   "Customer sale reversal": "Customer sale reversal",
+  "History reversal": "History reversal",
   "From quote {{id}}": "From quote {{id}}",
   "Repair order {{id}}": "Repair order {{id}}",
   "Rental {{id}}": "Rental {{id}}",

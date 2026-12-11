@@ -35,6 +35,7 @@ describe("record sources", () => {
     expect(words({ referenceType: "import", referenceId: "cmid", movementType: "initial", direction: "in" })).toBe("Opening stock");
     expect(words({ referenceType: "repair_order", referenceId: "ROR-1", movementType: "out", direction: "out" })).toBe("Repair order ROR-1");
     expect(words({ referenceType: "purchase_order", referenceId: "POR-1", movementType: "in", direction: "in" })).toBe("Purchase order receipt");
+    expect(words({ referenceType: "reversal", referenceId: "ACT-1", movementType: "adjustment", direction: "in" })).toBe("History reversal");
     expect(words({ referenceType: "manual", movementType: "adjustment", direction: "in" })).toBeUndefined();
   });
 });

@@ -458,10 +458,10 @@ function adjustStock(
   tx.run(sql`
     INSERT INTO inventory_stock_movements
       (id, public_id, created_at, inventory_item_id, movement_type, quantity,
-       stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail, notes)
+       stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail)
     VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
       ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
-      ${detail ? JSON.stringify(detail) : null}, 'History reversal: compensating adjustment')`);
+      ${detail ? JSON.stringify(detail) : null})`);
 }
 
 const inventoryItem = (tx: LocalDb, publicId: string) =>

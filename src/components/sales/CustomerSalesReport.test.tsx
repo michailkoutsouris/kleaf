@@ -188,4 +188,21 @@ describe("CustomerSalesReport", () => {
 
     expect(screen.queryByText("Premium oil filter")).not.toBeInTheDocument();
   });
+
+  it("words a repair order's free-text line with no description as repair work", async () => {
+    const user = userEvent.setup();
+    const [sale] = SALES_FIXTURES;
+    const fromRepair = {
+      ...sale,
+      sourceType: "repair_order",
+      sourceId: "ROR-AAAABBBB",
+      items: [{ ...sale.items![0], catalogItemId: "", name: null, notes: null }],
+    };
+    render(<CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={[fromRepair]} />);
+
+    await user.click(screen.getByRole("button", { name: "Show details" }));
+
+    expect(screen.getByText("Repair work")).toBeInTheDocument();
+    expect(screen.queryByText("Catalog item")).not.toBeInTheDocument();
+  });
 });

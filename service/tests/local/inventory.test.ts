@@ -283,7 +283,11 @@ describe("inventory changes in History", () => {
       { movement_type: "out", quantity: -4, stock_before: 10, stock_after: 6, unit_cost: 1.25, reference_type: "manual", reference_id: null },
       { movement_type: "adjustment", quantity: 4, stock_before: 6, stock_after: 10, unit_cost: 1.25, reference_type: "reversal", reference_id: moved.id },
     ]);
-    expect(db.all("SELECT public_id FROM inventory_stock_movements WHERE reference_type = 'reversal'")[0].public_id).toMatch(/^MOV-/);
+    // The source is the reference; the window words it (record-source.ts), so no note is stored.
+    expect(db.all("SELECT public_id, notes FROM inventory_stock_movements WHERE reference_type = 'reversal'")[0]).toMatchObject({
+      public_id: expect.stringMatching(/^MOV-/),
+      notes: null,
+    });
     expect((await history(service)).map((e) => [e.action, e.changeSource])).toEqual([
       ["create", "desktop"],
       ["update", "mcp:Test agent"],

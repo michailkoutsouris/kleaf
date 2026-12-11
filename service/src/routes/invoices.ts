@@ -539,7 +539,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
       customer,
       lineItems: [{
         ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle), quantity: 1, unit: "vehicle",
-        unitPrice: soldPrice, notes: vehicle.vin ? `VIN: ${vehicle.vin}` : undefined,
+        unitPrice: soldPrice, notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
         { label: w.listingId, value: listing.publicId },

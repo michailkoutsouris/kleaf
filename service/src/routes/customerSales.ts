@@ -74,11 +74,6 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
     .where(eq(customers.id, customer.id));
 }
 
-/**
- * A sale another module records by itself (a vehicle sale, a closed rental,
- * an invoiced repair order) counts in its customer's purchases and visits,
- * as a sale saved here does, so deleting it later takes off what was added.
- */
 /** The record that made a sale by itself: its entity type and publicId. */
 export interface SaleSource { type: "quote" | "repair_order" | "rental_agreement" | "vehicle_sales_listing"; id: string }
 
@@ -86,10 +81,12 @@ type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "create
 
 /**
  * Records the customer sale another record makes (an invoiced repair order, a
- * returned rental, a sold listing): the sale, its already-taxed lines and the
- * customer's purchase totals, in the caller's transaction. Takes no stock: the
- * record took its own. The sale keeps its source, not a note about it: the
- * window words that. Returns the sale's public id.
+ * returned rental, a sold listing): the sale and its already-taxed lines, in
+ * the caller's transaction. It counts in the customer's purchases and visits
+ * as a sale saved here does, so deleting it later takes off what was added.
+ * Takes no stock: the record took its own. The
+ * sale keeps its source, not a note about it: the window words that. Returns
+ * the sale's public id.
  */
 export async function recordSale(db: Db, sale: {
   customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: PaymentMethod;

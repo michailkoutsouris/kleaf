@@ -25,6 +25,7 @@ const WORDING: Readonly<Record<string, (id: string) => string>> = {
   purchase_order: () => t("Purchase order receipt"),
   import: () => t("Opening stock"),
   initial_stock: () => t("Initial Stock"),
+  reversal: () => t("History reversal"),
 };
 
 /** The record's source worded in the window's language, or undefined when it has none worth saying. */

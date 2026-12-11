@@ -228,7 +228,7 @@ const de: DocumentWording = {
     vehicle: "Fahrzeug",
     vin: "FIN",
     plate: "Kennzeichen",
-    listingId: "Angebots-Nr.",
+    listingId: "Inserats-Nr.",
     rentalId: "Miet-Nr.",
     rentalPeriod: "Mietzeitraum",
     pickupMileage: "Km-Stand bei Abholung",

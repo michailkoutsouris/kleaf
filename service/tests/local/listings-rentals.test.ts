@@ -286,9 +286,11 @@ describe("vehicle sale and rental invoices", () => {
     const { service, acmeId, dealerId, count, numbers } = await invoicing();
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealerId, listingStatus: "available", askingPrice: 15000 });
 
-    const args = { id: listing.id, soldToCustomerId: acmeId, soldPrice: 14000, soldAt: "2026-06-10", clientMutationId: crypto.randomUUID() };
+    const args = { id: listing.id, soldToCustomerId: acmeId, soldPrice: 14000, soldAt: "2026-06-10", language: "de", clientMutationId: crypto.randomUUID() };
     const invoice = await call(service, "invoices.createVehicleSaleInvoice", args);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_sale_listing", sourcePublicId: listing.id, documentNumber: "INV-00001" });
+    // The line's VIN is labelled in the document's language, as its source details are.
+    expect(invoice.lineItems[0].notes).toBe("FIN: WAU123");
     expect(invoice.totals.grossAmount).toBe(14000);
     // Changed for #45: the listing's tax group (here the Greek default, VAT 24% included) instead of a forced 0%.
     expect(invoice.lineItems).toMatchObject([{ quantity: 1, grossAmount: 14000, netAmount: 11290.32, vatAmount: 2709.68, vatRate: 24, taxGroupId: "vat-24" }]);

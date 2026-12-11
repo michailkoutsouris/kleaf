@@ -1006,6 +1006,7 @@ export const de: Record<string, string> = {
   "Document kind": "Belegart",
   "Customer sale": "Kundenverkauf",
   "Customer sale reversal": "Storno Kundenverkauf",
+  "History reversal": "Im Verlauf rückgängig gemacht",
   "From quote {{id}}": "Aus Angebot {{id}}",
   "Repair order {{id}}": "Reparaturauftrag {{id}}",
   "Rental {{id}}": "Vermietung {{id}}",

@@ -1005,6 +1005,7 @@ export const el: Record<string, string> = {
   "Document kind": "Τύπος παραστατικού",
   "Customer sale": "Πώληση πελάτη",
   "Customer sale reversal": "Αντιλογισμός πώλησης πελάτη",
+  "History reversal": "Αναίρεση από το Ιστορικό",
   "From quote {{id}}": "Από την προσφορά {{id}}",
   "Repair order {{id}}": "Εντολή επισκευής {{id}}",
   "Rental {{id}}": "Ενοικίαση {{id}}",

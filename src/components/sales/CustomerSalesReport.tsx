@@ -369,7 +369,7 @@ const CustomerSalesReport = ({
                   <TableCell>
                     <div className="min-w-48">
                       <DataTablePrimaryText>
-                        {item.name || t("Catalog item")}
+                        {item.name || item.notes || (sale.sourceType === "repair_order" ? t("Repair work") : t("Item"))}
                       </DataTablePrimaryText>
                       <DataTableSecondaryText>
                         {item.catalogItemId}
