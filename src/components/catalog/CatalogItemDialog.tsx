@@ -46,10 +46,8 @@ import {
   catalogItemSchema,
   catalogManualTemplateSchema,
   maxLengths,
-  validateInput,
 } from "@/lib/validation";
 
-const MAX = maxLengths(catalogItemSchema);
 import {
   getCatalogUnitOptions,
   getUnitSelectOptions,
@@ -58,6 +56,8 @@ import {
 import { roundMoney } from "@/shared/tax-engine";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(catalogItemSchema);
 
 type CatalogDialogSubmitPayload = CatalogItemFormValues & {
   manualTemplate?: ManualTemplatePayload;
@@ -201,27 +201,14 @@ const CatalogItemDialog = ({
   };
 
   const handleSubmit = async () => {
-    const numericPrice = Number(formState.defaultPrice || 0);
     const taxGroupId = formState.taxGroupId || taxSettings.defaultTaxGroup || null;
     // The group's tax on a net of 100: the single rate that quotes, repair
     // orders and invoices still read from the item until #45 moves them to the engine.
     const numericVat = computeLineTaxes(taxSettings, { amount: 100, pricesIncludeTax: false, taxGroupId }).tax;
 
-    // What the form can tell is wrong is said under the field; anything else
-    // the schema refuses below is still a toast.
-    const refused = {
-      customName: formState.customName.trim() ? undefined : t("Display name is required"),
-      defaultPrice: Number.isNaN(numericPrice)
-        ? t("Please provide valid numeric values.")
-        : numericPrice < 0
-          ? t("Default price cannot be negative")
-          : undefined,
-    };
-    if (form.refuse(refused)) return;
-
-    const baseValidation = validateInput(catalogItemSchema, {
-      customName: formState.customName.trim(),
-      defaultPrice: roundMoney(numericPrice),
+    const data = form.check(catalogItemSchema, {
+      customName: formState.customName,
+      defaultPrice: formState.defaultPrice || 0,
       vatRate: roundMoney(numericVat),
       unitLabel:
         formState.unitLabel.trim() ||
@@ -230,31 +217,22 @@ const CatalogItemDialog = ({
         DEFAULT_UNIT,
       notes: formState.notes.trim() || undefined,
     });
-
-    if (!baseValidation.success) {
-      toast({
-        title: t("Validation error"),
-        description:
-          baseValidation.error || t("Failed to validate catalog item."),
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
 
     const payload: CatalogDialogSubmitPayload = {
-      customName: baseValidation.data.customName,
-      defaultPrice: baseValidation.data.defaultPrice,
-      vatRate: baseValidation.data.vatRate,
+      customName: data.customName,
+      defaultPrice: roundMoney(data.defaultPrice),
+      vatRate: data.vatRate,
       taxGroupId,
-      unitLabel: baseValidation.data.unitLabel,
+      unitLabel: data.unitLabel,
       itemType,
-      notes: baseValidation.data.notes,
+      notes: data.notes,
       isMadeInHouse,
       locationId: locationId || undefined,
     };
 
     if (manualMode && mode === "create") {
-      const manualValidation = validateInput(catalogManualTemplateSchema, {
+      const manual = form.check(catalogManualTemplateSchema, {
         categoryCode: manualState.categoryCode.trim() || undefined,
         categoryLabel: manualState.categoryLabel.trim() || undefined,
         templateName:
@@ -262,25 +240,16 @@ const CatalogItemDialog = ({
         description: manualState.description.trim() || undefined,
       });
 
-      if (!manualValidation.success) {
-        toast({
-          title: t("Validation error"),
-          description:
-            manualValidation.error ||
-            t("Failed to validate manual template details."),
-          variant: "destructive",
-        });
-        return;
-      }
+      if (!manual) return;
 
       payload.manualTemplate = {
-        categoryCode: manualValidation.data.categoryCode,
-        categoryLabel: manualValidation.data.categoryLabel,
-        templateName: manualValidation.data.templateName,
+        categoryCode: manual.categoryCode,
+        categoryLabel: manual.categoryLabel,
+        templateName: manual.templateName,
         itemType,
         vatRate: payload.vatRate,
         unitLabel: payload.unitLabel,
-        description: manualValidation.data.description,
+        description: manual.description,
       };
     }
 

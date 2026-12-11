@@ -13,8 +13,10 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { saveBusinessProfile, type BusinessProfile } from "@/lib/settings-storage";
 import { businessRegistryLabels, taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
-import { toast } from "@/lib/toast";
-import { businessProfileSchema, validateInput } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { businessProfileSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(businessProfileSchema);
 
 const EMPTY_PROFILE: BusinessProfile = {
   companyName: "",
@@ -39,6 +41,8 @@ export function BusinessProfileSettingsCard() {
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>(EMPTY_PROFILE);
   const { saving, save } = useSave();
+  // No field shows a refusal here: what the schema refuses is said in a toast.
+  const form = useFormErrors();
   const uid = useId();
 
   // Show the saved profile whenever the owner is not editing it.
@@ -47,12 +51,8 @@ export function BusinessProfileSettingsCard() {
   }, [savedProfile, editMode]);
 
   const onSave = async () => {
-    const validation = validateInput(businessProfileSchema, profile);
-    if (!validation.success || !validation.data) {
-      toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
-      return;
-    }
-    const { data } = validation;
+    const data = form.check(businessProfileSchema, profile);
+    if (!data) return;
     if (await save(() => saveBusinessProfile(data, savedProfile?.version ?? 0), { title: t("Business profile saved") })) setEditMode(false);
   };
 
@@ -64,7 +64,7 @@ export function BusinessProfileSettingsCard() {
   // One plain, hand-typed field per row; nothing is looked up online.
   const textRow = (field: Exclude<keyof BusinessProfile, "businessProfession">, title: string, description?: string, warning?: string | null) => (
     <SettingsRow wideControl title={title} description={description}>
-      <Input value={profile[field]} onChange={(e) => change(field, e.target.value)} aria-label={title} aria-describedby={warning ? `${uid}-${field}-warning` : undefined} />
+      <Input value={profile[field]} onChange={(e) => change(field, e.target.value)} maxLength={MAX[field]} aria-label={title} aria-describedby={warning ? `${uid}-${field}-warning` : undefined} />
       {warning ? <FieldWarning id={`${uid}-${field}-warning`} className="mt-1">{warning}</FieldWarning> : null}
     </SettingsRow>
   );
@@ -109,6 +109,7 @@ export function BusinessProfileSettingsCard() {
           <Textarea
             value={profile.businessProfession}
             onChange={(e) => change("businessProfession", e.target.value)}
+            maxLength={MAX.businessProfession}
             rows={2}
             className="min-h-0 resize-y"
             aria-label={t("Business Profession")}

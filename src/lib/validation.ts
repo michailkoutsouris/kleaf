@@ -16,6 +16,16 @@ const INVALID_COUNTRY_MESSAGE = "Please select a valid country";
 const INVALID_CURRENCY_MESSAGE = "Please select a valid currency";
 const INVALID_PHONE_MESSAGE = "Invalid phone number";
 
+/** A typed number: blank is left out, a number string becomes its number, anything else is refused by `schema`. */
+const numberString = <S extends z.ZodTypeAny>(schema: S) =>
+  z.preprocess((value) => {
+    if (typeof value !== "string") return value ?? undefined;
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : trimmed;
+  }, schema);
+
 function normalizeOptionalPhoneField(
   value: string | undefined,
   context: PhoneContext,
@@ -101,9 +111,6 @@ const currencyCodeSchema = z
   });
 
 
-const billStatusSchema = z.enum(PAYMENT_STATUSES.values, {
-  errorMap: () => ({ message: "Invalid status" }),
-});
 const customerSalePaymentMethodSchema = z.enum(
   SALE_PAYMENT_METHODS.values,
   {
@@ -131,47 +138,6 @@ const inventorySupplierPaymentTermsSchema = z.enum(
     errorMap: () => ({ message: "Invalid supplier payment terms" }),
   },
 );
-// Bill validation schema
-export const billSchema = z
-  .object({
-    // supplierId accepts the canonical string publicId (e.g. "SUP-XXXX") or the
-    // legacy numeric id for backwards compatibility with existing bill records.
-    supplierId: z.union([z.string().min(1), z.number().min(1)], {
-      errorMap: () => ({ message: "Supplier is required" }),
-    }),
-    date: z
-      .string()
-      .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-    amount: z
-      .number()
-      .min(0.01, "Amount must be greater than 0")
-      .max(MONEY_MAX, "Amount too large"),
-    paidAmount: z
-      .number()
-      .min(0, "Paid amount cannot be negative")
-      .max(MONEY_MAX, "Paid amount too large"),
-    status: billStatusSchema,
-  })
-  .refine(
-    (data) => {
-      if (data.status === "partial") {
-        return data.paidAmount > 0 && data.paidAmount < data.amount;
-      }
-      if (data.status === "paid") {
-        return data.paidAmount === data.amount;
-      }
-      if (data.status === "unpaid") {
-        return data.paidAmount === 0;
-      }
-      return true;
-    },
-    {
-      message: "Invalid amount for selected status",
-      path: ["paidAmount"],
-    }
-  );
-
-
 /**
  * Each string field's longest length in a form schema, for its input's
  * maxLength, so a form states a limit only in its schema.
@@ -290,9 +256,11 @@ const bookingObjectSchema = z.object({
   guestTaxId: z.string().max(30).trim().optional(),
   checkInDate: z
     .string()
+    .min(1, "Check-in date is required")
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
   checkOutDate: z
     .string()
+    .min(1, "Check-out date is required")
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
   numNights: z.number().int().min(1).max(3650),
   numGuests: z.number().int().min(1).max(100),
@@ -336,9 +304,9 @@ export const bookingSchema = withBookingNormalization(bookingObjectSchema);
 export const inventoryCategorySchema = z.object({
   name: z
     .string()
+    .trim()
     .min(1, "Category name is required")
-    .max(100, "Category name must not exceed 100 characters")
-    .trim(),
+    .max(100, "Category name must not exceed 100 characters"),
   description: z
     .string()
     .max(500, "Description must not exceed 500 characters")
@@ -383,7 +351,9 @@ export const inventoryItemSchema = z.object({
   location: z.string().max(255).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
   notes: z.string().max(2000).trim().optional(),
-  costPrice: z.number().min(0).max(MONEY_MAX),
+  costPrice: numberString(
+    z.number({ required_error: "Cost price is required", invalid_type_error: "Cost price is required" }).min(0).max(MONEY_MAX),
+  ),
   sellingPrice: z.number().min(0).max(MONEY_MAX).optional(),
   wholesalePrice: z.number().min(0).max(MONEY_MAX).optional(),
   currentStock: z.number().min(0).max(MONEY_MAX),
@@ -408,7 +378,7 @@ const purchaseOrderPaymentStatusSchema = z.enum(
 );
 
 export const purchaseOrderSchema = z.object({
-  supplierId: z.string().min(1, "Supplier is required"),
+  supplierId: z.string().min(1, "Please select a supplier"),
   status: purchaseOrderStatusSchema.optional(),
   orderDate: z
     .string()
@@ -562,6 +532,9 @@ export const inventorySupplierProfileSchema = z.object({
 });
 
 
+const SALE_QUANTITY_REFUSED = "Quantity must be greater than zero";
+const SALE_PRICE_REFUSED = "Unit price must be valid";
+const SALE_DISCOUNT_REFUSED = "Discount must be zero or positive";
 export const customerSaleSchema = z.object({
   customerId: z.string().min(1).nullable(),
   date: z
@@ -573,10 +546,22 @@ export const customerSaleSchema = z.object({
     .array(
       z
         .object({
-          catalogItemId: z.string().min(1),
-          quantity: z.number().min(0.0001).max(MONEY_MAX),
-          unitPrice: z.number().min(0.0001).max(MONEY_MAX),
-          discountAmount: z.number().min(0).max(MONEY_MAX),
+          catalogItemId: z.string().min(1, "Select a catalog item"),
+          quantity: numberString(
+            z
+              .number({ required_error: SALE_QUANTITY_REFUSED, invalid_type_error: SALE_QUANTITY_REFUSED })
+              .min(0.0001, SALE_QUANTITY_REFUSED)
+              .max(MONEY_MAX),
+          ),
+          unitPrice: numberString(
+            z
+              .number({ required_error: SALE_PRICE_REFUSED, invalid_type_error: SALE_PRICE_REFUSED })
+              .min(0.0001, SALE_PRICE_REFUSED)
+              .max(MONEY_MAX),
+          ),
+          discountAmount: numberString(
+            z.number({ invalid_type_error: SALE_DISCOUNT_REFUSED }).min(0, SALE_DISCOUNT_REFUSED).max(MONEY_MAX),
+          ),
           taxGroupId: z.string().max(64).optional(),
           notes: z.string().max(500).trim().optional(),
         })
@@ -593,13 +578,15 @@ export const customerSaleSchema = z.object({
 export const catalogItemSchema = z.object({
   customName: z
     .string()
+    .trim()
     .min(1, "Display name is required")
-    .max(255, "Display name must not exceed 255 characters")
-    .trim(),
-  defaultPrice: z
-    .number()
-    .min(0, "Default price cannot be negative")
-    .max(MONEY_MAX, "Default price too large"),
+    .max(255, "Display name must not exceed 255 characters"),
+  defaultPrice: numberString(
+    z
+      .number({ invalid_type_error: "Please provide valid numeric values." })
+      .min(0, "Default price cannot be negative")
+      .max(MONEY_MAX, "Default price too large"),
+  ),
   vatRate: z
     .number()
     .min(0, "VAT rate cannot be negative")
@@ -641,8 +628,6 @@ export const catalogManualTemplateSchema = z.object({
     .optional(),
 });
 
-
-
 /** Every issue a schema finds, by its top-level field, with translated messages. */
 export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
   const result = schema.safeParse(data);
@@ -654,32 +639,10 @@ export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ f
       }));
 };
 
-// Validation helper function
-// Infer from the concrete schema type (not through z.ZodType<T, …>, which
-// degrades inference to a partial shape for schemas wrapped in .refine()).
-export const validateInput = <S extends z.ZodTypeAny>(
-  schema: S,
-  data: unknown
-): { success: boolean; data?: z.infer<S>; error?: string } => {
-  // safeParse: only the schema's own refusals are validation errors; anything else is a bug and throws.
-  const result = schema.safeParse(data);
-  return result.success ? { success: true, data: result.data } : { success: false, error: t(result.error.errors[0].message) };
-};
-
 // ────────────────────────────────────────────────────────────────────
 // Dialogs keep string form state (inputs are strings) and these schemas
 // preprocess strings to numbers, so what useFormErrors' check returns is typed.
 // ────────────────────────────────────────────────────────────────────
-
-/** A typed number: blank is left out, a number string becomes its number, anything else is refused by `schema`. */
-const numberString = <S extends z.ZodTypeAny>(schema: S) =>
-  z.preprocess((value) => {
-    if (typeof value !== "string") return value ?? undefined;
-    const trimmed = value.trim();
-    if (!trimmed) return undefined;
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : trimmed;
-  }, schema);
 
 const requiredMoneyString = () =>
   numberString(
@@ -698,6 +661,21 @@ const optionalMoneyString = () =>
 // Drawer variance at or above this forces an explanatory note (industry
 // convention: a discrepancy over ~1 unit demands a re-count or a reason).
 export const CASH_VARIANCE_NOTE_THRESHOLD = 1;
+
+/** A bill's header; its payment is saved from its own sidecar. */
+export const billSchema = z.object({
+  supplierId: z.string().min(1, "Supplier is required"),
+  date: z
+    .string()
+    .min(1, "Bill date is required")
+    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
+  amount: numberString(
+    z
+      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
+      .min(0.01, "Amount must be greater than 0")
+      .max(MONEY_MAX, "Amount too large"),
+  ),
+});
 
 export const registerClosureSchema = z
   .object({
@@ -898,7 +876,7 @@ export const vehicleSchema = z
   .refine(
     (data) => data.ownership !== "customer" || Boolean(data.customerId),
     {
-      message: "Customer is required for customer-owned vehicles",
+      message: "Customer is required",
       path: ["customerId"],
     },
   );
@@ -997,7 +975,7 @@ export const serviceAppointmentSchema = z
     totalPrice: z.number().min(0).max(MONEY_MAX).optional(),
     scheduledStart: z
       .string()
-      .min(1, "Start time is required")
+      .min(1, "Pick a start time for the appointment.")
       .refine(
         (val) => !Number.isNaN(new Date(val).getTime()),
         "Invalid date/time",
@@ -1127,7 +1105,7 @@ export const rentalAgreementSchema = z
   })
   .refine(
     (data) =>
-      new Date(data.expectedReturnAt).getTime() >=
+      new Date(data.expectedReturnAt).getTime() >
       new Date(data.pickupAt).getTime(),
     {
       message: "Expected return must be after pickup",
@@ -1201,7 +1179,7 @@ export const personnelSchema = z
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
     salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
-    email: z.string().email("Invalid email").max(255).trim().optional(),
+    email: emailField,
     phone: z.string().max(40).trim().optional(),
     // Stored compact: separators dropped, letters upper case.
     taxId: z.string().max(32).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),

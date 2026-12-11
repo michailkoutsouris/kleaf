@@ -28,7 +28,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
-import { maxLengths, validateInput, vehicleSchema } from "@/lib/validation";
+import { maxLengths, vehicleSchema } from "@/lib/validation";
 import {
   saveVehicle,
   type VehicleFuelType,
@@ -227,13 +227,7 @@ const VehicleDialog = ({
   });
 
   const onSubmit = async () => {
-    const refused: Partial<Record<VehicleField, string>> = {
-      make: make.trim() ? undefined : t("Make is required"),
-      model: model.trim() ? undefined : t("Model is required"),
-      customerId: ownership === "customer" && !customerId ? t("Customer is required") : undefined,
-    };
-    if (form.refuse(refused)) return;
-    const validation = validateInput(vehicleSchema, {
+    const data = form.check(vehicleSchema, {
       ownership,
       customerId: ownership === "customer" && customerId ? customerId : null,
       vin: vin.trim() || undefined,
@@ -257,20 +251,13 @@ const VehicleDialog = ({
       insuranceExpiryDate: insuranceExpiryDate || undefined,
       notes: notes.trim() || undefined,
     });
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
     setSubmitting(true);
     try {
       // Schema-guaranteed shape; zod infers all-optional under non-strict TS.
       const saved = await saveVehicle(
         {
-          ...(validation.data as Parameters<typeof saveVehicle>[0]),
+          ...(data as Parameters<typeof saveVehicle>[0]),
           locationId: locationId || undefined,
         },
         vehicle,

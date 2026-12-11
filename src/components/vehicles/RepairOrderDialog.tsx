@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -38,7 +39,7 @@ import type { Customer } from "@/lib/customers-storage";
 import type { InventoryCategory, InventoryItem } from "@/lib/inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { maxLengths, repairOrderSchema, validateInput } from "@/lib/validation";
+import { maxLengths, repairOrderSchema } from "@/lib/validation";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import { lookupSerial } from "@/lib/tracking-storage";
@@ -146,12 +147,11 @@ const RepairOrderDialog = ({
   const { timeZone } = useBusiness();
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"vehicleId">();
   const { currencyCode } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
   const [submitting, setSubmitting] = useState(false);
-  const [vehicleError, setVehicleError] = useState(false);
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
@@ -209,7 +209,7 @@ const RepairOrderDialog = ({
     value: vehicleId,
     onChange: (next) => {
       setVehicleId(next);
-      setVehicleError(false);
+      form.clear("vehicleId");
     },
     records: vehicles,
   });
@@ -253,7 +253,7 @@ const RepairOrderDialog = ({
   );
 
   useFormFill(open, [repairOrder], () => {
-    setVehicleError(false);
+    form.reset();
     if (repairOrder) {
       setVehicleId(repairOrder.vehicleId ?? "");
       setCustomerId(repairOrder.customerId ?? "");
@@ -399,11 +399,6 @@ const RepairOrderDialog = ({
   };
 
   const onSubmit = async () => {
-    if (!vehicleId) {
-      setVehicleError(true);
-      fields.focus("repair-order-vehicle");
-      return;
-    }
     const items = lines
       .map((line) => ({
         publicId: line.publicId,
@@ -419,7 +414,7 @@ const RepairOrderDialog = ({
       }))
       .filter((line) => line.description || line.productServiceId || line.inventoryItemId);
 
-    const validation = validateInput(repairOrderSchema, {
+    const data = form.check(repairOrderSchema, {
       vehicleId,
       customerId: customerId || null,
       status,
@@ -432,36 +427,29 @@ const RepairOrderDialog = ({
       notes: notes.trim() || undefined,
       items,
     });
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
 
     setSubmitting(true);
     try {
-      const validatedItems = (validation.data.items ?? []).map((item, index) => ({
+      const validatedItems = (data.items ?? []).map((item, index) => ({
         ...item,
         publicId: items[index]?.publicId,
       }));
       await saveRepairOrder(
         {
-          vehicleId: validation.data.vehicleId,
-          customerId: validation.data.customerId ?? null,
-          status: validation.data.status,
-          openedAt: validation.data.openedAt,
-          mileageAtService: validation.data.mileageAtService,
-          complaint: validation.data.complaint,
-          diagnosis: validation.data.diagnosis,
-          recommendation: validation.data.recommendation,
+          vehicleId: data.vehicleId,
+          customerId: data.customerId ?? null,
+          status: data.status,
+          openedAt: data.openedAt,
+          mileageAtService: data.mileageAtService,
+          complaint: data.complaint,
+          diagnosis: data.diagnosis,
+          recommendation: data.recommendation,
           technicianId: technicianId || undefined,
           serialNumber: serialNumber.trim() || undefined,
           isWarrantyWork,
-          discountAmount: validation.data.discountAmount,
-          notes: validation.data.notes,
+          discountAmount: data.discountAmount,
+          notes: data.notes,
           locationId: locationId || undefined,
           items: validatedItems as never,
         },
@@ -527,17 +515,17 @@ const RepairOrderDialog = ({
     setLines((prev) => (prev.length === 1 ? [{ ...emptyLine }] : prev.filter((_, i) => i !== index)));
 
   return (
-    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
       <div>
         <FieldSection title={t("Job")}>
           <FieldRow>
             <EntityPicker
               {...vehicle.picker}
               id={`${uid}-repair-order-vehicle`}
-              name="repair-order-vehicle"
+              name="vehicleId"
               label={t("Vehicle")}
               required
-              error={vehicleError && t("Vehicle is required")}
+              error={form.errors.vehicleId}
             />
             <EntityPicker {...customer.picker} id={`${uid}-repair-order-customer`} label={t("Customer")} clearable />
           </FieldRow>

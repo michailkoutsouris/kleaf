@@ -25,10 +25,12 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { maxLengths, purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
+import { maxLengths, purchaseOrderReceiptSchema } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
+
+import { errorToast } from "@/lib/errors";
 
 const LINE_MAX = maxLengths(purchaseOrderReceiptSchema.shape.items.element);
-import { errorToast } from "@/lib/errors";
 
 interface ReceiveItemsDialogProps {
   open: boolean;
@@ -60,6 +62,8 @@ const ReceiveItemsDialog = ({
   onSaved,
 }: ReceiveItemsDialogProps) => {
   const uid = useId();
+  // No field here shows a refusal: what the schema refuses is said in a toast.
+  const form = useFormErrors();
   const [isLoading, setIsLoading] = useState(false);
   const orderQuery = useRpcQuery<PurchaseOrder | null>(
     api.purchaseOrders.getPurchaseOrder,
@@ -158,34 +162,19 @@ const ReceiveItemsDialog = ({
   }, [items]);
 
   const handleSubmit = async () => {
-    if (!order || itemsWithQuantity.length === 0) {
-      toast({
-        title: t("Validation error"),
-        description: t("Please enter quantities to receive"),
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!order) return;
+    const data = form.check(purchaseOrderReceiptSchema, {
+      receiptNotes: receiptNotes.trim() || undefined,
+      items: itemsWithQuantity.map((item) => ({
+        orderItemId: item.orderItemId,
+        quantityReceived: item.quantityToReceive,
+        notes: item.notes.trim() || undefined,
+      })),
+    });
+    if (!data) return;
 
     setIsLoading(true);
     try {
-      const validation = validateInput(purchaseOrderReceiptSchema, {
-        receiptNotes: receiptNotes.trim() || undefined,
-        items: itemsWithQuantity.map((item) => ({
-          orderItemId: item.orderItemId,
-          quantityReceived: item.quantityToReceive,
-          notes: item.notes.trim() || undefined,
-        })),
-      });
-
-      if (!validation.success) {
-        toast({
-          title: t("Validation error"),
-          description: validation.error || t("Please review receipt quantities"),
-          variant: "destructive",
-        });
-        return;
-      }
 
       type LineDetail = {
         serials?: string[];
@@ -204,7 +193,7 @@ const ReceiveItemsDialog = ({
           return [line.orderItemId, {}];
         }),
       );
-      const receiptItems = validation.data.items.map((entry) => ({
+      const receiptItems = data.items.map((entry) => ({
         orderItemId: entry.orderItemId,
         quantityReceived: entry.quantityReceived,
         notes: entry.notes,
@@ -215,7 +204,7 @@ const ReceiveItemsDialog = ({
         order.id,
         order.version,
         receiptItems,
-        validation.data.receiptNotes,
+        data.receiptNotes,
       );
 
       toast({

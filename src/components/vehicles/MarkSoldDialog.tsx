@@ -7,16 +7,16 @@ import InvoiceDraftDialog from "@/components/invoicing/InvoiceDraftDialog";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
 import type { Customer } from "@/lib/customers-storage";
-import { validateInput, vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
+import { vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import type { VehicleSalesListingRecord } from "@/lib/vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 
@@ -30,8 +30,7 @@ interface MarkSoldDialogProps {
 const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const fields = useFieldRegistry();
-  const [customerError, setCustomerError] = useState(false);
+  const form = useFormErrors<"soldToCustomerId">();
   const [customerId, setCustomerId] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
   const [soldAt, setSoldAt] = useState(businessToday(timeZone));
@@ -43,14 +42,14 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
     value: customerId,
     onChange: (id) => {
       setCustomerId(id);
-      setCustomerError(false);
+      form.clear("soldToCustomerId");
     },
     records: customers,
   });
 
   useFormFill(open, [listing], () => {
     setCustomerId("");
-    setCustomerError(false);
+    form.reset();
     setSoldPrice(typeof listing?.askingPrice === "number" ? String(listing.askingPrice) : "");
     setSoldAt(businessToday(timeZone));
     setTaxGroupId(listing?.taxGroupId ?? "");
@@ -63,26 +62,18 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
       title={t("Mark as sold")}
       issueDate={soldAt}
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_sale_listing}
-      fields={fields}
+      fields={form.fields}
       quickAdd={[customer.quickAdd]}
       onConfirm={async (values) => {
         if (!listing) return null;
-        if (!customerId) {
-          setCustomerError(true);
-          fields.focus("mark-sold-customer");
-          return null;
-        }
-        const validation = validateInput(vehicleSalesListingMarkSoldSchema, {
+        const data = form.check(vehicleSalesListingMarkSoldSchema, {
           soldToCustomerId: customerId,
           soldPrice: Number(soldPrice),
           soldAt,
           taxGroupId: taxGroupId || null,
         });
-        if (!validation.success || !validation.data) {
-          toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
-          return null;
-        }
-        return createVehicleSaleInvoice(listing.publicId, { ...values, ...validation.data, taxGroupId: validation.data.taxGroupId ?? null });
+        if (!data) return null;
+        return createVehicleSaleInvoice(listing.publicId, { ...values, ...data, taxGroupId: data.taxGroupId ?? null });
       }}
     >
       <FieldSection title={t("Sale")}>
@@ -90,10 +81,10 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
           <EntityPicker
             {...customer.picker}
             id={`${uid}-mark-sold-customer`}
-            name="mark-sold-customer"
+            name="soldToCustomerId"
             label={t("Sold To")}
             required
-            error={customerError && t("Customer is required")}
+            error={form.errors.soldToCustomerId}
           />
           <Field>
             <FieldLabel htmlFor={`${uid}-mark-sold-price`} required>

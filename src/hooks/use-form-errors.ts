@@ -35,18 +35,25 @@ export function useFormErrors<K extends string = string>() {
 
   /**
    * The values as the schema parses them, or undefined once its refusals are
-   * shown. A refusal no field of the form shows (no Field by that name) is
-   * said in a toast as well.
+   * shown. `also` adds what only the form knows (a picker left empty), so
+   * every refusal shows at once; `name` turns an issue's path ("items.0.quantity")
+   * into the field showing it when the form names fields otherwise. A refusal
+   * no field of the form shows (no Field by that name) is said in a toast as well.
    */
-  const check = <S extends z.ZodTypeAny>(schema: S, values: z.input<S>): z.output<S> | undefined => {
+  const check = <S extends z.ZodTypeAny>(
+    schema: S,
+    values: z.input<S>,
+    { also = {}, name = (path: string) => path }: { also?: FormErrors<K>; name?: (path: string) => string } = {},
+  ): z.output<S> | undefined => {
     const result = schema.safeParse(values);
-    if (result.success) {
+    const refused: Record<string, string> = {};
+    for (const [key, message] of Object.entries(also)) if (message) refused[key] = message as string;
+    if (result.success && Object.keys(refused).length === 0) {
       setErrors({});
       return result.data;
     }
-    const refused: Record<string, string> = {};
-    for (const issue of result.error.issues) {
-      const key = issue.path.join(".");
+    for (const issue of result.success ? [] : result.error.issues) {
+      const key = name(issue.path.join("."));
       refused[key] ??= t(issue.message);
     }
     setErrors(refused as FormErrors<K>);

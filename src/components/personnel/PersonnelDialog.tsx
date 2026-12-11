@@ -31,7 +31,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
-import { maxLengths, personnelSchema, validateInput } from "@/lib/validation";
+import { maxLengths, personnelSchema } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 import { errorToast } from "@/lib/errors";
 
@@ -135,14 +135,7 @@ const PersonnelDialog = ({
   });
 
   const handleSubmit = async () => {
-    const refused = {
-      firstName: firstName.trim() ? undefined : t("First name is required"),
-      lastName: lastName.trim() ? undefined : t("Last name is required"),
-      email: !email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? undefined : t("Invalid email format"),
-    };
-    if (form.refuse(refused)) return;
-
-    const validation = validateInput(personnelSchema, {
+    const data = form.check(personnelSchema, {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       preferredName: preferredName.trim() || undefined,
@@ -161,7 +154,7 @@ const PersonnelDialog = ({
       payType: payType || undefined,
       salaryAmount: optionalNumber(salaryAmount),
       hourlyRate: optionalNumber(hourlyRate),
-      email: email.trim().toLowerCase() || undefined,
+      email: email.trim() || undefined,
       phone: phone.trim() || undefined,
       taxId: taxId.trim() || undefined,
       socialInsuranceNumber:
@@ -173,19 +166,12 @@ const PersonnelDialog = ({
       notes: notes.trim() || undefined,
     });
 
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Validation error"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
 
     setIsSubmitting(true);
     try {
       const payload = {
-        ...validation.data,
+        ...data,
         // The job title is optional: without one, any earlier title is cleared.
         ...(selectedTitle
           ? {}

@@ -1,7 +1,7 @@
 import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -12,11 +12,12 @@ import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons"
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "@/lib/inventory-storage";
-import { inventoryCategorySchema, maxLengths, validateInput } from "@/lib/validation";
+import { inventoryCategorySchema, maxLengths } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
 
-const MAX = maxLengths(inventoryCategorySchema);
 import { errorToast } from "@/lib/errors";
 
+const MAX = maxLengths(inventoryCategorySchema);
 
 interface CategoryDialogProps {
   open: boolean;
@@ -38,46 +39,34 @@ const CategoryDialog = ({
   onSaved,
 }: CategoryDialogProps) => {
   const uid = useId();
-  const fields = useFieldRegistry();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
   // Shown under the name once a save is refused for it, and cleared as it is typed.
-  const [nameError, setNameError] = useState<string>();
+  const form = useFormErrors<"name">();
+  const nameError = form.errors.name;
 
   useFormFill(open, [category], () => {
-    setNameError(undefined);
+    form.reset();
     setName(category?.name ?? "");
     setDescription(category?.description ?? "");
   });
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      setNameError(t("Category name is required"));
-      fields.focus("categoryName");
-      return;
-    }
-    const validation = validateInput(inventoryCategorySchema, {
+    const data = form.check(inventoryCategorySchema, {
       name,
       description: description || undefined,
       ...(category ? {} : { sortOrder }),
     });
-    if (!validation.success) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error || t("Please review category details"),
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
 
     setSaving(true);
     try {
       const saved = await saveInventoryCategory({
         ...(category ? { id: category.id, version: category.version } : {}),
-        name: validation.data.name,
-        description: validation.data.description,
-        ...(category ? {} : { sortOrder: validation.data.sortOrder }),
+        name: data.name,
+        description: data.description,
+        ...(category ? {} : { sortOrder: data.sortOrder }),
       });
       toast({
         title: t("Changes saved"),
@@ -95,14 +84,14 @@ const CategoryDialog = ({
   };
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell fields={form.fields}
       open={open}
       onClose={onClose}
       size="xl"
       title={category ? t("Edit category") : t("New category")}
     >
       <div className="space-y-4">
-        <Field name="categoryName">
+        <Field name="name">
           <FieldLabel htmlFor={`${uid}-categoryName`} required>
             {t("Category name")}
           </FieldLabel>
@@ -111,7 +100,7 @@ const CategoryDialog = ({
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              if (nameError) setNameError(undefined);
+              form.clear("name");
             }}
             placeholder={t("Category name")}
             maxLength={MAX.name}

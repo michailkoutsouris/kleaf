@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { SALE_PAYMENT_METHOD } from "@/components/sales/sale-payment";
 import { PAYMENT_STATUS } from "@/components/purchase-orders/OrderPayment";
-import type { PaymentStatus } from "@/shared/vocabularies";
+import type { PaymentStatus, SalePaymentMethod } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -45,14 +45,15 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/hooks/use-line-pricing";
-import { customerSaleSchema, maxLengths, validateInput } from "@/lib/validation";
+import { customerSaleSchema, maxLengths } from "@/lib/validation";
 
-const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
+
+const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
 type DraftSaleItem = {
   /** Stable for the life of the draft: errors and React keys follow the line, not its position. */
@@ -72,8 +73,7 @@ type DraftSaleItem = {
   showMore: boolean;
 };
 
-/** What is wrong with the form, by field: "items", or a line's field as `${row.key}.${field}`. */
-type SaleErrors = Record<string, string>;
+/** A line's fields the schema can refuse, each shown as `${row.key}.${field}`, so a refusal stays with its line when another is removed. */
 const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
@@ -110,7 +110,7 @@ const CustomerSaleDialog = ({
   const [customerId, setCustomerId] = useState("");
   const [date, setDate] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
-  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [paymentMethod, setPaymentMethod] = useState<SalePaymentMethod>("cash");
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("paid");
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
@@ -169,7 +169,7 @@ const CustomerSaleDialog = ({
     if (sale) {
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
-      setPaymentMethod(sale.paymentMethod || "cash");
+      setPaymentMethod((sale.paymentMethod || "cash") as SalePaymentMethod);
       setPaymentStatus(sale.paymentStatus ?? "paid");
       setPaidAmountInput(
         sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
@@ -218,70 +218,30 @@ const CustomerSaleDialog = ({
       customerId || null;
 
     // Each field says what is wrong under itself; the first one takes the focus.
-    const refused: SaleErrors = {};
-    if (!itemRows.length) refused.items = t("Add at least one product or service");
-    itemRows.forEach((row) => {
-      if (!row.catalogItemId) refused[`${row.key}.catalogItemId`] = t("Select a catalog item");
-      const quantity = Number(row.quantity);
-      if (!Number.isFinite(quantity) || quantity <= 0) refused[`${row.key}.quantity`] = t("Quantity must be greater than zero");
-      const unitPrice = Number(row.unitPrice);
-      if (!Number.isFinite(unitPrice) || unitPrice <= 0) refused[`${row.key}.unitPrice`] = t("Unit price must be valid");
-      const discountAmount = Number(row.discountAmount || 0);
-      if (!Number.isFinite(discountAmount) || discountAmount < 0) refused[`${row.key}.discountAmount`] = t("Discount must be zero or positive");
-    });
-    if (form.refuse(refused)) return;
-
-    let preparedItems: Array<{
-      catalogItemId: string;
-      quantity: number;
-      unitPrice: number;
-      discountAmount: number;
-      taxGroupId?: string;
-      notes?: string;
-      serials?: string[];
-      lots?: Array<{ lotNumber: string; quantity: number }>;
-    }> = itemRows.map((row) => ({
-      catalogItemId: String(row.catalogItemId),
-      quantity: Number(row.quantity),
-      unitPrice: Number(row.unitPrice),
-      discountAmount: Number(row.discountAmount || 0),
-      taxGroupId: row.taxGroupId || undefined,
-      notes: row.notes?.trim() ? row.notes.trim() : undefined,
+    const data = form.check(customerSaleSchema, {
+      customerId: parsedCustomerId,
+      date,
+      paymentMethod,
+      notes: notes.trim() || undefined,
+      items: itemRows.map((row) => ({
+        catalogItemId: row.catalogItemId,
+        quantity: row.quantity,
+        unitPrice: row.unitPrice,
+        discountAmount: row.discountAmount || 0,
+        taxGroupId: row.taxGroupId || undefined,
+        notes: row.notes,
+      })),
+    }, { name: (path) => path.replace(/^items\.(\d+)\./, (whole, index: string) => (itemRows[Number(index)] ? `${itemRows[Number(index)].key}.` : whole)) });
+    if (!data) return;
+    const preparedItems = data.items.map((item, index) => ({
+      catalogItemId: item.catalogItemId,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      discountAmount: item.discountAmount,
+      taxGroupId: item.taxGroupId,
+      notes: item.notes || undefined,
+      ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
     }));
-
-    try {
-      const validation = validateInput(customerSaleSchema, {
-        customerId: parsedCustomerId,
-        date,
-        paymentMethod,
-        notes: notes.trim() || undefined,
-        items: preparedItems.map((item) => ({
-          catalogItemId: item.catalogItemId,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          discountAmount: item.discountAmount,
-          taxGroupId: item.taxGroupId,
-          notes: (item.notes || "").trim() || undefined,
-        })),
-      });
-
-      if (!validation.success) {
-        throw new Error(validation.error || t("Invalid line item data"));
-      }
-
-      preparedItems = validation.data.items.map((item, index) => ({
-        catalogItemId: item.catalogItemId,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        discountAmount: item.discountAmount,
-        taxGroupId: item.taxGroupId,
-        notes: item.notes,
-        ...chosenUnits(itemRows[index], catalogMap.get(item.catalogItemId)?.trackingMode),
-      }));
-    } catch (error) {
-      errorToast(t("Validation error"), error, "Invalid line item data");
-      return;
-    }
 
     setLoading(true);
     try {
@@ -651,7 +611,7 @@ const CustomerSaleDialog = ({
           <FieldRow>
             <Field>
               <FieldLabel>{t("Payment method")}</FieldLabel>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+              <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as SalePaymentMethod)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

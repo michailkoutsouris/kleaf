@@ -9,12 +9,12 @@ import { NOTES_MAX } from "@/shared/field-limits";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { createVehicleRentalInvoice } from "@/lib/invoices-storage";
-import { rentalAgreementCloseSchema, validateInput } from "@/lib/validation";
+import { rentalAgreementCloseSchema } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import type { RentalAgreementRecord } from "@/lib/vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 
@@ -37,6 +37,8 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
   const [returnMileage, setReturnMileage] = useState("");
   const [finalAmount, setFinalAmount] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
+  // No field here shows a refusal: what the schema refuses is said in a toast.
+  const form = useFormErrors();
 
   useFormFill(open, [rental], () => {
     setActualReturnAt(`${businessToday(timeZone)}T10:00`);
@@ -54,17 +56,14 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_rental}
       onConfirm={async (values) => {
         if (!rental) return null;
-        const validation = validateInput(rentalAgreementCloseSchema, {
+        const data = form.check(rentalAgreementCloseSchema, {
           actualReturnAt,
           returnMileage: toNumberOrUndefined(returnMileage),
           finalAmount: toNumberOrUndefined(finalAmount),
           damageNotes: damageNotes.trim() || undefined,
         });
-        if (!validation.success || !validation.data) {
-          toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
-          return null;
-        }
-        return createVehicleRentalInvoice(rental.publicId, { ...values, ...validation.data });
+        if (!data) return null;
+        return createVehicleRentalInvoice(rental.publicId, { ...values, ...data });
       }}
     >
       <FieldSection title={t("Return")}>

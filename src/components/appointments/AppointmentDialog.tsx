@@ -21,7 +21,7 @@ import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
-import { maxLengths, serviceAppointmentSchema, validateInput } from "@/lib/validation";
+import { maxLengths, serviceAppointmentSchema } from "@/lib/validation";
 import {
   saveServiceAppointment,
   type ServiceAppointmentRecord,
@@ -85,7 +85,7 @@ function workshopStart(schedule: ScheduleSettings): Date {
   return tomorrow;
 }
 
-type ErrorKey = "service" | "staff" | "location" | "start";
+type ErrorKey = "service" | "staff" | "location" | "scheduledStart";
 
 /** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
 export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
@@ -219,18 +219,17 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       : null;
 
   const submit = async () => {
-    const refused: Partial<Record<ErrorKey, string>> = {
+    // The pickers only this form requires; the schema checks the rest.
+    const pickers: Partial<Record<ErrorKey, string>> = {
       // The schedule places an appointment by its staff member and service; a workshop visit may have neither.
       service: workshop || serviceId ? undefined : t("Choose a service before saving the appointment."),
       staff: workshop || personnelId ? undefined : t("Choose a staff member before saving the appointment."),
       // An empty location takes the staff member's, else the business default, on the server.
       location: locationId || location.defaultId ? undefined : t("Select location"),
-      start: startAt ? undefined : t("Pick a start time for the appointment."),
     };
-    if (form.refuse(refused)) return;
 
     const selectedCustomer = customer.records.find((record) => record.id === customerId);
-    const validation = validateInput(serviceAppointmentSchema, {
+    const data = form.check(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
       customerName: customerId ? (selectedCustomer ? customerDisplayName(selectedCustomer) : appointment?.customerName) : undefined,
@@ -247,31 +246,28 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
       status,
       appointmentType,
       notes: notes.trim() || undefined,
-    });
-    if (!validation.success || !validation.data) {
-      toast({ title: t("Couldn't save changes"), description: validation.error, variant: "destructive" });
-      return;
-    }
+    }, { also: pickers });
+    if (!data) return;
 
     setSubmitting(true);
     try {
       const saved = await saveServiceAppointment(
         {
-          vehicleId: validation.data.vehicleId ?? null,
-          customerId: validation.data.customerId ?? null,
-          customerName: validation.data.customerName,
-          customerPhone: validation.data.customerPhone,
-          customerEmail: validation.data.customerEmail,
-          personnelId: validation.data.personnelId ?? null,
-          serviceId: validation.data.serviceId ?? null,
-          durationMinutes: validation.data.durationMinutes,
-          totalPrice: validation.data.totalPrice,
-          scheduledStart: validation.data.scheduledStart,
-          scheduledEnd: validation.data.scheduledEnd,
-          bayLabel: validation.data.bayLabel,
-          status: validation.data.status,
-          appointmentType: validation.data.appointmentType,
-          notes: validation.data.notes,
+          vehicleId: data.vehicleId ?? null,
+          customerId: data.customerId ?? null,
+          customerName: data.customerName,
+          customerPhone: data.customerPhone,
+          customerEmail: data.customerEmail,
+          personnelId: data.personnelId ?? null,
+          serviceId: data.serviceId ?? null,
+          durationMinutes: data.durationMinutes,
+          totalPrice: data.totalPrice,
+          scheduledStart: data.scheduledStart,
+          scheduledEnd: data.scheduledEnd,
+          bayLabel: data.bayLabel,
+          status: data.status,
+          appointmentType: data.appointmentType,
+          notes: data.notes,
           locationId: locationId || undefined,
         },
         { id: appointment?.publicId, expectedVersion: appointment?.version },
@@ -374,14 +370,14 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
         <FieldSection title={t("When")}>
           <FieldRow>
             <DateTimePickerField
-              name="start"
+              name="scheduledStart"
               label={t("Start Time")}
               required
-              error={errors.start}
+              error={errors.scheduledStart}
               value={startAt ? toDateTimeValue(startAt) : ""}
               onChange={(value) => {
                 setStartAt(parseDateTimeValue(value));
-                form.clear("start");
+                form.clear("scheduledStart");
               }}
             />
             <DateTimePickerField

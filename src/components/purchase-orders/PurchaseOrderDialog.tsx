@@ -48,7 +48,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
-import { purchaseOrderSchema, validateInput } from "@/lib/validation";
+import { purchaseOrderSchema } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
@@ -85,7 +85,7 @@ const PurchaseOrderDialog = ({
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const form = useFormErrors<"supplier" | "items">();
+  const form = useFormErrors<"supplierId" | "items">();
   const { fields, errors } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
@@ -116,7 +116,7 @@ const PurchaseOrderDialog = ({
     value: supplierId,
     onChange: (id) => {
       setSupplierId(id);
-      form.clear("supplier");
+      form.clear("supplierId");
     },
     records: suppliers,
   });
@@ -253,45 +253,31 @@ const PurchaseOrderDialog = ({
   }, [discountAmount, isEditingExpense, order?.total, shippingCost, linesGross]);
 
   const handleSubmit = async () => {
-    // Each reason goes under its field; focus lands on the first one.
-    const refused = {
-      supplier: supplierId ? undefined : t("Please select a supplier"),
-      items: items.length === 0 && !isEditingExpense ? t("Please add at least one item") : undefined,
+    // The header both an order and an expense save; an expense has no lines.
+    const header = {
+      supplierId,
+      orderDate,
+      expectedDate: expectedDate || undefined,
+      shippingCost: Number(shippingCost) || 0,
+      discountAmount: Number(discountAmount) || 0,
+      currency: (currency ?? "").trim() || organizationCurrency,
+      paymentMethod: paymentMethod.trim() || undefined,
+      // An expense keeps its payment status; payment is managed on Expenses.
+      paymentStatus,
+      shippingAddress: shippingAddress.trim() || undefined,
+      notes: notes.trim() || undefined,
+      internalNotes: internalNotes.trim() || undefined,
     };
-    form.refuse(refused);
-    if (refused.supplier || refused.items) {
-      fields.focus(refused.supplier ? "supplier" : "purchase-order-item-search");
-      return;
-    }
 
-    setIsLoading(true);
-    try {
-      // The header both an order and an expense save; an expense has no lines.
-      const header = {
-        supplierId,
-        orderDate,
-        expectedDate: expectedDate || undefined,
-        shippingCost: Number(shippingCost) || 0,
-        discountAmount: Number(discountAmount) || 0,
-        currency: (currency ?? "").trim() || organizationCurrency,
-        paymentMethod: paymentMethod.trim() || undefined,
-        // An expense keeps its payment status; payment is managed on Expenses.
-        paymentStatus,
-        shippingAddress: shippingAddress.trim() || undefined,
-        notes: notes.trim() || undefined,
-        internalNotes: internalNotes.trim() || undefined,
-      };
-
-      if (isEditingExpense) {
-        const expense = validateInput(purchaseOrderSchema.omit({ items: true }), header);
-        if (!expense.success || !expense.data) {
-          toast({ title: t("Validation error"), description: expense.error, variant: "destructive" });
-          return;
-        }
+    if (isEditingExpense) {
+      const expense = form.check(purchaseOrderSchema.omit({ items: true }), header);
+      if (!expense) return;
+      setIsLoading(true);
+      try {
         await savePurchaseOrder({
           id: order?.id,
           version: order?.version,
-          ...expense.data,
+          ...expense,
           locationId: locationId || undefined,
           items: [],
         });
@@ -302,46 +288,45 @@ const PurchaseOrderDialog = ({
         });
         onSaved?.();
         onClose();
-        return;
+      } catch (error) {
+        errorToast(t("Couldn't save changes"), error, "Failed to save purchase order. Please try again.");
+      } finally {
+        setIsLoading(false);
       }
+      return;
+    }
 
-      const validation = validateInput(purchaseOrderSchema, {
-        ...header,
-        items: items.map((item) => ({
-          itemId: item.itemId,
-          description: (item.description || "").trim() || undefined,
-          quantityOrdered: Number(item.quantityOrdered) || 0,
-          unitPrice: Number(item.unitPrice) || 0,
-          discountPercent: Number(item.discountPercent) || 0,
-          taxGroupId: item.taxGroupId || undefined,
-          notes: (item.notes || "").trim() || undefined,
-        })),
-      });
+    const data = form.check(purchaseOrderSchema, {
+      ...header,
+      items: items.map((item) => ({
+        itemId: item.itemId,
+        description: (item.description || "").trim() || undefined,
+        quantityOrdered: Number(item.quantityOrdered) || 0,
+        unitPrice: Number(item.unitPrice) || 0,
+        discountPercent: Number(item.discountPercent) || 0,
+        taxGroupId: item.taxGroupId || undefined,
+        notes: (item.notes || "").trim() || undefined,
+      })),
+    });
+    if (!data) return;
 
-      if (!validation.success) {
-        toast({
-          title: t("Validation error"),
-          description: validation.error || t("Please review purchase order details"),
-          variant: "destructive",
-        });
-        return;
-      }
-
+    setIsLoading(true);
+    try {
       const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } =
         {
-          supplierId: validation.data.supplierId,
-          orderDate: validation.data.orderDate,
-          expectedDate: validation.data.expectedDate,
-          shippingCost: validation.data.shippingCost,
-          discountAmount: validation.data.discountAmount,
-          currency: validation.data.currency,
-          paymentMethod: validation.data.paymentMethod,
-          paymentStatus: validation.data.paymentStatus,
-          shippingAddress: validation.data.shippingAddress,
-          notes: validation.data.notes,
-          internalNotes: validation.data.internalNotes,
+          supplierId: data.supplierId,
+          orderDate: data.orderDate,
+          expectedDate: data.expectedDate,
+          shippingCost: data.shippingCost,
+          discountAmount: data.discountAmount,
+          currency: data.currency,
+          paymentMethod: data.paymentMethod,
+          paymentStatus: data.paymentStatus,
+          shippingAddress: data.shippingAddress,
+          notes: data.notes,
+          internalNotes: data.internalNotes,
           locationId: locationId || undefined,
-          items: validation.data.items.map((item) => ({
+          items: data.items.map((item) => ({
             itemId: item.itemId,
             description: item.description,
             quantity: item.quantityOrdered,
@@ -440,10 +425,10 @@ const PurchaseOrderDialog = ({
               <EntityPicker
                 {...supplier.picker}
                 id={`${uid}-supplier`}
-                name="supplier"
+                name="supplierId"
                 label={t("Supplier")}
                 required
-                error={errors.supplier}
+                error={errors.supplierId}
                 disabled={isReadOnly}
               />
 
@@ -475,7 +460,7 @@ const PurchaseOrderDialog = ({
           {/* One column: a line needs the dialog's whole width. */}
           <FieldSection title={t("Items")} stacked>
             {!isReadOnly ? (
-              <Field name="purchase-order-item-search" className="gap-2">
+              <Field name="items" className="gap-2">
                 <ProductPicker
                   id={`${uid}-purchase-order-item-search`}
                   aria-label={t("Add item")}

@@ -17,7 +17,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
-import { maxLengths, rentalAgreementSchema, validateInput } from "@/lib/validation";
+import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
 import {
   saveRentalAgreement,
   type RentalAgreementRecord,
@@ -142,17 +142,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
   });
 
   const onSubmit = async () => {
-    const refused: Partial<Record<RentalField, string>> = {
-      vehicleId: vehicleId ? undefined : t("Vehicle is required"),
-      customerId: customerId ? undefined : t("Customer is required"),
-      // Both are "YYYY-MM-DDTHH:mm", so they compare as text.
-      expectedReturnAt:
-        pickupAt && expectedReturnAt && expectedReturnAt <= pickupAt
-          ? t("Expected return must be after pickup")
-          : undefined,
-    };
-    if (form.refuse(refused)) return;
-    const validation = validateInput(rentalAgreementSchema, {
+    const data = form.check(rentalAgreementSchema, {
       vehicleId,
       customerId,
       pickupAt,
@@ -168,20 +158,13 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       notes: notes.trim() || undefined,
       taxGroupId: taxGroupId || null,
     });
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
     setSubmitting(true);
     try {
       // zod can't infer required fields under this project's non-strict TS
       // (strictNullChecks off makes every schema field look optional); the
       // schema itself guarantees the required shape at runtime.
-      const saved = await saveRentalAgreement(validation.data as Parameters<typeof saveRentalAgreement>[0], rental);
+      const saved = await saveRentalAgreement(data as Parameters<typeof saveRentalAgreement>[0], rental);
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),

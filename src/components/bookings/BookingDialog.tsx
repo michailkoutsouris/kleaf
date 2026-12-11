@@ -25,7 +25,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { bookingSchema, maxLengths, validateInput } from "@/lib/validation";
+import { bookingSchema, maxLengths } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
@@ -48,7 +48,7 @@ const BookingDialog = ({
   const business = useBusiness();
   const { timeZone } = business;
   const uid = useId();
-  const form = useFormErrors<"guestName" | "checkIn" | "checkOut">();
+  const form = useFormErrors<"guestName" | "checkInDate" | "checkOutDate">();
   const { fields, errors } = form;
   const [propertyName, setPropertyName] = useState("");
   const [platformBookingId, setPlatformBookingId] = useState("");
@@ -135,20 +135,7 @@ const BookingDialog = ({
   }, [checkInDate, checkOutDate]);
 
   const handleSave = async () => {
-    const refused = {
-      guestName: guestName.trim() ? undefined : t("Guest name is required"),
-      checkIn: checkInDate ? undefined : t("Check-in date is required"),
-      checkOut: checkOutDate ? undefined : t("Check-out date is required"),
-    };
-    form.refuse(refused);
-    const firstRefused = (["guestName", "checkIn", "checkOut"] as const).find((key) => refused[key]);
-    if (firstRefused || !checkInDate || !checkOutDate) {
-      fields.focus(firstRefused);
-      return;
-    }
-
-    try {
-      const validation = validateInput(bookingSchema, {
+    const data = form.check(bookingSchema, {
         businessCountry: business.countryAlpha2,
         propertyName: propertyName.trim() || undefined,
         platformBookingId: platformBookingId.trim() || undefined,
@@ -174,36 +161,29 @@ const BookingDialog = ({
         grossRevenue: grossRevenue ? parseFloat(grossRevenue) : undefined,
         netAmount: netAmount ? parseFloat(netAmount) : undefined,
       });
+    if (!data) return;
 
-      if (!validation.success) {
-        toast({
-          title: t("Validation error"),
-          description: validation.error || t("Please review booking details"),
-          variant: "destructive",
-        });
-        return;
-      }
-
+    try {
       const payload = {
-        platform: validation.data.platform ?? DEFAULT_BOOKING_PLATFORM,
-        platformBookingId: validation.data.platformBookingId || "",
-        propertyName: validation.data.propertyName,
-        guestName: validation.data.guestName,
-        guestEmail: validation.data.guestEmail || "",
-        guestPhone: validation.data.guestPhone,
-        guestCountry: validation.data.guestCountry,
-        guestTaxId: validation.data.guestTaxId,
-        checkInDate: validation.data.checkInDate,
-        checkOutDate: validation.data.checkOutDate,
-        numNights: validation.data.numNights,
-        numGuests: validation.data.numGuests,
-        totalPrice: validation.data.totalPrice,
-        currency: validation.data.currency,
-        touristTax: validation.data.touristTax,
-        guestServiceFee: validation.data.guestServiceFee,
-        hostServiceFee: validation.data.hostServiceFee,
-        grossRevenue: validation.data.grossRevenue,
-        netAmount: validation.data.netAmount,
+        platform: data.platform ?? DEFAULT_BOOKING_PLATFORM,
+        platformBookingId: data.platformBookingId || "",
+        propertyName: data.propertyName,
+        guestName: data.guestName,
+        guestEmail: data.guestEmail || "",
+        guestPhone: data.guestPhone,
+        guestCountry: data.guestCountry,
+        guestTaxId: data.guestTaxId,
+        checkInDate: data.checkInDate,
+        checkOutDate: data.checkOutDate,
+        numNights: data.numNights,
+        numGuests: data.numGuests,
+        totalPrice: data.totalPrice,
+        currency: data.currency,
+        touristTax: data.touristTax,
+        guestServiceFee: data.guestServiceFee,
+        hostServiceFee: data.hostServiceFee,
+        grossRevenue: data.grossRevenue,
+        netAmount: data.netAmount,
         bookingDate: businessToday(timeZone),
       } satisfies Partial<Booking>;
 
@@ -309,27 +289,27 @@ const BookingDialog = ({
         <FieldSection title={t("Reservation")}>
             <FieldRow>
               <DatePickerField
-                name="checkIn"
+                name="checkInDate"
                 label={t("Check-in")}
                 required
-                error={errors.checkIn}
+                error={errors.checkInDate}
                 value={checkInDate}
                 onChange={(date) => {
                   setCheckInDate(date);
-                  form.clear("checkIn");
+                  form.clear("checkInDate");
                 }}
                 displayFormat={NUMERIC_DATE}
               />
 
               <DatePickerField
-                name="checkOut"
+                name="checkOutDate"
                 label={t("Check-out")}
                 required
-                error={errors.checkOut}
+                error={errors.checkOutDate}
                 value={checkOutDate}
                 onChange={(date) => {
                   setCheckOutDate(date);
-                  form.clear("checkOut");
+                  form.clear("checkOutDate");
                 }}
                 displayFormat={NUMERIC_DATE}
               />

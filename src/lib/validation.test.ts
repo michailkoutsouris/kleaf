@@ -12,7 +12,6 @@ import {
   inventorySupplierProfileSchema,
   personnelSchema,
   serviceAppointmentSchema,
-  validateInput,
   validationIssues,
 } from "@/lib/validation";
 
@@ -65,10 +64,10 @@ describe("personnelSchema", () => {
   const staffMember = { firstName: "Nikos", lastName: "Mastoras", employmentType: "full_time", employmentStatus: "active" };
 
   it("accepts a staff member without a job title", () => {
-    const result = validateInput(personnelSchema, staffMember);
+    const result = personnelSchema.safeParse(staffMember);
 
     expect(result.success).toBe(true);
-    expect(result.data?.officialTitleUri).toBeUndefined();
+    expect(result.success ? result.data.officialTitleUri : "refused").toBeUndefined();
   });
 
   it("keeps a job title picked from ESCO, and refuses one from elsewhere", () => {
@@ -81,7 +80,7 @@ describe("personnelSchema", () => {
     };
 
     expect(personnelSchema.parse({ ...staffMember, ...title })).toMatchObject(title);
-    expect(validateInput(personnelSchema, { ...staffMember, ...title, officialTitleUri: "http://example.com/job" }).success).toBe(false);
+    expect(personnelSchema.safeParse({ ...staffMember, ...title, officialTitleUri: "http://example.com/job" }).success).toBe(false);
   });
 });
 
@@ -121,53 +120,26 @@ describe("customerSchema", () => {
 });
 
 describe("billSchema", () => {
-  it("rejects partially paid bills when paidAmount is not between 0 and amount", () => {
-    expect(() =>
-      billSchema.parse({
-        supplierId: 1,
-        date: "2026-03-01",
-        amount: 100,
-        paidAmount: 100,
-        status: "partial",
-      }),
-    ).toThrow("Invalid amount for selected status");
+  it("reads the typed amount and keeps a supplier publicId as it is", () => {
+    const parsed = billSchema.parse({ supplierId: "SUP-MIKE12345", date: "2026-05-15", amount: "42.28" });
+
+    expect(parsed).toEqual({ supplierId: "SUP-MIKE12345", date: "2026-05-15", amount: 42.28 });
   });
 
-  it("accepts paid bills only when paidAmount equals amount", () => {
-    const parsed = billSchema.parse({
-      supplierId: 1,
-      date: "2026-03-01",
-      amount: 100,
-      paidAmount: 100,
-      status: "paid",
-    });
+  it("says which field is missing", () => {
+    const result = billSchema.safeParse({ supplierId: "", date: "", amount: "" });
 
-    expect(parsed.status).toBe("paid");
+    expect(result.success).toBe(false);
+    expect(result.success ? [] : result.error.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["supplierId", "Supplier is required"],
+      ["date", "Bill date is required"],
+      ["date", "Invalid date format"],
+      ["amount", "Amount is required"],
+    ]);
   });
 
-  it("accepts canonical string supplier publicId (SUP-XXXX) without coercion", () => {
-    const parsed = billSchema.parse({
-      supplierId: "SUP-MIKE12345",
-      date: "2026-05-15",
-      amount: 42.28,
-      paidAmount: 0,
-      status: "unpaid",
-    });
-
-    expect(parsed.supplierId).toBe("SUP-MIKE12345");
-    expect(parsed.amount).toBe(42.28);
-  });
-
-  it("rejects an empty supplier id", () => {
-    expect(() =>
-      billSchema.parse({
-        supplierId: "",
-        date: "2026-05-15",
-        amount: 10,
-        paidAmount: 0,
-        status: "unpaid",
-      }),
-    ).toThrow();
+  it("refuses a zero amount", () => {
+    expect(() => billSchema.parse({ supplierId: "SUP-1", date: "2026-05-15", amount: "0" })).toThrow("Amount must be greater than 0");
   });
 });
 
@@ -274,22 +246,20 @@ describe("customerSaleSchema", () => {
   });
 });
 
-describe("validateInput", () => {
+describe("validationIssues", () => {
   it("returns validation error messages in Greek for a Greek UI and in English otherwise", () => {
     const input = { name: "A", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
 
     setLanguage("el");
     try {
-      const result = validateInput(inventorySupplierProfileSchema, input);
-      expect(result.success).toBe(false);
-      expect(result.error).toBe(
-        "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
-      );
+      expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
+        { field: "name", message: "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες" },
+      ]);
     } finally {
       setLanguage("en");
     }
-    expect(validateInput(inventorySupplierProfileSchema, input).error).toBe(
-      "Supplier name must be at least 2 characters",
-    );
+    expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
+      { field: "name", message: "Supplier name must be at least 2 characters" },
+    ]);
   });
 });

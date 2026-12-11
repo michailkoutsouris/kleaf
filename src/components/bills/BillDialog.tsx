@@ -19,7 +19,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { saveBill, type Bill } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
-import { billSchema, validateInput } from "@/lib/validation";
+import { billSchema } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
@@ -47,11 +47,11 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
     value: supplierId,
     onChange: (id) => {
       setSupplierId(id);
-      form.clear("supplier");
+      form.clear("supplierId");
     },
     records: suppliers,
   });
-  const form = useFormErrors<"supplier" | "amount" | "date">();
+  const form = useFormErrors<"supplierId" | "amount" | "date">();
   const { fields, errors } = form;
 
   useFormFill(open, [bill], () => {
@@ -72,29 +72,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
   });
 
   const handleSaveBill = async () => {
-    const amt = roundMoney(Number(amount));
-    const refused = {
-      supplier: supplierId ? undefined : t("Supplier is required"),
-      amount: !amount ? t("Amount is required") : amt > 0 ? undefined : t("Amount must be greater than 0"),
-      date: billDate ? undefined : t("Bill date is required"),
-    };
-    if (form.refuse(refused)) return;
-
-    // The header only: payment is saved from its own sidecar.
-    const validation = validateInput(billSchema.innerType().pick({ supplierId: true, date: true, amount: true }), {
-      supplierId,
-      date: billDate,
-      amount: amt,
-    });
-
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Validation error"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    const data = form.check(billSchema, { supplierId, date: billDate, amount });
+    if (!data) return;
 
     setSaving(true);
     try {
@@ -102,8 +81,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
         ...(bill ? { id: bill.id, version: bill.version } : {}),
         supplierId,
         name: name.trim() || undefined,
-        amount: validation.data.amount,
-        date: validation.data.date,
+        amount: roundMoney(data.amount),
+        date: data.date,
         kind: bill?.kind,
         orderStatus: bill?.orderStatus,
       });
@@ -140,10 +119,10 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
           <EntityPicker
             {...supplier.picker}
             id={`${uid}-supplier`}
-            name="supplier"
+            name="supplierId"
             label={t("Supplier")}
             required
-            error={errors.supplier}
+            error={errors.supplierId}
           />
           {fromOrder ? null : (
             <Field>

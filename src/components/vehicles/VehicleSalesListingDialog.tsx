@@ -6,7 +6,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -27,11 +28,9 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   maxLengths,
-  validateInput,
   vehicleSalesListingSchema,
 } from "@/lib/validation";
 
-const MAX = maxLengths(vehicleSalesListingSchema);
 import {
   saveVehicleSalesListing,
   type VehicleAcquisitionSource,
@@ -50,6 +49,7 @@ import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 
+const MAX = maxLengths(vehicleSalesListingSchema);
 
 interface VehicleSalesListingDialogProps {
   open: boolean;
@@ -58,7 +58,6 @@ interface VehicleSalesListingDialogProps {
   vehicles: VehicleRecord[];
   onSaved?: (listing: VehicleSalesListingRecord) => void;
 }
-
 
 function toNumberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;
@@ -75,9 +74,8 @@ const VehicleSalesListingDialog = ({
 }: VehicleSalesListingDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"vehicleId">();
   const [submitting, setSubmitting] = useState(false);
-  const [vehicleError, setVehicleError] = useState(false);
   const isEdit = Boolean(listing);
 
   const [vehicleId, setVehicleId] = useState("");
@@ -99,14 +97,14 @@ const VehicleSalesListingDialog = ({
     value: vehicleId,
     onChange: (id) => {
       setVehicleId(id);
-      setVehicleError(false);
+      form.clear("vehicleId");
     },
     records: vehicles,
     ownership: "dealer_stock",
   });
 
   useFormFill(open, [listing], () => {
-    setVehicleError(false);
+    form.reset();
     if (listing) {
       setVehicleId(listing.vehicleId ?? "");
       setAcquisitionCost(
@@ -145,16 +143,11 @@ const VehicleSalesListingDialog = ({
   });
 
   const onSubmit = async () => {
-    if (!vehicleId) {
-      setVehicleError(true);
-      fields.focus("listing-vehicle");
-      return;
-    }
     const features = featurePoints
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-    const validation = validateInput(vehicleSalesListingSchema, {
+    const data = form.check(vehicleSalesListingSchema, {
       vehicleId,
       acquisitionCost: toNumberOrUndefined(acquisitionCost),
       acquisitionDate: acquisitionDate || undefined,
@@ -166,19 +159,12 @@ const VehicleSalesListingDialog = ({
       featurePoints: features.length > 0 ? features : undefined,
       taxGroupId: taxGroupId || null,
     });
-    if (!validation.success || !validation.data) {
-      toast({
-        title: t("Couldn't save changes"),
-        description: validation.error,
-        variant: "destructive",
-      });
-      return;
-    }
+    if (!data) return;
     setSubmitting(true);
     try {
       // Schema-guaranteed shape; zod infers all-optional under non-strict TS.
       const saved = await saveVehicleSalesListing(
-        validation.data as Parameters<typeof saveVehicleSalesListing>[0],
+        data as Parameters<typeof saveVehicleSalesListing>[0],
         listing,
       );
       toast({
@@ -198,17 +184,17 @@ const VehicleSalesListingDialog = ({
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
 
   return (
-    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
       <div>
         <FieldSection title={t("Listing")}>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <EntityPicker
               {...vehicle.picker}
               id={`${uid}-listing-vehicle`}
-              name="listing-vehicle"
+              name="vehicleId"
               label={t("Vehicle")}
               required
-              error={vehicleError && t("Vehicle is required")}
+              error={form.errors.vehicleId}
               disabled={isEdit}
             />
             <Field>

@@ -38,7 +38,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard } from "@/components/suppliers/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { inventoryItemSchema, maxLengths, validateInput } from "@/lib/validation";
+import { inventoryItemSchema, maxLengths } from "@/lib/validation";
 import { formatMoney } from "@/lib/formats";
 import {
   getInventoryUnitOptions,
@@ -233,20 +233,7 @@ const InventoryItemDialog = ({
   };
 
   const handleSubmit = async () => {
-    // What the form can tell is wrong is said under the field, and the first
-    // such field takes focus; anything the schema refuses below is a toast.
-    const refused: typeof errors = {
-      sku: sku.trim() ? undefined : t("SKU is required"),
-      name: name.trim() ? undefined : t("Item name is required"),
-      // The form used to refuse an empty cost; it is not read as zero now either.
-      costPrice: costPrice.trim() ? undefined : t("Cost price is required"),
-    };
-    if (form.refuse(refused)) return;
-
-    setIsSubmitting(true);
-
-    try {
-      const validation = validateInput(inventoryItemSchema, {
+    const data = form.check(inventoryItemSchema, {
         sku: sku.toUpperCase().trim(),
         barcode: barcode.trim() || undefined,
         name: name.trim(),
@@ -258,7 +245,8 @@ const InventoryItemDialog = ({
         location: location.trim() || undefined,
         weightKg: weightKg ? parseFloat(weightKg) : undefined,
         notes: notes.trim() || undefined,
-        costPrice: parseFloat(costPrice) || 0,
+        // An empty cost is refused, never read as zero.
+        costPrice,
         sellingPrice: sellingPrice ? parseFloat(sellingPrice) : undefined,
         wholesalePrice: wholesalePrice ? parseFloat(wholesalePrice) : undefined,
         currentStock: parseFloat(currentStock) || 0,
@@ -267,9 +255,6 @@ const InventoryItemDialog = ({
         reorderQuantity: parseFloat(reorderQuantity) || 1,
         trackStock,
         allowNegativeStock,
-        trackingMode: trackingMode || null,
-        warrantyMonths: warrantyMonths.trim() === "" ? null : Number(warrantyMonths),
-        taxGroupId: taxGroupId || null,
         primarySupplierId: primarySupplierId || undefined,
         suppliers: suppliers
           .filter((s) => Boolean(s.supplierId))
@@ -282,44 +267,38 @@ const InventoryItemDialog = ({
             isPreferred: s.isPreferred,
           })),
       });
+    if (!data) return;
 
-      if (!validation.success) {
-        toast({
-          title: t("Couldn't save changes"),
-          description: validation.error || t("Please review item details"),
-          variant: "destructive",
-        });
-        return;
-      }
-
+    setIsSubmitting(true);
+    try {
       const itemData = {
         id: item?.id,
         version: item?.version,
-        sku: validation.data.sku,
-        barcode: validation.data.barcode,
-        name: validation.data.name,
-        description: validation.data.description,
-        categoryId: validation.data.categoryId,
-        unit: validation.data.unit,
-        status: validation.data.status,
-        location: validation.data.location,
+        sku: data.sku,
+        barcode: data.barcode,
+        name: data.name,
+        description: data.description,
+        categoryId: data.categoryId,
+        unit: data.unit,
+        status: data.status,
+        location: data.location,
         locationId: locationId || undefined,
-        weightKg: validation.data.weightKg,
-        notes: validation.data.notes,
-        costPrice: validation.data.costPrice,
-        sellingPrice: validation.data.sellingPrice,
-        wholesalePrice: validation.data.wholesalePrice,
-        currentStock: validation.data.currentStock,
-        minimumStock: validation.data.minimumStock,
-        reorderPoint: validation.data.reorderPoint,
-        reorderQuantity: validation.data.reorderQuantity,
-        trackStock: validation.data.trackStock,
-        allowNegativeStock: validation.data.allowNegativeStock,
+        weightKg: data.weightKg,
+        notes: data.notes,
+        costPrice: data.costPrice,
+        sellingPrice: data.sellingPrice,
+        wholesalePrice: data.wholesalePrice,
+        currentStock: data.currentStock,
+        minimumStock: data.minimumStock,
+        reorderPoint: data.reorderPoint,
+        reorderQuantity: data.reorderQuantity,
+        trackStock: data.trackStock,
+        allowNegativeStock: data.allowNegativeStock,
         trackingMode: trackingMode || null,
         warrantyMonths: warrantyMonths.trim() === "" ? null : Number(warrantyMonths),
         taxGroupId: taxGroupId || null,
-        primarySupplierId: validation.data.primarySupplierId,
-        suppliers: validation.data.suppliers?.map((supplierLink) => ({
+        primarySupplierId: data.primarySupplierId,
+        suppliers: data.suppliers?.map((supplierLink) => ({
           supplierId: supplierLink.supplierId,
           supplierSku: supplierLink.supplierSku,
           costPrice: supplierLink.costPrice,
