@@ -1,6 +1,7 @@
 import type { DragEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { DataTableContactLink } from "@/components/ui/data-table-content";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { BuildingsIcon, CalendarBlankIcon, DotsSixVerticalIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, TrashIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
 import type { LeadRecord } from "@/lib/crm-storage";
@@ -8,11 +9,11 @@ import { labelValue, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
 
-/** One line of who the lead is and how to reach them. */
-const contactLine = (Icon: typeof UserIcon, text: string) => (
+/** One line of who the lead is and how to reach them; an email or phone is a link, as in every table. */
+const contactLine = (Icon: typeof UserIcon, text: string, link?: "email" | "phone") => (
   <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
     <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
-    <span className="truncate" data-tip={text}>{text}</span>
+    <span className="truncate" data-tip={text}>{link ? <DataTableContactLink kind={link} value={text} /> : text}</span>
   </div>
 );
 
@@ -115,8 +116,8 @@ export function LeadCard({
           {lead.companyName ? contactLine(BuildingsIcon, lead.companyName) : null}
           {lead.contactName ? contactLine(UserIcon, lead.contactName) : null}
           {!hasContactIdentity ? contactLine(UserIcon, t("No contact assigned")) : null}
-          {lead.email ? contactLine(EnvelopeIcon, lead.email) : null}
-          {lead.phone ? contactLine(PhoneIcon, lead.phone) : null}
+          {lead.email ? contactLine(EnvelopeIcon, lead.email, "email") : null}
+          {lead.phone ? contactLine(PhoneIcon, lead.phone, "phone") : null}
         </div>
 
         {/* The value is never cut: the follow-up drops to its own line when both do not fit. */}

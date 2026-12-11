@@ -5,6 +5,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import {
+  DataTableContactLink,
   DataTableDateText,
   DataTablePlaceholder,
   DataTablePrimaryText,
@@ -173,8 +174,15 @@ export default function AppointmentsTable({
       {
         id: "contact",
         accessorFn: (appointment) => appointment.customerPhone || appointment.customerEmail || "",
-        cell: ({ getValue }) =>
-          getValue<string>() ? <DataTableSecondaryText>{getValue<string>()}</DataTableSecondaryText> : <DataTablePlaceholder />,
+        cell: ({ row }) => (
+          <DataTableSecondaryText>
+            {row.original.customerPhone ? (
+              <DataTableContactLink kind="phone" value={row.original.customerPhone} />
+            ) : (
+              <DataTableContactLink kind="email" value={row.original.customerEmail} />
+            )}
+          </DataTableSecondaryText>
+        ),
         meta: { label: t("Contact") },
       },
       {

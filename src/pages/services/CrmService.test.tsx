@@ -399,6 +399,13 @@ describe("/operations/crm", () => {
     expect(screen.queryByLabelText(/What happened\?/)).not.toBeInTheDocument();
   });
 
+  it("links a lead's email and phone for the mail and phone apps", () => {
+    renderCrmService();
+    const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']")!;
+    const hrefs = within(card).getAllByRole("link").map((link) => link.getAttribute("href"));
+    expect(hrefs).toEqual(expect.arrayContaining([expect.stringMatching(/^mailto:/), expect.stringMatching(/^tel:\+/)]));
+  });
+
   it("opens new activity directly from its dedicated card action", async () => {
     const user = userEvent.setup();
     renderCrmService();
