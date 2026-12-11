@@ -429,12 +429,17 @@ describe("saved reports", () => {
     expect(await call(service, "reports.deleteReport", { id: first.publicId, clientMutationId: "rpt-d1" })).toEqual(deleted);
   });
 
-  it("refuses a definition with an unknown source, and a mutation without a client mutation id", async () => {
+  it("refuses a definition with an unknown source or missing parts, and a mutation without a client mutation id", async () => {
     const { service } = await freshBusinessFile();
 
-    await expect(save(service, { name: "bad", config: { source: "nope" }, clientMutationId: "rpt-bad" })).rejects.toMatchObject({
+    await expect(save(service, { name: "bad", config: { ...config, source: "nope" }, clientMutationId: "rpt-bad" })).rejects.toMatchObject({
       status: 400,
       message: "Unknown report source",
+    });
+    // A definition missing its measure, group or chart is refused before it is stored.
+    await expect(save(service, { name: "partial", config: { source: "purchase_orders" }, clientMutationId: "rpt-part" })).rejects.toMatchObject({
+      status: 400,
+      code: "VALIDATION_ERROR",
     });
     await expect(save(service, { name: "no id", config })).rejects.toMatchObject({ code: "MUTATION_IDENTITY_REQUIRED" });
     expect(await call(service, "reports.listReports")).toEqual([]);

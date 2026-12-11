@@ -9,153 +9,33 @@
 import { publicIdWith } from "@/shared/public-ids";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
-import { api } from "@/lib/rpc-api";
+import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, RepairOrderLineType, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
+import { api, type RpcResult } from "@/lib/rpc-api";
+
+export type { RepairOrderLineType };
 
 
 export type VehicleOwnership = EnumValue<typeof VEHICLE_OWNERSHIPS>;
 export type VehicleFuelType = EnumValue<typeof VEHICLE_FUEL_TYPES>;
 export type VehicleTransmission = EnumValue<typeof VEHICLE_TRANSMISSIONS>;
 export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
-export type RepairOrderLineType = "labor" | "part" | "misc";
 export type VehicleSalesListingStatus = EnumValue<typeof LISTING_STATUSES>;
 export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
 export type RentalAgreementStatus = EnumValue<typeof RENTAL_STATUSES>;
 export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
 
-export type VehicleRecord = {
-  id: string;
-  publicId: string;
-  ownership: VehicleOwnership;
-  customerId?: string;
-  vin?: string;
-  licensePlate?: string;
-  make: string;
-  model: string;
-  year?: number;
-  trim?: string;
-  bodyType?: string;
-  fuelType?: VehicleFuelType;
-  transmission?: VehicleTransmission;
-  color?: string;
-  engineSizeCc?: number;
-  enginePowerKw?: number;
-  driveType?: string;
-  mileage?: number;
-  mileageUpdatedAt?: string;
-  firstRegistrationDate?: string;
-  nextServiceDueDate?: string;
-  nextServiceDueMileage?: number;
-  motDueDate?: string;
-  insuranceExpiryDate?: string;
-  notes?: string;
-  locationId?: string | null;
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
+/** A vehicle as vehicles.listVehicles returns it. */
+export type VehicleRecord = RpcResult<"vehicles.listVehicles">[number];
 
-type RepairOrderLine = {
-  id: string;
-  publicId: string;
-  lineType: RepairOrderLineType;
-  productServiceId?: string;
-  inventoryItemId?: string;
-  description?: string;
-  quantity: number;
-  unitPrice: number;
-  discountAmount?: number;
-  /** The gross, through the tax engine. */
-  lineTotal?: number;
-  taxGroupId?: string | null;
-  netAmount?: number | null;
-  taxAmount?: number | null;
-  consumedFromStock?: boolean;
-  notes?: string;
-};
 
-export type RepairOrderRecord = {
-  id: string;
-  publicId: string;
-  vehicleId?: string;
-  customerId?: string;
-  status: RepairOrderStatus;
-  openedAt?: string;
-  closedAt?: string;
-  mileageAtService?: number;
-  complaint?: string;
-  diagnosis?: string;
-  recommendation?: string;
-  /** The staff member doing the work (PER-). */
-  technicianId?: string | null;
-  serialNumber?: string | null;
-  isWarrantyWork?: boolean;
-  customerSaleId?: string;
-  subtotalAmount?: number;
-  discountAmount?: number;
-  vatAmount?: number;
-  totalAmount?: number;
-  notes?: string;
-  locationId?: string | null;
-  items: RepairOrderLine[];
-  createdAt: number;
-  updatedAt?: number;
-  version: number;
-};
+/** A repair order with its lines, as repairOrders.listRepairOrders returns it. */
+export type RepairOrderRecord = RpcResult<"repairOrders.listRepairOrders">[number];
 
-export type VehicleSalesListingRecord = {
-  id: string;
-  publicId: string;
-  vehicleId?: string;
-  acquisitionCost?: number;
-  acquisitionDate?: string;
-  acquisitionSource?: VehicleAcquisitionSource;
-  askingPrice?: number;
-  minimumPrice?: number;
-  /** Its own tax group; none takes the buyer's, else the business default. */
-  taxGroupId?: string | null;
-  listingStatus: VehicleSalesListingStatus;
-  listedAt?: string;
-  soldAt?: string;
-  soldPrice?: number;
-  soldToCustomerId?: string;
-  customerSaleId?: string;
-  description?: string;
-  featurePoints?: string[];
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
+/** A sales listing as vehicleSalesListings.listVehicleSalesListings returns it. */
+export type VehicleSalesListingRecord = RpcResult<"vehicleSalesListings.listVehicleSalesListings">[number];
 
-export type RentalAgreementRecord = {
-  id: string;
-  publicId: string;
-  vehicleId?: string;
-  customerId?: string;
-  pickupAt: string;
-  expectedReturnAt: string;
-  actualReturnAt?: string;
-  pickupMileage?: number;
-  returnMileage?: number;
-  dailyRate: number;
-  depositAmount?: number;
-  /** The gross: the days times the daily rate (or the final amount) through the tax engine. */
-  totalAmount?: number;
-  /** Its own tax group; none takes the customer's, else the business default. */
-  taxGroupId?: string | null;
-  netAmount?: number | null;
-  taxAmount?: number | null;
-  paymentStatus: RentalPaymentStatus;
-  agreementStatus: RentalAgreementStatus;
-  pickupLocation?: string;
-  returnLocation?: string;
-  damageNotes?: string;
-  customerSaleId?: string;
-  notes?: string;
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
+/** A rental agreement as rentalAgreements.listRentalAgreements returns it. */
+export type RentalAgreementRecord = RpcResult<"rentalAgreements.listRentalAgreements">[number];
 
 function stripUndefined<T extends Record<string, unknown>>(value: T): T {
   const result: Record<string, unknown> = {};
@@ -198,7 +78,7 @@ export async function saveVehicle(
   payload: VehicleSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
-): Promise<VehicleRecord> {
+) {
   const publicId = editing?.publicId ?? publicIdWith("VEH");
   const args = stripUndefined({
     id: publicId,
@@ -227,7 +107,7 @@ export async function saveVehicle(
     locationId: payload.locationId ?? undefined,
   });
 
-  const saved = await rpcMutation<VehicleRecord>(api.vehicles.upsertVehicle, {
+  const saved = await rpcMutation(api.vehicles.upsertVehicle, {
     ...args,
     expectedVersion: editing?.version,
   });
@@ -235,7 +115,7 @@ export async function saveVehicle(
 }
 
 export async function deleteVehicle(id: string, cascade = false) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.vehicles.deleteVehicle,
     {
       id,
@@ -280,7 +160,7 @@ type RepairOrderSavePayload = {
 
 function buildRepairOrderItems(payload: RepairOrderSavePayload) {
   const usedPublicIds = new Set<string>();
-  return payload.items.map((item): RepairOrderLine => {
+  return payload.items.map((item) => {
     const candidatePublicId = item.publicId ?? item.id;
     const publicId =
       candidatePublicId && !usedPublicIds.has(candidatePublicId)
@@ -308,7 +188,7 @@ export async function saveRepairOrder(
   payload: RepairOrderSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
-): Promise<RepairOrderRecord> {
+) {
   const publicId = editing?.publicId ?? publicIdWith("ROR");
   const items = buildRepairOrderItems(payload);
   const args = stripUndefined({
@@ -343,7 +223,7 @@ export async function saveRepairOrder(
     ),
   });
 
-  const saved = await rpcMutation<RepairOrderRecord>(
+  const saved = await rpcMutation(
     api.repairOrders.upsertRepairOrder,
     { ...args, expectedVersion: editing?.version },
   );
@@ -353,7 +233,7 @@ export async function saveRepairOrder(
 export async function deleteRepairOrder(
   id: string,
 ) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.repairOrders.deleteRepairOrder,
     { id },
   );
@@ -364,7 +244,7 @@ export async function updateRepairOrderStatus(
   record: { publicId: string; version?: number },
   status: Exclude<RepairOrderStatus, "completed" | "invoiced">,
 ) {
-  const saved = await rpcMutation<RepairOrderRecord>(
+  const saved = await rpcMutation(
     api.repairOrders.updateRepairOrderStatus,
     { id: record.publicId, status, expectedVersion: record.version },
   );
@@ -372,7 +252,7 @@ export async function updateRepairOrderStatus(
 }
 
 export async function completeRepairOrder(id: string, version: number) {
-  const saved = await rpcMutation<RepairOrderRecord>(
+  const saved = await rpcMutation(
     api.repairOrders.completeRepairOrder,
     { id, expectedVersion: version },
   );
@@ -384,20 +264,7 @@ export async function completeRepairOrder(id: string, version: number) {
 export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
 /** A vehicle in or out of the yard (VCI-), as checkInLog.listEntries returns it. */
-export type CheckInEntry = {
-  id: string;
-  publicId: string;
-  vehiclePlate: string;
-  vehiclePublicId?: string | null;
-  customerPublicId?: string | null;
-  entryType: CheckInEntryType;
-  checkedInAt: number;
-  checkedOutAt?: number | null;
-  relatedEntityType?: string | null;
-  relatedPublicId?: string | null;
-  notes?: string | null;
-  version: number;
-};
+export type CheckInEntry = RpcResult<"checkInLog.listEntries">[number];
 
 /** A walk-in, or an entry a repair order did not open on its own. */
 export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
@@ -439,7 +306,7 @@ export async function saveVehicleSalesListing(
   payload: VehicleSalesListingSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
-): Promise<VehicleSalesListingRecord> {
+) {
   const publicId = editing?.publicId ?? publicIdWith("VSL");
   const args = stripUndefined({
     id: publicId,
@@ -455,7 +322,7 @@ export async function saveVehicleSalesListing(
     featurePoints: payload.featurePoints,
   });
 
-  const saved = await rpcMutation<VehicleSalesListingRecord>(
+  const saved = await rpcMutation(
     api.vehicleSalesListings.upsertVehicleSalesListing,
     { ...args, expectedVersion: editing?.version },
   );
@@ -463,7 +330,7 @@ export async function saveVehicleSalesListing(
 }
 
 export async function deleteVehicleSalesListing(id: string) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.vehicleSalesListings.deleteVehicleSalesListing,
     { id },
   );
@@ -474,7 +341,7 @@ export async function updateVehicleSalesListingStatus(
   record: { publicId: string; version?: number },
   listingStatus: Exclude<VehicleSalesListingStatus, "sold">,
 ) {
-  const saved = await rpcMutation<VehicleSalesListingRecord>(
+  const saved = await rpcMutation(
     api.vehicleSalesListings.updateVehicleSalesListingStatus,
     { id: record.publicId, listingStatus, expectedVersion: record.version },
   );
@@ -505,7 +372,7 @@ export async function saveRentalAgreement(
   payload: RentalAgreementSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
-): Promise<RentalAgreementRecord> {
+) {
   const publicId = editing?.publicId ?? publicIdWith("RNT");
   const args = stripUndefined({
     id: publicId,
@@ -525,7 +392,7 @@ export async function saveRentalAgreement(
     notes: payload.notes,
   });
 
-  const saved = await rpcMutation<RentalAgreementRecord>(
+  const saved = await rpcMutation(
     api.rentalAgreements.upsertRentalAgreement,
     { ...args, expectedVersion: editing?.version },
   );
@@ -533,7 +400,7 @@ export async function saveRentalAgreement(
 }
 
 export async function deleteRentalAgreement(id: string) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.rentalAgreements.deleteRentalAgreement,
     { id },
   );
@@ -544,7 +411,7 @@ export async function updateRentalAgreementStatus(
   record: { publicId: string; version?: number },
   agreementStatus: Exclude<RentalAgreementStatus, "completed">,
 ) {
-  const saved = await rpcMutation<RentalAgreementRecord>(
+  const saved = await rpcMutation(
     api.rentalAgreements.updateRentalAgreementStatus,
     { id: record.publicId, agreementStatus, expectedVersion: record.version },
   );

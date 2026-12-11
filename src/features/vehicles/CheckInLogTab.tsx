@@ -67,7 +67,7 @@ export function CheckInLogTab({
   const [busy, setBusy] = useState(false);
   const { saving: savingAutoEntries, save: saveAutoEntries } = useSave();
 
-  const { data, error, refetch } = useRpcQuery<CheckInEntry[]>(api.checkInLog.listEntries, {});
+  const { data, error, refetch } = useRpcQuery(api.checkInLog.listEntries, {});
   const allEntries = useMemo(() => data ?? [], [data]);
   const remove = useRowDelete<CheckInEntry>(
     allEntries,

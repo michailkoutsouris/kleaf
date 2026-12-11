@@ -57,7 +57,6 @@ const DeleteConfirmDialog = ({
   entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
-  const guarded = Boolean(entityType && entityId);
   const [analysis, setAnalysis] = useState<DeleteAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   // Why the dependents could not be read; the delete waits for a retry rather than guessing.
@@ -67,16 +66,13 @@ const DeleteConfirmDialog = ({
   useEffect(() => {
     setAnalysis(null);
     setFailure(null);
-    if (!open || !guarded) {
+    if (!open || !entityType || !entityId) {
       setAnalyzing(false);
       return;
     }
     let cancelled = false;
     setAnalyzing(true);
-    rpcQuery<DeleteAnalysis>(api.entities.deleteAnalyze, {
-      entityType,
-      id: entityId,
-    })
+    rpcQuery(api.entities.deleteAnalyze, { entityType, id: entityId })
       .then((res) => {
         if (!cancelled) setAnalysis(res);
       }, (error: unknown) => {
@@ -88,7 +84,7 @@ const DeleteConfirmDialog = ({
     return () => {
       cancelled = true;
     };
-  }, [open, guarded, entityType, entityId, attempt]);
+  }, [open, entityType, entityId, attempt]);
 
   const manual = analysis?.manual ?? [];
   const cascadeable = analysis?.cascadeable ?? [];

@@ -20,7 +20,7 @@ export type StaffAvailabilitySavePayload = Omit<StaffAvailability, "id"> & {
 };
 
 export async function saveStaffAvailability({ version, ...payload }: StaffAvailabilitySavePayload): Promise<StaffAvailabilityRecord> {
-  return rpcMutation<StaffAvailabilityRecord>(api.staffAvailability.upsertStaffAvailability, {
+  return rpcMutation(api.staffAvailability.upsertStaffAvailability, {
     ...payload,
     ...(version != null ? { expectedVersion: version } : {}),
   });
@@ -41,5 +41,5 @@ export interface OverlappingAppointment {
 
 /** The appointments an entry, not saved yet, would fall on (the service decides): the dialog warns before saving. */
 export async function listOverlappingAppointments(entry: Omit<StaffAvailabilitySavePayload, "id" | "version">): Promise<OverlappingAppointment[]> {
-  return rpcQuery<OverlappingAppointment[]>(api.staffAvailability.listOverlappingAppointments, entry);
+  return rpcQuery(api.staffAvailability.listOverlappingAppointments, entry);
 }

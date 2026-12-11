@@ -31,7 +31,6 @@ import {
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "./appointment-ui";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "./appointment-confirmation";
-import type { LocationRecord } from "@/features/locations/locations-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { customerDisplayName } from "@/shared/customer-name";
@@ -198,8 +197,8 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     : [customer.quickAdd, staff.quickAdd, location.quickAdd];
 
   // The confirmation of the appointment as saved, for the customer: a PDF, an email draft or a printout.
-  const { data: locations } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {}, { enabled: open && Boolean(appointment) });
-  const { data: businessProfile } = useRpcQuery<{ companyName?: string | null } | null>(
+  const { data: locations } = useRpcQuery(api.locations.listLocations, {}, { enabled: open && Boolean(appointment) });
+  const { data: businessProfile } = useRpcQuery(
     api.businessProfile.getBusinessProfile,
     {},
     { enabled: open && Boolean(appointment) },
@@ -232,9 +231,10 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
     const data = form.check(serviceAppointmentSchema, {
       vehicleId: vehicleId || null,
       customerId: customerId || null,
-      customerName: customerId ? (selectedCustomer ? customerDisplayName(selectedCustomer) : appointment?.customerName) : undefined,
-      customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone : undefined,
-      customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail : undefined,
+      // A customer with no phone or email sends none (the form refuses null).
+      customerName: customerId ? (selectedCustomer ? customerDisplayName(selectedCustomer) : appointment?.customerName ?? undefined) : undefined,
+      customerPhone: customerId ? selectedCustomer?.phone ?? appointment?.customerPhone ?? undefined : undefined,
+      customerEmail: customerId ? selectedCustomer?.email ?? appointment?.customerEmail ?? undefined : undefined,
       personnelId: personnelId || null,
       serviceId: serviceId || null,
       // Without a service the server keeps the appointment's own length.

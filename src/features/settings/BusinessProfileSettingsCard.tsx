@@ -36,7 +36,7 @@ const EMPTY_PROFILE: BusinessProfile = {
 export function BusinessProfileSettingsCard() {
   const { countryAlpha2 } = useBusiness();
   const { data: settings } = useSettings();
-  const { data: savedProfile } = useRpcQuery<BusinessProfile & { version: number }>(api.businessProfile.getBusinessProfile);
+  const { data: savedProfile } = useRpcQuery(api.businessProfile.getBusinessProfile);
   // True from the first change until it is saved or discarded: the saved profile is not reloaded over it.
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>(EMPTY_PROFILE);

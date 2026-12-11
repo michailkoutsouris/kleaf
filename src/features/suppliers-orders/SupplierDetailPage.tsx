@@ -36,9 +36,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import { updateInventorySupplierAvatar, type InventorySupplier, type InventorySupplierContact } from "./suppliers-storage";
+import { updateInventorySupplierAvatar, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
-import type { PurchaseOrder } from "./purchase-orders-storage";
 import { api } from "@/lib/rpc-api";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -75,22 +74,10 @@ const SupplierDetailPage = () => {
     { enabled: hasValidSupplierId && Boolean(supplierQueryData) },
   );
 
-  const supplier = useMemo(
-    () => (supplierQueryData as InventorySupplier | null) ?? null,
-    [supplierQueryData],
-  );
-  const orders = useMemo(
-    () => (ordersQueryData ?? []) as PurchaseOrder[],
-    [ordersQueryData],
-  );
-  const contacts = useMemo<InventorySupplierContact[]>(
-    () => supplier?.contacts ?? [],
-    [supplier?.contacts],
-  );
-  const suppliedProducts = useMemo(
-    () => (productsQueryData ?? []) as ProductSupplierLink[],
-    [productsQueryData],
-  );
+  const supplier = supplierQueryData ?? null;
+  const orders = useMemo(() => ordersQueryData ?? [], [ordersQueryData]);
+  const contacts = useMemo(() => supplier?.contacts ?? [], [supplier?.contacts]);
+  const suppliedProducts = useMemo(() => productsQueryData ?? [], [productsQueryData]);
 
   // The supplier alone decides loading and not-found: its orders follow when they load.
   const isLoading = hasValidSupplierId && supplierInitialLoading;
@@ -458,7 +445,7 @@ function SuppliedProductsTable({
   loading,
 }: {
   products: ProductSupplierLink[];
-  currency?: string;
+  currency?: string | null;
   loading: boolean;
 }) {
   const columns = useDisplayMemo<ColumnDef<ProductSupplierLink>[]>(

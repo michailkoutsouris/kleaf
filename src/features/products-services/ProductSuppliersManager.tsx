@@ -11,7 +11,6 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { chooseOnly } from "@/lib/single-choice";
-import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import { removeProductSupplier, saveProductSupplier, type ProductSupplierLink, type StoreCatalogItem } from "./catalog-storage";
 import { errorToast } from "@/lib/errors";
 
@@ -52,8 +51,8 @@ export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
   const [isSaving, setIsSaving] = useState(false);
-  const suppliersQuery = useRpcQuery<InventorySupplier[]>(api.inventory.listInventorySuppliers, { status: "active" });
-  const linksQuery = useRpcQuery<ProductSupplierLink[]>(api.productSuppliers.listProductSuppliers, { productId: product.id });
+  const suppliersQuery = useRpcQuery(api.inventory.listInventorySuppliers, { status: "active" });
+  const linksQuery = useRpcQuery(api.productSuppliers.listProductSuppliers, { productId: product.id });
   const suppliers = useMemo(() => suppliersQuery.data ?? [], [suppliersQuery.data]);
   // The saved links, edited in place; a link not saved yet stays when the list refreshes.
   const [links, setLinks] = useState<EditableProductSupplierLink[]>([]);

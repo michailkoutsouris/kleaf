@@ -41,7 +41,7 @@ interface ProductComponentsManagerProps {
 
 const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) => {
   const componentsQuery = useRpcQuery(api.productComponents.listProductComponents, { productId: product.id });
-  const itemsQuery = useRpcQuery<InventoryItem[]>(api.inventory.listInventoryItems, { status: "active", limit: 500 });
+  const itemsQuery = useRpcQuery(api.inventory.listInventoryItems, { status: "active", limit: 500 });
   const inventoryItems = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const isLoading = componentsQuery.isPending || itemsQuery.isPending;
   const loadFailed = componentsQuery.isError || itemsQuery.isError;

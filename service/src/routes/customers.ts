@@ -115,7 +115,7 @@ const NOT_DELETED = () => isNull(customers.deletedAt);
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-export const listCustomers = defineHandler(async ({ db }) => {
+export const listCustomers = defineHandler("customers.listCustomers", async ({ db }) => {
   const rows = await db
     .select()
     .from(customers)
@@ -124,7 +124,7 @@ export const listCustomers = defineHandler(async ({ db }) => {
   return rows.map(customerResponse);
 });
 
-const getCustomer = defineHandler(async ({ db, args }) => {
+const getCustomer = defineHandler("customers.getCustomer", async ({ db, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findLive(db, customers, id);
@@ -132,7 +132,7 @@ const getCustomer = defineHandler(async ({ db, args }) => {
   return customerResponse(row);
 });
 
-const getCustomerStats = defineHandler(async ({ db, session }) => {
+const getCustomerStats = defineHandler("customers.getCustomerStats", async ({ db, session }) => {
   const rows = await db
     .select()
     .from(customers)
@@ -168,7 +168,7 @@ const getCustomerStats = defineHandler(async ({ db, session }) => {
   };
 });
 
-const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
+const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, session, args }) => {
   const requestedPriceListId = args.priceListId
     ? normalizePublicId(String(args.priceListId))
     : null;
@@ -200,7 +200,7 @@ const upsertCustomer = defineHandler(async ({ pool, session, args }) => {
     );
 });
 
-const deleteCustomer = defineHandler(async ({ pool, session, args }) =>
+const deleteCustomer = defineHandler("customers.deleteCustomer", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, customers, {
       id: args.id,
@@ -211,7 +211,7 @@ const deleteCustomer = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const updateCustomerAvatar = defineHandler(async ({ pool, args }) => {
+const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", async ({ pool, args }) => {
   const id = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
@@ -228,7 +228,7 @@ const updateCustomerAvatar = defineHandler(async ({ pool, args }) => {
 
 /** Soft credit check for the sale dialog: the customer's limit + current
  *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
-const getCreditStatus = defineHandler(async ({ db, args }) => {
+const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, args }) => {
   const customerId = normalizePublicId(String(args.customerId ?? ""));
   const cust = await findByPublicId(db, customers, customerId);
   if (!cust) throw new HttpError(404, "Customer not found");
@@ -273,7 +273,7 @@ const checkImportRows = (args: Record<string, any>, businessCountry: string) =>
   );
 
 /** customers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview = defineHandler(async ({ session, args }) => {
+const getImportPreview = defineHandler("customers.getImportPreview", async ({ session, args }) => {
   const { records, errors } = await checkImportRows(args, session.businessCountry);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
@@ -283,7 +283,7 @@ const getImportPreview = defineHandler(async ({ session, args }) => {
  * transaction, or none (runImport). Each customer gets its own History entry,
  * and one more entry stands for the import: undoing that one undoes them all.
  */
-const importCustomers = defineHandler(async ({ pool, session, args }) => {
+const importCustomers = defineHandler("customers.importCustomers", async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {

@@ -2,7 +2,6 @@ import type { ZodTypeAny } from "zod";
 
 import type { ModuleId } from "@/lib/modules";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import type { RpcName } from "@/lib/rpc-api";
 import { validationIssues } from "@/lib/validation";
 
 /** A file's rows below its header, the column (by position) each mapped field takes, and the file's name. */
@@ -48,8 +47,8 @@ export interface ImportDefinition {
   added: string;
   failed: string;
   /** The preview RPC (a read: writes nothing) and the import RPC (every row or none; on refusal the RpcError's details carry the failing rows). */
-  preview: RpcName;
-  run: RpcName;
+  preview: ImportPreviewRpc;
+  run: ImportRunRpc;
   /**
    * The feature's form schema, and the values its form fills in for what a file
    * can't say: each previewed row is held to it, so a row the form would refuse
@@ -60,11 +59,18 @@ export interface ImportDefinition {
   typeChoice?: () => ReadonlyArray<{ value: string; label: string }>;
 }
 
-export const previewImport = (definition: ImportDefinition, request: ImportRequest) =>
-  rpcQuery<ImportPreview>(definition.preview, request);
+type ImportPreviewRpc =
+  | "customers.getImportPreview"
+  | "inventory.getSupplierImportPreview"
+  | "inventory.getOpeningStockImportPreview"
+  | "catalog.getImportPreview";
+type ImportRunRpc = "customers.importCustomers" | "inventory.importSuppliers" | "inventory.importOpeningStock" | "catalog.importCatalogItems";
 
-export const runImport = (definition: ImportDefinition, request: ImportRequest) =>
-  rpcMutation<ImportResult>(definition.run, { ...request });
+export const previewImport = (definition: ImportDefinition, request: ImportRequest): Promise<ImportPreview> =>
+  rpcQuery(definition.preview, request);
+
+export const runImport = (definition: ImportDefinition, request: ImportRequest): Promise<ImportResult> =>
+  rpcMutation(definition.run, request);
 
 /** The definition's form checks on the rows the local service previewed, on the fields the file can fill. */
 export function formErrors(definition: ImportDefinition, { records }: ImportPreview, businessCountry: string | undefined): ImportRowError[] {

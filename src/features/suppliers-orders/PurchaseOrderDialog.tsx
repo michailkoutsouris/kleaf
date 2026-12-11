@@ -39,7 +39,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
+import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
 import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -69,9 +69,9 @@ interface PurchaseOrderDialogProps {
   onSaved?: () => void;
 }
 
-interface OrderLineItem extends PurchaseOrderItem {
-  tempId?: string;
-}
+/** A line on the form: what is saved, plus what the row shows. */
+type OrderLineItem = PurchaseOrderLineDraft &
+  Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived">> & { tempId?: string };
 
 
 const PurchaseOrderDialog = ({
@@ -92,7 +92,7 @@ const PurchaseOrderDialog = ({
   const [isLoading, setIsLoading] = useState(false);
   // An order being edited shows its skeleton until its saved values are in the
   // form, so the fields never mount on the previous record's (or empty) state.
-  const orderQuery = useRpcQuery<PurchaseOrder | null>(
+  const orderQuery = useRpcQuery(
     api.purchaseOrders.getPurchaseOrder,
     { id: order?.id ?? "" },
     { enabled: open && Boolean(order) },
@@ -306,7 +306,7 @@ const PurchaseOrderDialog = ({
 
     setIsLoading(true);
     try {
-      const orderData: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] } =
+      const orderData: Parameters<typeof savePurchaseOrder>[0] =
         {
           supplierId: data.supplierId,
           orderDate: data.orderDate,
@@ -321,7 +321,6 @@ const PurchaseOrderDialog = ({
           items: data.items.map((item) => ({
             itemId: item.itemId,
             description: item.description,
-            quantity: item.quantityOrdered,
             quantityOrdered: item.quantityOrdered,
             unitPrice: item.unitPrice,
             discountPercent: item.discountPercent,

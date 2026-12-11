@@ -8,11 +8,10 @@ import {
   dateString,
   optionalIdArg,
   quantity,
-  shortText,
   z,
 } from "./common";
 import { MILEAGE_MAX, VEHICLE_MAX } from "../../../src/shared/field-limits";
-import { VEHICLE_OWNERSHIPS } from "../../../src/shared/vocabularies";
+import { VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const mileage = z.number().finite().min(0).max(MILEAGE_MAX);
@@ -31,8 +30,8 @@ const upsertVehicle = z
     year: z.number().int().min(0).max(9999).optional().nullable(),
     trim: z.string().max(VEHICLE_MAX.trim).optional().nullable(),
     bodyType: z.string().max(VEHICLE_MAX.bodyType).optional().nullable(),
-    fuelType: shortText.optional().nullable(),
-    transmission: shortText.optional().nullable(),
+    fuelType: z.enum(VEHICLE_FUEL_TYPES.values).optional().nullable(),
+    transmission: z.enum(VEHICLE_TRANSMISSIONS.values).optional().nullable(),
     color: z.string().max(VEHICLE_MAX.color).optional().nullable(),
     engineSizeCc: quantity.optional().nullable(),
     enginePowerKw: quantity.optional().nullable(),

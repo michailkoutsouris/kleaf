@@ -93,7 +93,7 @@ const InventoryService = () => {
     isPending: suppliersInitialLoading,
     error: supplierServerError,
     refetch: reloadSuppliers,
-  } = useRpcQuery<InventorySupplier[]>(
+  } = useRpcQuery(
     api.inventory.listInventorySuppliers,
     {},
   );
@@ -102,7 +102,7 @@ const InventoryService = () => {
     isPending: categoriesInitialLoading,
     error: categoryServerError,
     refetch: reloadCategories,
-  } = useRpcQuery<InventoryCategory[]>(
+  } = useRpcQuery(
     api.inventory.listInventoryCategories,
     {},
   );
@@ -111,7 +111,7 @@ const InventoryService = () => {
     isPending: itemsInitialLoading,
     error: itemServerError,
     refetch: reloadItems,
-  } = useRpcQuery<InventoryItem[]>(
+  } = useRpcQuery(
     api.inventory.listInventoryItems,
     {},
   );

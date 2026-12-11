@@ -68,7 +68,7 @@ export async function listShiftsInRange(db: Db, from: string, to: string) {
     .map((r) => shiftResponse(r, names.get(r.personnelPublicId)));
 }
 
-const listShifts = defineHandler(async ({ db, args }) => {
+const listShifts = defineHandler("shifts.listShifts", async ({ db, args }) => {
   const from = String(args.from ?? "").slice(0, 10);
   const to = String(args.to ?? "").slice(0, 10);
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) throw new HttpError(400, "A from/to date range is required");
@@ -77,7 +77,7 @@ const listShifts = defineHandler(async ({ db, args }) => {
   return personnelId ? rows.filter((r) => r.personnelId === personnelId) : rows;
 });
 
-const upsertShift = defineHandler(async ({ pool, session, args }) => {
+const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, args }) => {
 
   const personnelId = safeNormalizePublicId(args.personnelId);
   if (!personnelId) throw new HttpError(400, "A person is required");
@@ -130,7 +130,7 @@ const upsertShift = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteShift = defineHandler(async ({ pool, session, args }) =>
+const deleteShift = defineHandler("shifts.deleteShift", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, workShifts, { id: args.id, expectedVersion, what: "Shift", entityType: "work_shift" });
     return { result: { success: true } };

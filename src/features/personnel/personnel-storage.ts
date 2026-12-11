@@ -2,7 +2,7 @@ import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
 
@@ -19,44 +19,8 @@ export type PersonnelAppointmentTopicOverrides = Record<
   PersonnelAppointmentTopicOverride
 >;
 
-export interface Personnel {
-  id: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  preferredName?: string | null;
-  // The official job title (an ESCO occupation) is optional.
-  officialTitleUri?: string | null;
-  officialTitleCode?: string | null;
-  officialTitleLabelEn?: string | null;
-  officialTitleLabelEl?: string | null;
-  iscoCode?: string | null;
-  iscoGroup?: string | null;
-  department?: string | null;
-  employmentType: PersonnelEmploymentType;
-  employmentStatus: PersonnelStatus;
-  startDate?: string | null;
-  endDate?: string | null;
-  weeklyHours?: number | null;
-  workingHours?: import("@/features/appointments/appointment-scheduling").StaffWorkingHours;
-  bookableServiceIds?: string[];
-  bookableServiceOverrides?: PersonnelAppointmentTopicOverrides;
-  calendarColor?: string | null;
-  payType?: PersonnelPayType | null;
-  salaryAmount?: number | null;
-  hourlyRate?: number | null;
-  email?: string | null;
-  phone?: string | null;
-  taxId?: string | null;
-  socialInsuranceNumber?: string | null;
-  emergencyContactName?: string | null;
-  emergencyContactPhone?: string | null;
-  notes?: string | null;
-  locationId?: string | null;
-  createdAt: number;
-  updatedAt?: number | null;
-  version?: number;
-}
+/** A staff member as personnel.listPersonnel returns it. */
+export type Personnel = RpcResult<"personnel.listPersonnel">[number];
 
 /** The fields one official job title fills: they are set and cleared together. */
 export const JOB_TITLE_FIELDS = [
@@ -72,10 +36,9 @@ function buildLocalPersonnel(
   payload: Partial<Personnel>,
   id: string,
   existing?: Personnel | null,
-): Personnel {
+) {
   const firstName = payload.firstName ?? existing?.firstName ?? "";
   const lastName = payload.lastName ?? existing?.lastName ?? "";
-  const now = Date.now();
   // A job-title field set to null clears it; left out, the current one stays.
   const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
     payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
@@ -89,7 +52,12 @@ function buildLocalPersonnel(
       existing?.fullName ||
       "",
     preferredName: payload.preferredName ?? existing?.preferredName ?? null,
-    ...Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, titleField(key)])),
+    officialTitleUri: titleField("officialTitleUri"),
+    officialTitleCode: titleField("officialTitleCode"),
+    officialTitleLabelEn: titleField("officialTitleLabelEn"),
+    officialTitleLabelEl: titleField("officialTitleLabelEl"),
+    iscoCode: titleField("iscoCode"),
+    iscoGroup: titleField("iscoGroup"),
     department: payload.department ?? existing?.department ?? null,
     employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
     employmentStatus:
@@ -118,13 +86,10 @@ function buildLocalPersonnel(
     emergencyContactPhone: payload.emergencyContactPhone ?? existing?.emergencyContactPhone ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
     locationId: payload.locationId ?? existing?.locationId ?? null,
-    createdAt: existing?.createdAt ?? payload.createdAt ?? now,
-    updatedAt: now,
-    version: payload.version ?? existing?.version ?? 1,
   };
 }
 
-function buildPersonnelMutationArgs(personnel: Personnel) {
+function buildPersonnelMutationArgs(personnel: ReturnType<typeof buildLocalPersonnel>) {
   return {
     id: personnel.id,
     firstName: personnel.firstName,
@@ -167,7 +132,7 @@ export const savePersonnel = async (
     payload,
     payload.id ?? publicIdWith("PER"),
   );
-  const result = await rpcMutation<Personnel>(
+  const result = await rpcMutation(
     api.personnel.upsertPersonnel,
     {
       ...buildPersonnelMutationArgs(personnel),
@@ -178,7 +143,7 @@ export const savePersonnel = async (
 
 /** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
 export const updatePersonnel = async (existing: Personnel, payload: Partial<Personnel>): Promise<Personnel> =>
-  rpcMutation<Personnel>(api.personnel.upsertPersonnel, {
+  rpcMutation(api.personnel.upsertPersonnel, {
     ...buildPersonnelMutationArgs(buildLocalPersonnel({ ...payload, id: existing.id }, existing.id, existing)),
     // The version the edit started from: a newer save from another window refuses this one.
     expectedVersion: existing.version,

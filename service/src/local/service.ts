@@ -16,7 +16,7 @@ import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
 import { localRpcHandlers } from "../routes/registry";
 import { type CountrySetup, countrySettings, createSettings, readSettings } from "./business-settings";
-import type { ChangeSource, LocalSession, LoggedChange } from "../routes/types";
+import type { ChangeSource, LocalRpcHandler, LocalSession, LoggedChange } from "../routes/types";
 import { formatArgsError, rpcSchemas } from "../validation";
 import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
 import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
@@ -644,7 +644,7 @@ export function createLocalService(
       if (!isRpcName(name)) {
         throw new RpcError({ status: 404, code: "RPC_NOT_FOUND", message: `Unknown RPC: ${name}` });
       }
-      const handler = localRpcHandlers[name];
+      const handler: LocalRpcHandler = localRpcHandlers[name];
       if (!isChangeSource(changeSource)) {
         throw new RpcError({ status: 400, code: "INVALID_CHANGE_SOURCE", message: "Unknown change source." });
       }

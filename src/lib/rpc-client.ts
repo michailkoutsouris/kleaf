@@ -2,7 +2,7 @@
 // it to the window; in development the dev adapter does. There is no sign-in.
 import { desktop } from "@/lib/desktop";
 import { refreshAfterChange } from "@/lib/query-client";
-import type { RpcName, RpcResult } from "@/lib/rpc-api";
+import type { RpcArgs, RpcName, RpcResult } from "@/lib/rpc-api";
 import { isErrorCode, type ErrorBody, type ErrorCode, type VersionConflictDetails } from "@/shared/errors";
 import type { TranslationParams } from "@/shared/i18n-core";
 import { changeKindOf } from "@/shared/rpc-catalogue";
@@ -25,9 +25,6 @@ export class RpcError extends Error {
     this.params = body.params;
   }
 }
-
-/** An RPC's arguments: any plain object (the service validates it). */
-export type RpcArgs = object;
 
 export type RpcRequestOptions = {
   signal?: AbortSignal;
@@ -61,7 +58,7 @@ async function readErrorBody(response: Response): Promise<ErrorBody> {
     : { status: response.status, code: "INTERNAL_ERROR", message: "Something went wrong. Please try again." };
 }
 
-async function send(name: RpcName, args: RpcArgs, options: RpcRequestOptions) {
+async function send(name: RpcName, args: object, options: RpcRequestOptions) {
   try {
     return await fetch(`/api/rpc/${name}`, {
       method: "POST",
@@ -75,12 +72,12 @@ async function send(name: RpcName, args: RpcArgs, options: RpcRequestOptions) {
   }
 }
 
-async function rpcCall<T>(
-  name: RpcName,
-  args: RpcArgs = {},
-  options: RpcRequestOptions = {},
-  mutation = false,
-): Promise<T> {
+async function rpcCall<N extends RpcName>(
+  name: N,
+  args: object,
+  options: RpcRequestOptions,
+  mutation: boolean,
+): Promise<RpcResult<N>> {
   const response = await send(name, args, options);
 
   if (!response.ok) {
@@ -92,14 +89,16 @@ async function rpcCall<T>(
     throw rpcError;
   }
 
-  if (response.status === 204) return null as T;
-  return (await response.json()) as T;
+  if (response.status === 204) return null as RpcResult<N>;
+  return (await response.json()) as RpcResult<N>;
 }
 
-/** A read; its result is typed by the RPC's handler unless a type is given. */
-export function rpcQuery<N extends RpcName>(name: N, args?: RpcArgs, options?: RpcRequestOptions): Promise<RpcResult<N>>;
-export function rpcQuery<T>(name: RpcName, args?: RpcArgs, options?: RpcRequestOptions): Promise<T>;
-export async function rpcQuery(name: RpcName, args: RpcArgs = {}, options: RpcRequestOptions = {}) {
+/** A read; its arguments are typed by the RPC's schema and its result by its handler. */
+export async function rpcQuery<N extends RpcName>(
+  name: N,
+  args: RpcArgs<N> = {} as RpcArgs<N>,
+  options: RpcRequestOptions = {},
+): Promise<RpcResult<N>> {
   return rpcCall(name, args, options, false);
 }
 
@@ -111,9 +110,11 @@ export async function rpcQuery(name: RpcName, args: RpcArgs = {}, options: RpcRe
  * applies the same refresh rule, also after a failure (a handler may commit
  * before it throws).
  */
-export function rpcMutation<N extends RpcName>(name: N, args?: RpcArgs, options?: RpcRequestOptions): Promise<RpcResult<N>>;
-export function rpcMutation<T>(name: RpcName, args?: RpcArgs, options?: RpcRequestOptions): Promise<T>;
-export async function rpcMutation(name: RpcName, args: RpcArgs = {}, options: RpcRequestOptions = {}) {
+export async function rpcMutation<N extends RpcName>(
+  name: N,
+  args: RpcArgs<N> = {} as RpcArgs<N>,
+  options: RpcRequestOptions = {},
+): Promise<RpcResult<N>> {
   try {
     return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, options, true);
   } finally {

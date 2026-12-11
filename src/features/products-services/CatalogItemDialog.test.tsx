@@ -63,7 +63,7 @@ const templateFixture: ProductServiceTemplate = {
   sectorCode: "A",
 };
 
-const catalogItemFixture: StoreCatalogItem = {
+const catalogItemFixture = {
   id: "PSV-AAAABBBB",
   templateId: "TPL-AAAABBBB",
   categoryCode: "CAT-Z",
@@ -77,7 +77,7 @@ const catalogItemFixture: StoreCatalogItem = {
   isActive: true,
   isMadeInHouse: false,
   notes: null,
-};
+} as StoreCatalogItem;
 
 beforeEach(() => {
   createCatalogItem.mockReset().mockResolvedValue(catalogItemFixture);

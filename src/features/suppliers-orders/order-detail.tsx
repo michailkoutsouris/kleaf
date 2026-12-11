@@ -7,16 +7,7 @@ import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { PurchaseOrder, PurchaseOrderItem } from "./purchase-orders-storage";
-
-type ActivityEntry = {
-  id: string;
-  createdAt: number;
-  action: string;
-  entityType?: string;
-  before?: Record<string, unknown> | null;
-  after?: Record<string, unknown> | null;
-};
+import type { PurchaseOrderItem } from "./purchase-orders-storage";
 
 /** One step in an order's history: the creation, or a change of the fields followed. */
 export type OrderChange = {
@@ -32,13 +23,13 @@ export type OrderChange = {
  * full order with its lines, and, oldest first, the History entries that
  * created it or changed one of `fields` (a constant: it keys the memo).
  */
-export function useOrderDetail<T extends { id: string | number }>(row: T | null, open: boolean, fields: string[]) {
+export function useOrderDetail<T extends { id: string }>(row: T | null, open: boolean, fields: string[]) {
   const shown = useRef(row);
   if (row) shown.current = row;
   const view = row ?? shown.current;
   const enabled = open && Boolean(view?.id);
-  const { data: full } = useRpcQuery<PurchaseOrder | null>(api.purchaseOrders.getPurchaseOrder, { id: view?.id }, { enabled });
-  const { data: activity } = useRpcQuery<{ entries: ActivityEntry[] }>(
+  const { data: full } = useRpcQuery(api.purchaseOrders.getPurchaseOrder, { id: view?.id }, { enabled });
+  const { data: activity } = useRpcQuery(
     api.activity.list,
     { entityPublicId: view ? String(view.id) : "", limit: 300 },
     { enabled },

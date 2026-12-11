@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { InventorySupplier } from "./suppliers-storage";
 
-const SUPPLIER: InventorySupplier = {
+const SUPPLIER = {
   id: "SUP-AAAABBBB",
   version: 1,
   name: "Example Wholesale",
@@ -18,7 +18,7 @@ const SUPPLIER: InventorySupplier = {
   paymentTerms: "net_30",
   paymentMethod: "bank_transfer",
   currency: "EUR",
-};
+} as InventorySupplier;
 
 // The supplier the page finds (null: not there, e.g. deleted), and the reads it enables.
 const found = vi.hoisted(() => ({ supplier: null as unknown, enabledReads: new Set<string>() }));

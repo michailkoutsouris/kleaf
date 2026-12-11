@@ -18,7 +18,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createCatalogItem, updateCatalogItem, type CatalogItemFormValues, type ManualTemplatePayload, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "./catalog-storage";
-import type { InventoryCategory } from "@/features/inventory/inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -280,7 +279,7 @@ const CatalogItemDialog = ({
   const isManualCreate = manualMode && mode === "create";
 
   const showComponents = Boolean(showProduction && isMadeInHouse && mode !== "create" && item);
-  const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, {
+  const { data: inventoryCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, {
     enabled: open && showComponents,
   });
 

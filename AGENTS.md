@@ -132,12 +132,21 @@ Read before you change anything:
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`, typed by
   `RpcName`); `src/lib/rpc-api.ts` builds `api.<module>.<fn>` (the dotted RPC
   name) from the catalogue. `api` is the one name for it: no `rpcApi`/`rpc` aliases.
-  A response is typed by its handler: handlers are declared with
-  `defineHandler` (`service/src/routes/types.ts`) so their return type is
-  inferred, and `RpcResult<"module.fn">` (re-exported by `rpc-api.ts`) is what
-  `useRpcQuery`/`rpcQuery`/`rpcMutation` return when no type is given. Derive a
-  response shape from `RpcResult` instead of restating the server's contract in
-  a component (`NeedsAttentionCard`, `ReceivablesSection` do).
+  An RPC is typed end to end by its name. Its arguments come from its zod
+  schema (`rpcSchemas`, `service/src/validation/index.ts`): `RpcArgs<"module.fn">`
+  is what the window sends (without `clientMutationId`, which `rpcMutation` adds)
+  and `RpcParsedArgs<"module.fn">` what the handler gets. Its response comes
+  from its handler, declared as `defineHandler("module.fn", async (ctx) => …)`
+  (`service/src/routes/types.ts`), so `ctx.args` is the parsed schema and the
+  return type is inferred: `RpcResult<"module.fn">` (re-exported by
+  `rpc-api.ts`) is what `useRpcQuery`/`rpcQuery`/`rpcMutation` return. They take
+  no type argument. A record type is the response, never a restated interface:
+  `export type Customer = RpcResult<"customers.listCustomers">[number]`. When a
+  field's type is wrong at the window, fix it at the source: an enum column
+  gets `.$type<EnumValue<typeof X>>()` in `service/src/local/schema.ts` and a
+  `z.enum(X.values)` in its schema, a JSON column its shape type. Invoices are
+  the one exception left: their JSON columns are untyped, so
+  `invoices-storage.ts` reads a returned row as its `InvoiceRecord`.
 - **Translations:** `t(key, params?, language?)` from `src/lib/i18n.ts`, with one
   file per language in `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`)
   keyed by the English source text. User-facing strings always go through `t()`.

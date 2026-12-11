@@ -45,7 +45,7 @@ const permissionsIn = (args: Record<string, unknown>) =>
   ) as Partial<Pick<GrantRow, "enabled" | "canRead" | "canChange" | "canSeePrices" | "areas">>;
 
 /** The grants that still work, oldest first. */
-const listGrants = defineHandler(async ({ db, session }) =>
+const listGrants = defineHandler("agentGrants.listGrants", async ({ db, session }) =>
   (
     await db
       .select()
@@ -59,7 +59,7 @@ const listGrants = defineHandler(async ({ db, session }) =>
  * time the token is shown. A repeated client mutation id returns the grant
  * without a token: the receipt keeps the grant, never the token.
  */
-const createGrant = defineHandler(async ({ pool, session, args }) => {
+const createGrant = defineHandler("agentGrants.createGrant", async ({ pool, session, args }) => {
   // One line: the name becomes the change source "mcp:<agent name>".
   const agentName = String(args.agentName ?? "").replace(/\s+/g, " ").trim();
   if (!agentName) throw new HttpError(400, "Name the agent.");
@@ -87,7 +87,7 @@ const createGrant = defineHandler(async ({ pool, session, args }) => {
 });
 
 /** Changes a grant's switches and limits: the agent's next call follows them. */
-const updateGrant = defineHandler(async ({ pool, session, args }) =>
+const updateGrant = defineHandler("agentGrants.updateGrant", async ({ pool, session, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
@@ -105,7 +105,7 @@ const updateGrant = defineHandler(async ({ pool, session, args }) =>
   ));
 
 /** Revokes a grant: the agent's next call is refused. Revoking it again changes nothing. */
-const revokeGrant = defineHandler(async ({ pool, args }) =>
+const revokeGrant = defineHandler("agentGrants.revokeGrant", async ({ pool, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));

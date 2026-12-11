@@ -60,9 +60,7 @@ const RegisterClosureService = () => {
 
   // Location names for the line under each closure's date (one closure per
   // location per day, so the location is part of the row's identity).
-  const { data: locations } = useRpcQuery<
-    Array<{ publicId: string; name: string }>
-  >(api.locations.listLocations, {});
+  const { data: locations } = useRpcQuery(api.locations.listLocations, {});
   const locationNames = useMemo(() => {
     const map: Record<string, string> = {};
     for (const location of locations ?? []) {

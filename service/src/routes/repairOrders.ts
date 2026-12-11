@@ -103,7 +103,7 @@ async function replaceLineItems(db: Db, args: {
     const publicId = item.id ? normalizePublicId(String(item.id)) : allocatePublicId(db, "repairOrderItems");
     const found = existingByPublic.get(publicId);
     const payload = {
-      lineType: String(item.lineType),
+      lineType: item.lineType,
       productServiceId: product?.publicId ?? null,
       inventoryItemId: inv?.publicId ?? null,
       description,
@@ -155,7 +155,7 @@ async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number
  */
 export async function consumePartStock(db: Db, args: {
   ro: RepairOrder; now: number;
-  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }>;
+  stockMovements?: Array<{ repairOrderItemId: string; movementId: string }> | null;
 }) {
   const items = (await listLineItems(db, args.ro.publicId)).sort(
     (left, right) =>
@@ -244,7 +244,7 @@ export async function insertRepairOrderSale(db: Db, a: {
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listRepairOrders = defineHandler(async ({ db, args }) => {
+export const listRepairOrders = defineHandler("repairOrders.listRepairOrders", async ({ db, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders
     .filter((o) => o.deletedAt == null)
@@ -253,7 +253,7 @@ export const listRepairOrders = defineHandler(async ({ db, args }) => {
   return Promise.all(filtered.map((o) => buildResponse(db, o)));
 });
 
-const getRepairOrder = defineHandler(async ({ db, args }) => {
+const getRepairOrder = defineHandler("repairOrders.getRepairOrder", async ({ db, args }) => {
   const o = await findByPublicId(db, repairOrders, String(args.id));
   if (!o || o.deletedAt != null) return null;
   return buildResponse(db, o);
@@ -294,7 +294,7 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   return saved;
 }
 
-const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
+const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -321,7 +321,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
     const header = {
       vehicleId: vehicle.publicId,
       customerId: customerPublicId,
-      status: String(args.status ?? existing?.status ?? "draft"),
+      status: args.status ?? existing?.status ?? "draft",
       openedAt: toOptionalString(args.openedAt) ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
       complaint: toOptionalString(args.complaint),
@@ -358,7 +358,7 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
+const deleteRepairOrder = defineHandler("repairOrders.deleteRepairOrder", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const order = await findLive(tx, repairOrders, args.id);
     if (order?.status === "invoiced") throw new HttpError(409, "Invoiced repair orders cannot be deleted");
@@ -366,10 +366,10 @@ const deleteRepairOrder = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
+const updateRepairOrderStatus = defineHandler("repairOrders.updateRepairOrderStatus", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
-    const status = String(args.status);
+    const status = args.status;
     assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
     assertVersion(existing, expectedVersion);
     let updated = existing;
@@ -381,7 +381,7 @@ const updateRepairOrderStatus = defineHandler(async ({ pool, session, args }) =>
     return { result};
   }));
 
-const completeRepairOrder = defineHandler(async ({ session, args, pool }) => {
+const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", async ({ session, args, pool }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
     if (existing.status === "invoiced" || existing.status === "completed") {

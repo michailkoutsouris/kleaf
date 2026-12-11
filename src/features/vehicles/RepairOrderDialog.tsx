@@ -35,7 +35,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import type { Customer } from "@/features/customers/customers-storage";
-import type { InventoryCategory, InventoryItem } from "@/features/inventory/inventory-storage";
+import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { maxLengths, repairOrderSchema } from "@/lib/validation";
@@ -174,7 +174,7 @@ const RepairOrderDialog = ({
     [inventoryItems, extraInventory],
   );
   // Categories for the "New inventory item" quick-add.
-  const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, { enabled: open });
+  const { data: inventoryCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, { enabled: open });
 
   // Serial-register warranty check: prefills the warranty flag when the unit
   // is known and its warranty is still active.

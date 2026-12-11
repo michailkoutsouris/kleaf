@@ -1,6 +1,7 @@
 // Staff members on the business file: ordinary records of who works where,
 // when and on what (working hours, bookable services and their overrides). A
 // staff member grants nobody access. The official job title is optional.
+import type { RpcParsedArgs } from "../validation";
 import { isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -25,7 +26,7 @@ function personnelResponse(row: Person) {
   };
 }
 
-export const listPersonnel = defineHandler(async ({ db }) => {
+export const listPersonnel = defineHandler("personnel.listPersonnel", async ({ db }) => {
   const rows = await db
     .select()
     .from(personnel)
@@ -42,7 +43,7 @@ export const listPersonnel = defineHandler(async ({ db }) => {
     .map(personnelResponse);
 });
 
-function buildPayload(args: Record<string, any>, businessCountry: string) {
+function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, businessCountry: string) {
   const { firstName, lastName } = args;
   // The job title is optional: each field is kept as given, and a save without one clears it.
   const titleField = (v: unknown) => toOptionalString(v) ?? null;
@@ -67,7 +68,7 @@ function buildPayload(args: Record<string, any>, businessCountry: string) {
     bookableServiceIds: args.bookableServiceIds ?? [],
     bookableServiceOverrides: args.bookableServiceOverrides ?? {},
     calendarColor: toOptionalString(args.calendarColor),
-    payType: toOptionalString(args.payType) ?? null,
+    payType: args.payType ?? null,
     salaryAmount: args.salaryAmount ?? null,
     hourlyRate: args.hourlyRate ?? null,
     email: toOptionalString(args.email),
@@ -80,7 +81,7 @@ function buildPayload(args: Record<string, any>, businessCountry: string) {
   };
 }
 
-const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
+const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool, session, args }) => {
   const payload = buildPayload(args, session.businessCountry);
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const now = Date.now();
@@ -111,7 +112,7 @@ const upsertPersonnel = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deletePersonnel = defineHandler(async ({ pool, session, args }) =>
+const deletePersonnel = defineHandler("personnel.deletePersonnel", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, personnel, { id: args.id, expectedVersion, what: "Staff member", entityType: "personnel" });
     return { result: { success: true } };

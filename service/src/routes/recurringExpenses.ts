@@ -41,7 +41,7 @@ function mapRecurring(row: Recurring) {
   };
 }
 
-const listRecurringExpenses = defineHandler(async ({ db }) => {
+const listRecurringExpenses = defineHandler("recurringExpenses.listRecurringExpenses", async ({ db }) => {
   const rows = await db
     .select()
     .from(recurringExpenses)
@@ -49,7 +49,7 @@ const listRecurringExpenses = defineHandler(async ({ db }) => {
   return rows.filter((r) => r.deletedAt == null).map(mapRecurring);
 });
 
-const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => {
+const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringExpense", async ({ pool, session, args }) => {
   const name: string = args.name;
   const cadence: RecurringExpenseCadence = args.cadence ?? "monthly";
   const payload = {
@@ -80,7 +80,7 @@ const upsertRecurringExpense = defineHandler(async ({ pool, session, args }) => 
   );
 });
 
-const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) =>
+const deleteRecurringExpense = defineHandler("recurringExpenses.deleteRecurringExpense", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, recurringExpenses, { id: args.id, expectedVersion, what: "Recurring expense", entityType: "recurring_expense" });
     return { result: { success: true } };
@@ -88,7 +88,7 @@ const deleteRecurringExpense = defineHandler(async ({ pool, session, args }) =>
 
 // Post a recurring expense: create its expense (a purchase order of kind expense
 // dated on the due date), then move the next due date on. Both commit together.
-const generateRecurringExpenseBill = defineHandler(async ({ session, args, pool }) => {
+const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRecurringExpenseBill", async ({ session, args, pool }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const rec = await requireRecord(tx, recurringExpenses, args.id, "Recurring expense", expectedVersion);

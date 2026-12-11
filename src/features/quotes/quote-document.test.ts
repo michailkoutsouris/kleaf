@@ -34,10 +34,14 @@ const QUOTE: QuoteRecord = {
   vatAmount: 48,
   discountAmount: 10,
   total: 288,
+  itemNames: [],
+  acceptedSalePublicId: undefined,
+  notice: null,
+  issuerSnapshot: null,
   notes: "Delivery within a week.",
   items: [
-    { id: "QUI-AAAA1111", name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 0, lineTotal: 240, taxGroupId: "vat-20", netAmount: 200, taxAmount: 40, taxes: [VAT_20(40)] },
-    { id: "QUI-AAAA2222", name: "Setup", quantity: 1, unitPrice: 50, discountAmount: 10, lineTotal: 48, taxGroupId: "vat-20", netAmount: 40, taxAmount: 8, taxes: [VAT_20(8)], notes: "On site" },
+    { id: "QUI-AAAA1111", catalogItemId: undefined, notes: undefined, name: "Consulting", quantity: 2, unitPrice: 100, discountAmount: 0, lineTotal: 240, taxGroupId: "vat-20", netAmount: 200, taxAmount: 40, taxes: [VAT_20(40)] },
+    { id: "QUI-AAAA2222", catalogItemId: undefined, name: "Setup", quantity: 1, unitPrice: 50, discountAmount: 10, lineTotal: 48, taxGroupId: "vat-20", netAmount: 40, taxAmount: 8, taxes: [VAT_20(8)], notes: "On site" },
   ],
 };
 
@@ -150,7 +154,8 @@ describe("a quote as a document for the customer", () => {
 
   it("is written in the interface language when the quote has none", () => {
     setLanguage("de");
-    expect(quoteDocument({ ...QUOTE, language: undefined }, PROFILE, TITLES).total?.[0]).toBe("Zu zahlen");
+    // The service always sends one now; the fallback stays for a quote read from elsewhere.
+    expect(quoteDocument({ ...QUOTE, language: undefined } as unknown as QuoteRecord, PROFILE, TITLES).total?.[0]).toBe("Zu zahlen");
   });
 
   it("is written in the quote's own language, whatever the interface's (SPE-9)", () => {

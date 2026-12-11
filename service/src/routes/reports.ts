@@ -28,6 +28,7 @@ import { customers, inventorySuppliers, personnel, roundTo, savedReports, type S
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { REPORT_CHART_TYPES } from "../validation/reports";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 // ── registry types (server-only; hold SQL fragments) ─────────────────────────
@@ -230,7 +231,6 @@ const TIME_GRANULARITIES: Array<{ field: string; label: string }> = [
   { field: "year", label: "Year" },
 ];
 const TIME_FIELDS = new Set(TIME_GRANULARITIES.map((g) => g.field));
-const CHART_TYPES = ["bar", "line", "area", "pie", "table"] as const;
 const SORTS = new Set(["value_desc", "value_asc", "label_asc", "label_desc"]);
 const DEFAULT_LIMIT = 100;
 
@@ -318,7 +318,7 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
 // ── handlers ─────────────────────────────────────────────────────────────────
 
 /** Sanitized catalog for the builder UI (labels + kinds only, no SQL). */
-const getReportSchema = defineHandler(async () => {
+const getReportSchema = defineHandler("reports.getReportSchema", async () => {
   const sources = Object.entries(SOURCE_REGISTRY).map(([key, src]) => ({
     key,
     label: src.label,
@@ -339,11 +339,11 @@ const getReportSchema = defineHandler(async () => {
     filters: Object.entries(src.dims).map(([field, d]) => ({ field, label: d.label, kind: d.kind })),
     hasDate: true,
   }));
-  return { sources, chartTypes: CHART_TYPES, countMetric: COUNT_METRIC };
+  return { sources, chartTypes: REPORT_CHART_TYPES, countMetric: COUNT_METRIC };
 });
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
-const getFilterOptions = defineHandler(async ({ db, args }) => {
+const getFilterOptions = defineHandler("reports.getFilterOptions", async ({ db, args }) => {
   const src = resolveSource(args.source);
   const dim = own(src.dims, args.field);
   if (!dim) throw new HttpError(400, "Unknown filter field");
@@ -361,7 +361,7 @@ const getFilterOptions = defineHandler(async ({ db, args }) => {
 });
 
 /** Run a whitelisted aggregation and return chart-ready rows, with one total per currency. */
-const getReportData = defineHandler(async ({ db, session, args }) => {
+const getReportData = defineHandler("reports.getReportData", async ({ db, session, args }) => {
   const timeZone = session.timeZone;
   // Every selection is checked against the registry before any SQL runs.
   const src = resolveSource(args.source);
@@ -470,7 +470,7 @@ function savedReportResponse(row: SavedReport) {
   };
 }
 
-const listReports = defineHandler(async ({ db }) => {
+const listReports = defineHandler("reports.listReports", async ({ db }) => {
   const rows = await db
     .select()
     .from(savedReports)
@@ -479,7 +479,7 @@ const listReports = defineHandler(async ({ db }) => {
   return rows.map(savedReportResponse);
 });
 
-const getReport = defineHandler(async ({ db, args }) => {
+const getReport = defineHandler("reports.getReport", async ({ db, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) return null;
   const row = await findByPublicId(db, savedReports, id);
@@ -487,11 +487,11 @@ const getReport = defineHandler(async ({ db, args }) => {
   return savedReportResponse(row);
 });
 
-const saveReport = defineHandler(async ({ pool, args }) => {
+const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) => {
   const name: string = args.name;
-  const config = args.config ?? {};
+  const config = args.config;
   // Validate the stored definition names a real source (fail fast on garbage).
-  resolveSource((config as { source?: unknown }).source);
+  resolveSource(config.source);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const now = Date.now();
@@ -520,7 +520,7 @@ const saveReport = defineHandler(async ({ pool, args }) => {
   );
 });
 
-const deleteReport = defineHandler(async ({ pool, session, args }) =>
+const deleteReport = defineHandler("reports.deleteReport", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Saved reports are disposable configuration, outside History.
     await softDelete({ db: tx, session, args }, savedReports, { id: args.id, expectedVersion, what: "Report", entityType: null });

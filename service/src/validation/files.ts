@@ -3,13 +3,14 @@
 // RPC's JSON and are stored as rows in the business file.
 import { z } from "./common";
 import type { RpcTable } from "../routes/types";
+import { AVATAR_MIME_TYPES } from "../../../src/shared/field-limits";
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 /** A PNG, JPEG or WebP image of at most 5 MiB, base64-encoded; null removes the avatar. */
 export const avatarUpload = z
   .object({
-    mimeType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+    mimeType: z.enum(AVATAR_MIME_TYPES),
     data: z
       .string()
       .min(1)

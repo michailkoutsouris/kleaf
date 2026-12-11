@@ -9,7 +9,7 @@ import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";
 
-const personnel: Personnel = {
+const personnel = {
   id: "PER-TEST",
   firstName: "Alex",
   lastName: "Operator",
@@ -24,9 +24,9 @@ const personnel: Personnel = {
   locationId: "LOC-TEST",
   createdAt: Date.UTC(2026, 6, 15),
   updatedAt: Date.UTC(2026, 6, 15),
-};
+} as Personnel;
 
-const location: LocationRecord = {
+const location = {
   id: "LOC-TEST",
   publicId: "LOC-TEST",
   name: "Main office",
@@ -43,7 +43,7 @@ const location: LocationRecord = {
   isDefault: true,
   createdAt: Date.now(),
   updatedAt: null,
-};
+} as LocationRecord;
 
 const secondPersonnel: Personnel = {
   ...personnel,

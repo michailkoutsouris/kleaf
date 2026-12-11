@@ -1,118 +1,40 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { INVENTORY_ITEM_STATUSES, StockMovementType } from "@/shared/vocabularies";
+import type { INVENTORY_ITEM_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-export interface InventoryCategory {
-  id: string;
-  version?: number;
-  name: string;
-  description?: string;
-  parentId?: string;
-  sortOrder: number;
-  itemCount?: number;
-}
+/** A category as inventory.listInventoryCategories returns it. */
+export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
 
 export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
-export interface InventoryItemSupplier {
-  id?: string;
-  supplierId: string;
-  supplierName?: string;
-  supplierSku?: string;
-  costPrice?: number;
-  leadTimeDays?: number;
-  minimumOrderQty?: number;
-  isPreferred?: boolean;
-}
+/** One of an item's supplier links (inventory.getInventoryItem). */
+export type InventoryItemSupplier = NonNullable<InventoryItemDetail["suppliers"]>[number];
 
-export interface InventoryStockMovement {
-  id: string;
-  itemId?: string;
-  movementType: StockMovementType;
-  quantity: number;
-  stockBefore?: number;
-  stockAfter?: number;
-  unitCost?: number;
-  referenceType?: string;
-  referenceId?: string;
-  batchNumber?: string;
-  expiryDate?: string;
-  notes?: string;
-  createdAt?: string;
-  createdBy?: number;
-}
+/** A stock movement as inventory.listStockMovements returns it. */
+export type InventoryStockMovement = RpcResult<"inventory.listStockMovements">[number];
 
-interface InventoryStockCountItem {
-  id: string;
-  stockCountId: string;
-  itemId: string;
-  expectedQuantity?: number;
-  countedQuantity?: number;
-  varianceQuantity?: number;
-  status?: "pending" | "counted" | "reconciled";
-  notes?: string;
-}
 
-export interface InventoryStockCount {
-  id: string;
-  countNumber?: string;
-  countType?: string;
-  status?: "draft" | "in_progress" | "completed" | "reconciled";
-  scheduledAt?: string;
-  completedAt?: string;
-  notes?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  items?: InventoryStockCountItem[];
-}
 
-export interface InventoryItem {
-  id: string;
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-  sku: string;
-  barcode?: string;
-  name: string;
-  description?: string;
-  categoryId?: string;
-  categoryName?: string;
-  unit: string;
-  costPrice: number;
-  sellingPrice?: number;
-  wholesalePrice?: number;
-  currentStock: number;
-  reservedStock?: number;
-  minimumStock: number;
-  reorderQuantity: number;
-  primarySupplierId?: string;
-  primarySupplierName?: string;
-  location?: string;
-  locationId?: string | null;
-  weightKg?: number;
-  status: InventoryItemStatus;
-  trackStock: boolean;
-  allowNegativeStock: boolean;
-  trackingMode?: "serial" | "lot" | null;
-  warrantyMonths?: number | null;
-  /** The item's default tax group (settings); null follows the business default. */
-  taxGroupId?: string | null;
-  notes?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  lowStock?: boolean;
-  suppliers?: InventoryItemSupplier[];
-  recentMovements?: InventoryStockMovement[];
-}
+/** A stock count as inventory.listStockCounts returns it. */
+export type InventoryStockCount = RpcResult<"inventory.listStockCounts">[number];
 
-type InventoryItemSavePayload = Partial<InventoryItem>;
+/** An item as inventory.listInventoryItems returns it. */
+export type InventoryItem = RpcResult<"inventory.listInventoryItems">[number];
+/** An item with its supplier links and recent movements (inventory.getInventoryItem). */
+export type InventoryItemDetail = NonNullable<RpcResult<"inventory.getInventoryItem">>;
+
+/** A supplier link as the item form edits and saves it. */
+export type InventoryItemSupplierDraft = Pick<InventoryItemSupplier, "supplierId"> &
+  Partial<Pick<InventoryItemSupplier, "supplierSku" | "costPrice" | "leadTimeDays" | "minimumOrderQty" | "isPreferred">>;
+type InventoryItemSavePayload = Partial<Omit<InventoryItemDetail, "suppliers">> & { suppliers?: InventoryItemSupplierDraft[] };
 
 export const saveInventoryCategory = async (
   category: Partial<InventoryCategory>,
 ): Promise<InventoryCategory> => {
   const categoryId = category.id ?? publicIdWith("CTG");
-  const saved = await rpcMutation<InventoryCategory>(
+  const saved = await rpcMutation(
     api.inventory.upsertInventoryCategory,
     {
       id: categoryId,
@@ -141,7 +63,7 @@ export const saveInventoryItem = async (
   item: InventoryItemSavePayload,
 ): Promise<InventoryItem> => {
   const itemId = item.id ?? publicIdWith("ITM");
-  const saved = await rpcMutation<InventoryItem>(
+  const saved = await rpcMutation(
     api.inventory.upsertInventoryItem,
     {
       id: itemId,
@@ -209,7 +131,7 @@ export const reconcileInventoryStockCount = async (
   const countItemId = options.countItemId ?? publicIdWith("CTI");
   const movementId = options.movementId ?? publicIdWith("MOV");
 
-  const result = await rpcMutation<{ stockCount?: InventoryStockCount }>(
+  const result = await rpcMutation(
     api.inventory.reconcileStockCount,
     {
       id: countId,
@@ -249,7 +171,7 @@ export const createStockMovement = async (
     notes?: string;
   },
 ): Promise<InventoryStockMovement> => {
-  const saved = await rpcMutation<InventoryStockMovement>(
+  const saved = await rpcMutation(
     api.inventory.createStockMovement,
     {
       itemId,
@@ -288,7 +210,7 @@ export const transferStock = async (
     lots?: Array<{ lotNumber: string; quantity: number }>;
   },
 ): Promise<StockTransferResult> => {
-  const saved = await rpcMutation<StockTransferResult>(
+  const saved = await rpcMutation(
     api.inventory.transferStock,
     {
       itemId,

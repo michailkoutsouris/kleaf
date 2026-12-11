@@ -18,8 +18,8 @@ import { customers, leadActivities, leads, type Lead, type LeadActivity } from "
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { isEnumValue } from "../../../src/shared/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_STAGES, type LeadStage } from "../../../src/shared/vocabularies";
+import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
+import { CLOSED_LEAD_STAGES, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
@@ -63,7 +63,7 @@ function activityResponse(row: LeadActivity) {
 async function insertActivity(
   db: Db,
   leadPublicId: string,
-  kind: string,
+  kind: EnumValue<typeof LEAD_ACTIVITY_KINDS>,
   body: string | null,
   happenedAt = Date.now(),
 ) {
@@ -100,7 +100,7 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listLeads = defineHandler(async ({ db, args }) => {
+const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
   const rows = await db
     .select()
     .from(leads)
@@ -112,10 +112,10 @@ const listLeads = defineHandler(async ({ db, args }) => {
     .map(leadResponse);
 });
 
-const listDueFollowUpsHandler = defineHandler(async ({ db, args }) =>
+const listDueFollowUpsHandler = defineHandler("crm.listDueFollowUps", async ({ db, args }) =>
   listDueFollowUps(db, String(args.onOrBefore)));
 
-const listActivities = defineHandler(async ({ db, args }) => {
+const listActivities = defineHandler("crm.listActivities", async ({ db, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
   if (!leadId) throw new HttpError(400, "A lead is required");
   const rows = await db
@@ -130,9 +130,9 @@ const listActivities = defineHandler(async ({ db, args }) => {
   return rows.sort((a, b) => b.happenedAt - a.happenedAt).map(activityResponse);
 });
 
-const upsertLead = defineHandler(async ({ pool, session, args }) => {
+const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args }) => {
   const title: string = args.title;
-  const value = args.valueEstimate == null || args.valueEstimate === "" ? null : Number(args.valueEstimate);
+  const value = args.valueEstimate == null ? null : Number(args.valueEstimate);
   if (value != null && (!Number.isFinite(value) || value < 0)) {
     throw new HttpError(400, "The value estimate must be zero or a positive amount");
   }
@@ -192,7 +192,7 @@ const upsertLead = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
+const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   const stage = String(args.stage ?? "");
   if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
@@ -226,9 +226,9 @@ const updateLeadStage = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const addActivity = defineHandler(async ({ pool, session, args }) => {
+const addActivity = defineHandler("crm.addActivity", async ({ pool, session, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
-  const kind: string = args.kind;
+  const kind = args.kind;
   const body: string = args.body;
   if (!leadId) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
@@ -255,7 +255,7 @@ const addActivity = defineHandler(async ({ pool, session, args }) => {
 });
 
 /** Convert a lead into a customer atomically with the lead linkage. */
-const convertLead = defineHandler(async ({ pool, session, args }) => {
+const convertLead = defineHandler("crm.convertLead", async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
@@ -299,7 +299,7 @@ const convertLead = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteLead = defineHandler(async ({ pool, session, args }) =>
+const deleteLead = defineHandler("crm.deleteLead", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Its activities are owned children (cascadeRefs): they go and come back with it.
     await softDelete({ db: tx, session, args }, leads, { id: args.id, expectedVersion, what: "Lead", entityType: "lead" });

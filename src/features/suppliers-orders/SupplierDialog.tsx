@@ -133,7 +133,7 @@ const SupplierDialog = ({
   // A supplier being edited has its people read here. Until they are in, the
   // save waits; if they cannot be read it stays off, since a save writes them.
   const supplierId = supplier?.id;
-  const detailsQuery = useRpcQuery<InventorySupplier | null>(
+  const detailsQuery = useRpcQuery(
     api.inventory.getInventorySupplier,
     { id: supplierId ?? "" },
     { enabled: open && Boolean(supplierId) },
@@ -220,7 +220,7 @@ const SupplierDialog = ({
 
       if (!data) return;
 
-      const supplierData: Partial<InventorySupplier> = {
+      const supplierData: Parameters<typeof saveInventorySupplier>[0] = {
         id: supplier?.id,
         version: supplier?.version,
         name: data.name,

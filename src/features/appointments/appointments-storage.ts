@@ -2,38 +2,15 @@
 // RPC mutations; the committed change refreshes every read (query-client.ts).
 import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "@/shared/vocabularies";
 
 export type ServiceAppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
 export type ServiceAppointmentType = EnumValue<typeof APPOINTMENT_TYPES>;
 
-export type ServiceAppointmentRecord = {
-  id: string;
-  publicId: string;
-  vehicleId?: string;
-  customerId?: string;
-  customerName?: string;
-  customerPhone?: string;
-  customerEmail?: string;
-  personnelPublicId?: string;
-  servicePublicId?: string;
-  durationMinutes?: number;
-  totalPrice?: number;
-  source?: "internal";
-  scheduledStart: string;
-  scheduledEnd?: string;
-  bayLabel?: string;
-  status: ServiceAppointmentStatus;
-  appointmentType: ServiceAppointmentType;
-  notes?: string;
-  repairOrderId?: string;
-  locationId?: string | null;
-  createdAt: number;
-  updatedAt?: number;
-  version?: number;
-};
+/** An appointment as serviceAppointments.listServiceAppointments returns it. */
+export type ServiceAppointmentRecord = RpcResult<"serviceAppointments.listServiceAppointments">[number];
 
 // ── Service Appointments ────────────────────────────────────────────
 
@@ -42,18 +19,18 @@ export type ServiceAppointmentSavePayload = {
   customerId?: string | null;
   personnelId?: string | null;
   serviceId?: string | null;
-  customerName?: string;
-  customerPhone?: string;
-  customerEmail?: string;
-  durationMinutes?: number;
-  totalPrice?: number;
-  source?: "internal";
+  customerName?: string | null;
+  customerPhone?: string | null;
+  customerEmail?: string | null;
+  durationMinutes?: number | null;
+  totalPrice?: number | null;
+  source?: string | null;
   scheduledStart: string;
-  scheduledEnd?: string;
-  bayLabel?: string;
+  scheduledEnd?: string | null;
+  bayLabel?: string | null;
   status: ServiceAppointmentStatus;
   appointmentType: ServiceAppointmentType;
-  notes?: string;
+  notes?: string | null;
   locationId?: string | null;
 };
 
@@ -113,7 +90,7 @@ export async function saveServiceAppointment(
     locationId: payload.locationId ?? undefined,
     expectedVersion: options?.expectedVersion,
   };
-  const saved = await rpcMutation<ServiceAppointmentRecord>(api.serviceAppointments.upsertServiceAppointment, args);
+  const saved = await rpcMutation(api.serviceAppointments.upsertServiceAppointment, args);
   return saved;
 }
 
@@ -121,7 +98,7 @@ export async function deleteServiceAppointment(
   id: string,
   options?: { expectedVersion?: number },
 ) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.serviceAppointments.deleteServiceAppointment,
     {
       id,
@@ -136,7 +113,7 @@ export async function updateServiceAppointmentStatus(
   version: number | undefined,
   status: ServiceAppointmentStatus,
 ) {
-  const saved = await rpcMutation<ServiceAppointmentRecord>(
+  const saved = await rpcMutation(
     api.serviceAppointments.updateServiceAppointmentStatus,
     {
       id,
@@ -154,7 +131,7 @@ export async function convertAppointmentToRepairOrder(
 ) {
   const repairOrderPublicId =
     options?.repairOrderPublicId ?? publicIdWith("ROR");
-  const saved = await rpcMutation<{ repairOrderPublicId: string }>(
+  const saved = await rpcMutation(
     api.serviceAppointments.convertAppointmentToRepairOrder,
     {
       id,

@@ -9,7 +9,7 @@ import { InsetList } from "@/components/ui/list";
 import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { addLeadActivity, type LeadActivityRecord, type LeadRecord } from "./crm-storage";
+import { addLeadActivity, type LeadRecord } from "./crm-storage";
 import { formatDate, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -135,7 +135,7 @@ export function LeadActivityDialog({
 }
 
 function LeadTimeline({ lead }: { lead: LeadRecord }) {
-  const { data } = useRpcQuery<LeadActivityRecord[]>(api.crm.listActivities, {
+  const { data } = useRpcQuery(api.crm.listActivities, {
     leadId: lead.id,
   });
   const activities = useMemo(() => data ?? [], [data]);

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import InventoryItemDialog from "./InventoryItemDialog";
-import type { InventoryItem } from "./inventory-storage";
+import type { InventoryCategory, InventoryItemDetail } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 
 const {
@@ -65,7 +65,7 @@ vi.mock("./inventory-storage", async () => ({
   saveInventoryItem,
 }));
 
-const supplierFixture: InventorySupplier = {
+const supplierFixture = {
   id: "SUP-AAAA1111",
   version: 1,
   name: "Acme Supplies",
@@ -73,9 +73,9 @@ const supplierFixture: InventorySupplier = {
   paymentTerms: "net_30",
   paymentMethod: "bank_transfer",
   currency: "EUR",
-};
+} as InventorySupplier;
 
-const itemFixture: InventoryItem = {
+const itemFixture = {
   id: "ITM-AAAA1111",
   sku: "SKU-1",
   name: "Olive Oil",
@@ -100,7 +100,7 @@ const itemFixture: InventoryItem = {
       isPreferred: true,
     },
   ],
-};
+} as InventoryItemDetail;
 
 describe("InventoryItemDialog", () => {
   it("preserves public string ids when saving", async () => {
@@ -118,7 +118,7 @@ describe("InventoryItemDialog", () => {
             id: "CTG-AAAA1111",
             name: "Pantry",
             sortOrder: 0,
-          },
+          } as InventoryCategory,
         ]}
         onSaved={vi.fn()}
       />,
@@ -149,7 +149,7 @@ describe("InventoryItemDialog", () => {
 
   it("keeps the item's serial or lot tracking, warranty and tax group when saving it", async () => {
     getInventorySuppliers.mockReturnValue([supplierFixture]);
-    const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
+    const tracked: InventoryItemDetail = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
     getInventoryItemById.mockReturnValue(tracked);
     saveInventoryItem.mockResolvedValue(tracked);
 

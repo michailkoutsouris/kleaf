@@ -4,30 +4,12 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LOCATION_TYPES } from "@/shared/vocabularies";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
-export interface LocationRecord {
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-  id: string;
-  publicId: string;
-  name: string;
-  code: string | null;
-  type: LocationType;
-  address: string | null;
-  city: string | null;
-  postalCode: string | null;
-  region: string | null;
-  country: string | null;
-  phone: string | null;
-  email: string | null;
-  notes: string | null;
-  isDefault: boolean | null;
-  createdAt: number;
-  updatedAt: number | null;
-}
+/** A location as locations.listLocations returns it. */
+export type LocationRecord = RpcResult<"locations.listLocations">[number];
 
 export interface LocationSavePayload {
   /** An edit: the version the record was opened at. */
@@ -51,8 +33,8 @@ export interface LocationSavePayload {
 
 export async function saveLocation(
   payload: LocationSavePayload,
-): Promise<LocationRecord> {
-  const saved = await rpcMutation<LocationRecord>(
+) {
+  const saved = await rpcMutation(
     api.locations.upsertLocation,
     {
       id: payload.id ?? undefined,
@@ -78,7 +60,7 @@ export async function deleteLocation(
   id: string,
   options: { cascade?: boolean } = {},
 ): Promise<{ success: boolean }> {
-  const result = await rpcMutation<{ success: boolean }>(
+  const result = await rpcMutation(
     api.locations.deleteLocation,
     {
       id,

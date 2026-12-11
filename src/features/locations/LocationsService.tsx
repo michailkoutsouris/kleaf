@@ -33,7 +33,7 @@ const LocationsService = () => {
     isPending: isLoading,
     error,
     refetch,
-  } = useRpcQuery<LocationRecord[]>(api.locations.listLocations, {});
+  } = useRpcQuery(api.locations.listLocations, {});
 
   const locations = useMemo(() => data ?? [], [data]);
   const hasResolvedLocations = data !== undefined;

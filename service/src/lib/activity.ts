@@ -27,7 +27,9 @@ import { toSnakeCase } from "drizzle-orm/casing";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { APPOINTMENT_UPCOMING, PO_OPEN, RENTAL_OPEN, RO_OPEN, type BlockerRule } from "./deleteGuard";
 
-export type ActivityAction = "create" | "update" | "delete" | "reverse";
+import type { ActivityAction } from "../../../src/shared/vocabularies";
+
+export type { ActivityAction };
 
 export interface EntityRef {
   table: string; // SQL (snake_case) table name

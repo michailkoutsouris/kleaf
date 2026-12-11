@@ -42,7 +42,7 @@ vi.mock("@/components/DeleteConfirmDialog", () => ({
   default: () => null,
 }));
 
-const vehicle: VehicleRecord = {
+const vehicle = {
   id: "veh-uuid-1",
   publicId: "VEH-ROVE0001",
   ownership: "dealer_stock",
@@ -51,9 +51,9 @@ const vehicle: VehicleRecord = {
   licensePlate: "LFSTRO",
   createdAt: 1,
   updatedAt: 1,
-};
+} as VehicleRecord;
 
-const repairOrder: RepairOrderRecord = {
+const repairOrder = {
   id: "ROR-STK00001",
   publicId: "ROR-STK00001",
   vehicleId: "VEH-ROVE0001",
@@ -76,7 +76,7 @@ const repairOrder: RepairOrderRecord = {
   createdAt: 1,
   updatedAt: 1,
   version: 4,
-};
+} as RepairOrderRecord;
 
 describe("RepairOrdersTable", () => {
   beforeEach(() => {

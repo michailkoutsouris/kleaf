@@ -1,103 +1,24 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { PAYMENT_STATUSES, PaymentMethod, PURCHASE_ORDER_STATUSES, PurchaseOrderKind, RecurringExpenseCadence } from "@/shared/vocabularies";
+import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, RecurringExpenseCadence } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 /** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
-export interface Bill {
-  id: string;
-  supplierId: string;
-  /** An expense's own title (the PO notes); none for an order. */
-  name?: string | null;
-  amount: number;
-  /** The bill's own currency (ISO 4217); null means the business currency. */
-  currency?: string | null;
-  status: PurchaseOrderPaymentStatus;
-  paidAmount: number;
-  date: string;
-  createdAt?: number;
-  updatedAt?: number;
-  version?: number;
-  kind: PurchaseOrderKind;
-  orderStatus?: string;
-}
+export type Bill = RpcResult<"pageData.getExpensesPageData">["bills"][number];
 
 export type PurchaseOrderStatus = EnumValue<typeof PURCHASE_ORDER_STATUSES>;
 export type PurchaseOrderPaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
 
-export interface PurchaseOrderItem {
-  id?: string;
-  itemId: string;
-  sku?: string;
-  itemName?: string;
-  /** The item's serial or lot tracking, as the order reads it. */
-  trackingMode?: "serial" | "lot" | null;
-  description?: string;
-  quantityOrdered: number;
-  quantityReceived?: number;
-  unitPrice: number;
-  discountPercent?: number;
-  /** The line's own tax group; none takes the business default. */
-  taxGroupId?: string | null;
-  /** The gross, through the tax engine. */
-  lineTotal?: number;
-  netAmount?: number;
-  taxAmount?: number;
-  notes?: string;
-}
+/** An order line as purchaseOrders.getPurchaseOrder returns it. */
+export type PurchaseOrderItem = NonNullable<NonNullable<RpcResult<"purchaseOrders.getPurchaseOrder">>["items"]>[number];
 
-interface PurchaseOrderReceipt {
-  id: string;
-  receivedDate: string;
-  notes?: string;
-  createdAt?: string;
-  items?: {
-    id?: string;
-    itemId: string;
-    orderItemId?: string;
-    quantityReceived: number;
-    notes?: string;
-  }[];
-}
+/** An order line as the order form saves it. */
+export type PurchaseOrderLineDraft = Pick<PurchaseOrderItem, "itemId" | "quantityOrdered" | "unitPrice"> &
+  Partial<Pick<PurchaseOrderItem, "id" | "description" | "discountPercent" | "taxGroupId" | "notes">>;
 
-export interface PurchaseOrder {
-  id: string;
-  kind: PurchaseOrderKind;
-  supplierId: string;
-  supplierName?: string;
-  supplierEmail?: string;
-  supplierPhone?: string;
-  status: PurchaseOrderStatus;
-  orderDate: string;
-  expectedDate?: string;
-  receivedDate?: string;
-  subtotal: number;
-  taxAmount: number;
-  shippingCost?: number;
-  discountAmount?: number;
-  total: number;
-   paidAmount?: number;
-  currency: string;
-  paymentStatus: PurchaseOrderPaymentStatus;
-  paymentMethod?: PaymentMethod;
-  paymentReference?: string;
-  shippingAddress?: string;
-  notes?: string;
-  internalNotes?: string;
-  /** "auto_replenishment" for a draft the low-stock run made; recordNote words it. */
-  sourceType?: string;
-  createdBy?: number;
-  approvedBy?: number;
-  approvedAt?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  itemCount?: number;
-  locationId?: string | null;
-  items?: PurchaseOrderItem[];
-  receipts?: PurchaseOrderReceipt[];
-  version?: number;
-}
+/** A purchase order as purchaseOrders.listPurchaseOrders returns it (getPurchaseOrder adds its items and receipts). */
+export type PurchaseOrder = RpcResult<"purchaseOrders.listPurchaseOrders">[number];
 
 /** What the bill form edits: the header. Payment is saved on its own (savePayment). */
 export type BillHeader = Pick<Bill, "supplierId" | "amount" | "date"> &
@@ -152,7 +73,7 @@ export interface ReplenishmentResult {
 
 /** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string, version: number | undefined): Promise<PurchaseOrder> => {
-  const saved = await rpcMutation<PurchaseOrder>(
+  const saved = await rpcMutation(
     api.purchaseOrders.approvePurchaseOrder,
     { id, expectedVersion: version },
   );
@@ -160,7 +81,7 @@ export const approvePurchaseOrder = async (id: string, version: number | undefin
 };
 
 export const savePurchaseOrder = async (
-  order: Partial<PurchaseOrder> & { items: PurchaseOrderItem[] },
+  order: Omit<Partial<PurchaseOrder>, "items"> & { items: PurchaseOrderLineDraft[] },
 ): Promise<PurchaseOrder> => {
   const isUpdate = Boolean(order.id);
   const orderId = isUpdate ? String(order.id) : publicIdWith("POR");
@@ -168,7 +89,7 @@ export const savePurchaseOrder = async (
 
   // Status-only patch keeps its dedicated server path (no item replacement).
   if (isUpdate && !hasItems && typeof order.status === "string") {
-    const saved = await rpcMutation<PurchaseOrder>(
+    const saved = await rpcMutation(
       api.purchaseOrders.updatePurchaseOrderStatus,
       { id: orderId, status: order.status, ...(order.version != null ? { expectedVersion: order.version } : {}) },
     );
@@ -179,7 +100,7 @@ export const savePurchaseOrder = async (
     ...item,
     id: item.id ? String(item.id) : publicIdWith("POI"),
   }));
-  const saved = await rpcMutation<PurchaseOrder>(
+  const saved = await rpcMutation(
     api.purchaseOrders.upsertPurchaseOrder,
     {
       id: orderId,
@@ -226,7 +147,7 @@ export const savePurchaseOrder = async (
 export const createReplenishmentDraft = async (
   options: { itemIds?: string[] } = {},
 ): Promise<ReplenishmentResult> => {
-  const result = await rpcMutation<ReplenishmentResult>(
+  const result = await rpcMutation(
     api.purchaseOrders.createReplenishmentDraft,
     { itemIds: options.itemIds },
   );
@@ -251,10 +172,7 @@ export const receivePurchaseOrder = async (
   // The service refuses a quantity that is not above zero.
   const receiptId = publicIdWith("RCT");
   const receiptItemIds = items.map(() => publicIdWith("RCI"));
-  return rpcMutation<{
-    receiptId: string;
-    orderStatus: PurchaseOrderStatus;
-  }>(api.purchaseOrders.receivePurchaseOrder, {
+  return rpcMutation(api.purchaseOrders.receivePurchaseOrder, {
     id: orderId,
     expectedVersion: version,
     receiptId,
@@ -297,7 +215,7 @@ export const saveRecurringExpense = async (payload: {
   notes?: string;
 }): Promise<RecurringExpenseRecord> => {
   const id = payload.id ?? publicIdWith("REX");
-  const saved = await rpcMutation<RecurringExpenseRecord>(
+  const saved = await rpcMutation(
     api.recurringExpenses.upsertRecurringExpense,
     { ...payload, id },
   );
@@ -314,7 +232,7 @@ export const generateRecurringExpenseBill = async (
   id: string,
   version: number,
 ): Promise<{ billId: string; generatedForDate: string }> => {
-  const result = await rpcMutation<{ billId: string; generatedForDate: string }>(
+  const result = await rpcMutation(
     api.recurringExpenses.generateRecurringExpenseBill,
     { id, expectedVersion: version, billId: publicIdWith("POR") },
   );

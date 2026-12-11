@@ -30,7 +30,7 @@ interface LocationPickerArgs {
 export function useLocationPicker({ value, onChange, excludeId }: LocationPickerArgs): DomainPicker<LocationRecord> & {
   defaultId: string | undefined;
 } {
-  const { data } = useRpcQuery<LocationRecord[]>(api.locations.listLocations);
+  const { data } = useRpcQuery(api.locations.listLocations);
   const [merged, add] = useAddedRecords(data, (location) => location.publicId);
   const all = useMemo(() => merged.filter((location) => location.publicId !== excludeId), [merged, excludeId]);
   const fallback = all.find((location) => location.isDefault);

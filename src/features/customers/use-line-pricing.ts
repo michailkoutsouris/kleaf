@@ -2,7 +2,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { t } from "@/lib/i18n";
-import { getResolvedPrices, type ResolvedPricesResult } from "./price-lists-storage";
+import { getResolvedPrices } from "./price-lists-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { lineTaxGroupId, roundMoney } from "@/shared/tax-engine";
@@ -41,7 +41,7 @@ export function useLinePricing({
   lines: PricedLine[];
 }) {
   const { settings, pricesIncludeTax, lineTaxes } = useTaxSettings();
-  const { data: pricing } = useRpcQuery<ResolvedPricesResult>(
+  const { data: pricing } = useRpcQuery(
     api.priceLists.getResolvedPrices,
     {
       customerId: customerId || undefined,

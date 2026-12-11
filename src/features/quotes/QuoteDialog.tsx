@@ -100,13 +100,13 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
   // Editing: listQuotes omits line items, so fetch the full quote to load its
   // lines (without this, editing an existing quote showed an empty line grid).
-  const { data: fullQuote } = useRpcQuery<QuoteRecord | null>(
+  const { data: fullQuote } = useRpcQuery(
     api.quotes.getQuote,
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
   );
 
-  const { data: catalogData } = useRpcQuery<CatalogOption[]>(
+  const { data: catalogData } = useRpcQuery(
     api.catalog.listCatalogItems,
     {},
     { enabled: open },

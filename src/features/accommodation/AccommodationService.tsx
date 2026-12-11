@@ -24,11 +24,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
-type AccommodationPageData = {
-  bookings: Booking[];
-  metrics: { totalBookings: number; confirmedBookings: number };
-};
-
 const AccommodationService = () => {
   // A tile opens the list below it unfiltered (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
@@ -38,7 +33,7 @@ const AccommodationService = () => {
   );
 
   // ── Server data (stale-while-revalidate) ────────────────────────────
-  const { data, isPending: isLoading, isError, refetch } = useRpcQuery<AccommodationPageData>(
+  const { data, isPending: isLoading, isError, refetch } = useRpcQuery(
     api.pageData.getAccommodationPageData,
     {},
   );

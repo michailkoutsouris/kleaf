@@ -27,7 +27,7 @@ export function SupplierOrdersTable({
   loading,
 }: {
   orders: PurchaseOrder[];
-  supplierCurrency?: string;
+  supplierCurrency?: string | null;
   /** The orders are still being read: skeleton rows under the header. */
   loading?: boolean;
 }) {

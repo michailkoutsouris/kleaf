@@ -88,7 +88,7 @@ const InvoicingService = () => {
     isPending: isInitialLoading,
     error: invoicesError,
     refetch: reloadInvoices,
-  } = useRpcQuery<InvoiceRecord[]>(api.invoices.listInvoices, {});
+  } = useRpcQuery(api.invoices.listInvoices, {});
 
   // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
   const { data: orgSettings } = useSettings();

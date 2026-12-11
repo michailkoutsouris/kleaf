@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { LocationDialog } from "./LocationDialog";
+import type { LocationRecord } from "./locations-storage";
 
 const saveLocationMock = vi.fn();
 
@@ -63,7 +64,7 @@ describe("LocationDialog", () => {
       isDefault: false,
       createdAt: 1,
       updatedAt: null,
-    };
+    } as LocationRecord;
 
     const { rerender } = render(<LocationDialog open onClose={vi.fn()} location={location} />);
     const toggle = screen.getByRole("switch", { name: "Default location" });

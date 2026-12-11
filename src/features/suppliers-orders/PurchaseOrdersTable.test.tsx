@@ -21,7 +21,7 @@ vi.mock("./PurchaseOrderActionsMenu", () => ({
   PurchaseOrderActionsMenu: () => null,
 }));
 
-const SUPPLIER: InventorySupplier = {
+const SUPPLIER = {
   id: "SUP-AAAABBBB",
   version: 1,
   name: "Aegean Parts",
@@ -29,9 +29,9 @@ const SUPPLIER: InventorySupplier = {
   paymentTerms: "net_30",
   paymentMethod: "bank_transfer",
   currency: "EUR",
-};
+} as InventorySupplier;
 
-const ORDER: PurchaseOrder = {
+const ORDER = {
   id: "POR-AAAABBBB",
   kind: "order",
   supplierId: SUPPLIER.id,
@@ -44,9 +44,9 @@ const ORDER: PurchaseOrder = {
   currency: "EUR",
   paymentStatus: "unpaid",
   itemCount: 1,
-};
+} as PurchaseOrder;
 
-const FULL_ORDER: PurchaseOrder = {
+const FULL_ORDER = {
   ...ORDER,
   items: [
     {
@@ -60,7 +60,7 @@ const FULL_ORDER: PurchaseOrder = {
       lineTotal: 72,
     },
   ],
-};
+} as PurchaseOrder;
 
 describe("PurchaseOrdersTable expandable order items", () => {
   beforeEach(() => {

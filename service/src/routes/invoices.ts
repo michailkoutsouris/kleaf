@@ -12,7 +12,7 @@ import { documentLanguage as resolveDocumentLanguage, documentWording, type Docu
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { DELIVERY_PURPOSES, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -72,7 +72,7 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
 
 const roundMoney = (v: number) => (Number.isFinite(v) ? roundCents(v) : 0);
 /** A given date ("YYYY-MM-DD", or the date part of a date and time), else `today` in the business time zone. */
-const normalizeDate = (v: string | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
+const normalizeDate = (v: string | null | undefined, today: string) => { const n = toOptionalString(v); return n ? n.split("T")[0] || n : today; };
 
 /** The customer fields a document copies. */
 export type CustomerDetails = Pick<
@@ -179,7 +179,7 @@ async function loadCurrency(db: Db, recorded?: string | null) {
   return recorded ?? (await readSettings(db)).currency;
 }
 
-async function findActiveInvoiceBySource(db: Db, sourceType: string, sourcePublicId: string) {
+async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, sourcePublicId: string) {
   const rows = await db.select().from(invoices).where(
     and(eq(invoices.sourceType, sourceType), eq(invoices.sourcePublicId, sourcePublicId)),
   );
@@ -209,20 +209,20 @@ async function recordedSaleLine(db: Db, salePublicId: string | null, language: L
 
 interface BuildArgs {
   session: LocalSession;
-  sourceType: string;
+  sourceType: InvoiceSourceType;
   sourcePublicId: string;
   sourceSalePublicId?: string;
   documentKind: BusinessDocumentKind;
   /** Any value; documentLanguage settles it. Source labels in any document language are written in it. */
   language?: unknown;
-  issueDate?: string;
-  dueDate?: string;
+  issueDate?: string | null;
+  dueDate?: string | null;
   currency: string;
   paymentMethod?: PaymentMethod;
   customer: Customer | null;
   lineItems: LineSnapshot[];
   sourceMetadata?: Array<{ label: string; value: string }>;
-  notes?: string;
+  notes?: string | null;
   totalOverride?: number;
   /** A discount on the whole document (a repair order's), after the lines'. */
   extraDiscountAmount?: number;
@@ -330,7 +330,7 @@ async function updateInvoice(db: Db, session: LocalSession, args: Record<string,
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listInvoices = defineHandler(async ({ db }) => {
+const listInvoices = defineHandler("invoices.listInvoices", async ({ db }) => {
   const rows = await db.select().from(invoices);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -338,18 +338,18 @@ const listInvoices = defineHandler(async ({ db }) => {
     .map(withId);
 });
 
-const getInvoice = defineHandler(async ({ db, args }) => {
+const getInvoice = defineHandler("invoices.getInvoice", async ({ db, args }) => {
   const inv = await findByPublicId(db, invoices, args.id);
   return inv && inv.deletedAt == null ? withId(inv) : null;
 });
 
-const deleteInvoice = defineHandler(async ({ pool, session, args }) =>
+const deleteInvoice = defineHandler("invoices.deleteInvoice", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, invoices, { id: args.id, expectedVersion, what: "Invoice", entityType: "invoice" });
     return { result: { success: true } };
   }));
 
-const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
+const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     const language = await documentLanguage(tx, args.language);
@@ -388,7 +388,7 @@ function saleSourceMetadata(sale: { publicId: string; sourceType: string | null;
   return [{ label: words.saleId, value: sale.publicId }, ...(from ? [{ label: words[from], value: sale.sourceId! }] : [])];
 }
 
-const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) => {
+const createCustomerSaleInvoice = defineHandler("invoices.createCustomerSaleInvoice", async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -459,7 +459,7 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
   return invoiced;
 }
 
-const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) => {
+const createRepairOrderInvoice = defineHandler("invoices.createRepairOrderInvoice", async ({ pool, session, args }) => {
   const roNorm = safeNormalizePublicId(args.id);
   if (!roNorm) throw new HttpError(404, "Repair order not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -502,7 +502,7 @@ const createRepairOrderInvoice = defineHandler(async ({ pool, session, args }) =
 // ── vehicle sales and rentals ──────────────────────────────────────────────
 
 /** A listing's invoice: sells the vehicle first when the listing is not sold yet, then issues its document. */
-const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) => {
+const createVehicleSaleInvoice = defineHandler("invoices.createVehicleSaleInvoice", async ({ pool, session, args }) => {
   const listingNorm = safeNormalizePublicId(args.id);
   if (!listingNorm) throw new HttpError(404, "Listing not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -556,7 +556,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
 });
 
 /** A rental's invoice: closes the rental first when it is not completed yet, then issues its document by the days rented. */
-const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args }) => {
+const createVehicleRentalInvoice = defineHandler("invoices.createVehicleRentalInvoice", async ({ pool, session, args }) => {
   const rentalNorm = safeNormalizePublicId(args.id);
   if (!rentalNorm) throw new HttpError(404, "Rental agreement not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -619,7 +619,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
  * active credit note per document; amounts mirror the original (the kind
  * conveys direction, so lines stay positive).
  */
-const createCreditNote = defineHandler(async ({ pool, session, args }) =>
+const createCreditNote = defineHandler("invoices.createCreditNote", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Crediting reads the original without changing it: a version is checked only when sent.
     const original = await findLive(tx, invoices, args.id);
@@ -664,7 +664,7 @@ const createCreditNote = defineHandler(async ({ pool, session, args }) =>
  * only (no money). One active delivery note per sale. Transport data lives
  * in deliveryDetails; status lifecycle issued → in_transit → delivered.
  */
-const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
+const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
   if (!saleNorm) throw new HttpError(404, "Customer sale not found");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -711,7 +711,7 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
 });
 
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
-const issueInvoice = defineHandler(async ({ pool, session, args }) =>
+const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentNumber != null) return issued(withId(inv));
@@ -720,7 +720,7 @@ const issueInvoice = defineHandler(async ({ pool, session, args }) =>
     return issued(withId(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
   }));
 
-const updateDeliveryStatus = defineHandler(async ({ pool, session, args }) =>
+const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");

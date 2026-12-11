@@ -10,6 +10,10 @@ import { defineEnum, type EnumValue, type StatusMachine } from "./vocabulary";
 
 // ── Workshop ────────────────────────────────────────────────────────────────
 
+/** A repair order line: work, a stock part, or anything else. */
+export const REPAIR_ORDER_LINE_TYPES = ["labor", "part", "misc"] as const;
+export type RepairOrderLineType = (typeof REPAIR_ORDER_LINE_TYPES)[number];
+
 export const REPAIR_ORDER_STATUSES = defineEnum({
   draft: { label: "Draft", tone: "neutral" },
   estimate: { label: "Estimate", tone: "neutral" },
@@ -309,6 +313,10 @@ export const CUSTOMER_TYPES = defineEnum({
   business: { label: "Business" },
 });
 
+/** How a customer prefers to be contacted. */
+export const CONTACT_METHODS = ["email", "phone", "sms"] as const;
+export type ContactMethod = (typeof CONTACT_METHODS)[number];
+
 /** What a new customer starts with (the country is the business's own). */
 export const CUSTOMER_DEFAULTS = { customerType: "individual", preferredContactMethod: "email", marketingConsent: false } as const;
 
@@ -452,3 +460,43 @@ export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
 /** The bucket a sale `days` past its date falls in. */
 export const agingBucketOf = (days: number): AgingBucket =>
   [...AGING_BUCKETS].reverse().find((bucket) => days >= bucket.from)?.id ?? "current";
+
+// ── Stored kinds with no labels of their own ────────────────────────────────
+
+/** What an invoice record was issued from. */
+export type InvoiceSourceType =
+  | "customer_sale"
+  | "vehicle_repair_order"
+  | "vehicle_sale_listing"
+  | "vehicle_rental"
+  | "invoice_credit"
+  | "customer_sale_delivery";
+
+/** How a recorded fiscal document was issued outside the app. */
+export type FiscalDocumentChannel = "authority_app" | "provider" | "fiscal_device";
+
+/** How an inventory item tracks its units: by serial number or by lot. */
+export const TRACKING_MODES = ["serial", "lot"] as const;
+export type TrackingMode = (typeof TRACKING_MODES)[number];
+
+/** Where a tracked serial number is now. */
+export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
+
+/** What a History entry did. */
+export type ActivityAction = "create" | "update" | "delete" | "reverse";
+
+/** A Needs attention item's category (reminders.listReminders). */
+export type ReminderCategory = "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
+
+/** What a Needs attention item says, for the window to word in its language: no text of its own. */
+export interface AttentionFacts {
+  category: ReminderCategory;
+  entityId?: string;
+  amount?: number;
+  date?: string;
+  meta?: Record<string, number | string | boolean>;
+}
+
+/** What wrote a notification, and how it reads. */
+export type NotificationSource = "toast" | "update" | "attention";
+export type NotificationKind = "success" | "error" | "warning" | "info";

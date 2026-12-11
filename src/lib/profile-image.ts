@@ -1,13 +1,11 @@
+import { AVATAR_MIME_TYPES, type AvatarMimeType } from "@/shared/field-limits";
+
 const AVATAR_OUTPUT_SIZE = 320;
 export const AVATAR_PREVIEW_SIZE = 256;
 const AVATAR_PREVIEW_MAX_WIDTH = 448;
 const AVATAR_PREVIEW_MAX_HEIGHT = 320;
 const AVATAR_MAX_SOURCE_BYTES = 8 * 1024 * 1024;
-const AVATAR_ACCEPTED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const isAvatarMimeType = (type: string): type is AvatarMimeType => (AVATAR_MIME_TYPES as readonly string[]).includes(type);
 
 export type AvatarImageSource = {
   objectUrl: string;
@@ -33,7 +31,7 @@ type AvatarPreviewGeometry = AvatarPreviewSize & {
 };
 
 function validateAvatarBlob(blob: Blob) {
-  if (!AVATAR_ACCEPTED_TYPES.has(blob.type)) {
+  if (!isAvatarMimeType(blob.type)) {
     throw new Error("Please use a JPG, PNG, or WebP image.");
   }
 
@@ -225,5 +223,8 @@ const blobToBase64 = (blob: Blob) =>
   });
 
 /** The avatar argument of an update*Avatar RPC: the image, or null to remove it. */
-export const avatarUpload = async (image: Blob | null) =>
-  image ? { mimeType: image.type, data: await blobToBase64(image) } : null;
+export async function avatarUpload(image: Blob | null) {
+  if (!image) return null;
+  if (!isAvatarMimeType(image.type)) throw new Error("The avatar image could not be prepared.");
+  return { mimeType: image.type, data: await blobToBase64(image) };
+}

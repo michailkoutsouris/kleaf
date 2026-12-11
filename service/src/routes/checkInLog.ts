@@ -77,7 +77,7 @@ export async function closeCheckInFor(db: Db, related: RelatedRecord) {
 }
 
 
-const listEntries = defineHandler(async ({ db, args }) => {
+const listEntries = defineHandler("checkInLog.listEntries", async ({ db, args }) => {
   const rows = await db.select().from(vehicleCheckIns)
     .where(and(isNull(vehicleCheckIns.deletedAt)))
     .orderBy(desc(vehicleCheckIns.checkedInAt))
@@ -86,7 +86,7 @@ const listEntries = defineHandler(async ({ db, args }) => {
 });
 
 /** A walk-in (a wash, parking, anything else) or a missed automatic entry. */
-const addEntry = defineHandler(async ({ pool, session, args }) => {
+const addEntry = defineHandler("checkInLog.addEntry", async ({ pool, session, args }) => {
   const plate: string = args.vehiclePlate;
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
   return runMutation({ pool, args }, async ({ tx }) => {
@@ -101,7 +101,7 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
     const created = await insertEntry(tx, {
       publicId: requestedId ?? undefined,
       vehiclePlate: plate,
-      entryType: String(args.entryType),
+      entryType: args.entryType,
       checkedInAt: typeof args.checkedInAt === "number" ? args.checkedInAt : Date.now(),
       notes,
     });
@@ -111,7 +111,7 @@ const addEntry = defineHandler(async ({ pool, session, args }) => {
 });
 
 /** Records the vehicle's departure; an entry already closed keeps its time. */
-const closeEntry = defineHandler(async ({ pool, session, args }) =>
+const closeEntry = defineHandler("checkInLog.closeEntry", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const entry = await requireRecord(tx, vehicleCheckIns, args.id, "Check-in entry", expectedVersion);
     if (entry.checkedOutAt != null) return { result: withId(entry) };
@@ -120,7 +120,7 @@ const closeEntry = defineHandler(async ({ pool, session, args }) =>
     return { result: withId(closed) };
   }));
 
-const deleteEntry = defineHandler(async ({ pool, session, args }) =>
+const deleteEntry = defineHandler("checkInLog.deleteEntry", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, vehicleCheckIns, {
       id: args.id,

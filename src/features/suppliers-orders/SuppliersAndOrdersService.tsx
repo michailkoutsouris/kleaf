@@ -44,7 +44,7 @@ const SuppliersAndOrdersService = () => {
     isPending: expensesPending,
     error: expensesError,
     refetch: reloadExpenses,
-  } = useRpcQuery<{ bills: Bill[] }>(api.pageData.getExpensesPageData, {}, {
+  } = useRpcQuery(api.pageData.getExpensesPageData, {}, {
     enabled: activeTab === "expenses",
   });
   const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
@@ -100,15 +100,13 @@ const SuppliersAndOrdersService = () => {
     error: procurementError,
     refetch: reloadProcurement,
   } = useRpcQuery(api.pageData.getProcurementPageData, procurementQueryArgs);
-  const { data: inventoryItemsForOrderDialog } = useRpcQuery<InventoryItem[]>(
+  const { data: inventoryItemsForOrderDialog } = useRpcQuery(
     api.inventory.listInventoryItems,
     {},
     { enabled: orderDialogOpen },
   );
   // Categories power the "New inventory item" sidecar quick-add in the order dialog.
-  const { data: inventoryCategoriesForOrderDialog } = useRpcQuery<
-    InventoryCategory[]
-  >(api.inventory.listInventoryCategories, {}, {
+  const { data: inventoryCategoriesForOrderDialog } = useRpcQuery(api.inventory.listInventoryCategories, {}, {
     enabled: orderDialogOpen,
   });
   const suppliers = useMemo(

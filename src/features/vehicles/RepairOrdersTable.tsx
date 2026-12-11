@@ -23,7 +23,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/features/personnel/personnel-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -75,7 +74,7 @@ const RepairOrdersTable = ({
   );
   const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
-  const { data: staff } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {});
+  const { data: staff } = useRpcQuery(api.personnel.listPersonnel, {});
   const technicianName = useMemo(() => {
     const names = new Map((staff ?? []).map((person) => [person.id, staffDisplay(person, language).name]));
     return (order: RepairOrderRecord) => (order.technicianId ? names.get(order.technicianId) : undefined);

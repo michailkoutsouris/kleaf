@@ -21,7 +21,7 @@ interface VehiclePickerArgs {
 
 /** THE vehicle picker: every dialog that picks a vehicle lists, searches and quick-adds them alike. */
 export function useVehiclePicker({ value, onChange, records, ownership }: VehiclePickerArgs): DomainPicker<VehicleRecord> {
-  const { data } = useRpcQuery<VehicleRecord[]>(api.vehicles.listVehicles, {}, { enabled: records === undefined });
+  const { data } = useRpcQuery(api.vehicles.listVehicles, {}, { enabled: records === undefined });
   const [merged, add] = useAddedRecords(records ?? data, (vehicle) => vehicle.publicId);
   const all = useMemo(
     // The current pick stays listed even when it has left the fleet (a sold car's old listing).

@@ -13,13 +13,13 @@ import { XIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { getLanguage, t } from "@/lib/i18n";
 import type { Language } from "@/shared/i18n-core";
-import { reminderDocument, type PaymentReminder } from "./reminder-document";
+import { reminderDocument } from "./reminder-document";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
 export function PaymentReminderDialog({ customer, onClose }: { customer: { id: string; name: string }; onClose: () => void }) {
   const [language, setLanguage] = useState<Language>(getLanguage);
-  const { data: reminder } = useRpcQuery<PaymentReminder>(api.receivables.getReminder, { customerId: customer.id, language });
+  const { data: reminder } = useRpcQuery(api.receivables.getReminder, { customerId: customer.id, language });
 
   return (
     <FormDialogShell open onClose={onClose} showsMoney title={t("Payment reminder")} description={customer.name} allowDismiss>

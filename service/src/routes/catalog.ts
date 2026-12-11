@@ -2,7 +2,7 @@
 // owner decides whether an item is a product, a service or a bundle: the
 // classification code is optional and never overrides that choice. Units are
 // stored as unit codes ("pcs", "hour", …) that the UI shows in its language.
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
 import { naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
@@ -26,6 +26,8 @@ import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "./tracking";
+import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
+import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { defaultTaxRate, roundMoney } from "../../../src/shared/tax-engine";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
@@ -46,9 +48,12 @@ type Template = Pick<
   | "description"
 >;
 
-const ITEM_TYPES = new Set(["product", "service", "bundle"]);
+/** What a catalog item is made of: other entries (a bundle), stock items (made in house), or nothing. */
+const compositionOf = (itemType: string, isMadeInHouse: boolean | null) =>
+  itemType === "bundle" ? ("bundle" as const) : isMadeInHouse ? ("inventory_components" as const) : ("none" as const);
+
 /** The owner's choice of item type; anything else reads as a product. */
-const itemTypeOf = (value: unknown) => (typeof value === "string" && ITEM_TYPES.has(value) ? value : "product");
+const itemTypeOf = (value: unknown) => (isEnumValue(CATALOG_ITEM_TYPES, value) ? value : "product");
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
   return Number.isFinite(n) ? roundMoney(n) : f;
@@ -66,7 +71,7 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
       categoryLabel: row.categoryLabel,
       templateName: row.templateName,
       sectorCode: sector,
-      itemType: row.itemType,
+      itemType: itemTypeOf(row.itemType),
       // The business's own default rate, filled in when the template is read.
       vatRate: null,
       unitLabel: row.unitLabel,
@@ -101,28 +106,25 @@ function mapTemplate(t: Template, businessRate: number) {
   };
 }
 
-async function mapProduct(db: Db, item: Product) {
-  const supplierLinks = (await db.select().from(productServiceSuppliers)
-    .where(and(
-      eq(productServiceSuppliers.productServiceId, item.publicId),
-    ))).filter((l) => l.deletedAt == null);
+/** What a catalog item's response counts and derives from its links (listCatalogItems reads them for every item at once). */
+type ProductLinks = {
+  supplierCount: number;
+  /** The primary supplier link's cost, else the first one's. */
+  costPrice: number | null;
+  componentCount: number;
+  /** The tracking modes of its serial- or lot-tracked components. */
+  trackedModes: TrackingMode[];
+};
+
+/** A catalog item as every catalog read and save returns it. */
+function productResponse(item: Product, links: ProductLinks) {
   const itemType = itemTypeOf(item.itemType);
-  const componentCount = itemType === "bundle"
-    ? (await db.select({ id: productServiceBundleComponents.id }).from(productServiceBundleComponents)
-        .where(and(
-          eq(productServiceBundleComponents.parentProductServiceId, item.publicId),
-        )))
-        .length
-    : (await db.select().from(productInventoryComponents)
-        .where(and(
-          eq(productInventoryComponents.productServiceId, item.publicId),
-        )))
-        .filter((c) => c.deletedAt == null).length;
   return {
     id: item.publicId,
     templateId: item.templatePublicId,
     customName: item.customName,
     defaultPrice: Number(item.defaultPrice ?? 0),
+    costPrice: links.costPrice,
     vatRate: Number(item.vatRate ?? 0),
     taxGroupId: item.taxGroupId ?? null,
     itemType,
@@ -140,10 +142,40 @@ async function mapProduct(db: Db, item: Product) {
     categoryLabel: item.categoryLabel ?? "",
     templateName: item.templateName ?? "",
     isMadeInHouse: Boolean(item.isMadeInHouse),
-    supplierCount: supplierLinks.length,
-    compositionType: itemType === "bundle" ? "bundle" : item.isMadeInHouse ? "inventory_components" : "none",
-    componentCount,
+    supplierCount: links.supplierCount,
+    compositionType: compositionOf(itemType, item.isMadeInHouse),
+    componentCount: links.componentCount,
+    // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
+    trackingMode: item.isMadeInHouse && links.trackedModes.length === 1 ? links.trackedModes[0] : null,
   };
+}
+
+/** The supplier cost a product shows: the primary link's, else the first live link's with a cost. */
+function costOf(links: Array<typeof productServiceSuppliers.$inferSelect>): number | null {
+  const priced = links.filter((l) => l.deletedAt == null && l.costPrice != null);
+  const link = priced.find((l) => l.isPrimary) ?? priced[0];
+  return link ? Number(link.costPrice) : null;
+}
+
+async function mapProduct(db: Db, item: Product) {
+  const [supplierLinks, invComponents, bundleComponents] = await Promise.all([
+    db.select().from(productServiceSuppliers).where(eq(productServiceSuppliers.productServiceId, item.publicId)),
+    db.select().from(productInventoryComponents).where(eq(productInventoryComponents.productServiceId, item.publicId)),
+    db.select().from(productServiceBundleComponents).where(eq(productServiceBundleComponents.parentProductServiceId, item.publicId)),
+  ]);
+  const liveComponents = invComponents.filter((c) => c.deletedAt == null);
+  const componentItems = liveComponents.length === 0
+    ? []
+    : await db.select().from(inventoryItems).where(inArray(inventoryItems.publicId, liveComponents.map((c) => c.inventoryItemId)));
+  const byId = new Map(componentItems.map((i) => [i.publicId, i]));
+  return productResponse(item, {
+    supplierCount: supplierLinks.filter((l) => l.deletedAt == null).length,
+    costPrice: costOf(supplierLinks),
+    componentCount: itemTypeOf(item.itemType) === "bundle"
+      ? bundleComponents.filter((c) => c.deletedAt == null).length
+      : liveComponents.length,
+    trackedModes: liveComponents.flatMap((c) => itemTrackingMode(byId.get(c.inventoryItemId) ?? {}) ?? []),
+  });
 }
 
 /** The template a manual item with this code and name reuses: a starter template or an earlier one of the owner's. */
@@ -202,7 +234,7 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
 }
 
 /** What a catalog item save stores from its arguments, its template and the owner's item type. */
-function catalogFields(args: Record<string, any>, template: Template, itemType: string) {
+function catalogFields(args: Record<string, any>, template: Template, itemType: EnumValue<typeof CATALOG_ITEM_TYPES>) {
   return {
     templatePublicId: template.publicId,
     customName: String(args.customName ?? "").trim(),
@@ -225,7 +257,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listTemplates = defineHandler(async ({ db, args }) => {
+export const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
   const q = String(args.query ?? "").trim().toLowerCase();
   // A type or a sector is one value or several (the page's multi-select filters); none means all.
@@ -241,7 +273,7 @@ export const listTemplates = defineHandler(async ({ db, args }) => {
     .map((t) => mapTemplate(t, businessRate));
 });
 
-export const listCatalogItems = defineHandler(async ({ db }) => {
+export const listCatalogItems = defineHandler("catalog.listCatalogItems", async ({ db }) => {
   const [items, supplierLinks, invComponents, bundleComponents, invItems] = await Promise.all([
     db.select().from(productsServices),
     db.select().from(productServiceSuppliers),
@@ -257,21 +289,11 @@ export const listCatalogItems = defineHandler(async ({ db }) => {
       return la !== ra ? ra - la : l.customName.localeCompare(r.customName);
     });
   const invByPublic = new Map(invItems.map((i) => [i.publicId, i]));
-  const supCount = new Map<string, number>();
-  // Buy/cost price per product: the PRIMARY supplier link wins, else the first
-  // active supplier link. Surfaced so sale/quote dialogs can show buy vs sell.
-  const primaryCost = new Map<string, number>();
-  const anySupplierCost = new Map<string, number>();
+  const linksOf = new Map<string, Array<typeof productServiceSuppliers.$inferSelect>>();
   for (const l of supplierLinks) {
-    if (l.deletedAt != null) continue;
-    supCount.set(l.productServiceId, (supCount.get(l.productServiceId) ?? 0) + 1);
-    if (l.costPrice == null) continue;
-    const cost = Number(l.costPrice);
-    if (l.isPrimary) primaryCost.set(l.productServiceId, cost);
-    if (!anySupplierCost.has(l.productServiceId)) anySupplierCost.set(l.productServiceId, cost);
+    if (l.deletedAt == null) linksOf.set(l.productServiceId, [...(linksOf.get(l.productServiceId) ?? []), l]);
   }
   const compCount = new Map<string, number>();
-  // The tracking modes of each made-in-house product's serial- or lot-tracked components.
   const trackedComponents = new Map<string, TrackingMode[]>();
   for (const c of invComponents) {
     if (c.deletedAt != null) continue;
@@ -282,42 +304,14 @@ export const listCatalogItems = defineHandler(async ({ db }) => {
   const bundleCount = new Map<string, number>();
   for (const c of bundleComponents) if (c.deletedAt == null) bundleCount.set(c.parentProductServiceId, (bundleCount.get(c.parentProductServiceId) ?? 0) + 1);
 
-  return active.map((item) => {
-    const itemType = itemTypeOf(item.itemType);
-    return {
-      id: item.publicId,
-      templateId: item.templatePublicId,
-      customName: item.customName,
-      defaultPrice: Number(item.defaultPrice ?? 0),
-      costPrice:
-        primaryCost.get(item.publicId) ??
-        anySupplierCost.get(item.publicId) ??
-        null,
-      vatRate: Number(item.vatRate ?? 0),
-      taxGroupId: item.taxGroupId ?? null,
-      itemType,
-      unitLabel: item.unitLabel ?? DEFAULT_UNIT,
-      isActive: item.isActive !== false,
-      isAppointmentTopic: item.isAppointmentTopic !== false,
-      appointmentDurationMinutes: item.appointmentDurationMinutes ?? null,
-      bookableOnline: item.bookableOnline === true,
-      notes: item.notes ?? null,
-      version: item.version,
-      createdAt: iso(item.createdAt),
-      updatedAt: iso(item.updatedAt ?? item.createdAt),
-      categoryCode: item.categoryCode ?? "",
-      categoryLabel: item.categoryLabel ?? "",
-      templateName: item.templateName ?? "",
-      isMadeInHouse: Boolean(item.isMadeInHouse),
-      supplierCount: supCount.get(item.publicId) ?? 0,
-      compositionType: itemType === "bundle" ? "bundle" : item.isMadeInHouse ? "inventory_components" : "none",
-      componentCount: itemType === "bundle" ? bundleCount.get(item.publicId) ?? 0 : compCount.get(item.publicId) ?? 0,
-      // Whether a sale line of it names serials or lots: the one tracked item it takes, if exactly one.
-      trackingMode: item.isMadeInHouse && trackedComponents.get(item.publicId)?.length === 1
-        ? trackedComponents.get(item.publicId)![0]
-        : null,
-    };
-  });
+  return active.map((item) =>
+    productResponse(item, {
+      supplierCount: linksOf.get(item.publicId)?.length ?? 0,
+      costPrice: costOf(linksOf.get(item.publicId) ?? []),
+      componentCount: itemTypeOf(item.itemType) === "bundle" ? bundleCount.get(item.publicId) ?? 0 : compCount.get(item.publicId) ?? 0,
+      trackedModes: trackedComponents.get(item.publicId) ?? [],
+    }),
+  );
 });
 
 /** Folds letter case and accents, so "καφες" finds "Καφές". */
@@ -328,7 +322,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLo
  * what an agent grant reads (spec story 131), so it never returns a cost or
  * selling price.
  */
-const searchCatalog = defineHandler(async ({ db, args }) => {
+const searchCatalog = defineHandler("catalog.searchCatalog", async ({ db, args }) => {
   const query = fold(String(args.query ?? "").trim());
   const items = await db
     .select()
@@ -348,12 +342,12 @@ const searchCatalog = defineHandler(async ({ db, args }) => {
     }));
 });
 
-const getCatalogItem = defineHandler(async ({ db, args }) => {
+const getCatalogItem = defineHandler("catalog.getCatalogItem", async ({ db, args }) => {
   const item = await getProduct(db, String(args.id));
   return item ? mapProduct(db, item) : null;
 });
 
-const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
+const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
     let template: Template | null = null;
@@ -416,7 +410,7 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteCatalogItem = defineHandler(async ({ session, args, pool }) =>
+const deleteCatalogItem = defineHandler("catalog.deleteCatalogItem", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, productsServices, {
       id: args.id,
@@ -443,9 +437,9 @@ async function checkCatalogImport(db: Db, args: Record<string, any>) {
   const seen = new Set<string>();
   return checkRows(args as ImportRequest, IMPORT_FIELDS, catalogImportCells, async (values) => {
     if (!values.name) throw new FieldError("name", "Name is required");
-    const typed = values.itemType?.toLowerCase();
-    if (typed && typed !== "product" && typed !== "service") throw new FieldError("itemType", "Type must be product or service");
-    const itemType: string | undefined = typed ?? args.itemType ?? undefined;
+    const typed = values.itemType?.toLowerCase() || undefined;
+    if (typed !== undefined && typed !== "product" && typed !== "service") throw new FieldError("itemType", "Type must be product or service");
+    const itemType = typed ?? args.itemType ?? undefined;
     if (!itemType) throw new FieldError("itemType", "Choose whether this item is a product or a service");
     const record = {
       name: values.name,
@@ -469,13 +463,13 @@ async function checkCatalogImport(db: Db, args: Record<string, any>) {
 }
 
 /** catalog.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getImportPreview = defineHandler(async ({ db, args }) => {
+const getImportPreview = defineHandler("catalog.getImportPreview", async ({ db, args }) => {
   const { records, errors } = await checkCatalogImport(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
 
 /** catalog.importCatalogItems: every row as a catalog item, each in History, in one write transaction, or none. */
-const importCatalogItems = defineHandler(async ({ pool, session, args }) => {
+const importCatalogItems = defineHandler("catalog.importCatalogItems", async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {

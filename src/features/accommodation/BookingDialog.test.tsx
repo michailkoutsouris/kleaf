@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BookingDialog from "./BookingDialog";
+import type { Booking } from "./bookings-storage";
 import { setLanguage, type Language } from "@/lib/i18n";
 
 const saveBookingMock = vi.hoisted(() => vi.fn());
@@ -42,7 +43,7 @@ const BOOKING = {
   bookingStatus: "confirmed",
   bookingDate: "2026-07-01",
   createdAt: Date.UTC(2026, 6, 1),
-};
+} as Booking;
 
 const NEUTRAL: Record<Language, string> = {
   en: "Tourist or city tax",

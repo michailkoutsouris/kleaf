@@ -12,7 +12,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 import StockMovementsTable from "./StockMovementsTable";
 
-const MOVEMENT_FIXTURES: InventoryStockMovement[] = [
+const MOVEMENT_FIXTURES = [
   {
     id: "MOV-AAAABBBB",
     movementType: "in",
@@ -23,7 +23,7 @@ const MOVEMENT_FIXTURES: InventoryStockMovement[] = [
     notes: "Batch received from Athens supplier.",
     createdAt: "2026-03-01T10:30:00.000Z",
   },
-];
+] as InventoryStockMovement[];
 
 describe("StockMovementsTable", () => {
   beforeEach(() => {

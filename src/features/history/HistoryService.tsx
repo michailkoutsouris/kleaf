@@ -33,24 +33,10 @@ import { resolveLink } from "@/lib/toast-actions";
 import type { LinkTarget } from "@/shared/links";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
+import type { ActivityAction } from "@/shared/vocabularies";
 
-type ActivityAction = "create" | "update" | "delete" | "reverse";
-
-interface ActivityEntry {
-  id: string;
-  createdAt: number;
-  /** Where the change came from: "desktop" or "mcp:<agent name>". */
-  changeSource: string | null;
-  action: ActivityAction;
-  entityType: string;
-  entityPublicId: string | null;
-  entityLabel: string | null;
-  before: Record<string, unknown> | null;
-  after: Record<string, unknown> | null;
-  reversedAt: number | null;
-  reversalOfId: string | null;
-  reversible: boolean;
-}
+/** A History entry as activity.list returns it. */
+type ActivityEntry = RpcResult<"activity.list">["entries"][number];
 
 type ReverseAnalysis = RpcResult<"activity.reverseAnalyze">;
 type ReverseEffect = NonNullable<ReverseAnalysis["effect"]>;
@@ -197,13 +183,13 @@ const dayLabel = (day: string, timeZone: string) => {
 };
 
 const HistoryService = () => {
-  const { data, isPending, error, refetch } = useRpcQuery<{ entries?: ActivityEntry[] }>(
+  const { data, isPending, error, refetch } = useRpcQuery(
     api.activity.list,
     { limit: 200 },
   );
 
   const hasResolvedOnce = data !== undefined;
-  const entries = useMemo<ActivityEntry[]>(() => data?.entries ?? [], [data]);
+  const entries = useMemo(() => data?.entries ?? [], [data]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>({

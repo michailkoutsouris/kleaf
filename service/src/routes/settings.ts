@@ -39,7 +39,7 @@ function isValidIban(raw: string): boolean {
   return remainder === 1;
 }
 
-const getSettings = defineHandler(async ({ db }) => settingsView(await findSettingsRow(db)));
+const getSettings = defineHandler("settings.getSettings", async ({ db }) => settingsView(await findSettingsRow(db)));
 
 /** A settings row as History keeps it: snake_case columns, `data` as stored. */
 type SettingsSnapshot = { version?: number; base_register_amount?: unknown; currency?: unknown; data?: unknown };
@@ -99,7 +99,7 @@ const withData = (existing: Settings, key: string, value: unknown) => ({
   data: { ...((existing.data as Record<string, unknown>) ?? {}), [key]: value },
 });
 
-const updateSettings = defineHandler(async (ctx) => {
+const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
   const baseRegisterAmount = Number(ctx.args.baseRegisterAmount);
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
@@ -117,7 +117,7 @@ const updateSettings = defineHandler(async (ctx) => {
 });
 
 /** Save the payment identifiers for the IRIS/SEPA document QR. An empty IBAN clears them. */
-const updatePaymentSettings = defineHandler(async (ctx) => {
+const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", async (ctx) => {
   const iban = String(ctx.args.iban ?? "").replaceAll(" ", "").toUpperCase();
   const beneficiary = String(ctx.args.beneficiary ?? "").trim();
   const bic = String(ctx.args.bic ?? "").trim().toUpperCase();
@@ -137,9 +137,9 @@ const updatePaymentSettings = defineHandler(async (ctx) => {
 });
 
 /** PO approval threshold. Null/empty clears it: approvals off. */
-const updateProcurementSettings = defineHandler(async (ctx) => {
+const updateProcurementSettings = defineHandler("settings.updateProcurementSettings", async (ctx) => {
   const raw = ctx.args.poApprovalThreshold;
-  const threshold = raw == null || raw === "" ? null : Number(raw);
+  const threshold = raw == null ? null : Number(raw);
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }
@@ -154,7 +154,7 @@ const updateProcurementSettings = defineHandler(async (ctx) => {
 });
 
 /** The business time zone (an IANA zone; the schema refuses an unknown one). */
-const updateTimeZone = defineHandler(async (ctx) =>
+const updateTimeZone = defineHandler("settings.updateTimeZone", async (ctx) =>
   runMutation(ctx,
     writeSettings(
       ctx,
@@ -169,7 +169,7 @@ const updateTimeZone = defineHandler(async (ctx) =>
  * anchoring, duration rounding, opening hours and business closures), merged over the saved ones: a field left out keeps its
  * value.
  */
-const updateScheduleSettings = defineHandler(async (ctx) => {
+const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", async (ctx) => {
   const { args } = ctx;
   const next = (current: ScheduleSettings): ScheduleSettings => {
     const hoursIn = (args.hours ?? {}) as Record<string, Partial<DayHours>>;
@@ -219,7 +219,7 @@ const updateScheduleSettings = defineHandler(async (ctx) => {
  * Changes any of the settings the country preset seeded (each one given
  * replaces it whole). The business country itself stays as chosen at setup.
  */
-const updateCountrySettings = defineHandler(async (ctx) => {
+const updateCountrySettings = defineHandler("settings.updateCountrySettings", async (ctx) => {
   const change = Object.fromEntries(
     COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
   );
@@ -238,7 +238,7 @@ const updateCountrySettings = defineHandler(async (ctx) => {
 });
 
 /** One kind's document series: its prefix and whether it restarts each year. The next number uses them. */
-const saveDocumentSeries = defineHandler(async (ctx) => {
+const saveDocumentSeries = defineHandler("settings.saveDocumentSeries", async (ctx) => {
   const { kind, prefix, yearlyReset } = ctx.args;
   return runMutation(ctx,
     writeSettings(
@@ -267,7 +267,7 @@ const readTaxes = (row: Settings) => {
 };
 
 /** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
-const saveTaxCode = defineHandler(async (ctx) => {
+const saveTaxCode = defineHandler("settings.saveTaxCode", async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
   return runMutation(ctx,
     writeSettings(
@@ -283,7 +283,7 @@ const saveTaxCode = defineHandler(async (ctx) => {
 });
 
 /** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
-const saveTaxGroup = defineHandler(async (ctx) => {
+const saveTaxGroup = defineHandler("settings.saveTaxGroup", async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
   return runMutation(ctx,
     writeSettings(

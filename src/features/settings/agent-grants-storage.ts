@@ -3,7 +3,7 @@
 // useRpcQuery(api.agentGrants.listGrants).
 import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
-import type { AgentArea } from "@/shared/agent-access";
+import type { AgentArea, AgentIconKey } from "@/shared/agent-access";
 
 /** What a grant lets its agent do: the switches the person sets. */
 export interface AgentGrantSwitches {
@@ -32,8 +32,8 @@ export interface AgentGrant extends AgentGrantSwitches {
 
 
 /** Creates a grant; its token comes back this once and is never shown again. */
-export async function createAgentGrant(agentName: string, icon?: string): Promise<AgentGrant & { token: string }> {
-  const grant = await rpcMutation<AgentGrant & { token: string }>(api.agentGrants.createGrant, {
+export async function createAgentGrant(agentName: string, icon?: AgentIconKey) {
+  const grant = await rpcMutation(api.agentGrants.createGrant, {
     agentName,
     icon,
   });

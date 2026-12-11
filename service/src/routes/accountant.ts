@@ -200,7 +200,7 @@ async function undocumentedSales(
   });
 }
 
-function parseRange(args: Record<string, string>): { from: string; to: string } {
+function parseRange(args: { from: string; to: string }): { from: string; to: string } {
   if (args.from > args.to) throw new HttpError(400, "The from date must not be after the to date");
   return { from: args.from, to: args.to };
 }
@@ -356,7 +356,7 @@ async function computeExport(db: Db, from: string, to: string) {
   return { salesRows, expenseRows, taxSummary, shifts, hoursRows };
 }
 
-const getExport = defineHandler(async ({ db, args }) => {
+const getExport = defineHandler("accountant.getExport", async ({ db, args }) => {
   const { from, to } = parseRange(args);
   return computeExport(db, from, to);
 });

@@ -72,7 +72,7 @@ async function mapCategory(db: Db, c: Category) {
   return categoryResponse(c, items.filter((i) => i.categoryId === c.publicId).length);
 }
 
-const listInventoryCategories = defineHandler(async ({ db }) => {
+const listInventoryCategories = defineHandler("inventory.listInventoryCategories", async ({ db }) => {
   const [cats, items] = await Promise.all([
     db.select().from(inventoryCategories),
     liveItems(db),
@@ -83,7 +83,7 @@ const listInventoryCategories = defineHandler(async ({ db }) => {
     .sort((l, r) => (l.sortOrder !== r.sortOrder ? l.sortOrder - r.sortOrder : l.name.localeCompare(r.name)));
 });
 
-const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) => {
+const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory", async ({ pool, session, args }) => {
   const name: string = args.name;
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -135,7 +135,7 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
   );
 });
 
-const deleteInventoryCategory = defineHandler(async ({ pool, session, args }) =>
+const deleteInventoryCategory = defineHandler("inventory.deleteInventoryCategory", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, what: "Category", entityType: "inventory_category" });
     return { result: { success: true } };
@@ -200,7 +200,7 @@ function itemBase(
     primarySupplierName: sup?.companyName ?? undefined,
     location: item.warehouseLocation ?? undefined,
     weightKg: item.weightKg ?? undefined,
-    status: item.isActive === false ? "inactive" : "active",
+    status: item.isActive === false ? ("inactive" as const) : ("active" as const),
     trackStock: item.trackStock !== false,
     allowNegativeStock: Boolean(item.allowNegativeStock),
     trackingMode: item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null,
@@ -214,6 +214,42 @@ function itemBase(
   };
 }
 
+/** An item's supplier links, the primary one first. */
+async function itemSuppliers(db: Db, itemPublicId: string) {
+  const [links, supRows] = await Promise.all([
+    db
+      .select()
+      .from(inventoryItemSuppliers)
+      .where(and(eq(inventoryItemSuppliers.inventoryItemId, itemPublicId), isNull(inventoryItemSuppliers.deletedAt))),
+    db.select().from(inventorySuppliers),
+  ]);
+  const byId = new Map(supRows.map((s) => [s.publicId, s]));
+  return links
+    .sort((l, r) => Number(r.isPrimary ?? false) - Number(l.isPrimary ?? false))
+    .map((l) => ({
+      id: l.publicId,
+      supplierId: l.supplierId,
+      supplierName: byId.get(l.supplierId)?.companyName ?? undefined,
+      supplierSku: l.supplierSku ?? undefined,
+      costPrice: l.costPrice ?? undefined,
+      leadTimeDays: l.leadTimeDays ?? undefined,
+      minimumOrderQty: l.minimumOrderQty ?? undefined,
+      isPreferred: Boolean(l.isPrimary),
+    }));
+}
+
+/** An item's last 20 stock movements, newest first. */
+async function recentMovementsOf(db: Db, itemPublicId: string) {
+  const moves = await db
+    .select()
+    .from(inventoryStockMovements)
+    .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)));
+  return moves
+    .sort((l, r) => Number(r.createdAt) - Number(l.createdAt))
+    .slice(0, 20)
+    .map((m) => mapMovement(m, itemPublicId));
+}
+
 async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: boolean; includeMovements?: boolean }) {
   const [cat, sup] = await Promise.all([
     item.categoryId ? findLive(db, inventoryCategories, item.categoryId) : null,
@@ -224,57 +260,15 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
     primarySupplier: sup ? { publicId: sup.publicId, companyName: sup.companyName } : null,
   });
 
-  let suppliers: unknown[] | undefined;
-  if (opts?.includeSuppliers) {
-    const [links, supRows] = await Promise.all([
-      db
-        .select()
-        .from(inventoryItemSuppliers)
-        .where(
-          and(
-            eq(inventoryItemSuppliers.inventoryItemId, item.publicId),
-            isNull(inventoryItemSuppliers.deletedAt),
-          ),
-        ),
-      db.select().from(inventorySuppliers),
-    ]);
-    const byId = new Map(supRows.map((s) => [s.publicId, s]));
-    suppliers = links
-      .sort((l, r) => Number(r.isPrimary ?? false) - Number(l.isPrimary ?? false))
-      .map((l) => ({
-        id: l.publicId,
-        supplierId: l.supplierId,
-        supplierName: byId.get(l.supplierId)?.companyName ?? undefined,
-        supplierSku: l.supplierSku ?? undefined,
-        costPrice: l.costPrice ?? undefined,
-        leadTimeDays: l.leadTimeDays ?? undefined,
-        minimumOrderQty: l.minimumOrderQty ?? undefined,
-        isPreferred: Boolean(l.isPrimary),
-      }));
-  }
-
-  let recentMovements: unknown[] | undefined;
-  if (opts?.includeMovements) {
-    const moves = await db
-      .select()
-      .from(inventoryStockMovements)
-      .where(
-        and(
-          eq(inventoryStockMovements.inventoryItemId, item.publicId),
-          isNull(inventoryStockMovements.deletedAt),
-        ),
-      );
-    recentMovements = moves
-      .sort((l, r) => Number(r.createdAt) - Number(l.createdAt))
-      .slice(0, 20)
-      .map((m) => mapMovement(m, item.publicId));
-  }
-
+  const [suppliers, recentMovements] = await Promise.all([
+    opts?.includeSuppliers ? itemSuppliers(db, item.publicId) : undefined,
+    opts?.includeMovements ? recentMovementsOf(db, item.publicId) : undefined,
+  ]);
   return { ...base, suppliers, recentMovements };
 }
 
 
-export const listInventoryItems = defineHandler(async ({ db, args }) => {
+export const listInventoryItems = defineHandler("inventory.listInventoryItems", async ({ db, args }) => {
   const limit = args.limit ?? 500;
   const q = String(args.q ?? "").trim().toLowerCase();
 
@@ -321,7 +315,7 @@ export const listInventoryItems = defineHandler(async ({ db, args }) => {
  * inventory list's quantities with an allow-list of fields, so no cost, selling
  * or other price leaves it. By name, then location.
  */
-const listStockLevels = defineHandler(async (ctx) => {
+const listStockLevels = defineHandler("inventory.listStockLevels", async (ctx) => {
   const { db, args } = ctx;
   const [items, places] = await Promise.all([
     listInventoryItems({ ...ctx, args: { q: args.query } }) as Promise<ReturnType<typeof itemBase>[]>,
@@ -341,7 +335,7 @@ const listStockLevels = defineHandler(async (ctx) => {
     .slice(0, args.limit ?? 20);
 });
 
-const getInventoryItem = defineHandler(async ({ db, args }) => {
+const getInventoryItem = defineHandler("inventory.getInventoryItem", async ({ db, args }) => {
   const item = await findLive(db, inventoryItems, String(args.id));
   if (!item) return null;
   return mapInventoryItem(db, item, { includeSuppliers: true, includeMovements: true });
@@ -381,7 +375,7 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
   };
 }
 
-const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
+const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
@@ -489,13 +483,13 @@ const upsertInventoryItem = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteInventoryItem = defineHandler(async ({ pool, session, args }) =>
+const deleteInventoryItem = defineHandler("inventory.deleteInventoryItem", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, inventoryItems, { id: args.id, expectedVersion, what: "Item", entityType: "inventory_item" });
     return { result: { success: true } };
   }));
 
-const listStockMovements = defineHandler(async ({ db, args }) => {
+const listStockMovements = defineHandler("inventory.listStockMovements", async ({ db, args }) => {
   const limit = args.limit ?? 100;
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
@@ -513,7 +507,7 @@ const listStockMovements = defineHandler(async ({ db, args }) => {
     .map((m) => mapMovement(m, m.inventoryItemId));
 });
 
-const createStockMovement = defineHandler(async ({ pool, session, args }) => {
+const createStockMovement = defineHandler("inventory.createStockMovement", async ({ pool, session, args }) => {
   const movementPublicId = safeNormalizePublicId(args.id) ?? "";
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -529,7 +523,7 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
 
       const item = await findLive(tx, inventoryItems, String(args.itemId));
       if (!item) throw new HttpError(404, "Item not found");
-      const movementType = String(args.movementType ?? "");
+      const movementType = args.movementType;
       const stockBefore = Number(item.currentStock ?? 0);
       const stockChange = movementDelta(movementType, Number(args.quantity ?? 0));
       const stockAfter = sanitizeQuantity(stockBefore + stockChange);
@@ -582,14 +576,14 @@ const createStockMovement = defineHandler(async ({ pool, session, args }) => {
         },
       );
       return {
-        result: movement ? mapMovement(movement, item.publicId) : null,
+        result: mapMovement(movement, item.publicId),
       };
     },
   );
 });
 
 /** Active items that track stock and sit at or below their reorder point. */
-const listLowStockItems = defineHandler(async ({ db }) => {
+const listLowStockItems = defineHandler("inventory.listLowStockItems", async ({ db }) => {
   const items = await liveItems(db);
   const low = items.filter(isLowStock);
   return Promise.all(low.map((i) => mapInventoryItem(db, i)));
@@ -601,7 +595,7 @@ const listLowStockItems = defineHandler(async ({ db }) => {
  * SKU, at the destination location. Both sides get linked transfer_out /
  * transfer_in movements (referenceId = the out-movement id), in one transaction.
  */
-const transferStock = defineHandler(async ({ session, args, pool }) => {
+const transferStock = defineHandler("inventory.transferStock", async ({ session, args, pool }) => {
   const quantity = Math.abs(Number(args.quantity ?? 0));
   if (!Number.isFinite(quantity) || quantity <= 0) {
     throw new HttpError(400, "Quantity must be a positive number");
@@ -721,7 +715,7 @@ async function mapStockCount(db: Db, count: Count) {
   };
 }
 
-const listStockCounts = defineHandler(async ({ db, args }) => {
+const listStockCounts = defineHandler("inventory.listStockCounts", async ({ db, args }) => {
   const limit = args.limit ?? 100;
   const counts = await db
     .select()
@@ -742,7 +736,15 @@ const listStockCounts = defineHandler(async ({ db, args }) => {
  * stored count and changes nothing. Serial- and lot-tracked items are refused:
  * their registers are the stock truth.
  */
-const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
+/** A reconciled count, its items and movements; a first run also returns the items it changed. */
+type ReconcileResult = {
+  stockCount: Awaited<ReturnType<typeof mapStockCount>>;
+  countItems: ReturnType<typeof mapStockCountItem>[];
+  movements: ReturnType<typeof mapMovement>[];
+  inventoryItems?: Awaited<ReturnType<typeof mapInventoryItem>>[];
+};
+
+const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
   const countPublicId = String(args.id ?? "").trim();
   if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
@@ -752,7 +754,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
       throw new HttpError(400, "Counted quantity must be zero or greater");
     }
   }
-  return await runMutation<Record<string, unknown>>(
+  return await runMutation<ReconcileResult>(
     { pool, args },
     async ({ tx, expectedVersion }) => {
       const existingCount = await findLive(tx, inventoryStockCounts, countPublicId);
@@ -827,7 +829,7 @@ const reconcileStockCount = defineHandler(async ({ session, args, pool }) => {
       });
       const count = (await findLive(tx, inventoryStockCounts, countPublicId))!;
       const mappedMovements: ReturnType<typeof mapMovement>[] = [];
-      const mappedInventoryItems: unknown[] = [];
+      const mappedInventoryItems: Awaited<ReturnType<typeof mapInventoryItem>>[] = [];
 
       for (const { input, item } of prepared) {
         const expectedQuantity = Number(item.currentStock ?? 0);
@@ -942,7 +944,7 @@ async function checkOpeningStock(db: Db, args: Record<string, any>) {
 }
 
 /** inventory.getOpeningStockImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getOpeningStockImportPreview = defineHandler(async ({ db, args }) => {
+const getOpeningStockImportPreview = defineHandler("inventory.getOpeningStockImportPreview", async ({ db, args }) => {
   const { records, errors } = await checkOpeningStock(db, args);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
@@ -953,7 +955,7 @@ const getOpeningStockImportPreview = defineHandler(async ({ db, args }) => {
  * it has none, in one write transaction, or nothing. Undoing the import from
  * History removes those movements and puts the stock back (./local/reverse.ts).
  */
-const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
+const importOpeningStock = defineHandler("inventory.importOpeningStock", async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -962,7 +964,7 @@ const importOpeningStock = defineHandler(async ({ pool, session, args }) => {
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        const opening = { movementType: "initial", unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId) };
+        const opening = { movementType: "initial" as const, unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId) };
         let publicId: string;
         if (existing) {
           publicId = existing.publicId;
@@ -1036,7 +1038,7 @@ function countDueItems(
     .sort((a, b) => (a.lastCountedAt ?? 0) - (b.lastCountedAt ?? 0));
 }
 
-const listCountDueItems = defineHandler(async ({ db, args }) => {
+const listCountDueItems = defineHandler("inventory.listCountDueItems", async ({ db, args }) => {
   const days = args.days ?? COUNT_DUE_DAYS;
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),

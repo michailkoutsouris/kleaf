@@ -147,3 +147,7 @@ export const REPORT_NAME_MAX = 200;
 
 /** A recurring expense's name. */
 export const RECURRING_EXPENSE_NAME_MAX = 500;
+
+/** The image types an avatar may be stored as. */
+export const AVATAR_MIME_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export type AvatarMimeType = (typeof AVATAR_MIME_TYPES)[number];

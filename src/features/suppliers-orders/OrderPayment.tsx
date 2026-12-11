@@ -54,22 +54,20 @@ const OPTIONS: Array<{
   },
 ];
 
+/** What the payment actions read from an expense or order. */
+export type PaymentTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "amount">;
+
 /**
- * Adapt a purchase order into the minimal `Bill` shape the payment actions read
- * (id / status / paidAmount / amount). `savePayment` only touches the payment
- * fields, so nothing else on the order is affected.
+ * The payment fields of a purchase order. `savePayment` only touches those, so
+ * nothing else on the order is affected.
  */
-export function billFromOrder(order: PurchaseOrder): Bill {
+export function billFromOrder(order: PurchaseOrder): PaymentTarget {
   return {
     id: order.id,
-    supplierId: order.supplierId,
     name: order.id,
     amount: order.total,
     status: order.paymentStatus ?? "unpaid",
     paidAmount: order.paidAmount ?? 0,
-    date: order.orderDate,
-    kind: order.kind,
-    orderStatus: order.status,
   };
 }
 
@@ -81,7 +79,7 @@ type OnPaymentSaved = (result: { status: BillStatus; paidAmount: number }) => vo
  * asks for the amount first (`openPartial`). The status it already has is greyed,
  * except partially paid, which can take a new amount.
  */
-export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
+export function usePaymentActions(bill: PaymentTarget | null, onSaved?: OnPaymentSaved) {
   const [saving, setSaving] = useState(false);
 
   const save = async (status: BillStatus, paidAmount: number) => {
@@ -133,7 +131,7 @@ export function usePaymentActions(bill: Bill | null, onSaved?: OnPaymentSaved) {
 type PaymentActions = ReturnType<typeof usePaymentActions>;
 
 /** The sidecar Manage payment button of an expense's dialog: the payment menu, and the amount pane for a part payment. */
-export function paymentSidecarAction(bill: Bill, payment: PaymentActions): SidecarAction {
+export function paymentSidecarAction(bill: PaymentTarget, payment: PaymentActions): SidecarAction {
   return {
     id: "payment",
     label: t("Manage payment"),
@@ -150,7 +148,7 @@ export function paymentSidecarAction(bill: Bill, payment: PaymentActions): Sidec
 }
 
 /** A table row's payment button: the payment menu under the row's own trigger. */
-export function PaymentMenu({ bill, onSaved, trigger }: { bill: Bill; onSaved?: OnPaymentSaved; trigger: ReactElement }) {
+export function PaymentMenu({ bill, onSaved, trigger }: { bill: PaymentTarget; onSaved?: OnPaymentSaved; trigger: ReactElement }) {
   const payment = usePaymentActions(bill, onSaved);
   const [partialOpen, setPartialOpen] = useState(false);
   return (
@@ -175,7 +173,7 @@ export function PaymentMenu({ bill, onSaved, trigger }: { bill: Bill; onSaved?: 
 interface PartPaymentDialogProps {
   open: boolean;
   onClose: () => void;
-  bill: Bill;
+  bill: PaymentTarget;
   busy: boolean;
   onSave: (status: BillStatus, paidAmount: number) => Promise<boolean>;
 }

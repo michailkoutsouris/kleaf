@@ -114,6 +114,8 @@ describe("stock movements", () => {
       status: 409,
       message: expect.stringMatching(/^Insufficient stock for "/),
     });
+    // A movement without a type was once stored with an empty one.
+    await expect(move({ quantity: 1 })).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
 
     expect(await stockOf(service, item.id)).toBe(12);
     const db = await inspect(path);

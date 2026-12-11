@@ -60,7 +60,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   // The record whose deletion is being confirmed, and whether it is under way.
   const [pendingDelete, setPendingDelete] = useState<FiscalDocumentRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
-    const { data: records } = useRpcQuery<FiscalDocumentRecord[]>(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
+    const { data: records } = useRpcQuery(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
     enabled: open && target != null,
   });
 

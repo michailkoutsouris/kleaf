@@ -13,7 +13,6 @@ import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
 import {
   type ReportCatalog,
-  type ReportResult,
   type SavedReportRecord,
   formatReportValue,
   reportSummary,
@@ -81,7 +80,7 @@ export function ExportReportsDialog({
     setBusy(true);
     try {
       const results = await Promise.all(
-        chosen.map((r) => rpcQuery<ReportResult>(api.reports.getReportData, r.config)),
+        chosen.map((r) => rpcQuery(api.reports.getReportData, r.config)),
       );
       if (format === "pdf") {
         const sections: ReportPdfSection[] = chosen.map((report, i) => {

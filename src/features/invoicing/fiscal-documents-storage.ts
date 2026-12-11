@@ -40,14 +40,14 @@ export type FiscalDocumentSave = {
 
 
 export async function saveFiscalDocument(payload: FiscalDocumentSave) {
-  const saved = await rpcMutation<FiscalDocumentRecord>(api.fiscalDocuments.upsertFiscalDocument, {
+  const saved = await rpcMutation(api.fiscalDocuments.upsertFiscalDocument, {
     ...payload,
   });
   return saved;
 }
 
 export async function deleteFiscalDocument(id: string) {
-  const result = await rpcMutation<{ success: boolean }>(api.fiscalDocuments.deleteFiscalDocument, {
+  const result = await rpcMutation(api.fiscalDocuments.deleteFiscalDocument, {
     id,
   });
   return result;

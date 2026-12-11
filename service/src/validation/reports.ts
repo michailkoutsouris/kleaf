@@ -35,6 +35,12 @@ const reportQuery = z
   })
   .passthrough();
 
+export const REPORT_CHART_TYPES = ["bar", "line", "area", "pie", "table"] as const;
+
+/** A saved report's definition: the query plus how it is drawn. */
+const savedReportConfig = reportQuery.extend({ chartType: z.enum(REPORT_CHART_TYPES) });
+export type SavedReportConfig = z.infer<typeof savedReportConfig>;
+
 export const reportsSchemas = {
   "reports.getReportSchema": noArgs,
   "reports.getFilterOptions": z
@@ -48,7 +54,7 @@ export const reportsSchemas = {
       ...mutationBase,
       id: optionalIdArg,
       name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
-      config: z.record(z.string(), z.any()),
+      config: savedReportConfig,
     })
     .passthrough(),
   "reports.deleteReport": z.object({ ...mutationBase, id: idArg }).passthrough(),

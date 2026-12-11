@@ -46,7 +46,7 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
 }
 
 /** The live records covering a sale or a business document, oldest first. */
-const listFiscalDocuments = defineHandler(async ({ db, args }) => {
+const listFiscalDocuments = defineHandler("fiscalDocuments.listFiscalDocuments", async ({ db, args }) => {
   const saleId = safeNormalizePublicId(args.saleId);
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   const rows = await db.select().from(fiscalDocuments).where(and(
@@ -57,10 +57,10 @@ const listFiscalDocuments = defineHandler(async ({ db, args }) => {
   return rows.sort((l, r) => l.createdAt - r.createdAt).map(mapFiscalDocument);
 });
 
-const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
+const upsertFiscalDocument = defineHandler("fiscalDocuments.upsertFiscalDocument", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const fields = {
-      channel: String(args.channel),
+      channel: args.channel,
       documentNumber: String(args.documentNumber).trim(),
       authorityMark: String(args.authorityMark).trim(),
     };
@@ -89,7 +89,7 @@ const upsertFiscalDocument = defineHandler(async ({ pool, session, args }) =>
     return { result: mapFiscalDocument(saved) };
   }));
 
-const deleteFiscalDocument = defineHandler(async ({ pool, session, args }) =>
+const deleteFiscalDocument = defineHandler("fiscalDocuments.deleteFiscalDocument", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, fiscalDocuments, {
       id: args.id,

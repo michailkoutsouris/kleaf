@@ -36,7 +36,7 @@ export default function CrmService() {
   const { timeZone } = useBusiness();
   const { currencyCode } = useOrganizationCurrency();
 
-  const { data, isPending, error, refetch } = useRpcQuery<LeadRecord[]>(api.crm.listLeads, {});
+  const { data, isPending, error, refetch } = useRpcQuery(api.crm.listLeads, {});
   const serverLeads = useMemo(() => data ?? [], [data]);
 
   // The lead dialog: open with a lead to edit it, without one for a new lead.

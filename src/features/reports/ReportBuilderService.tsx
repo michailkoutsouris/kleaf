@@ -69,9 +69,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
   AGG_LABELS,
   CHART_LABELS,
-  type FilterOption,
   type ReportAgg,
-  type ReportCatalog,
   type ReportChartType,
   type ReportDimensionDef,
   type ReportFilter,
@@ -163,7 +161,7 @@ function FilterRow({
   onChange: (next: ReportFilter) => void;
   onRemove: () => void;
 }) {
-  const { data } = useRpcQuery<{ options: FilterOption[] }>(
+  const { data } = useRpcQuery(
     api.reports.getFilterOptions,
     { source, field: filter.field },
     { enabled: !!filter.field },
@@ -317,11 +315,11 @@ export default function ReportBuilderService() {
     isPending: catalogLoading,
     error: catalogError,
     refetch: reloadCatalog,
-  } = useRpcQuery<ReportCatalog>(
+  } = useRpcQuery(
     api.reports.getReportSchema,
     {},
   );
-  const { data: savedData } = useRpcQuery<SavedReportRecord[]>(
+  const { data: savedData } = useRpcQuery(
     api.reports.listReports,
     {},
   );
@@ -369,9 +367,9 @@ export default function ReportBuilderService() {
     isFetching,
     error: resultError,
     refetch: reloadResult,
-  } = useRpcQuery<ReportResult>(
+  } = useRpcQuery(
     api.reports.getReportData,
-    query ?? {},
+    query ?? undefined,
     { enabled: !!query },
   );
 
@@ -431,7 +429,8 @@ export default function ReportBuilderService() {
       agg: c.metric.agg,
       groupBy: c.groupBy,
       chartType: c.chartType ?? "bar",
-      filters: c.filters ?? [],
+      // The builder edits text values; a stored filter is one it saved.
+      filters: (c.filters ?? []).map((f) => ({ field: f.field, value: String(f.value ?? "") })),
       from: c.dateRange?.from ?? "",
       to: c.dateRange?.to ?? "",
     });

@@ -36,7 +36,7 @@ interface SupplierPickerArgs {
 
 /** THE supplier picker: every dialog that picks a supplier lists, searches and quick-adds them alike. */
 export function useSupplierPicker({ value, onChange, records }: SupplierPickerArgs): DomainPicker<SupplierLike> {
-  const { data } = useRpcQuery<InventorySupplier[]>(api.inventory.listInventorySuppliers, {}, { enabled: records === undefined });
+  const { data } = useRpcQuery(api.inventory.listInventorySuppliers, {}, { enabled: records === undefined });
   const [all, add] = useAddedRecords<SupplierLike>(records ?? data, (supplier) => String(supplier.id));
   const options = useMemo(() => all.map(supplierOption), [all]);
   return {

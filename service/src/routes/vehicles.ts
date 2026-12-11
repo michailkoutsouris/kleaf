@@ -2,6 +2,7 @@
 // vehicle alone: never a repair order, appointment, sale, rental or stock
 // movement.
 
+import type { RpcParsedArgs } from "../validation";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -29,11 +30,11 @@ async function resolveCustomer(db: Db, customerPublicId?: string | null) {
   return c.publicId;
 }
 
-function buildPayload(args: Record<string, any>, customerPublicId: string | null, today: string) {
+function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerPublicId: string | null, today: string) {
   const { make, model } = args;
   const mileage = args.mileage ?? null;
   return {
-    ownership: String(args.ownership ?? "customer"),
+    ownership: args.ownership ?? "customer",
     customerId: customerPublicId,
     customerPublicId,
     vin: toOptionalString(args.vin),
@@ -43,8 +44,8 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
     year: args.year ?? null,
     trim: toOptionalString(args.trim),
     bodyType: toOptionalString(args.bodyType),
-    fuelType: toOptionalString(args.fuelType),
-    transmission: toOptionalString(args.transmission),
+    fuelType: args.fuelType ?? undefined,
+    transmission: args.transmission ?? undefined,
     color: toOptionalString(args.color),
     engineSizeCc: args.engineSizeCc ?? null,
     enginePowerKw: args.enginePowerKw ?? null,
@@ -60,7 +61,7 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
   };
 }
 
-export const listVehicles = defineHandler(async ({ db, args }) => {
+export const listVehicles = defineHandler("vehicles.listVehicles", async ({ db, args }) => {
   const rows = await db.select().from(vehicles);
   return rows
     .filter((v) => v.deletedAt == null)
@@ -69,13 +70,13 @@ export const listVehicles = defineHandler(async ({ db, args }) => {
     .map(withId);
 });
 
-const getVehicle = defineHandler(async ({ db, args }) => {
+const getVehicle = defineHandler("vehicles.getVehicle", async ({ db, args }) => {
   const v = await findByPublicId(db, vehicles, String(args.id));
   if (!v || v.deletedAt != null) return null;
   return withId(v);
 });
 
-const upsertVehicle = defineHandler(async ({ pool, session, args }) => {
+const upsertVehicle = defineHandler("vehicles.upsertVehicle", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, vehicles, args.id, expectedVersion) : null;
     // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
@@ -104,13 +105,13 @@ publicId, createdAt: now,
   });
 });
 
-const deleteVehicle = defineHandler(async ({ pool, session, args }) =>
+const deleteVehicle = defineHandler("vehicles.deleteVehicle", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, vehicles, { id: args.id, expectedVersion, what: "Vehicle", entityType: "vehicle" });
     return { result: { success: true } };
   }));
 
-const updateVehicleMileage = defineHandler(async ({ pool, session, args }) => {
+const updateVehicleMileage = defineHandler("vehicles.updateVehicleMileage", async ({ pool, session, args }) => {
   const mileage: number = args.mileage;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, vehicles, args.id, "Vehicle", expectedVersion);

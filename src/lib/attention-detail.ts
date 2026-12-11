@@ -3,21 +3,11 @@
 // Needs attention card and the notification center's attention rows share it.
 import { formatDate, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
-import type { RpcResult } from "@/lib/rpc-api";
-
-/** The Needs attention categories, as reminders.listReminders gives them. */
-export type AttentionCategory = RpcResult<"reminders.listReminders">["reminders"][number]["category"];
-
-export interface AttentionFacts {
-  category: string;
-  amount?: number;
-  date?: string;
-  meta?: Record<string, number | string | boolean>;
-}
+import type { AttentionFacts } from "@/shared/vocabularies";
 
 /** The detail line, from the facts the service sent (it sends no text of its own). */
 export function formatAttentionDetail(r: AttentionFacts, money: (amount: number | undefined) => string): string {
-  switch (r.category as AttentionCategory) {
+  switch (r.category) {
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
       const min = Number(r.meta?.min ?? 0);

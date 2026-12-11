@@ -60,7 +60,7 @@ const suppliers: InventorySupplier[] = [
   } as unknown as InventorySupplier,
 ];
 
-const baseBill: Bill = {
+const baseBill = {
   id: "POR-EXISTING",
   kind: "expense",
   supplierId: "SUP-MIKE12345",
@@ -69,7 +69,7 @@ const baseBill: Bill = {
   paidAmount: 0,
   date: "2026-05-15",
   createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
-};
+} as Bill;
 
 describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => {
   it("transfers a typed amount into the saveBill payload", async () => {

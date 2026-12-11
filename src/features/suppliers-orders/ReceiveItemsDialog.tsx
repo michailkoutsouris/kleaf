@@ -65,7 +65,7 @@ const ReceiveItemsDialog = ({
   // No field here shows a refusal: what the schema refuses is said in a toast.
   const form = useFormErrors();
   const [isLoading, setIsLoading] = useState(false);
-  const orderQuery = useRpcQuery<PurchaseOrder | null>(
+  const orderQuery = useRpcQuery(
     api.purchaseOrders.getPurchaseOrder,
     { id: order?.id ?? "" },
     { enabled: open && Boolean(order) },

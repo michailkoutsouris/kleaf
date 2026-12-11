@@ -92,7 +92,7 @@ async function assertStaffNotClosed(
   }
 }
 
-export const listServiceAppointments = defineHandler(async ({ db, args }) => {
+export const listServiceAppointments = defineHandler("serviceAppointments.listServiceAppointments", async ({ db, args }) => {
   const rows = await db.select().from(serviceAppointments);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -101,7 +101,7 @@ export const listServiceAppointments = defineHandler(async ({ db, args }) => {
     .map(buildResponse);
 });
 
-const getServiceAppointment = defineHandler(async ({ db, args }) => {
+const getServiceAppointment = defineHandler("serviceAppointments.getServiceAppointment", async ({ db, args }) => {
   const r = await findByPublicId(db, serviceAppointments, String(args.id));
   if (!r || r.deletedAt != null) return null;
   return buildResponse(r);
@@ -115,7 +115,7 @@ const getServiceAppointment = defineHandler(async ({ db, args }) => {
  * past in the business time zone. The duration is the topic's (with the
  * staff member's override, rounded as the schedule says), or `durationMinutes`.
  */
-const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
+const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots", async ({ db, session, args }) => {
   const schedule = await readSchedule(db);
   const staff = await getPersonnel(db, String(args.staffId));
   if (!staff) throw new HttpError(404, "Staff member not found");
@@ -172,7 +172,7 @@ const getAvailableSlots = defineHandler(async ({ db, session, args }) => {
   return { durationMinutes, days };
 });
 
-const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) => {
+const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServiceAppointment", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const db = tx;
@@ -215,7 +215,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         : args.id
           ? normalizePublicId(String(args.id))
           : allocatePublicId(db, "serviceAppointments");
-      const status = String(args.status ?? "scheduled");
+      const status = args.status ?? "scheduled";
       const source = toOptionalString(args.source) ?? "internal";
       await assertStaffNotClosed(db, await readSchedule(db), {
         person: assignedPerson,
@@ -255,7 +255,7 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         bayLabel: toOptionalString(args.bayLabel),
         status,
         // Left out, an edit keeps the type it had.
-        appointmentType: String(args.appointmentType ?? existing?.appointmentType ?? "service"),
+        appointmentType: args.appointmentType ?? existing?.appointmentType ?? "service",
         notes: toOptionalString(args.notes),
       };
       if (existing) {
@@ -283,15 +283,15 @@ publicId, createdAt: now,
   );
 });
 
-const deleteServiceAppointment = defineHandler(async ({ pool, session, args }) =>
+const deleteServiceAppointment = defineHandler("serviceAppointments.deleteServiceAppointment", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, serviceAppointments, { id: args.id, expectedVersion, what: "Appointment", entityType: "service_appointment" });
     return { result: { success: true } };
   }));
 
-const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, args }) => {
+const updateServiceAppointmentStatus = defineHandler("serviceAppointments.updateServiceAppointmentStatus", async ({ pool, session, args }) => {
   const id = normalizePublicId(String(args.id));
-  const status = String(args.status);
+  const status = args.status;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await requireRecord(tx, serviceAppointments, id, "Appointment", expectedVersion);
@@ -330,7 +330,7 @@ const updateServiceAppointmentStatus = defineHandler(async ({ pool, session, arg
  * any new order does, and the appointment moves to in progress. Repeating it
  * returns that same order.
  */
-const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, args }) => {
+const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.convertAppointmentToRepairOrder", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await requireRecord(tx, serviceAppointments, args.id, "Appointment", expectedVersion);

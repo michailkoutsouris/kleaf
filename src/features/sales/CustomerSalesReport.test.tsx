@@ -9,7 +9,7 @@ import type { CustomerSaleRecord } from "./sales-storage";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
-const CUSTOMERS_FIXTURES: Customer[] = [
+const CUSTOMERS_FIXTURES = [
   {
     id: "CUS-AAAABBBB",
     customerType: "business",
@@ -36,7 +36,7 @@ const CUSTOMERS_FIXTURES: Customer[] = [
     updatedAt: Date.parse("2025-01-01T00:00:00.000Z"),
     version: 1,
   },
-];
+] as Customer[];
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
   {

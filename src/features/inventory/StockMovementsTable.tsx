@@ -71,7 +71,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
     isPending: isLoading,
     error: serverError,
     refetch,
-  } = useRpcQuery<InventoryStockMovement[]>(api.inventory.listStockMovements, {
+  } = useRpcQuery(api.inventory.listStockMovements, {
     itemId,
     limit: 100,
   });

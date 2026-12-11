@@ -176,7 +176,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-const listQuotes = defineHandler(async ({ db }) => {
+const listQuotes = defineHandler("quotes.listQuotes", async ({ db }) => {
   const rows = await db.select().from(quotes);
   const active = rows
     .filter((r) => r.deletedAt == null)
@@ -190,13 +190,13 @@ const listQuotes = defineHandler(async ({ db }) => {
   return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));
 });
 
-const getQuoteHandler = defineHandler(async ({ db, args }) => {
+const getQuoteHandler = defineHandler("quotes.getQuote", async ({ db, args }) => {
   const q = await findLive(db, quotes, args.id);
   if (!q) return null;
   return mapQuote(db, q, true);
 });
 
-const upsertQuote = defineHandler(async ({ pool, session, args }) => {
+const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, args }) => {
   const customerId = safeNormalizePublicId(args.customerId);
   const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
   return runMutation({ pool, args },
@@ -239,7 +239,7 @@ const upsertQuote = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
+const updateQuoteStatus = defineHandler("quotes.updateQuoteStatus", async ({ pool, session, args }) => {
   const status = args.status;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -253,7 +253,7 @@ const updateQuoteStatus = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteQuote = defineHandler(async ({ pool, session, args }) =>
+const deleteQuote = defineHandler("quotes.deleteQuote", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const quote = await findLive(tx, quotes, args.id);
     if (quote?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be deleted");
@@ -266,7 +266,7 @@ const deleteQuote = defineHandler(async ({ pool, session, args }) =>
  * accepted, linked to the sale. Idempotent: an already-accepted quote returns
  * its sale, whatever the client mutation id.
  */
-const convertToSale = defineHandler(async ({ pool, session, args }) => {
+const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);

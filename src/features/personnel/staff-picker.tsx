@@ -31,7 +31,7 @@ interface StaffPickerArgs {
  */
 export function useStaffPicker({ value, onChange, records, filter }: StaffPickerArgs): DomainPicker<Personnel> {
   const language = useLanguage();
-  const { data } = useRpcQuery<Personnel[]>(api.personnel.listPersonnel, {}, { enabled: records === undefined });
+  const { data } = useRpcQuery(api.personnel.listPersonnel, {}, { enabled: records === undefined });
   const [all, add] = useAddedRecords(records ?? data, (person) => person.id);
   const listed = useMemo(() => {
     const picked = typeof value === "string" ? [value] : value;

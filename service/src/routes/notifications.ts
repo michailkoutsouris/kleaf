@@ -3,6 +3,7 @@
 // first. Notifications are not business records: they write no History, carry
 // no version, and the file keeps only the newest NOTIFICATION_RETENTION.rows
 // of the last NOTIFICATION_RETENTION.days days (pruned on every record).
+import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 
 import type { LocalDb } from "../local/database";
@@ -10,7 +11,7 @@ import { runMutation } from "../local/mutations";
 import type { Link } from "../../../src/shared/links";
 import { notifications, type NotificationRow } from "../local/schema";
 import { remindersOn, type Reminder } from "./reminders";
-import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
@@ -22,7 +23,7 @@ type NewNotification = {
   title: string;
   body?: string | null;
   actions: Link[];
-  attention?: Record<string, unknown> | null;
+  attention?: AttentionFacts | null;
   dedupeKey?: string | null;
 };
 
@@ -84,10 +85,10 @@ const visibleHistory = (db: LocalDb) =>
     .orderBy(desc(notifications.createdAt), sql`rowid DESC`)
     .limit(NOTIFICATION_RETENTION.rows);
 
-const list = defineHandler(async ({ db }) =>
+const list = defineHandler("notifications.list", async ({ db }) =>
   (await visibleHistory(db)).map(notificationResponse));
 
-const unreadCount = defineHandler(async ({ db }) => {
+const unreadCount = defineHandler("notifications.unreadCount", async ({ db }) => {
   const history = visibleHistory(db).as("visible_history");
   const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(history).where(isNull(history.readAt));
   return { count };
@@ -98,7 +99,7 @@ const unreadCount = defineHandler(async ({ db }) => {
  * one unchanged) and returns its id only: the receipt keeps the result, and
  * receipts are never pruned, so it must carry no notification text.
  */
-const record = defineHandler(async (ctx) => {
+const record = defineHandler("notifications.record", async (ctx) => {
   const { args } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
@@ -120,7 +121,7 @@ const record = defineHandler(async (ctx) => {
 });
 
 /** Marks one notification read (`id`), or every unread one. */
-const markRead = defineHandler(async (ctx) => {
+const markRead = defineHandler("notifications.markRead", async (ctx) => {
   const { args } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const updated = await tx
@@ -139,17 +140,15 @@ const markRead = defineHandler(async (ctx) => {
 });
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
-const hide = (one: boolean) =>
-  defineHandler(async (ctx) => {
-    const { args } = ctx;
-    return await runMutation(ctx, async ({ tx }) => {
-      const hidden = await tx
-        .update(notifications)
-        .set({ dismissedAt: Date.now() })
-        .where(and(shown(), ...(one ? [eq(notifications.id, String(args.id))] : [])))
-        .returning({ id: notifications.id });
-      return { result: { dismissed: hidden.length } };
-    });
+// `id` hides that one notification; none hides them all.
+const hide = (ctx: LocalRpcCtx<object>, id?: string) =>
+  runMutation(ctx, async ({ tx }) => {
+    const hidden = await tx
+      .update(notifications)
+      .set({ dismissedAt: Date.now() })
+      .where(and(shown(), ...(id !== undefined ? [eq(notifications.id, id)] : [])))
+      .returning({ id: notifications.id });
+    return { result: { dismissed: hidden.length } };
   });
 
 // What makes a Needs attention item new: the same record in a new condition (low, then out of stock) or on a new date.
@@ -171,7 +170,7 @@ const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.category]
  * yet. An item that no longer applies gives up its key, so it is recorded
  * again if it comes back (stock low again after a restock).
  */
-const syncAttention = defineHandler(async (ctx) => {
+const syncAttention = defineHandler("notifications.syncAttention", async (ctx) => {
   const { session } = ctx;
   return await runMutation(ctx, async ({ tx }) => {
     const now = Date.now();
@@ -215,7 +214,7 @@ export const notificationHandlers = {
   "notifications.unreadCount": unreadCount,
   "notifications.record": record,
   "notifications.markRead": markRead,
-  "notifications.dismiss": hide(true),
-  "notifications.clear": hide(false),
+  "notifications.dismiss": defineHandler("notifications.dismiss", (ctx) => hide(ctx, ctx.args.id)),
+  "notifications.clear": defineHandler("notifications.clear", (ctx) => hide(ctx)),
   "notifications.syncAttention": syncAttention,
 } satisfies RpcTable<RpcHandler>;

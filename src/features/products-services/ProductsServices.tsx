@@ -2,6 +2,8 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
+import { isEnumValue } from "@/shared/vocabulary";
+import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -105,16 +107,16 @@ const ProductsServices = () => {
     [],
   );
 
-  const productQueryArgs = useMemo(
-    () => ({
+  const productQueryArgs = useMemo(() => {
+    const types = templateFilters.type.filter((value) => isEnumValue(CATALOG_ITEM_TYPES, value));
+    return {
       query: deferredQuery.trim() || undefined,
       // The server filters by every chosen type and sector.
-      type: templateFilters.type.length > 0 ? templateFilters.type : undefined,
+      type: types.length > 0 ? types : undefined,
       sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
       includeCatalog: false,
-    }),
-    [templateFilters, deferredQuery],
-  );
+    };
+  }, [templateFilters, deferredQuery]);
 
   // The rows found last stay up while the next search or filter is read.
   const { data: productsData } = useRpcQuery(
@@ -129,7 +131,7 @@ const ProductsServices = () => {
     isPending: catalogInitialLoading,
     error: catalogServerError,
     refetch: reloadCatalog,
-  } = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
+  } = useRpcQuery(api.catalog.listCatalogItems);
   const catalog = useMemo(() => catalogRows ?? [], [catalogRows]);
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(

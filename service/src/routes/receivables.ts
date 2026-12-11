@@ -95,7 +95,7 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
   };
 }
 
-const getAging = defineHandler(async ({ db, session }) => {
+const getAging = defineHandler("receivables.getAging", async ({ db, session }) => {
   const [sales, customerRows] = await Promise.all([
     db.select().from(customerSales),
     db.select().from(customers),
@@ -108,7 +108,7 @@ const getAging = defineHandler(async ({ db, session }) => {
  * address on file (or none, for a letter), a subject and a body naming the
  * customer and what they owe now. A read: it writes nothing and sends nothing.
  */
-const getReminder = defineHandler(async ({ db, args }) => {
+const getReminder = defineHandler("receivables.getReminder", async ({ db, args }) => {
   const customer = await findLive(db, customers, args.customerId);
   if (!customer) throw new HttpError(404, "Customer not found");
 

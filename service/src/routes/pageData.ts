@@ -25,8 +25,8 @@ import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, ty
 import { calculateVehiclesMetrics, listVehicles } from "./vehicles";
 import { listVehicleSalesListings } from "./vehicleSalesListings";
 
-/** A module's list read with no arguments. */
-const all = <T>(read: (ctx: LocalRpcCtx) => Promise<T>, ctx: LocalRpcCtx) => read({ ...ctx, args: {} });
+/** A module's list read with no arguments (every list read takes its arguments as optional filters). */
+const all = <Args, T>(read: (ctx: LocalRpcCtx<Args>) => Promise<T>, ctx: LocalRpcCtx<object>) => read({ ...ctx, args: {} as Args });
 
 // ── dashboard (spec story 110) ──────────────────────────────────────────────
 // The Expenses tab's expenses, the register closures (as registerClosures.list
@@ -62,13 +62,13 @@ function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, bus
   };
 }
 
-const getDashboardPageData = defineHandler(async (ctx) => {
-  const [bills, closures, settings] = await Promise.all([all(listExpenses, ctx), all(listRegisterClosures, ctx), readSettings(ctx.db)]);
+const getDashboardPageData = defineHandler("pageData.getDashboardPageData", async (ctx) => {
+  const [bills, closures, settings] = await Promise.all([listExpenses(ctx), all(listRegisterClosures, ctx), readSettings(ctx.db)]);
   const sales = closures.items;
   return { bills, sales, metrics: dashboardMetrics(bills, sales, ctx.session.today, settings.currency) };
 });
 
-const getAccommodationPageData = defineHandler(async (ctx) => {
+const getAccommodationPageData = defineHandler("pageData.getAccommodationPageData", async (ctx) => {
   const rows = await all(listBookings, ctx);
   return {
     bookings: rows,
@@ -79,7 +79,7 @@ const getAccommodationPageData = defineHandler(async (ctx) => {
   };
 });
 
-const getProductsServicesPageData = defineHandler(async (ctx) => {
+const getProductsServicesPageData = defineHandler("pageData.getProductsServicesPageData", async (ctx) => {
   const { query, type, sector, limit, includeCatalog } = ctx.args;
   const templates = await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? TEMPLATE_LIST_MAX } });
   const catalog = includeCatalog === false ? [] : await all(listCatalogItems, ctx);
@@ -127,7 +127,7 @@ function vatQuarters(sales: QuarterSale[], year: string) {
   }));
 }
 
-const getReportsPageData = defineHandler(async (ctx) => {
+const getReportsPageData = defineHandler("pageData.getReportsPageData", async (ctx) => {
   const [customers, sales] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx)]);
   const totalRevenue = r2(sales.reduce((sum, sale) => sum + sale.amount, 0));
   const totalTransactions = sales.length;
@@ -145,7 +145,7 @@ const getReportsPageData = defineHandler(async (ctx) => {
   };
 });
 
-const getProcurementPageData = defineHandler(async (ctx) => {
+const getProcurementPageData = defineHandler("pageData.getProcurementPageData", async (ctx) => {
   const [suppliers, orders, inventoryItems, settings] = await Promise.all([
     all(listInventorySuppliers, ctx),
     all(listPurchaseOrders, ctx),
@@ -169,9 +169,9 @@ const getProcurementPageData = defineHandler(async (ctx) => {
 });
 
 // The tab names its suppliers from the procurement read, which every tab of the page shares.
-const getExpensesPageData = defineHandler(async (ctx) => ({ bills: await all(listExpenses, ctx) }));
+const getExpensesPageData = defineHandler("pageData.getExpensesPageData", async (ctx) => ({ bills: await listExpenses(ctx) }));
 
-const getRegisterClosurePageData = defineHandler(async (ctx) => {
+const getRegisterClosurePageData = defineHandler("pageData.getRegisterClosurePageData", async (ctx) => {
   const [{ items, suggestions }, settings] = await Promise.all([all(listRegisterClosures, ctx), readSettings(ctx.db)]);
   const cashMismatch = (warnings: ClosureWarning[]) =>
     warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
@@ -189,7 +189,7 @@ const getRegisterClosurePageData = defineHandler(async (ctx) => {
   };
 });
 
-const getAppointmentsPageData = defineHandler(async (ctx) => {
+const getAppointmentsPageData = defineHandler("pageData.getAppointmentsPageData", async (ctx) => {
   const [appointments, customers] = await Promise.all([all(listServiceAppointments, ctx), all(listCustomers, ctx)]);
   return {
     appointments,
@@ -202,7 +202,7 @@ const getAppointmentsPageData = defineHandler(async (ctx) => {
   };
 });
 
-const getVehiclesPageData = defineHandler(async (ctx) => {
+const getVehiclesPageData = defineHandler("pageData.getVehiclesPageData", async (ctx) => {
   const [vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems] = await Promise.all([
     all(listVehicles, ctx),
     all(listRepairOrders, ctx),
@@ -219,7 +219,7 @@ const getVehiclesPageData = defineHandler(async (ctx) => {
   };
 });
 
-const getPersonnelPageData = defineHandler(async (ctx) => {
+const getPersonnelPageData = defineHandler("pageData.getPersonnelPageData", async (ctx) => {
   const personnel = await all(listPersonnel, ctx);
   const { today, timeZone } = ctx.session;
   // A contract's last day on the business calendar (a stored timestamp is read in the business time zone).
@@ -247,7 +247,7 @@ const getPersonnelPageData = defineHandler(async (ctx) => {
 const SEARCH_RESULT_LIMIT = 5;
 
 /** The first matches of each searchable kind: a case-insensitive substring of any listed field. */
-const searchRecords = defineHandler(async (ctx) => {
+const searchRecords = defineHandler("pageData.searchRecords", async (ctx) => {
   const query = String(ctx.args.query).trim().toLowerCase();
   const [customers, inventoryItems, suppliers, catalogItems, vehicles] = await Promise.all([
     all(listCustomers, ctx),

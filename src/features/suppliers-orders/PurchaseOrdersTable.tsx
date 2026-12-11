@@ -54,7 +54,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
     isPending,
     isError,
     refetch,
-  } = useRpcQuery<PurchaseOrder | null>(
+  } = useRpcQuery(
     api.purchaseOrders.getPurchaseOrder,
     { id: order.id },
     { enabled: true },

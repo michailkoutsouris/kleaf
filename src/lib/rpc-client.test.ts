@@ -59,14 +59,14 @@ describe("rpc-client transport", () => {
   it("surfaces server error messages on non-OK responses", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ code: "INTERNAL_ERROR", message: "Boom" }, 500));
     await expect(
-      rpcMutation(api.customers.upsertCustomer, {}),
+      rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" }),
     ).rejects.toThrow("Boom");
   });
 
   it("names a service that did not answer, for reads and writes alike", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     await expect(rpcQuery(api.customers.listCustomers)).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
-    await expect(rpcMutation(api.customers.upsertCustomer, {})).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
+    await expect(rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" })).rejects.toMatchObject({ code: "SERVICE_UNREACHABLE" });
   });
 
   it("reads a body that is not a coded error as an internal error", async () => {
@@ -91,7 +91,7 @@ describe("rpc-client transport", () => {
         { status: 409, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const error = await rpcMutation(api.customers.upsertCustomer, {}).catch(
+    const error = await rpcMutation(api.customers.upsertCustomer, { fullName: "Ann" }).catch(
       (caught) => caught,
     );
     expect(error).toBeInstanceOf(RpcError);
@@ -144,8 +144,8 @@ describe("rpc-client transport", () => {
 
   it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } }));
-    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", clientMutationId: "stale" });
-    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1" });
+    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann", clientMutationId: "stale" });
+    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann" });
     const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).clientMutationId);
     expect(sent[0]).not.toBe("stale");
     expect(sent[0]).toEqual(expect.any(String));

@@ -1,6 +1,5 @@
 import { useState, useMemo, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
-import type { CreditStatus } from "@/features/customers/price-lists-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
@@ -76,7 +75,7 @@ type DraftSaleItem = {
 const LINE_FIELDS = ["catalogItemId", "quantity", "unitPrice", "discountAmount"] as const;
 
 /** The units a line chose of its tracked item, as the sale saves them (none: the oldest go first). */
-const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"]) => {
+const chosenUnits = (row: DraftSaleItem, trackingMode: StoreCatalogItem["trackingMode"] | undefined) => {
   if (trackingMode === "serial") {
     const serials = parseSerials(row.serials);
     return serials.length ? { serials } : {};
@@ -116,7 +115,7 @@ const CustomerSaleDialog = ({
   const [loading, setLoading] = useState(false);
   // The catalog to sell from, read while the dialog is open; an item added from the sidecar
   // joins it at once, before the refresh after its save brings it back with the rest.
-  const { data: catalogRows, isPending: catalogLoading } = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems, {}, { enabled: open });
+  const { data: catalogRows, isPending: catalogLoading } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
   const [addedItems, setAddedItems] = useState<StoreCatalogItem[]>([]);
   const catalogItems = useMemo(() => {
     const rows = catalogRows ?? [];
@@ -327,7 +326,7 @@ const CustomerSaleDialog = ({
   const automaticTaxGroup = (row: DraftSaleItem) => pricing.automaticTaxGroup(row.catalogItemId);
 
   // Soft credit check (warn-only) for the chosen customer.
-  const { data: creditData } = useRpcQuery<CreditStatus>(api.customers.getCreditStatus, { customerId }, { enabled: open && Boolean(customerId) });
+  const { data: creditData } = useRpcQuery(api.customers.getCreditStatus, { customerId }, { enabled: open && Boolean(customerId) });
   const creditStatus = customerId ? creditData : undefined;
 
   const paidNow =

@@ -48,7 +48,7 @@ export async function listAvailability(db: Db, personnelId?: string) {
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
 }
 
-const listStaffAvailability = defineHandler(async ({ db, args }) =>
+const listStaffAvailability = defineHandler("staffAvailability.listStaffAvailability", async ({ db, args }) =>
   listAvailability(db, args.personnelId ? normalizePublicId(String(args.personnelId)) : undefined));
 
 /** The fields of a save, checked: times for anything not all day, an end after the start, a one-day repeat. */
@@ -101,7 +101,7 @@ async function entryStaff(db: Db, args: Record<string, any>, named: readonly str
   return { personnelPublicIds: ids, everyone: false };
 }
 
-const upsertStaffAvailability = defineHandler(async ({ pool, session, args }) => {
+const upsertStaffAvailability = defineHandler("staffAvailability.upsertStaffAvailability", async ({ pool, session, args }) => {
   const fields = entryFields(args);
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, staffAvailability, args.id, expectedVersion) : null;
@@ -130,7 +130,7 @@ const upsertStaffAvailability = defineHandler(async ({ pool, session, args }) =>
  * staff it is for, on the minutes it covers), before it is saved: the
  * dialog lists them as a warning and saving still goes ahead.
  */
-const listOverlappingAppointments = defineHandler(async ({ db, session, args }) => {
+const listOverlappingAppointments = defineHandler("staffAvailability.listOverlappingAppointments", async ({ db, session, args }) => {
   const fields = entryFields(args);
   if (fields.kind !== "off") return [];
   const entry: StaffAvailability = {
@@ -167,7 +167,7 @@ const listOverlappingAppointments = defineHandler(async ({ db, session, args }) 
     }));
 });
 
-const deleteStaffAvailability = defineHandler(async ({ pool, session, args }) =>
+const deleteStaffAvailability = defineHandler("staffAvailability.deleteStaffAvailability", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, staffAvailability, {
       id: args.id,

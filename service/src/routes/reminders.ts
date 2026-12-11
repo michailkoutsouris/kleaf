@@ -19,21 +19,17 @@ import {
 import { listDueFollowUps } from "./crm";
 import type { LocalDb } from "../local/database";
 import type { Link } from "../../../src/shared/links";
+import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLowStock } from "../local/stock";
 import { billBalance, isOverdue, saleBalance } from "../local/balances";
 
 type Severity = "info" | "warning";
-export interface Reminder {
+export interface Reminder extends AttentionFacts {
   id: string;
-  category: "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
   severity: Severity;
   /** The record's own name or id: the window words the rest from the category, amount, date and meta. */
   title: string;
-  entityId?: string;
-  amount?: number;
-  date?: string;
-  meta?: Record<string, number | string | boolean>;
   /** Where it is resolved. */
   link: Link;
 }
@@ -196,7 +192,7 @@ export async function remindersOn(db: LocalDb, today: string) {
   };
 }
 
-const listReminders = defineHandler(({ db, session }) => remindersOn(db, session.today));
+const listReminders = defineHandler("reminders.listReminders", ({ db, session }) => remindersOn(db, session.today));
 
 export const reminderHandlers = {
   "reminders.listReminders": listReminders,

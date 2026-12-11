@@ -18,7 +18,7 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
-const customers: Customer[] = [
+const customers = [
   {
     id: "CUS-AAAABBBB",
     customerType: "individual",
@@ -71,7 +71,7 @@ const customers: Customer[] = [
     updatedAt: Date.parse("2026-02-20T00:00:00.000Z"),
     version: 1,
   },
-];
+] as Customer[];
 
 const renderCustomersTable = () =>
   render(

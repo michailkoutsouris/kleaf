@@ -1,5 +1,6 @@
 // The stock rules every writer of an item's stock shares: which way a movement
 // moves stock, when stock may go below zero, and when an item counts as low.
+import type { StockMovementType } from "../../../src/shared/vocabularies";
 import { allocatePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import type { TrackingDetail } from "../routes/tracking";
@@ -43,7 +44,7 @@ type InventoryItem = typeof inventoryItems.$inferSelect;
 
 /** What a stock movement records besides the stock it moved. */
 type Movement = {
-  movementType: string;
+  movementType: StockMovementType;
   movementId?: string;
   unitCost?: number | null;
   referenceType: string;

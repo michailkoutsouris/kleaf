@@ -7,7 +7,7 @@
 // another section does not stand in its way.
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { api, type RpcName } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcName } from "@/lib/rpc-api";
 import type { ScheduleSettings } from "@/features/appointments/appointment-scheduling";
 import type { DocumentSeries, DocumentValidity } from "@/shared/business-documents";
 import type { TaxCode, TaxGroup } from "@/shared/tax-engine";
@@ -17,7 +17,7 @@ const shownSettingsVersion = async () =>
   (
     await queryClient.ensureQueryData({
       queryKey: rpcQueryKey(api.settings.getSettings, {}),
-      queryFn: () => rpcQuery<{ version: number }>(api.settings.getSettings, {}),
+      queryFn: () => rpcQuery(api.settings.getSettings, {}),
     })
   ).version;
 
@@ -26,8 +26,8 @@ const shownSettingsVersion = async () =>
  * `version` when the caller chains writes: the cache only catches up after the
  * refresh, so a second write in a row passes the version the first returned.
  */
-const saveSettingsChange = async <T = unknown>(rpc: RpcName, args: object, version?: number): Promise<T & { version: number }> =>
-  rpcMutation<T & { version: number }>(rpc, { expectedVersion: version ?? (await shownSettingsVersion()), ...args });
+const saveSettingsChange = async <N extends RpcName>(rpc: N, args: RpcArgs<N>, version?: number) =>
+  rpcMutation(rpc, { expectedVersion: version ?? (await shownSettingsVersion()), ...args });
 
 /** The base register amount and the business currency, at the settings version the form was loaded at. */
 export const saveSettings = ({ baseRegisterAmount, currency, version }: { baseRegisterAmount: number; currency: string; version: number }) =>
@@ -50,7 +50,7 @@ export type BusinessProfile = {
 
 /** Saves the business profile. `version` is the one it was loaded at (0 = none saved yet). */
 export const saveBusinessProfile = (profile: Partial<BusinessProfile>, version: number) =>
-  rpcMutation<BusinessProfile & { version: number }>(api.businessProfile.saveBusinessProfile, {
+  rpcMutation(api.businessProfile.saveBusinessProfile, {
     ...profile,
     ...(version > 0 ? { expectedVersion: version } : {}),
   });

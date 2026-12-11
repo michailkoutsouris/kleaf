@@ -5,88 +5,21 @@
 import { formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { rpcMutation } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-export type ReportAgg = "sum" | "avg" | "min" | "max" | "count";
-export type ReportChartType = "bar" | "line" | "area" | "pie" | "table";
-type ReportDimensionKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
+/** The server's report catalog: sources with their metrics, dimensions and filters, and the chart types. */
+export type ReportCatalog = RpcResult<"reports.getReportSchema">;
+export type ReportSourceDef = ReportCatalog["sources"][number];
+export type ReportDimensionDef = ReportSourceDef["dimensions"][number];
+export type ReportResult = RpcResult<"reports.getReportData">;
+export type FilterOption = RpcResult<"reports.getFilterOptions">["options"][number];
+export type SavedReportRecord = RpcResult<"reports.listReports">[number];
 
-interface ReportMetricDef {
-  field: string;
-  label: string;
-  aggs: ReportAgg[];
-  money: boolean;
-}
-export interface ReportDimensionDef {
-  field: string;
-  label: string;
-  kind: ReportDimensionKind;
-}
-export interface ReportSourceDef {
-  key: string;
-  label: string;
-  metrics: ReportMetricDef[];
-  dimensions: ReportDimensionDef[];
-  filters: ReportDimensionDef[];
-  hasDate: boolean;
-}
-export interface ReportCatalog {
-  sources: ReportSourceDef[];
-  chartTypes: ReportChartType[];
-  /** The field of the count metric every source lists (COUNT(*)): the server's sentinel. */
-  countMetric: string;
-}
-
-export interface ReportFilter {
-  field: string;
-  value: string;
-}
-interface ReportDateRange {
-  from?: string;
-  to?: string;
-}
 /** The full report definition — stored verbatim as a saved report's config. */
-export interface ReportQuery {
-  source: string;
-  metric: { field: string; agg: ReportAgg };
-  groupBy: string;
-  filters: ReportFilter[];
-  dateRange: ReportDateRange;
-  chartType: ReportChartType;
-  sort?: string;
-}
-
-interface ReportRow {
-  key: string;
-  label: string;
-  value: number;
-  count: number;
-  /** The amount's currency for a money metric (one row per group and currency), else null. */
-  currency: string | null;
-}
-export interface ReportResult {
-  rows: ReportRow[];
-  meta: {
-    source: string;
-    metricMoney: boolean;
-    groupKind: ReportDimensionKind;
-    /** One total per currency: amounts in different currencies are never added together. */
-    totals: Array<{ currency: string | null; total: number }>;
-    count: number;
-  };
-}
-export interface FilterOption {
-  value: string;
-  label: string;
-}
-export interface SavedReportRecord {
-  publicId: string;
-  name: string;
-  config: ReportQuery;
-  createdAt: number;
-  updatedAt: number | null;
-  version: number;
-}
+export type ReportQuery = SavedReportRecord["config"];
+export type ReportAgg = ReportQuery["metric"]["agg"];
+export type ReportChartType = ReportQuery["chartType"];
+export type ReportFilter = { field: string; value: string };
 
 // Label maps (English keys — pass through t() in components).
 export const AGG_LABELS: Record<ReportAgg, string> = {
@@ -139,7 +72,7 @@ export function resolveReportLabels(
   const active = (config.filters ?? []).filter((f) => f.field && f.value);
   if (active.length) {
     const fieldLabel = (field: string) => t(source?.filters.find((f) => f.field === field)?.label ?? field);
-    meta.push({ label: t("Filters"), value: active.map((f) => labelValue(fieldLabel(f.field), f.value)).join(", ") });
+    meta.push({ label: t("Filters"), value: active.map((f) => labelValue(fieldLabel(f.field), f.value ?? "")).join(", ") });
   }
   const range = config.dateRange;
   if (range?.from || range?.to) meta.push({ label: t("Date range"), value: `${range?.from || "…"} → ${range?.to || "…"}` });
@@ -175,8 +108,8 @@ export async function saveReport(input: {
   expectedVersion?: number;
   name: string;
   config: ReportQuery;
-}): Promise<SavedReportRecord> {
-  const saved = await rpcMutation<SavedReportRecord>(api.reports.saveReport, {
+}) {
+  const saved = await rpcMutation(api.reports.saveReport, {
     id: input.id,
     expectedVersion: input.expectedVersion,
     name: input.name,

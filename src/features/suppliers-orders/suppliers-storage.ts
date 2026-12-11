@@ -2,10 +2,9 @@ import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
-type InventorySupplierStatus = "active" | "inactive" | "pending";
 export type InventorySupplierType = EnumValue<typeof SUPPLIER_TYPES>;
 export type InventorySupplierPaymentMethod = EnumValue<typeof SUPPLIER_PAYMENT_METHODS>;
 export type InventorySupplierPaymentTerms = EnumValue<typeof SUPPLIER_PAYMENT_TERMS>;
@@ -21,46 +20,17 @@ export interface InventorySupplierContact {
   notes?: string;
 }
 
-export interface InventorySupplier {
-  id: string;
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version: number;
-  name: string;
-  legalName?: string;
-  avatarUrl?: string | null;
-  taxId?: string;
-  taxOffice?: string;
-  email?: string;
-  phone?: string;
-  mobile?: string;
-  website?: string;
-  address?: string;
-  city?: string;
-  postalCode?: string;
-  country?: string;
-  status?: InventorySupplierStatus; // Optional - defaults to active
-  supplierType: InventorySupplierType;
-  paymentTerms: InventorySupplierPaymentTerms;
-  paymentMethod: InventorySupplierPaymentMethod;
-  creditLimit?: number;
-  currency: string;
-  bankName?: string;
-  bankIban?: string;
-  rating?: number;
-  notes?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  contacts?: InventorySupplierContact[];
-  itemCount?: number;
-  productCount?: number;
-  openOrderCount?: number;
-}
+/** A supplier as inventory.listInventorySuppliers returns it. */
+export type InventorySupplier = RpcResult<"inventory.listInventorySuppliers">[number];
+
+/** A supplier with its contacts (inventory.getInventorySupplier). */
+export type InventorySupplierDetail = NonNullable<RpcResult<"inventory.getInventorySupplier">>;
 
 export const saveInventorySupplier = async (
-  supplier: Partial<InventorySupplier>,
-): Promise<InventorySupplier> => {
+  supplier: Partial<InventorySupplier> & { contacts?: InventorySupplierContact[] },
+) => {
   const supplierId = supplier.id ?? publicIdWith("SUP");
-  const saved = await rpcMutation<InventorySupplier>(
+  const saved = await rpcMutation(
     api.inventory.upsertInventorySupplier,
     {
       id: supplierId,

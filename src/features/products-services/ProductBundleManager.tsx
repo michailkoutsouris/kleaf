@@ -30,8 +30,8 @@ interface ProductBundleManagerProps {
 export default function ProductBundleManager({
   product,
 }: ProductBundleManagerProps) {
-  const bundleQuery = useRpcQuery<ProductBundleComponent[]>(api.productBundles.listBundleComponents, { productId: product.id });
-  const catalogQuery = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
+  const bundleQuery = useRpcQuery(api.productBundles.listBundleComponents, { productId: product.id });
+  const catalogQuery = useRpcQuery(api.catalog.listCatalogItems);
   const catalogItems = useMemo(() => catalogQuery.data ?? [], [catalogQuery.data]);
   // The rows as saved, edited in place until a field is left (which saves it).
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);

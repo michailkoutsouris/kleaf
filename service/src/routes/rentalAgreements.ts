@@ -91,7 +91,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   return rental;
 }
 
-export const listRentalAgreements = defineHandler(async ({ db, args }) => {
+export const listRentalAgreements = defineHandler("rentalAgreements.listRentalAgreements", async ({ db, args }) => {
   const rows = await db.select().from(rentalAgreements);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -100,13 +100,13 @@ export const listRentalAgreements = defineHandler(async ({ db, args }) => {
     .map(withId);
 });
 
-const getRentalAgreement = defineHandler(async ({ db, args }) => {
+const getRentalAgreement = defineHandler("rentalAgreements.getRentalAgreement", async ({ db, args }) => {
   const r = await findByPublicId(db, rentalAgreements, String(args.id));
   if (!r || r.deletedAt != null) return null;
   return withId(r);
 });
 
-const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
+const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreement", async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
@@ -136,8 +136,8 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
       dailyRate,
       depositAmount: args.depositAmount ?? null,
       ...taxes,
-      paymentStatus: String(args.paymentStatus ?? "unpaid"),
-      agreementStatus: String(args.agreementStatus ?? currentStatus ?? "reserved"),
+      paymentStatus: args.paymentStatus ?? "unpaid",
+      agreementStatus: args.agreementStatus ?? currentStatus ?? "reserved",
       pickupLocation: toOptionalString(args.pickupLocation),
       returnLocation: toOptionalString(args.returnLocation),
       damageNotes: toOptionalString(args.damageNotes),
@@ -177,7 +177,7 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) =>
+const deleteRentalAgreement = defineHandler("rentalAgreements.deleteRentalAgreement", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const rental = await findLive(tx, rentalAgreements, args.id);
     if (rental?.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot be deleted");
@@ -185,10 +185,10 @@ const deleteRentalAgreement = defineHandler(async ({ pool, session, args }) =>
     return { result: { success: true } };
   }));
 
-const updateRentalAgreementStatus = defineHandler(async ({ pool, session, args }) => {
+const updateRentalAgreementStatus = defineHandler("rentalAgreements.updateRentalAgreementStatus", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, rentalAgreements, args.id, "Rental agreement", expectedVersion);
-    const status = String(args.agreementStatus);
+    const status = args.agreementStatus;
     assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
     assertVersion(existing, expectedVersion);
     let updated = existing;

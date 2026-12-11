@@ -65,7 +65,7 @@ export default function RecurringExpensesPanel({
   const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data, error, refetch } = useRpcQuery<RecurringExpenseRecord[]>(
+  const { data, error, refetch } = useRpcQuery(
     api.recurringExpenses.listRecurringExpenses,
     {},
   );

@@ -33,7 +33,7 @@ export interface ShiftSavePayload {
 
 
 export async function saveShift({ version, ...payload }: ShiftSavePayload): Promise<ShiftRecord> {
-  const saved = await rpcMutation<ShiftRecord>(api.shifts.upsertShift, {
+  const saved = await rpcMutation(api.shifts.upsertShift, {
     ...payload,
     ...(version != null ? { expectedVersion: version } : {}),
   });

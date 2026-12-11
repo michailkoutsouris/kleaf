@@ -59,7 +59,7 @@ export interface LeadSavePayload {
 
 
 export async function saveLead({ version, ...input }: LeadSavePayload): Promise<LeadRecord> {
-  const saved = await rpcMutation<LeadRecord>(api.crm.upsertLead, {
+  const saved = await rpcMutation(api.crm.upsertLead, {
     ...input,
     ...(version != null ? { expectedVersion: version } : {}),
   });
@@ -72,7 +72,7 @@ export async function updateLeadStage(
   stage: LeadStage,
   lostReason?: string,
 ): Promise<LeadRecord> {
-  const saved = await rpcMutation<LeadRecord>(api.crm.updateLeadStage, {
+  const saved = await rpcMutation(api.crm.updateLeadStage, {
     id,
     expectedVersion: version,
     stage,
@@ -89,7 +89,7 @@ export async function addLeadActivity(
   body: string,
   happenedAt: number,
 ): Promise<LeadActivityRecord> {
-  const saved = await rpcMutation<LeadActivityRecord>(api.crm.addActivity, {
+  const saved = await rpcMutation(api.crm.addActivity, {
     leadId,
     expectedVersion: version,
     kind,
@@ -100,7 +100,7 @@ export async function addLeadActivity(
 }
 
 export async function convertLead(id: string, version: number | undefined): Promise<LeadRecord & { customerId: string }> {
-  const saved = await rpcMutation<LeadRecord & { customerId: string }>(api.crm.convertLead, {
+  const saved = await rpcMutation(api.crm.convertLead, {
     id,
     expectedVersion: version,
   });

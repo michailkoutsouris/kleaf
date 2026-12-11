@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "./CustomerDialog";
+import type { Customer } from "./customers-storage";
 // The business country the component sees; a test sets it.
 const business = vi.hoisted(() => ({ country: null as string | null }));
 // The dialog reads the price lists to offer; none here.
@@ -73,7 +74,7 @@ describe("CustomerDialog local-first submit", () => {
       createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
       updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
       version: 1,
-    };
+    } as Customer;
 
     // As on the customers page: the dialog is there closed, then opens on a customer.
     const { rerender } = render(<CustomerDialog open={false} onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -191,7 +192,7 @@ describe("CustomerDialog local-first submit", () => {
           createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
           updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
           version: 2,
-        }}
+        } as Customer}
       />,
     );
 

@@ -1,51 +1,16 @@
+import type { EnumValue } from "@/shared/vocabulary";
+import type { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-export type ProductServiceItemType = "product" | "service" | "bundle";
+export type ProductServiceItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 
-export interface ProductServiceTemplate {
-  id: string;
-  categoryCode: string;
-  categoryLabel: string;
-  templateName: string;
-  itemType: ProductServiceItemType;
-  vatRate: number;
-  unitLabel: string;
-  description?: string;
-  sectorCode?: string | null;
-}
+/** A starter or own template as catalog.listTemplates returns it. */
+export type ProductServiceTemplate = RpcResult<"catalog.listTemplates">[number];
 
-export interface StoreCatalogItem {
-  id: string;
-  /** The version this row was loaded at: an edit sends it back so a stale save is refused. */
-  version?: number;
-  templateId: string;
-  customName: string;
-  defaultPrice: number;
-  vatRate: number;
-  /** The item's default tax group (an id from settings); none means the business default. */
-  taxGroupId?: string | null;
-  itemType: ProductServiceItemType;
-  unitLabel: string;
-  isActive: boolean;
-  isAppointmentTopic?: boolean;
-  appointmentDurationMinutes?: number | null;
-  bookableOnline?: boolean;
-  notes?: string | null;
-  createdAt?: string;
-  updatedAt?: string;
-  categoryCode: string;
-  categoryLabel: string;
-  templateName: string;
-  isMadeInHouse?: boolean;
-  supplierCount?: number;
-  compositionType?: "inventory_components" | "bundle" | "none";
-  componentCount?: number;
-  locationId?: string | null;
-  /** Set when a sale line of it takes one serial- or lot-tracked item, whose units the line may name. */
-  trackingMode?: "serial" | "lot" | null;
-}
+/** A catalog item as catalog.listCatalogItems returns it. */
+export type StoreCatalogItem = RpcResult<"catalog.listCatalogItems">[number];
 
 export interface CatalogItemFormValues {
   customName: string;
@@ -129,14 +94,32 @@ export interface ProductInventoryComponent {
   totalCost?: number;
 }
 
+/** The fields a catalog save sends. */
+type CatalogItemFields = Pick<
+  StoreCatalogItem,
+  | "id"
+  | "templateId"
+  | "customName"
+  | "defaultPrice"
+  | "vatRate"
+  | "taxGroupId"
+  | "itemType"
+  | "unitLabel"
+  | "notes"
+  | "isActive"
+  | "isAppointmentTopic"
+  | "appointmentDurationMinutes"
+  | "bookableOnline"
+  | "isMadeInHouse"
+>;
+
 function buildLocalCatalogItem(
   payload: CatalogItemCreatePayload,
   id: string,
-): StoreCatalogItem {
+): CatalogItemFields {
   const template = payload.template;
   const manualTemplate = payload.manualTemplate;
   const itemType = payload.itemType ?? manualTemplate?.itemType ?? template?.itemType ?? "product";
-  const now = new Date().toISOString();
 
   return {
     id,
@@ -152,25 +135,11 @@ function buildLocalCatalogItem(
     appointmentDurationMinutes: payload.appointmentDurationMinutes ?? null,
     bookableOnline: payload.bookableOnline ?? false,
     notes: payload.notes ?? null,
-    createdAt: now,
-    updatedAt: now,
-    categoryCode: manualTemplate?.categoryCode ?? template?.categoryCode ?? "",
-    categoryLabel: manualTemplate?.categoryLabel ?? template?.categoryLabel ?? "",
-    templateName:
-      manualTemplate?.templateName ?? template?.templateName ?? payload.customName,
     isMadeInHouse: Boolean(payload.isMadeInHouse),
-    supplierCount: 0,
-    compositionType:
-      itemType === "bundle"
-        ? "bundle"
-        : payload.isMadeInHouse
-          ? "inventory_components"
-          : "none",
-    componentCount: 0,
   };
 }
 
-function buildCatalogMutationArgs(item: StoreCatalogItem) {
+function buildCatalogMutationArgs(item: CatalogItemFields) {
   return {
     id: item.id,
     templateId: item.templateId || undefined,
@@ -190,7 +159,7 @@ function buildCatalogMutationArgs(item: StoreCatalogItem) {
 }
 
 function buildCatalogCreateMutationArgs(
-  item: StoreCatalogItem,
+  item: CatalogItemFields,
   payload: CatalogItemCreatePayload,
 ) {
   return {
@@ -211,12 +180,12 @@ function buildCatalogCreateMutationArgs(
 
 export const createCatalogItem = async (
   payload: CatalogItemCreatePayload,
-): Promise<StoreCatalogItem> => {
+) => {
   const item = buildLocalCatalogItem(
     payload,
     payload.id ?? publicIdWith("PSV"),
   );
-  const saved = await rpcMutation<StoreCatalogItem>(
+  const saved = await rpcMutation(
     api.catalog.upsertCatalogItem,
     {
       ...buildCatalogCreateMutationArgs(item, payload),
@@ -230,8 +199,8 @@ export const createCatalogItem = async (
 export const updateCatalogItem = async (
   existing: StoreCatalogItem,
   payload: CatalogItemUpdatePayload,
-): Promise<StoreCatalogItem> => {
-  const item: StoreCatalogItem = {
+) => {
+  const item: CatalogItemFields = {
     ...existing,
     customName: payload.customName ?? existing.customName,
     defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
@@ -252,17 +221,8 @@ export const updateCatalogItem = async (
       payload.isMadeInHouse !== undefined
         ? payload.isMadeInHouse
         : existing.isMadeInHouse,
-    compositionType:
-      (payload.itemType ?? existing.itemType) === "bundle"
-        ? "bundle"
-        : payload.isMadeInHouse !== undefined
-          ? payload.isMadeInHouse
-            ? "inventory_components"
-            : "none"
-          : existing.compositionType,
-    updatedAt: new Date().toISOString(),
   };
-  const saved = await rpcMutation<StoreCatalogItem>(
+  const saved = await rpcMutation(
     api.catalog.upsertCatalogItem,
     {
       ...buildCatalogMutationArgs(item),
@@ -291,7 +251,7 @@ export const addProductComponent = async (
   const componentId = component.id
     ? String(component.id)
     : publicIdWith("CMP");
-  const saved = await rpcMutation<ProductInventoryComponent>(
+  const saved = await rpcMutation(
     api.productComponents.upsertProductComponent,
     {
       id: componentId,
@@ -322,7 +282,7 @@ export const saveProductSupplier = async (
   const linkId = payload.id
     ? String(payload.id)
     : publicIdWith("PSS");
-  const saved = await rpcMutation<ProductSupplierLink>(
+  const saved = await rpcMutation(
     api.productSuppliers.upsertProductSupplier,
     {
       id: linkId,
@@ -358,7 +318,7 @@ export const saveBundleComponent = async (
   const componentId = payload.id
     ? String(payload.id)
     : publicIdWith("PBC");
-  const saved = await rpcMutation<ProductBundleComponent>(
+  const saved = await rpcMutation(
     api.productBundles.upsertBundleComponent,
     {
       id: componentId,

@@ -63,7 +63,7 @@ vi.mock("@/components/ServicePageShell", () => ({
 
 import ProductsServices from "./ProductsServices";
 
-const CATALOG_FIXTURES: StoreCatalogItem[] = [
+const CATALOG_FIXTURES = [
   {
     id: "PSV-AAAABBBB",
     templateId: "TPL-AAAABBBB",
@@ -106,9 +106,9 @@ const CATALOG_FIXTURES: StoreCatalogItem[] = [
     categoryLabel: "Bundles",
     templateName: "Bundle Template",
   },
-];
+] as StoreCatalogItem[];
 
-const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
+const TEMPLATE_FIXTURES = [
   {
     id: "TPL-AAAABBBB",
     categoryCode: "CAT-Z",
@@ -229,7 +229,7 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     unitLabel: "pcs",
     sectorCode: "A",
   },
-];
+] as ProductServiceTemplate[];
 
 const getFirstDataRowText = (table: HTMLElement) => {
   const rows = within(table).getAllByRole("row");

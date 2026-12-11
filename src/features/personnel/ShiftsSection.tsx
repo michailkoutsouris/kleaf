@@ -69,7 +69,7 @@ export function ShiftsSection({
   const hours = (value: number) => formatNumber(value, { style: "unit", unit: "hour", unitDisplay: "narrow" }, language);
   const [anchor, setAnchor] = useState(() => new Date());
   const range = weekOf(anchor);
-  const { data, isPending, error, refetch } = useRpcQuery<ShiftRecord[]>(api.shifts.listShifts, {
+  const { data, isPending, error, refetch } = useRpcQuery(api.shifts.listShifts, {
     from: range.from,
     to: range.to,
   });

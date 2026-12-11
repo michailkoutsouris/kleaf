@@ -1,43 +1,10 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
 /** A customer as the service returns it (customers.ts customerResponse). */
-export interface Customer {
-  id: string;
-  customerType: "individual" | "business";
-  fullName: string;
-  avatarUrl?: string | null;
-  companyName?: string | null;
-  taxId?: string | null;
-  taxOffice?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  countryCode?: string | null;
-  address?: string | null;
-  city?: string | null;
-  postalCode?: string | null;
-  /** ISO alpha-3; none on a customer made from a lead that named no country. */
-  country?: string | null;
-  customerSince: string;
-  lastPurchaseDate?: string | null;
-  totalPurchases: number;
-  totalVisits: number;
-  averagePurchaseValue: number;
-  customerSegment: "new" | "regular" | "vip" | "inactive";
-  preferredContactMethod: "email" | "phone" | "sms";
-  marketingConsent: boolean;
-  notes?: string | null;
-  priceListId?: string | null;
-  creditLimit?: number | null;
-  /** A tax group that overrides the items' groups on this customer's sales (an exempt one marks them exempt). */
-  taxGroupId?: string | null;
-  createdAt: number;
-  updatedAt?: number | null;
-  /** The server row's version: an edit sends it back so a stale save is refused. */
-  version: number;
-}
+export type Customer = RpcResult<"customers.listCustomers">[number];
 
 /**
  * The save arguments: the edit over the saved customer, so a partial edit
@@ -72,7 +39,7 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
 }
 
 export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
-  const result = await rpcMutation<Customer>(api.customers.upsertCustomer, {
+  const result = await rpcMutation(api.customers.upsertCustomer, {
     ...customerMutationArgs(customerData, customerData.id ?? publicIdWith("CUS")),
   });
   return result;
@@ -80,7 +47,7 @@ export const saveCustomer = async (customerData: Partial<Customer>): Promise<Cus
 
 /** Saves an edit of `customer` (the row the window holds): fields the edit leaves out keep that row's values. */
 export const updateCustomer = async (customer: Customer, edit: Partial<Customer>): Promise<Customer> =>
-  rpcMutation<Customer>(api.customers.upsertCustomer, {
+  rpcMutation(api.customers.upsertCustomer, {
     ...customerMutationArgs(edit, customer.id, customer),
     // The version the edit started from: a newer save from another window refuses this one.
     expectedVersion: customer.version,

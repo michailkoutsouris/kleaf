@@ -10,12 +10,11 @@ import {
   noArgs,
   notesText,
   optionalIdArg,
-  shortText,
   taxGroupId,
   z,
 } from "./common";
 import { avatarUpload } from "./files";
-import { CUSTOMER_SEGMENTS } from "../../../src/shared/vocabularies";
+import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../../../src/shared/vocabularies";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
 import type { RpcTable } from "../routes/types";
 
@@ -23,7 +22,7 @@ const upsertCustomer = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    customerType: shortText.optional(),
+    customerType: z.enum(CUSTOMER_TYPES.values).optional(),
     fullName: z.string().max(CUSTOMER_MAX.fullName).trim().min(1, "Customer name is required"),
     companyName: z.string().max(CUSTOMER_MAX.companyName).optional().nullable(),
     taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
@@ -36,7 +35,7 @@ const upsertCustomer = z
     postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),
     country: z.string().max(COUNTRY_MAX).optional().nullable(),
     customerSegment: z.enum(CUSTOMER_SEGMENTS.values).optional(),
-    preferredContactMethod: z.string().max(50).optional(),
+    preferredContactMethod: z.enum(CONTACT_METHODS).optional(),
     marketingConsent: z.boolean().optional(),
     notes: notesText.optional().nullable(),
     priceListId: optionalIdArg,

@@ -61,7 +61,7 @@ const QuotesService = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const { data, isPending, error, refetch } = useRpcQuery<QuoteRecord[]>(
+  const { data, isPending, error, refetch } = useRpcQuery(
     api.quotes.listQuotes,
     {},
   );

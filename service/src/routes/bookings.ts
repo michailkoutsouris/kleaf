@@ -1,6 +1,7 @@
 // Accommodation bookings (BKG-) on the business file (ADR-0002): the guest, the
 // stay and its amounts, including one per-stay tourist or city tax, plus the
 // accommodation page's read.
+import type { RpcParsedArgs } from "../validation";
 import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
@@ -52,14 +53,14 @@ function sortBookings(rows: Booking[]) {
   });
 }
 
-function buildPayload(args: Record<string, unknown>, businessCountry: string) {
-  const guestName = args.guestName as string;
+function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCountry: string) {
+  const guestName = args.guestName;
   const checkInDate = toOptionalString(args.checkInDate);
   const checkOutDate = toOptionalString(args.checkOutDate);
   if (!checkInDate || !checkOutDate) throw new HttpError(400, "Check-in and check-out dates are required");
   const guestCountry = toOptionalAlpha3Country(args.guestCountry, "Guest country");
   return {
-    platform: toOptionalString(args.platform),
+    platform: args.platform ?? undefined,
     platformBookingId: toOptionalString(args.platformBookingId),
     platformConfirmationCode: toOptionalString(args.platformConfirmationCode),
     propertyName: toOptionalString(args.propertyName),
@@ -84,17 +85,17 @@ function buildPayload(args: Record<string, unknown>, businessCountry: string) {
   };
 }
 
-export const listBookings = defineHandler(async ({ db }) => {
+export const listBookings = defineHandler("bookings.listBookings", async ({ db }) => {
   const rows = await db.select().from(bookings).where(isNull(bookings.deletedAt));
   return sortBookings(rows).map(bookingResponse);
 });
 
-const getBooking = defineHandler(async ({ db, args }) => {
+const getBooking = defineHandler("bookings.getBooking", async ({ db, args }) => {
   const row = await findLive(db, bookings, args.id);
   return row ? bookingResponse(row) : null;
 });
 
-const upsertBooking = defineHandler(async ({ pool, session, args }) => {
+const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, session, args }) => {
   const payload = buildPayload(args, session.businessCountry);
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findForUpsert(tx, bookings, args.id, expectedVersion);
@@ -118,7 +119,7 @@ const upsertBooking = defineHandler(async ({ pool, session, args }) => {
   });
 });
 
-const deleteBooking = defineHandler(async ({ session, args, pool }) =>
+const deleteBooking = defineHandler("bookings.deleteBooking", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, bookings, { id: args.id, expectedVersion, what: "Booking", entityType: "booking" });
     return { result: { success: true } };

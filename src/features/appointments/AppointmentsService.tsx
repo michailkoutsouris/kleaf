@@ -25,18 +25,11 @@ import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import type { LocationRecord } from "@/features/locations/locations-storage";
-import type { Personnel } from "@/features/personnel/personnel-storage";
-import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
-
-type ProductsServicesPageData = {
-  catalog: StoreCatalogItem[];
-};
 
 
 const AppointmentsService = () => {
@@ -55,17 +48,17 @@ const AppointmentsService = () => {
   );
 
   const { data: productsData, isPending: productsInitialLoading } =
-    useRpcQuery<ProductsServicesPageData>(
+    useRpcQuery(
       api.pageData.getProductsServicesPageData,
       {},
     );
   const { data: personnelRows, isPending: personnelInitialLoading } =
-    useRpcQuery<Personnel[]>(
+    useRpcQuery(
       api.personnel.listPersonnel,
       {},
     );
   const { data: locationRows, isPending: locationsInitialLoading } =
-    useRpcQuery<LocationRecord[]>(
+    useRpcQuery(
       api.locations.listLocations,
       {},
     );

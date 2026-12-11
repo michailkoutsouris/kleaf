@@ -1,61 +1,15 @@
 // Quotes domain — client storage (server-authoritative writes + reads via
 // useRpcQuery(api.quotes.listQuotes)).
 import { rpcMutation } from "@/lib/rpc-client";
-import type { DocumentNotice, IssuerSnapshot } from "@/shared/business-documents";
-import type { LineTax } from "@/shared/tax-engine";
 import type { Language } from "@/shared/i18n-core";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { QUOTE_STATUSES } from "@/shared/vocabularies";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
 
-type QuoteLine = {
-  id?: string;
-  catalogItemId?: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-  discountAmount: number;
-  /** The gross: the line's price through the tax engine. */
-  lineTotal: number;
-  taxGroupId: string | null;
-  netAmount: number;
-  taxAmount: number;
-  /** Each tax code as it was when the line was saved. */
-  taxes: LineTax[];
-  notes?: string;
-};
-
-export type QuoteRecord = {
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version: number;
-  id: string;
-  /** Its number in the quote series, given when it was first saved. */
-  documentNumber?: string;
-  customerPublicId: string | null;
-  customerName?: string;
-  customerEmail?: string;
-  status: QuoteStatus;
-  issueDate?: string;
-  validUntil?: string;
-  currency: string;
-  subtotal: number;
-  vatAmount: number;
-  discountAmount: number;
-  total: number;
-  notes?: string;
-  acceptedSalePublicId?: string;
-  /** The validity notice it was issued with (when first saved), or none. */
-  notice?: DocumentNotice;
-  /** The language the quote is written in. */
-  language?: Language;
-  /** The issuer frozen when the quote left draft; none on a draft, which prints the live profile. */
-  issuerSnapshot?: IssuerSnapshot | null;
-  items?: QuoteLine[];
-  /** Product names on the quote — returned by listQuotes for the table column. */
-  itemNames?: string[];
-};
+/** A quote as quotes.listQuotes returns it, with its lines and the product names for the table. */
+export type QuoteRecord = RpcResult<"quotes.listQuotes">[number];
 
 export type QuoteSavePayload = {
   /** An edit: the version the record was opened at. */
@@ -79,8 +33,8 @@ export type QuoteSavePayload = {
 };
 
 
-export async function saveQuote(payload: QuoteSavePayload): Promise<QuoteRecord> {
-  const saved = await rpcMutation<QuoteRecord>(api.quotes.upsertQuote, {
+export async function saveQuote(payload: QuoteSavePayload) {
+  const saved = await rpcMutation(api.quotes.upsertQuote, {
     id: payload.id ?? undefined,
     customerId: payload.customerId,
     issueDate: payload.issueDate,
@@ -97,8 +51,8 @@ export async function updateQuoteStatus(
   id: string,
   version: number,
   status: "draft" | "sent" | "declined",
-): Promise<QuoteRecord> {
-  const saved = await rpcMutation<QuoteRecord>(api.quotes.updateQuoteStatus, {
+) {
+  const saved = await rpcMutation(api.quotes.updateQuoteStatus, {
     id,
     expectedVersion: version,
     status,
@@ -110,7 +64,7 @@ export async function convertQuoteToSale(
   id: string,
   version: number,
 ): Promise<{ quoteId: string; saleId: string; status: string }> {
-  const result = await rpcMutation<{ quoteId: string; saleId: string; status: string }>(
+  const result = await rpcMutation(
     api.quotes.convertToSale,
     { id, expectedVersion: version },
   );
@@ -118,7 +72,7 @@ export async function convertQuoteToSale(
 }
 
 export async function deleteQuote(id: string): Promise<{ success: boolean }> {
-  const result = await rpcMutation<{ success: boolean }>(api.quotes.deleteQuote, {
+  const result = await rpcMutation(api.quotes.deleteQuote, {
     id,
   });
   return result;

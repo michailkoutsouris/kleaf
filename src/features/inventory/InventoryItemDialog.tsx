@@ -25,7 +25,7 @@ import { INVENTORY_ITEM_STATUS } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplier } from "./inventory-storage";
+import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
@@ -82,7 +82,7 @@ const InventoryItemDialog = ({
   const { fields, errors } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { data: activeSuppliers } = useRpcQuery<InventorySupplier[]>(
+  const { data: activeSuppliers } = useRpcQuery(
     api.inventory.listInventorySuppliers,
     { status: "active" },
     { enabled: open && !providedSuppliers },
@@ -94,7 +94,7 @@ const InventoryItemDialog = ({
     return [...listed, ...extraSuppliers.filter((extra) => !listed.some((supplier) => supplier.id === extra.id))];
   }, [providedSuppliers, activeSuppliers, extraSuppliers]);
   // The item's supplier links come with its full record.
-  const detailsQuery = useRpcQuery<InventoryItem | null>(
+  const detailsQuery = useRpcQuery(
     api.inventory.getInventoryItem,
     { id: item?.id ?? "" },
     { enabled: open && Boolean(item?.id) },
@@ -147,7 +147,7 @@ const InventoryItemDialog = ({
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
   // Form state - Suppliers
-  const [suppliers, setSuppliers] = useState<InventoryItemSupplier[]>([]);
+  const [suppliers, setSuppliers] = useState<InventoryItemSupplierDraft[]>([]);
   const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
 
 
@@ -180,7 +180,7 @@ const InventoryItemDialog = ({
       setTaxGroupId(item.taxGroupId ?? "");
       setPrimarySupplierId(item.primarySupplierId || "");
       // This item's supplier links load separately; the last item's must not linger.
-      setSuppliers(item.suppliers ?? []);
+      setSuppliers([]);
     } else {
       // Adding new item - reset form
       setSku("");

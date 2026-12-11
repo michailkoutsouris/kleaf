@@ -4,7 +4,8 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
+import { SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
+import { isEnumValue } from "../../../src/shared/vocabulary";
 import { descriptorFor } from "../lib/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -52,7 +53,7 @@ function supplierBase(s: Supplier) {
     city: s.city ?? undefined,
     postalCode: s.postalCode ?? undefined,
     country: s.country ?? undefined,
-    status: s.isActive === false ? "inactive" : "active",
+    status: s.isActive === false ? ("inactive" as const) : ("active" as const),
     supplierType: s.supplierType ?? SUPPLIER_DEFAULTS.type,
     paymentTerms: s.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms,
     paymentMethod: s.paymentMethod ?? SUPPLIER_DEFAULTS.paymentMethod,
@@ -116,7 +117,7 @@ async function liveSuppliers(db: LocalDb) {
     .where(and(isNull(inventorySuppliers.deletedAt)));
 }
 
-export const listInventorySuppliers = defineHandler(async ({ db, args }) => {
+export const listInventorySuppliers = defineHandler("inventory.listInventorySuppliers", async ({ db, args }) => {
   const q = String(args.q ?? "").trim().toLowerCase();
   const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
@@ -151,9 +152,10 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
     city: toOptionalString(args.city),
     postalCode: toOptionalString(args.postalCode),
     country: toOptionalString(args.country),
-    supplierType: toOptionalString(args.supplierType) ?? SUPPLIER_DEFAULTS.type,
-    paymentTerms: toOptionalString(args.paymentTerms) ?? SUPPLIER_DEFAULTS.paymentTerms,
-    paymentMethod: toOptionalString(args.paymentMethod) ?? SUPPLIER_DEFAULTS.paymentMethod,
+    // The schema checked them; an imported row has none.
+    supplierType: isEnumValue(SUPPLIER_TYPES, args.supplierType) ? args.supplierType : SUPPLIER_DEFAULTS.type,
+    paymentTerms: isEnumValue(SUPPLIER_PAYMENT_TERMS, args.paymentTerms) ? args.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
+    paymentMethod: isEnumValue(SUPPLIER_PAYMENT_METHODS, args.paymentMethod) ? args.paymentMethod : SUPPLIER_DEFAULTS.paymentMethod,
     creditLimit: args.creditLimit ?? null,
     currency: normalizeCurrencyCode(args.currency),
     bankName: toOptionalString(args.bankName),
@@ -164,12 +166,12 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
   };
 }
 
-const getInventorySupplier = defineHandler(async ({ db, args }) => {
+const getInventorySupplier = defineHandler("inventory.getInventorySupplier", async ({ db, args }) => {
   const s = await findLive(db, inventorySuppliers, String(args.id));
   return s ? mapSupplier(db, s) : null;
 });
 
-const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) => {
+const upsertInventorySupplier = defineHandler("inventory.upsertInventorySupplier", async ({ pool, session, args }) => {
   const payload = supplierFields(args, session.businessCountry);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -240,13 +242,13 @@ const upsertInventorySupplier = defineHandler(async ({ pool, session, args }) =>
   );
 });
 
-const deleteInventorySupplier = defineHandler(async ({ pool, session, args }) =>
+const deleteInventorySupplier = defineHandler("inventory.deleteInventorySupplier", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, inventorySuppliers, { id: args.id, expectedVersion, what: "Supplier", entityType: "inventory_supplier" });
     return { result: { success: true } };
   }));
 
-const updateInventorySupplierAvatar = defineHandler(async ({ pool, args }) => {
+const updateInventorySupplierAvatar = defineHandler("inventory.updateInventorySupplierAvatar", async ({ pool, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -297,13 +299,13 @@ const checkImportRows = (args: Record<string, any>, businessCountry: string) =>
   );
 
 /** inventory.getSupplierImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getSupplierImportPreview = defineHandler(async ({ session, args }) => {
+const getSupplierImportPreview = defineHandler("inventory.getSupplierImportPreview", async ({ session, args }) => {
   const { records, errors } = await checkImportRows(args, session.businessCountry);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
 
 /** inventory.importSuppliers: every row as a supplier, each in History, in one write transaction, or none. */
-const importSuppliers = defineHandler(async ({ pool, session, args }) => {
+const importSuppliers = defineHandler("inventory.importSuppliers", async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {

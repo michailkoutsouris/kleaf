@@ -471,7 +471,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
 
 // ── handlers ────────────────────────────────────────────────────────────────
 
-export const listCustomerSales = defineHandler(async ({ db }) => {
+export const listCustomerSales = defineHandler("customerSales.listCustomerSales", async ({ db }) => {
   const [sales, allItems, allCustomers, allImpacts] = await Promise.all([
     db.select().from(customerSales),
     // In the order the lines were written (rowid), which is the order they were entered.
@@ -542,7 +542,7 @@ export const listCustomerSales = defineHandler(async ({ db }) => {
     });
 });
 
-const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
+const upsertCustomerSale = defineHandler("customerSales.upsertCustomerSale", async ({ pool, session, args }) =>
   runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = args.id ? await findForUpsert(tx, customerSales, args.id, expectedVersion) : null;
@@ -550,7 +550,7 @@ const upsertCustomerSale = defineHandler(async ({ pool, session, args }) =>
     },
   ));
 
-const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
+const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const sale = await findByPublicId(tx, customerSales, String(args.id));

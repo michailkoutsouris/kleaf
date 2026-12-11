@@ -49,7 +49,8 @@ function normalizeColor(value: unknown) {
   if (!/^#[0-9A-Fa-f]{6}$/.test(next)) throw new HttpError(400, "Color is invalid");
   return next;
 }
-function buildCustomCalendarSource(row: CalendarSourceRow): CalendarSource {
+/** A local calendar (CLS-): the owner names and colours it. */
+function buildCustomCalendarSource(row: CalendarSourceRow) {
   return { id: row.publicId, title: row.title, color: row.color, defaultVisible: row.defaultVisible ?? true, version: row.version };
 }
 /** The event's repeat within the shared limits; its end date may not come before the event. */
@@ -154,7 +155,7 @@ function buildCustomEventInstances(row: CalendarEvent, calendars = CALENDAR_SOUR
   return events;
 }
 
-const listCalendarPageData = defineHandler(async ({ db, args }) => {
+const listCalendarPageData = defineHandler("calendar.listCalendarPageData", async ({ db, args }) => {
   const [customerRows, saleRows, closureRows, bookingRows, appointmentRows, vehicleRows, rentalRows, listingRows, customCalendarRows, customEventRows] = await Promise.all([
     db.select().from(customers),
     db.select().from(customerSales),
@@ -233,7 +234,7 @@ const listCalendarPageData = defineHandler(async ({ db, args }) => {
   };
 });
 
-const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
+const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async ({ pool, session, args }) => {
   const title: string = args.title;
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
   const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "End date") : undefined;
@@ -285,7 +286,7 @@ publicId, createdAt: now,
   });
 });
 
-const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) =>
+const deleteCalendarEvent = defineHandler("calendar.deleteCalendarEvent", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const { row } = await softDelete({ db: tx, session, args }, calendarEvents, {
       id: args.id,
@@ -296,7 +297,7 @@ const deleteCalendarEvent = defineHandler(async ({ pool, session, args }) =>
     return { result: { id: row.publicId } };
   }));
 
-const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
+const upsertCalendar = defineHandler("calendar.upsertCalendar", async ({ pool, session, args }) => {
   const title: string = args.title;
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
@@ -322,7 +323,7 @@ publicId, createdAt: now,
 });
 
 /** Deletes a local calendar. Its live events block it (DELETE_BLOCKED): the owner moves or deletes them first. */
-const deleteCalendar = defineHandler(async ({ pool, session, args }) =>
+const deleteCalendar = defineHandler("calendar.deleteCalendar", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const { row } = await softDelete({ db: tx, session, args }, calendarSources, {
       id: args.id,

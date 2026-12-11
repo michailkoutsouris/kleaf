@@ -98,7 +98,7 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
 
 // ── handlers ─────────────────────────────────────────────────────────────────
 
-const listPriceLists = defineHandler(async ({ db }) => {
+const listPriceLists = defineHandler("priceLists.listPriceLists", async ({ db }) => {
   const rows = await db
     .select()
     .from(priceLists)
@@ -109,7 +109,7 @@ const listPriceLists = defineHandler(async ({ db }) => {
     .map((r) => listResponse(r, tiers));
 });
 
-const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
+const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ pool, session, args }) => {
   const name: string = args.name;
   const adjustmentPercent = money(args.adjustmentPercent ?? 0) || 0;
 
@@ -167,7 +167,7 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deletePriceList = defineHandler(async ({ pool, session, args }) =>
+const deletePriceList = defineHandler("priceLists.deletePriceList", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, priceLists, { id: args.id, expectedVersion, what: "Price list", entityType: "price_list" });
     return { result: { success: true } };
@@ -232,7 +232,7 @@ export async function resolveCustomerPrices(
 }
 
 /** Price oracle for the sale/quote dialogs. */
-const resolvePrices = defineHandler(async ({ db, args }) =>
+const resolvePrices = defineHandler("priceLists.getResolvedPrices", async ({ db, args }) =>
   resolveCustomerPrices(db, args.customerId, Array.isArray(args.lines) ? args.lines : []));
 
 export const priceListHandlers = {

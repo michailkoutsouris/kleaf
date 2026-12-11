@@ -12,10 +12,56 @@ import {
   type SQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
-import type { IssuerSnapshot } from "../../../src/shared/business-documents";
+import type { DocumentNotice, IssuerSnapshot } from "../../../src/shared/business-documents";
+import type { LineTax } from "../../../src/shared/tax-engine";
+import type { SavedReportConfig } from "../validation/reports";
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
-import type { PaymentMethod, PurchaseOrderKind } from "../../../src/shared/vocabularies";
+import type {
+  ActivityAction,
+  AttentionFacts,
+  BookingPlatform,
+  ContactMethod,
+  FiscalDocumentChannel,
+  InvoiceSourceType,
+  NotificationKind,
+  NotificationSource,
+  PaymentMethod,
+  PaymentStatus,
+  PurchaseOrderKind,
+  RepairOrderLineType,
+  SerialStatus,
+  SUPPLIER_PAYMENT_METHODS,
+  SUPPLIER_PAYMENT_TERMS,
+  SUPPLIER_TYPES,
+  TrackingMode,
+  APPOINTMENT_STATUSES,
+  APPOINTMENT_TYPES,
+  CATALOG_ITEM_TYPES,
+  CHECK_IN_ENTRY_TYPES,
+  CUSTOMER_SEGMENTS,
+  CUSTOMER_TYPES,
+  LEAD_ACTIVITY_KINDS,
+  LEAD_STAGES,
+  LISTING_STATUSES,
+  LOCATION_TYPES,
+  PERSONNEL_EMPLOYMENT_TYPES,
+  PERSONNEL_PAY_TYPES,
+  PERSONNEL_STATUSES,
+  PURCHASE_ORDER_STATUSES,
+  QUOTE_STATUSES,
+  RECURRING_EXPENSE_CADENCES,
+  RENTAL_PAYMENT_STATUSES,
+  RENTAL_STATUSES,
+  REPAIR_ORDER_STATUSES,
+  STAFF_AVAILABILITY_KINDS,
+  STOCK_MOVEMENT_TYPES,
+  VEHICLE_FUEL_TYPES,
+  VEHICLE_OWNERSHIPS,
+  VEHICLE_TRANSMISSIONS,
+  ACQUISITION_SOURCES,
+} from "../../../src/shared/vocabularies";
+import type { EnumValue as V } from "../../../src/shared/vocabulary";
 
 /**
  * The business file's tables in Drizzle's SQLite dialect (ADR-0002). Types:
@@ -103,7 +149,7 @@ export const customers = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
-    customerType: text(),
+    customerType: text().$type<V<typeof CUSTOMER_TYPES>>(),
     fullName: text().notNull(),
     companyName: text(),
     taxId: text(),
@@ -120,8 +166,8 @@ export const customers = sqliteTable(
     totalPurchases: money(),
     totalVisits: real(),
     averagePurchaseValue: money(),
-    customerSegment: text(),
-    preferredContactMethod: text(),
+    customerSegment: text().$type<V<typeof CUSTOMER_SEGMENTS>>(),
+    preferredContactMethod: text().$type<ContactMethod>(),
     marketingConsent: bool(),
     avatarKey: text(),
     notes: text(),
@@ -190,7 +236,7 @@ export const locations = sqliteTable(
     ...syncState(),
     name: text().notNull(),
     code: text(), // short internal code, e.g. "WHS-01"
-    type: text().notNull(), // warehouse | store | office | garage | site | other
+    type: text().$type<V<typeof LOCATION_TYPES>>().notNull(), // warehouse | store | office | garage | site | other
     address: text(),
     city: text(),
     postalCode: text(),
@@ -227,7 +273,7 @@ export const vehicles = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
-    ownership: text().notNull(),
+    ownership: text().$type<V<typeof VEHICLE_OWNERSHIPS>>().notNull(),
     customerId: text(),
     vin: text(),
     licensePlate: text(),
@@ -237,8 +283,8 @@ export const vehicles = sqliteTable(
     year: integer(),
     trim: text(),
     bodyType: text(),
-    fuelType: text(),
-    transmission: text(),
+    fuelType: text().$type<V<typeof VEHICLE_FUEL_TYPES>>(),
+    transmission: text().$type<V<typeof VEHICLE_TRANSMISSIONS>>(),
     color: text(),
     engineSizeCc: real(),
     enginePowerKw: real(),
@@ -272,7 +318,7 @@ export const repairOrders = sqliteTable(
     ...syncState(),
     vehicleId: text().notNull(),
     customerId: text(),
-    status: text().notNull(),
+    status: text().$type<V<typeof REPAIR_ORDER_STATUSES>>().notNull(),
     locationId: text(), // LOC- publicId; mandatory on create
     openedAt: text(),
     closedAt: text(),
@@ -309,7 +355,7 @@ export const repairOrderItems = sqliteTable(
     publicId: text().notNull(), // ROI-XXXXXXXX
     ...syncState(),
     repairOrderId: text().notNull(), // ROR- publicId
-    lineType: text().notNull(), // labor | part | misc
+    lineType: text().$type<RepairOrderLineType>().notNull(),
     productServiceId: text(),
     inventoryItemId: text(),
     description: text(),
@@ -320,7 +366,7 @@ export const repairOrderItems = sqliteTable(
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
     taxAmount: money(),
-    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
+    taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     consumedFromStock: bool(),
     notes: text(),
   },
@@ -349,7 +395,7 @@ export const vehicleCheckIns = sqliteTable(
     vehiclePlate: text().notNull(),
     vehiclePublicId: text(),
     customerPublicId: text(),
-    entryType: text().notNull(), // service | rental | wash | parking | other
+    entryType: text().$type<V<typeof CHECK_IN_ENTRY_TYPES>>().notNull(), // service | rental | wash | parking | other
     checkedInAt: integer().notNull(),
     checkedOutAt: integer(),
     // An automatic entry's business record.
@@ -387,8 +433,8 @@ export const serviceAppointments = sqliteTable(
     scheduledEndUtc: integer({ mode: "timestamp_ms" }),
     bayLabel: text(),
     locationId: text(), // LOC- publicId; mandatory on create
-    status: text().notNull(),
-    appointmentType: text().notNull(),
+    status: text().$type<V<typeof APPOINTMENT_STATUSES>>().notNull(),
+    appointmentType: text().$type<V<typeof APPOINTMENT_TYPES>>().notNull(),
     notes: text(),
     repairOrderId: text(),
   },
@@ -423,9 +469,9 @@ export const rentalAgreements = sqliteTable(
     taxGroupId: text(), // the rental's own tax group (an id from settings); none means the customer's, else the business default
     netAmount: money(),
     taxAmount: money(),
-    taxes: text({ mode: "json" }), // LineTax[]: the codes as they were when last computed
-    paymentStatus: text().notNull(),
-    agreementStatus: text().notNull(),
+    taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[]: the codes as they were when last computed
+    paymentStatus: text().$type<V<typeof RENTAL_PAYMENT_STATUSES>>().notNull(),
+    agreementStatus: text().$type<V<typeof RENTAL_STATUSES>>().notNull(),
     pickupLocation: text(),
     returnLocation: text(),
     damageNotes: text(),
@@ -452,11 +498,11 @@ export const vehicleSalesListings = sqliteTable(
     vehicleId: text().notNull(),
     acquisitionCost: money(),
     acquisitionDate: text(),
-    acquisitionSource: text(),
+    acquisitionSource: text().$type<V<typeof ACQUISITION_SOURCES>>(),
     tradeInVehicleId: text(),
     askingPrice: money(),
     minimumPrice: money(),
-    listingStatus: text().notNull(),
+    listingStatus: text().$type<V<typeof LISTING_STATUSES>>().notNull(),
     listedAt: text(),
     soldAt: text(),
     soldPrice: money(), // in the business default's pricing basis, like a catalog price
@@ -494,9 +540,9 @@ export const inventorySuppliers = sqliteTable(
     city: text(),
     postalCode: text(),
     country: text(),
-    paymentTerms: text(),
-    paymentMethod: text(),
-    supplierType: text(),
+    paymentTerms: text().$type<V<typeof SUPPLIER_PAYMENT_TERMS>>(),
+    paymentMethod: text().$type<V<typeof SUPPLIER_PAYMENT_METHODS>>(),
+    supplierType: text().$type<V<typeof SUPPLIER_TYPES>>(),
     creditLimit: money(),
     currency: text(),
     bankName: text(),
@@ -553,7 +599,7 @@ export const productServiceTemplates = sqliteTable(
     categoryLabel: text(),
     templateName: text().notNull(),
     sectorCode: text(),
-    itemType: text(),
+    itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(),
     vatRate: rate(),
     unitLabel: text(),
     isCustom: bool(),
@@ -580,7 +626,7 @@ export const productsServices = sqliteTable(
     defaultPrice: money(),
     vatRate: rate(),
     taxGroupId: text(), // the item's default tax group (an id from settings); none means the business default
-    itemType: text(), // product | service | bundle, chosen by the owner
+    itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(), // product | service | bundle, chosen by the owner
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
     locationId: text(), // LOC- publicId; mandatory on create
     isMadeInHouse: bool(),
@@ -747,7 +793,7 @@ export const inventoryItems = sqliteTable(
     trackStock: bool(),
     allowNegativeStock: bool(),
     storageNotes: text(),
-    trackingMode: text(), // null | serial | lot
+    trackingMode: text().$type<TrackingMode>(), // null | serial | lot
     warrantyMonths: integer(),
     isActive: bool(),
     // The item's default tax group (settings), as a catalog item has; null follows the business default.
@@ -793,7 +839,7 @@ export const inventoryStockMovements = sqliteTable(
     publicId: text().notNull(), // MOV-XXXXXXXX
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
-    movementType: text().notNull(),
+    movementType: text().$type<V<typeof STOCK_MOVEMENT_TYPES>>().notNull(),
     quantity: quantity().notNull(),
     stockBefore: quantity(),
     stockAfter: quantity(),
@@ -837,7 +883,7 @@ export const customerSaleItems = sqliteTable(
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
     taxAmount: money(),
-    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
+    taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
     name: text(),
     unitLabel: text(),
@@ -922,7 +968,7 @@ export const quotes = sqliteTable(
     publicId: text().notNull(),
     ...syncState(),
     customerPublicId: text(),
-    status: text().notNull(), // draft | sent | accepted | declined
+    status: text().$type<V<typeof QUOTE_STATUSES>>().notNull(), // draft | sent | accepted | declined
     issueDate: text(),
     validUntil: text(),
     currency: text(),
@@ -936,7 +982,7 @@ export const quotes = sqliteTable(
     sequenceNumber: integer(),
     documentNumber: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
-    notice: text({ mode: "json" }),
+    notice: text({ mode: "json" }).$type<DocumentNotice>(),
     // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
     language: text(),
     // The issuer as it was when the quote left draft (IssuerSnapshot); null on a draft, which prints the live profile.
@@ -978,7 +1024,7 @@ export const quoteItems = sqliteTable(
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
     taxAmount: money(),
-    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
+    taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
   },
   (t) => [
@@ -1016,7 +1062,7 @@ export const invoices = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(), // INV-XXXXXXXX
     ...syncState(),
-    sourceType: text().notNull(),
+    sourceType: text().$type<InvoiceSourceType>().notNull(),
     sourcePublicId: text().notNull(),
     sourceSalePublicId: text(),
     series: text(),
@@ -1042,7 +1088,7 @@ export const invoices = sqliteTable(
     sourceMetadata: text({ mode: "json" }),
     notes: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
-    notice: text({ mode: "json" }),
+    notice: text({ mode: "json" }).$type<DocumentNotice>(),
   },
   (t) => [
     uniqueIndex("invoices_public").on(t.publicId),
@@ -1093,7 +1139,7 @@ export const fiscalDocuments = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(), // FDC-XXXXXXXX
     ...syncState(),
-    channel: text().notNull(), // authority_app | provider | fiscal_device
+    channel: text().$type<FiscalDocumentChannel>().notNull(), // authority_app | provider | fiscal_device
     documentNumber: text().notNull(),
     authorityMark: text().notNull(),
     customerSalePublicId: text(),
@@ -1168,7 +1214,7 @@ export const bookings = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(),
     ...syncState(),
-    platform: text(),
+    platform: text().$type<BookingPlatform>(),
     platformBookingId: text(),
     platformConfirmationCode: text(),
     propertyName: text(),
@@ -1211,7 +1257,7 @@ export const inventorySerials = sqliteTable(
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
     serialNumber: text().notNull(),
-    status: text().notNull(), // in_stock | sold | consumed | removed
+    status: text().$type<SerialStatus>().notNull(), // in_stock | sold | consumed | removed
     receivedAt: integer().notNull(),
     sourceType: text(), // purchase_order | manual | transfer | reversal
     sourceId: text(),
@@ -1323,14 +1369,14 @@ export const purchaseOrders = sqliteTable(
     supplierId: text().notNull(), // SUP- publicId
     // An order of item lines or an expense (PURCHASE_ORDER_KINDS), fixed on create.
     kind: text().$type<PurchaseOrderKind>().notNull().default("order"),
-    status: text(),
+    status: text().$type<V<typeof PURCHASE_ORDER_STATUSES>>(),
     locationId: text(), // LOC- publicId (receiving location); mandatory on create
     orderDate: text(),
     expectedDeliveryDate: text(),
     receivedDate: text(),
     notes: text(),
     internalNotes: text(),
-    paymentStatus: text(),
+    paymentStatus: text().$type<PaymentStatus>(),
     paymentMethod: text().$type<PaymentMethod>(),
     paymentReference: text(),
     shippingAddress: text(),
@@ -1370,7 +1416,7 @@ export const purchaseOrderItems = sqliteTable(
     taxGroupId: text(), // the tax group the line used
     netAmount: money(),
     taxAmount: money(),
-    taxes: text({ mode: "json" }), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
+    taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
 
     status: text(),
     notes: text(),
@@ -1439,7 +1485,7 @@ export const recurringExpenses = sqliteTable(
     name: text().notNull(),
     supplierId: text(), // SUP- publicId, optional
     amount: money().notNull(),
-    cadence: text().notNull(), // weekly | monthly | quarterly | yearly
+    cadence: text().$type<V<typeof RECURRING_EXPENSE_CADENCES>>().notNull(), // weekly | monthly | quarterly | yearly
     nextDueDate: text().notNull(), // YYYY-MM-DD
     isActive: bool(),
     notes: text(),
@@ -1476,8 +1522,8 @@ export const personnel = sqliteTable(
     iscoGroup: text(),
     department: text(),
     locationId: text(), // LOC- publicId; mandatory on create
-    employmentType: text().notNull(),
-    employmentStatus: text().notNull(),
+    employmentType: text().$type<V<typeof PERSONNEL_EMPLOYMENT_TYPES>>().notNull(),
+    employmentStatus: text().$type<V<typeof PERSONNEL_STATUSES>>().notNull(),
     startDate: text(),
     endDate: text(),
     weeklyHours: quantity(),
@@ -1489,7 +1535,7 @@ export const personnel = sqliteTable(
       Record<string, { durationMinutes?: number | null; price?: number | null }>
     >(),
     calendarColor: text(),
-    payType: text(),
+    payType: text().$type<V<typeof PERSONNEL_PAY_TYPES>>(),
     salaryAmount: money(),
     hourlyRate: money(),
     email: text(),
@@ -1547,7 +1593,7 @@ export const staffAvailability = sqliteTable(
     // The staff members it is for (PER-), empty when it is for everyone.
     personnelPublicIds: text({ mode: "json" }).$type<string[]>().notNull(),
     everyone: bool().notNull().default(false),
-    kind: text().notNull(), // off | hours
+    kind: text().$type<V<typeof STAFF_AVAILABILITY_KINDS>>().notNull(), // off | hours
     startDate: text().notNull(), // YYYY-MM-DD
     endDate: text().notNull(), // YYYY-MM-DD; the start date for a repeating entry
     allDay: bool(),
@@ -1622,7 +1668,7 @@ export const leads = sqliteTable(
     phone: text(),
     email: text(),
     source: text(), // referral | phone | walk_in | website | other
-    stage: text().notNull(), // new | contacted | offer | won | lost
+    stage: text().$type<V<typeof LEAD_STAGES>>().notNull(), // new | contacted | offer | won | lost
     valueEstimate: money(),
     customerPublicId: text(), // CUS- once converted or linked
     quotePublicId: text(), // QUO- when an offer went out
@@ -1652,7 +1698,7 @@ export const leadActivities = sqliteTable(
     publicId: text().notNull(), // LDA-XXXXXXXX
     ...syncState(),
     leadPublicId: text().notNull(),
-    kind: text().notNull(), // note | call | email | meeting | stage_change
+    kind: text().$type<V<typeof LEAD_ACTIVITY_KINDS>>().notNull(), // note | call | email | meeting | stage_change
     body: text(),
     happenedAt: integer().notNull(),
   },
@@ -1744,12 +1790,12 @@ export const activityLog = sqliteTable(
     createdAt: integer().notNull(),
     // Where the change came from: "desktop" or "mcp:<agent name>".
     changeSource: text(),
-    action: text().notNull(), // create | update | delete | reverse
+    action: text().$type<ActivityAction>().notNull(), // create | update | delete | reverse
     entityType: text().notNull(),
     entityPublicId: text(),
     entityLabel: text(),
-    before: text({ mode: "json" }),
-    after: text({ mode: "json" }),
+    before: text({ mode: "json" }).$type<Record<string, unknown>>(),
+    after: text({ mode: "json" }).$type<Record<string, unknown>>(),
     clientMutationId: text(),
     reversedAt: integer(),
     reversalOfId: text(),
@@ -1820,7 +1866,7 @@ export const savedReports = sqliteTable(
     ...syncState(),
     name: text().notNull(),
     // { source, metric: { field, agg }, groupBy, filters: [{ field, value }], dateRange: { from, to }, chartType, sort }
-    config: text({ mode: "json" }).notNull(),
+    config: text({ mode: "json" }).$type<SavedReportConfig>().notNull(),
   },
   (t) => [
     uniqueIndex("saved_reports_public").on(t.publicId),
@@ -1844,13 +1890,13 @@ export const notifications = sqliteTable(
   {
     id: pk(),
     createdAt: integer().notNull(),
-    source: text().notNull(), // toast | update | attention
-    kind: text().notNull(), // success | error | warning | info
+    source: text().$type<NotificationSource>().notNull(), // toast | update | attention
+    kind: text().$type<NotificationKind>().notNull(), // success | error | warning | info
     title: text().notNull(),
     body: text(),
     actions: text({ mode: "json" }).$type<Link[]>().notNull(),
     // An attention row's reminder (category, entityId, amount, date, meta), so the window can word it in its language.
-    attention: text({ mode: "json" }).$type<Record<string, unknown>>(),
+    attention: text({ mode: "json" }).$type<AttentionFacts>(),
     readAt: integer(),
     dismissedAt: integer(),
     dedupeKey: text(),

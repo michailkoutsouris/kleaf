@@ -33,7 +33,7 @@ export interface CountDueItem {
 
 /** Items due for a cycle count (never counted, or not in COUNT_DUE_DAYS), longest-waiting first. */
 export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }) {
-  const { data, isPending, error, refetch } = useRpcQuery<CountDueItem[]>(api.inventory.listCountDueItems, {});
+  const { data, isPending, error, refetch } = useRpcQuery(api.inventory.listCountDueItems, {});
   const items = useMemo(() => data ?? [], [data]);
 
   const columns = useDisplayMemo<ColumnDef<CountDueItem>[]>(

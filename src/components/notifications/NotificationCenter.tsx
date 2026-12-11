@@ -20,9 +20,9 @@ import {
   clearNotifications,
   dismissNotification,
   markNotificationsRead,
-  type NotificationKind,
   type NotificationRecord,
 } from "@/lib/notifications-storage";
+import type { NotificationKind } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { cn } from "@/lib/utils";
@@ -61,7 +61,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
     const navigate = useNavigate();
     const { formatAmount } = useOrganizationCurrency();
     const { timeZone } = useBusiness();
-    const { data, isPending, isError, refetch } = useRpcQuery<NotificationRecord[]>(api.notifications.list, {}, { enabled: open });
+    const { data, isPending, isError, refetch } = useRpcQuery(api.notifications.list, {}, { enabled: open });
     const rows = useMemo(() => data ?? [], [data]);
     const unread = rows.some((row) => !row.readAt);
     const [confirmClear, setConfirmClear] = useState(false);

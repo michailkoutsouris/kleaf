@@ -26,7 +26,7 @@ vi.mock("./purchase-orders-storage", async () => {
   };
 });
 
-const purchaseOrderFixture: PurchaseOrder = {
+const purchaseOrderFixture = {
   id: "POR-LOCAL111",
   kind: "order",
   supplierId: "SUP-LOCAL111",
@@ -56,7 +56,7 @@ const purchaseOrderFixture: PurchaseOrder = {
       lineTotal: 20,
     },
   ],
-};
+} as PurchaseOrder;
 
 describe("ReceiveItemsDialog", () => {
   it("closes after the local receive promise resolves", async () => {

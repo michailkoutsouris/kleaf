@@ -64,7 +64,7 @@ export interface CreditStatus {
 
 
 export async function savePriceList({ version, ...input }: PriceListSavePayload): Promise<PriceListRecord> {
-  const saved = await rpcMutation<PriceListRecord>(api.priceLists.upsertPriceList, {
+  const saved = await rpcMutation(api.priceLists.upsertPriceList, {
     ...input,
     ...(version != null ? { expectedVersion: version } : {}),
   });
@@ -83,7 +83,7 @@ export async function getResolvedPrices(
   customerId: string | undefined,
   lines: Array<{ catalogItemId: string; quantity: number }>,
 ): Promise<ResolvedPricesResult> {
-  return rpcQuery<ResolvedPricesResult>(api.priceLists.getResolvedPrices, {
+  return rpcQuery(api.priceLists.getResolvedPrices, {
     customerId: customerId || undefined,
     lines,
   });

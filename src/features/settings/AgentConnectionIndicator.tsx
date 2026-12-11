@@ -37,7 +37,7 @@ function useNow(since: number | null) {
 
 export const AgentConnectionIndicator = desktopOnly(function AgentConnectionIndicator({ api: bridge }: DesktopProps) {
   const navigate = useNavigate();
-  const { data: grants, dataUpdatedAt } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
+  const { data: grants, dataUpdatedAt } = useRpcQuery(api.agentGrants.listGrants, {});
   const [on, setOn] = useState(false);
 
   // The connector's switch announces itself as a change to the grants list (desktop/main.ts), so this follows it.

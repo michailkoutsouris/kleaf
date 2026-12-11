@@ -30,12 +30,6 @@ import {
 } from "./price-lists-storage";
 import { errorToast } from "@/lib/errors";
 
-interface CatalogOption {
-  id: string;
-  customName?: string | null;
-  defaultPrice?: number | null;
-}
-
 interface TierRow {
   catalogItemId: string;
   minQuantity: string;
@@ -63,12 +57,12 @@ export function PriceListsDialog({
 }) {
   const uid = useId();
   const { pricesIncludeTax: catalogPricesIncludeTax } = useTaxSettings();
-  const { data: listData } = useRpcQuery<PriceListRecord[]>(
+  const { data: listData } = useRpcQuery(
     api.priceLists.listPriceLists,
     {},
     { enabled: open },
   );
-  const { data: catalogData } = useRpcQuery<CatalogOption[]>(
+  const { data: catalogData } = useRpcQuery(
     api.catalog.listCatalogItems,
     {},
     { enabled: open },

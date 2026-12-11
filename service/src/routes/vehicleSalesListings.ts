@@ -55,7 +55,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   return listing;
 }
 
-export const listVehicleSalesListings = defineHandler(async ({ db, args }) => {
+export const listVehicleSalesListings = defineHandler("vehicleSalesListings.listVehicleSalesListings", async ({ db, args }) => {
   const rows = await db.select().from(vehicleSalesListings);
   return rows
     .filter((r) => r.deletedAt == null)
@@ -64,13 +64,13 @@ export const listVehicleSalesListings = defineHandler(async ({ db, args }) => {
     .map(withId);
 });
 
-const getVehicleSalesListing = defineHandler(async ({ db, args }) => {
+const getVehicleSalesListing = defineHandler("vehicleSalesListings.getVehicleSalesListing", async ({ db, args }) => {
   const r = await findByPublicId(db, vehicleSalesListings, String(args.id));
   if (!r || r.deletedAt != null) return null;
   return withId(r);
 });
 
-const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) => {
+const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehicleSalesListing", async ({ pool, session, args }) => {
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
@@ -81,7 +81,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
     const existing = requestedPublicId ? await findForUpsert(tx, vehicleSalesListings, requestedPublicId, expectedVersion) : null;
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
-    const listingStatus = String(args.listingStatus ?? existing?.listingStatus ?? "draft");
+    const listingStatus = args.listingStatus ?? existing?.listingStatus ?? "draft";
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "vehicleSalesListings");
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.
@@ -89,7 +89,7 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
       vehicleId: vehicle.publicId,
       acquisitionCost: args.acquisitionCost ?? null,
       acquisitionDate: toOptionalString(args.acquisitionDate),
-      acquisitionSource: toOptionalString(args.acquisitionSource),
+      acquisitionSource: args.acquisitionSource ?? undefined,
       askingPrice: args.askingPrice ?? null,
       minimumPrice: args.minimumPrice ?? null,
       listingStatus,
@@ -117,7 +117,7 @@ publicId, createdAt: now,
   });
 });
 
-const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) =>
+const deleteVehicleSalesListing = defineHandler("vehicleSalesListings.deleteVehicleSalesListing", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const listing = await findLive(tx, vehicleSalesListings, args.id);
     if (listing?.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot be deleted");
@@ -125,10 +125,10 @@ const deleteVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
     return { result: { success: true } };
   }));
 
-const updateVehicleSalesListingStatus = defineHandler(async ({ pool, session, args }) => {
+const updateVehicleSalesListingStatus = defineHandler("vehicleSalesListings.updateVehicleSalesListingStatus", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await requireRecord(tx, vehicleSalesListings, args.id, "Listing", expectedVersion);
-    const status = String(args.listingStatus);
+    const status = args.listingStatus;
     assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
     assertVersion(existing, expectedVersion);
     let updated = existing;

@@ -46,7 +46,7 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
   // Revoking cuts an agent off at once: it is confirmed first.
   const [revoking, setRevoking] = useState<AgentGrant | null>(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
-  const { data: grants } = useRpcQuery<AgentGrant[]>(api.agentGrants.listGrants, {});
+  const { data: grants } = useRpcQuery(api.agentGrants.listGrants, {});
 
   useEffect(() => {
     void bridge.localConnector().then(setConnector);
@@ -282,7 +282,9 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
         if (reply.status !== 200) throw new Error(errorText(reply.body));
         onEnabled();
       }
-      setToken((await createAgentGrant(agentName.trim(), icon)).token);
+      const grant = await createAgentGrant(agentName.trim(), icon);
+      // Only the request that made the grant carries its token; a replay does not.
+      setToken("token" in grant ? grant.token : null);
     } catch (error) {
       errorToast(t("Couldn't create the agent grant"), error);
     } finally {

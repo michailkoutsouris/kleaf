@@ -9,7 +9,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 // activity.list — newest-first page of the History log.
-const listActivity = defineHandler(async ({ db, args }) => {
+const listActivity = defineHandler("activity.list", async ({ db, args }) => {
   // Optional per-entity filter (e.g. a single order's full history).
   const entityPublicId = String(args.entityPublicId ?? "").trim();
   const rows = await db
@@ -47,7 +47,7 @@ const listActivity = defineHandler(async ({ db, args }) => {
 });
 
 // activity.reverseAnalyze — dry run: can this entry be reversed, and what blocks it?
-const reverseAnalyze = defineHandler(async ({ db, args }) => {
+const reverseAnalyze = defineHandler("activity.reverseAnalyze", async ({ db, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return analyzeReverse(db, id);
@@ -55,7 +55,7 @@ const reverseAnalyze = defineHandler(async ({ db, args }) => {
 
 // activity.reverse — apply the inverse. Returns a structured result so the
 // client can render blockers; throws only on validation.
-const reverse = defineHandler(async ({ pool, session, args }) => {
+const reverse = defineHandler("activity.reverse", async ({ pool, session, args }) => {
   const id = String(args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return runMutation({ pool, args },

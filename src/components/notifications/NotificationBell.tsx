@@ -15,7 +15,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
  */
 export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; onClick: () => void }>(
   function NotificationBell({ open, onClick }, ref) {
-    const { data } = useRpcQuery<{ count: number }>(api.notifications.unreadCount, {});
+    const { data } = useRpcQuery(api.notifications.unreadCount, {});
     const unread = data?.count ?? 0;
     const countLabel = formatNumber(unread);
     const label = unread > 0 ? t("Notifications, {{count}} unread", { count: countLabel }) : t("Notifications");

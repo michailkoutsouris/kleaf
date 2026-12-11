@@ -103,7 +103,7 @@ function buildRegisterClosureViews(
   return { items, suggestions };
 }
 
-export const listRegisterClosures = defineHandler(async ({ db }) => {
+export const listRegisterClosures = defineHandler("registerClosures.listRegisterClosures", async ({ db }) => {
   const [closures, sales] = await Promise.all([
     db.select().from(registerClosures),
     db.select().from(customerSales),
@@ -111,7 +111,7 @@ export const listRegisterClosures = defineHandler(async ({ db }) => {
   return buildRegisterClosureViews(closures, sales);
 });
 
-const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
+const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClosure", async ({ pool, session, args }) => {
   const date = String(args.date);
   if (!date) throw new HttpError(400, "Date is required");
   const payload = {
@@ -196,7 +196,7 @@ const upsertRegisterClosure = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteRegisterClosure = defineHandler(async ({ pool, session, args }) =>
+const deleteRegisterClosure = defineHandler("registerClosures.deleteRegisterClosure", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, registerClosures, { id: args.id, expectedVersion, what: "Register closure", entityType: "register_closure" });
     return { result: { success: true } };

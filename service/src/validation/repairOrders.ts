@@ -14,14 +14,14 @@ import {
   taxGroupId,
   z,
 } from "./common";
-import { REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { REPAIR_ORDER_MAX } from "../../../src/shared/field-limits";
 
 const repairOrderLineItem = z
   .object({
     id: optionalIdArg,
-    lineType: z.string().min(1).max(50),
+    lineType: z.enum(REPAIR_ORDER_LINE_TYPES),
     productServiceId: optionalIdArg,
     inventoryItemId: optionalIdArg,
     description: lineText.description.optional().nullable(),

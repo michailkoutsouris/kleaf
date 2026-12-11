@@ -42,7 +42,7 @@ import { settingsSchemas } from "./settings";
 import { vehicleSalesListingsSchemas } from "./vehicleSalesListings";
 import { vehiclesSchemas } from "./vehicles";
 
-export const rpcSchemas: Record<RpcName, z.ZodTypeAny> = {
+export const rpcSchemas = {
   ...activitySchemas,
   ...agentGrantsSchemas,
   ...bookingsSchemas,
@@ -81,7 +81,12 @@ export const rpcSchemas: Record<RpcName, z.ZodTypeAny> = {
   ...settingsSchemas,
   ...vehicleSalesListingsSchemas,
   ...vehiclesSchemas,
-};
+} satisfies Record<RpcName, z.ZodTypeAny>;
+
+/** What a caller sends to the RPC `name`: its schema's input. */
+export type RpcArgsOf<Name extends RpcName> = z.input<(typeof rpcSchemas)[Name]>;
+/** What the RPC `name`'s handler receives: its schema's parsed output. */
+export type RpcParsedArgs<Name extends RpcName> = z.infer<(typeof rpcSchemas)[Name]>;
 
 /** Compact, user-safe summary of the first few validation issues. */
 export function formatArgsError(error: z.ZodError): string {

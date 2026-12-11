@@ -27,11 +27,10 @@ import { customerSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { PriceListRecord } from "./price-lists-storage";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
-import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";
+import { CUSTOMER_DEFAULTS, type ContactMethod } from "@/shared/vocabularies";
 
 const MAX = maxLengths(customerSchema);
 
@@ -70,9 +69,7 @@ const CustomerDialog = ({
   const [postalCode, setPostalCode] = useState("");
   const business = useBusiness();
   const [country, setCountry] = useState(business.countryAlpha3);
-  const [preferredContact, setPreferredContact] = useState<
-    "email" | "phone" | "sms"
-  >(CUSTOMER_DEFAULTS.preferredContactMethod);
+  const [preferredContact, setPreferredContact] = useState<ContactMethod>(CUSTOMER_DEFAULTS.preferredContactMethod);
   const [marketingConsent, setMarketingConsent] = useState<boolean>(CUSTOMER_DEFAULTS.marketingConsent);
   const [notes, setNotes] = useState("");
   const [priceListId, setPriceListId] = useState("");
@@ -82,7 +79,7 @@ const CustomerDialog = ({
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   
   // Price lists are an optional assignment, read while the dialog is open.
-  const { data: priceListRows } = useRpcQuery<PriceListRecord[]>(api.priceLists.listPriceLists, {}, { enabled: open });
+  const { data: priceListRows } = useRpcQuery(api.priceLists.listPriceLists, {}, { enabled: open });
   const priceLists = priceListRows ?? [];
 
   useFormFill(open, [customer], () => {
@@ -364,9 +361,7 @@ const CustomerDialog = ({
               <FieldLabel>{t("Preferred Contact Method")}</FieldLabel>
               <Select
                 value={preferredContact}
-                onValueChange={(value: "email" | "phone" | "sms") =>
-                  setPreferredContact(value)
-                }
+                onValueChange={(value: ContactMethod) => setPreferredContact(value)}
               >
                 <SelectTrigger>
                   <SelectValue />

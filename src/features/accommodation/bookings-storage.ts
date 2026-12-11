@@ -1,41 +1,13 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import { normalizeCurrencyCode } from "@/shared/currency";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 /** A booking as the service returns it (bookings.ts bookingResponse). */
-export interface Booking {
-  id: string;
-  platform: string;
-  platformBookingId: string;
-  platformConfirmationCode?: string | null;
-  propertyName?: string | null;
-  guestName: string;
-  guestEmail: string;
-  guestPhone?: string | null;
-  guestCountry?: string | null;
-  guestTaxId?: string | null;
-  checkInDate: string;
-  checkOutDate: string;
-  numNights: number;
-  numGuests: number;
-  totalPrice: number;
-  currency?: string | null;
-  netAmount: number;
-  /** The per-stay tourist or city tax: one amount per booking. */
-  touristTax: number;
-  guestServiceFee?: number | null;
-  hostServiceFee?: number | null;
-  grossRevenue?: number | null;
-  bookingStatus: string;
-  bookingDate: string;
-  createdAt: number;
-  updatedAt?: number | null;
-  version?: number;
-}
+export type Booking = RpcResult<"bookings.listBookings">[number];
 
 export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
-  await rpcMutation<Booking>(api.bookings.upsertBooking, {
+  await rpcMutation(api.bookings.upsertBooking, {
     id: booking.id || publicIdWith("BKG"),
     platform: booking.platform || undefined,
     platformBookingId: booking.platformBookingId,

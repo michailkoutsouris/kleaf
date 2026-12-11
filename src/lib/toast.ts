@@ -19,7 +19,8 @@
  *   only its link actions' links: fire and forget, it never holds up or fails
  *   the toast. A toast raised with no viewport waits for the next one.
  */
-import { recordNotification, type NotificationKind } from "@/lib/notifications-storage";
+import { recordNotification } from "@/lib/notifications-storage";
+import type { NotificationKind } from "@/shared/vocabularies";
 import type { Link } from "@/shared/links";
 import { NOTIFICATION_LIMITS } from "@/shared/notification-limits";
 

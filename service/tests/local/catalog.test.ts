@@ -48,9 +48,9 @@ describe("catalog items", () => {
     });
 
     expect(await call(service, "catalog.getCatalogItem", { id: created.id })).toEqual(created);
-    expect(await call(service, "catalog.listCatalogItems")).toEqual([
-      expect.objectContaining({ id: created.id, customName: "Web Dev", costPrice: null }),
-    ]);
+    // A list row is the item as it was saved, its location included (the edit dialog keeps it).
+    expect(await call(service, "catalog.listCatalogItems")).toEqual([created]);
+    expect(created.locationId).toMatch(/^LOC-/);
 
     const updated = await saveItem(service, {
       id: created.id,

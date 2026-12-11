@@ -25,10 +25,10 @@ export async function findProfile(db: LocalDb) {
   return row ?? null;
 }
 
-const getBusinessProfile = defineHandler(async ({ db }) =>
+const getBusinessProfile = defineHandler("businessProfile.getBusinessProfile", async ({ db }) =>
   profileResponse(await findProfile(db)));
 
-const saveBusinessProfile = defineHandler(async ({ pool, session, args }) => {
+const saveBusinessProfile = defineHandler("businessProfile.saveBusinessProfile", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const values = Object.fromEntries(

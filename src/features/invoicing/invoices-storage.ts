@@ -114,6 +114,8 @@ type InvoiceSourceMetadataItem = {
   value: string;
 };
 
+// The service keeps an invoice's snapshots, lines, totals and labels as untyped
+// JSON, so a returned row is read as an InvoiceRecord (shapes in this file).
 export type InvoiceRecord = {
   id: string;
   publicId: string;
@@ -176,25 +178,25 @@ export async function createCustomerSaleInvoice(
   id: string,
   options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createCustomerSaleInvoice,
     stripUndefined({
       id,
       ...options,
     }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 export async function createRepairOrderInvoice(
   id: string,
   options: InvoiceDraftOptions & { paymentMethod?: PaymentMethod },
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createRepairOrderInvoice,
     stripUndefined({ id, ...options }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 export async function createVehicleSaleInvoice(
@@ -211,11 +213,11 @@ export async function createVehicleSaleInvoice(
     customerSaleItemId?: string;
   },
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createVehicleSaleInvoice,
     stripUndefined({ id, ...options }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 export async function createVehicleRentalInvoice(
@@ -231,20 +233,20 @@ export async function createVehicleRentalInvoice(
     customerSaleItemId?: string;
   },
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createVehicleRentalInvoice,
     stripUndefined({ id, ...options }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 /** Issue a draft: the local service numbers it and copies the business profile onto it. */
 export async function issueInvoice(id: string, version: number | undefined) {
-  const saved = await rpcMutation<InvoiceRecord>(api.invoices.issueInvoice, {
+  const saved = await rpcMutation(api.invoices.issueInvoice, {
     id,
     expectedVersion: version,
   });
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 export type DeliveryNoteOptions = {
@@ -265,14 +267,14 @@ export async function createDeliveryNote(
   saleId: string,
   options: DeliveryNoteOptions = {},
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createDeliveryNote,
     stripUndefined({
       id: saleId,
       ...options,
     }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 /** Advance a delivery note through issued → in_transit → delivered. */
@@ -281,11 +283,11 @@ export async function updateDeliveryStatus(
   version: number | undefined,
   status: DeliveryStatus,
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.updateDeliveryStatus,
     { id, expectedVersion: version, status },
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 /** Issue a credit note (πιστωτικό) that fully credits the given invoice. */
@@ -293,18 +295,18 @@ export async function createCreditNote(
   id: string,
   options: Pick<InvoiceDraftOptions, "language" | "issueDate" | "notes"> = {},
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.createCreditNote,
     stripUndefined({
       id,
       ...options,
     }),
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 
 export async function deleteInvoice(id: string) {
-  const saved = await rpcMutation<{ success: boolean }>(
+  const saved = await rpcMutation(
     api.invoices.deleteInvoice,
     { id },
   );
@@ -316,10 +318,10 @@ export async function updateInvoiceLanguage(
   version: number | undefined,
   language: Language,
 ) {
-  const saved = await rpcMutation<InvoiceRecord>(
+  const saved = await rpcMutation(
     api.invoices.updateInvoiceLanguage,
     { id, expectedVersion: version, language },
   );
-  return saved;
+  return saved as InvoiceRecord;
 }
 

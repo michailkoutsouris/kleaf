@@ -115,7 +115,7 @@ function mapComponent(c: Component, inv: InvItem) {
   };
 }
 
-const listProductComponents = defineHandler(async ({ db, args }) => {
+const listProductComponents = defineHandler("productComponents.listProductComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Product not found");
   assertComponentsEditable(product);
@@ -136,7 +136,7 @@ const listProductComponents = defineHandler(async ({ db, args }) => {
   };
 });
 
-const upsertProductComponent = defineHandler(async ({ pool, session, args }) => {
+const upsertProductComponent = defineHandler("productComponents.upsertProductComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
@@ -153,7 +153,7 @@ const upsertProductComponent = defineHandler(async ({ pool, session, args }) => 
   );
 });
 
-const deleteProductComponent = defineHandler(async ({ pool, session, args }) => {
+const deleteProductComponent = defineHandler("productComponents.deleteProductComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
@@ -179,7 +179,7 @@ async function mapBundleLink(db: Db, link: BundleLink) {
   };
 }
 
-const listBundleComponents = defineHandler(async ({ db, args }) => {
+const listBundleComponents = defineHandler("productBundles.listBundleComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceBundleComponents)
@@ -188,7 +188,7 @@ const listBundleComponents = defineHandler(async ({ db, args }) => {
   return Promise.all(links.map((l) => mapBundleLink(db, l)));
 });
 
-const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
+const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponent", async ({ pool, session, args }) => {
   const quantityRequired = Number(args.quantityRequired ?? 0);
   if (!Number.isFinite(quantityRequired) || quantityRequired <= 0) {
     throw new HttpError(400, "Bundle item quantity must be greater than zero");
@@ -211,7 +211,7 @@ const upsertBundleComponent = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteBundleComponent = defineHandler(async ({ pool, session, args }) => {
+const deleteBundleComponent = defineHandler("productBundles.deleteBundleComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
@@ -242,7 +242,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
   };
 }
 
-const listProductSuppliers = defineHandler(async ({ db, args }) => {
+const listProductSuppliers = defineHandler("productSuppliers.listProductSuppliers", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
   if (!product) throw new HttpError(404, "Catalog item not found");
   const links = (await db.select().from(productServiceSuppliers)
@@ -252,7 +252,7 @@ const listProductSuppliers = defineHandler(async ({ db, args }) => {
   return Promise.all(links.map((l) => mapSupplierLink(db, l)));
 });
 
-const listSupplierProducts = defineHandler(async ({ db, args }) => {
+const listSupplierProducts = defineHandler("productSuppliers.listSupplierProducts", async ({ db, args }) => {
   const supplier = await findLive(db, inventorySuppliers, String(args.supplierId));
   if (!supplier) throw new HttpError(404, "Supplier not found");
   const links = (await db.select().from(productServiceSuppliers)
@@ -261,7 +261,7 @@ const listSupplierProducts = defineHandler(async ({ db, args }) => {
   return Promise.all(links.map((l) => mapSupplierLink(db, l)));
 });
 
-const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
+const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSupplier", async ({ pool, session, args }) => {
   const isPrimary = Boolean(args.isPrimary);
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -282,7 +282,7 @@ const upsertProductSupplier = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteProductSupplier = defineHandler(async ({ pool, session, args }) => {
+const deleteProductSupplier = defineHandler("productSuppliers.deleteProductSupplier", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));

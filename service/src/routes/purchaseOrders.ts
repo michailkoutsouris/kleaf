@@ -56,7 +56,7 @@ const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STAT
 function computePaidAmount(
   status: PaymentStatus,
   totalAmount: number,
-  nextPaid: number | undefined,
+  nextPaid: number | null | undefined,
   fallback = 0,
 ) {
   if (status === "paid") return money(totalAmount, totalAmount);
@@ -265,7 +265,7 @@ async function replaceOrderItems(
 
 // ── queries ─────────────────────────────────────────────────────────────────
 
-export const listPurchaseOrders = defineHandler(async ({ db, args }) => {
+export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
   const limit = args.limit ?? 200;
   const q = String(args.q ?? "").trim().toLowerCase();
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
@@ -296,7 +296,7 @@ export const listPurchaseOrders = defineHandler(async ({ db, args }) => {
   );
 });
 
-const getPurchaseOrder = defineHandler(async ({ db, args }) => {
+const getPurchaseOrder = defineHandler("purchaseOrders.getPurchaseOrder", async ({ db, args }) => {
   const order = await findLive(db, purchaseOrders, String(args.id));
   if (!order) return null;
   return mapPurchaseOrder(db, order, {
@@ -305,7 +305,8 @@ const getPurchaseOrder = defineHandler(async ({ db, args }) => {
   });
 });
 
-export const listExpenses = defineHandler(async ({ db }) => {
+/** Every live expense and order as the Expenses tab and the dashboard list them (not an RPC of its own). */
+export const listExpenses = async ({ db }: { db: Db }) => {
   const [orders, suppliers, defaultCurrency] = await Promise.all([
     db.select().from(purchaseOrders),
     db.select().from(inventorySuppliers),
@@ -340,7 +341,7 @@ export const listExpenses = defineHandler(async ({ db }) => {
           orderStatus: o.status ?? "draft",
         };
       });
-});
+};
 
 // ── mutations ───────────────────────────────────────────────────────────────
 
@@ -354,7 +355,7 @@ export type NewPurchaseOrder = {
   /** The location asked for, else `inheritedLocationId`, else the default (`resolveLocation`). */
   locationId?: unknown;
   inheritedLocationId?: string | null;
-  status?: string;
+  status?: PurchaseOrderStatus;
   orderDate: string;
   expectedDate?: string | null;
   notes?: string | null;
@@ -362,7 +363,7 @@ export type NewPurchaseOrder = {
   /** What made the order by itself; the window words it. */
   sourceType?: "auto_replenishment";
   paymentStatus?: unknown;
-  paidAmount?: number;
+  paidAmount?: number | null;
   paymentMethod?: PaymentMethod | null;
   paymentReference?: string | null;
   shippingAddress?: string | null;
@@ -370,7 +371,7 @@ export type NewPurchaseOrder = {
   discountAmount?: number;
   currency?: string | null;
   /** An order's lines. */
-  items?: Array<Record<string, any>>;
+  items?: Array<Record<string, any>> | null;
   /** An expense's amount. */
   amount?: number;
 };
@@ -437,7 +438,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   return created;
 }
 
-const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
+const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", async ({ pool, session, args }) => {
   const hasLineItems = Array.isArray(args.items) && args.items.length > 0;
   const subtotal = typeof args.subtotal === "number" ? money(args.subtotal, 0) : null;
 
@@ -457,7 +458,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
           kind,
           supplierId: String(args.supplierId),
           locationId: args.locationId,
-          status: toOptionalString(args.status) ?? "draft",
+          status: args.status ?? "draft",
           orderDate: toOptionalString(args.orderDate) ?? session.today,
           expectedDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
@@ -524,7 +525,7 @@ const upsertPurchaseOrder = defineHandler(async ({ pool, session, args }) => {
         const totals = await replaceOrderItems(
           tx,
           existing,
-          args.items,
+          args.items ?? [],
         );
         set.subtotal = totals.subtotal;
         set.taxAmount = totals.taxAmount;
@@ -590,7 +591,7 @@ async function assertOrderStatusChange(
   }
 }
 
-const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
+const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
@@ -618,12 +619,12 @@ const approvePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) => {
+const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOrderStatus", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
       await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
-      const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: String(args.status) });
+      const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: args.status });
       const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
         { db: tx, session, args },
@@ -641,9 +642,9 @@ const updatePurchaseOrderStatus = defineHandler(async ({ pool, session, args }) 
   );
 });
 
-const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
+const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder", async ({ pool, session, args }) => {
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
-  const received = await runMutation({ pool, args },
+  const received = await runMutation<{ receiptId: string; orderStatus: PurchaseOrderStatus }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
       if (orderNeedsApproval(order, (await readSettings(tx)).approvalThreshold)) {
@@ -794,7 +795,7 @@ const receivePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
   return received;
 });
 
-const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
+const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await findByPublicId(tx, purchaseOrders, args.id);
@@ -829,7 +830,7 @@ const deletePurchaseOrder = defineHandler(async ({ pool, session, args }) => {
  * primary supplier are skipped and reported back. Nothing is received/costed
  * here — the drafts are editable before sending.
  */
-const createReplenishmentDraft = defineHandler(async ({ pool, session, args }) => {
+const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishmentDraft", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx }) => {
       const candidates = (

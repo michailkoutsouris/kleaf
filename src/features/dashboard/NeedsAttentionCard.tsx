@@ -8,13 +8,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { formatAttentionDetail, type AttentionCategory } from "@/lib/attention-detail";
+import { formatAttentionDetail } from "@/lib/attention-detail";
+import type { ReminderCategory } from "@/shared/vocabularies";
 import { resolveLink } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
-const CATEGORY_META: Record<AttentionCategory, { icon: typeof PackageIcon; group: GroupKey }> = {
+const CATEGORY_META: Record<ReminderCategory, { icon: typeof PackageIcon; group: GroupKey }> = {
   low_stock: { icon: PackageIcon, group: "stock" },
   receivable: { icon: CoinsIcon, group: "collect" },
   bill_due: { icon: CoinsIcon, group: "pay" },

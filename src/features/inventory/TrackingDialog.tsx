@@ -18,9 +18,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { InventoryItem } from "./inventory-storage";
 import {
   lookupSerial,
-  type LotRecord,
   type SerialLookupMatch,
-  type SerialRecord,
 } from "./tracking-storage";
 import { errorToast } from "@/lib/errors";
 import { itemTitle } from "./inventory-ui";
@@ -49,12 +47,12 @@ export function TrackingDialog({
   const { timeZone } = useBusiness();
   const uid = useId();
   const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
-  const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery<SerialRecord[]>(
+  const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery(
     api.tracking.listSerials,
     { itemId: item?.id ?? "" },
     { enabled: open && mode === "serial" },
   );
-  const { data: lotData, error: lotError, refetch: refetchLots } = useRpcQuery<LotRecord[]>(
+  const { data: lotData, error: lotError, refetch: refetchLots } = useRpcQuery(
     api.tracking.listLots,
     { itemId: item?.id ?? "", includeEmpty: true },
     { enabled: open && mode === "lot" },

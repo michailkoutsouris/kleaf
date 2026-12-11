@@ -18,7 +18,7 @@ import {
   z,
 } from "./common";
 import { avatarUpload } from "./files";
-import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
+import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import {
   ADDRESS_MAX,
@@ -133,7 +133,7 @@ const upsertInventoryItem = z
     weightKg: quantity.optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),
-    trackingMode: z.enum(["serial", "lot"]).optional().nullable(),
+    trackingMode: z.enum(TRACKING_MODES).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),
@@ -163,7 +163,7 @@ const createStockMovement = z
   .object({
     ...mutationBase,
     itemId: idArg,
-    movementType: z.enum(STOCK_MOVEMENT_TYPES.values).optional(),
+    movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
     quantity: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
     referenceType: z.string().max(100).optional().nullable(),

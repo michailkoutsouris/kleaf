@@ -8,11 +8,10 @@ import {
   money,
   dateString,
   optionalIdArg,
-  shortText,
   taxGroupId,
   z,
 } from "./common";
-import { LISTING_STATUSES } from "../../../src/shared/vocabularies";
+import { ACQUISITION_SOURCES, LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { LISTING_MAX } from "../../../src/shared/field-limits";
 
@@ -23,7 +22,7 @@ const upsertVehicleSalesListing = z
     vehicleId: idArg,
     acquisitionCost: money.optional().nullable(),
     acquisitionDate: dateString.optional().nullable(),
-    acquisitionSource: shortText.optional().nullable(),
+    acquisitionSource: z.enum(ACQUISITION_SOURCES.values).optional().nullable(),
     askingPrice: money.optional().nullable(),
     taxGroupId,
     minimumPrice: money.optional().nullable(),

@@ -21,7 +21,6 @@ import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber, quoteDocument } from "./quote-document";
-import type { IssuerProfile } from "@/shared/business-documents";
 import { type QuoteRecord } from "./quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
 import { useSettings } from "@/context/BusinessContext";
@@ -53,14 +52,14 @@ export function QuoteDetailDialog({
 
   // Fetch the full quote (line items + email are omitted from listQuotes) once
   // open, for its items and email; status and totals come from the list row.
-  const { data: full } = useRpcQuery<QuoteRecord | null>(
+  const { data: full } = useRpcQuery(
     api.quotes.getQuote,
     { id: quote?.id },
     { enabled: open && Boolean(quote?.id) },
   );
 
   // The issuer details the quote's PDF, email draft and printout carry.
-  const { data: profile } = useRpcQuery<IssuerProfile | null>(
+  const { data: profile } = useRpcQuery(
     api.businessProfile.getBusinessProfile,
     {},
     { enabled: open },

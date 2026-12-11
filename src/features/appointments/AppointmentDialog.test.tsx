@@ -15,7 +15,7 @@ vi.mock("./appointments-storage", async (importOriginal) => ({
   saveServiceAppointment: (...args: unknown[]) => saveMock(...args),
 }));
 
-const diagnosis: ServiceAppointmentRecord = {
+const diagnosis = {
   id: "APT-AAAABBBB",
   publicId: "APT-AAAABBBB",
   vehicleId: "VEH-AAAABBBB",
@@ -27,7 +27,7 @@ const diagnosis: ServiceAppointmentRecord = {
   appointmentType: "diagnosis",
   createdAt: 0,
   version: 3,
-};
+} as ServiceAppointmentRecord;
 
 describe("AppointmentDialog", () => {
   // Regression: the schedule's dialog always saved "service" and dropped the
@@ -42,6 +42,23 @@ describe("AppointmentDialog", () => {
     await waitFor(() =>
       expect(saveMock).toHaveBeenCalledWith(
         expect.objectContaining({ appointmentType: "diagnosis", vehicleId: "VEH-AAAABBBB", personnelId: "PER-AAAABBBB" }),
+        { id: "APT-AAAABBBB", expectedVersion: 3 },
+      ),
+    );
+  });
+
+  // Regression: a customer with no phone or email on record sent null, which the form refused.
+  it("saves a customer's appointment that has no phone or email on record", async () => {
+    saveMock.mockResolvedValue(diagnosis);
+    const services = [{ id: "PSV-AAAABBBB", customName: "Check", isActive: true } as StoreCatalogItem];
+    const appointment = { ...diagnosis, customerId: "CUS-AAAABBBB", customerName: "Ann", customerPhone: null, customerEmail: null };
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={appointment} services={services} />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+
+    await waitFor(() =>
+      expect(saveMock).toHaveBeenCalledWith(
+        expect.objectContaining({ customerId: "CUS-AAAABBBB", customerName: "Ann", customerPhone: undefined }),
         { id: "APT-AAAABBBB", expectedVersion: 3 },
       ),
     );

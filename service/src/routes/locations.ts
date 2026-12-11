@@ -111,13 +111,13 @@ export async function importLocationMatcher(db: Db) {
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
-const listLocations = defineHandler(async ({ db }) => {
+const listLocations = defineHandler("locations.listLocations", async ({ db }) => {
   const rows = await db.select().from(locations).where(NOT_DELETED()).orderBy(asc(locations.name));
   const defaultId = (await findDefault(db))?.publicId;
   return rows.map((row) => locationResponse(row, defaultId));
 });
 
-const getLocation = defineHandler(async ({ db, args }) => {
+const getLocation = defineHandler("locations.getLocation", async ({ db, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findByPublicId(db, locations, id);
@@ -126,7 +126,7 @@ const getLocation = defineHandler(async ({ db, args }) => {
 });
 
 
-const upsertLocation = defineHandler(async ({ pool, session, args }) => {
+const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, session, args }) => {
   const type: LocationType = args.type ?? "warehouse";
   const name: string = args.name;
   return await runMutation({ pool, args },
@@ -203,7 +203,7 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
   );
 });
 
-const deleteLocation = defineHandler(async ({ session, args, pool }) =>
+const deleteLocation = defineHandler("locations.deleteLocation", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Every reference is a MANUAL blocker: locationId is mandatory on its
     // dependents, so we never auto-unlink; the owner reassigns them first.
