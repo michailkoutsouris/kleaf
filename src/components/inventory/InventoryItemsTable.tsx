@@ -12,7 +12,7 @@ import { formatNumber } from "@/lib/formats";
 import { deleteInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus } from "@/lib/inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t, useLanguage } from "@/lib/i18n";
-import { formatUnitLabel } from "@/lib/unit-options";
+import { formatQuantity } from "@/lib/unit-options";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InventoryItemActionsMenu } from "@/components/inventory/InventoryItemActionsMenu";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -148,7 +148,7 @@ const InventoryItemsTable = ({
           return (
             <div className="whitespace-nowrap">
               <DataTableNumericText>
-                {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
+                {formatQuantity(item.currentStock, item.unit)}
               </DataTableNumericText>
               {(item.reservedStock ?? 0) > 0 ? (
                 <span className="text-xs text-muted-foreground">

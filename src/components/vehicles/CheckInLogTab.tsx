@@ -10,7 +10,8 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry } from "@/components/ui/field";
+import { NOTES_MAX } from "@/shared/field-limits";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";

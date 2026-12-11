@@ -4,6 +4,7 @@ import { Field, FieldLabel, FieldRow, FieldWarning } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
 import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
+import { TAX_IDENTITY_MAX } from "@/lib/validation";
 
 /**
  * A party's tax ID and tax office, as customers and suppliers have them.
@@ -33,7 +34,7 @@ export function TaxIdFields({
           value={taxId}
           onChange={(e) => onChange({ taxId: e.target.value })}
           placeholder={t("Enter tax ID")}
-          maxLength={30}
+          maxLength={TAX_IDENTITY_MAX.taxId}
           aria-describedby={warning ? `${uid}-taxId-warning` : undefined}
         />
         {warning && <FieldWarning id={`${uid}-taxId-warning`}>{warning}</FieldWarning>}
@@ -46,7 +47,7 @@ export function TaxIdFields({
           value={taxOffice}
           onChange={(e) => onChange({ taxOffice: e.target.value })}
           placeholder={t("Enter tax office")}
-          maxLength={100}
+          maxLength={TAX_IDENTITY_MAX.taxOffice}
         />
       </Field>
     </FieldRow>

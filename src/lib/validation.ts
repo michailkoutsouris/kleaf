@@ -5,97 +5,12 @@ import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
 import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, SALE_PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
-import { MILEAGE_MAX } from "../shared/field-limits";
+import { MILEAGE_MAX, NOTES_MAX } from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
   type PhoneContext,
 } from "../shared/phone";
-
-/**
- * International Tax ID (VAT/TIN) validation patterns
- * Supports major international tax systems
- */
-const INTERNATIONAL_TAX_ID_PATTERNS: Record<string, RegExp> = {
-  // European VAT Numbers (with country prefix)
-  EU: /^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/, // Format: CCNNXXXXXXXX (CC=country, NN=type/number)
-  // Greece (Greek Tax Authority - ΑΦΜ) - 9 digits
-  GR: /^(\d{9})$|^(EL\d{9})$/,
-  // Germany (Umsatzsteuer-Identifikationsnummer) - DE + 9 digits
-  DE: /^DE\d{9}$/,
-  // France (Numéro de TVA) - FR + 11 characters
-  FR: /^FR[0-9A-Z]{2}[0-9]{9}$/,
-  // Italy (Partita IVA) - 11 digits
-  IT: /^(\d{11})$|^(IT\d{11})$/,
-  // Spain (NIF/CIF) - 9 characters
-  ES: /^([A-Z]\d{7}[0-9A-Z]|\d{8}[A-Z])$|^(ES[A-Z0-9]{9})$/,
-  // United Kingdom - 12 digits (format: GBNNNNNNNNNNNN)
-  GB: /^GB\d{12}$|^\d{12}$/,
-  // Poland - 10 digits
-  PL: /^PL\d{10}$|\d{10}$/,
-  // Netherlands - 12 digits (format: NLUUUUUUUUUUB01)
-  NL: /^NL\d{12}B\d{2}$|\d{12}$/,
-  // Belgium - 12 digits (format: BEUUUUUUUUUUU)
-  BE: /^BE\d{12}$|\d{12}$/,
-  // Austria - 9 digits (format: ATU + 8 digits)
-  AT: /^ATU\d{8}$|\d{9}$/,
-  // Portugal - 9 digits
-  PT: /^PT\d{9}$|\d{9}$/,
-  // Ireland - 8 digits + letters
-  IE: /^IE\d{7}[A-Z]{1,2}$|\d{7}[A-Z]{1,2}$/,
-  // Finland - 8 digits
-  FI: /^FI\d{8}$|\d{8}$/,
-  // Denmark - 8 digits
-  DK: /^DK\d{8}$|\d{8}$/,
-  // Sweden - 12 digits
-  SE: /^SE\d{12}$|\d{12}$/,
-  // USA - EIN (Employer Identification Number) - 9 digits (format: XX-XXXXXXX)
-  US: /^\d{2}-\d{7}$|\d{9}$/,
-  // Canada - Business Number - 9 digits + program ID
-  CA: /^\d{2}[R]\d{6}$|\d{9}$/,
-  // Australia - ABN - 11 digits
-  AU: /^\d{11}$/,
-  // New Zealand - GST Number - 9 digits with optional dashes
-  NZ: /^\d{2}-\d{3}-\d{3}|\d{9}$/,
-  // Switzerland - UID (Unternehmens-Identifikationsnummer) - 12 digits
-  CH: /^CHE\d{9}$|\d{12}$/,
-  // Norway - Organisasjonsnummer - 9 digits
-  NO: /^\d{9}$/,
-  // India - GSTIN - 15 alphanumeric
-  IN: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/,
-  // Brazil - CNPJ - 14 digits
-  BR: /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{14}$/,
-  // Mexico - RFC - 13 alphanumeric
-  MX: /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/,
-  // Japan - Corporate Number - 13 digits
-  JP: /^\d{13}$/,
-  // Singapore - UEN - 9 or 10 characters
-  SG: /^[0-9]{8}[A-Z]{1,2}$|^[0-9]{9}[A-Z]$|\d{8,10}$/,
-  // Hong Kong - BRN - 8 digits
-  HK: /^\d{8}$/,
-  // South Korea - BRN - 12 digits
-  KR: /^\d{12}$/,
-};
-
-/**
- * Validate international Tax ID / VAT Number
- * Accepts formats with or without country prefix
- */
-const validateInternationalTaxId = (taxId: string): boolean => {
-  if (!taxId || taxId.length < 6) return false;
-
-  const normalized = taxId.replace(/[\s./-]/g, "").toUpperCase();
-
-  // Check if it matches any known pattern
-  for (const pattern of Object.values(INTERNATIONAL_TAX_ID_PATTERNS)) {
-    if (pattern.test(normalized)) {
-      return true;
-    }
-  }
-
-  // Fallback: Accept any combination of 6-30 alphanumeric characters
-  return /^[A-Z0-9]{6,30}$/.test(normalized);
-};
 
 const INVALID_COUNTRY_MESSAGE = "Please select a valid country";
 const INVALID_CURRENCY_MESSAGE = "Please select a valid currency";
@@ -185,58 +100,6 @@ const currencyCodeSchema = z
     return normalized;
   });
 
-// Supplier validation schema
-export const supplierSchema = z.object({
-  /** The business country (alpha-2): a phone with no country of its own is read in it. */
-  businessCountry: z.string().optional(),
-  name: z
-    .string()
-    .min(2, "Supplier name must be at least 2 characters")
-    .max(100, "Supplier name must not exceed 100 characters")
-    .trim()
-    .refine(
-      (val) => /^[α-ωΑ-Ωa-zA-Z0-9\s\-.,&'()]*$/.test(val),
-      "Invalid characters in supplier name"
-    ),
-  taxId: z
-    .string()
-    .min(6, "Tax ID must be at least 6 characters")
-    .max(30, "Tax ID must not exceed 30 characters")
-    .transform((val) => val.replace(/[\s./-]/g, "").toUpperCase()),
-  phone: z
-    .string()
-    .max(30)
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { businessCountry: data.businessCountry },
-    ctx,
-    ["phone"],
-  );
-
-  if (phone === z.NEVER) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-  };
-});
-
-type SupplierInput = z.infer<typeof supplierSchema>;
 
 const billStatusSchema = z.enum(PAYMENT_STATUSES.values, {
   errorMap: () => ({ message: "Invalid status" }),
@@ -308,7 +171,59 @@ export const billSchema = z
     }
   );
 
-type BillInput = z.infer<typeof billSchema>;
+
+/**
+ * Each string field's longest length in a form schema, for its input's
+ * maxLength, so a form states a limit only in its schema.
+ */
+export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<keyof z.input<S>, number>> {
+  const unwrap = (type: z.ZodTypeAny): z.ZodTypeAny =>
+    type instanceof z.ZodEffects
+      ? unwrap(type.innerType())
+      : type instanceof z.ZodOptional || type instanceof z.ZodNullable
+        ? unwrap(type.unwrap())
+        : type instanceof z.ZodDefault
+          ? unwrap(type.removeDefault())
+          : type;
+  const object = unwrap(schema);
+  if (!(object instanceof z.ZodObject)) return {};
+  const limits: Record<string, number> = {};
+  for (const [key, field] of Object.entries(object.shape as z.ZodRawShape)) {
+    const text = unwrap(field);
+    if (text instanceof z.ZodString && text.maxLength != null) limits[key] = text.maxLength;
+  }
+  return limits as Partial<Record<keyof z.input<S>, number>>;
+}
+
+/** A party's address, as customers, suppliers and the AddressFields group take it. */
+const addressFields = {
+  address: z.string().trim().max(255, "Address must not exceed 255 characters").optional(),
+  city: z.string().trim().max(100, "City must not exceed 100 characters").optional(),
+  postalCode: z.string().trim().max(20, "Postal code must not exceed 20 characters").optional(),
+  region: z.string().trim().max(100).optional(),
+};
+export const ADDRESS_MAX = maxLengths(z.object(addressFields));
+
+/** A party's tax identity, as customers, suppliers and the TaxIdFields group take it. */
+const taxIdentityFields = {
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(30, "Tax ID must not exceed 30 characters").optional(),
+  taxOffice: z.string().trim().max(100, "Tax office must not exceed 100 characters").optional(),
+};
+export const TAX_IDENTITY_MAX = maxLengths(z.object(taxIdentityFields));
+
+const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(255, "Email must not exceed 255 characters")
+  .optional()
+  .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format");
+
+const phoneField = z.string().trim().max(30, "Phone number must not exceed 30 characters").optional();
+
+/** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
+const notesField = z.string().trim().max(NOTES_MAX, "Notes must not exceed 2000 characters").optional();
 
 // Customer validation schema
 export const customerSchema = z.object({
@@ -319,64 +234,25 @@ export const customerSchema = z.object({
   }),
   fullName: z
     .string()
+    .trim()
+    .min(1, "Customer name is required")
     .min(2, "Customer name must be at least 2 characters")
-    .max(200, "Customer name must not exceed 200 characters")
-    .trim(),
+    .max(200, "Customer name must not exceed 200 characters"),
   companyName: z
     .string()
+    .trim()
     .max(200, "Company name must not exceed 200 characters")
-    .trim()
     .optional(),
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z
-    .string()
-    .max(30, "Tax ID must not exceed 30 characters")
-    .optional(),
-  taxOffice: z
-    .string()
-    .max(100, "Tax office must not exceed 100 characters")
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-  phone: z
-    .string()
-    .max(30, "Phone number must not exceed 30 characters")
-    .trim()
-    .optional(),
-  address: z
-    .string()
-    .max(255, "Address must not exceed 255 characters")
-    .trim()
-    .optional(),
-  city: z
-    .string()
-    .max(100, "City must not exceed 100 characters")
-    .trim()
-    .optional(),
-  postalCode: z
-    .string()
-    .max(20, "Postal code must not exceed 20 characters")
-    .trim()
-    .optional(),
+  ...taxIdentityFields,
+  email: emailField,
+  phone: phoneField,
+  ...addressFields,
   country: requiredCountrySchema,
   preferredContactMethod: z.enum(["email", "phone", "sms"], {
     errorMap: () => ({ message: "Invalid contact method" }),
   }),
   marketingConsent: z.boolean(),
-  notes: z
-    .string()
-    .max(2000, "Notes must not exceed 2000 characters")
-    .trim()
-    .optional(),
+  notes: notesField,
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
@@ -395,7 +271,6 @@ export const customerSchema = z.object({
   };
 });
 
-type CustomerInput = z.infer<typeof customerSchema>;
 
 const bookingObjectSchema = z.object({
   /** The business country (alpha-2): a phone with no country of its own is read in it. */
@@ -457,7 +332,6 @@ function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
 
 export const bookingSchema = withBookingNormalization(bookingObjectSchema);
 
-type BookingInput = z.infer<typeof bookingSchema>;
 
 export const inventoryCategorySchema = z.object({
   name: z
@@ -479,7 +353,6 @@ export const inventoryCategorySchema = z.object({
     .optional(),
 });
 
-type InventoryCategoryInput = z.infer<typeof inventoryCategorySchema>;
 
 type InventoryItemSupplierInput = {
   supplierId: string;
@@ -566,7 +439,6 @@ export const purchaseOrderSchema = z.object({
     .min(1, "Please add at least one item"),
 });
 
-type PurchaseOrderInput = z.infer<typeof purchaseOrderSchema>;
 
 export const purchaseOrderReceiptSchema = z.object({
   receiptNotes: z.string().max(2000).trim().optional(),
@@ -581,23 +453,17 @@ export const purchaseOrderReceiptSchema = z.object({
     .min(1, "Please enter quantities to receive"),
 });
 
-type PurchaseOrderReceiptInput = z.infer<typeof purchaseOrderReceiptSchema>;
 
 const inventorySupplierContactSchema = z.object({
-  name: z.string().min(1).max(100).trim(),
-  role: z.string().max(100).trim().optional(),
-  email: z
-    .string()
-    .max(255)
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  phone: z.string().max(30).trim().optional(),
-  mobile: z.string().max(30).trim().optional(),
+  name: z.string().trim().min(1).max(100),
+  role: z.string().trim().max(100).optional(),
+  email: emailField,
+  phone: phoneField,
+  mobile: phoneField,
   isPrimary: z.boolean().optional(),
-  notes: z.string().max(500).trim().optional(),
+  notes: z.string().trim().max(500).optional(),
 });
+export const SUPPLIER_CONTACT_MAX = maxLengths(inventorySupplierContactSchema);
 
 type InventorySupplierContactInput = {
   name: string;
@@ -614,37 +480,28 @@ export const inventorySupplierProfileSchema = z.object({
   businessCountry: z.string().optional(),
   name: z
     .string()
-    .min(2, "Supplier name must be at least 2 characters")
-    .max(100, "Supplier name must not exceed 100 characters")
-    .trim(),
-  legalName: z.string().max(200).trim().optional(),
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(30).optional(),
-  taxOffice: z.string().max(100).trim().optional(),
-  supplierType: inventorySupplierTypeSchema,
-  notes: z.string().max(2000).trim().optional(),
-  rating: z.number().int().min(0).max(5).optional(),
-  email: z
-    .string()
-    .max(255)
     .trim()
-    .toLowerCase()
-    .optional()
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  phone: z.string().max(30).trim().optional(),
-  mobile: z.string().max(30).trim().optional(),
-  website: z.string().max(255).trim().optional(),
-  address: z.string().max(255).trim().optional(),
-  city: z.string().max(100).trim().optional(),
-  postalCode: z.string().max(20).trim().optional(),
+    .min(1, "Supplier name is required")
+    .min(2, "Supplier name must be at least 2 characters")
+    .max(100, "Supplier name must not exceed 100 characters"),
+  legalName: z.string().trim().max(200).optional(),
+  ...taxIdentityFields,
+  supplierType: inventorySupplierTypeSchema,
+  notes: notesField,
+  rating: z.number().int().min(0).max(5).optional(),
+  email: emailField,
+  phone: phoneField,
+  mobile: phoneField,
+  website: z.string().trim().max(255).optional(),
+  ...addressFields,
   country: optionalCountrySchema,
   paymentTerms: inventorySupplierPaymentTermsSchema,
   paymentMethod: inventorySupplierPaymentMethodSchema,
   creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
   // None named: the supplier takes the business currency.
   currency: currencyCodeSchema.optional(),
-  bankName: z.string().max(200).trim().optional(),
-  bankIban: z.string().max(50).trim().optional(),
+  bankName: z.string().trim().max(200).optional(),
+  bankIban: z.string().trim().toUpperCase().max(50).optional(),
   contacts: z
     .array(inventorySupplierContactSchema)
     .max(50),
@@ -703,7 +560,6 @@ export const inventorySupplierProfileSchema = z.object({
   };
 });
 
-type InventorySupplierProfileInput = z.infer<typeof inventorySupplierProfileSchema>;
 
 export const customerSaleSchema = z.object({
   customerId: z.string().min(1).nullable(),
@@ -731,7 +587,6 @@ export const customerSaleSchema = z.object({
     .min(1, "Add at least one product or service"),
 });
 
-type CustomerSaleInput = z.infer<typeof customerSaleSchema>;
 
 // Catalog item validation schema
 export const catalogItemSchema = z.object({
@@ -760,7 +615,6 @@ export const catalogItemSchema = z.object({
     .optional(),
 });
 
-type CatalogItemInput = z.infer<typeof catalogItemSchema>;
 
 export const catalogManualTemplateSchema = z.object({
   // The classification code is optional and never decides the item type.
@@ -786,46 +640,7 @@ export const catalogManualTemplateSchema = z.object({
     .optional(),
 });
 
-type CatalogManualTemplateInput = z.infer<typeof catalogManualTemplateSchema>;
 
-// Supplier edit validation schema (partial)
-export const supplierEditSchema = z.object({
-  /** The business country (alpha-2): a phone with no country of its own is read in it. */
-  businessCountry: z.string().optional(),
-  phone: z
-    .string()
-    .max(30)
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { businessCountry: data.businessCountry },
-    ctx,
-    ["phone"],
-  );
-
-  if (phone === z.NEVER) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-  };
-});
-
-type SupplierEditInput = z.infer<typeof supplierEditSchema>;
 
 /** Every issue a schema finds, by its top-level field, with translated messages. */
 export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
@@ -850,33 +665,9 @@ export const validateInput = <S extends z.ZodTypeAny>(
   return result.success ? { success: true, data: result.data } : { success: false, error: t(result.error.errors[0].message) };
 };
 
-// Extract the first validation error message from a react-hook-form FieldErrors tree.
-// Used by dialogs that bind useForm({ resolver: zodResolver }) to surface a single toast
-// on submit. Works with arbitrarily nested arrays/objects.
-type RhfErrorNode = { message?: string } | Record<string, unknown> | undefined;
-
-export const getFirstErrorMessage = (errors: unknown): string | undefined => {
-  if (!errors || typeof errors !== "object") return undefined;
-  const node = errors as RhfErrorNode;
-  if (node && typeof node === "object" && "message" in node) {
-    const message = (node as { message?: unknown }).message;
-    if (typeof message === "string" && message.length > 0) {
-      return t(message);
-    }
-  }
-  for (const value of Object.values(node as Record<string, unknown>)) {
-    const nested = getFirstErrorMessage(value);
-    if (nested) return nested;
-  }
-  return undefined;
-};
-
 // ────────────────────────────────────────────────────────────────────
-// Additional schemas added for Phase 1 hardening — all new dialog /
-// in-page-edit surfaces that previously had no Zod coverage.
-// Schemas are shaped for `useForm` + `zodResolver`: dialogs keep string
-// form state (because inputs are strings) and these schemas preprocess
-// strings to numbers, so the validated onSubmit payload is typed.
+// Dialogs keep string form state (inputs are strings) and these schemas
+// preprocess strings to numbers, so what useFormErrors' check returns is typed.
 // ────────────────────────────────────────────────────────────────────
 
 const requiredMoneyString = (options?: { min?: number; max?: number }) =>
@@ -892,7 +683,7 @@ const requiredMoneyString = (options?: { min?: number; max?: number }) =>
       return value;
     },
     z
-      .number({ invalid_type_error: "Amount is required" })
+      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
       .min(options?.min ?? 0, "Amount cannot be negative")
       .max(options?.max ?? MONEY_MAX, "Amount too large"),
   );
@@ -980,7 +771,7 @@ export const stockAdjustmentSchema = z.object({
       return value;
     },
     z
-      .number({ invalid_type_error: "Please enter a valid quantity" })
+      .number({ required_error: "Please enter a valid quantity", invalid_type_error: "Please enter a valid quantity" })
       .positive("Please enter a valid quantity")
       .max(MONEY_MAX, "Quantity too large"),
   ),
@@ -1005,15 +796,8 @@ export const businessProfileSchema = z.object({
     .max(200, "Company name must not exceed 200 characters")
     .trim()
     .optional(),
-  taxId: z
-    .string()
-    .max(30, "Tax ID must not exceed 30 characters")
-    .trim()
-    .optional()
-    .refine(
-      (val) => !val || validateInternationalTaxId(val),
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)",
-    ),
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(30, "Tax ID must not exceed 30 characters").trim().optional(),
   gemiNumber: z.string().max(50).trim().optional(),
   gemiOffice: z.string().max(200).trim().optional(),
   taxOffice: z.string().max(200).trim().optional(),
@@ -1145,7 +929,6 @@ export const vehicleSchema = z
     },
   );
 
-type VehicleInput = z.infer<typeof vehicleSchema>;
 
 const repairOrderItemSchema = z
   .object({
@@ -1195,7 +978,6 @@ const repairOrderItemSchema = z
     },
   );
 
-type RepairOrderItemInput = z.infer<typeof repairOrderItemSchema>;
 
 export const repairOrderSchema = z.object({
   vehicleId: z.string().min(1, "Vehicle is required"),
@@ -1227,7 +1009,6 @@ export const repairOrderSchema = z.object({
   items: z.array(repairOrderItemSchema).max(200).optional(),
 });
 
-type RepairOrderInput = z.infer<typeof repairOrderSchema>;
 
 export const serviceAppointmentSchema = z
   .object({
@@ -1274,7 +1055,6 @@ export const serviceAppointmentSchema = z
     },
   );
 
-type ServiceAppointmentInput = z.infer<typeof serviceAppointmentSchema>;
 
 export const vehicleSalesListingSchema = z.object({
   vehicleId: z.string().min(1, "Vehicle is required"),
@@ -1313,7 +1093,6 @@ export const vehicleSalesListingSchema = z.object({
   taxGroupId: z.string().max(64).nullable().optional(),
 });
 
-type VehicleSalesListingInput = z.infer<typeof vehicleSalesListingSchema>;
 
 export const vehicleSalesListingMarkSoldSchema = z.object({
   soldToCustomerId: z.string().min(1, "Customer is required"),
@@ -1327,9 +1106,6 @@ export const vehicleSalesListingMarkSoldSchema = z.object({
   taxGroupId: z.string().max(64).nullable().optional(),
 });
 
-type VehicleSalesListingMarkSoldInput = z.infer<
-  typeof vehicleSalesListingMarkSoldSchema
->;
 
 export const rentalAgreementSchema = z
   .object({
@@ -1385,7 +1161,6 @@ export const rentalAgreementSchema = z
     },
   );
 
-type RentalAgreementInput = z.infer<typeof rentalAgreementSchema>;
 
 export const rentalAgreementCloseSchema = z
   .object({
@@ -1409,9 +1184,6 @@ export const rentalAgreementCloseSchema = z
     damageNotes: z.string().max(2000).trim().optional(),
   });
 
-type RentalAgreementCloseInput = z.infer<
-  typeof rentalAgreementCloseSchema
->;
 
 
 
@@ -1474,5 +1246,4 @@ export const personnelSchema = z
     },
   );
 
-type PersonnelInput = z.infer<typeof personnelSchema>;
 

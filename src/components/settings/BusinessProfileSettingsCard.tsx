@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { Button } from "@/components/ui/button";
+import { FieldWarning } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -11,7 +12,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { saveBusinessProfile, type BusinessProfile } from "@/lib/settings-storage";
-import { businessRegistryLabels, taxIdLabel } from "@/lib/tax-id-warning";
+import { businessRegistryLabels, taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 import { toast } from "@/lib/toast";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 
@@ -38,6 +39,7 @@ export function BusinessProfileSettingsCard() {
   const [editMode, setEditMode] = useState(false);
   const [profile, setProfile] = useState<BusinessProfile>(EMPTY_PROFILE);
   const { saving, save } = useSave();
+  const uid = useId();
 
   // Show the saved profile whenever the owner is not editing it.
   useEffect(() => {
@@ -60,9 +62,10 @@ export function BusinessProfileSettingsCard() {
   };
 
   // One plain, hand-typed field per row; nothing is looked up online.
-  const textRow = (field: Exclude<keyof BusinessProfile, "businessProfession">, title: string, description?: string) => (
+  const textRow = (field: Exclude<keyof BusinessProfile, "businessProfession">, title: string, description?: string, warning?: string | null) => (
     <SettingsRow wideControl title={title} description={description}>
-      <Input value={profile[field]} onChange={(e) => change(field, e.target.value)} aria-label={title} />
+      <Input value={profile[field]} onChange={(e) => change(field, e.target.value)} aria-label={title} aria-describedby={warning ? `${uid}-${field}-warning` : undefined} />
+      {warning ? <FieldWarning id={`${uid}-${field}-warning`} className="mt-1">{warning}</FieldWarning> : null}
     </SettingsRow>
   );
 
@@ -89,7 +92,7 @@ export function BusinessProfileSettingsCard() {
     >
       <SettingsPanel>
         {textRow("companyName", t("Company Name"), t("The legal name your business trades under."))}
-        {textRow("taxId", taxIdLabel(countryAlpha2), t("Printed on every invoice and receipt."))}
+        {textRow("taxId", taxIdLabel(countryAlpha2), t("Printed on every invoice and receipt."), taxIdWarning(countryAlpha2, profile.taxId))}
         {textRow("taxOffice", t("Tax Office"))}
         {/* The registry's fields, where the business country's preset declares one. */}
         {registry ? (

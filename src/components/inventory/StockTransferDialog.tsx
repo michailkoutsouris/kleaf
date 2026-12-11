@@ -3,7 +3,8 @@ import { useState, useId } from "react";
 import { useLocationPicker } from "@/components/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { NOTES_MAX } from "@/shared/field-limits";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -19,7 +20,8 @@ import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { transferStock, type InventoryItem } from "@/lib/inventory-storage";
-import { formatUnitLabel } from "@/lib/unit-options";
+import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
+import { itemTitle } from "@/components/inventory/inventory-ui";
 import { errorToast } from "@/lib/errors";
 
 interface StockTransferDialogProps {
@@ -103,7 +105,7 @@ const StockTransferDialog = ({
       );
       toast({
         title: t("Stock transferred"),
-        description: `${qty} ${formatUnitLabel(item.unit)} · ${t("New stock")}: ${result.sourceStock}`,
+        description: `${formatQuantity(qty, item.unit)} · ${t("New stock")}: ${formatNumber(result.sourceStock)}`,
         actions: [toastLinks.inventory()],
       });
       onSaved?.();
@@ -122,18 +124,18 @@ const StockTransferDialog = ({
       open={open}
       onClose={onClose}
       title={t("Transfer stock")}
-      description={`${item.name} (${item.sku})`}
+      description={itemTitle(item)}
     >
       <div className="space-y-4">
         <StockFigures
           items={[
             {
               label: t("Available at source"),
-              value: `${formatNumber(available)} ${formatUnitLabel(item.unit)}`,
+              value: formatQuantity(available, item.unit),
             },
             {
               label: t("Left at source"),
-              value: `${formatNumber(Number.isFinite(qty) ? available - qty : available)} ${formatUnitLabel(item.unit)}`,
+              value: formatQuantity(Number.isFinite(qty) ? available - qty : available, item.unit),
               tone: qty > available ? "danger" : undefined,
             },
           ]}

@@ -2,7 +2,8 @@ import { Fragment, useState, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel, FieldToggle, useFormFill, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
+import { NOTES_MAX } from "@/shared/field-limits";
 import {
   Table,
   TableBody,

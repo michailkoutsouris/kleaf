@@ -12,7 +12,6 @@ import {
   inventorySupplierProfileSchema,
   personnelSchema,
   serviceAppointmentSchema,
-  supplierSchema,
   validateInput,
   validationIssues,
 } from "@/lib/validation";
@@ -86,27 +85,22 @@ describe("personnelSchema", () => {
   });
 });
 
-describe("supplierSchema", () => {
-  it("normalizes tax id and email while keeping valid values", () => {
-    const parsed = supplierSchema.parse({
-      businessCountry: "GR",
-      name: "Acme Supplies",
-      taxId: "el 123-456-789",
-      phone: "2101234567",
-      email: "  Sales@Acme.Example  ",
-    });
-
-    expect(parsed.taxId).toBe("EL123456789");
-    expect(parsed.email).toBe("sales@acme.example");
-    expect(parsed.phone).toBe("+302101234567");
-  });
+describe("inventorySupplierProfileSchema phones", () => {
+  const supplier = { name: "Berlin Teile", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] } as const;
 
   it("reads a phone typed without its code in the business country", () => {
-    expect(supplierSchema.parse({ businessCountry: "DE", name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("+493012345678");
+    expect(inventorySupplierProfileSchema.parse({ ...supplier, businessCountry: "DE", phone: "030 12345678" }).phone).toBe("+493012345678");
   });
 
   it("keeps a phone typed without its code as typed when the business has no country", () => {
-    expect(supplierSchema.parse({ name: "Berlin Teile", taxId: "DE123456789", phone: "030 12345678" }).phone).toBe("030 12345678");
+    expect(inventorySupplierProfileSchema.parse({ ...supplier, phone: "030 12345678" }).phone).toBe("030 12345678");
+  });
+
+  it("says a missing name is required before it says how short it is", () => {
+    expect(validationIssues(inventorySupplierProfileSchema, { ...supplier, name: "  " })[0]).toEqual({
+      field: "name",
+      message: "Supplier name is required",
+    });
   });
 });
 
@@ -282,11 +276,11 @@ describe("customerSaleSchema", () => {
 
 describe("validateInput", () => {
   it("returns validation error messages in Greek for a Greek UI and in English otherwise", () => {
-    const input = { name: "A", taxId: "123456789", phone: "21012" };
+    const input = { name: "A", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
 
     setLanguage("el");
     try {
-      const result = validateInput(supplierSchema, input);
+      const result = validateInput(inventorySupplierProfileSchema, input);
       expect(result.success).toBe(false);
       expect(result.error).toBe(
         "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες",
@@ -294,7 +288,7 @@ describe("validateInput", () => {
     } finally {
       setLanguage("en");
     }
-    expect(validateInput(supplierSchema, input).error).toBe(
+    expect(validateInput(inventorySupplierProfileSchema, input).error).toBe(
       "Supplier name must be at least 2 characters",
     );
   });

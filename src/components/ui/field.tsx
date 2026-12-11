@@ -4,6 +4,7 @@ import * as LabelPrimitive from "@radix-ui/react-label";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
+import { NOTES_MAX } from "@/shared/field-limits";
 
 /* ------------------------------------------------------------------ */
 /*  Field                                                               */
@@ -33,6 +34,8 @@ export interface FieldRegistry {
   focusFirstInvalid: (refused: Record<string, unknown>) => boolean;
   /** Focuses the named field's control. */
   focus: (name: string) => boolean;
+  /** Whether a field by this name is on screen to show its refusal. */
+  has: (name: string) => boolean;
 }
 
 interface FieldRegistryImpl extends FieldRegistry {
@@ -64,6 +67,7 @@ export function useFieldRegistry(): FieldRegistry {
       focus(name) {
         return this.focusFirstInvalid({ [name]: true });
       },
+      has: (name) => Boolean(fields.get(name)?.isConnected),
     };
   }, []);
 }
@@ -410,8 +414,6 @@ FieldSection.displayName = "FieldSection";
 /*  NotesSection                                                        */
 /* ------------------------------------------------------------------ */
 
-/** How long a notes field may be, in the window (the service's schemas carry their own limits). */
-export const NOTES_MAX = 2000;
 
 /**
  * A form's closing Notes group: the section title names the box, so its own

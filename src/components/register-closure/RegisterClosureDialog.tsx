@@ -1,18 +1,17 @@
-import { useEffect, useMemo, useRef, useState, useId } from "react";
-import { useForm, type Resolver } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useMemo, useState, useId } from "react";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   ReconciliationHint,
   VarianceStatusBadge,
 } from "@/components/ui/reconciliation-row";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -28,11 +27,7 @@ import {
   computeClosureWarnings,
   type ExpectedDaySales,
 } from "@/shared/register-closure";
-import {
-  getFirstErrorMessage,
-  registerClosureSchema,
-  type RegisterClosureInput,
-} from "@/lib/validation";
+import { registerClosureSchema } from "@/lib/validation";
 import { Figure } from "@/components/ui/figure";
 import { roundMoney as r2 } from "@/shared/tax-engine";
 import { errorToast } from "@/lib/errors";
@@ -88,8 +83,8 @@ interface RegisterClosureDialogProps {
   isMultiLocation?: boolean;
 }
 
-// Form state is all strings: MoneyInput feeds strings, schema preprocessors
-// coerce to numbers during zodResolver validation.
+// Form state is all strings: MoneyInput feeds strings, the schema's
+// preprocessors turn them into numbers when the save checks them.
 type FormShape = {
   date: string;
   locationId: string;
@@ -134,37 +129,18 @@ const RegisterClosureDialog = ({
   // cash). Pure client math — autofills Closing Cash, nothing is stored.
   const [measuredIncomeInput, setMeasuredIncomeInput] = useState("");
 
-  const form = useForm<FormShape, unknown, RegisterClosureInput>({
-    // @hookform/resolvers v3 types the resolver as returning the input shape;
-    // at runtime zod returns the parsed output (string -> number). Narrow cast
-    // until the resolvers package models transformed values (v5+).
-    resolver: zodResolver(registerClosureSchema) as unknown as Resolver<
-      FormShape,
-      unknown,
-      RegisterClosureInput
-    >,
-    defaultValues: emptyForm,
-    mode: "onSubmit",
-  });
-  const { watch, setValue, handleSubmit, reset, formState, clearErrors } = form;
-  const fields = useFieldRegistry();
-
-  const date = watch("date");
-  const locationId = watch("locationId");
+  const [values, setValues] = useState<FormShape>(emptyForm);
+  const form = useFormErrors<keyof FormShape>();
+  const setValue = (name: keyof FormShape, value: string) => setValues((current) => ({ ...current, [name]: value }));
+  const { date, locationId, openingCash, cashSales, cardSales, totalSales, closingCash, notes } = values;
   const location = useLocationPicker({ value: locationId, onChange: (id) => change("locationId", id) });
-  const openingCash = watch("openingCash");
-  const cashSales = watch("cashSales");
-  const cardSales = watch("cardSales");
-  const totalSales = watch("totalSales");
-  const closingCash = watch("closingCash");
-  const notes = watch("notes");
 
   const isEdit = Boolean(closure);
 
-  useEffect(() => {
-    if (!open) return;
+  useFormFill(open, [closure, baseRegisterAmount], () => {
+    form.reset();
     if (closure) {
-      reset({
+      setValues({
         date: closure.date,
         locationId: closure.locationId ?? "",
         // `!= null` (not truthiness): a stored opening float of 0 is a value.
@@ -177,7 +153,7 @@ const RegisterClosureDialog = ({
         notes: closure.notes ?? "",
       });
     } else {
-      reset({
+      setValues({
         ...emptyForm,
         date: businessToday(timeZone),
         openingCash:
@@ -185,7 +161,7 @@ const RegisterClosureDialog = ({
       });
     }
     setMeasuredIncomeInput("");
-  }, [open, closure, baseRegisterAmount, reset]);
+  });
 
   const hasCash = cashSales.trim() !== "";
   const hasCard = cardSales.trim() !== "";
@@ -208,19 +184,19 @@ const RegisterClosureDialog = ({
   // again (a lasting mismatch is caught by the schema's reconcile refine).
   useEffect(() => {
     if (hasCash && hasCard) {
-      setValue("totalSales", String(computedTotal), { shouldValidate: false });
+      setValue("totalSales", String(computedTotal));
     }
-  }, [hasCash, hasCard, computedTotal, setValue]);
+  }, [hasCash, hasCard, computedTotal]);
 
   // Typing the total first back-derives whichever of cash/card is missing.
   const handleTotalBlur = () => {
     if (declaredTotal <= 0) return;
     if (hasCash && !hasCard) {
       const derived = Math.max(0, r2(declaredTotal - declaredCash));
-      setValue("cardSales", String(derived), { shouldValidate: false });
+      setValue("cardSales", String(derived));
     } else if (!hasCash && hasCard) {
       const derived = Math.max(0, r2(declaredTotal - declaredCard));
-      setValue("cashSales", String(derived), { shouldValidate: false });
+      setValue("cashSales", String(derived));
     }
   };
 
@@ -234,8 +210,8 @@ const RegisterClosureDialog = ({
   useEffect(() => {
     if (measuredIncome <= 0 || !hasCard) return;
     const derived = Math.max(0, r2(declaredOpening + measuredIncome - declaredCard));
-    setValue("closingCash", String(derived), { shouldValidate: false });
-  }, [measuredIncome, hasCard, declaredOpening, declaredCard, setValue]);
+    setValue("closingCash", String(derived));
+  }, [measuredIncome, hasCard, declaredOpening, declaredCard]);
 
   // ── Live reconciliation (mirrors the server's post-save warnings) ──
   const expectedDay = reconciliation?.expectedByDate[date] ?? NO_EXPECTED;
@@ -282,7 +258,12 @@ const RegisterClosureDialog = ({
     otherClosuresOnDate,
   ]);
 
-  const onSubmit = async (data: RegisterClosureInput) => {
+  const submit = async () => {
+    // The picker only shows the default location; the form must send it.
+    const filled = { ...values, locationId: locationId || location.defaultId || "" };
+    if (filled.locationId !== locationId) setValues(filled);
+    const data = form.check(registerClosureSchema, filled);
+    if (!data) return;
     setLoading(true);
     try {
       await saveRegisterClosure({
@@ -312,26 +293,17 @@ const RegisterClosureDialog = ({
     }
   };
 
-  const onInvalid = (errors: Partial<Record<keyof FormShape, unknown>>) => {
-    if (fields.focusFirstInvalid(errors)) return;
-    // Nothing on screen can show it (the date is always set): say it once.
-    toast({
-      title: t("Validation error"),
-      description: getFirstErrorMessage(errors) ?? t("Validation failed"),
-      variant: "destructive",
-    });
-  };
-
   /** A field's value changed: the reason it was refused for no longer stands. */
   const change = (name: keyof FormShape, value: string) => {
-    setValue(name, value, { shouldValidate: false });
+    setValue(name, value);
+    form.clear(name);
     // The total and the note are checked against the amounts, so they are asked again too.
-    clearErrors(name === "notes" || name === "locationId" || name === "date" ? name : [name, "totalSales", "notes"]);
+    if (name !== "notes" && name !== "locationId" && name !== "date") {
+      form.clear("totalSales");
+      form.clear("notes");
+    }
   };
-  const reasonFor = (name: keyof FormShape) => {
-    const message = formState.errors[name]?.message;
-    return typeof message === "string" && message ? t(message) : undefined;
-  };
+  const reasonFor = (name: keyof FormShape) => form.errors[name];
   /** A control's error wiring: the red edge and the reason's id. */
   const invalid = (name: keyof FormShape) => ({
     "aria-invalid": reasonFor(name) ? (true as const) : undefined,
@@ -355,7 +327,7 @@ const RegisterClosureDialog = ({
   ];
 
   return (
-    <FormDialogShell showsMoney fields={fields}
+    <FormDialogShell showsMoney fields={form.fields}
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}
@@ -393,9 +365,6 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-cash-sales`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 placeholder={t("Total cash sales for the day")}
                 value={cashSales}
                 onChange={(e) => change("cashSales", e.target.value)}
@@ -420,9 +389,6 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-card-sales`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 placeholder={t("Total card/bank sales for the day")}
                 value={cardSales}
                 onChange={(e) => change("cardSales", e.target.value)}
@@ -447,9 +413,6 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-total-sales`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 placeholder={t("Enter total to auto-fill the other")}
                 value={totalSales}
                 onChange={(e) => change("totalSales", e.target.value)}
@@ -478,9 +441,6 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-opening-cash`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 placeholder={t("Opening cash at start of day")}
                 value={openingCash}
                 onChange={(e) => change("openingCash", e.target.value)}
@@ -495,9 +455,6 @@ const RegisterClosureDialog = ({
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-register-closure-measured-income`}
-                currencyCode={organizationCurrency}
-                min="0"
-                step="0.01"
                 placeholder={t("Z total + unregistered cash")}
                 value={measuredIncomeInput}
                 onChange={(e) => setMeasuredIncomeInput(e.target.value)}
@@ -511,9 +468,6 @@ const RegisterClosureDialog = ({
             </FieldLabel>
             <MoneyInput
               id={`${uid}-register-closure-closing-cash`}
-              currencyCode={organizationCurrency}
-              min="0"
-              step="0.01"
               placeholder={t("Counted cash in register at end of day")}
               value={closingCash}
               onChange={(e) => change("closingCash", e.target.value)}
@@ -547,7 +501,6 @@ const RegisterClosureDialog = ({
           placeholder={t("Optional notes about this closure")}
           value={notes}
           onChange={(value) => change("notes", value)}
-          maxLength={5000}
           {...invalid("notes")}
           error={reason("notes")}
         >
@@ -568,11 +521,7 @@ const RegisterClosureDialog = ({
             <XIcon />
             {t("Cancel")}
           </Button>
-          <Button type="submit" onClick={(event) => {
-              // The picker only shows the default location; the form must send it.
-              if (!locationId && location.defaultId) setValue("locationId", location.defaultId);
-              return handleSubmit(onSubmit, onInvalid)(event);
-            }} loading={loading} disabled={!date}>
+          <Button type="submit" onClick={() => void submit()} loading={loading} disabled={!date}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
           </Button>

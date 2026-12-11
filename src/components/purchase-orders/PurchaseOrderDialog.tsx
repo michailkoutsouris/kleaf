@@ -19,7 +19,8 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { NOTES_MAX } from "@/shared/field-limits";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   LineItemActions,

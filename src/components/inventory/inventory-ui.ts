@@ -19,3 +19,6 @@ export const STOCK_MOVEMENT_TYPE = defineVocabulary(STOCK_MOVEMENT_TYPES.entries
 
 /** The movement types that add stock; the rest take it away. */
 export const STOCK_IN_MOVEMENTS: readonly StockMovementType[] = ["in", "return", "initial", "transfer_in"];
+
+/** How a dialog names the item it acts on: "Brake pads (BP-1)". */
+export const itemTitle = (item: { name: string; sku: string }) => `${item.name} (${item.sku})`;

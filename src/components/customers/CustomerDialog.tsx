@@ -4,7 +4,8 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { NOTES_MAX } from "@/shared/field-limits";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,

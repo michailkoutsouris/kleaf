@@ -23,6 +23,7 @@ import {
   type SerialRecord,
 } from "@/lib/tracking-storage";
 import { errorToast } from "@/lib/errors";
+import { itemTitle } from "@/components/inventory/inventory-ui";
 
 /** A serial unit's status. */
 const SERIAL_STATUS = defineVocabulary({
@@ -91,7 +92,7 @@ export function TrackingDialog({
       open={open}
       onClose={onClose}
       title={mode === "lot" ? t("Lot register") : t("Serial register")}
-      description={`${item.name} (${item.sku})`}
+      description={itemTitle(item)}
       size="2xl"
       allowDismiss
     >

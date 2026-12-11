@@ -10,7 +10,8 @@ import { reconcileInventoryStockCount, type InventoryItem } from "@/lib/inventor
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { formatUnitLabel } from "@/lib/unit-options";
+import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
+import { itemTitle } from "@/components/inventory/inventory-ui";
 import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
 
@@ -70,7 +71,7 @@ const StockCountDialog = ({
       });
       toast({
         title: t("Changes saved"),
-        description: t("Stock count reconciled. New stock: {{stock}}", { stock: `${formatNumber(countedValue)} ${formatUnitLabel(item.unit)}` }),
+        description: t("Stock count reconciled. New stock: {{stock}}", { stock: formatQuantity(countedValue, item.unit) }),
         actions: [toastLinks.inventory()],
       });
       onSaved?.();
@@ -90,7 +91,7 @@ const StockCountDialog = ({
       title={t("Stock count")}
       description={
         item
-          ? `${item.name} (${item.sku})`
+          ? itemTitle(item)
           : t("Reconcile physical stock with recorded inventory")
       }
     >
@@ -102,7 +103,7 @@ const StockCountDialog = ({
               items={[
                 {
                   label: t("Recorded Stock"),
-                  value: `${formatNumber(item.currentStock)} ${formatUnitLabel(item.unit)}`,
+                  value: formatQuantity(item.currentStock, item.unit),
                 },
                 {
                   label: t("Variance"),

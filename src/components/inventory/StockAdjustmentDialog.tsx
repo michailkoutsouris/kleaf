@@ -1,12 +1,11 @@
 import { useEffect, useState, useId } from "react";
-import { useForm, type Resolver } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { StockFigures } from "@/components/inventory/StockFigures";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { STOCK_MOVEMENT_TYPE } from "@/components/inventory/inventory-ui";
+import { STOCK_MOVEMENT_TYPE, itemTitle } from "@/components/inventory/inventory-ui";
 import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "@/lib/inventory-storage";
 import { toast } from "@/lib/toast";
@@ -25,13 +24,9 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
-import { formatUnitLabel } from "@/lib/unit-options";
+import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, TrashIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
-import {
-  getFirstErrorMessage,
-  stockAdjustmentSchema,
-  type StockAdjustmentInput,
-} from "@/lib/validation";
+import { stockAdjustmentSchema } from "@/lib/validation";
 import { errorToast } from "@/lib/errors";
 
 interface StockAdjustmentDialogProps {
@@ -73,66 +68,37 @@ const StockAdjustmentDialog = ({
   onSaved,
 }: StockAdjustmentDialogProps) => {
   const uid = useId();
-  const fields = useFieldRegistry();
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
   const [lotRows, setLotRows] = useState<LotDraft[]>([]);
   const trackingMode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
 
-  const form = useForm<FormShape, unknown, StockAdjustmentInput>({
-    // @hookform/resolvers v3 types the resolver as returning the input shape;
-    // at runtime zod returns the parsed output (string -> number). Narrow cast
-    // until the resolvers package models transformed values (v5+).
-    resolver: zodResolver(stockAdjustmentSchema) as unknown as Resolver<
-      FormShape,
-      unknown,
-      StockAdjustmentInput
-    >,
-    defaultValues: emptyForm,
-    mode: "onSubmit",
+  const [values, setValues] = useState<FormShape>(emptyForm);
+  const form = useFormErrors<keyof FormShape>();
+  const setValue = <K extends keyof FormShape>(name: K, value: FormShape[K]) =>
+    setValues((current) => ({ ...current, [name]: value }));
+  const { adjustmentType, quantity, movementType, batchNumber, notes } = values;
+
+  useFormFill(open, [], () => {
+    setValues(emptyForm);
+    form.reset();
+    setSerialsText("");
+    setLotRows([]);
   });
-  const { watch, setValue, handleSubmit, reset, clearErrors, formState } = form;
-
-  const adjustmentType = watch("adjustmentType");
-  const quantity = watch("quantity");
-  const movementType = watch("movementType");
-  const batchNumber = watch("batchNumber");
-  const notes = watch("notes");
-
-  useEffect(() => {
-    if (open) {
-      reset(emptyForm);
-      setSerialsText("");
-      setLotRows([]);
-    }
-  }, [open, reset]);
 
   // Keep movementType sensible when switching between add/remove/set,
   // since the available options change.
   useEffect(() => {
-    if (adjustmentType === "set") {
-      setValue("movementType", "adjustment", { shouldValidate: false });
-    } else if (adjustmentType === "add") {
-      if (!ADD_REASONS.includes(movementType)) {
-        setValue("movementType", "adjustment", { shouldValidate: false });
-      }
-    } else if (adjustmentType === "remove") {
-      if (!REMOVE_REASONS.includes(movementType)) {
-        setValue("movementType", "adjustment", { shouldValidate: false });
-      }
-    }
-  }, [adjustmentType, movementType, setValue]);
+    const allowed: readonly Reason[] = adjustmentType === "add" ? ADD_REASONS : adjustmentType === "remove" ? REMOVE_REASONS : ["adjustment"];
+    if (!allowed.includes(movementType)) setValue("movementType", "adjustment");
+  }, [adjustmentType, movementType]);
 
-  const handleOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
-      reset(emptyForm);
-      onClose();
-    }
-  };
-
-  const onSubmit = async (data: StockAdjustmentInput) => {
-    if (!item) return;
+  const submit = async () => {
+    // The new stock below is the one negative-stock check: the save waits for a quantity it allows.
+    if (!item || refusedNegative) return;
+    const data = form.check(stockAdjustmentSchema, values);
+    if (!data) return;
 
     const qty = data.quantity;
 
@@ -146,19 +112,6 @@ const StockAdjustmentDialog = ({
     } else if (data.adjustmentType === "set") {
       actualQuantity = qty - item.currentStock;
       finalMovementType = "adjustment";
-    }
-
-    // Check for negative stock if not allowed
-    if (!item.allowNegativeStock) {
-      const newStock = item.currentStock + actualQuantity;
-      if (newStock < 0) {
-        toast({
-          title: t("Couldn't save changes"),
-          description: t("This adjustment would result in negative stock"),
-          variant: "destructive",
-        });
-        return;
-      }
     }
 
     setIsSubmitting(true);
@@ -184,30 +137,17 @@ const StockAdjustmentDialog = ({
 
       toast({
         title: t("Changes saved"),
-        description: t("Stock adjusted. New stock: {{stock}}", { stock: `${newStock} ${formatUnitLabel(item.unit)}` }),
+        description: t("Stock adjusted. New stock: {{stock}}", { stock: formatQuantity(newStock, item.unit) }),
         actions: [toastLinks.inventory()],
       });
 
       onSaved?.();
-      handleOpenChange(false);
+      onClose();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error, "Failed to adjust stock");
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  // A wrong quantity is said under its field; anything else the schema refuses is a toast.
-  const onInvalid = (errors: { quantity?: unknown }) => {
-    if (errors.quantity) {
-      fields.focus("quantity");
-      return;
-    }
-    toast({
-      title: t("Couldn't save changes"),
-      description: getFirstErrorMessage(errors) ?? t("Validation failed"),
-      variant: "destructive",
-    });
   };
 
 
@@ -229,21 +169,21 @@ const StockAdjustmentDialog = ({
   const newStock = calculateNewStock();
   const isNegative = newStock < 0;
   const refusedNegative = isNegative && !item?.allowNegativeStock;
-  const quantityError = formState.errors.quantity?.message
-    ? t(String(formState.errors.quantity.message))
+  const quantityError = form.errors.quantity
+    ? form.errors.quantity
     : refusedNegative
       ? t("This adjustment would result in negative stock")
       : undefined;
 
   return (
-    <FormDialogShell fields={fields}
+    <FormDialogShell fields={form.fields}
       open={open}
-      onClose={() => handleOpenChange(false)}
+      onClose={onClose}
       size="xl"
       title={t("Adjust Stock")}
       description={
         item
-          ? `${item.name} (${item.sku})`
+          ? itemTitle(item)
           : t("Update inventory stock levels")
       }
     >
@@ -257,7 +197,7 @@ const StockAdjustmentDialog = ({
                   label: t("Current Stock"),
                   value: (
                     <>
-                      {formatNumber(item.currentStock)} {formatUnitLabel(item.unit)}
+                      {formatQuantity(item.currentStock, item.unit)}
                       {(item.reservedStock ?? 0) > 0 ? (
                         <span className="font-body text-xs font-normal text-muted-foreground">
                           {" "}
@@ -269,7 +209,7 @@ const StockAdjustmentDialog = ({
                 },
                 {
                   label: t("New stock"),
-                  value: `${formatNumber(newStock)} ${formatUnitLabel(item.unit)}`,
+                  value: formatQuantity(newStock, item.unit),
                   tone: isNegative ? "danger" : undefined,
                 },
               ]}
@@ -281,7 +221,7 @@ const StockAdjustmentDialog = ({
                 ariaLabel={t("Adjustment Type")}
                 fill
                 value={adjustmentType}
-                onValueChange={(value) => setValue("adjustmentType", value, { shouldValidate: false })}
+                onValueChange={(value) => setValue("adjustmentType", value)}
                 items={[
                   { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
                   { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
@@ -304,8 +244,8 @@ const StockAdjustmentDialog = ({
                     step="0.01"
                     value={quantity}
                     onChange={(e) => {
-                      setValue("quantity", e.target.value, { shouldValidate: false });
-                      clearErrors("quantity");
+                      setValue("quantity", e.target.value);
+                      form.clear("quantity");
                     }}
                     aria-required="true"
                     aria-invalid={quantityError ? true : undefined}
@@ -324,11 +264,7 @@ const StockAdjustmentDialog = ({
                   <FieldLabel>{t("Reason")}</FieldLabel>
                   <Select
                     value={movementType}
-                    onValueChange={(v) =>
-                      setValue("movementType", v as FormShape["movementType"], {
-                        shouldValidate: false,
-                      })
-                    }
+                    onValueChange={(v) => setValue("movementType", v as Reason)}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -368,9 +304,7 @@ const StockAdjustmentDialog = ({
               <Textarea
                 id={`${uid}-notes`}
                 value={notes}
-                onChange={(e) =>
-                  setValue("notes", e.target.value, { shouldValidate: false })
-                }
+                onChange={(e) => setValue("notes", e.target.value)}
                 placeholder={t("Reason for adjustment…")}
                 rows={2}
               />
@@ -383,11 +317,7 @@ const StockAdjustmentDialog = ({
               <Input
                 id={`${uid}-batchNumber`}
                 value={batchNumber}
-                onChange={(e) =>
-                  setValue("batchNumber", e.target.value, {
-                    shouldValidate: false,
-                  })
-                }
+                onChange={(e) => setValue("batchNumber", e.target.value)}
                 placeholder={t("Optional")}
               />
             </Field>
@@ -397,13 +327,13 @@ const StockAdjustmentDialog = ({
             <Button
               type="button"
               variant="outline"
-              onClick={() => handleOpenChange(false)}
+              onClick={onClose}
               disabled={isSubmitting}
             >
               <XIcon />
               {t("Cancel")}
             </Button>
-            <Button onClick={handleSubmit(onSubmit, onInvalid)} type="submit" loading={isSubmitting} disabled={refusedNegative}>
+            <Button onClick={() => void submit()} type="submit" loading={isSubmitting} disabled={refusedNegative}>
               <CheckIcon />
               {t("Adjust Stock")}
             </Button>
