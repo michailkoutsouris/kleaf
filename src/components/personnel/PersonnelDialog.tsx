@@ -31,9 +31,11 @@ import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "@/lib/personnel-storage";
-import { personnelSchema, validateInput } from "@/lib/validation";
+import { maxLengths, personnelSchema, validateInput } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "@/components/personnel/personnel-ui";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(personnelSchema);
 
 interface PersonnelDialogProps {
   open: boolean;
@@ -248,7 +250,7 @@ const PersonnelDialog = ({
                   setFirstName(event.target.value);
                   form.clear("firstName");
                 }}
-                maxLength={120}
+                maxLength={MAX.firstName}
                 aria-required="true"
                 aria-invalid={errors.firstName ? true : undefined}
                 aria-describedby={errors.firstName ? `${uid}-personnel-first-name-error` : undefined}
@@ -266,7 +268,7 @@ const PersonnelDialog = ({
                   setLastName(event.target.value);
                   form.clear("lastName");
                 }}
-                maxLength={120}
+                maxLength={MAX.lastName}
                 aria-required="true"
                 aria-invalid={errors.lastName ? true : undefined}
                 aria-describedby={errors.lastName ? `${uid}-personnel-last-name-error` : undefined}
@@ -281,7 +283,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-preferred-name`}
                 value={preferredName}
                 onChange={(event) => setPreferredName(event.target.value)}
-                maxLength={120}
+                maxLength={MAX.preferredName}
               />
             </Field>
             <OfficialJobTitlePicker
@@ -302,7 +304,7 @@ const PersonnelDialog = ({
                   setEmail(event.target.value);
                   form.clear("email");
                 }}
-                maxLength={255}
+                maxLength={MAX.email}
                 aria-invalid={errors.email ? true : undefined}
                 aria-describedby={errors.email ? `${uid}-personnel-email-error` : undefined}
               />
@@ -358,7 +360,7 @@ const PersonnelDialog = ({
               id={`${uid}-personnel-department`}
               value={department}
               onChange={(event) => setDepartment(event.target.value)}
-              maxLength={120}
+              maxLength={MAX.department}
             />
           </Field>
           <FieldRow columns={3}>
@@ -429,7 +431,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-tax-id`}
                 value={taxId}
                 onChange={(event) => setTaxId(event.target.value)}
-                maxLength={32}
+                maxLength={MAX.taxId}
               />
             </Field>
             <Field>
@@ -438,7 +440,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-social-insurance`}
                 value={socialInsuranceNumber}
                 onChange={(event) => setSocialInsuranceNumber(event.target.value)}
-                maxLength={64}
+                maxLength={MAX.socialInsuranceNumber}
               />
             </Field>
           </FieldRow>
@@ -449,7 +451,7 @@ const PersonnelDialog = ({
                 id={`${uid}-personnel-emergency-name`}
                 value={emergencyContactName}
                 onChange={(event) => setEmergencyContactName(event.target.value)}
-                maxLength={160}
+                maxLength={MAX.emergencyContactName}
               />
             </Field>
             <Field>

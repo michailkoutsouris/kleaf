@@ -25,10 +25,12 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { bookingSchema, validateInput } from "@/lib/validation";
+import { bookingSchema, maxLengths, validateInput } from "@/lib/validation";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "@/hooks/use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(bookingSchema);
 
 interface BookingDialogProps {
   open: boolean;
@@ -252,7 +254,7 @@ const BookingDialog = ({
                     form.clear("guestName");
                   }}
                   placeholder={t("Enter guest name")}
-                  maxLength={200}
+                  maxLength={MAX.guestName}
                   aria-required="true"
                   aria-invalid={errors.guestName ? true : undefined}
                   aria-describedby={errors.guestName ? `${uid}-guestName-error` : undefined}
@@ -267,7 +269,7 @@ const BookingDialog = ({
                   value={guestEmail}
                   onChange={(e) => setGuestEmail(e.target.value)}
                   placeholder={t("Enter guest email")}
-                  maxLength={255}
+                  maxLength={MAX.guestEmail}
                 />
               </Field>
             </FieldRow>
@@ -299,7 +301,7 @@ const BookingDialog = ({
                 value={guestTaxId}
                 onChange={(e) => setGuestTaxId(e.target.value)}
                 placeholder={t("Enter tax ID")}
-                maxLength={30}
+                maxLength={MAX.guestTaxId}
               />
             </Field>
         </FieldSection>
@@ -449,7 +451,7 @@ const BookingDialog = ({
                   value={propertyName}
                   onChange={(e) => setPropertyName(e.target.value)}
                   placeholder={t("Enter listing name")}
-                  maxLength={200}
+                  maxLength={MAX.propertyName}
                 />
               </Field>
               <Field>
@@ -475,7 +477,7 @@ const BookingDialog = ({
                 value={platformBookingId}
                 onChange={(e) => setPlatformBookingId(e.target.value)}
                 placeholder={t("Enter booking ID")}
-                maxLength={100}
+                maxLength={MAX.platformBookingId}
               />
             </Field>
         </FieldSection>

@@ -21,7 +21,7 @@ import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/components/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { StoreCatalogItem } from "@/lib/catalog-storage";
-import { serviceAppointmentSchema, validateInput } from "@/lib/validation";
+import { maxLengths, serviceAppointmentSchema, validateInput } from "@/lib/validation";
 import {
   saveServiceAppointment,
   type ServiceAppointmentRecord,
@@ -47,6 +47,8 @@ import {
   type ScheduleSettings,
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(serviceAppointmentSchema);
 
 type Props = {
   open: boolean;
@@ -309,7 +311,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
         id={`${uid}-resource`}
         value={resource}
         onChange={(event) => setResource(event.target.value)}
-        maxLength={60}
+        maxLength={MAX.bayLabel}
         placeholder={workshop ? t("Optional bay or lift") : t("Optional room or resource")}
       />
     </Field>

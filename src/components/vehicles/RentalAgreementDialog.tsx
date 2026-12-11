@@ -17,10 +17,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
-import {
-  rentalAgreementSchema,
-  validateInput,
-} from "@/lib/validation";
+import { maxLengths, rentalAgreementSchema, validateInput } from "@/lib/validation";
 import {
   saveRentalAgreement,
   type RentalAgreementRecord,
@@ -41,6 +38,8 @@ import { businessTodayDate, dateTimeValueOf, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(rentalAgreementSchema);
 
 interface RentalAgreementDialogProps {
   open: boolean;
@@ -323,7 +322,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 id={`${uid}-rental-pickup-location`}
                 value={pickupLocation}
                 onChange={(event) => setPickupLocation(event.target.value)}
-                maxLength={255}
+                maxLength={MAX.pickupLocation}
               />
             </Field>
             <Field>
@@ -332,7 +331,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 id={`${uid}-rental-return-location`}
                 value={returnLocation}
                 onChange={(event) => setReturnLocation(event.target.value)}
-                maxLength={255}
+                maxLength={MAX.returnLocation}
               />
             </Field>
           </FieldRow>

@@ -28,10 +28,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
-import {
-  validateInput,
-  vehicleSchema,
-} from "@/lib/validation";
+import { maxLengths, validateInput, vehicleSchema } from "@/lib/validation";
 import {
   saveVehicle,
   type VehicleFuelType,
@@ -55,6 +52,8 @@ import {
   VEHICLE_TRANSMISSION,
 } from "./vehicle-ui";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(vehicleSchema);
 
 interface VehicleDialogProps {
   open: boolean;
@@ -344,7 +343,7 @@ const VehicleDialog = ({
                     form.clear("model");
                   }}
                   placeholder={t("Model")}
-                  maxLength={100}
+                  maxLength={MAX.model}
                   aria-required="true"
                   aria-invalid={errors.model ? true : undefined}
                   aria-describedby={errors.model ? `${uid}-vehicle-model-error` : undefined}
@@ -376,7 +375,7 @@ const VehicleDialog = ({
                 value={licensePlate}
                 onChange={(event) => setLicensePlate(event.target.value.toUpperCase())}
                 placeholder={t("ABC-1234")}
-                maxLength={15}
+                maxLength={MAX.licensePlate}
               />
             </Field>
             <Field>
@@ -408,7 +407,7 @@ const VehicleDialog = ({
                 value={vin}
                 onChange={(event) => setVin(event.target.value.toUpperCase())}
                 placeholder={t("17 characters")}
-                maxLength={17}
+                maxLength={MAX.vin}
               />
             </Field>
             <Field>
@@ -521,7 +520,7 @@ const VehicleDialog = ({
               value={trim}
               onChange={(event) => setTrim(event.target.value)}
               placeholder="GT-Line, RS, …"
-              maxLength={100}
+              maxLength={MAX.trim}
             />
           </Field>
         </FieldSection>

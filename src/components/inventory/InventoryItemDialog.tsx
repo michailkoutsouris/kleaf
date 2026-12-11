@@ -38,10 +38,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard } from "@/components/suppliers/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import {
-  inventoryItemSchema,
-  validateInput,
-} from "@/lib/validation";
+import { inventoryItemSchema, maxLengths, validateInput } from "@/lib/validation";
 import { formatMoney } from "@/lib/formats";
 import {
   getInventoryUnitOptions,
@@ -58,6 +55,8 @@ import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
 import { profitMargin } from "@/shared/margin";
 import { errorText, errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(inventoryItemSchema);
 
 interface InventoryItemDialogProps {
   open: boolean;
@@ -422,7 +421,7 @@ const InventoryItemDialog = ({
                   form.clear("sku");
                 }}
                 placeholder={t("e.g., ITEM-001")}
-                maxLength={100}
+                maxLength={MAX.sku}
                 aria-required="true"
                 aria-invalid={errors.sku ? true : undefined}
                 aria-describedby={errors.sku ? `${uid}-sku-error` : undefined}
@@ -438,7 +437,7 @@ const InventoryItemDialog = ({
                   value={barcode}
                   onChange={(e) => setBarcode(e.target.value)}
                   placeholder={t("Enter barcode")}
-                  maxLength={100}
+                  maxLength={MAX.barcode}
                   className="flex-1"
                 />
                 <BarcodeScanButton onScan={setBarcode} />
@@ -458,7 +457,7 @@ const InventoryItemDialog = ({
                 form.clear("name");
               }}
               placeholder={t("Enter item name")}
-              maxLength={255}
+              maxLength={MAX.name}
               aria-required="true"
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={errors.name ? `${uid}-name-error` : undefined}
@@ -753,7 +752,7 @@ const InventoryItemDialog = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t("Enter item description")}
-              maxLength={2000}
+              maxLength={MAX.description}
               rows={2}
             />
           </Field>

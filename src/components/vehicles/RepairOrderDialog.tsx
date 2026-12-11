@@ -38,7 +38,7 @@ import type { Customer } from "@/lib/customers-storage";
 import type { InventoryCategory, InventoryItem } from "@/lib/inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { repairOrderSchema, validateInput } from "@/lib/validation";
+import { maxLengths, repairOrderSchema, validateInput } from "@/lib/validation";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import { lookupSerial } from "@/lib/tracking-storage";
@@ -56,6 +56,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(repairOrderSchema);
 
 type ProductServiceOption = {
   id: string;
@@ -595,7 +597,7 @@ const RepairOrderDialog = ({
               rows={2}
               value={complaint}
               onChange={(event) => setComplaint(event.target.value)}
-              maxLength={2000}
+              maxLength={MAX.complaint}
             />
           </Field>
           <FieldRow>
@@ -606,7 +608,7 @@ const RepairOrderDialog = ({
                 rows={3}
                 value={diagnosis}
                 onChange={(event) => setDiagnosis(event.target.value)}
-                maxLength={2000}
+                maxLength={MAX.diagnosis}
               />
             </Field>
             <Field>
@@ -616,7 +618,7 @@ const RepairOrderDialog = ({
                 rows={3}
                 value={recommendation}
                 onChange={(event) => setRecommendation(event.target.value)}
-                maxLength={2000}
+                maxLength={MAX.recommendation}
               />
             </Field>
           </FieldRow>
