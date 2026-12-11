@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-import { errorText, errorToast } from "@/lib/errors";
+import { errorToast } from "@/lib/errors";
 import { t } from "@/lib/i18n";
 import { toast, type ToastAction } from "@/lib/toast";
 import type { DesktopReply } from "@/shared/desktop-contract";
@@ -25,7 +25,7 @@ export function useSave() {
     try {
       const reply = await write();
       if (isDesktopReply(reply) && reply.status !== 200) {
-        toast({ title: t("Couldn't save changes"), description: errorText(reply.body), variant: "destructive" });
+        errorToast(t("Couldn't save changes"), reply.body);
         return false;
       }
       toast({ title: done.title ?? t("Changes saved"), description: done.description, actions: done.actions });

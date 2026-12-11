@@ -11,7 +11,7 @@ import { RpcError } from "../lib/rpc-error";
 import { serialQueue } from "../lib/serial-queue";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import * as schema from "./schema";
-import { businessFileDamaged } from "./upgrade";
+import { businessFileDamaged } from "./file-errors";
 
 export type LocalDb = BetterSQLite3Database<typeof schema>;
 export type Connection = { raw: Database.Database; db: LocalDb };

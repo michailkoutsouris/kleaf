@@ -10,7 +10,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { PasswordInput } from "@/components/ui/password-input";
 import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
-import { errorText } from "@/lib/errors";
+import { errorToast } from "@/lib/errors";
 import { succeeded, type KleafDesktop } from "@/shared/desktop-contract";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
@@ -58,7 +58,7 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
     try {
       const reply = await api.checkPassphrase(passphrase);
       if (!succeeded(reply)) {
-        toast({ title: t("Discreet mode stays on"), description: errorText(reply.body), variant: "destructive" });
+        errorToast(t("Discreet mode stays on"), reply.body);
         return;
       }
       dismissDiscreetNotice();

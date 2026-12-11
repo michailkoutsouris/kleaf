@@ -7,7 +7,7 @@ import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
 import { formatDate } from "@/lib/formats";
 import { showRestoreScreen } from "@/lib/desktop";
-import { errorText } from "@/lib/errors";
+import { errorText, errorToast } from "@/lib/errors";
 import type { BackupRecord, BackupStatus, KleafDesktop } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
 import { AUTOMATIC_BACKUPS_KEPT } from "@/shared/business-file";
@@ -53,13 +53,7 @@ function BackupSettings({ api }: { api: KleafDesktop }) {
     setBusy("folder");
     try {
       const reply = await api.chooseBackupFolder();
-      if (reply && reply.status !== 200) {
-        toast({
-          title: t("Couldn't change the backup folder"),
-          description: errorText(reply.body),
-          variant: "destructive",
-        });
-      }
+      if (reply && reply.status !== 200) errorToast(t("Couldn't change the backup folder"), reply.body);
     } finally {
       setBusy(null);
       await refresh();

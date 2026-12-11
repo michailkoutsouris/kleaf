@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { errorText } from "@/lib/errors";
+import { errorToast } from "@/lib/errors";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { toastLinks } from "@/lib/toast-actions";
@@ -48,12 +48,8 @@ export function useRowDelete<T>(
       setPending(null);
     } catch (error) {
       setPendingRowIds(new Set());
-      toast({
-        title: t("Couldn't delete"),
-        // A blocked delete names what still uses the row (errorText reads its DELETE_BLOCKED analysis).
-        description: errorText(error, "Failed to delete"),
-        variant: "destructive",
-      });
+      // A blocked delete names what still uses the row (errorText reads its DELETE_BLOCKED analysis).
+      errorToast(t("Couldn't delete"), error, "Failed to delete");
     } finally {
       setDeleting(false);
     }

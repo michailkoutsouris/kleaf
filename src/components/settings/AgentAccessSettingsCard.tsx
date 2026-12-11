@@ -27,7 +27,7 @@ import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, 
 import { AGENT_AREAS, AGENT_NAME_MAX, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
-import { errorText } from "@/lib/errors";
+import { errorText, errorToast } from "@/lib/errors";
 import type { KleafDesktop, LocalConnectorState } from "@/shared/desktop-contract";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -64,7 +64,7 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
       toast({ title: t("Agent grant revoked"), description: t("{{name}} can no longer use this business file.", { name: grant.agentName }) });
       setRevoking(null);
     } catch (error) {
-      toast({ title: t("Couldn't revoke the agent grant"), description: errorText(error), variant: "destructive" });
+      errorToast(t("Couldn't revoke the agent grant"), error);
     } finally {
       setRevokeBusy(false);
     }
@@ -156,7 +156,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
     try {
       await updateAgentGrant(grant.id, switches);
     } catch (error) {
-      toast({ title: t("Couldn't save changes"), description: errorText(error), variant: "destructive" });
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSaving(false);
     }
@@ -284,7 +284,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
       }
       setToken((await createAgentGrant(agentName.trim(), icon)).token);
     } catch (error) {
-      toast({ title: t("Couldn't create the agent grant"), description: errorText(error), variant: "destructive" });
+      errorToast(t("Couldn't create the agent grant"), error);
     } finally {
       setBusy(false);
     }
@@ -295,7 +295,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
       await bridge.copyText(value);
       toast({ title: t("Copied") });
     } catch (error) {
-      toast({ title: t("Copy failed"), description: errorText(error), variant: "destructive" });
+      errorToast(t("Copy failed"), error);
     }
   };
 

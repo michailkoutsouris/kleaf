@@ -310,10 +310,11 @@ export function createLocalService(
         const earlier = state.automatic.at(-1);
         if (earlier && localDay(new Date(earlier.at)) === localDay(at) && (await pruned(earlier.path))) state.automatic.pop();
         state.automatic.push({ path: target, at: record.at });
-        // A backup that could not be removed stays listed, so the next backup tries again.
-        while (state.automatic.length > AUTOMATIC_BACKUPS_KEPT && (await pruned(state.automatic[0].path))) {
-          state.automatic.shift();
-        }
+        // A backup that could not be removed stays listed, so the next backup tries again;
+        // it never blocks pruning the ones after it.
+        const stuck = [];
+        for (const old of state.automatic.slice(0, -AUTOMATIC_BACKUPS_KEPT)) if (!(await pruned(old.path))) stuck.push(old);
+        state.automatic = [...stuck, ...state.automatic.slice(-AUTOMATIC_BACKUPS_KEPT)];
       }
     } catch (error) {
       record = { at: at.toISOString(), ok: false, automatic, message: backupFailure(error) };

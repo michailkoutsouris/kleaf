@@ -9,7 +9,7 @@
 import { argon2id } from "hash-wasm";
 
 import { RpcError } from "../lib/rpc-error";
-import { businessFileDamaged, TOO_NEW_MESSAGE } from "./upgrade";
+import { businessFileDamaged, TOO_NEW_MESSAGE } from "./file-errors";
 
 export type Argon2Params = {
   memoryKiB: number;

@@ -16,7 +16,7 @@ import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import { errorText } from "@/lib/errors";
+import { errorText, errorToast } from "@/lib/errors";
 import { succeeded, type KeyringSettings, type KleafDesktop } from "@/shared/desktop-contract";
 import { passphraseProblems } from "@/lib/passphrase";
 import { t } from "@/lib/i18n";
@@ -269,11 +269,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await call();
       if (reply.status === 200) return done(reply.body);
-      toast({
-        title: t("Couldn't issue a new recovery key"),
-        description: errorText(reply.body),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't issue a new recovery key"), reply.body);
     } finally {
       setBusy(false);
     }
@@ -348,12 +344,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await api.revealKey(passphrase);
       if (succeeded(reply)) setDatabaseKey(reply.body.databaseKey);
-      else
-        toast({
-          title: t("Couldn't reveal the key"),
-          description: errorText(reply.body),
-          variant: "destructive",
-        });
+      else errorToast(t("Couldn't reveal the key"), reply.body);
     } finally {
       setBusy(false);
     }
@@ -417,13 +408,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
     setBusy(true);
     try {
       const reply = await api.rememberOnThisComputer(passphrase);
-      if (reply.status !== 200) {
-        return toast({
-          title: t("Couldn't save changes"),
-          description: errorText(reply.body),
-          variant: "destructive",
-        });
-      }
+      if (reply.status !== 200) return errorToast(t("Couldn't save changes"), reply.body);
       onRemembered();
       onClose();
     } finally {

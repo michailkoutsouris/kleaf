@@ -11,6 +11,7 @@ import type Database from "better-sqlite3";
 import { readMigrationFiles, type MigrationMeta } from "drizzle-orm/migrator";
 
 import { RpcError } from "../lib/rpc-error";
+import { businessFileDamaged, TOO_NEW_MESSAGE } from "./file-errors";
 
 export type Migrations = MigrationMeta[];
 
@@ -29,18 +30,6 @@ function firstMigration(raw: Database.Database): string | undefined {
   const recorded = raw.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(RECORD);
   return recorded ? (raw.prepare(`SELECT hash FROM ${RECORD} ORDER BY rowid LIMIT 1`).pluck().get() as string | undefined) : undefined;
 }
-
-/** The one message for a business file (or its key envelope) from a newer version. */
-export const TOO_NEW_MESSAGE = "This business file was made by a newer version of kleaf. Update kleaf to open it.";
-
-/** A business file whose database or key envelope can't be read: its backup is the way back. */
-export const businessFileDamaged = (cause?: unknown) =>
-  new RpcError({
-    status: 422,
-    code: "BUSINESS_FILE_DAMAGED",
-    message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
-    cause,
-  });
 
 /**
  * Returns the business file's schema version, writing nothing. Refuses one

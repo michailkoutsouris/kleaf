@@ -4,9 +4,8 @@
 // the update-ready toast all read it here.
 import { useCallback, useEffect, useState } from "react";
 
-import { errorText } from "@/lib/errors";
+import { errorToast } from "@/lib/errors";
 import { t } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 
 export const readyText = (version: string) => t("kleaf {{version}} is ready to install.", { version });
@@ -41,7 +40,7 @@ export function useRestartToUpdate(api: KleafDesktop) {
   return useCallback(async () => {
     const reply = await api.restartToUpdate();
     if (reply.status !== 200) {
-      toast({ title: t("The update must wait"), description: errorText(reply.body), variant: "destructive" });
+      errorToast(t("The update must wait"), reply.body);
     }
   }, [api]);
 }

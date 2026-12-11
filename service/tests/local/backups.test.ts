@@ -10,11 +10,18 @@ import { createLocalService } from "../../src/local/service";
 import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 // The file system is the boundary an interrupted backup is simulated at:
-// `rename` can be held back or made to fail; by default it is the real one.
-const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
+// `rename` can be held back or made to fail, `rm` made to fail; by default they are the real ones.
+const fsHooks = vi.hoisted(() => ({
+  rename: null as null | ((from: string, to: string) => Promise<void>),
+  rm: null as null | ((path: string) => Promise<void> | undefined),
+}));
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...actual, rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to) };
+  return {
+    ...actual,
+    rename: (from: string, to: string) => (fsHooks.rename ?? actual.rename)(from, to),
+    rm: (path: string, options?: Parameters<typeof actual.rm>[1]) => fsHooks.rm?.(path) ?? actual.rm(path, options),
+  };
 });
 
 type Service = Awaited<ReturnType<typeof freshBusinessFile>>["service"];
@@ -378,6 +385,41 @@ describe("automatic backups", () => {
     expect(automatic.at(-1)).toBe("Daily 2026-11-16 183000 automatic.kleaf-backup");
     expect(files).toEqual(expect.arrayContaining([...others, basename(manual.path!)]));
     expect(files).toHaveLength(14 + others.length + 1);
+  });
+
+  it("keep pruning past an old backup that can't be removed, and retry it on the next backup", async () => {
+    let today = new Date(2026, 10, 1, 18, 30, 0);
+    const path = join(await tempFolder(), "Stuck.kleaf");
+    const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
+    const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
+    onTestFinished(() => service.lock());
+    const folder = await tempFolder();
+    await service.setBackupFolder(folder);
+    const automatic = async () => (await readdir(folder)).filter((name) => name.includes("automatic")).sort();
+    const first = "Stuck 2026-11-01 183000 automatic.kleaf-backup";
+    // The oldest backup is held open by another program (EPERM on Windows).
+    fsHooks.rm = (target) => (basename(target) === first ? Promise.reject(new Error("EPERM")) : undefined);
+    onTestFinished(() => void (fsHooks.rm = null));
+
+    expect(await service.lock()).toMatchObject({ ok: true, automatic: true });
+    for (let day = 2; day <= 17; day++) {
+      today = new Date(2026, 10, day, 18, 30, 0);
+      await service.unlock({ recoveryKey });
+      expect(await service.lock(), `day ${day}`).toMatchObject({ ok: true, automatic: true });
+    }
+    // The stuck one stays, but the newer excess ones (days 2 and 3) are still pruned.
+    const kept = await automatic();
+    expect(kept).toHaveLength(15);
+    expect(kept.slice(0, 2)).toEqual([first, "Stuck 2026-11-04 183000 automatic.kleaf-backup"]);
+
+    // Once it can be removed, the next backup removes it.
+    fsHooks.rm = null;
+    today = new Date(2026, 10, 18, 18, 30, 0);
+    await service.unlock({ recoveryKey });
+    await service.lock();
+    const after = await automatic();
+    expect(after).toHaveLength(14);
+    expect(after[0]).toBe("Stuck 2026-11-05 183000 automatic.kleaf-backup");
   });
 
   it("hold what was entered after the day's first lock: a later lock with changes replaces the day's backup (SPE-1)", async () => {
