@@ -406,7 +406,10 @@ later browser view are thin adapters over it. Its interface is
   runs the entity's delete guard and deletes the children it owns
   (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
   removes: a check-in log entry) at the record's own `deletedAt`, and logs the History
-  entry. A deletion is `deletedAt` alone: it never also sets `isActive`.
+  entry. A deletion is `deletedAt` alone, and so is undoing one in History:
+  neither touches `isActive`, which exists only where the owner switches a
+  record off (catalog items, stock items, suppliers, recurring expenses).
+  Never add an `isActive` column that only mirrors `deletedAt`.
   Public ids come from `allocatePublicId(db, table)` (`src/lib/publicIds.ts`),
   which checks the table itself.
 - Page reads: every `pageData.*` RPC lives in `routes/pageData.ts`, which

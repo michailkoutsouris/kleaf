@@ -45,7 +45,6 @@ describe("staff members", () => {
       id: saved.publicId,
       bookableServiceIds: [],
       bookableServiceOverrides: {},
-      isActive: true,
       fullName: "Nikos Mastoras",
       officialTitleUri: null,
       officialTitleCode: null,

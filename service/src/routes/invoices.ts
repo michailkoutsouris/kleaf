@@ -427,7 +427,7 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, publicId: string) {
   const ro = await findLive(db, repairOrders, publicId);
-  if (!ro || ro.isActive === false) throw new HttpError(404, "Repair order not found");
+  if (!ro) throw new HttpError(404, "Repair order not found");
   const items = await listLineItems(db, ro.publicId);
   const vehicle = await findLive(db, vehicles, ro.vehicleId);
   const customer: Customer | null = await findLive(db, customers, ro.customerId);
@@ -517,7 +517,7 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
     const active = await findActiveInvoiceBySource(tx, "vehicle_sale_listing", listingNorm);
     if (active) return issued(withId(active));
     let listing = await findByPublicId(tx, vehicleSalesListings, listingNorm);
-    if (!listing || listing.deletedAt != null || listing.isActive === false) throw new HttpError(404, "Listing not found");
+    if (!listing || listing.deletedAt != null) throw new HttpError(404, "Listing not found");
     assertVersion(listing, expectedVersion);
     const vehicle = await findLive(tx, vehicles, listing.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");
@@ -571,7 +571,7 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
     const active = await findActiveInvoiceBySource(tx, "vehicle_rental", rentalNorm);
     if (active) return issued(withId(active));
     let rental = await findByPublicId(tx, rentalAgreements, rentalNorm);
-    if (!rental || rental.deletedAt != null || rental.isActive === false) throw new HttpError(404, "Rental agreement not found");
+    if (!rental || rental.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
     assertVersion(rental, expectedVersion);
     const vehicle = await findLive(tx, vehicles, rental.vehicleId);
     if (!vehicle) throw new HttpError(404, "Vehicle not found");

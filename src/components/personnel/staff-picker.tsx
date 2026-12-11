@@ -10,8 +10,8 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "@/lib/personnel-storage";
 
-/** The one meaning of "can be picked for new work": employed now and not switched off. */
-export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active" && person.isActive !== false;
+/** The one meaning of "can be picked for new work": employed now. */
+export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active";
 
 interface StaffPickerArgs {
   value: string;

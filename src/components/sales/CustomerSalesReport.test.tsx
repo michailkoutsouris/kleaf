@@ -32,7 +32,6 @@ const CUSTOMERS_FIXTURES: Customer[] = [
     preferredContactMethod: "email",
     marketingConsent: false,
     notes: null,
-    isActive: true,
     createdAt: Date.parse("2025-01-01T00:00:00.000Z"),
     updatedAt: Date.parse("2025-01-01T00:00:00.000Z"),
   },

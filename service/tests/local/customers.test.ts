@@ -37,7 +37,6 @@ describe("customer saves", () => {
       totalPurchases: 0,
       customerSegment: "new",
       preferredContactMethod: "email",
-      isActive: true,
     });
     expect(await service.dispatch("customers.listCustomers", {}, "desktop")).toEqual([saved]);
   });

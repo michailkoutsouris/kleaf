@@ -121,7 +121,6 @@ const upsertPriceList = defineHandler(async ({ pool, session, args }) => {
     name,
     adjustmentPercent,
     notes: String(args.notes ?? "").trim() || null,
-    isActive: true,
   };
 
   const requestedId = args.id ? normalizePublicId(String(args.id)) : null;

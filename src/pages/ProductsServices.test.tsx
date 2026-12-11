@@ -122,7 +122,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 24,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBC",
@@ -133,7 +132,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 24,
     unitLabel: "hour",
     sectorCode: "I",
-    sectorLabel: "Sector I",
   },
   {
     id: "TPL-AAAABBBD",
@@ -144,7 +142,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBE",
@@ -155,7 +152,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBF",
@@ -166,7 +162,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBG",
@@ -177,7 +172,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBH",
@@ -188,7 +182,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBI",
@@ -199,7 +192,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBJ",
@@ -210,7 +202,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBK",
@@ -221,7 +212,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBL",
@@ -232,7 +222,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
   {
     id: "TPL-AAAABBBM",
@@ -243,7 +232,6 @@ const TEMPLATE_FIXTURES: ProductServiceTemplate[] = [
     vatRate: 13,
     unitLabel: "pcs",
     sectorCode: "A",
-    sectorLabel: "Sector A",
   },
 ];
 
@@ -489,7 +477,7 @@ describe("/operations/products-services", () => {
       expect(screen.getByText(/Showing 1 of 1/)).toBeInTheDocument();
       expect(screen.getByText("Stay Cleaning")).toBeInTheDocument();
     });
-    // The Sector cell reads the filter's words for the section, not the service's sectorLabel.
+    // The Sector cell reads the filter's words for the section.
     const stayRow = screen.getByText("Stay Cleaning").closest("tr")!;
     expect(within(stayRow).getByText("Section I — Accommodation and food service activities")).toBeInTheDocument();
     expect(within(stayRow).queryByText("Sector I")).toBeNull();

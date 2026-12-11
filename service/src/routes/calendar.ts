@@ -102,8 +102,8 @@ function pushEvent(events: CalendarEventProjection[], event: Omit<CalendarEventP
   if (!event.start || Number.isNaN(new Date(event.start).getTime())) return;
   events.push({ ...event, color: event.color ?? sourceColor(event.calendarId, calendars) });
 }
-function activeRow<T extends { deletedAt: number | null; isActive?: boolean | null }>(row: T) {
-  return row.deletedAt == null && row.isActive !== false;
+function activeRow<T extends { deletedAt: number | null }>(row: T) {
+  return row.deletedAt == null;
 }
 function getRecurrence(row: CalendarEvent): RecurrenceRule | undefined {
   return normalizeRecurrence(row.recurrence);
@@ -251,7 +251,7 @@ const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
       createdCalendar = (await tx.insert(calendarSources).values({
 publicId, title: newCalendarTitle,
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
-        defaultVisible: true, isActive: true, createdAt: now,
+        defaultVisible: true, createdAt: now,
         ...buildCreateSyncFields({ now }),
       }).returning())[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "calendar_source", before: null, after: createdCalendar });
@@ -263,7 +263,7 @@ publicId, title: newCalendarTitle,
     const payload = {
       calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
       startAt, endAt, allDay: Boolean(args.allDay), color: normalizeColor(args.color), notes: toOptionalString(args.notes),
-      recurrence: recurrence ?? null, isActive: true as const,
+      recurrence: recurrence ?? null,
     };
     let saved: CalendarEvent;
     if (existing) {
@@ -310,7 +310,7 @@ const upsertCalendar = defineHandler(async ({ pool, session, args }) => {
     } else {
       const publicId = allocatePublicId(tx, "calendarSources");
       saved = (await tx.insert(calendarSources).values({
-publicId, isActive: true, createdAt: now,
+publicId, createdAt: now,
         ...buildCreateSyncFields({ now }), ...payload,
       }).returning())[0]!;
     }

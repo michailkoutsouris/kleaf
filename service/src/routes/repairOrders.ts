@@ -247,7 +247,7 @@ export async function insertRepairOrderSale(db: Db, a: {
 export const listRepairOrders = defineHandler(async ({ db, session, args }) => {
   const orders = await db.select().from(repairOrders);
   const filtered = orders
-    .filter((o) => o.isActive !== false && o.deletedAt == null)
+    .filter((o) => o.deletedAt == null)
     .filter((o) => (args.status ? o.status === args.status : true))
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
   return Promise.all(filtered.map((o) => buildResponse(db, o)));
@@ -255,7 +255,7 @@ export const listRepairOrders = defineHandler(async ({ db, session, args }) => {
 
 const getRepairOrder = defineHandler(async ({ db, session, args }) => {
   const o = await findByPublicId(db, repairOrders, String(args.id));
-  if (!o || o.deletedAt != null || o.isActive === false) return null;
+  if (!o || o.deletedAt != null) return null;
   return buildResponse(db, o);
 });
 
@@ -331,7 +331,6 @@ const upsertRepairOrder = defineHandler(async ({ pool, session, args }) => {
       serialNumber: toOptionalString(args.serialNumber),
       isWarrantyWork: Boolean(args.isWarrantyWork),
       notes: toOptionalString(args.notes),
-      isActive: true as const,
     };
     const discountAmount = Number(args.discountAmount ?? 0);
     let savedRo: RepairOrder;

@@ -92,7 +92,7 @@ describe("undoing a customer change from History", () => {
     expect(await undo(deletion.id)).toEqual({ reversed: true });
 
     expect(await call("customers.listCustomers")).toEqual([
-      expect.objectContaining({ publicId: id, fullName: "Gamma Ltd", email: "info@gamma.example", isActive: true }),
+      expect.objectContaining({ publicId: id, fullName: "Gamma Ltd", email: "info@gamma.example" }),
     ]);
     const db = await inspect(path);
     expect(db.all("SELECT deleted_at, version FROM customers")).toEqual([
@@ -205,5 +205,19 @@ describe("undoing a customer change from History", () => {
 
     expect(await undo(entryId)).toEqual({ reversed: true });
     expect(await call("customers.getCustomer", { id })).toMatchObject({ fullName: "Old Name", notes: "Keep me" });
+  });
+});
+
+describe("undoing a delete from History", () => {
+  it("keeps an owner's active switch as it was: an inactive supplier comes back inactive", async () => {
+    const { service } = await freshBusinessFile();
+    const { call, history, undo } = client(service);
+    const supplier = await call("inventory.upsertInventorySupplier", { name: "Beta Parts", status: "inactive", clientMutationId: crypto.randomUUID() });
+    await call("inventory.deleteInventorySupplier", { id: supplier.id, clientMutationId: crypto.randomUUID() });
+    const deleted = (await history()).find((entry) => entry.action === "delete" && entry.entityPublicId === supplier.id)!;
+
+    expect(await undo(deleted.id)).toEqual({ reversed: true });
+
+    expect(await call("inventory.getInventorySupplier", { id: supplier.id })).toMatchObject({ name: "Beta Parts", status: "inactive" });
   });
 });

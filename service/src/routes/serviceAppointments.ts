@@ -53,10 +53,7 @@ const buildResponse = (r: Appointment) => ({
   scheduledEndUtc: r.scheduledEndUtc?.toISOString() ?? null,
 });
 
-async function getPersonnel(db: Db, pid: string) {
-  const row = await findLive(db, personnel, pid);
-  return row?.isActive !== false ? row : null;
-}
+const getPersonnel = (db: Db, pid: string) => findLive(db, personnel, pid);
 async function getService(db: Db, pid: string) {
   const row = await findLive(db, productsServices, pid);
   return row?.isActive !== false ? row : null;
@@ -69,7 +66,7 @@ async function staffAppointments(db: Db, personnelPublicId: string) {
     eq(serviceAppointments.personnelPublicId, personnelPublicId),
     isNull(serviceAppointments.deletedAt),
   ));
-  return rows.filter((row) => row.isActive !== false && !FREEING_APPOINTMENT_STATUSES.includes(row.status));
+  return rows.filter((row) => !FREEING_APPOINTMENT_STATUSES.includes(row.status));
 }
 
 /** Refuses an appointment inside the staff member's time off. */
@@ -100,7 +97,7 @@ async function assertStaffNotClosed(
 export const listServiceAppointments = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(serviceAppointments);
   return rows
-    .filter((r) => r.isActive !== false && r.deletedAt == null)
+    .filter((r) => r.deletedAt == null)
     .filter((r) => (args.status ? r.status === args.status : true))
     .sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart))
     .map(buildResponse);
@@ -108,7 +105,7 @@ export const listServiceAppointments = defineHandler(async ({ db, session, args 
 
 const getServiceAppointment = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, serviceAppointments, String(args.id));
-  if (!r || r.isActive === false || r.deletedAt != null) return null;
+  if (!r || r.deletedAt != null) return null;
   return buildResponse(r);
 });
 
@@ -262,7 +259,6 @@ const upsertServiceAppointment = defineHandler(async ({ pool, session, args }) =
         // Left out, an edit keeps the type it had.
         appointmentType: String(args.appointmentType ?? existing?.appointmentType ?? "service"),
         notes: toOptionalString(args.notes),
-        isActive: true as const,
       };
       if (existing) {
         await updateVersioned(db, serviceAppointments, existing, expectedVersion, {
@@ -366,7 +362,6 @@ const convertAppointmentToRepairOrder = defineHandler(async ({ pool, session, ar
           mileageAtService: vehicle?.mileage ?? null,
           complaint: existing.notes,
           technicianId: existing.personnelPublicId,
-          isActive: true,
         },
       });
       const updated = await updateVersioned(tx, serviceAppointments, existing, undefined, { repairOrderId: repairOrderPublicId, status: "in_progress" });

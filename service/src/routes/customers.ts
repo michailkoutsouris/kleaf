@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { customerSales, customers, priceLists, type Customer } from "../local/schema";
 import {
   allocatePublicId,
@@ -39,7 +39,6 @@ export function customerResponse(row: Customer) {
     customerSegment: row.customerSegment ?? "new",
     preferredContactMethod: row.preferredContactMethod ?? "email",
     marketingConsent: Boolean(row.marketingConsent),
-    isActive: row.isActive !== false,
   };
 }
 
@@ -87,7 +86,6 @@ export function customerFields(
       args.creditLimit == null || args.creditLimit === ""
         ? null
         : Number(args.creditLimit),
-    isActive: true as const,
   };
 }
 
@@ -113,11 +111,7 @@ export async function insertCustomer(ctx: HistoryCtx, fields: CustomerFields, pu
   return saved!;
 }
 
-const NOT_DELETED = () =>
-  and(
-    isNull(customers.deletedAt),
-    or(isNull(customers.isActive), eq(customers.isActive, true)),
-  );
+const NOT_DELETED = () => isNull(customers.deletedAt);
 
 // ── handlers ─────────────────────────────────────────────────────────────
 
@@ -134,7 +128,7 @@ const getCustomer = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findLive(db, customers, id);
-  if (!row || row.isActive === false) return null;
+  if (!row) return null;
   return customerResponse(row);
 });
 

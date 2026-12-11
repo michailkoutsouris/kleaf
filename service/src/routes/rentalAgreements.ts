@@ -94,7 +94,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
 export const listRentalAgreements = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(rentalAgreements);
   return rows
-    .filter((r) => r.isActive !== false && r.deletedAt == null)
+    .filter((r) => r.deletedAt == null)
     .filter((r) => (args.agreementStatus ? r.agreementStatus === args.agreementStatus : true))
     .sort((a, b) => b.pickupAt.localeCompare(a.pickupAt))
     .map(withId);
@@ -102,7 +102,7 @@ export const listRentalAgreements = defineHandler(async ({ db, session, args }) 
 
 const getRentalAgreement = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, rentalAgreements, String(args.id));
-  if (!r || r.isActive === false || r.deletedAt != null) return null;
+  if (!r || r.deletedAt != null) return null;
   return withId(r);
 });
 
@@ -142,7 +142,6 @@ const upsertRentalAgreement = defineHandler(async ({ pool, session, args }) => {
       returnLocation: toOptionalString(args.returnLocation),
       damageNotes: toOptionalString(args.damageNotes),
       notes: toOptionalString(args.notes),
-      isActive: true as const,
     };
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "rentalAgreements");
     let after: Rental;

@@ -33,7 +33,6 @@ export interface Customer {
   creditLimit?: number | null;
   /** A tax group that overrides the items' groups on this customer's sales (an exempt one marks them exempt). */
   taxGroupId?: string | null;
-  isActive: boolean;
   createdAt: number;
   updatedAt?: number | null;
   /** The server row's version: an edit sends it back so a stale save is refused. */

@@ -25,7 +25,6 @@ export interface LocationRecord {
   email: string | null;
   notes: string | null;
   isDefault: boolean | null;
-  isActive: boolean | null;
   createdAt: number;
   updatedAt: number | null;
 }

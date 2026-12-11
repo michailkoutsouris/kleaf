@@ -22,7 +22,6 @@ const personnel: Personnel = {
   employmentType: "full_time",
   employmentStatus: "active",
   locationId: "LOC-TEST",
-  isActive: true,
   createdAt: Date.UTC(2026, 6, 15),
   updatedAt: Date.UTC(2026, 6, 15),
 };
@@ -42,7 +41,6 @@ const location: LocationRecord = {
   email: null,
   notes: null,
   isDefault: true,
-  isActive: true,
   createdAt: Date.now(),
   updatedAt: null,
 };

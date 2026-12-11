@@ -290,9 +290,7 @@ function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: numbe
       WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" IS NULL`);
   }
   const columns = columnsOf(db, desc.table);
-  const sets = [sql`"deleted_at" = ${now}`];
-  if (columns.has("is_active")) sets.push(sql`"is_active" = 0`);
-  db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+  db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
 /** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay. */
@@ -379,9 +377,7 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
         UPDATE ${identifier(ref.table)} SET ${list(sets)}
         WHERE ${identifier(ref.column)} = ${entity.public_id} AND "deleted_at" = ${entity.deleted_at}`);
     }
-    const sets = [sql`"deleted_at" = NULL`];
-    if (columns.has("is_active")) sets.push(sql`"is_active" = 1`);
-    db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+    db.run(sql`UPDATE ${identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
     return;
   }
   // The row was hard-removed: insert it again from the pre-delete snapshot.
@@ -649,7 +645,7 @@ export function applyReverse(
   }
   const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
   // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
-  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null && entityAfter.is_active !== 0) {
+  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null) {
     assertStaffSlotFree(tx, {
       publicId: entityAfter.public_id,
       personnelPublicId: entityAfter.personnel_public_id,

@@ -61,7 +61,6 @@ describe("LocationDialog", () => {
       email: null,
       notes: null,
       isDefault: false,
-      isActive: true,
       createdAt: 1,
       updatedAt: null,
     };

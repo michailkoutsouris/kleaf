@@ -25,7 +25,7 @@ export function assertStaffSlotFree(
     SELECT 1 AS clash FROM service_appointments
     WHERE personnel_public_id = ${appointment.personnelPublicId}
       AND public_id <> ${appointment.publicId}
-      AND deleted_at IS NULL AND COALESCE(is_active, 1) = 1
+      AND deleted_at IS NULL
       AND status NOT IN (${sql.join(FREEING_APPOINTMENT_STATUSES.map((status) => sql`${status}`), sql`, `)})
       AND scheduled_start_utc < ${appointment.endMs} AND scheduled_end_utc > ${appointment.startMs}
     LIMIT 1`);

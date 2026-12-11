@@ -1289,10 +1289,6 @@ export function AppointmentSchedule({
   const [view, setView] = useState<ScheduleView>(isScheduleView(preferences.view) ? preferences.view : "day");
   const [date, setDate] = useState(() => startOfDay(new Date()));
   const [locationId, setLocationId] = useState(preferences.locationId ?? "all");
-  const activeLocations = useMemo(
-    () => locations.filter((location) => location.isActive !== false),
-    [locations],
-  );
   const visiblePersonnel = useMemo(
     () =>
       locationId === "all"
@@ -1326,11 +1322,11 @@ export function AppointmentSchedule({
   useEffect(() => {
     if (
       locationId !== "all" &&
-      !activeLocations.some((location) => location.publicId === locationId)
+      !locations.some((location) => location.publicId === locationId)
     ) {
       setLocationId("all");
     }
-  }, [activeLocations, locationId]);
+  }, [locations, locationId]);
 
   // Merged into what is stored, not into this render's state, so two quick changes both stay.
   const persist = (patch: AppointmentSchedulePreference) =>
@@ -1408,7 +1404,7 @@ export function AppointmentSchedule({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All locations")}</SelectItem>
-                {activeLocations.map((location) => (
+                {locations.map((location) => (
                   <SelectItem key={location.publicId} value={location.publicId}>
                     {locationLabel(location)}
                   </SelectItem>

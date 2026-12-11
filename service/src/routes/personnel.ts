@@ -1,7 +1,7 @@
 // Staff members on the business file: ordinary records of who works where,
 // when and on what (working hours, bookable services and their overrides). A
 // staff member grants nobody access. The official job title is optional.
-import { and, eq, isNull, or } from "drizzle-orm";
+import { isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
@@ -22,7 +22,6 @@ function personnelResponse(row: Person) {
     workingHours: row.workingHours ?? undefined,
     bookableServiceIds: row.bookableServiceIds ?? [],
     bookableServiceOverrides: row.bookableServiceOverrides ?? {},
-    isActive: row.isActive !== false,
   };
 }
 
@@ -30,12 +29,7 @@ export const listPersonnel = defineHandler(async ({ db, session }) => {
   const rows = await db
     .select()
     .from(personnel)
-    .where(
-      and(
-        isNull(personnel.deletedAt),
-        or(isNull(personnel.isActive), eq(personnel.isActive, true)),
-      ),
-    );
+    .where(isNull(personnel.deletedAt));
 
   return rows
     .sort((l, r) => {
@@ -83,7 +77,6 @@ function buildPayload(args: Record<string, any>, businessCountry: string) {
     emergencyContactName: toOptionalString(args.emergencyContactName),
     emergencyContactPhone: toOptionalPhone(args.emergencyContactPhone, { businessCountry }),
     notes: toOptionalString(args.notes),
-    isActive: true as const,
   };
 }
 

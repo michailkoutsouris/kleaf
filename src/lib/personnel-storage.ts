@@ -53,7 +53,6 @@ export interface Personnel {
   emergencyContactPhone?: string | null;
   notes?: string | null;
   locationId?: string | null;
-  isActive: boolean;
   createdAt: number;
   updatedAt?: number | null;
   version?: number;
@@ -119,7 +118,6 @@ function buildLocalPersonnel(
     emergencyContactPhone: payload.emergencyContactPhone ?? existing?.emergencyContactPhone ?? null,
     notes: payload.notes ?? existing?.notes ?? null,
     locationId: payload.locationId ?? existing?.locationId ?? null,
-    isActive: payload.isActive ?? existing?.isActive ?? true,
     createdAt: existing?.createdAt ?? payload.createdAt ?? now,
     updatedAt: now,
     version: payload.version ?? existing?.version ?? 1,

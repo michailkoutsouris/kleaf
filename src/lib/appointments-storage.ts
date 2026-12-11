@@ -30,7 +30,6 @@ export type ServiceAppointmentRecord = {
   notes?: string;
   repairOrderId?: string;
   locationId?: string | null;
-  isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
   version?: number;

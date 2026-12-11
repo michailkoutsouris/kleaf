@@ -102,7 +102,6 @@ const upsertInventoryCategory = defineHandler(async ({ pool, session, args }) =>
         description: toOptionalString(args.description),
         parentCategoryId: parent?.publicId ?? null,
         sortOrder: Number(args.sortOrder ?? 0),
-        isActive: true as const,
       };
       const existingCategory = requestedId ? await findForUpsert(tx, inventoryCategories, requestedId, expectedVersion) : null;
       const publicId =

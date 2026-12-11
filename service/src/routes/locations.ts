@@ -4,7 +4,7 @@
 // and the dependent-aware delete guard (references from items/catalog/
 // personnel/vehicles/ROs/appointments/POs/stock counts/register closures are
 // MANUAL blockers: a mandatory field must never be silently unlinked).
-import { and, asc, desc, eq, isNull, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -33,11 +33,7 @@ function locationResponse(row: Location, defaultId: string | undefined) {
   return { ...row, id: row.publicId, isDefault: row.publicId === defaultId };
 }
 
-const NOT_DELETED = () =>
-  and(
-    isNull(locations.deletedAt),
-    or(isNull(locations.isActive), eq(locations.isActive, true)),
-  );
+const NOT_DELETED = () => isNull(locations.deletedAt);
 
 /**
  * The default location: the live one marked default, else the oldest live one,
@@ -63,7 +59,7 @@ export async function requireLocation(db: Db, value: unknown): Promise<string> {
   if (!raw) throw new HttpError(400, "Location is required");
   if (!safeNormalizePublicId(raw)) throw new HttpError(400, "Location is invalid");
   const row = await findByPublicId(db, locations, raw);
-  if (!row || row.deletedAt != null || row.isActive === false) {
+  if (!row || row.deletedAt != null) {
     throw new HttpError(400, "Location not found");
   }
   return row.publicId;
@@ -125,7 +121,7 @@ const getLocation = defineHandler(async ({ db, session, args }) => {
   const id = String(args.id ?? "");
   if (!id) return null;
   const row = await findByPublicId(db, locations, id);
-  if (!row || row.isActive === false || row.deletedAt != null) return null;
+  if (!row || row.deletedAt != null) return null;
   return locationResponse(row, (await findDefault(db))?.publicId);
 });
 
@@ -161,7 +157,6 @@ const upsertLocation = defineHandler(async ({ pool, session, args }) => {
         phone: args.phone?.trim() || null,
         email: args.email?.trim() || null,
         notes: args.notes?.trim() || null,
-        isActive: true as const,
         ...(makeDefault ? { isDefault: true } : {}),
       };
       const now = Date.now();

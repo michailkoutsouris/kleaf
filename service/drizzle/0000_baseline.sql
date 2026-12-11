@@ -107,8 +107,7 @@ CREATE TABLE `calendar_events` (
 	`all_day` integer,
 	`color` text,
 	`notes` text,
-	`recurrence` text,
-	`is_active` integer
+	`recurrence` text
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `cal_events_public` ON `calendar_events` (`public_id`);--> statement-breakpoint
@@ -122,8 +121,7 @@ CREATE TABLE `calendar_sources` (
 	`deleted_at` integer,
 	`title` text NOT NULL,
 	`color` text NOT NULL,
-	`default_visible` integer,
-	`is_active` integer
+	`default_visible` integer
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `cal_sources_public` ON `calendar_sources` (`public_id`);--> statement-breakpoint
@@ -230,7 +228,6 @@ CREATE TABLE `customers` (
 	`marketing_consent` integer,
 	`avatar_key` text,
 	`notes` text,
-	`is_active` integer,
 	`price_list_id` text,
 	`credit_limit` real,
 	`tax_group_id` text,
@@ -277,8 +274,7 @@ CREATE TABLE `inventory_categories` (
 	`slug` text,
 	`description` text,
 	`parent_category_id` text,
-	`sort_order` integer,
-	`is_active` integer
+	`sort_order` integer
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `inv_cat_public` ON `inventory_categories` (`public_id`);--> statement-breakpoint
@@ -613,8 +609,7 @@ CREATE TABLE `locations` (
 	`phone` text,
 	`email` text,
 	`notes` text,
-	`is_default` integer,
-	`is_active` integer
+	`is_default` integer
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `locations_public` ON `locations` (`public_id`);--> statement-breakpoint
@@ -686,7 +681,6 @@ CREATE TABLE `personnel` (
 	`emergency_contact_name` text,
 	`emergency_contact_phone` text,
 	`notes` text,
-	`is_active` integer,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -722,8 +716,7 @@ CREATE TABLE `price_lists` (
 	`name` text NOT NULL,
 	`adjustment_percent` real,
 	`prices_include_tax` integer DEFAULT true NOT NULL,
-	`notes` text,
-	`is_active` integer
+	`notes` text
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `price_lists_public` ON `price_lists` (`public_id`);--> statement-breakpoint
@@ -791,12 +784,10 @@ CREATE TABLE `product_service_templates` (
 	`category_label` text,
 	`template_name` text NOT NULL,
 	`sector_code` text,
-	`sector_label` text,
 	`item_type` text,
 	`vat_rate` real,
 	`unit_label` text,
 	`is_custom` integer,
-	`is_active` integer,
 	`description` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer
@@ -1050,7 +1041,6 @@ CREATE TABLE `rental_agreements` (
 	`damage_notes` text,
 	`customer_sale_id` text,
 	`notes` text,
-	`is_active` integer,
 	`currency` text
 );
 --> statement-breakpoint
@@ -1112,7 +1102,6 @@ CREATE TABLE `repair_orders` (
 	`serial_number` text,
 	`is_warranty_work` integer,
 	`notes` text,
-	`is_active` integer,
 	`currency` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
@@ -1160,7 +1149,6 @@ CREATE TABLE `service_appointments` (
 	`appointment_type` text NOT NULL,
 	`notes` text,
 	`repair_order_id` text,
-	`is_active` integer,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -1244,8 +1232,7 @@ CREATE TABLE `vehicle_sales_listings` (
 	`sold_to_customer_id` text,
 	`customer_sale_id` text,
 	`description` text,
-	`feature_points` text,
-	`is_active` integer
+	`feature_points` text
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `vsl_public` ON `vehicle_sales_listings` (`public_id`);--> statement-breakpoint
@@ -1283,7 +1270,6 @@ CREATE TABLE `vehicles` (
 	`insurance_expiry_date` text,
 	`notes` text,
 	`photo_keys` text,
-	`is_active` integer,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint

@@ -14,7 +14,6 @@ export interface ProductServiceTemplate {
   unitLabel: string;
   description?: string;
   sectorCode?: string | null;
-  sectorLabel?: string | null;
 }
 
 export interface StoreCatalogItem {

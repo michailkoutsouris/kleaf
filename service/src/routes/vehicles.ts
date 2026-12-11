@@ -57,14 +57,13 @@ function buildPayload(args: Record<string, any>, customerPublicId: string | null
     motDueDate: toOptionalString(args.motDueDate),
     insuranceExpiryDate: toOptionalString(args.insuranceExpiryDate),
     notes: toOptionalString(args.notes),
-    isActive: true as const,
   };
 }
 
 export const listVehicles = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicles);
   return rows
-    .filter((v) => v.isActive !== false && v.deletedAt == null)
+    .filter((v) => v.deletedAt == null)
     .filter((v) => (args.ownership ? v.ownership === args.ownership : true))
     .sort((l, r) => `${l.make} ${l.model}`.toLowerCase().localeCompare(`${r.make} ${r.model}`.toLowerCase()))
     .map(withId);
@@ -72,7 +71,7 @@ export const listVehicles = defineHandler(async ({ db, session, args }) => {
 
 const getVehicle = defineHandler(async ({ db, session, args }) => {
   const v = await findByPublicId(db, vehicles, String(args.id));
-  if (!v || v.isActive === false || v.deletedAt != null) return null;
+  if (!v || v.deletedAt != null) return null;
   return withId(v);
 });
 

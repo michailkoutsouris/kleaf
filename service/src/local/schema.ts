@@ -87,7 +87,6 @@ export const priceLists = sqliteTable(
     // Whether the list's prices include tax.
     pricesIncludeTax: bool().notNull().default(true),
     notes: text(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("price_lists_public").on(t.publicId),
@@ -125,7 +124,6 @@ export const customers = sqliteTable(
     marketingConsent: bool(),
     avatarKey: text(),
     notes: text(),
-    isActive: bool(),
     priceListId: text(), // PLS- publicId (FK-by-publicId)
     creditLimit: money(),
     taxGroupId: text(), // a tax group id from settings; overrides the items' groups (e.g. exempt)
@@ -196,7 +194,6 @@ export const locations = sqliteTable(
     email: text(),
     notes: text(),
     isDefault: bool(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("locations_public").on(t.publicId),
@@ -249,7 +246,6 @@ export const vehicles = sqliteTable(
     insuranceExpiryDate: text(),
     notes: text(),
     photoKeys: text({ mode: "json" }).$type<string[]>(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("vehicles_public").on(t.publicId),
@@ -287,7 +283,6 @@ export const repairOrders = sqliteTable(
     serialNumber: text(),
     isWarrantyWork: bool(),
     notes: text(),
-    isActive: bool(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
   },
@@ -390,7 +385,6 @@ export const serviceAppointments = sqliteTable(
     appointmentType: text().notNull(),
     notes: text(),
     repairOrderId: text(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("appt_public").on(t.publicId),
@@ -431,7 +425,6 @@ export const rentalAgreements = sqliteTable(
     damageNotes: text(),
     customerSaleId: text(),
     notes: text(),
-    isActive: bool(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
   },
@@ -466,7 +459,6 @@ export const vehicleSalesListings = sqliteTable(
     customerSaleId: text(),
     description: text(),
     featurePoints: text({ mode: "json" }).$type<string[]>(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("vsl_public").on(t.publicId),
@@ -555,12 +547,10 @@ export const productServiceTemplates = sqliteTable(
     categoryLabel: text(),
     templateName: text().notNull(),
     sectorCode: text(),
-    sectorLabel: text(),
     itemType: text(),
     vatRate: rate(),
     unitLabel: text(),
     isCustom: bool(),
-    isActive: bool(),
     description: text(),
     ...timestamps(),
   },
@@ -715,7 +705,6 @@ export const inventoryCategories = sqliteTable(
     description: text(),
     parentCategoryId: text(),
     sortOrder: integer(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("inv_cat_public").on(t.publicId),
@@ -1500,7 +1489,6 @@ export const personnel = sqliteTable(
     emergencyContactName: text(),
     emergencyContactPhone: text(),
     notes: text(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("personnel_public").on(t.publicId),
@@ -1584,7 +1572,6 @@ export const calendarEvents = sqliteTable(
     color: text(),
     notes: text(),
     recurrence: text({ mode: "json" }), // { frequency, interval, until?, count? }
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("cal_events_public").on(t.publicId),
@@ -1603,7 +1590,6 @@ export const calendarSources = sqliteTable(
     title: text().notNull(),
     color: text().notNull(),
     defaultVisible: bool(),
-    isActive: bool(),
   },
   (t) => [
     uniqueIndex("cal_sources_public").on(t.publicId),

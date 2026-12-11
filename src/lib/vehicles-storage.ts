@@ -51,7 +51,6 @@ export type VehicleRecord = {
   insuranceExpiryDate?: string;
   notes?: string;
   locationId?: string | null;
-  isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
   version?: number;
@@ -99,7 +98,6 @@ export type RepairOrderRecord = {
   totalAmount?: number;
   notes?: string;
   locationId?: string | null;
-  isActive?: boolean;
   items: RepairOrderLine[];
   createdAt: number;
   updatedAt?: number;
@@ -125,7 +123,6 @@ export type VehicleSalesListingRecord = {
   customerSaleId?: string;
   description?: string;
   featurePoints?: string[];
-  isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
   version?: number;
@@ -156,7 +153,6 @@ export type RentalAgreementRecord = {
   damageNotes?: string;
   customerSaleId?: string;
   notes?: string;
-  isActive?: boolean;
   createdAt: number;
   updatedAt?: number;
   version?: number;

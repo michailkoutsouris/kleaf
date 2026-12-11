@@ -58,7 +58,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
 export const listVehicleSalesListings = defineHandler(async ({ db, session, args }) => {
   const rows = await db.select().from(vehicleSalesListings);
   return rows
-    .filter((r) => r.isActive !== false && r.deletedAt == null)
+    .filter((r) => r.deletedAt == null)
     .filter((r) => (args.listingStatus ? r.listingStatus === args.listingStatus : true))
     .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
     .map(withId);
@@ -66,7 +66,7 @@ export const listVehicleSalesListings = defineHandler(async ({ db, session, args
 
 const getVehicleSalesListing = defineHandler(async ({ db, session, args }) => {
   const r = await findByPublicId(db, vehicleSalesListings, String(args.id));
-  if (!r || r.isActive === false || r.deletedAt != null) return null;
+  if (!r || r.deletedAt != null) return null;
   return withId(r);
 });
 
@@ -96,7 +96,6 @@ const upsertVehicleSalesListing = defineHandler(async ({ pool, session, args }) 
       listedAt: existing?.listedAt ?? (listingStatus === "available" ? session.today : undefined),
       description: toOptionalString(args.description),
       featurePoints: Array.isArray(args.featurePoints) ? args.featurePoints.map(String) : undefined,
-      isActive: true as const,
     };
     let saved: Listing;
     if (existing) {

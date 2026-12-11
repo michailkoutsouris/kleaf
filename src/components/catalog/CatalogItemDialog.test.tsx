@@ -71,7 +71,6 @@ const templateFixture: ProductServiceTemplate = {
   unitLabel: "pcs",
   description: "Template description from AADE",
   sectorCode: "A",
-  sectorLabel: "Sector A",
 };
 
 const catalogItemFixture: StoreCatalogItem = {

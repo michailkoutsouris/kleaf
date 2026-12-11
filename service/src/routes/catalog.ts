@@ -5,7 +5,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
-import { NACE_SECTIONS, naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
+import { naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
 import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
@@ -40,12 +40,10 @@ type Template = Pick<
   | "categoryLabel"
   | "templateName"
   | "sectorCode"
-  | "sectorLabel"
   | "itemType"
   | "vatRate"
   | "unitLabel"
   | "description"
-  | "isActive"
 >;
 
 const ITEM_TYPES = new Set(["product", "service", "bundle"]);
@@ -68,13 +66,11 @@ const STARTER_TEMPLATES: Template[] = starterCatalog
       categoryLabel: row.categoryLabel,
       templateName: row.templateName,
       sectorCode: sector,
-      sectorLabel: sector && NACE_SECTIONS[sector].label,
       itemType: row.itemType,
       // The business's own default rate, filled in when the template is read.
       vatRate: null,
       unitLabel: row.unitLabel,
       description: null,
-      isActive: true,
     };
   })
   .sort((l, r) => l.categoryLabel.localeCompare(r.categoryLabel) || l.templateName.localeCompare(r.templateName));
@@ -98,7 +94,6 @@ function mapTemplate(t: Template, businessRate: number) {
     categoryLabel: t.categoryLabel,
     templateName: t.templateName,
     sectorCode: t.sectorCode ?? null,
-    sectorLabel: t.sectorLabel ?? null,
     itemType: itemTypeOf(t.itemType),
     vatRate: Number(t.vatRate ?? businessRate),
     unitLabel: t.unitLabel ?? DEFAULT_UNIT,
@@ -195,13 +190,11 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
     categoryLabel: toOptionalString(mt.categoryLabel) ?? null,
     templateName,
     sectorCode: sector,
-    sectorLabel: sector && NACE_SECTIONS[sector].label,
     itemType: itemTypeOf(mt.itemType),
     vatRate: money(mt.vatRate, defaultTaxRate((await readSettings(db)).tax)),
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
     description: toOptionalString(mt.description),
     isCustom: true,
-    isActive: true,
     createdAt: now,
     ...buildCreateSyncFields({ now }),
   }).returning();
@@ -375,8 +368,8 @@ const upsertCatalogItem = defineHandler(async ({ pool, session, args }) => {
     } else if (args.templateId !== undefined) {
       template = await getTemplate(tx, String(args.templateId));
     }
-    if (!template || template.isActive === false) {
-      throw new HttpError(404, "Template not found or inactive");
+    if (!template) {
+      throw new HttpError(404, "Template not found");
     }
 
     const existing = args.id ? await findForUpsert(tx, productsServices, args.id, expectedVersion) : null;
