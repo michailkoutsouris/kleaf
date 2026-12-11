@@ -1098,11 +1098,7 @@
   transform-origin: var(--radix-popper-transform-origin, center);
 }
 
-.kleaf-pop:is(
-    [data-state="open"],
-    [data-state="delayed-open"],
-    [data-state="instant-open"]
-  ) {
+.kleaf-pop[data-state="open"] {
   animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { LeadActivityDialog, LeadTimelineDialog } from "@/components/crm/LeadActivityDialog";
 import { LeadBoard } from "@/components/crm/LeadBoard";
 import { LeadDialog } from "@/components/crm/LeadDialog";
@@ -20,6 +20,7 @@ import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadSta
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useLinkedRecord } from "@/lib/modules";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
@@ -47,33 +48,9 @@ export default function CrmService() {
   const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
   const [isDeleting, setIsDeleting] = useState(false);
   const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
-  const [stageOverrides, setStageOverrides] = useState<Record<string, LeadStage>>({});
-
-  const leadList = useMemo(
-    () =>
-      serverLeads.map((lead) => ({
-        ...lead,
-        stage: stageOverrides[lead.id] ?? lead.stage,
-      })),
-    [serverLeads, stageOverrides],
-  );
 
   // A link to one lead (Needs attention's due follow-ups) opens it to edit.
   useLinkedRecord("crm", serverLeads, (lead) => lead.id, (lead) => setEditing({ lead }));
-
-  useEffect(() => {
-    setStageOverrides((current) => {
-      const next = { ...current };
-      let changed = false;
-      for (const lead of serverLeads) {
-        if (next[lead.id] === lead.stage) {
-          delete next[lead.id];
-          changed = true;
-        }
-      }
-      return changed ? next : current;
-    });
-  }, [serverLeads]);
 
   const today = businessToday(timeZone);
   const metrics = useMemo(() => {
@@ -106,7 +83,7 @@ export default function CrmService() {
     const selectedSources = filters.source ?? [];
     const selectedFollowUps = filters.followUp ?? [];
 
-    return leadList.filter((lead) => {
+    return serverLeads.filter((lead) => {
       const searchable = [
         lead.title,
         lead.contactName,
@@ -134,7 +111,7 @@ export default function CrmService() {
       }
       return true;
     });
-  }, [filters, leadList, searchQuery, today]);
+  }, [filters, serverLeads, searchQuery, today]);
 
   useSetPageActions(
     <Button onClick={() => setEditing({})}>
@@ -168,17 +145,14 @@ export default function CrmService() {
     }
   };
 
+  // A dragged card lands in its new column at once; a failed move puts the pipeline back.
   const moveLead = async (lead: LeadRecord, stage: LeadStage) => {
     if (lead.stage === stage || movingLeadId === lead.id) return;
-    setStageOverrides((current) => ({ ...current, [lead.id]: stage }));
-    const succeeded = await onStage(lead, stage);
-    if (!succeeded) {
-      setStageOverrides((current) => {
-        const next = { ...current };
-        delete next[lead.id];
-        return next;
-      });
-    }
+    const key = rpcQueryKey(api.crm.listLeads, {});
+    await queryClient.cancelQueries({ queryKey: key });
+    const before = queryClient.getQueryData<LeadRecord[]>(key);
+    queryClient.setQueryData<LeadRecord[]>(key, (rows) => rows?.map((row) => (row.id === lead.id ? { ...row, stage } : row)));
+    if (!(await onStage(lead, stage))) queryClient.setQueryData(key, before);
   };
 
   const onDelete = async (lead: LeadRecord) => {
@@ -274,7 +248,7 @@ export default function CrmService() {
         }
       >
         {error && data !== undefined ? <StaleDataNotice /> : null}
-        {leadList.length === 0 ? (
+        {serverLeads.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="crm" />}
             title={t("No leads yet")}
@@ -295,7 +269,7 @@ export default function CrmService() {
               filters={filterSections}
               filterValues={filters}
               onFiltersChange={setFilters}
-              summary={t("Showing {{shown}} of {{total}} leads", { shown: filteredLeads.length, total: leadList.length })}
+              summary={t("Showing {{shown}} of {{total}} leads", { shown: filteredLeads.length, total: serverLeads.length })}
             />
 
             {filteredLeads.length === 0 ? (

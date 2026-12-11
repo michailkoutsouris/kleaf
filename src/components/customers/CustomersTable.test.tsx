@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import CustomersTable from "@/components/customers/CustomersTable";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Customer } from "@/lib/customers-storage";
 
 vi.mock("@/components/DeleteConfirmDialog", () => ({
@@ -76,14 +75,12 @@ const customers: Customer[] = [
 
 const renderCustomersTable = () =>
   render(
-    <TooltipProvider delayDuration={0}>
-      <MemoryRouter>
-        <CustomersTable
-          customers={customers}
-          onEdit={vi.fn()}
-        />
-      </MemoryRouter>
-    </TooltipProvider>,
+    <MemoryRouter>
+      <CustomersTable
+        customers={customers}
+        onEdit={vi.fn()}
+      />
+    </MemoryRouter>,
   );
 
 describe("CustomersTable", () => {

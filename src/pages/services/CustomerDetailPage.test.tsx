@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CustomerSaleRecord } from "@/lib/sales-storage";
 
 const useRpcQueryMock = vi.fn();
@@ -149,14 +148,12 @@ describe("CustomerDetailPage", () => {
     });
 
     render(
-      <TooltipProvider delayDuration={0}>
-        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-          <Routes>
-            <Route path="/operations/customers" element={<div>Customers List</div>} />
-            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </TooltipProvider>,
+      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
+        <Routes>
+          <Route path="/operations/customers" element={<div>Customers List</div>} />
+          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     // A business is titled by its company; the person behind it is a fact.
@@ -197,13 +194,11 @@ describe("CustomerDetailPage", () => {
     });
 
     render(
-      <TooltipProvider delayDuration={0}>
-        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-MISSING1"]}>
-          <Routes>
-            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </TooltipProvider>,
+      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-MISSING1"]}>
+        <Routes>
+          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByText("No customer found")).toBeInTheDocument();
@@ -227,13 +222,11 @@ describe("CustomerDetailPage", () => {
     });
 
     render(
-      <TooltipProvider delayDuration={0}>
-        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-          <Routes>
-            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </TooltipProvider>,
+      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
+        <Routes>
+          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
@@ -257,13 +250,11 @@ describe("CustomerDetailPage", () => {
     });
 
     render(
-      <TooltipProvider delayDuration={0}>
-        <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-          <Routes>
-            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </TooltipProvider>,
+      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
+        <Routes>
+          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
     );
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });

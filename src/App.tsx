@@ -1,6 +1,5 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipLayer } from "@/components/ui/tooltip-layer";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
@@ -148,18 +147,16 @@ const PreferenceAwareAppShell = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <IconContext.Provider value={{ weight: "bold" }}>
-      <TooltipProvider>
-        <TooltipLayer />
-        {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
-        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <BusinessFileGate>
-            <UpdateReadyNotice />
-            {/* Inside the gate: locking clears the toasts. */}
-            <Toaster />
-            <PreferenceAwareAppShell />
-          </BusinessFileGate>
-        </BrowserRouter>
-      </TooltipProvider>
+      <TooltipLayer />
+      {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BusinessFileGate>
+          <UpdateReadyNotice />
+          {/* Inside the gate: locking clears the toasts. */}
+          <Toaster />
+          <PreferenceAwareAppShell />
+        </BusinessFileGate>
+      </BrowserRouter>
     </IconContext.Provider>
   </QueryClientProvider>
 );

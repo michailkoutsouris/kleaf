@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { setFormatOverride } from "@/lib/formats";
 import { businessWrapper } from "@/test/business";
 import Dashboard from "@/pages/Dashboard";
@@ -33,11 +32,9 @@ vi.mock("@/lib/rpc-hooks", () => ({
 
 const renderDashboard = () =>
   render(
-    <TooltipProvider>
-      <MemoryRouter>
-        <Dashboard />
-      </MemoryRouter>
-    </TooltipProvider>,
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
   );
 const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".kleaf-metric-tile")!.textContent;
 // The Sales tile opens on Today.
@@ -71,11 +68,9 @@ describe("the dashboard's today", () => {
     page.metrics = metrics();
 
     render(
-      <TooltipProvider>
-        <MemoryRouter>
-          <Dashboard />
-        </MemoryRouter>
-      </TooltipProvider>,
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
       { wrapper: businessWrapper({ timeZone: zone }) },
     );
 

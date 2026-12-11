@@ -2,11 +2,6 @@ import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserChec
 
 import { Badge } from "@/components/ui/badge";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
@@ -62,43 +57,20 @@ function getCustomerSegmentCriteria(
   }
 }
 
-function CustomerSegmentBadge({
-  segment,
-  className,
-  showTooltip = true,
-}: {
-  segment: Customer["customerSegment"];
-  className?: string;
-  showTooltip?: boolean;
-}) {
+/** The segment as a badge; its tip says what puts a customer in it. */
+function CustomerSegmentBadge({ segment, className }: { segment: Customer["customerSegment"]; className?: string }) {
   const { formatAmount } = useOrganizationCurrency();
-  const badgeLabel = CUSTOMER_SEGMENT.label(segment);
-  const badgeNode = (
+  const criteria = getCustomerSegmentCriteria(segment, formatAmount);
+  return (
     <Badge
       icon={CUSTOMER_SEGMENT.icon(segment)}
       tone={CUSTOMER_SEGMENT.tone(segment)}
       className={cn("cursor-default", className)}
+      data-tip={criteria}
+      aria-description={criteria}
     >
-      {badgeLabel}
+      {CUSTOMER_SEGMENT.label(segment)}
     </Badge>
-  );
-
-  if (!showTooltip) {
-    return badgeNode;
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="inline-flex cursor-default" tabIndex={-1}>
-          {badgeNode}
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="top" align="center" className="max-w-64 space-y-1 text-left">
-        <p className="font-medium">{badgeLabel}</p>
-        <p>{getCustomerSegmentCriteria(segment, formatAmount)}</p>
-      </TooltipContent>
-    </Tooltip>
   );
 }
 

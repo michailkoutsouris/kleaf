@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { BuildingsIcon, CalendarBlankIcon, DotsSixVerticalIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, TrashIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { LeadRecord } from "@/lib/crm-storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -13,7 +12,7 @@ import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
 const contactLine = (Icon: typeof UserIcon, text: string) => (
   <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
     <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
-    <span className="truncate" title={text}>{text}</span>
+    <span className="truncate" data-tip={text}>{text}</span>
   </div>
 );
 
@@ -84,26 +83,20 @@ export function LeadCard({
             <div className="flex items-start justify-between gap-2">
               <h3
                 className="line-clamp-2 min-w-0 text-control font-semibold leading-5 text-foreground"
-                title={lead.title}
+                data-tip={lead.title}
               >
                 {lead.title}
               </h3>
               {lead.customerId ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span
-                      role="img"
-                      tabIndex={0}
-                      aria-label={t("Customer linked")}
-                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
-                    >
-                      <UserCheckIcon className="h-4 w-4" />
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {t("Customer linked")}
-                  </TooltipContent>
-                </Tooltip>
+                <span
+                  role="img"
+                  tabIndex={0}
+                  aria-label={t("Customer linked")}
+                  data-tip={t("Customer linked")}
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground"
+                >
+                  <UserCheckIcon className="h-4 w-4" />
+                </span>
               ) : null}
             </div>
 

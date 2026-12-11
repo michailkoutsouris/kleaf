@@ -5,10 +5,10 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { setLanguage, t } from "@/lib/i18n";
 import type { LeadRecord } from "@/lib/crm-storage";
 import { RpcError } from "@/lib/rpc-client";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
 
 const useRpcQueryMock = vi.hoisted(() => vi.fn());
 const updateLeadStageMock = vi.hoisted(() => vi.fn());
@@ -85,9 +85,7 @@ import CrmService from "@/pages/services/CrmService";
 const renderCrmService = (path = "/operations/crm") =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <TooltipProvider delayDuration={0}>
-        <CrmService />
-      </TooltipProvider>
+      <CrmService />
     </MemoryRouter>,
   );
 
@@ -154,6 +152,14 @@ describe("/operations/crm", () => {
   });
 
   it("moves a draggable lead to another pipeline column", async () => {
+    // The pipeline reads the query cache, which the move updates before the server answers.
+    const leadsKey = rpcQueryKey("crm.listLeads", {});
+    queryClient.setQueryData(leadsKey, [lead]);
+    useRpcQueryMock.mockImplementation((reference: unknown) =>
+      String(reference) === "crm.listLeads"
+        ? { data: queryClient.getQueryData(leadsKey), isPending: false }
+        : { data: String(reference) === "customers.listCustomers" ? [customerRow] : [] },
+    );
     renderCrmService();
 
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
@@ -216,7 +222,7 @@ describe("/operations/crm", () => {
     renderCrmService();
 
     const pageAction = pageActionsMock.mock.calls.at(-1)?.[0] as ReactNode;
-    render(<TooltipProvider delayDuration={0}>{pageAction}</TooltipProvider>);
+    render(pageAction);
     await user.click(screen.getByRole("button", { name: "New lead" }));
     await user.type(screen.getByLabelText(/Title/), "Seasonal fleet renewal");
     await user.click(screen.getByRole("button", { name: "Create lead" }));
@@ -493,7 +499,7 @@ describe("/operations/crm", () => {
     renderCrmService();
 
     const pageAction = pageActionsMock.mock.calls.at(-1)?.[0] as ReactNode;
-    render(<TooltipProvider delayDuration={0}>{pageAction}</TooltipProvider>);
+    render(pageAction);
     await user.click(screen.getByRole("button", { name: "New lead" }));
     await user.click(screen.getByRole("button", { name: "Create lead" }));
 
@@ -503,7 +509,7 @@ describe("/operations/crm", () => {
     expect(saveLeadMock).not.toHaveBeenCalled();
   });
 
-  it("portals the linked-customer tooltip outside the clipped lead card", async () => {
+  it("marks a lead with a linked customer, its tip saying so", async () => {
     useRpcQueryMock.mockImplementation((reference: unknown) => {
       if (String(reference) === "crm.listLeads") {
         return { data: [{ ...lead, customerId: "CUS-1" }], isPending: false };
@@ -513,16 +519,12 @@ describe("/operations/crm", () => {
       }
       return { data: [] };
     });
-    const user = userEvent.setup();
     renderCrmService();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
-    await user.hover(within(card!).getByLabelText("Customer linked"));
-
-    const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Customer linked");
-    expect(card).not.toContainElement(tooltip);
+    // The one tooltip layer (App) shows data-tip outside the clipped card.
+    expect(within(card!).getByLabelText("Customer linked")).toHaveAttribute("data-tip", "Customer linked");
   });
 
   it("autofills contact details when an existing customer is selected", async () => {

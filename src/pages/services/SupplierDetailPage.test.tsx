@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import { TooltipProvider } from "@/components/ui/tooltip";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 const SUPPLIER: InventorySupplier = {
@@ -80,16 +79,14 @@ import SupplierDetailPage from "@/pages/services/SupplierDetailPage";
 
 const renderPage = () =>
   render(
-    <TooltipProvider delayDuration={0}>
-      <MemoryRouter initialEntries={["/operations/suppliers-orders/supplier/SUP-AAAABBBB"]}>
-        <Routes>
-          <Route
-            path={recordRoute("suppliers-orders")}
-            element={<SupplierDetailPage />}
-          />
-        </Routes>
-      </MemoryRouter>
-    </TooltipProvider>,
+    <MemoryRouter initialEntries={["/operations/suppliers-orders/supplier/SUP-AAAABBBB"]}>
+      <Routes>
+        <Route
+          path={recordRoute("suppliers-orders")}
+          element={<SupplierDetailPage />}
+        />
+      </Routes>
+    </MemoryRouter>,
   );
 
 describe("SupplierDetailPage", () => {
