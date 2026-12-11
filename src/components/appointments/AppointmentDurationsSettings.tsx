@@ -45,7 +45,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
     try {
       await Promise.all(
         eligible.map((service) =>
-          updateCatalogItem(service.id, {
+          updateCatalogItem(service, {
             appointmentDurationMinutes: Math.max(
               APPOINTMENT_MINUTES.min,
               Math.min(APPOINTMENT_MINUTES.max, draft[service.id]?.duration ?? DEFAULT_APPOINTMENT_MINUTES),

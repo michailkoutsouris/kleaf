@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockMovementType } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
@@ -6,6 +6,7 @@ import { api } from "@/lib/rpc-api";
 
 export interface InventoryCategory {
   id: string;
+  version?: number;
   name: string;
   description?: string;
   parentId?: string;
@@ -120,6 +121,8 @@ export const saveInventoryCategory = async (
       description: category.description,
       parentId: category.parentId,
       sortOrder: category.sortOrder,
+      // An edit saves on the version it was opened at: a newer save from another window refuses it.
+      expectedVersion: category.id ? category.version : undefined,
     },
   );
   return saved;
@@ -134,32 +137,6 @@ export const deleteInventoryCategory = async (
     ...(cascade ? { cascade: true } : {}),
   });
 };
-
-const getInventoryItems = async (params?: {
-  q?: string;
-  categoryId?: string;
-  supplierId?: string;
-  lowStock?: boolean;
-  status?: InventoryItemStatus;
-  limit?: number;
-}): Promise<InventoryItem[]> =>
-  rpcQuery<InventoryItem[]>(api.inventory.listInventoryItems, {
-    q: params?.q,
-    categoryId: params?.categoryId,
-    supplierId: params?.supplierId,
-    lowStock: params?.lowStock,
-    status: params?.status,
-    limit: params?.limit,
-  });
-
-export const getInventoryItemsForProductComponents = async (): Promise<
-  InventoryItem[]
-> => getInventoryItems({ limit: 500, status: "active" });
-
-export const getInventoryItemById = async (
-  id: string,
-): Promise<InventoryItem | null> =>
-  rpcQuery<InventoryItem | null>(api.inventory.getInventoryItem, { id });
 
 export const saveInventoryItem = async (
   item: InventoryItemSavePayload,
@@ -216,20 +193,6 @@ export const deleteInventoryItem = async (
     ...(cascade ? { cascade: true } : {}),
   });
 };
-
-export const getStockMovements = async (
-  itemId?: string,
-  limit?: number,
-): Promise<InventoryStockMovement[]> =>
-  rpcQuery<InventoryStockMovement[]>(api.inventory.listStockMovements, {
-    itemId,
-    limit,
-  });
-
-export const getStockCounts = async (
-  limit = 100,
-): Promise<InventoryStockCount[]> =>
-  rpcQuery<InventoryStockCount[]>(api.inventory.listStockCounts, { limit });
 
 export const reconcileInventoryStockCount = async (
   itemId: string,

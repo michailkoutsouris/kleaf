@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
@@ -55,23 +55,6 @@ export interface InventorySupplier {
   productCount?: number;
   openOrderCount?: number;
 }
-
-export const getInventorySuppliers = async (params?: {
-  q?: string;
-  status?: InventorySupplierStatus;
-  limit?: number;
-}): Promise<InventorySupplier[]> => {
-  return rpcQuery<InventorySupplier[]>(
-    api.inventory.listInventorySuppliers,
-    { q: params?.q, status: params?.status, limit: params?.limit },
-  );
-};
-
-export const getInventorySupplierById = async (
-  id: string,
-): Promise<InventorySupplier | null> => {
-  return rpcQuery<InventorySupplier | null>(api.inventory.getInventorySupplier, { id });
-};
 
 export const saveInventorySupplier = async (
   supplier: Partial<InventorySupplier>,

@@ -57,11 +57,11 @@ export function useSupplierPicker({ value, onChange, records }: SupplierPickerAr
 }
 
 /** The sidecar's "New supplier" action, for a host that is not one picker (a list of supplier links). */
-export function supplierQuickAdd(onSaved: (created: InventorySupplier) => void): SidecarAction {
+export function supplierQuickAdd(onSaved?: (created: InventorySupplier) => void): SidecarAction {
   return {
     id: "supplier",
     label: t("New supplier"),
     icon: MODULES["suppliers-orders"].icon,
-    render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && onSaved(created)} />,
+    render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && onSaved?.(created)} />,
   };
 }

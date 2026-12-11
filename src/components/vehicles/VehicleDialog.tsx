@@ -277,9 +277,7 @@ const VehicleDialog = ({
           ...(validation.data as Parameters<typeof saveVehicle>[0]),
           locationId: locationId || undefined,
         },
-        {
-          id: vehicle?.publicId,
-        },
+        vehicle,
       );
       toast({
         title: t("Changes saved"),

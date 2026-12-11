@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useFormFill } from "@/components/ui/field";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard, type SupplierLinkDraft } from "@/components/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
-import { retryAction } from "@/lib/toast-actions";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { chooseOnly } from "@/lib/single-choice";
-import { getInventorySuppliers, type InventorySupplier } from "@/lib/suppliers-storage";
-import { getProductSuppliers, removeProductSupplier, saveProductSupplier, type ProductSupplierLink, type StoreCatalogItem } from "@/lib/catalog-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
+import { removeProductSupplier, saveProductSupplier, type ProductSupplierLink, type StoreCatalogItem } from "@/lib/catalog-storage";
 
 interface ProductSuppliersManagerProps {
   product: StoreCatalogItem;
@@ -49,48 +51,18 @@ const isPersistedLink = (link: EditableProductSupplierLink) =>
 export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const suppliersQuery = useRpcQuery<InventorySupplier[]>(api.inventory.listInventorySuppliers, { status: "active" });
+  const linksQuery = useRpcQuery<ProductSupplierLink[]>(api.productSuppliers.listProductSuppliers, { productId: product.id });
+  const suppliers = useMemo(() => suppliersQuery.data ?? [], [suppliersQuery.data]);
+  // The saved links, edited in place; a link not saved yet stays when the list refreshes.
   const [links, setLinks] = useState<EditableProductSupplierLink[]>([]);
-  const [suppliers, setSuppliers] = useState<InventorySupplier[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const loadData = async () => {
-      setIsLoading(true);
-      try {
-        const [supplierRows, linkRows] = await Promise.all([
-          getInventorySuppliers({ status: "active" }),
-          getProductSuppliers(product.id),
-        ]);
-
-        if (!cancelled) {
-          setSuppliers(supplierRows);
-          setLinks(linkRows.map((link) => toEditableLink(product, link)));
-        }
-      } catch (error) {
-        if (!cancelled) {
-          toast({
-            title: t("Couldn't load data"),
-            description: t("Failed to load supplier links."),
-            variant: "destructive",
-            actions: [retryAction(() => void loadData())],
-          });
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    void loadData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [product]);
+  useFormFill(true, [linksQuery.data], () =>
+    setLinks((current) => [
+      ...(linksQuery.data ?? []).map((link) => toEditableLink(product, link)),
+      ...current.filter((link) => !isPersistedLink(link)),
+    ]),
+  );
 
   const updateLink = (localId: string, patch: Partial<EditableProductSupplierLink>) => {
     setLinks((current) => {
@@ -192,7 +164,17 @@ export default function ProductSuppliersManager({
     }
   };
 
-  if (isLoading) {
+  if ((suppliersQuery.isError && !suppliersQuery.data) || (linksQuery.isError && !linksQuery.data)) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          void suppliersQuery.refetch();
+          void linksQuery.refetch();
+        }}
+      />
+    );
+  }
+  if (suppliersQuery.isPending || linksQuery.isPending) {
     return (
       <LinesSkeleton controls count={2} />
     );

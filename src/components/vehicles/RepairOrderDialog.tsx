@@ -467,7 +467,7 @@ const RepairOrderDialog = ({
           locationId: locationId || undefined,
           items: validatedItems as never,
         },
-        { id: repairOrder?.publicId },
+        repairOrder,
       );
       toast({
         title: t("Changes saved"),

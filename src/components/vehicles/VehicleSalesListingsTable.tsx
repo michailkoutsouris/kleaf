@@ -82,7 +82,7 @@ const VehicleSalesListingsTable = ({
     }
     setActingId(listing.publicId);
     try {
-      await updateVehicleSalesListingStatus(listing.publicId, next);
+      await updateVehicleSalesListingStatus(listing, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("listings")] });
     } catch (error) {
       toast({

@@ -201,9 +201,10 @@ type VehicleSavePayload = {
 
 export async function saveVehicle(
   payload: VehicleSavePayload,
-  options?: { id?: string },
+  /** The record being edited (none: a new one); its version guards the save. */
+  editing?: { publicId: string; version?: number },
 ): Promise<VehicleRecord> {
-  const publicId = options?.id ?? publicIdWith("VEH");
+  const publicId = editing?.publicId ?? publicIdWith("VEH");
   const args = stripUndefined({
     id: publicId,
     ownership: payload.ownership,
@@ -233,6 +234,7 @@ export async function saveVehicle(
 
   const saved = await rpcMutation<VehicleRecord>(api.vehicles.upsertVehicle, {
     ...args,
+    expectedVersion: editing?.version,
   });
   return saved;
 }
@@ -317,9 +319,10 @@ function buildRepairOrderItems(payload: RepairOrderSavePayload) {
 
 export async function saveRepairOrder(
   payload: RepairOrderSavePayload,
-  options?: { id?: string },
+  /** The record being edited (none: a new one); its version guards the save. */
+  editing?: { publicId: string; version?: number },
 ): Promise<RepairOrderRecord> {
-  const publicId = options?.id ?? publicIdWith("ROR");
+  const publicId = editing?.publicId ?? publicIdWith("ROR");
   const items = buildRepairOrderItems(payload);
   const args = stripUndefined({
     id: publicId,
@@ -355,7 +358,7 @@ export async function saveRepairOrder(
 
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.upsertRepairOrder,
-    { ...args },
+    { ...args, expectedVersion: editing?.version },
   );
   return saved;
 }
@@ -371,12 +374,12 @@ export async function deleteRepairOrder(
 }
 
 export async function updateRepairOrderStatus(
-  id: string,
+  record: { publicId: string; version?: number },
   status: Exclude<RepairOrderStatus, "completed" | "invoiced">,
 ) {
   const saved = await rpcMutation<RepairOrderRecord>(
     api.repairOrders.updateRepairOrderStatus,
-    { id, status },
+    { id: record.publicId, status, expectedVersion: record.version },
   );
   return saved;
 }
@@ -431,9 +434,10 @@ type VehicleSalesListingSavePayload = {
 
 export async function saveVehicleSalesListing(
   payload: VehicleSalesListingSavePayload,
-  options?: { id?: string },
+  /** The record being edited (none: a new one); its version guards the save. */
+  editing?: { publicId: string; version?: number },
 ): Promise<VehicleSalesListingRecord> {
-  const publicId = options?.id ?? publicIdWith("VSL");
+  const publicId = editing?.publicId ?? publicIdWith("VSL");
   const args = stripUndefined({
     id: publicId,
     vehicleId: payload.vehicleId,
@@ -450,7 +454,7 @@ export async function saveVehicleSalesListing(
 
   const saved = await rpcMutation<VehicleSalesListingRecord>(
     api.vehicleSalesListings.upsertVehicleSalesListing,
-    { ...args },
+    { ...args, expectedVersion: editing?.version },
   );
   return saved;
 }
@@ -464,12 +468,12 @@ export async function deleteVehicleSalesListing(id: string) {
 }
 
 export async function updateVehicleSalesListingStatus(
-  id: string,
+  record: { publicId: string; version?: number },
   listingStatus: Exclude<VehicleSalesListingStatus, "sold">,
 ) {
   const saved = await rpcMutation<VehicleSalesListingRecord>(
     api.vehicleSalesListings.updateVehicleSalesListingStatus,
-    { id, listingStatus },
+    { id: record.publicId, listingStatus, expectedVersion: record.version },
   );
   return saved;
 }
@@ -496,9 +500,10 @@ type RentalAgreementSavePayload = {
 
 export async function saveRentalAgreement(
   payload: RentalAgreementSavePayload,
-  options?: { id?: string },
+  /** The record being edited (none: a new one); its version guards the save. */
+  editing?: { publicId: string; version?: number },
 ): Promise<RentalAgreementRecord> {
-  const publicId = options?.id ?? publicIdWith("RNT");
+  const publicId = editing?.publicId ?? publicIdWith("RNT");
   const args = stripUndefined({
     id: publicId,
     vehicleId: payload.vehicleId,
@@ -519,7 +524,7 @@ export async function saveRentalAgreement(
 
   const saved = await rpcMutation<RentalAgreementRecord>(
     api.rentalAgreements.upsertRentalAgreement,
-    { ...args },
+    { ...args, expectedVersion: editing?.version },
   );
   return saved;
 }
@@ -533,12 +538,12 @@ export async function deleteRentalAgreement(id: string) {
 }
 
 export async function updateRentalAgreementStatus(
-  id: string,
+  record: { publicId: string; version?: number },
   agreementStatus: Exclude<RentalAgreementStatus, "completed">,
 ) {
   const saved = await rpcMutation<RentalAgreementRecord>(
     api.rentalAgreements.updateRentalAgreementStatus,
-    { id, agreementStatus },
+    { id: record.publicId, agreementStatus, expectedVersion: record.version },
   );
   return saved;
 }

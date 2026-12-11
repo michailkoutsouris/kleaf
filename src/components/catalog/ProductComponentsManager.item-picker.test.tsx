@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductComponentsManager from "@/components/catalog/ProductComponentsManager";
 import type { InventoryItem } from "@/lib/inventory-storage";
@@ -53,14 +53,20 @@ const inventoryItemsFixture: InventoryItem[] = [
 
 vi.mock("@/lib/catalog-storage", async () => ({
   ...(await vi.importActual<typeof import("@/lib/catalog-storage")>("@/lib/catalog-storage")),
-  getProductComponents: vi.fn().mockResolvedValue([]),
   addProductComponent: vi.fn(),
   removeProductComponent: vi.fn(),
 }));
-vi.mock("@/lib/inventory-storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/inventory-storage")>("@/lib/inventory-storage")),
-  getInventoryItemsForProductComponents: vi.fn().mockImplementation(async () => inventoryItemsFixture),
+
+// The manager reads its rows and the inventory over useRpcQuery; each test sets
+// what those reads answer (the same objects every render, as the cache keeps them).
+const reads: Record<string, unknown> = {};
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (name: string) => ({ data: reads[name], isPending: false, isError: false, refetch: vi.fn() }),
 }));
+beforeEach(() => {
+  reads["productComponents.listProductComponents"] = { components: [], totalComponentCost: 0 };
+  reads["inventory.listInventoryItems"] = inventoryItemsFixture;
+});
 
 const product: StoreCatalogItem = {
   id: "CAT-1",
@@ -116,11 +122,11 @@ describe("ProductComponentsManager inventory item picker", () => {
 describe("ProductComponentsManager costs", () => {
   it("counts the waste in the total and saves a quantity once it is left, not per keystroke", async () => {
     const storage = await import("@/lib/catalog-storage");
-    vi.mocked(storage.getProductComponents).mockResolvedValueOnce({
+    reads["productComponents.listProductComponents"] = {
       // The total the service sent before the edit; the page works it out itself.
       totalComponentCost: 0,
       components: [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10 }],
-    } as never);
+    };
     vi.mocked(storage.addProductComponent).mockClear();
     const user = userEvent.setup();
     renderManager();

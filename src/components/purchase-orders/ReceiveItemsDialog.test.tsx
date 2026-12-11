@@ -5,10 +5,15 @@ import { describe, expect, it, vi } from "vitest";
 import ReceiveItemsDialog from "@/components/purchase-orders/ReceiveItemsDialog";
 import type { PurchaseOrder } from "@/lib/purchase-orders-storage";
 
-const { toast, getPurchaseOrderById, receivePurchaseOrder } = vi.hoisted(() => ({
+const { toast, getPurchaseOrder, receivePurchaseOrder } = vi.hoisted(() => ({
   toast: vi.fn(),
-  getPurchaseOrderById: vi.fn(),
+  getPurchaseOrder: vi.fn(),
   receivePurchaseOrder: vi.fn(),
+}));
+
+// The dialog reads the order through useRpcQuery; this test answers it directly.
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (_name: string, args: unknown) => ({ data: getPurchaseOrder(args) }),
 }));
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
@@ -17,7 +22,6 @@ vi.mock("@/lib/purchase-orders-storage", async () => {
   const actual = await vi.importActual<typeof import("@/lib/purchase-orders-storage")>("@/lib/purchase-orders-storage");
   return {
     ...actual,
-    getPurchaseOrderById,
     receivePurchaseOrder,
   };
 });
@@ -59,7 +63,7 @@ describe("ReceiveItemsDialog", () => {
     const onClose = vi.fn();
     const onSaved = vi.fn();
 
-    getPurchaseOrderById.mockResolvedValue(purchaseOrderFixture);
+    getPurchaseOrder.mockReturnValue(purchaseOrderFixture);
     receivePurchaseOrder.mockResolvedValue({
       receiptId: "RCT-LOCAL111",
       orderStatus: "received",

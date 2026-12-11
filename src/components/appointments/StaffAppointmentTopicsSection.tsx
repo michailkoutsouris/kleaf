@@ -94,7 +94,7 @@ export function StaffAppointmentTopicsSection({
 
     setSaving(true);
     try {
-      await updatePersonnel(editing.id, {
+      await updatePersonnel(editing, {
         bookableServiceIds: selectedIds,
         bookableServiceOverrides: nextOverrides,
       });

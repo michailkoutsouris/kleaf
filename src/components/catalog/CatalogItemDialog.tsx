@@ -115,8 +115,6 @@ const CatalogItemDialog = ({
   const [manualState, setManualState] =
     useState<CatalogManualTemplateState>(manualDefaultState);
   const [isMadeInHouse, setIsMadeInHouse] = useState(false);
-  // Bumped after a quick-add, so the components and suppliers lists load the new record.
-  const [listsVersion, setListsVersion] = useState(0);
   const [locationId, setLocationId] = useState("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
@@ -295,7 +293,7 @@ const CatalogItemDialog = ({
     try {
       const saved =
         mode === "edit" && item
-          ? await updateCatalogItem(item.id, payload)
+          ? await updateCatalogItem(item, payload)
           : await createCatalogItem({ ...payload, templateId: template?.id, template: template ?? undefined });
       toast(
         mode === "edit"
@@ -324,7 +322,6 @@ const CatalogItemDialog = ({
   const { data: inventoryCategories } = useRpcQuery<InventoryCategory[]>(api.inventory.listInventoryCategories, {}, {
     enabled: open && showComponents,
   });
-  const refreshLists = () => setListsVersion((version) => version + 1);
 
   const sidecarActions: SidecarAction[] = [
     ...(showComponents
@@ -333,12 +330,13 @@ const CatalogItemDialog = ({
           label: t("New inventory item"),
           icon: MODULES.inventory.icon,
           render: ({ close }) => (
-            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={(created) => created && refreshLists()} />
+            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} />
           ),
         } satisfies SidecarAction]
       : []),
     ...(showSuppliers && item
-      ? [supplierQuickAdd(refreshLists)]
+      // The suppliers list refreshes itself after the save, like every read.
+      ? [supplierQuickAdd()]
       : []),
     location.quickAdd,
   ];
@@ -496,7 +494,7 @@ const CatalogItemDialog = ({
                 {t("Save this catalog item first, then return here to link the inventory components it consumes.")}
               </FieldHint>
             ) : item ? (
-              <ProductComponentsManager key={listsVersion} product={item} />
+              <ProductComponentsManager product={item} />
             ) : null}
           </FieldSection>
         ) : null}
@@ -515,7 +513,7 @@ const CatalogItemDialog = ({
             title={t("Suppliers")}
             description={t("Changes here are saved right away.")}
           >
-            <ProductSuppliersManager key={listsVersion} product={item} />
+            <ProductSuppliersManager product={item} />
           </FieldSection>
         ) : null}
 

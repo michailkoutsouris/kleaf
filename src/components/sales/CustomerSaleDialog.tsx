@@ -309,7 +309,7 @@ const CustomerSaleDialog = ({
       };
 
       if (sale) {
-        await updateCustomerSale(sale.id, saleData);
+        await updateCustomerSale(sale, saleData);
       } else {
         await saveCustomerSale(saleData);
       }

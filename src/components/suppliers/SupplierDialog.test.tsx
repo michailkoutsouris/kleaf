@@ -23,6 +23,8 @@ vi.mock("@/hooks/use-organization-currency", async () => {
 });
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
+// A new supplier reads nothing; the dialog's queries stay off.
+vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined, isError: false }) }));
 
 vi.mock("@/lib/suppliers-storage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/suppliers-storage")>()),

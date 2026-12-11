@@ -71,7 +71,7 @@ const CategoryDialog = ({
     setSaving(true);
     try {
       const saved = await saveInventoryCategory({
-        ...(category ? { id: category.id } : {}),
+        ...(category ? { id: category.id, version: category.version } : {}),
         name: validation.data.name,
         description: validation.data.description,
         ...(category ? {} : { sortOrder: validation.data.sortOrder }),

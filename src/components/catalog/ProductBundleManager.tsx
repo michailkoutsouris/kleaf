@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useFormFill } from "@/components/ui/field";
 import { TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Input, NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
@@ -15,9 +16,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/lib/toast";
-import { retryAction } from "@/lib/toast-actions";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import { getBundleComponents, getCatalogItems, removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
+import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 interface ProductBundleManagerProps {
@@ -27,44 +29,13 @@ interface ProductBundleManagerProps {
 export default function ProductBundleManager({
   product,
 }: ProductBundleManagerProps) {
-  const [isLoading, setIsLoading] = useState(true);
+  const bundleQuery = useRpcQuery<ProductBundleComponent[]>(api.productBundles.listBundleComponents, { productId: product.id });
+  const catalogQuery = useRpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
+  const catalogItems = useMemo(() => catalogQuery.data ?? [], [catalogQuery.data]);
+  // The rows as saved, edited in place until a field is left (which saves it).
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
-  const [catalogItems, setCatalogItems] = useState<StoreCatalogItem[]>([]);
+  useFormFill(true, [bundleQuery.data], () => setComponents(bundleQuery.data ?? []));
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadData = async () => {
-      setIsLoading(true);
-      try {
-        const [bundleRows, catalogRows] = await Promise.all([
-          getBundleComponents(product.id),
-          getCatalogItems(),
-        ]);
-        if (!cancelled) {
-          setComponents(bundleRows);
-          setCatalogItems(catalogRows);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          toast({
-            title: t("Couldn't load data"),
-            description: t("Failed to load bundle items."),
-            variant: "destructive",
-            actions: [retryAction(() => void loadData())],
-          });
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    };
-    void loadData();
-    return () => {
-      cancelled = true;
-    };
-  }, [product.id]);
 
   const availableChildren = useMemo(() => {
     const existingIds = new Set(components.map((component) => component.childProductId));
@@ -116,7 +87,17 @@ export default function ProductBundleManager({
     }
   };
 
-  if (isLoading) {
+  if ((bundleQuery.isError && !bundleQuery.data) || (catalogQuery.isError && !catalogQuery.data)) {
+    return (
+      <ErrorState
+        onRetry={() => {
+          void bundleQuery.refetch();
+          void catalogQuery.refetch();
+        }}
+      />
+    );
+  }
+  if (bundleQuery.isPending || catalogQuery.isPending) {
     return (
       <LinesSkeleton controls count={2} />
     );

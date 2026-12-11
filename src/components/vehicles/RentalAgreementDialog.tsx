@@ -187,9 +187,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       // zod can't infer required fields under this project's non-strict TS
       // (strictNullChecks off makes every schema field look optional); the
       // schema itself guarantees the required shape at runtime.
-      const saved = await saveRentalAgreement(validation.data as Parameters<typeof saveRentalAgreement>[0], {
-        id: rental?.publicId,
-      });
+      const saved = await saveRentalAgreement(validation.data as Parameters<typeof saveRentalAgreement>[0], rental);
       toast({
         title: t("Changes saved"),
         description: t("Your updates have been saved."),

@@ -177,7 +177,7 @@ const VehicleSalesListingDialog = ({
       // Schema-guaranteed shape; zod infers all-optional under non-strict TS.
       const saved = await saveVehicleSalesListing(
         validation.data as Parameters<typeof saveVehicleSalesListing>[0],
-        { id: listing?.publicId },
+        listing,
       );
       toast({
         title: t("Changes saved"),

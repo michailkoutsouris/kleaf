@@ -32,7 +32,7 @@ describe("appointment durations", () => {
     fireEvent.change(minutes, { target: { value: "60" } });
     await user.click(screen.getByRole("button", { name: "Save durations" }));
 
-    await waitFor(() => expect(updateCatalogItem).toHaveBeenCalledWith("PSV-1", { appointmentDurationMinutes: 60 }));
+    await waitFor(() => expect(updateCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ id: "PSV-1" }), { appointmentDurationMinutes: 60 }));
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Appointment durations saved" }));
   });
 });

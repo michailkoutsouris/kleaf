@@ -86,7 +86,7 @@ const RentalAgreementsTable = ({
     }
     setActingId(rental.publicId);
     try {
-      await updateRentalAgreementStatus(rental.publicId, next);
+      await updateRentalAgreementStatus(rental, next);
       toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] });
     } catch (error) {
       toast({

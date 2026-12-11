@@ -26,7 +26,6 @@ vi.mock("@/lib/purchase-orders-storage", async () => {
   );
   return {
     ...actual,
-    getPurchaseOrderById: vi.fn().mockResolvedValue(null),
     savePurchaseOrder: vi.fn().mockResolvedValue({ id: "POR-NEW" }),
     updatePurchaseOrder: vi.fn().mockResolvedValue({ id: "POR-NEW" }),
   };

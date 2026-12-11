@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { useState, useMemo, useRef, useId } from "react";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import BarcodeScanButton from "@/components/inventory/BarcodeScanButton";
 import CategoryDialog from "@/components/inventory/CategoryDialog";
 import {
@@ -21,8 +23,8 @@ import { INVENTORY_ITEM_STATUS } from "@/components/inventory/inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { saveInventoryItem, getInventoryItemById, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplier } from "@/lib/inventory-storage";
-import { getInventorySuppliers, type InventorySupplier } from "@/lib/suppliers-storage";
+import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplier } from "@/lib/inventory-storage";
+import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -77,15 +79,30 @@ const InventoryItemDialog = ({
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<Partial<Record<"sku" | "name" | "costPrice", string>>>({});
   const clearError = (field: keyof typeof errors) => {
     if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }));
   };
-  const [availableSuppliers, setAvailableSuppliers] = useState<
-    InventorySupplier[]
-  >([]);
+  const { data: activeSuppliers } = useRpcQuery<InventorySupplier[]>(
+    api.inventory.listInventorySuppliers,
+    { status: "active" },
+    { enabled: open && !providedSuppliers },
+  );
+  // Suppliers created via the sidecar quick-add, shown before the list refreshes.
+  const [extraSuppliers, setExtraSuppliers] = useState<InventorySupplier[]>([]);
+  const availableSuppliers = useMemo(() => {
+    const listed = providedSuppliers ?? activeSuppliers ?? [];
+    return [...listed, ...extraSuppliers.filter((extra) => !listed.some((supplier) => supplier.id === extra.id))];
+  }, [providedSuppliers, activeSuppliers, extraSuppliers]);
+  // The item's supplier links come with its full record.
+  const detailsQuery = useRpcQuery<InventoryItem | null>(
+    api.inventory.getInventoryItem,
+    { id: item?.id ?? "" },
+    { enabled: open && Boolean(item?.id) },
+  );
+  const details = item?.id ? detailsQuery.data : undefined;
+  const isLoadingDetails = Boolean(item?.id) && details === undefined && !detailsQuery.isError;
 
   // Form state - Basic Info
   const [sku, setSku] = useState("");
@@ -134,39 +151,6 @@ const InventoryItemDialog = ({
   const [suppliers, setSuppliers] = useState<InventoryItemSupplier[]>([]);
   const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
 
-  // Load suppliers list
-  useEffect(() => {
-    const loadSupportData = async () => {
-      try {
-        setAvailableSuppliers(providedSuppliers ?? (await getInventorySuppliers({ status: "active" })));
-      } catch (error) {
-        console.error("Error loading inventory support data:", error);
-      }
-    };
-    if (open) {
-      loadSupportData();
-    }
-  }, [open, providedSuppliers]);
-
-  // Load item details when editing
-  useEffect(() => {
-    const loadItemDetails = async () => {
-      if (open && item?.id) {
-        setIsLoadingDetails(true);
-        try {
-          const details = await getInventoryItemById(item.id);
-          if (details?.suppliers) {
-            setSuppliers(details.suppliers);
-          }
-        } catch (error) {
-          console.error("Error loading item details:", error);
-        } finally {
-          setIsLoadingDetails(false);
-        }
-      }
-    };
-    loadItemDetails();
-  }, [open, item?.id]);
 
   // Reset form when dialog opens/closes or item changes
   useFormFill(open, [item], () => {
@@ -227,6 +211,11 @@ const InventoryItemDialog = ({
       setPrimarySupplierId("");
       setSuppliers([]);
     }
+  });
+
+  // The full record's supplier links replace the list row's once they arrive.
+  useFormFill(open, [details], () => {
+    if (details?.suppliers) setSuppliers(details.suppliers);
   });
 
   const handleAddSupplier = () => {
@@ -379,7 +368,7 @@ const InventoryItemDialog = ({
   };
 
   const handleSupplierCreated = (created: InventorySupplier) => {
-    setAvailableSuppliers((prev) =>
+    setExtraSuppliers((prev) =>
       prev.some((s) => s.id === created.id) ? prev : [...prev, created],
     );
     // Auto-link the fresh supplier to this item (preferred if it's the first).

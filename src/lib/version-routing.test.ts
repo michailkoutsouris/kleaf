@@ -2,6 +2,10 @@
 // from a window that missed another window's change is refused instead of
 // silently overwriting it.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Booking } from "./bookings-storage";
+import type { StoreCatalogItem } from "./catalog-storage";
+import type { Customer } from "./customers-storage";
+import type { Personnel } from "./personnel-storage";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
 
@@ -63,6 +67,66 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a bill",
     rpc: "purchaseOrders.upsertPurchaseOrder",
     save: async (version) => (await import("./purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
+  },
+  {
+    name: "a customer",
+    rpc: "customers.upsertCustomer",
+    save: async (version) =>
+      (await import("./customers-storage")).updateCustomer({ id: "CUS-1", fullName: "Ann", version } as Customer, { notes: "VIP" }),
+  },
+  {
+    name: "a catalog item",
+    rpc: "catalog.upsertCatalogItem",
+    save: async (version) =>
+      (await import("./catalog-storage")).updateCatalogItem({ id: "PSV-1", customName: "Oil change", itemType: "service", version } as StoreCatalogItem, { isActive: false }),
+  },
+  {
+    name: "a member of staff",
+    rpc: "personnel.upsertPersonnel",
+    save: async (version) =>
+      (await import("./personnel-storage")).updatePersonnel({ id: "PER-1", firstName: "Ann", lastName: "Lee", version } as Personnel, { notes: "Days" }),
+  },
+  {
+    name: "a booking",
+    rpc: "bookings.upsertBooking",
+    save: async (version) => (await import("./bookings-storage")).updateBooking({ id: "BKG-1", version } as Booking, { guestName: "Ann" }),
+  },
+  {
+    name: "a register closure",
+    rpc: "registerClosures.upsertRegisterClosure",
+    save: async (version) =>
+      (await import("./sales-storage")).saveRegisterClosure({ id: "RCL-1", date: "2026-11-02", cashSales: 1, cardSales: 1, totalSales: 2, closingCash: 101, version }),
+  },
+  {
+    name: "a customer sale",
+    rpc: "customerSales.upsertCustomerSale",
+    save: async (version) =>
+      (await import("./sales-storage")).updateCustomerSale({ id: "SAL-1", version }, { customerId: null, date: "2026-11-02", paymentMethod: "cash", items: [] }),
+  },
+  {
+    name: "an inventory category",
+    rpc: "inventory.upsertInventoryCategory",
+    save: async (version) => (await import("./inventory-storage")).saveInventoryCategory({ id: "CTG-1", name: "Oils", version }),
+  },
+  {
+    name: "a vehicle",
+    rpc: "vehicles.upsertVehicle",
+    save: async (version) => (await import("./vehicles-storage")).saveVehicle({ ownership: "customer", licensePlate: "AB-1" } as Parameters<typeof import("./vehicles-storage").saveVehicle>[0], { publicId: "VEH-1", version }),
+  },
+  {
+    name: "a repair order's status",
+    rpc: "repairOrders.updateRepairOrderStatus",
+    save: async (version) => (await import("./vehicles-storage")).updateRepairOrderStatus({ publicId: "ROR-1", version }, "in_progress"),
+  },
+  {
+    name: "a rental's status",
+    rpc: "rentalAgreements.updateRentalAgreementStatus",
+    save: async (version) => (await import("./vehicles-storage")).updateRentalAgreementStatus({ publicId: "RNT-1", version }, "active"),
+  },
+  {
+    name: "a listing's status",
+    rpc: "vehicleSalesListings.updateVehicleSalesListingStatus",
+    save: async (version) => (await import("./vehicles-storage")).updateVehicleSalesListingStatus({ publicId: "VSL-1", version }, "reserved"),
   },
 ];
 

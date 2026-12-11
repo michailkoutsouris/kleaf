@@ -56,6 +56,7 @@ function categoryResponse(c: Category, itemCount: number) {
     parentId: c.parentCategoryId ?? undefined,
     sortOrder: Number(c.sortOrder ?? 0),
     itemCount,
+    version: c.version,
   };
 }
 

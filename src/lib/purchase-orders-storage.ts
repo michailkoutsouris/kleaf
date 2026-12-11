@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, PurchaseOrderKind } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
@@ -147,11 +147,6 @@ export interface ReplenishmentResult {
   createdOrders: Array<{ purchaseOrderId: string; supplierId: string; lineCount: number }>;
   skipped: Array<{ itemId: string; itemName: string }>;
 }
-
-export const getPurchaseOrderById = async (
-  id: string,
-): Promise<PurchaseOrder | null> =>
-  rpcQuery<PurchaseOrder | null>(api.purchaseOrders.getPurchaseOrder, { id });
 
 /** Approves an over-threshold purchase order. */
 export const approvePurchaseOrder = async (id: string): Promise<PurchaseOrder> => {

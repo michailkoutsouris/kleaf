@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef, useId } from "react";
+import { useState, useRef, useId } from "react";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Button } from "@/components/ui/button";
@@ -18,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { saveInventorySupplier, getInventorySupplierById, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "@/lib/suppliers-storage";
+import { saveInventorySupplier, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "@/lib/suppliers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
@@ -53,9 +55,6 @@ const SupplierDialog = ({
   const fields = useFieldRegistry();
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [contactsFor, setContactsFor] = useState<string | null>(null);
-  const [contactsFailed, setContactsFailed] = useState(false);
-  const [contactsAttempt, setContactsAttempt] = useState(0);
   // Shown under the name once a save is refused for it, and cleared as it is typed.
   const [nameError, setNameError] = useState<string>();
   
@@ -97,8 +96,6 @@ const SupplierDialog = ({
     setNameError(undefined);
     // The people are read separately below; the previous supplier's must not stay.
     setContacts([]);
-    setContactsFor(null);
-    setContactsFailed(false);
     setName(supplier?.name ?? "");
     setLegalName(supplier?.legalName || "");
     setTaxId(supplier?.taxId || "");
@@ -135,25 +132,17 @@ const SupplierDialog = ({
   // A supplier being edited has its people read here. Until they are in, the
   // save waits; if they cannot be read it stays off, since a save writes them.
   const supplierId = supplier?.id;
-  const isLoadingDetails = open && Boolean(supplierId) && contactsFor !== supplierId && !contactsFailed;
-  useEffect(() => {
-    if (!open || !supplierId) return;
-    let cancelled = false;
-    setContactsFailed(false);
-    getInventorySupplierById(supplierId)
-      .then((details) => {
-        if (cancelled) return;
-        setContacts(details?.contacts ?? []);
-        setContactsFor(supplierId);
-      })
-      .catch((error) => {
-        console.error("Error loading supplier details:", error);
-        if (!cancelled) setContactsFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, supplierId, contactsAttempt]);
+  const detailsQuery = useRpcQuery<InventorySupplier | null>(
+    api.inventory.getInventorySupplier,
+    { id: supplierId ?? "" },
+    { enabled: open && Boolean(supplierId) },
+  );
+  const details = supplierId ? detailsQuery.data : undefined;
+  const contactsFailed = Boolean(supplierId) && detailsQuery.isError && details === undefined;
+  const isLoadingDetails = open && Boolean(supplierId) && details === undefined && !contactsFailed;
+  useFormFill(open, [details], () => {
+    if (details !== undefined) setContacts(details?.contacts ?? []);
+  });
 
   const handleAddContact = () => {
     setContacts([
@@ -463,7 +452,7 @@ const SupplierDialog = ({
 
         <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
           {contactsFailed ? (
-            <ErrorState onRetry={() => setContactsAttempt((attempt) => attempt + 1)} />
+            <ErrorState onRetry={() => void detailsQuery.refetch()} />
           ) : isLoadingDetails ? (
             <LinesSkeleton controls count={2} />
           ) : (

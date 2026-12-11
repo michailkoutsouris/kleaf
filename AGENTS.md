@@ -1671,7 +1671,14 @@ The client trusts the server. A correct flow:
 - **Edits carry their version:** a record the window edits comes with its
   `version`, and the save sends it as `expectedVersion`, so an edit made on a
   version another window already changed is refused (`VERSION_CONFLICT`, which
-  `RpcConflictDialog` shows) instead of overwriting it. Tests:
+  `RpcConflictDialog` shows) instead of overwriting it. An edit function takes
+  the row the window holds and the edit (`updateCustomer(customer, edit)`,
+  `saveVehicle(form, vehicle)`, `updateRepairOrderStatus(order, status)`): the
+  fields the edit leaves out keep that row's values and its `version` goes out as
+  `expectedVersion`. Never read the record again before a save to merge over it.
+  A dialog that needs a record's full detail reads it with `useRpcQuery` and fills
+  its form from the reply with `useFormFill(open, [record, reply], fill)`; no
+  `get*ById` functions in the storage modules. Tests:
   `src/lib/version-routing.test.ts`, `service/tests/local/concurrency.test.ts`.
 - **Optimistic UI** is opt-in per latency-sensitive interaction via TanStack
   `onMutate`/rollback, not a global default. Most dialog saves just await + spinner.

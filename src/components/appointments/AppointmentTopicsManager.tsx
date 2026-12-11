@@ -51,7 +51,7 @@ const AppointmentTopicsManager = ({
   const handleToggle = async (item: StoreCatalogItem, checked: boolean) => {
     setActingId(item.id);
     try {
-      await updateCatalogItem(item.id, { isAppointmentTopic: checked });
+      await updateCatalogItem(item, { isAppointmentTopic: checked });
       toast({
         title: checked ? t("Appointment topic enabled") : t("Appointment topic disabled"),
         description: checked

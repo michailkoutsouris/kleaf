@@ -214,7 +214,7 @@ const BookingDialog = ({
 
       setSaving(true);
       if (booking) {
-        await updateBooking(booking.id, payload);
+        await updateBooking(booking, payload);
       } else {
         await saveBooking(payload);
       }

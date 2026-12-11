@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
@@ -83,11 +83,6 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
   };
 }
 
-export const getCustomers = (): Promise<Customer[]> => rpcQuery<Customer[]>(api.customers.listCustomers);
-
-const getCustomerById = (id: string): Promise<Customer | null> =>
-  rpcQuery<Customer | null>(api.customers.getCustomer, { id });
-
 export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
   const result = await rpcMutation<Customer>(api.customers.upsertCustomer, {
     ...customerMutationArgs(customerData, customerData.id ?? publicIdWith("CUS")),
@@ -95,21 +90,13 @@ export const saveCustomer = async (customerData: Partial<Customer>): Promise<Cus
   return result;
 };
 
-export const updateCustomer = async (
-  id: string,
-  customerData: Partial<Customer>,
-): Promise<Customer> => {
-  // Merge over the current server row so a partial patch never clears
-  // unspecified fields.
-  const existing = await getCustomerById(id);
-  const result = await rpcMutation<Customer>(api.customers.upsertCustomer, {
-    ...customerMutationArgs(customerData, id, existing),
-    // The version the edit started from, not the server's current one:
-    // a newer save from another window must refuse this one.
-    ...(customerData.version != null ? { expectedVersion: customerData.version } : {}),
+/** Saves an edit of `customer` (the row the window holds): fields the edit leaves out keep that row's values. */
+export const updateCustomer = async (customer: Customer, edit: Partial<Customer>): Promise<Customer> =>
+  rpcMutation<Customer>(api.customers.upsertCustomer, {
+    ...customerMutationArgs(edit, customer.id, customer),
+    // The version the edit started from: a newer save from another window refuses this one.
+    expectedVersion: customer.version,
   });
-  return result;
-};
 
 export const deleteCustomer = async (
   id: string,

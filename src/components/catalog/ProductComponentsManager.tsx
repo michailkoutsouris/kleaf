@@ -1,13 +1,13 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import { FieldHint } from "@/components/ui/field";
+import { FieldHint, useFormFill } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
+import { EmptyState, ErrorState } from "@/components/ui/state";
 import {
   Table,
   TableBody,
@@ -20,10 +20,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
-import { retryAction } from "@/lib/toast-actions";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { getProductComponents, addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
-import { getInventoryItemsForProductComponents, type InventoryItem } from "@/lib/inventory-storage";
+import { addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
+import type { InventoryItem } from "@/lib/inventory-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";
@@ -41,43 +42,26 @@ const ProductComponentsManager = ({
   product,
   onUpdate,
 }: ProductComponentsManagerProps) => {
+  const componentsQuery = useRpcQuery(api.productComponents.listProductComponents, { productId: product.id });
+  const itemsQuery = useRpcQuery<InventoryItem[]>(api.inventory.listInventoryItems, { status: "active", limit: 500 });
+  const inventoryItems = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
+  const isLoading = componentsQuery.isPending || itemsQuery.isPending;
+  const loadFailed = componentsQuery.isError || itemsQuery.isError;
+  const reload = () => {
+    void componentsQuery.refetch();
+    void itemsQuery.refetch();
+  };
+  // The rows as saved, edited in place until a field is left (which saves it).
   const [components, setComponents] = useState<ProductInventoryComponent[]>([]);
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  useFormFill(true, [componentsQuery.data], () =>
+    setComponents(componentsQuery.data?.components ?? []),
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{
     open: boolean;
     component: ProductInventoryComponent | null;
   }>({ open: false, component: null });
 
-  // Load data
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const [componentsData, itemsData] = await Promise.all([
-        getProductComponents(product.id),
-        getInventoryItemsForProductComponents(),
-      ]);
-      setComponents(componentsData.components || []);
-      setInventoryItems(itemsData);
-    } catch (error) {
-      console.error("Error loading components data:", error);
-      toast({
-        title: t("Couldn't load data"),
-        description: t("Failed to load components. Please try again."),
-        variant: "destructive",
-        actions: [retryAction(() => void loadData())],
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [product.id]);
-
-  useEffect(() => {
-    if (product?.id) {
-      loadData();
-    }
-  }, [product?.id, loadData]);
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
 
@@ -165,12 +149,13 @@ const ProductComponentsManager = ({
         description: (error instanceof Error && error.message) || t("Failed to add component. Please try again."),
         variant: "destructive",
       });
-      void loadData();
+      reload();
     }
   };
 
   const margin = profitMargin(product.defaultPrice, totalComponentCost) ?? 0;
 
+  if (loadFailed && componentsQuery.data === undefined) return <ErrorState onRetry={reload} />;
   if (isLoading) {
     return (
       <LinesSkeleton controls count={2} />
@@ -334,7 +319,7 @@ const ProductComponentsManager = ({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={loadData}
+          onClick={reload}
           disabled={isSaving}
         >
           <ArrowClockwiseIcon />

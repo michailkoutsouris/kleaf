@@ -203,7 +203,7 @@ const PersonnelDialog = ({
         locationId: locationId || undefined,
       };
       if (personnel) {
-        await updatePersonnel(personnel.id, payload);
+        await updatePersonnel(personnel, payload);
         toast({
           title: t("Changes saved"),
           description: t("Personnel record updated successfully"),

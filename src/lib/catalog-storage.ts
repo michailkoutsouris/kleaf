@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 
@@ -19,6 +19,8 @@ export interface ProductServiceTemplate {
 
 export interface StoreCatalogItem {
   id: string;
+  /** The version this row was loaded at: an edit sends it back so a stale save is refused. */
+  version?: number;
   templateId: string;
   customName: string;
   defaultPrice: number;
@@ -128,150 +130,6 @@ export interface ProductInventoryComponent {
   totalCost?: number;
 }
 
-export type ApiRow = Record<string, unknown>;
-
-export const toOptionalString = (value: unknown): string | undefined => {
-  if (value === undefined || value === null || value === "") {
-    return undefined;
-  }
-  return String(value);
-};
-
-const toBoolean = (value: unknown, fallback = true): boolean => {
-  if (value === undefined || value === null || value === "") {
-    return fallback;
-  }
-  if (typeof value === "boolean") {
-    return value;
-  }
-  if (typeof value === "number") {
-    return value !== 0;
-  }
-  if (typeof value === "string") {
-    const normalized = value.trim().toLowerCase();
-    if (normalized === "true" || normalized === "1" || normalized === "yes") {
-      return true;
-    }
-    if (normalized === "false" || normalized === "0" || normalized === "no") {
-      return false;
-    }
-  }
-  return fallback;
-};
-
-export const mapTemplateResponse = (row: ApiRow): ProductServiceTemplate => {
-  const template: ProductServiceTemplate = {
-    id: String(row.id ?? ""),
-    categoryCode: String(row.categoryCode ?? row.category_code ?? ""),
-    categoryLabel: String(row.categoryLabel ?? row.category_label ?? ""),
-    templateName: String(row.templateName ?? row.template_name ?? ""),
-    itemType: (row.itemType ??
-      row.item_type ??
-      "product") as ProductServiceItemType,
-    vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
-    unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
-    description:
-      row.description !== undefined && row.description !== null
-        ? String(row.description)
-        : undefined,
-  };
-
-  const sectorCode = row.sectorCode ?? row.sector_code;
-  if (sectorCode !== undefined && sectorCode !== null) {
-    template.sectorCode = String(sectorCode);
-  }
-
-  const sectorLabel = row.sectorLabel ?? row.sector_label;
-  if (sectorLabel !== undefined && sectorLabel !== null) {
-    template.sectorLabel = String(sectorLabel);
-  }
-
-  return template;
-};
-
-export const mapCatalogResponse = (row: ApiRow): StoreCatalogItem => ({
-  id: String(row.id ?? ""),
-  templateId: String(row.templateId ?? row.template_id ?? ""),
-  customName: String(row.customName ?? row.custom_name ?? ""),
-  defaultPrice: Number(row.defaultPrice ?? row.default_price ?? 0),
-  vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
-  taxGroupId: toOptionalString(row.taxGroupId) ?? null,
-  itemType: (row.itemType ??
-    row.item_type ??
-    "product") as ProductServiceItemType,
-  unitLabel: String(row.unitLabel ?? row.unit_label ?? "pcs"),
-  isActive: toBoolean(row.isActive ?? row.is_active, true),
-  isAppointmentTopic: toBoolean(
-    row.isAppointmentTopic,
-    true,
-  ),
-  appointmentDurationMinutes:
-    row.appointmentDurationMinutes !== undefined &&
-    row.appointmentDurationMinutes !== null
-      ? Number(row.appointmentDurationMinutes)
-      : row.appointment_duration_minutes !== undefined &&
-          row.appointment_duration_minutes !== null
-        ? Number(row.appointment_duration_minutes)
-        : null,
-  bookableOnline: toBoolean(
-    row.bookableOnline ?? row.bookable_online,
-    false,
-  ),
-  notes: (row.notes ?? null) as string | null,
-  createdAt:
-    row.createdAt !== undefined && row.createdAt !== null
-      ? String(row.createdAt)
-      : row.created_at !== undefined && row.created_at !== null
-      ? String(row.created_at)
-      : undefined,
-  updatedAt:
-    row.updatedAt !== undefined && row.updatedAt !== null
-      ? String(row.updatedAt)
-      : row.updated_at !== undefined && row.updated_at !== null
-      ? String(row.updated_at)
-      : undefined,
-  categoryCode: String(row.categoryCode ?? row.category_code ?? ""),
-  categoryLabel: String(row.categoryLabel ?? row.category_label ?? ""),
-  templateName: String(row.templateName ?? row.template_name ?? ""),
-  isMadeInHouse: toBoolean(row.isMadeInHouse ?? row.is_made_in_house, false),
-  supplierCount: Number(row.supplierCount ?? row.supplier_count ?? 0),
-  compositionType:
-    (row.compositionType ?? row.composition_type ?? "none") as
-      | "inventory_components"
-      | "bundle"
-      | "none",
-  componentCount: Number(row.componentCount ?? row.component_count ?? 0),
-});
-
-interface TemplateSearchParams {
-  query?: string;
-  type?: ProductServiceItemType;
-  limit?: number;
-  sector?: string;
-}
-
-const CATALOG_TEMPLATE_BOOTSTRAP_LIMIT = 2000;
-
-export const fetchProductServiceTemplates = async (
-  params: TemplateSearchParams = {}
-): Promise<ProductServiceTemplate[]> => {
-  try {
-    const data = await rpcQuery<ProductServiceTemplate[]>(api.catalog.listTemplates, {
-      query: params.query || undefined,
-      type: params.type || undefined,
-      limit: params.limit ?? CATALOG_TEMPLATE_BOOTSTRAP_LIMIT,
-      sector: params.sector || undefined,
-    });
-    return data;
-  } catch (error) {
-    console.error("Error fetching templates:", error);
-    throw error;
-  }
-};
-
-export const getCatalogItems = async (): Promise<StoreCatalogItem[]> =>
-  rpcQuery<StoreCatalogItem[]>(api.catalog.listCatalogItems);
-
 function buildLocalCatalogItem(
   payload: CatalogItemCreatePayload,
   id: string,
@@ -369,17 +227,11 @@ export const createCatalogItem = async (
   return saved;
 };
 
+/** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
 export const updateCatalogItem = async (
-  id: string,
+  existing: StoreCatalogItem,
   payload: CatalogItemUpdatePayload,
 ): Promise<StoreCatalogItem> => {
-  // Merge over the current server row so a partial patch never clears
-  // unspecified fields.
-  const existing = (await getCatalogItems()).find((item) => item.id === id);
-  if (!existing) {
-    throw new Error("Catalog item not found");
-  }
-
   const item: StoreCatalogItem = {
     ...existing,
     customName: payload.customName ?? existing.customName,
@@ -416,6 +268,8 @@ export const updateCatalogItem = async (
     {
       ...buildCatalogMutationArgs(item),
       locationId: payload.locationId ?? existing.locationId ?? undefined,
+      // The version the edit started from: a newer save from another window refuses this one.
+      expectedVersion: existing.version,
     },
   );
   return saved;
@@ -430,15 +284,6 @@ export const deleteCatalogItem = async (
     ...(cascade ? { cascade: true } : {}),
   });
 };
-
-export const getProductComponents = async (
-  productId: string,
-): Promise<{
-  productId: string;
-  components: ProductInventoryComponent[];
-  totalComponentCost: number;
-}> =>
-  rpcQuery(api.productComponents.listProductComponents, { productId });
 
 export const addProductComponent = async (
   productId: string,
@@ -477,13 +322,6 @@ export const removeProductComponent = async (
   }
 };
 
-export const getProductSuppliers = async (
-  productId: string,
-): Promise<ProductSupplierLink[]> =>
-  rpcQuery<ProductSupplierLink[]>(api.productSuppliers.listProductSuppliers, {
-    productId,
-  });
-
 export const saveProductSupplier = async (
   productId: string,
   payload: Omit<ProductSupplierLink, "id" | "productId" | "productName" | "itemType" | "supplierName"> & {
@@ -519,13 +357,6 @@ export const removeProductSupplier = async (
     linkId,
   });
 };
-
-export const getBundleComponents = async (
-  productId: string,
-): Promise<ProductBundleComponent[]> =>
-  rpcQuery<ProductBundleComponent[]>(api.productBundles.listBundleComponents, {
-    productId,
-  });
 
 export const saveBundleComponent = async (
   productId: string,

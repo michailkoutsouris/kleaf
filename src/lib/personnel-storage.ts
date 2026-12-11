@@ -1,4 +1,4 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
@@ -170,10 +170,6 @@ function buildPersonnelMutationArgs(personnel: Personnel) {
   };
 }
 
-export const getPersonnel = async (): Promise<Personnel[]> => {
-  return rpcQuery<Personnel[]>(api.personnel.listPersonnel, {});
-};
-
 export const savePersonnel = async (
   payload: Partial<Personnel>,
 ): Promise<Personnel> => {
@@ -190,22 +186,13 @@ export const savePersonnel = async (
   return result;
 };
 
-export const updatePersonnel = async (
-  id: string,
-  payload: Partial<Personnel>,
-): Promise<Personnel> => {
-  // Merge over the current server row so a partial patch never clears
-  // unspecified fields (no single-get RPC exists for personnel).
-  const existing = (await getPersonnel()).find((person) => person.id === id);
-  const personnel = buildLocalPersonnel({ ...payload, id }, id, existing);
-  const result = await rpcMutation<Personnel>(
-    api.personnel.upsertPersonnel,
-    {
-      ...buildPersonnelMutationArgs(personnel),
-    },
-  );
-  return result;
-};
+/** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
+export const updatePersonnel = async (existing: Personnel, payload: Partial<Personnel>): Promise<Personnel> =>
+  rpcMutation<Personnel>(api.personnel.upsertPersonnel, {
+    ...buildPersonnelMutationArgs(buildLocalPersonnel({ ...payload, id: existing.id }, existing.id, existing)),
+    // The version the edit started from: a newer save from another window refuses this one.
+    expectedVersion: existing.version,
+  });
 
 export const deletePersonnel = async (id: string): Promise<void> => {
   await rpcMutation(api.personnel.deletePersonnel, {

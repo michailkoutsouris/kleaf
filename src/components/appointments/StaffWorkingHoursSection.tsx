@@ -97,7 +97,7 @@ export function StaffWorkingHoursSection({
     if (!editing) return;
     setSaving(true);
     try {
-      await updatePersonnel(editing.id, {
+      await updatePersonnel(editing, {
         workingHours: hours,
         weeklyHours: weeklyWorkingMinutes(hours) / 60,
         calendarColor: color,

@@ -500,6 +500,7 @@ export const listCustomerSales = defineHandler(async ({ db, session }) => {
       const lines = itemsBySale.get(sale.publicId) ?? [];
       return {
         id: sale.publicId,
+        version: sale.version,
         customerId: sale.customerId ?? null,
         customerName: customer?.fullName ?? "",
         companyName: customer?.companyName ?? undefined,

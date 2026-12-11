@@ -93,7 +93,7 @@ describe("CustomerDialog local-first submit", () => {
     expect(await screen.findByLabelText("Phone")).toHaveValue("+306900005281");
     await user.click(screen.getByRole("button", { name: /update customer/i }));
     await waitFor(() =>
-      expect(updateCustomerMock).toHaveBeenCalledWith("CUS-PHONE1", expect.objectContaining({ phone: "+306900005281" })),
+      expect(updateCustomerMock).toHaveBeenCalledWith(expect.objectContaining({ id: "CUS-PHONE1" }), expect.objectContaining({ phone: "+306900005281" })),
     );
   });
 
@@ -211,8 +211,8 @@ describe("CustomerDialog local-first submit", () => {
 
     await waitFor(() =>
       expect(updateCustomerMock).toHaveBeenCalledWith(
-        "CUS-EDIT1",
-        expect.objectContaining({ fullName: "Opened At Version Two", version: 2 }),
+        expect.objectContaining({ id: "CUS-EDIT1", version: 2 }),
+        expect.objectContaining({ fullName: "Opened At Version Two" }),
       ),
     );
   });

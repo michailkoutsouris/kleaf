@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo, useRef, useId } from "react";
+import { useState, useMemo, useRef, useId } from "react";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "@/components/suppliers/supplier-picker";
 import InventoryItemDialog from "@/components/inventory/InventoryItemDialog";
 import {
@@ -17,7 +19,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFieldRegistry, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
   LineItemActions,
@@ -36,7 +38,7 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { savePurchaseOrder, getPurchaseOrderById, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
+import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderStatus } from "@/lib/purchase-orders-storage";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 import type { InventoryItem, InventoryCategory } from "@/lib/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -87,10 +89,14 @@ const PurchaseOrderDialog = ({
   const [isLoading, setIsLoading] = useState(false);
   // An order being edited shows its skeleton until its saved values are in the
   // form, so the fields never mount on the previous record's (or empty) state.
-  const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [loadAttempt, setLoadAttempt] = useState(0);
-  const isFetchingOrder = Boolean(order) && loadedOrderId !== order?.id && !loadFailed;
+  const orderQuery = useRpcQuery<PurchaseOrder | null>(
+    api.purchaseOrders.getPurchaseOrder,
+    { id: order?.id ?? "" },
+    { enabled: open && Boolean(order) },
+  );
+  const fullOrder = order ? orderQuery.data : undefined;
+  const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
+  const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const [errors, setErrors] = useState<{ supplier?: string; items?: string }>({});
   const clearError = (field: "supplier" | "items") =>
@@ -152,84 +158,27 @@ const PurchaseOrderDialog = ({
     order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
   const isEditingExpense = order?.kind === "expense";
 
-  // Fetch full order details when editing
-  useEffect(() => {
-    let cancelled = false;
-    const fetchOrderDetails = async () => {
-      if (order?.id && open) {
-        setLoadFailed(false);
-        try {
-          const fullOrder = await getPurchaseOrderById(order.id);
-          if (cancelled) return;
-          if (!fullOrder) {
-            setLoadFailed(true);
-          } else {
-            setSupplierId(String(fullOrder.supplierId));
-            setOrderDate(fullOrder.orderDate);
-            setExpectedDate(fullOrder.expectedDate || "");
-            setStatus(fullOrder.status);
-            setCurrency(fullOrder.currency || organizationCurrency);
-            setShippingCost(String(fullOrder.shippingCost || 0));
-            setDiscountAmount(String(fullOrder.discountAmount || 0));
-            setPaymentMethod(fullOrder.paymentMethod || "");
-            setPaymentStatus(
-              (fullOrder.paymentStatus as PurchaseOrderPaymentStatus) ||
-                "unpaid"
-            );
-            setShippingAddress(fullOrder.shippingAddress || "");
-            setNotes(fullOrder.notes || "");
-            setInternalNotes(fullOrder.internalNotes || "");
-            setLocationId(fullOrder.locationId ?? "");
-            setItems(
-              (fullOrder.items || []).map((item, idx) => ({
-                ...item,
-                tempId: `existing-${idx}`,
-              }))
-            );
-            // A line with its own tax group opens on it.
-            setOpenLines(
-              new Set((fullOrder.items || []).flatMap((item, idx) => (item.taxGroupId ? [`existing-${idx}`] : []))),
-            );
-            setLoadedOrderId(order.id);
-          }
-        } catch (error) {
-          console.error("Error fetching order details:", error);
-          if (!cancelled) setLoadFailed(true);
-        }
-      }
-    };
-
+  // The form takes the order's saved values once they arrive; a new order starts blank.
+  useFormFill(open, [order, fullOrder, organizationCurrency], () => {
     setErrors({});
-    setOpenLines(new Set());
-    if (!open) {
-      // The next opening reads the order again and starts from its skeleton.
-      setLoadedOrderId(null);
-      setLoadFailed(false);
-    } else {
-      if (order) {
-        fetchOrderDetails();
-      } else {
-        // Reset form for new order
-        setSupplierId("");
-        setOrderDate(businessToday(timeZone));
-        setExpectedDate("");
-        setStatus("draft");
-        setCurrency(organizationCurrency);
-        setShippingCost("0");
-        setDiscountAmount("0");
-        setPaymentMethod("");
-        setPaymentStatus("unpaid");
-        setShippingAddress("");
-        setNotes("");
-        setInternalNotes("");
-        setLocationId("");
-        setItems([]);
-      }
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [order, open, organizationCurrency, loadAttempt]);
+    setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
+    setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
+    setExpectedDate(fullOrder?.expectedDate || "");
+    setStatus(fullOrder?.status ?? "draft");
+    setCurrency(fullOrder?.currency || organizationCurrency);
+    setShippingCost(String(fullOrder?.shippingCost || 0));
+    setDiscountAmount(String(fullOrder?.discountAmount || 0));
+    setPaymentMethod(fullOrder?.paymentMethod || "");
+    setPaymentStatus((fullOrder?.paymentStatus as PurchaseOrderPaymentStatus) || "unpaid");
+    setShippingAddress(fullOrder?.shippingAddress || "");
+    setNotes(fullOrder?.notes || "");
+    setInternalNotes(fullOrder?.internalNotes || "");
+    setLocationId(fullOrder?.locationId ?? "");
+    const lines = fullOrder?.items ?? [];
+    setItems(lines.map((item, idx) => ({ ...item, tempId: `existing-${idx}` })));
+    // A line with its own tax group opens on it.
+    setOpenLines(new Set(lines.flatMap((item, idx) => (item.taxGroupId ? [`existing-${idx}`] : []))));
+  });
 
   // An order is in its supplier's currency, else the business currency.
   const formatCurrency = (amount: number) => formatMoney(amount, currency || organizationCurrency);
@@ -488,7 +437,7 @@ const PurchaseOrderDialog = ({
       }
     >
       {loadFailed ? (
-        <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+        <ErrorState onRetry={() => void orderQuery.refetch()} />
       ) : isFetchingOrder ? (
         <LinesSkeleton controls count={4} />
       ) : (

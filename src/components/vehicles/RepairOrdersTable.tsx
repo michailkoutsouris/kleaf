@@ -91,7 +91,7 @@ const RepairOrdersTable = ({
         return;
       } else {
         await updateRepairOrderStatus(
-          order.publicId,
+          order,
           next as Exclude<RepairOrderStatus, "completed" | "invoiced">,
         );
       }

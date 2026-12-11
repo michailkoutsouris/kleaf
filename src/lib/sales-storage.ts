@@ -1,9 +1,8 @@
-import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import { rpcMutation } from "@/lib/rpc-client";
 import type { LineTax } from "@/shared/tax-engine";
 import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 import type { PurchaseOrderPaymentStatus } from "@/lib/purchase-orders-storage";
-import { type ApiRow, toOptionalString } from "@/lib/catalog-storage";
 
 /** A day's takings on the dashboard: a register closure, as registerClosures.list returns it. */
 export interface DailySale {
@@ -14,6 +13,8 @@ export interface DailySale {
 
 export interface CustomerSaleRecord {
   id: string;
+  /** The version this row was loaded at: an edit sends it back so a stale save is refused. */
+  version?: number;
   customerId: string | null;
   customerName: string;
   companyName?: string;
@@ -78,6 +79,8 @@ type RegisterClosureMutationPayload = {
   closingCash: number;
   notes?: string;
   locationId?: string | null;
+  /** The version an edited closure was opened at: a newer save from another window refuses this one. */
+  version?: number;
 };
 
 export const saveRegisterClosure = async (
@@ -94,6 +97,7 @@ export const saveRegisterClosure = async (
     closingCash: payload.closingCash,
     notes: payload.notes,
     locationId: payload.locationId ?? undefined,
+    expectedVersion: payload.id ? payload.version : undefined,
   });
 };
 
@@ -102,30 +106,6 @@ export const deleteRegisterClosure = async (id: string): Promise<void> => {
     id,
   });
 };
-
-export const getCustomerSales = async (): Promise<CustomerSaleRecord[]> =>
-  rpcQuery<CustomerSaleRecord[]>(api.customerSales.listCustomerSales);
-export const mapSaleItemResponse = (row: ApiRow): CustomerSaleItemRecord => ({
-  id: toOptionalString(row.id ?? row.itemId),
-  catalogItemId: String(row.catalogItemId ?? row.store_product_service_id ?? ""),
-  templateId: toOptionalString(row.templateId ?? row.template_id),
-  quantity: Number(row.quantity ?? 0),
-  unitPrice: Number(row.unitPrice ?? row.unit_price ?? 0),
-  discountAmount: Number(row.discountAmount ?? row.discount_amount ?? 0),
-  vatRate: Number(row.vatRate ?? row.vat_rate ?? 0),
-  lineTotal: Number(row.lineTotal ?? row.line_total ?? 0),
-  notes: (row.notes ?? null) as string | null,
-  name: (row.name ?? row.customName ?? row.custom_name ?? null) as
-    | string
-    | null,
-  unitLabel: (row.unitLabel ?? row.unit_label ?? null) as string | null,
-  categoryCode: (row.categoryCode ?? row.category_code ?? null) as
-    | string
-    | null,
-  categoryLabel: (row.categoryLabel ?? row.category_label ?? null) as
-    | string
-    | null,
-});
 
 type CustomerSaleMutationPayload = {
   customerId: string | null;
@@ -154,9 +134,10 @@ type CustomerSaleMutationPayload = {
  * stock it moves from the lines (resolveCustomerSaleStockImpacts); a line
  * keeps its id, a new one gets one here.
  */
-const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPayload): Promise<void> => {
+const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPayload, expectedVersion?: number): Promise<void> => {
   await rpcMutation(api.customerSales.upsertCustomerSale, {
     id,
+    expectedVersion,
     customerId: payload.customerId ?? undefined,
     date: payload.date,
     paymentMethod: payload.paymentMethod,
@@ -179,7 +160,9 @@ const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPaylo
 
 export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsertCustomerSale(publicIdWith("SAL"), payload);
 
-export const updateCustomerSale = (id: string, payload: CustomerSaleMutationPayload) => upsertCustomerSale(id, payload);
+/** Saves an edit of `sale` (the row the window holds) on the version it was opened at. */
+export const updateCustomerSale = (sale: Pick<CustomerSaleRecord, "id" | "version">, payload: CustomerSaleMutationPayload) =>
+  upsertCustomerSale(sale.id, payload, sale.version);
 
 export const deleteCustomerSale = async (id: string): Promise<void> => {
   await rpcMutation(api.customerSales.deleteCustomerSale, {

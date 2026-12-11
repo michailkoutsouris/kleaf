@@ -135,7 +135,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(catalogItemFixture));
-    expect(updateCatalogItem).toHaveBeenCalledWith(catalogItemFixture.id, expect.objectContaining({ customName: "Zulu Product" }));
+    expect(updateCatalogItem).toHaveBeenCalledWith(catalogItemFixture, expect.objectContaining({ customName: "Zulu Product" }));
     expect(createCatalogItem).not.toHaveBeenCalled();
   });
 

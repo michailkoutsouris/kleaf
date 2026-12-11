@@ -231,7 +231,7 @@ const ProductsServices = () => {
   ) => {
     setTogglingId(item.id);
     try {
-      await updateCatalogItem(item.id, { isActive: nextState });
+      await updateCatalogItem(item, { isActive: nextState });
       toast({
         title: nextState ? t("Item reactivated") : t("Item deactivated"),
         description: nextState

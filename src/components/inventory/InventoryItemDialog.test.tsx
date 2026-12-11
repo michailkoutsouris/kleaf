@@ -45,18 +45,24 @@ vi.mock("@/hooks/use-tax-settings", () => {
 });
 
 // The location picker reads its list over RPC; this focused test has no QueryClient.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
+// The dialog reads its suppliers and the item's full record through useRpcQuery.
+const EMPTY: unknown[] = [];
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (name: string) => ({
+    data:
+      name === "inventory.listInventorySuppliers"
+        ? getInventorySuppliers()
+        : name === "inventory.getInventoryItem"
+          ? getInventoryItemById()
+          : EMPTY,
+  }),
+}));
 
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/lib/inventory-storage", async () => ({
   ...(await vi.importActual<typeof import("@/lib/inventory-storage")>("@/lib/inventory-storage")),
   saveInventoryItem,
-  getInventoryItemById,
-}));
-vi.mock("@/lib/suppliers-storage", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/suppliers-storage")>("@/lib/suppliers-storage")),
-  getInventorySuppliers,
 }));
 
 const supplierFixture: InventorySupplier = {
@@ -98,8 +104,8 @@ const itemFixture: InventoryItem = {
 
 describe("InventoryItemDialog", () => {
   it("preserves public string ids when saving", async () => {
-    getInventorySuppliers.mockResolvedValue([supplierFixture]);
-    getInventoryItemById.mockResolvedValue(itemFixture);
+    getInventorySuppliers.mockReturnValue([supplierFixture]);
+    getInventoryItemById.mockReturnValue(itemFixture);
     saveInventoryItem.mockResolvedValue(itemFixture);
 
     render(
@@ -142,9 +148,9 @@ describe("InventoryItemDialog", () => {
   });
 
   it("keeps the item's serial or lot tracking, warranty and tax group when saving it", async () => {
-    getInventorySuppliers.mockResolvedValue([supplierFixture]);
+    getInventorySuppliers.mockReturnValue([supplierFixture]);
     const tracked: InventoryItem = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
-    getInventoryItemById.mockResolvedValue(tracked);
+    getInventoryItemById.mockReturnValue(tracked);
     saveInventoryItem.mockResolvedValue(tracked);
 
     render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onSaved={vi.fn()} />);
@@ -159,14 +165,15 @@ describe("InventoryItemDialog", () => {
   });
 
   it("opens an item with the saved values of every section on one page", async () => {
-    getInventorySuppliers.mockResolvedValue([supplierFixture]);
-    getInventoryItemById.mockResolvedValue(itemFixture);
+    getInventorySuppliers.mockReturnValue([supplierFixture]);
+    getInventoryItemById.mockReturnValue(itemFixture);
 
     render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />);
 
     // No tabs: pricing, stock and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText(/Cost Price/)).toHaveValue(10));
+    // The item's own cost comes first; the supplier link below has one too.
+    await waitFor(() => expect(screen.getAllByLabelText(/Cost Price/)[0]).toHaveValue(10));
     expect(screen.getByLabelText(/Selling Price/)).toHaveValue(16);
     expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
     expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
@@ -175,7 +182,7 @@ describe("InventoryItemDialog", () => {
   });
 
   it("says under each field what a new item still needs, and saves nothing", async () => {
-    getInventorySuppliers.mockResolvedValue([]);
+    getInventorySuppliers.mockReturnValue([]);
     saveInventoryItem.mockClear();
     toast.mockClear();
 

@@ -59,11 +59,14 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     grossRevenue: booking.grossRevenue ?? undefined,
     bookingStatus: booking.bookingStatus || "confirmed",
     bookingDate: booking.bookingDate,
+    // An edit saves on the version it was opened at: a newer save from another window refuses it.
+    expectedVersion: booking.id ? booking.version : undefined,
   });
 };
 
-export const updateBooking = (id: string, booking: Partial<Booking>): Promise<void> =>
-  saveBooking({ ...booking, id });
+/** Saves an edit of `booking` (the row the window holds) on the version it was opened at. */
+export const updateBooking = (booking: Booking, edit: Partial<Booking>): Promise<void> =>
+  saveBooking({ ...edit, id: booking.id, version: booking.version });
 
 export const deleteBooking = async (id: string): Promise<void> => {
   await rpcMutation(api.bookings.deleteBooking, {

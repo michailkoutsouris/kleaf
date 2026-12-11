@@ -1,8 +1,8 @@
-import { Fragment, useState, useEffect, useMemo, useId } from "react";
+import { Fragment, useState, useMemo, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel, FieldToggle, NOTES_MAX } from "@/components/ui/field";
+import { Field, FieldLabel, FieldToggle, useFormFill, NOTES_MAX } from "@/components/ui/field";
 import {
   Table,
   TableBody,
@@ -17,10 +17,12 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { parseLots, parseSerials } from "@/lib/tracking-entry";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { receivePurchaseOrder, getPurchaseOrderById, type PurchaseOrder } from "@/lib/purchase-orders-storage";
+import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { sanitizeText } from "@/lib/sanitize";
 import { purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
@@ -56,64 +58,41 @@ const ReceiveItemsDialog = ({
 }: ReceiveItemsDialogProps) => {
   const uid = useId();
   const [isLoading, setIsLoading] = useState(false);
-  // "loading" until this order's lines are in; it starts there so no frame shows another order's lines.
-  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">("loading");
-  const [loadAttempt, setLoadAttempt] = useState(0);
+  const orderQuery = useRpcQuery<PurchaseOrder | null>(
+    api.purchaseOrders.getPurchaseOrder,
+    { id: order?.id ?? "" },
+    { enabled: open && Boolean(order) },
+  );
+  const orderData = order ? orderQuery.data : undefined;
+  // "loading" until this order's lines are in, so no frame shows another order's lines.
+  const loadState = orderQuery.isError ? "failed" : orderData === undefined ? "loading" : "ready";
   const isFetchingOrder = loadState === "loading";
   // A note per line is rare: its fields stay away until asked for.
   const [notesOpen, setNotesOpen] = useState(false);
   const [receiptNotes, setReceiptNotes] = useState("");
   const [items, setItems] = useState<ReceiveLineItem[]>([]);
 
-  // Fetch full order details when dialog opens
-  useEffect(() => {
-    const fetchOrderDetails = async () => {
-      if (order?.id && open) {
-        setLoadState("loading");
-        try {
-          const orderData = await getPurchaseOrderById(order.id);
-          if (orderData?.items) {
-            setItems(
-              orderData.items.map((item) => ({
-                orderItemId: item.id!,
-                itemId: item.itemId,
-                itemName: item.itemName || "",
-                sku: item.sku,
-                quantityOrdered: item.quantityOrdered,
-                quantityReceived: item.quantityReceived || 0,
-                quantityToReceive:
-                  item.quantityOrdered - (item.quantityReceived || 0),
-                remaining: item.quantityOrdered - (item.quantityReceived || 0),
-                notes: "",
-                // Tracked items must receive with serial/lot detail (strict).
-                trackingMode: item.trackingMode ?? null,
-                trackingText: "",
-              })),
-            );
-          }
-          setLoadState("ready");
-        } catch (error) {
-          console.error("Error fetching order details:", error);
-          toast({
-            title: t("Couldn't load data"),
-            description: t("Failed to load order details"),
-            variant: "destructive",
-          });
-          setLoadState("failed");
-        }
-      }
-    };
-
-    if (open) {
-      // The previous order's lines must not show under this one while it loads.
-      setItems([]);
-      setNotesOpen(false);
-      fetchOrderDetails();
-      setReceiptNotes("");
-    } else {
-      setLoadState("loading");
-    }
-  }, [order, open, loadAttempt]);
+  // The lines take the order's saved quantities once they arrive.
+  useFormFill(open, [order, orderData], () => {
+    setNotesOpen(false);
+    setReceiptNotes("");
+    setItems(
+      (orderData?.items ?? []).map((item) => ({
+        orderItemId: item.id!,
+        itemId: item.itemId,
+        itemName: item.itemName || "",
+        sku: item.sku,
+        quantityOrdered: item.quantityOrdered,
+        quantityReceived: item.quantityReceived || 0,
+        quantityToReceive: item.quantityOrdered - (item.quantityReceived || 0),
+        remaining: item.quantityOrdered - (item.quantityReceived || 0),
+        notes: "",
+        // Tracked items must receive with serial/lot detail (strict).
+        trackingMode: item.trackingMode ?? null,
+        trackingText: "",
+      })),
+    );
+  });
 
   const handleQuantityChange = (itemId: string, value: number) => {
     setItems(
@@ -272,7 +251,7 @@ const ReceiveItemsDialog = ({
       {isFetchingOrder ? (
         <LinesSkeleton controls count={3} />
       ) : loadState === "failed" ? (
-        <ErrorState onRetry={() => setLoadAttempt((attempt) => attempt + 1)} />
+        <ErrorState onRetry={() => void orderQuery.refetch()} />
       ) : allItemsFullyReceived ? (
         <EmptyState
           density="compact"

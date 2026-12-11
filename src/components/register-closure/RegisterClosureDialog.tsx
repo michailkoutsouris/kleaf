@@ -38,6 +38,7 @@ import { roundMoney as r2 } from "@/shared/tax-engine";
 
 export interface RegisterClosureRecord {
   id: string;
+  version?: number;
   date: string;
   openingCash: number;
   cashSales: number;
@@ -291,6 +292,7 @@ const RegisterClosureDialog = ({
     try {
       await saveRegisterClosure({
         id: closure?.id,
+        version: closure?.version,
         date: data.date,
         openingCash: data.openingCash,
         cashSales: data.cashSales,

@@ -191,7 +191,7 @@ const CustomerDialog = ({
 
       let savedCustomer: Customer | undefined;
       if (customer) {
-        await updateCustomer(customer.id, { ...customerData, version: customer.version });
+        await updateCustomer(customer, customerData);
         toast({
           title: t("Changes saved"),
           description: t("Customer updated successfully"),

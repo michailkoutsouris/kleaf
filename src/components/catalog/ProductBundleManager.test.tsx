@@ -12,15 +12,22 @@ vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) })
 
 vi.mock("@/lib/catalog-storage", async () => ({
   ...(await vi.importActual<typeof import("@/lib/catalog-storage")>("@/lib/catalog-storage")),
-  getBundleComponents: vi.fn().mockResolvedValue([
-    { id: "PBC-1", childProductId: "PSV-SOAP", childProductName: "Soap", childProductType: "product", quantityRequired: 2, notes: "Lavender" },
-  ]),
-  getCatalogItems: vi.fn().mockResolvedValue([
-    { id: "PSV-SOAP", customName: "Soap", itemType: "product", categoryLabel: "" },
-    { id: "PSV-TOWEL", customName: "Towel", itemType: "product", categoryLabel: "" },
-  ]),
   saveBundleComponent,
   removeBundleComponent: vi.fn(),
+}));
+
+// The bundle's rows and the catalog come over useRpcQuery (the same objects every render, as the cache keeps them).
+const READS: Record<string, unknown> = {
+  "productBundles.listBundleComponents": [
+    { id: "PBC-1", childProductId: "PSV-SOAP", childProductName: "Soap", childProductType: "product", quantityRequired: 2, notes: "Lavender" },
+  ],
+  "catalog.listCatalogItems": [
+    { id: "PSV-SOAP", customName: "Soap", itemType: "product", categoryLabel: "" },
+    { id: "PSV-TOWEL", customName: "Towel", itemType: "product", categoryLabel: "" },
+  ],
+};
+vi.mock("@/lib/rpc-hooks", () => ({
+  useRpcQuery: (name: string) => ({ data: READS[name], isPending: false, isError: false }),
 }));
 
 const product = { id: "PSV-KIT", customName: "Spa kit", itemType: "bundle" } as unknown as StoreCatalogItem;
