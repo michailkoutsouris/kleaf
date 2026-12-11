@@ -83,7 +83,7 @@ describe("the invoicing dialog", () => {
       expect.objectContaining({
         variant: "destructive",
         description: "Fill in your business profile to issue documents: Tax ID, Postal Code. You can save this one as a draft meanwhile.",
-        actions: [{ label: "Business profile", to: "/settings/organization" }],
+        actions: [{ label: "Business profile", to: "/settings/organization", link: { to: "businessProfile" } }],
       }),
     );
   });

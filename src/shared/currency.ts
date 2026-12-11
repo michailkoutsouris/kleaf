@@ -56,6 +56,21 @@ export function getCurrencyData(value: string | null | undefined) {
   return normalizedCode ? CURRENCY_BY_CODE.get(normalizedCode) : undefined;
 }
 
+/**
+ * An amount as a business document prints it, in the document's language: the
+ * currency's own decimals, two without a currency. The window's formatMoney
+ * (src/lib/formats.ts) does the same on screen, in the format locale.
+ */
+export function formatDocumentMoney(amount: number, currencyCode: string | null | undefined, language: string) {
+  const currency = getCurrencyData(currencyCode);
+  const digits = currency?.decimals ?? 2;
+  return new Intl.NumberFormat(language, {
+    ...(currency ? { style: "currency", currency: currency.code } : {}),
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
+}
+
 /** The symbol shown in a money input, or "" when there is no currency. */
 export function getCurrencyInputSuffix(value: string | null | undefined) {
   const currency = getCurrencyData(value);

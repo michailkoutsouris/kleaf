@@ -1216,7 +1216,9 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   The unlock screen tries it only until the first lock of a run (after a
   lock, the passphrase until a restart) and falls back to the passphrase with
   the reason: `KEYRING_ENTRY_MISSING`, `KEYRING_UNAVAILABLE` (locked or no
-  keyring), `KEYRING_CHANGED` or `WRONG_KEYRING_SECRET`. CI's
+  keyring), `KEYRING_CHANGED`, `KEYRING_FILE_DAMAGED` (`keyring.json` can't be
+  read: shown as on so it can be turned off, which replaces the file) or
+  `WRONG_KEYRING_SECRET`. CI's
   `desktop-linux-keyring` job runs `desktop/e2e/keyring.spec.ts` with no
   keyring and with GNOME Keyring.
 - Lock (File > Lock, Ctrl/Cmd+L, the idle period, sleep, or screen lock on

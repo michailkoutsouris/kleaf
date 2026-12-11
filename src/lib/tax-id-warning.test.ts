@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getLanguage, setLanguage } from "@/lib/i18n";
-import { taxIdWarning } from "@/lib/tax-id-warning";
+import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 
 import presetFile from "../../data/country-presets.json";
 
@@ -26,6 +26,14 @@ describe("tax-ID warning", () => {
   it("falls back to the label in the preset's own language", () => {
     setLanguage("fr");
     expect(taxIdWarning("DEU", "DE123")).toContain("USt-IdNr.");
+  });
+
+  it("labels the tax-ID field as the country's preset does, and plain Tax ID without one", () => {
+    setLanguage("en");
+    expect(taxIdLabel("GR")).toBe("Tax ID (AFM)");
+    expect(taxIdLabel("DEU")).toBe("VAT ID (USt-IdNr.)");
+    expect(taxIdLabel("OTHER")).toBe("Tax ID");
+    expect(taxIdLabel(undefined)).toBe("Tax ID");
   });
 
   it("accepts any tax ID with no warning for a country without a preset, Other, or no country", () => {

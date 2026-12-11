@@ -52,7 +52,7 @@ const BookingDialog = ({
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [guestCountry, setGuestCountry] = useState("");
-  const [guestTaxId, setGuestTaxId] = useState("000000000");
+  const [guestTaxId, setGuestTaxId] = useState("");
   const [checkInDate, setCheckInDate] = useState("");
   const [checkOutDate, setCheckOutDate] = useState("");
   const [numNights, setNumNights] = useState("");
@@ -85,7 +85,7 @@ const BookingDialog = ({
       // Use nullish coalescing to handle null/undefined, then fallback to empty string
       const countryValue = booking.guestCountry ?? "";
       setGuestCountry(countryValue);
-      setGuestTaxId(booking.guestTaxId || "000000000");
+      setGuestTaxId(booking.guestTaxId ?? "");
 
       setCheckInDate(dateValueOf(booking.checkInDate));
       setCheckOutDate(dateValueOf(booking.checkOutDate));
@@ -108,7 +108,7 @@ const BookingDialog = ({
       setGuestEmail("");
       setGuestPhone("");
       setGuestCountry("");
-      setGuestTaxId("000000000");
+      setGuestTaxId("");
       setCheckInDate("");
       setCheckOutDate("");
       setNumNights("");
@@ -306,7 +306,7 @@ const BookingDialog = ({
                 id={`${uid}-guestTaxId`}
                 value={guestTaxId}
                 onChange={(e) => setGuestTaxId(e.target.value)}
-                placeholder={t("Enter guest tax ID (default: 000000000)")}
+                placeholder={t("Enter tax ID")}
                 maxLength={30}
               />
             </Field>

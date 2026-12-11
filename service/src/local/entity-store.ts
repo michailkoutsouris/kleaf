@@ -33,10 +33,10 @@ export type EntityTable = SQLiteTable & {
 };
 type Row<T extends EntityTable> = T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null };
 
-/** The record with this public id, deleted or not; null for none or a malformed id. */
 /** A row as a read returns it: its public id is its id. */
 export const withId = <T extends { publicId: string }>(row: T) => ({ ...row, id: row.publicId });
 
+/** The record with this public id, deleted or not; null for none or a malformed id. */
 export async function findByPublicId<T extends EntityTable>(db: LocalDb, table: T, id: unknown): Promise<Row<T> | null> {
   const publicId = safeNormalizePublicId(id);
   if (!publicId) return null;

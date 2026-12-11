@@ -374,8 +374,6 @@ export const en: Record<string, string> = {
   "Enter listing name": "Enter listing name",
   "Enter booking ID": "Enter booking ID",
   "Enter guest name": "Enter guest name",
-  "Enter guest tax ID (default: 000000000)":
-    "Enter guest tax ID (default: 000000000)",
   "Enter number of nights": "Enter number of nights",
   "Enter number of guests": "Enter number of guests",
   "Enter total amount": "Enter total amount",
@@ -480,8 +478,6 @@ export const en: Record<string, string> = {
   Business: "Business",
   "Full Name": "Full Name",
   "Company Name": "Company Name",
-  "Tax ID (ΑΦΜ)": "Tax ID (ΑΦΜ)",
-  "Tax Office (Δ.Ο.Υ.)": "Tax Office (Δ.Ο.Υ.)",
   "Last Purchase": "Last Purchase",
   "Total Purchases": "Total Purchases",
   "Customers with fewer than {{visits}} visits and total purchases up to {{amount}}.":
@@ -947,7 +943,6 @@ export const en: Record<string, string> = {
   "Stock Before": "Stock Before",
   "Stock After": "Stock After",
   // removed duplicate: "Unit Cost"
-  "Insufficient stock": "Insufficient stock",
 
   // Inventory Categories
   Categories: "Categories",
@@ -1257,7 +1252,6 @@ export const en: Record<string, string> = {
 
   // ── Organization & Onboarding ──────────────────────────────────────
   "GEMI Number": "GEMI Number",
-  "Tax ID (AFM)": "Tax ID (AFM)",
   Profession: "Profession",
   Street: "Street",
   "Street Number": "Street Number",
@@ -1363,6 +1357,7 @@ export const en: Record<string, string> = {
   Source: "Source",
   "Document kind": "Document kind",
   "Customer sale": "Customer sale",
+  "Customer sale reversal": "Customer sale reversal",
   "Repair order": "Repair order",
   "Vehicle sale": "Vehicle sale",
   "Vehicle rental": "Vehicle rental",
@@ -2313,7 +2308,6 @@ export const en: Record<string, string> = {
   "Pick a staff member": "Pick a staff member",
   "No services found": "No services found",
   "Technician name": "Technician name",
-  "Booking not found": "Booking not found",
   "Remove closure": "Remove closure",
   "Special staff schedule": "Special staff schedule",
   "Override this person's regular hours or mark a personal day off.":
@@ -2772,6 +2766,7 @@ export const en: Record<string, string> = {
   "Unlock with the passphrase or the recovery key.": "Unlock with the passphrase or the recovery key.",
   "The keyring entry for this business file is missing on this computer.": "The keyring entry for this business file is missing on this computer.",
   "Your desktop keyring is locked or not available.": "Your desktop keyring is locked or not available.",
+  "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.": "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.",
   "Your desktop keyring has changed since you turned on Remember on this computer.": "Your desktop keyring has changed since you turned on Remember on this computer.",
   "The keyring no longer opens this business file.": "The keyring no longer opens this business file.",
   "After a lock, kleaf needs the passphrase until it restarts.": "After a lock, kleaf needs the passphrase until it restarts.",

@@ -58,6 +58,7 @@ import {
   getCalendarRangeForDate,
   getDefaultVisibleCalendarIds,
   toFullCalendarEvent,
+  withCalendarLook,
   withEventTitle,
 } from "@/lib/calendar-events";
 import { saveCalendarEvent } from "@/lib/calendar-storage";
@@ -140,7 +141,7 @@ const CalendarService = () => {
   }, [calendarData]);
 
   const data = (calendarData as CalendarPageData | undefined) ?? stableData;
-  const calendars = data?.calendars ?? [];
+  const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
   const language = useLanguage();
   // `language`: the titles are worded in the window's language.
   const events = useMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events, language]);

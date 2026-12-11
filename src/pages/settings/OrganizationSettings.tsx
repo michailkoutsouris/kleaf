@@ -23,6 +23,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
+import { businessCountryAlpha2 } from "@/lib/business-countries";
+import { taxIdLabel } from "@/lib/tax-id-warning";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
   DEFAULT_SETTINGS,
@@ -222,7 +224,7 @@ const OrganizationSettings = () => {
               )}
               {textRow(
                 "taxId",
-                t("Tax ID (AFM)"),
+                taxIdLabel(businessCountryAlpha2()),
                 t("Printed on every invoice and receipt."),
               )}
               {textRow("taxOffice", t("Tax Office"))}

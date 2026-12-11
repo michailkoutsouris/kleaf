@@ -48,7 +48,14 @@ export function ReceivablesSection({
   const [reminding, setReminding] = useState<{ id: string; name: string } | null>(null);
 
   const money = (v: number) => formatMoney(v, currency);
-  const rows = useMemo(() => aging?.rows ?? [], [aging]);
+  const rows = useMemo(
+    () =>
+      (aging?.rows ?? []).map((row) => ({
+        ...row,
+        customerName: row.customerPublicId ? row.customerName || "—" : t("Walk-in"),
+      })),
+    [aging],
+  );
   const totals = aging?.totals;
 
   /** An age bucket: its amount, or a dash when nothing is owed in it. */

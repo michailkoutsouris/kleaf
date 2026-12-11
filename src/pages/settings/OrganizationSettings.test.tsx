@@ -40,7 +40,7 @@ describe("Business profile settings", () => {
 
     const typed = {
       companyName: ["Company Name", "Example Trading Ltd"],
-      taxId: ["Tax ID (AFM)", "123456783"],
+      taxId: ["Tax ID", "123456783"], // no business country: the plain label
       taxOffice: ["Tax Office", "Athens A'"],
       gemiNumber: ["GEMI Number", "000000000000"],
       gemiOffice: ["Competent GEMI Service", "Athens Chamber"],

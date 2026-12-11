@@ -1,24 +1,12 @@
 import type { EventInput } from "@fullcalendar/core";
 import { t } from "@/lib/i18n";
 import { resolveLink } from "@/lib/toast-actions";
-import { DEFAULT_CALENDAR_COLOR } from "@/shared/calendar";
+import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, type BuiltInCalendarId } from "@/shared/calendar";
 import type { Link } from "@/shared/links";
 
-export const CALENDAR_SOURCE_IDS = [
-  "accommodation",
-  "inventory",
-  "products-services",
-  "customers",
-  "personnel",
-  "sales",
-  "invoicing",
-  "suppliers-orders",
-  "register-closure",
-  "vehicles",
-  "custom",
-] as const;
+export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar.id);
 
-export type BuiltInCalendarSourceId = (typeof CALENDAR_SOURCE_IDS)[number];
+export type BuiltInCalendarSourceId = BuiltInCalendarId;
 export type CalendarSourceId = BuiltInCalendarSourceId | (string & {});
 
 export type CalendarSourceRecord = {
@@ -68,8 +56,11 @@ export type CalendarEventRecord = {
   recurrenceMasterEnd?: string;
 };
 
+/** A calendar as the service sends it: a built-in one is its id alone (see withCalendarLook). */
+export type CalendarSourceData = Omit<CalendarSourceRecord, "title" | "color"> & { title?: string; color?: string };
+
 export type CalendarPageData = {
-  calendars: CalendarSourceRecord[];
+  calendars: CalendarSourceData[];
   events: CalendarEventRecord[];
   metrics: {
     totalEvents: number;
@@ -100,6 +91,30 @@ export type CalendarEventFormValues = {
 
 // A hex value, not a token: it is stored on the calendar or event and fills a colour input.
 export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
+
+/** Each built-in calendar's title (an English key) and colour (hex: FullCalendar and the colour input take it). */
+const BUILT_IN_LOOK: Record<BuiltInCalendarId, { title: string; color: string }> = {
+  accommodation: { title: "Accommodation", color: "#10b981" },
+  inventory: { title: "Inventory", color: "#f59e0b" },
+  "products-services": { title: "Products & Services", color: "#8b5cf6" },
+  customers: { title: "Customers", color: "#06b6d4" },
+  personnel: { title: "Working Personnel", color: "#14b8a6" },
+  sales: { title: "Sales", color: "#f43f5e" },
+  invoicing: { title: "Invoicing", color: "#0ea5e9" },
+  "suppliers-orders": { title: "Suppliers & Orders", color: "#f97316" },
+  "register-closure": { title: "Register Closure", color: "#22c55e" },
+  vehicles: { title: "Vehicles", color: "#6366f1" },
+  custom: { title: "Custom Events", color: DEFAULT_CALENDAR_COLOR },
+};
+
+const builtInLook = (id: string) => (Object.hasOwn(BUILT_IN_LOOK, id) ? BUILT_IN_LOOK[id as BuiltInCalendarId] : undefined);
+
+/** A calendar as the window shows it: a built-in one gets its title and colour here. */
+export const withCalendarLook = (calendar: CalendarSourceData): CalendarSourceRecord => ({
+  ...calendar,
+  title: calendar.title ?? builtInLook(calendar.id)?.title ?? calendar.id,
+  color: calendar.color ?? builtInLook(calendar.id)?.color ?? DEFAULT_CALENDAR_COLOR,
+});
 
 export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) {
   return new Set(
@@ -144,9 +159,13 @@ export function filterCalendarEvents(
   });
 }
 
-/** The event as the window shows it: an operation event's kind in the window's language, then its record's name. */
-export const withEventTitle = (event: CalendarEventRecord): CalendarEventRecord =>
-  event.label ? { ...event, title: [t(event.label), event.title].filter(Boolean).join(" · ") } : event;
+/** The event as the window shows it: an operation event's kind in the window's language, then its record's name; its colour. */
+export const withEventTitle = (event: CalendarEventRecord): CalendarEventRecord => ({
+  ...event,
+  ...(event.label ? { title: [t(event.label), event.title].filter(Boolean).join(" · ") } : {}),
+  // An event in a built-in calendar takes the calendar's colour unless it has its own.
+  color: event.color ?? builtInLook(event.calendarId)?.color,
+});
 
 /** The in-app route of the event's record, if it has one. */
 export const eventRoute = (event: CalendarEventRecord) => (event.link ? resolveLink(event.link).to : undefined);

@@ -771,6 +771,9 @@ function UnlockScreen({
       setProblem(fileProblem(reply.body));
       setError(`${desktopErrorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
       setKeyringBusy(false);
+    }, () => {
+      setError(t("Unlock with the passphrase or the recovery key."));
+      setKeyringBusy(false);
     });
   }, [api, tryKeyring, onUnlocked]);
 

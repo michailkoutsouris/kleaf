@@ -88,7 +88,7 @@ type VehiclesPageData = {
 
 // The address keeps the tab, so a reload or a link lands on it.
 type TabValue = "vehicles" | "repair-orders" | "appointments" | "rentals" | "listings" | "check-in-log";
-const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
+export const VALID_TABS: TabValue[] = ["vehicles", "repair-orders", "appointments", "rentals", "listings", "check-in-log"];
 
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();

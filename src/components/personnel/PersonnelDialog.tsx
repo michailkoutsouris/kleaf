@@ -28,6 +28,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "@/lib/official-job-titles";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
+import { taxIdLabel } from "@/lib/tax-id-warning";
 import { sanitizeEmail, sanitizeTaxId, sanitizeText } from "@/lib/sanitize";
 import {
   savePersonnel,
@@ -460,7 +461,7 @@ const PersonnelDialog = ({
         <FieldSection title={t("Compliance")}>
           <FieldRow>
             <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{taxIdLabel(businessCountryAlpha2())}</FieldLabel>
               <Input
                 id={`${uid}-personnel-tax-id`}
                 value={taxId}

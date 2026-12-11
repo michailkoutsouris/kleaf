@@ -272,7 +272,8 @@ export async function applyCustomerSaleStockImpacts(
       referenceType: "customer_sale",
       referenceId: args.salePublicId,
       trackingDetail,
-      notes: toOptionalString(args.notes) ?? (args.reverse ? "Customer sale reversal" : "Customer sale"),
+      // No text of its own: the window words a sale's movement from its reference.
+      notes: toOptionalString(args.notes) ?? null,
     });
   }
 }

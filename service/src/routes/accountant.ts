@@ -33,7 +33,8 @@ import {
   purchaseOrders,
 } from "../local/schema";
 import { HttpError } from "../session";
-import { buildCustomerSnapshot, calculateTotals, saleDocumentLines } from "./invoices";
+import { documentWording } from "../../../src/shared/document-wording";
+import { buildCustomerSnapshot, calculateTotals, documentLanguage, saleDocumentLines } from "./invoices";
 import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -189,13 +190,15 @@ async function undocumentedSales(
   const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
     .where(and(inArray(customers.publicId, customerIds)));
   const customerById = new Map(customerRows.map((c) => [c.publicId, c]));
+  // Worded as a document issued now would be: in the business file's document language.
+  const language = await documentLanguage(db, undefined);
   return open.map((sale) => {
-    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId));
+    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language);
     return {
       issueDate: sale.saleDate!,
       documentNumber: sale.publicId,
       kind: "sale",
-      customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, "Walk-in customer"),
+      customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, documentWording(language).source.walkInCustomer),
       lines,
       totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
       currency: sale.currency ?? currency,

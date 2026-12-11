@@ -70,6 +70,22 @@ export const SOURCE_PAYMENT_METHOD = {
 type Wording = Record<string, string>;
 
 /** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
+/**
+ * The business-profile details an issued document prints, with their labels
+ * (English keys the window translates). The service refuses to issue while one
+ * is missing (BUSINESS_PROFILE_INCOMPLETE names them); the tax ID counts only
+ * where the business country has one.
+ */
+export const ISSUER_DETAILS = {
+  companyName: "Company Name",
+  taxId: "Tax ID",
+  street: "Street",
+  city: "City",
+  postalCode: "Postal Code",
+} as const;
+
+export type IssuerDetail = keyof typeof ISSUER_DETAILS;
+
 export type DocumentValidity = {
   requiresCertifiedChannel: boolean | null;
   notice: { text: Wording; canTurnOff: boolean; on: boolean } | null;

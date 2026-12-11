@@ -17,7 +17,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
-import { DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
+import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
 import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
@@ -28,7 +28,8 @@ const MAX_RECURRENCE_INSTANCES = 500;
 
 type CalendarRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
 type CalendarRecurrenceRule = { frequency: CalendarRecurrenceFrequency; interval: number; until?: string; count?: number };
-type CalendarSource = { id: string; title: string; color: string; defaultVisible: boolean; version?: number };
+/** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
+type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
 type CalendarEventProjection = {
   id: string; calendarId: string; title: string; start: string; end?: string; allDay: boolean;
   editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: string;
@@ -41,19 +42,8 @@ type CalendarEventProjection = {
   version?: number;
 };
 
-const CALENDAR_SOURCES: CalendarSource[] = [
-  { id: "accommodation", title: "Accommodation", color: "#10b981", defaultVisible: true },
-  { id: "inventory", title: "Inventory", color: "#f59e0b", defaultVisible: true },
-  { id: "products-services", title: "Products & Services", color: "#8b5cf6", defaultVisible: false },
-  { id: "customers", title: "Customers", color: "#06b6d4", defaultVisible: false },
-  { id: "personnel", title: "Working Personnel", color: "#14b8a6", defaultVisible: true },
-  { id: "sales", title: "Sales", color: "#f43f5e", defaultVisible: true },
-  { id: "invoicing", title: "Invoicing", color: "#0ea5e9", defaultVisible: true },
-  { id: "suppliers-orders", title: "Suppliers & Orders", color: "#f97316", defaultVisible: true },
-  { id: "register-closure", title: "Register Closure", color: "#22c55e", defaultVisible: true },
-  { id: "vehicles", title: "Vehicles", color: "#6366f1", defaultVisible: true },
-  { id: "custom", title: "Custom Events", color: DEFAULT_CALENDAR_COLOR, defaultVisible: true },
-];
+// Built-in calendars go out as ids: the window words and colours them.
+const CALENDAR_SOURCES: CalendarSource[] = BUILT_IN_CALENDARS.map((calendar) => ({ ...calendar }));
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
 function normalizeDateInput(value: string, fieldLabel: string) {
@@ -136,8 +126,9 @@ function eventOverlapsRange(event: CalendarEventProjection, from?: string, to?: 
   if (fromMs !== null && endMs !== null && endMs < fromMs) return false;
   return true;
 }
+/** A local calendar's colour; none for a built-in one, which the window colours. */
 function sourceColor(calendarId: string, sources = CALENDAR_SOURCES) {
-  return sources.find((source) => source.id === calendarId)?.color ?? DEFAULT_CALENDAR_COLOR;
+  return sources.find((source) => source.id === calendarId)?.color;
 }
 function pushEvent(events: CalendarEventProjection[], event: Omit<CalendarEventProjection, "color"> & { color?: string }, calendars = CALENDAR_SOURCES) {
   if (!event.start || Number.isNaN(new Date(event.start).getTime())) return;

@@ -7,7 +7,7 @@
 // emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq } from "drizzle-orm";
 
-import { documentTitle, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind } from "../../../src/shared/business-documents";
+import { documentTitle, ISSUER_DETAILS, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerDetail } from "../../../src/shared/business-documents";
 import { DOCUMENT_LANGUAGES, documentLanguage as resolveDocumentLanguage, documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
@@ -81,7 +81,7 @@ export function buildIssuerSnapshot(org: IssuerDetails, country: string | undefi
   return {
     name: org.companyName || "",
     taxId: org.taxId || undefined,
-    taxOffice: org.taxOffice || org.gemiOffice || undefined,
+    taxOffice: org.taxOffice || undefined,
     gemiNumber: org.gemiNumber || undefined,
     gemiOffice: org.gemiOffice || undefined,
     profession: org.businessProfession || undefined,
@@ -99,8 +99,9 @@ export type CustomerDetails = Pick<
   "publicId" | "customerType" | "companyName" | "fullName" | "taxId" | "taxOffice" | "address" | "city" | "postalCode" | "country" | "countryCode" | "email" | "phone"
 >;
 
-export function buildCustomerSnapshot(customer: CustomerDetails | null, fallbackName?: string) {
-  if (!customer) return { name: fallbackName || "Walk-in customer", customerType: "individual" };
+/** `walkInName`: what the document calls a sale with no customer, in its language. */
+export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInName: string) {
+  if (!customer) return { name: walkInName, customerType: "individual" };
   const customerType = customer.customerType === "business" || customer.companyName ? "business" : "individual";
   return {
     name: customerType === "business" ? customer.companyName || customer.fullName : customer.fullName,
@@ -130,7 +131,7 @@ async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKin
 }
 
 /** A document's language: one of the document languages when asked for, otherwise the business country's own. */
-const documentLanguage = async (db: Db, value: unknown): Promise<Language> =>
+export const documentLanguage = async (db: Db, value: unknown): Promise<Language> =>
   resolveDocumentLanguage(value, (await readSettings(db)).documentLanguage);
 
 /** A source detail's label (in any document language) in `language`; one the wording doesn't know stays as it is. */
@@ -235,9 +236,9 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
 }
 
 /** The one line of the sale a vehicle sale or a rental recorded, with its taxes, and the sale's amount. */
-async function recordedSaleLine(db: Db, salePublicId: string | null) {
+async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
   const { sale, items } = await loadSale(db, String(salePublicId), undefined);
-  const [line] = saleDocumentLines(sale, items);
+  const [line] = saleDocumentLines(sale, items, language);
   return { line, amount: Number(sale.amount ?? line.grossAmount) };
 }
 
@@ -274,8 +275,6 @@ interface BuildArgs {
   draft?: boolean;
 }
 
-const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "street", city: "city", postalCode: "postal code" } as const;
-
 /**
  * The business profile, refused while it lacks a detail an issued document
  * prints: the name, address, city and postal code, and the tax ID where the
@@ -284,7 +283,7 @@ const ISSUER_DETAILS = { companyName: "company name", taxId: "tax ID", street: "
 async function requireIssuer(db: Db) {
   const profile: IssuerDetails = (await findProfile(db)) ?? {};
   const { hasTaxId, country, notice } = await readDocumentSettings(db);
-  const missing = (Object.keys(ISSUER_DETAILS) as Array<keyof typeof ISSUER_DETAILS>).filter(
+  const missing = (Object.keys(ISSUER_DETAILS) as IssuerDetail[]).filter(
     (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
   );
   if (missing.length > 0) {
@@ -403,14 +402,20 @@ const updateInvoiceLanguage = defineHandler(async ({ pool, session, args }) =>
     return issued(withId(updated));
   }));
 
+/** A sale line's description, in the document's language when the line has none of its own. */
+const saleLineDescription = (language: Language, item?: CustomerSaleItem, sale?: CustomerSale) =>
+  item
+    ? (item.name ?? item.notes ?? documentWording(language).template.item)
+    : `${documentWording(language).source.saleId} ${sale!.publicId}`;
+
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
-export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[]): LineSnapshot[] {
+export function saleDocumentLines(sale: CustomerSale, items: CustomerSaleItem[], language: Language): LineSnapshot[] {
   if (items.length === 0) {
-    return [lineFromGross({ id: sale.publicId, description: `Customer sale ${sale.publicId}`, grossAmount: Number(sale.amount ?? 0) })];
+    return [lineFromGross({ id: sale.publicId, description: saleLineDescription(language, undefined, sale), grossAmount: Number(sale.amount ?? 0) })];
   }
   return items.map((item) => {
     const line = lineFromGross({
-      id: item.publicId, description: item.name ?? item.notes ?? "Line item",
+      id: item.publicId, description: saleLineDescription(language, item),
       quantity: Number(item.quantity ?? 1), unit: item.unitLabel ?? "pcs",
       unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0),
       vatRate: Number(item.vatRate ?? 0), grossAmount: Number(item.lineTotal ?? 0), notes: item.notes ?? undefined,
@@ -428,8 +433,8 @@ const createCustomerSaleInvoice = defineHandler(async ({ pool, session, args }) 
     if (existing) return issued(withId(existing));
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
-    const lines = saleDocumentLines(sale, items);
     const language = await documentLanguage(tx, args.language);
+    const lines = saleDocumentLines(sale, items, language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
@@ -561,8 +566,8 @@ const createVehicleSaleInvoice = defineHandler(async ({ pool, session, args }) =
     const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;
     const currency = await loadCurrency(tx);
     const soldPrice = Number(listing.soldPrice ?? 0);
-    const sold = await recordedSaleLine(tx, listing.customerSaleId);
     const language = await documentLanguage(tx, args.language);
+    const sold = await recordedSaleLine(tx, listing.customerSaleId, language);
     const w = documentWording(language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
@@ -614,9 +619,9 @@ const createVehicleRentalInvoice = defineHandler(async ({ pool, session, args })
       });
     }
     const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
-    const rented = await recordedSaleLine(tx, rental.customerSaleId);
-    const currency = await loadCurrency(tx, rental.currency);
     const language = await documentLanguage(tx, args.language);
+    const rented = await recordedSaleLine(tx, rental.customerSaleId, language);
+    const currency = await loadCurrency(tx, rental.currency);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
@@ -706,20 +711,20 @@ const createDeliveryNote = defineHandler(async ({ pool, session, args }) => {
     const { sale, items, customer } = await loadSale(tx, saleNorm, expectedVersion);
     const currency = await loadCurrency(tx, sale.currency);
     const org: IssuerDetails = (await findProfile(tx)) ?? {};
+    const language = await documentLanguage(tx, args.language);
     const lines: LineSnapshot[] = (items.length > 0
       ? items.map((item) => ({
           id: item.publicId,
-          description: item.name ?? item.notes ?? "Line item",
+          description: saleLineDescription(language, item),
           quantity: Math.max(1, Number(item.quantity ?? 1)),
           unit: item.unitLabel ?? "pcs",
         }))
-      : [{ id: sale.publicId, description: `Customer sale ${sale.publicId}`, quantity: 1, unit: "pcs" }]
+      : [{ id: sale.publicId, description: saleLineDescription(language, undefined, sale), quantity: 1, unit: "pcs" }]
     ).map((line) => ({ ...line, unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0 }));
     const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
     const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
     const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
-    const language = await documentLanguage(tx, args.language);
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,

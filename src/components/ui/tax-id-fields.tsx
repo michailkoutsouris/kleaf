@@ -3,7 +3,7 @@ import { useId } from "react";
 import { Field, FieldLabel, FieldRow, FieldWarning } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { t } from "@/lib/i18n";
-import { taxIdWarning } from "@/lib/tax-id-warning";
+import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 
 /**
  * A party's tax ID and tax office, as customers and suppliers have them.
@@ -27,7 +27,7 @@ export function TaxIdFields({
   return (
     <FieldRow>
       <Field>
-        <FieldLabel htmlFor={`${uid}-taxId`}>{t("Tax ID (ΑΦΜ)")}</FieldLabel>
+        <FieldLabel htmlFor={`${uid}-taxId`}>{taxIdLabel(country)}</FieldLabel>
         <Input
           id={`${uid}-taxId`}
           value={taxId}
@@ -40,7 +40,7 @@ export function TaxIdFields({
       </Field>
 
       <Field>
-        <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office (Δ.Ο.Υ.)")}</FieldLabel>
+        <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office")}</FieldLabel>
         <Input
           id={`${uid}-taxOffice`}
           value={taxOffice}

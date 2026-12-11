@@ -17,7 +17,7 @@ describe("a draft", () => {
 
     const refusal = {
       code: "BUSINESS_PROFILE_INCOMPLETE",
-      message: "Fill in the business profile before issuing: company name, tax ID, street, city, postal code",
+      message: "Fill in the business profile before issuing: Company Name, Tax ID, Street, City, Postal Code",
       details: { missing: ["companyName", "taxId", "street", "city", "postalCode"] },
     };
     await expect(mutate(service, "invoices.issueInvoice", { id: draft.id })).rejects.toMatchObject(refusal);
@@ -32,7 +32,7 @@ describe("a draft", () => {
     await mutate(service, "businessProfile.saveBusinessProfile", { ...PROFILE, taxId: "", postalCode: " " });
 
     await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id })).rejects.toMatchObject({
-      message: "Fill in the business profile before issuing: tax ID, postal code",
+      message: "Fill in the business profile before issuing: Tax ID, Postal Code",
       details: { missing: ["taxId", "postalCode"] },
     });
   });

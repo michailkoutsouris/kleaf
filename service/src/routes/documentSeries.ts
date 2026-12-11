@@ -15,6 +15,7 @@ import {
   type BusinessDocumentKind,
   type DocumentTitles,
 } from "../../../src/shared/business-documents";
+import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import type { LocalDb as Db } from "../local/database";
 import { invoiceSequences } from "../local/schema";
 import { readSettings } from "../local/business-settings";
@@ -33,8 +34,8 @@ export async function readDocumentSettings(db: Db) {
     titles: settings.documentTitles ?? FALLBACK_TITLES,
     notice: documentNotice(settings.documentValidity),
     hasTaxId: settings.taxId != null,
-    // A preset's key is the country's two-letter code; Other has none.
-    country: typeof settings.country === "string" && /^[A-Z]{2}$/.test(settings.country) ? settings.country : undefined,
+    // A preset's key is the country's two-letter code; Other is no country.
+    country: normalizeCountryToAlpha3(settings.country) ? (settings.country as string) : undefined,
   };
 }
 

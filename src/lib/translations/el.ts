@@ -603,8 +603,6 @@ export const el: Record<string, string> = {
   "Enter listing name": "Εισάγετε όνομα καταχώρησης",
   "Enter booking ID": "Εισάγετε κωδικό κράτησης",
   "Enter guest name": "Εισάγετε όνομα επισκέπτη",
-  "Enter guest tax ID (default: 000000000)":
-    "Εισάγετε ΑΦΜ επισκέπτη (προεπιλογή: 000000000)",
   "Enter number of nights": "Εισάγετε αριθμό διανυκτερεύσεων",
   "Enter number of guests": "Εισάγετε αριθμό επισκεπτών",
   "Enter total amount": "Εισάγετε συνολικό ποσό",
@@ -707,8 +705,6 @@ export const el: Record<string, string> = {
   Business: "Επιχείρηση",
   "Full Name": "Πλήρες Όνομα",
   "Company Name": "Επωνυμία Εταιρείας",
-  "Tax ID (ΑΦΜ)": "ΑΦΜ",
-  "Tax Office (Δ.Ο.Υ.)": "Δ.Ο.Υ.",
   "Last Purchase": "Τελευταία Αγορά",
   "Total Purchases": "Συνολικές Αγορές",
   "Customers with fewer than {{visits}} visits and total purchases up to {{amount}}.":
@@ -1258,7 +1254,6 @@ export const el: Record<string, string> = {
   "Stock Before": "Απόθεμα Πριν",
   "Stock After": "Απόθεμα Μετά",
   "Unit Cost": "Κόστος Μονάδας",
-  "Insufficient stock": "Ανεπαρκές απόθεμα",
 
   // Inventory Categories (Greek)
   Categories: "Κατηγορίες",
@@ -1578,7 +1573,6 @@ export const el: Record<string, string> = {
 
   // ── Organization & Onboarding ──────────────────────────────────────
   "GEMI Number": "Αριθμός ΓΕΜΗ",
-  "Tax ID (AFM)": "ΑΦΜ",
   Profession: "Επάγγελμα",
   Street: "Οδός",
   "Street Number": "Αριθμός",
@@ -1683,6 +1677,7 @@ export const el: Record<string, string> = {
   Source: "Πηγή",
   "Document kind": "Τύπος παραστατικού",
   "Customer sale": "Πώληση πελάτη",
+  "Customer sale reversal": "Αντιλογισμός πώλησης πελάτη",
   "Vehicle sale": "Πώληση οχήματος",
   "Vehicle rental": "Ενοικίαση οχήματος",
   "No invoices yet": "Δεν υπάρχουν παραστατικά ακόμα",
@@ -1958,7 +1953,6 @@ export const el: Record<string, string> = {
   "No services found": "Δεν βρέθηκαν υπηρεσίες",
   "Technician name": "Όνομα τεχνικού",
   "Couldn't move appointment": "Δεν ήταν δυνατή η μετακίνηση του ραντεβού",
-  "Booking not found": "Η κράτηση δεν βρέθηκε",
   "Remove closure": "Αφαίρεση κλειστής ημέρας",
   "Special staff schedule": "Ειδικό ωράριο εργαζομένου",
   "Override this person's regular hours or mark a personal day off.":
@@ -2835,6 +2829,7 @@ export const el: Record<string, string> = {
   "Unlock with the passphrase or the recovery key.": "Ξεκλειδώστε με τη φράση πρόσβασης ή με το κλειδί ανάκτησης.",
   "The keyring entry for this business file is missing on this computer.": "Η καταχώριση της κλειδοθήκης για αυτό το αρχείο επιχείρησης λείπει από αυτόν τον υπολογιστή.",
   "Your desktop keyring is locked or not available.": "Η κλειδοθήκη της επιφάνειας εργασίας σας είναι κλειδωμένη ή μη διαθέσιμη.",
+  "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.": "Οι καταχωρίσεις της κλειδοθήκης σε αυτόν τον υπολογιστή δεν διαβάζονται. Απενεργοποιήστε και ενεργοποιήστε ξανά την «Απομνημόνευση σε αυτόν τον υπολογιστή».",
   "Your desktop keyring has changed since you turned on Remember on this computer.": "Η κλειδοθήκη της επιφάνειας εργασίας σας έχει αλλάξει από τότε που ενεργοποιήσατε την Απομνημόνευση σε αυτόν τον υπολογιστή.",
   "The keyring no longer opens this business file.": "Η κλειδοθήκη δεν ανοίγει πλέον αυτό το αρχείο επιχείρησης.",
   "After a lock, kleaf needs the passphrase until it restarts.": "Μετά από κλείδωμα, το kleaf χρειάζεται τη φράση πρόσβασης μέχρι να ξεκινήσει ξανά.",

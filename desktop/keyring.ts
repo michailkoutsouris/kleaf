@@ -26,6 +26,12 @@ const REAL_KEYRINGS = ["gnome_libsecret", "kwallet", "kwallet5", "kwallet6"];
 const KEYRING_TAGS = ["v11", "v12"];
 
 const unavailable = (status = 409) => refused(status, "KEYRING_UNAVAILABLE", "Your desktop keyring is locked or not available.");
+const damaged = () =>
+  refused(
+    409,
+    "KEYRING_FILE_DAMAGED",
+    "The keyring entries on this computer can't be read. Turn Remember on this computer off and on again.",
+  );
 const OK: Reply = { status: 200, body: null };
 
 export function createRemember({
@@ -53,7 +59,12 @@ export function createRemember({
   }
 
   const entries = createJsonFile<Record<string, Entry>>(file);
-  const readEntries = entries.read;
+  /** The keyring entries, or null when keyring.json exists but can't be read or parsed. */
+  const readEntries = () =>
+    entries.read().catch((error: unknown) => {
+      console.error("[desktop] the keyring entries could not be read:", error);
+      return null;
+    });
 
   /** The service's selected business file and whether its envelope has a keyring slot. */
   const selected = async () => (await call({ op: "status" })).body as { path: string | null; keyringSlot: boolean };
@@ -63,8 +74,10 @@ export function createRemember({
     async settings() {
       const keyring = await identify();
       const { path, keyringSlot } = await selected();
-      const entry = path ? (await readEntries())[path] : undefined;
-      return { offered: keyring !== null, on: keyring !== null && keyringSlot && entry?.keyring === keyring };
+      const all = await readEntries();
+      // With the entries unreadable, a file with a slot shows as on, so it can be turned off.
+      const remembered = all === null ? keyringSlot : keyringSlot && path !== null && all[path]?.keyring === keyring;
+      return { offered: keyring !== null, on: keyring !== null && remembered };
     },
 
     /** Adds the keyring slot (the passphrase proves it) and keeps its secret, encrypted by the keyring. */
@@ -76,7 +89,8 @@ export function createRemember({
       if (reply.status !== 200) return reply;
       try {
         const secret = await safeStorage.encryptStringAsync((reply.body as { keyringSecret: string }).keyringSecret);
-        await entries.update({ [path]: { keyring, secret: secret.toString("base64") } });
+        // A damaged entries file is replaced: none of its entries can open anything.
+        await entries.write({ ...(await readEntries()), [path]: { keyring, secret: secret.toString("base64") } });
         return OK;
       } catch (error) {
         console.error("[desktop] the keyring entry could not be saved:", error);
@@ -90,7 +104,7 @@ export function createRemember({
       const { path } = await selected();
       const reply = await call({ op: "removeKeyringSlot" });
       if (reply.status !== 200 || !path) return reply;
-      const { [path]: _deleted, ...rest } = await readEntries();
+      const { [path]: _deleted, ...rest } = (await readEntries()) ?? {};
       await entries.write(rest);
       return OK;
     },
@@ -109,9 +123,11 @@ export function createRemember({
     /** Unlocks with the kept secret, or says why the passphrase is needed instead. */
     async unlock(): Promise<Reply> {
       const { path } = await selected();
-      const entry = path ? (await readEntries())[path] : undefined;
+      const all = await readEntries();
       const keyring = await identify();
       if (!keyring) return unavailable();
+      if (all === null) return damaged();
+      const entry = path ? all[path] : undefined;
       if (!entry) {
         return refused(409, "KEYRING_ENTRY_MISSING", "The keyring entry for this business file is missing on this computer.");
       }

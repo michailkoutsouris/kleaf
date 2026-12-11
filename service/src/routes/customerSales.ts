@@ -346,10 +346,10 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
 }
 
 /** Gives back the stock the sale's current impacts took and retires them. */
-async function returnStock(db: Db, salePublicId: string, notes: string) {
+async function returnStock(db: Db, salePublicId: string) {
   const impacts = await loadCustomerSaleStockImpacts(db, salePublicId);
   if (impacts.length === 0) return;
-  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, reverse: true, notes });
+  await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, reverse: true });
   await deleteCustomerSaleStockImpacts(db, impacts);
 }
 
@@ -447,7 +447,7 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   }
 
   // Stock: give back what the sale took, then take what the edited lines need.
-  await returnStock(tx, current.publicId, "Customer sale reversal before update");
+  await returnStock(tx, current.publicId);
   const updated = await updateVersioned(tx, customerSales, current, expectedVersion, {
     customerId: fields.customerId ?? null,
     saleDate: fields.saleDate,
@@ -555,7 +555,7 @@ const deleteCustomerSale = defineHandler(async ({ pool, session, args }) => {
       const before = await snapshot(tx, sale);
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
       await applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
-      await returnStock(tx, sale.publicId, "Customer sale reversal on delete");
+      await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
       await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, what: "Sale", entityType: "customer_sale", before });
       return { result: { success: true } };

@@ -10,13 +10,14 @@
  * - A confirmation fades after CONFIRMATION_MS (paused while hovered or
  *   focused); an error, and a toast with a live action (`onClick`), stays
  *   until it is dismissed.
- * - `actions` are the related actions, in the toast's body: `{ label, to }`
- *   opens an in-app route; `{ label, onClick }` is a live callback (Undo,
- *   Restart to update) that only the toast on screen can run.
+ * - `actions` are the related actions, in the toast's body: a link action
+ *   comes from `toastLinks` (src/lib/toast-actions.ts) and opens the place its
+ *   `link` names; `{ label, onClick }` is a live callback (Undo, Restart to
+ *   update) that only the toast on screen can run.
  * - While the viewport is connected (a business file is open), every toast is
  *   also recorded in its notification history (`notifications.record`) with
- *   its `to` actions only: fire and forget, it never holds up or fails the
- *   toast. A toast raised with no viewport waits for the next one.
+ *   only its link actions' links: fire and forget, it never holds up or fails
+ *   the toast. A toast raised with no viewport waits for the next one.
  */
 import { recordNotification, type NotificationKind } from "@/lib/notifications-storage";
 import type { Link } from "@/shared/links";
@@ -24,7 +25,6 @@ import { NOTIFICATION_LIMITS } from "@/shared/notification-limits";
 
 export type ToastVariant = "default" | "success" | "destructive" | "warning" | "info";
 
-/** A related action: a route to open (kept in the notification history) or a live callback (this toast only). */
 /** A toast action leads somewhere (`link`, resolved to its route `to` by src/lib/toast-actions.ts) or runs a callback. */
 export type LinkAction = { label: string; to: string; link: Link; onClick?: never };
 export type ToastAction = LinkAction | { label: string; onClick: () => void; to?: never; link?: never };

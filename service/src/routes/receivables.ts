@@ -4,6 +4,7 @@
 // email draft in their own mail app or prints it as a letter. Nothing is sent.
 import { and, eq } from "drizzle-orm";
 
+import { formatDocumentMoney } from "../../../src/shared/currency";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording, type DocumentLanguage } from "../../../src/shared/document-wording";
 
@@ -64,7 +65,8 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
       customerPublicId: sale.customerId ?? null,
-      customerName: customer ? customerDisplayName(customer) || "—" : "Walk-in customer",
+      // Empty for walk-in sales (no customer) and a customer with no name: the window words both.
+      customerName: customer ? customerDisplayName(customer) : "",
       customerEmail: customer?.email ?? null,
       outstanding: 0,
       current: 0,
@@ -112,12 +114,7 @@ const getReminder = defineHandler(async ({ db, session, args }) => {
   const language = args.language as DocumentLanguage;
   const wording = documentWording(language).reminder;
   const currency = (await readSettings(db)).currency;
-  // As formatMoney (src/shared/currency.ts) formats a document amount, which the
-  // worker can't import (it reads the UI's locale): the currency's own decimals, two without one.
-  const amount = new Intl.NumberFormat(
-    language,
-    currency ? { style: "currency", currency } : { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-  ).format(outstanding);
+  const amount = formatDocumentMoney(outstanding, currency, language);
   const name = customerDisplayName(customer);
   return {
     customerId: customer.publicId,

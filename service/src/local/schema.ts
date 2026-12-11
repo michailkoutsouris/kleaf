@@ -1813,8 +1813,6 @@ export type SavedReport = typeof savedReports.$inferSelect;
 
 // ── notifications ───────────────────────────────────────────────────────────
 
-/** A related action a notification keeps: a label (an English t() key or text as shown) and an in-app route. */
-
 /**
  * The notification center's history (routes/notifications.ts): every toast
  * shown, the update alert and each new Needs attention item. Not a business

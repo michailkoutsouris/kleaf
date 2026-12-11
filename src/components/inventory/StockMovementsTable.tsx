@@ -73,6 +73,15 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   return STOCK_IN_MOVEMENTS.includes(movement.movementType) ? "in" : "out";
 };
 
+/** The movement's note, else, for a sale's own movement, which sale moved it (the service stores no text). */
+const movementNote = (movement: InventoryStockMovement) =>
+  movement.notes?.trim() ||
+  (movement.referenceType === "customer_sale"
+    ? getMovementDirection(movement) === "in"
+      ? t("Customer sale reversal")
+      : t("Customer sale")
+    : undefined);
+
 const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) => {
   const {
     data: movementsData,
@@ -103,7 +112,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
           search: (movement) => [
             movement.id,
             itemNames?.get(movement.itemId ?? ""),
-            movement.notes,
+            movementNote(movement),
             movement.batchNumber,
           ],
           placeholder: t("Search by notes or batch number..."),
@@ -204,7 +213,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         id: "notes",
         accessorKey: "notes",
         cell: ({ row }) => {
-          const movementNotes = row.original.notes?.trim();
+          const movementNotes = movementNote(row.original);
           return movementNotes ? (
             <DataTableSecondaryText>{movementNotes}</DataTableSecondaryText>
           ) : (

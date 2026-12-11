@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/settings-panel";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
+import { businessCountryAlpha2 } from "@/lib/business-countries";
 import { t } from "@/lib/i18n";
 import type { PaymentSettings } from "@/lib/payment-details";
 import { savePaymentSettings } from "@/lib/storage";
@@ -139,7 +140,8 @@ export function PaymentSettingsCard() {
               id="pay-bic"
               value={bic}
               onChange={(e) => setBic(e.target.value)}
-              placeholder="XXXXGRXX"
+              // A BIC is bank (4), country (2) and location (2).
+              placeholder={`XXXX${businessCountryAlpha2() ?? "XX"}XX`}
               maxLength={11}
               autoComplete="off"
               aria-label="BIC"
