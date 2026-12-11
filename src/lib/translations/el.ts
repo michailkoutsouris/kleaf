@@ -1151,7 +1151,6 @@ export const el: Record<string, string> = {
   "e.g., Sales Manager": "π.χ., Υπεύθυνος Πωλήσεων",
   "Legal Name": "Επωνυμία",
   "Tax Office": "Δ.Ο.Υ.",
-  "Competent GEMI Service": "Αρμόδια Υπηρεσία ΓΕΜΗ",
   "Supplier Type": "Τύπος Προμηθευτή",
   "Payment Terms": "Όροι Πληρωμής",
   // removed duplicate: "Payment Method"
@@ -1566,7 +1565,6 @@ export const el: Record<string, string> = {
   "Clear all": "Εκκαθάριση όλων",
 
   // ── Organization & Onboarding ──────────────────────────────────────
-  "GEMI Number": "Αριθμός ΓΕΜΗ",
   Profession: "Επάγγελμα",
   Street: "Οδός",
   "Street Number": "Αριθμός",

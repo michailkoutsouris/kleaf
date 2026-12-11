@@ -1,6 +1,7 @@
 // The tax-ID check behind the customer and supplier forms (spec stories 63 and 64).
 // It runs on this computer from the country preset data only, and only warns:
-// the form saves the tax ID as typed whatever it says.
+// the form saves the tax ID as typed whatever it says. The preset's other
+// terms the forms show (its business registry's fields) are read here too.
 import { resolveCountryInput } from "@/shared/country";
 import { checkTaxId, type CountryPreset } from "@/shared/country-presets";
 
@@ -9,14 +10,23 @@ import { getLanguage, t } from "./i18n";
 
 const presets = presetFile.presets as unknown as Record<string, CountryPreset>;
 
-/** The tax-ID rule of `country`'s preset (any country input), or null. */
-function taxIdRule(country: string | null | undefined) {
+/** The preset of `country` (any country input), or null. */
+function presetOf(country: string | null | undefined): CountryPreset | null {
   const resolved = resolveCountryInput(country);
-  return resolved.status === "resolved" ? (presets[resolved.alpha2]?.taxId ?? null) : null;
+  return resolved.status === "resolved" ? (presets[resolved.alpha2] ?? null) : null;
 }
 
-/** What a preset calls its tax ID: in the interface language when it has one, else in the preset's own. */
-const labelOf = (rule: NonNullable<CountryPreset["taxId"]>) => rule.label[getLanguage()] ?? Object.values(rule.label)[0];
+/** The tax-ID rule of `country`'s preset, or null. */
+const taxIdRule = (country: string | null | undefined) => presetOf(country)?.taxId ?? null;
+
+/** A preset's own term (its tax ID's, its registry's): in the interface language when it has one, else in the preset's own. */
+const labelOf = ({ label = {} }: { label?: Record<string, string> }) => label[getLanguage()] ?? Object.values(label)[0];
+
+/** The business registry fields `country`'s preset asks for, by their labels; null where it declares no registry. */
+export function businessRegistryLabels(country: string | null | undefined): { number: string; office: string } | null {
+  const registry = presetOf(country)?.businessRegistry;
+  return registry ? { number: labelOf(registry.number), office: labelOf(registry.office) } : null;
+}
 
 /** The tax-ID field's label for a party or business in `country`; plain "Tax ID" where its preset has none. */
 export const taxIdLabel = (country: string | null | undefined): string => {

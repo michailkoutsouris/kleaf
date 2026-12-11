@@ -24,7 +24,10 @@ code (Greece is `GR`; its VAT prefix `EL` sits in the tax-ID definition), plus
 prices-include-tax default, the tax-ID label, format and checksum, the
 document-validity flag with its notice, the titles of the five business
 document kinds, locale hints and the wording of the generalised modules
-(tourist tax, vehicle check-in log). Setup copies a preset into the business
+(tourist tax, vehicle check-in log). A preset whose country has a business
+registry the business profile should ask for declares it as `businessRegistry`
+(the number's and the office's labels; Greece's GEMI); the fields show only
+there. Setup copies a preset into the business
 file, where everything stays editable. No code branches on a country.
 
 Sources and dates live in the file: `sourceDate` per preset, and `taxSources`,

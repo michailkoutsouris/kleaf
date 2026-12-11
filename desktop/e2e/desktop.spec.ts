@@ -520,12 +520,15 @@ const periodIn = (text: string, lang: string) => {
   return match && new Intl.NumberFormat(lang, { style: "unit", unit: match[2], unitDisplay: "long" }).format(Number(match[1]));
 };
 
-// A country preset's official term (its tax ID's name) is data, not UI text: it
-// shows in the interface language where the preset words it, else in its own.
+// A country preset's official terms (its tax ID's and business registry's names)
+// are data, not UI text: they show in the interface language where the preset
+// words them, else in its own.
+type Term = { label: Record<string, string> } | undefined;
 const presetTerms = new Map<string, string[]>();
-for (const preset of Object.values(presetFile.presets) as { taxId?: { label: Record<string, string> } }[]) {
-  const label = preset.taxId?.label;
-  if (label) presetTerms.set(label.en, [...(presetTerms.get(label.en) ?? []), ...Object.values(label)]);
+for (const preset of Object.values(presetFile.presets) as { taxId?: Term; businessRegistry?: { number: Term; office: Term } }[]) {
+  for (const term of [preset.taxId, preset.businessRegistry?.number, preset.businessRegistry?.office]) {
+    if (term) presetTerms.set(term.label.en, [...(presetTerms.get(term.label.en) ?? []), ...Object.values(term.label)]);
+  }
 }
 
 // Where `shown` differs from the English texts as `table` translates them: each

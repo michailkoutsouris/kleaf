@@ -845,7 +845,6 @@ export const en: Record<string, string> = {
   "e.g., Sales Manager": "e.g., Sales Manager",
   "Legal Name": "Legal Name",
   "Tax Office": "Tax Office",
-  "Competent GEMI Service": "Competent GEMI Service",
   "Supplier Type": "Supplier Type",
   "Payment Terms": "Payment Terms",
   // removed duplicate: "Payment Method"
@@ -1250,7 +1249,6 @@ export const en: Record<string, string> = {
   "Clear all": "Clear all",
 
   // ── Organization & Onboarding ──────────────────────────────────────
-  "GEMI Number": "GEMI Number",
   Profession: "Profession",
   Street: "Street",
   "Street Number": "Street Number",

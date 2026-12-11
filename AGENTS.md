@@ -1722,6 +1722,12 @@ code path. See `data/README.md`.
   given field whole (every tax group must name existing codes, and the default
   group must exist); the business country stays as chosen, and nothing applies
   a preset again. Settings > Financial Settings shows the business country.
+- The window reads the business country's preset itself for its official
+  terms: the tax ID's label (`taxIdLabel`) and the optional
+  `businessRegistry` (`number` and `office` labels; GR's GEMI), whose fields
+  the business profile shows only where the preset declares one
+  (`businessRegistryLabels`, `src/lib/tax-id-warning.ts`). Each shows in the
+  interface language where the preset words it, else in the preset's own.
 - Behaviour follows these settings, never the country:
   `tools/country-code-branches.test.ts` fails on code in `src/`,
   `service/src/` or `desktop/` that compares against a preset's code, its

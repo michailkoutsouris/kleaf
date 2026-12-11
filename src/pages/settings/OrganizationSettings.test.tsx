@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
+import { setBusinessCountry } from "@/lib/business-countries";
 import OrganizationSettings from "@/pages/settings/OrganizationSettings";
 
 const saveBusinessProfileMock = vi.fn();
@@ -29,6 +30,8 @@ describe("Business profile settings", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     saveBusinessProfileMock.mockResolvedValue({ version: 1 });
+    // A Greek business: its preset names the tax ID and declares the GEMI registry.
+    setBusinessCountry("GR");
 
     render(
       <MemoryRouter>
@@ -40,10 +43,10 @@ describe("Business profile settings", () => {
 
     const typed = {
       companyName: ["Company Name", "Example Trading Ltd"],
-      taxId: ["Tax ID", "123456783"], // no business country: the plain label
+      taxId: ["Tax ID (AFM)", "123456783"],
       taxOffice: ["Tax Office", "Athens A'"],
-      gemiNumber: ["GEMI Number", "000000000000"],
-      gemiOffice: ["Competent GEMI Service", "Athens Chamber"],
+      gemiNumber: ["GEMI number", "000000000000"],
+      gemiOffice: ["Competent GEMI service", "Athens Chamber"],
       businessProfession: ["Business Profession", "Wholesale of hardware"],
       street: ["Street", "Ermou"],
       streetNumber: ["Street Number", "42A"],
@@ -64,6 +67,19 @@ describe("Business profile settings", () => {
       0,
     );
     expect(fetchMock).not.toHaveBeenCalled();
+    setBusinessCountry(null);
+  });
+
+  it("asks for registry fields only where the business country's preset declares a registry", () => {
+    setBusinessCountry("DE");
+    render(
+      <MemoryRouter>
+        <OrganizationSettings />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("textbox", { name: "VAT ID (USt-IdNr.)" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: /GEMI/ })).not.toBeInTheDocument();
+    setBusinessCountry(null);
   });
 });
 

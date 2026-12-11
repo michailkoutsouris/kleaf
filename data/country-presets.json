@@ -2904,6 +2904,28 @@
           "quote": "Quote / Pro-forma invoice"
         }
       },
+      "businessRegistry": {
+        "number": {
+          "label": {
+            "el": "Αριθμός ΓΕΜΗ",
+            "en": "GEMI number",
+            "de": "GEMI-Nummer",
+            "fr": "Numéro GEMI",
+            "es": "Número GEMI",
+            "it": "Numero GEMI"
+          }
+        },
+        "office": {
+          "label": {
+            "el": "Αρμόδια Υπηρεσία ΓΕΜΗ",
+            "en": "Competent GEMI service",
+            "de": "Zuständige GEMI-Dienststelle",
+            "fr": "Service GEMI compétent",
+            "es": "Servicio GEMI competente",
+            "it": "Ufficio GEMI competente"
+          }
+        }
+      },
       "modules": {
         "touristTax": {
           "label": {

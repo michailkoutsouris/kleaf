@@ -24,7 +24,7 @@ import { api } from "@/lib/rpc-api";
 import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { businessCountryAlpha2 } from "@/lib/business-countries";
-import { taxIdLabel } from "@/lib/tax-id-warning";
+import { businessRegistryLabels, taxIdLabel } from "@/lib/tax-id-warning";
 import { businessProfileSchema, validateInput } from "@/lib/validation";
 import {
   DEFAULT_SETTINGS,
@@ -168,6 +168,8 @@ const OrganizationSettings = () => {
     </SettingsRow>
   );
 
+  const registry = businessRegistryLabels(businessCountryAlpha2());
+
   const groups = [
     { id: "settings-business", label: t("Business") },
     { id: "settings-documents", label: t("Documents and taxes") },
@@ -228,16 +230,13 @@ const OrganizationSettings = () => {
                 t("Printed on every invoice and receipt."),
               )}
               {textRow("taxOffice", t("Tax Office"))}
-              {textRow(
-                "gemiNumber",
-                t("GEMI Number"),
-                t("Your business registry number."),
-              )}
-              {textRow(
-                "gemiOffice",
-                t("Competent GEMI Service"),
-                t("The chamber your registration is filed with."),
-              )}
+              {/* The registry's fields, where the business country's preset declares one. */}
+              {registry ? (
+                <>
+                  {textRow("gemiNumber", registry.number, t("Your business registry number."))}
+                  {textRow("gemiOffice", registry.office, t("The chamber your registration is filed with."))}
+                </>
+              ) : null}
 
               {/* Stacked + textarea: the activity description runs far longer
                   than the other fields (the full ΚΑΔ wording), so it needs the

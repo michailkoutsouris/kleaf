@@ -65,6 +65,8 @@ const presetSchema = z.object({
     sources,
   }),
   documentTitles: z.record(z.string(), titles),
+  /** The business registry the business profile asks for (GR: the GEMI number and office); left out where there is none to ask for. */
+  businessRegistry: z.object({ number: z.object({ label: text }), office: z.object({ label: text }) }).optional(),
   modules: z.object({
     touristTax: z.object({ label: text }),
     vehicleCheckInLog: z.object({ label: text, autoEntries: z.boolean() }),
@@ -138,6 +140,10 @@ function crossCheck(preset: CountryPreset): string[] {
     if (!preset.documentTitles[language]) problems.push(`document titles missing for ${language}`);
   }
   covers("tourist-tax label", preset.modules.touristTax.label);
+  if (preset.businessRegistry) {
+    covers("business registry number label", preset.businessRegistry.number.label);
+    covers("business registry office label", preset.businessRegistry.office.label);
+  }
   covers("vehicle check-in log label", preset.modules.vehicleCheckInLog.label);
   return problems;
 }
