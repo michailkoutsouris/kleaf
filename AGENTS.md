@@ -90,11 +90,12 @@ Read before you change anything:
   Values go in as `{{name}}` slots: `t("{{count}} items need attention", { count })`,
   never `t(...).replace(...)` and never a sentence glued from several `t()` calls
   (or a count glued to a noun key), so each language can order its own words.
+  A count takes a "1 …" key and a "{{count}} …s" key, never "(s)".
   Keys are sentence case, one key per term: no case, period, colon or ellipsis
   twins ("Edit customer", not also "Edit Customer"), the ellipsis is "…", enum
   codes, brand names and URLs are no keys (a vocabulary label or the literal
   instead), and the English file maps each key to itself. The core (language list
-  `LANGUAGE_CODES`, `pickLanguage`, `interpolate`, `translate`, the `Translate`
+  `LANGUAGE_CODES` and `LANGUAGES`, `pickLanguage`, `interpolate`, `translate`, the `Translate`
   type) is `src/shared/i18n-core.ts`, shared by the window, the local service and
   the desktop main process (`desktop/messages.ts`, whose bundle carries only the
   keys it can show: `desktop/build.mjs`). Every language list in the code
@@ -108,8 +109,8 @@ Read before you change anything:
   removes UI text removes its key from all six files. Text never sits in module
   scope as a `t()` result; a `useMemo` that holds translated text lists
   `useLanguage()` among its dependencies. A new language is a new file there,
-  registered in `translationTable`, in `LANGUAGE_CODES` and in `LANGUAGES` (its
-  own name and its native-speaker review). The language picker marks a language
+  registered in `translationTable`, and in the core's `LANGUAGE_CODES` and
+  `LANGUAGES` (its own name and its native-speaker review). The language picker marks a language
   beta while its `LANGUAGES` review is `pending`. When a native speaker's
   corrections are merged, replace that entry with `reviewed`, naming the reviewer
   and the date. The chosen language is kept in one place (`localStorage`
