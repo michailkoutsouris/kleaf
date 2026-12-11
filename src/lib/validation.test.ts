@@ -310,4 +310,15 @@ describe("validationIssues", () => {
       { field: "name", message: "Supplier name must be at least 2 characters" },
     ]);
   });
+
+  it("names a too-long text's limit from the schema, in the interface language", () => {
+    const input = { name: "x".repeat(101), supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
+    expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([{ field: "name", message: "Use at most 100 characters." }]);
+    setLanguage("el");
+    try {
+      expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([{ field: "name", message: "Έως 100 χαρακτήρες." }]);
+    } finally {
+      setLanguage("en");
+    }
+  });
 });

@@ -85,7 +85,7 @@ function normalizeOptionalPhoneField(
 
 const requiredCountrySchema = z
   .string()
-  .max(COUNTRY_MAX, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX)
   .trim()
   .min(2, "Country is required")
   .transform((value, ctx) => {
@@ -103,7 +103,7 @@ const requiredCountrySchema = z
 
 const optionalCountrySchema = z
   .string()
-  .max(COUNTRY_MAX, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX)
   .trim()
   .optional()
   .transform((value, ctx) => {
@@ -127,7 +127,7 @@ const optionalCountrySchema = z
 
 const currencyCodeSchema = z
   .string()
-  .max(CURRENCY_MAX, "Currency must not exceed 10 characters")
+  .max(CURRENCY_MAX)
   .trim()
   .transform((value, ctx) => {
     const normalized = normalizeCurrencyCode(value);
@@ -196,28 +196,28 @@ export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<ke
 
 /** A party's address, as customers, suppliers and the AddressFields group take it. */
 const addressFields = {
-  address: z.string().trim().max(ADDRESS_MAX.address, "Address must not exceed 255 characters").optional(),
-  city: z.string().trim().max(ADDRESS_MAX.city, "City must not exceed 100 characters").optional(),
-  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode, "Postal code must not exceed 20 characters").optional(),
+  address: z.string().trim().max(ADDRESS_MAX.address).optional(),
+  city: z.string().trim().max(ADDRESS_MAX.city).optional(),
+  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode).optional(),
   region: z.string().trim().max(ADDRESS_MAX.region).optional(),
 };
 
 /** A party's tax identity, as customers, suppliers and the TaxIdFields group take it. */
 const taxIdentityFields = {
   // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(TAX_IDENTITY_MAX.taxId, "Tax ID must not exceed 30 characters").optional(),
-  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice, "Tax office must not exceed 100 characters").optional(),
+  taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional(),
+  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice).optional(),
 };
 
 const emailField = z
   .string()
   .trim()
   .toLowerCase()
-  .max(CONTACT_MAX.email, "Email must not exceed 255 characters")
+  .max(CONTACT_MAX.email)
   .optional()
   .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format");
 
-const phoneField = z.string().trim().max(CONTACT_MAX.phone, "Phone number must not exceed 30 characters").optional();
+const phoneField = z.string().trim().max(CONTACT_MAX.phone).optional();
 
 /**
  * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
@@ -227,7 +227,7 @@ const phoneField = z.string().trim().max(CONTACT_MAX.phone, "Phone number must n
 const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.NaN);
 
 /** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
-const notesField = z.string().trim().max(NOTES_MAX, "Notes must not exceed 2000 characters").optional();
+const notesField = z.string().trim().max(NOTES_MAX).optional();
 
 // Customer validation schema
 export const customerSchema = z.object({
@@ -241,11 +241,11 @@ export const customerSchema = z.object({
     .trim()
     .min(1, "Customer name is required")
     .min(2, "Customer name must be at least 2 characters")
-    .max(CUSTOMER_MAX.fullName, "Customer name must not exceed 200 characters"),
+    .max(CUSTOMER_MAX.fullName),
   companyName: z
     .string()
     .trim()
-    .max(CUSTOMER_MAX.companyName, "Company name must not exceed 200 characters")
+    .max(CUSTOMER_MAX.companyName)
     .optional(),
   ...taxIdentityFields,
   email: emailField,
@@ -344,10 +344,10 @@ export const inventoryCategorySchema = z.object({
     .string()
     .trim()
     .min(1, "Category name is required")
-    .max(INVENTORY_CATEGORY_MAX.name, "Category name must not exceed 100 characters"),
+    .max(INVENTORY_CATEGORY_MAX.name),
   description: z
     .string()
-    .max(INVENTORY_CATEGORY_MAX.description, "Description must not exceed 500 characters")
+    .max(INVENTORY_CATEGORY_MAX.description)
     .trim()
     .optional(),
   parentId: z.string().min(1, "Parent category is invalid").optional(),
@@ -491,7 +491,7 @@ export const inventorySupplierProfileSchema = z.object({
     .trim()
     .min(1, "Supplier name is required")
     .min(2, "Supplier name must be at least 2 characters")
-    .max(SUPPLIER_MAX.name, "Supplier name must not exceed 100 characters"),
+    .max(SUPPLIER_MAX.name),
   legalName: z.string().trim().max(SUPPLIER_MAX.legalName).optional(),
   ...taxIdentityFields,
   supplierType: inventorySupplierTypeSchema,
@@ -617,7 +617,7 @@ export const catalogItemSchema = z.object({
     .string()
     .trim()
     .min(1, "Display name is required")
-    .max(CATALOG_ITEM_MAX.customName, "Display name must not exceed 255 characters"),
+    .max(CATALOG_ITEM_MAX.customName),
   defaultPrice: numberString(
     z
       .number({ invalid_type_error: "Please provide valid numeric values." })
@@ -631,7 +631,7 @@ export const catalogItemSchema = z.object({
   unitLabel: z
     .string()
     .min(1, "Unit label is required")
-    .max(CATALOG_ITEM_MAX.unitLabel, "Unit label must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.unitLabel)
     .trim(),
   notes: notesField,
 });
@@ -641,22 +641,22 @@ export const catalogManualTemplateSchema = z.object({
   // The classification code is optional and never decides the item type.
   categoryCode: z
     .string()
-    .max(CATALOG_ITEM_MAX.categoryCode, "Category code must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.categoryCode)
     .trim()
     .optional(),
   categoryLabel: z
     .string()
-    .max(CATALOG_ITEM_MAX.categoryLabel, "Category label must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.categoryLabel)
     .trim()
     .optional(),
   templateName: z
     .string()
     .min(1, "Template name is required")
-    .max(CATALOG_ITEM_MAX.templateName, "Template name must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.templateName)
     .trim(),
   description: z
     .string()
-    .max(CATALOG_ITEM_MAX.templateDescription, "Template description must not exceed 1000 characters")
+    .max(CATALOG_ITEM_MAX.templateDescription)
     .trim()
     .optional(),
 });
@@ -668,9 +668,19 @@ export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ f
     ? []
     : result.error.issues.map((issue) => ({
         field: String(issue.path[0] ?? ""),
-        message: t(issue.message),
+        message: issueText(issue),
       }));
 };
+
+/**
+ * A refusal in the interface language. A text over its limit names the limit,
+ * read from the schema's own .max(), so no message restates a number.
+ */
+export function issueText(issue: z.ZodIssue): string {
+  return issue.code === "too_big" && issue.type === "string"
+    ? t("Use at most {{max}} characters.", { max: String(issue.maximum) })
+    : t(issue.message);
+}
 
 // ────────────────────────────────────────────────────────────────────
 // Dialogs keep string form state (inputs are strings) and these schemas
@@ -778,11 +788,11 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 export const businessProfileSchema = z.object({
   companyName: z
     .string()
-    .max(BUSINESS_PROFILE_MAX.companyName, "Company name must not exceed 200 characters")
+    .max(BUSINESS_PROFILE_MAX.companyName)
     .trim()
     .optional(),
   // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(BUSINESS_PROFILE_MAX.taxId, "Tax ID must not exceed 30 characters").trim().optional(),
+  taxId: z.string().max(BUSINESS_PROFILE_MAX.taxId).trim().optional(),
   gemiNumber: z.string().max(BUSINESS_PROFILE_MAX.gemiNumber).trim().optional(),
   gemiOffice: z.string().max(BUSINESS_PROFILE_MAX.gemiOffice).trim().optional(),
   taxOffice: z.string().max(BUSINESS_PROFILE_MAX.taxOffice).trim().optional(),
@@ -821,7 +831,7 @@ const vehicleVinSchema = z
 
 const vehicleLicensePlateSchema = z
   .string()
-  .max(VEHICLE_MAX.licensePlate, "License plate must not exceed 15 characters")
+  .max(VEHICLE_MAX.licensePlate)
   .trim()
   .toUpperCase()
   .optional();

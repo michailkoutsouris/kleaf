@@ -4,6 +4,7 @@ import type * as z from "zod";
 import { useFieldRegistry } from "@/components/ui/field";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
+import { issueText } from "@/lib/validation";
 
 /** A refusal per field name; a line's field is `<line key>.<field>`. */
 export type FormErrors<K extends string = string> = Partial<Record<K, string>>;
@@ -54,7 +55,7 @@ export function useFormErrors<K extends string = string>() {
     }
     for (const issue of result.success ? [] : result.error.issues) {
       const key = name(issue.path.join("."));
-      refused[key] ??= t(issue.message);
+      refused[key] ??= issueText(issue);
     }
     setErrors(refused as FormErrors<K>);
     fields.focusFirstInvalid(refused);
