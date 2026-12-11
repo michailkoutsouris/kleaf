@@ -149,31 +149,6 @@ describe("opening a business file from an older version", () => {
     expect(await call(svc, "businessProfile.getBusinessProfile")).toMatchObject({ companyName: "Upgrade Workshop" });
   });
 
-  it("marks a purchase order saved without lines as an expense on the way from the baseline", async () => {
-    const path = join(await tempFolder(), "Baseline.kleaf");
-    const baseline = service(await migrationChain(1));
-    await baseline.create(path, PASSPHRASE, SETUP);
-    await baseline.lock();
-    const db = await inspect(path, { writable: true });
-    for (const publicId of ["POR-EXPENSE1", "POR-ORDER001"]) {
-      db.run("INSERT INTO purchase_orders (id, created_at, public_id, supplier_id) VALUES (?, 1, ?, 'SUP-UPGRADE1')", crypto.randomUUID(), publicId);
-    }
-    db.run(
-      "INSERT INTO purchase_order_items (id, created_at, public_id, purchase_order_id, inventory_item_id, quantity_ordered) VALUES (?, 1, 'POI-UPGRADE1', 'POR-ORDER001', 'ITM-UPGRADE1', 1)",
-      crypto.randomUUID(),
-    );
-    db.close();
-
-    const svc = service();
-    await svc.open(path);
-    await svc.unlock({ passphrase: PASSPHRASE });
-    await svc.lock();
-    expect((await inspect(path)).all("SELECT public_id, kind FROM purchase_orders ORDER BY public_id")).toEqual([
-      { public_id: "POR-EXPENSE1", kind: "expense" },
-      { public_id: "POR-ORDER001", kind: "order" },
-    ]);
-  });
-
   it("keeps records, attachments and History through migrations that rebuild a table other records point at", async () => {
     const before = await currentBusinessFile();
     // What a later version might ship: a reference to attachments, then the attachments table rebuilt.

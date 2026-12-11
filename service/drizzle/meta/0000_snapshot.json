@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4fdbbac5-0cc3-46b0-970c-42d7d119acfc",
+  "id": "3af28c21-b445-4789-bf0e-2e08cf482004",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -4517,13 +4517,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "work_location": {
-          "name": "work_location",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "location_id": {
           "name": "location_id",
           "type": "text",
@@ -6112,6 +6105,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'order'"
         },
         "status": {
           "name": "status",

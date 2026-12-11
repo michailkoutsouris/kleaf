@@ -1154,9 +1154,13 @@ the app, and the dashboard and module pages show it).
    adds `locationReference(...)`, the foreign key to the location's LOC-
    publicId. A table with a currency stores the business currency
    (`settings.currency`) when a request names none, never a default one.
-   Run `bun run db:generate`. The chain only grows at the
-   end: never edit or reorder a migration that has shipped, since a file's
-   schema version is how many it has applied.
+   Until the first release on the current baseline, regenerate the
+   baseline, no new migrations: delete `service/drizzle/` and run
+   `bun run db:generate --name baseline` (one `0000_baseline`; business
+   files made on the previous baseline are refused as too old). After that
+   release, run `bun run db:generate`: the chain only grows at the end, and
+   never edit or reorder a migration that has shipped, since a file's schema
+   version is how many it has applied.
 2. In the route file, import the schema from `../local/schema`, `Db` from
    `../local/database`, `runMutation` and `NEXT_VERSION` (the one version
    bump, `"version" + 1` inside the UPDATE, for `.set()` and hand-written SQL
