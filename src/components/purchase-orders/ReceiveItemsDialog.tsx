@@ -25,7 +25,9 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "@/lib/purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
+import { maxLengths, purchaseOrderReceiptSchema, validateInput } from "@/lib/validation";
+
+const LINE_MAX = maxLengths(purchaseOrderReceiptSchema.shape.items.element);
 import { errorToast } from "@/lib/errors";
 
 interface ReceiveItemsDialogProps {
@@ -336,7 +338,7 @@ const ReceiveItemsDialog = ({
                                 placeholder={t("Notes")}
                                 value={item.notes}
                                 onChange={(e) => handleNotesChange(item.itemId, e.target.value)}
-                                maxLength={500}
+                                maxLength={LINE_MAX.notes}
                                 disabled={item.remaining === 0}
                               />
                             ) : null}

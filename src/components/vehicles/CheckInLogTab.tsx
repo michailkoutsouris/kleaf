@@ -10,8 +10,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldToggle, useFieldRegistry } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
+import { Field, FieldError, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -35,6 +34,10 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { checkInEntrySchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(checkInEntrySchema);
 
 export type CheckInEntry = {
   id: string;
@@ -71,9 +74,9 @@ export function CheckInLogTab({
 }) {
   const language = useLanguage();
   const uid = useId();
-  const fields = useFieldRegistry();
+  const form = useFormErrors<"vehiclePlate">();
+  const plateError = form.errors.vehiclePlate;
   const [plate, setPlate] = useState("");
-  const [plateError, setPlateError] = useState(false);
   const [entryType, setEntryType] =
     useState<CheckInEntryType>("service");
   const [notes, setNotes] = useState("");
@@ -107,17 +110,14 @@ export function CheckInLogTab({
 
   const submitManualEntry = async (event: FormEvent) => {
     event.preventDefault();
-    if (!plate.trim()) {
-      setPlateError(true);
-      fields.focus("check-in-plate");
-      return;
-    }
+    const parsed = form.check(checkInEntrySchema, { vehiclePlate: plate, notes });
+    if (!parsed) return;
     setBusy(true);
     try {
       await addCheckInEntry({
-        vehiclePlate: plate.trim(),
+        vehiclePlate: parsed.vehiclePlate!,
         entryType,
-        notes: notes.trim() || undefined,
+        notes: parsed.notes || undefined,
       });
       toast({ title: t("Vehicle checked in"), actions: [toastLinks.vehicleTab("check-in-log")] });
       setDialogOpen(false);
@@ -277,11 +277,11 @@ export function CheckInLogTab({
         </DataTable>
       )}
 
-      <FormDialogShell fields={fields}
+      <FormDialogShell fields={form.fields}
         open={dialogOpen}
         onClose={() => {
           setDialogOpen(false);
-          setPlateError(false);
+          form.reset();
         }}
         title={t("Check in a vehicle")}
         description={t(
@@ -290,7 +290,7 @@ export function CheckInLogTab({
       >
         <div>
           <FieldRow>
-            <Field name="check-in-plate">
+            <Field name="vehiclePlate">
               <FieldLabel htmlFor={`${uid}-check-in-plate`} required>
                 {t("Vehicle plate")}
               </FieldLabel>
@@ -300,15 +300,15 @@ export function CheckInLogTab({
                 placeholder={t("e.g. ΑΒΧ-1234")}
                 onChange={(e) => {
                   setPlate(e.target.value);
-                  setPlateError(false);
+                  form.clear("vehiclePlate");
                 }}
-                maxLength={20}
+                maxLength={MAX.vehiclePlate}
                 aria-required="true"
-                aria-invalid={plateError || undefined}
+                aria-invalid={plateError ? true : undefined}
                 aria-describedby={plateError ? `${uid}-check-in-plate-error` : undefined}
               />
               {plateError ? (
-                <FieldError id={`${uid}-check-in-plate-error`}>{t("Enter the vehicle's plate.")}</FieldError>
+                <FieldError id={`${uid}-check-in-plate-error`}>{plateError}</FieldError>
               ) : null}
             </Field>
             <Field>
@@ -335,7 +335,7 @@ export function CheckInLogTab({
               value={notes}
               placeholder={t("Optional")}
               onChange={(e) => setNotes(e.target.value)}
-              maxLength={NOTES_MAX}
+              maxLength={MAX.notes}
               rows={2}
             />
           </Field>
@@ -345,7 +345,7 @@ export function CheckInLogTab({
               variant="outline"
               onClick={() => {
                 setDialogOpen(false);
-                setPlateError(false);
+                form.reset();
               }}
               disabled={busy}
             >

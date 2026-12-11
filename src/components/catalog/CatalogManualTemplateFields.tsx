@@ -6,6 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import type { ProductServiceItemType } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
+import { catalogManualTemplateSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(catalogManualTemplateSchema);
 
 export interface CatalogManualTemplateState {
   categoryCode: string;
@@ -55,7 +58,7 @@ export default function CatalogManualTemplateFields({
           value={state.categoryCode}
           onChange={(event) => onChange("categoryCode", event.target.value)}
           placeholder={t("e.g. 5610")}
-          maxLength={50}
+          maxLength={MAX.categoryCode}
         />
       </Field>
       <Field>
@@ -69,7 +72,7 @@ export default function CatalogManualTemplateFields({
           value={state.categoryLabel}
           onChange={(event) => onChange("categoryLabel", event.target.value)}
           placeholder={t("Short description of the activity")}
-          maxLength={255}
+          maxLength={MAX.categoryLabel}
         />
       </Field>
     </FieldRow>
@@ -89,7 +92,7 @@ export default function CatalogManualTemplateFields({
             value={state.templateName}
             onChange={(event) => onChange("templateName", event.target.value)}
             placeholder={t("Official template name")}
-            maxLength={255}
+            maxLength={MAX.templateName}
           />
         </Field>
         {variant === "all" ? (
@@ -124,7 +127,7 @@ export default function CatalogManualTemplateFields({
           value={state.description}
           onChange={(event) => onChange("description", event.target.value)}
           placeholder={t("This appears in bookkeeping exports only.")}
-          maxLength={1000}
+          maxLength={MAX.description}
           rows={3}
         />
       </Field>

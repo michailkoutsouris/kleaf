@@ -10,6 +10,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/lib/i18n";
+import { SUPPLIER_LINK_MAX } from "@/lib/validation";
 import type { InventorySupplier } from "@/lib/suppliers-storage";
 
 /**
@@ -101,7 +102,7 @@ export function SupplierLinkCard({
             onChange={(event) => onChange({ supplierSku: event.target.value })}
             onBlur={commit}
             placeholder={t("Supplier's product code")}
-            maxLength={100}
+            maxLength={SUPPLIER_LINK_MAX.supplierSku}
           />
         </Field>
       </FieldRow>

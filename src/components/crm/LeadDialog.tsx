@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFieldRegistry } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -18,6 +18,10 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { LEAD_SOURCE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { leadSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(leadSchema);
 
 interface LeadForm {
   id?: string;
@@ -73,38 +77,34 @@ export function LeadDialog({
   onDelete: (lead: LeadRecord) => void;
 }) {
   const uid = useId();
-  const fields = useFieldRegistry();
-  const [form, setForm] = useState<LeadForm>(() => (lead ? formFromLead(lead) : { ...EMPTY_FORM }));
+  const form = useFormErrors<"title">();
+  const titleError = form.errors.title;
+  const [values, setValues] = useState<LeadForm>(() => (lead ? formFromLead(lead) : { ...EMPTY_FORM }));
   const [busy, setBusy] = useState(false);
-  // Shown under the title once a save is refused for it, and cleared as it is typed.
-  const [titleError, setTitleError] = useState<string>();
 
   const onSave = async (event?: FormEvent) => {
     event?.preventDefault();
-    if (!form.title.trim()) {
-      setTitleError(t("Title is required."));
-      fields.focus("lead-title");
-      return;
-    }
+    const parsed = form.check(leadSchema, values);
+    if (!parsed) return;
     setBusy(true);
     try {
       const saved = await saveLead({
-        id: form.id,
-        version: form.version,
-        customerId: form.customerId || null,
-        title: form.title.trim(),
-        contactName: form.contactName.trim() || undefined,
-        companyName: form.companyName.trim() || undefined,
-        phone: form.phone.trim() || undefined,
-        email: form.email.trim() || undefined,
-        source: form.source || undefined,
-        valueEstimate: form.valueEstimate.trim() === "" ? null : Number(form.valueEstimate),
-        nextFollowUpAt: form.nextFollowUpAt || null,
-        notes: form.notes.trim() || undefined,
+        id: values.id,
+        version: values.version,
+        customerId: values.customerId || null,
+        title: parsed.title,
+        contactName: parsed.contactName || undefined,
+        companyName: parsed.companyName || undefined,
+        phone: values.phone.trim() || undefined,
+        email: parsed.email || undefined,
+        source: values.source || undefined,
+        valueEstimate: values.valueEstimate.trim() === "" ? null : Number(values.valueEstimate),
+        nextFollowUpAt: values.nextFollowUpAt || null,
+        notes: parsed.notes || undefined,
       });
       toast({
-        title: form.id ? t("Lead updated") : t("Lead created"),
-        description: form.id
+        title: values.id ? t("Lead updated") : t("Lead created"),
+        description: values.id
           ? t("Your changes to the opportunity were saved.")
           : t("The opportunity was added to the sales pipeline."),
         actions: [toastLinks.lead(saved.id)],
@@ -119,7 +119,7 @@ export function LeadDialog({
 
   /** Picking a customer fills the lead's contact from it. */
   const applyCustomer = (customerId: string, customer?: Customer) => {
-    setForm((current) => ({
+    setValues((current) => ({
       ...current,
       customerId,
       ...(customer
@@ -133,34 +133,34 @@ export function LeadDialog({
     }));
   };
 
-  const customer = useCustomerPicker({ value: form.customerId, onChange: applyCustomer });
+  const customer = useCustomerPicker({ value: values.customerId, onChange: applyCustomer });
   const sidecarActions: SidecarAction[] = [customer.quickAdd];
 
   return (
-    <FormDialogShell showsMoney fields={fields}
+    <FormDialogShell showsMoney fields={form.fields}
       open
       onClose={onClose}
       quickAdd={sidecarActions}
-      title={form.id ? t("Edit lead") : t("New lead")}
+      title={values.id ? t("Edit lead") : t("New lead")}
       size="3xl"
     >
       <div>
         <FieldSection title={t("Lead")}>
-          <Field name="lead-title">
+          <Field name="title">
             <FieldLabel htmlFor={`${uid}-lead-title`} required>
               {t("Title")}
             </FieldLabel>
             <Input
               id={`${uid}-lead-title`}
-              value={form.title}
+              value={values.title}
               onChange={(event) => {
-                setForm((current) =>
+                setValues((current) =>
                   ({ ...current, title: event.target.value }),
                 );
-                if (titleError) setTitleError(undefined);
+                form.clear("title");
               }}
               placeholder={t("e.g. Fleet service contract")}
-              maxLength={300}
+              maxLength={MAX.title}
               aria-required="true"
               aria-invalid={titleError ? true : undefined}
               aria-describedby={titleError ? `${uid}-lead-title-error` : undefined}
@@ -173,9 +173,9 @@ export function LeadDialog({
               <MoneyInput
                 id={`${uid}-lead-value`}
                 inputMode="decimal"
-                value={form.valueEstimate}
+                value={values.valueEstimate}
                 onChange={(event) =>
-                  setForm((current) =>
+                  setValues((current) =>
                     ({ ...current, valueEstimate: event.target.value }),
                   )}
                 placeholder="0.00"
@@ -183,9 +183,9 @@ export function LeadDialog({
             </Field>
             <DatePickerField
               label={t("Next follow-up")}
-              value={form.nextFollowUpAt}
+              value={values.nextFollowUpAt}
               onChange={(value) =>
-                setForm((current) =>
+                setValues((current) =>
                   ({ ...current, nextFollowUpAt: value }),
                 )
               }
@@ -194,9 +194,9 @@ export function LeadDialog({
             <Field>
               <FieldLabel htmlFor={`${uid}-lead-source`}>{t("Source")}</FieldLabel>
               <Select
-                value={form.source}
+                value={values.source}
                 onValueChange={(value) =>
-                  setForm((current) =>
+                  setValues((current) =>
                     ({ ...current, source: value }),
                   )
                 }
@@ -226,34 +226,34 @@ export function LeadDialog({
               <FieldLabel htmlFor={`${uid}-lead-contact`}>{t("Contact name")}</FieldLabel>
               <Input
                 id={`${uid}-lead-contact`}
-                value={form.contactName}
+                value={values.contactName}
                 onChange={(event) =>
-                  setForm((current) =>
+                  setValues((current) =>
                     ({ ...current, contactName: event.target.value }),
                   )}
                 placeholder={t("Enter contact name")}
-                maxLength={200}
+                maxLength={MAX.contactName}
               />
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-lead-company`}>{t("Company")}</FieldLabel>
               <Input
                 id={`${uid}-lead-company`}
-                value={form.companyName}
+                value={values.companyName}
                 onChange={(event) =>
-                  setForm((current) =>
+                  setValues((current) =>
                     ({ ...current, companyName: event.target.value }),
                   )}
                 placeholder={t("Enter company name")}
-                maxLength={200}
+                maxLength={MAX.companyName}
               />
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-lead-phone`}>{t("Phone")}</FieldLabel>
               <PhoneInput
                 id={`${uid}-lead-phone`}
-                value={form.phone}
-                onChange={(phone) => setForm((current) => (({ ...current, phone })))}
+                value={values.phone}
+                onChange={(phone) => setValues((current) => (({ ...current, phone })))}
                 placeholder={t("Enter phone number")}
               />
             </Field>
@@ -262,28 +262,28 @@ export function LeadDialog({
               <Input
                 id={`${uid}-lead-email`}
                 type="email"
-                value={form.email}
+                value={values.email}
                 onChange={(event) =>
-                  setForm((current) =>
+                  setValues((current) =>
                     ({ ...current, email: event.target.value }),
                   )}
                 placeholder={t("Enter email address")}
-                maxLength={320}
+                maxLength={MAX.email}
               />
             </Field>
           </FieldRow>
         </FieldSection>
 
         <NotesSection
-          value={form.notes}
-          onChange={(notes) => setForm((current) => (({ ...current, notes })))}
+          value={values.notes}
+          onChange={(notes) => setValues((current) => (({ ...current, notes })))}
           placeholder={t("Add context, requirements or next steps")}
-          maxLength={4000}
+          maxLength={MAX.notes}
         />
 
         <FormDialogFooter>
           {/* Deleting is set apart at the leading edge, and always asks first. */}
-          {form.id ? (
+          {values.id ? (
             <Button
               type="button"
               variant="danger"
@@ -305,8 +305,8 @@ export function LeadDialog({
             {t("Cancel")}
           </Button>
           <Button onClick={onSave} type="submit" loading={busy}>
-            {form.id ? <FloppyDiskIcon /> : <PlusIcon />}
-            {form.id ? t("Update lead") : t("Create lead")}
+            {values.id ? <FloppyDiskIcon /> : <PlusIcon />}
+            {values.id ? t("Update lead") : t("Create lead")}
           </Button>
         </FormDialogFooter>
       </div>

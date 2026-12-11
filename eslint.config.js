@@ -34,6 +34,11 @@ const UI_STYLE_SELECTORS = [
     selector: "JSXOpeningElement[name.name='Input'] > JSXAttribute[name.name='type'][value.value='number']",
     message: "A number field is <NumberInput> (src/components/ui/input.tsx), which brings the steppers; <Input> is the plain text field.",
   },
+  {
+    selector: "JSXAttribute[name.name='maxLength'] > JSXExpressionContainer > Literal",
+    message:
+      "A field's length limit lives in its form's zod schema (src/lib/validation.ts, read with maxLengths(schema)), or in src/shared when the service schema holds the same bound; never a number on the input.",
+  },
 ];
 
 // Tokens apply in the primitives too: no bare stacking layer, no hand-written

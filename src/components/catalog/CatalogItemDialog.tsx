@@ -45,8 +45,11 @@ import { MODULES } from "@/lib/modules";
 import {
   catalogItemSchema,
   catalogManualTemplateSchema,
+  maxLengths,
   validateInput,
 } from "@/lib/validation";
+
+const MAX = maxLengths(catalogItemSchema);
 import {
   getCatalogUnitOptions,
   getUnitSelectOptions,
@@ -350,7 +353,7 @@ const CatalogItemDialog = ({
                 handleInputChange("customName", event.target.value)
               }
               placeholder={t("How this item appears in your catalog")}
-              maxLength={255}
+              maxLength={MAX.customName}
               aria-required="true"
               aria-invalid={errors.customName ? true : undefined}
               aria-describedby={errors.customName ? `${uid}-customName-error` : undefined}

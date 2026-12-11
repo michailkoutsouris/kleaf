@@ -1,7 +1,8 @@
 // Argument schemas for service/src/routes/settings.ts — derived from every
 // `args.*` read in the handlers. Types/bounds only; the handler keeps its own
 // "must be a positive number" check and currency normalization.
-import { DOCUMENT_KINDS } from "../../../src/shared/business-documents";
+import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/business-documents";
+import { PAYMENT_ACCOUNT_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
 import { calendarDate, clockTime, money, mutationBase, noArgs, z } from "./common";
@@ -133,7 +134,7 @@ export const settingsSchemas = {
     .object({
       ...mutationBase,
       kind: z.enum(DOCUMENT_KINDS),
-      prefix: z.string().trim().max(16).regex(/^[\p{L}\p{N}/._-]*$/u, "Use letters, digits and - / . _ only"),
+      prefix: z.string().trim().max(DOCUMENT_PREFIX_MAX).regex(/^[\p{L}\p{N}/._-]*$/u, "Use letters, digits and - / . _ only"),
       yearlyReset: z.boolean(),
     })
     .passthrough(),
@@ -143,9 +144,9 @@ export const settingsSchemas = {
   "settings.updatePaymentSettings": z
     .object({
       ...mutationBase,
-      iban: z.string().max(40).optional().nullable(),
-      beneficiary: z.string().max(70).optional().nullable(),
-      bic: z.string().max(11).optional().nullable(),
+      iban: z.string().max(PAYMENT_ACCOUNT_MAX.iban).optional().nullable(),
+      beneficiary: z.string().max(PAYMENT_ACCOUNT_MAX.beneficiary).optional().nullable(),
+      bic: z.string().max(PAYMENT_ACCOUNT_MAX.bic).optional().nullable(),
     })
     .passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

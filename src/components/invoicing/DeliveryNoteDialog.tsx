@@ -25,6 +25,9 @@ import { invoiceDisplayNumber } from "@/lib/invoice-document";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { DELIVERY_PURPOSE } from "@/lib/invoice-format";
+import { deliveryNoteSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(deliveryNoteSchema);
 
 interface DeliveryNoteDialogProps {
   open: boolean;
@@ -125,7 +128,7 @@ export function DeliveryNoteDialog({
                 value={vehiclePlate}
                 placeholder={t("e.g. ΑΒΧ-1234")}
                 onChange={(e) => setVehiclePlate(e.target.value)}
-                maxLength={20}
+                maxLength={MAX.vehiclePlate}
               />
             </Field>
           </FieldRow>
@@ -140,7 +143,7 @@ export function DeliveryNoteDialog({
               value={loadingAddress}
               placeholder={t("Defaults to the organization address")}
               onChange={(e) => setLoadingAddress(e.target.value)}
-              maxLength={500}
+              maxLength={MAX.loadingAddress}
             />
           </Field>
           <Field>
@@ -150,7 +153,7 @@ export function DeliveryNoteDialog({
               value={unloadingAddress}
               placeholder={t("Defaults to the customer address")}
               onChange={(e) => setUnloadingAddress(e.target.value)}
-              maxLength={500}
+              maxLength={MAX.unloadingAddress}
             />
           </Field>
         </FieldSection>

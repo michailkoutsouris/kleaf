@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, useId } from "react";
+import { useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,10 @@ import {
   type LocationType,
 } from "@/lib/locations-storage";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { locationSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(locationSchema);
 
 interface LocationDialogProps {
   open: boolean;
@@ -72,15 +76,15 @@ export function LocationDialog({
   onSaved,
 }: LocationDialogProps) {
   const uid = useId();
-  const [form, setForm] = useState<LocationForm>(emptyForm);
+  const [values, setValues] = useState<LocationForm>(emptyForm);
   const [busy, setBusy] = useState(false);
   // Shown under the name once a save is refused for it, and cleared as it is typed.
-  const [nameError, setNameError] = useState<string>();
-  const nameRef = useRef<HTMLInputElement>(null);
+  const form = useFormErrors<"name">();
+  const nameError = form.errors.name;
 
   useFormFill(open, [location], () => {
-    setNameError(undefined);
-    setForm(
+    form.reset();
+    setValues(
       location
         ? {
             name: location.name ?? "",
@@ -102,31 +106,28 @@ export function LocationDialog({
   const update = <K extends keyof LocationForm>(
     field: K,
     value: LocationForm[K],
-  ) => setForm((current) => ({ ...current, [field]: value }));
+  ) => setValues((current) => ({ ...current, [field]: value }));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!form.name.trim()) {
-      setNameError(t("Name is required"));
-      nameRef.current?.focus();
-      return;
-    }
+    const parsed = form.check(locationSchema, values);
+    if (!parsed) return;
     setBusy(true);
     try {
       const saved = await saveLocation({
         id: location?.publicId ?? undefined,
         version: location?.version,
-        name: form.name.trim(),
-        code: form.code.trim() || null,
-        type: form.type,
-        address: form.address.trim() || null,
-        city: form.city.trim() || null,
-        postalCode: form.postalCode.trim() || null,
-        region: form.region.trim() || null,
-        country: form.country.trim() || null,
-        phone: form.phone.trim() || null,
-        notes: form.notes.trim() || null,
-        isDefault: form.isDefault || undefined,
+        name: parsed.name,
+        code: parsed.code || null,
+        type: values.type,
+        address: values.address.trim() || null,
+        city: values.city.trim() || null,
+        postalCode: values.postalCode.trim() || null,
+        region: values.region.trim() || null,
+        country: values.country.trim() || null,
+        phone: parsed.phone || null,
+        notes: values.notes.trim() || null,
+        isDefault: values.isDefault || undefined,
       });
       toast({
         title: location ? t("Location updated") : t("Location created"),
@@ -146,27 +147,26 @@ export function LocationDialog({
     <FormDialogShell
       open={open}
       onClose={onClose}
+      fields={form.fields}
       title={location ? t("Edit location") : t("New location")}
       size="3xl"
     >
-      {/* noValidate: the name reports its own error, in the interface language. */}
       <div>
         <FieldSection title={t("Details")}>
           <div className="grid gap-4 grid-cols-[minmax(0,1fr)_10rem]">
-            <Field>
+            <Field name="name">
               <FieldLabel htmlFor={`${uid}-location-name`} required>
                 {t("Name")}
               </FieldLabel>
               <Input
-                ref={nameRef}
                 id={`${uid}-location-name`}
-                value={form.name}
+                value={values.name}
                 placeholder={t("e.g. Central Warehouse")}
                 onChange={(e) => {
                   update("name", e.target.value);
-                  if (nameError) setNameError(undefined);
+                  form.clear("name");
                 }}
-                maxLength={200}
+                maxLength={MAX.name}
                 aria-required="true"
                 aria-invalid={nameError ? true : undefined}
                 aria-describedby={nameError ? `${uid}-location-name-error` : undefined}
@@ -177,17 +177,17 @@ export function LocationDialog({
               <FieldLabel htmlFor={`${uid}-location-code`}>{t("Code")}</FieldLabel>
               <Input
                 id={`${uid}-location-code`}
-                value={form.code}
+                value={values.code}
                 placeholder={t("Auto (e.g. WHS-01)")}
                 onChange={(e) => update("code", e.target.value)}
-                maxLength={40}
+                maxLength={MAX.code}
               />
             </Field>
           </div>
           <Field>
             <FieldLabel htmlFor={`${uid}-location-type`}>{t("Type")}</FieldLabel>
             <Select
-              value={form.type}
+              value={values.type}
               onValueChange={(v) => update("type", v as LocationType)}
             >
               <SelectTrigger id={`${uid}-location-type`}>
@@ -210,7 +210,7 @@ export function LocationDialog({
           >
             <Switch
               id={`${uid}-location-default`}
-              checked={form.isDefault}
+              checked={values.isDefault}
               onCheckedChange={(checked) => update("isDefault", checked)}
               disabled={Boolean(location?.isDefault)}
             />
@@ -220,23 +220,23 @@ export function LocationDialog({
         <FieldSection title={t("Address")}>
           <AddressFields
             idPrefix="location"
-            value={form}
-            onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
+            value={values}
+            onChange={(patch) => setValues((current) => ({ ...current, ...patch }))}
           />
           <Field>
             <FieldLabel htmlFor={`${uid}-location-phone`}>{t("Phone")}</FieldLabel>
             <Input
               id={`${uid}-location-phone`}
-              value={form.phone}
+              value={values.phone}
               placeholder={t("Enter phone number")}
               onChange={(e) => update("phone", e.target.value)}
-              maxLength={40}
+              maxLength={MAX.phone}
             />
           </Field>
         </FieldSection>
 
         <NotesSection
-          value={form.notes}
+          value={values.notes}
           onChange={(notes) => update("notes", notes)}
           placeholder={t("Add any internal notes about this location")}
           rows={3}

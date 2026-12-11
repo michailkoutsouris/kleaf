@@ -12,7 +12,9 @@ import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons"
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "@/lib/inventory-storage";
-import { inventoryCategorySchema, validateInput } from "@/lib/validation";
+import { inventoryCategorySchema, maxLengths, validateInput } from "@/lib/validation";
+
+const MAX = maxLengths(inventoryCategorySchema);
 import { errorToast } from "@/lib/errors";
 
 
@@ -112,7 +114,7 @@ const CategoryDialog = ({
               if (nameError) setNameError(undefined);
             }}
             placeholder={t("Category name")}
-            maxLength={255}
+            maxLength={MAX.name}
             autoFocus
             aria-required="true"
             aria-invalid={nameError ? true : undefined}
@@ -131,7 +133,7 @@ const CategoryDialog = ({
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t("Description (optional)")}
             rows={3}
-            maxLength={500}
+            maxLength={MAX.description}
           />
         </Field>
       </div>

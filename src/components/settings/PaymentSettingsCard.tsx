@@ -9,6 +9,7 @@ import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { savePaymentSettings } from "@/lib/settings-storage";
 import { useSave } from "@/hooks/use-save";
+import { PAYMENT_ACCOUNT_MAX } from "@/shared/field-limits";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "payment-settings-form";
@@ -76,7 +77,7 @@ export function PaymentSettingsCard() {
               value={iban}
               onChange={(e) => setIban(e.target.value)}
               placeholder="IBAN"
-              maxLength={40}
+              maxLength={PAYMENT_ACCOUNT_MAX.iban}
               autoComplete="off"
               aria-label="IBAN"
             />
@@ -92,7 +93,7 @@ export function PaymentSettingsCard() {
               value={beneficiary}
               onChange={(e) => setBeneficiary(e.target.value)}
               placeholder={t("As registered with your bank")}
-              maxLength={70}
+              maxLength={PAYMENT_ACCOUNT_MAX.beneficiary}
               aria-label={t("Beneficiary name")}
             />
           </SettingsRow>
@@ -117,7 +118,7 @@ export function PaymentSettingsCard() {
               onChange={(e) => setBic(e.target.value)}
               // A BIC is bank (4), country (2) and location (2).
               placeholder={`XXXX${countryAlpha2 ?? "XX"}XX`}
-              maxLength={11}
+              maxLength={PAYMENT_ACCOUNT_MAX.bic}
               autoComplete="off"
               aria-label="BIC"
             />

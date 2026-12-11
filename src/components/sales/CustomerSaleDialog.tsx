@@ -45,7 +45,9 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/hooks/use-line-pricing";
-import { customerSaleSchema, validateInput } from "@/lib/validation";
+import { customerSaleSchema, maxLengths, validateInput } from "@/lib/validation";
+
+const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
@@ -587,7 +589,7 @@ const CustomerSaleDialog = ({
                             value={row.notes}
                             onChange={(e) => updateItemRow(index, { notes: e.target.value })}
                             placeholder={t("Optional line item note")}
-                            maxLength={500}
+                            maxLength={LINE_MAX.notes}
                           />
                         </Field>
                       </FieldRow>

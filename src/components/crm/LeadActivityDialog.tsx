@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useId, useMemo, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -16,6 +16,10 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { LEAD_ACTIVITY, LEAD_STAGE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { leadActivitySchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(leadActivitySchema);
 
 export function LeadActivityDialog({
   lead,
@@ -31,21 +35,18 @@ export function LeadActivityDialog({
   const [busy, setBusy] = useState(false);
 
   // Why the activity was refused, under the note; cleared as it is typed.
-  const [bodyError, setBodyError] = useState<string>();
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const form = useFormErrors<"body">();
+  const bodyError = form.errors.body;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!body.trim()) {
-      setBodyError(t("Say what happened."));
-      bodyRef.current?.focus();
-      return;
-    }
+    const parsed = form.check(leadActivitySchema, { body });
+    if (!parsed) return;
     const when = parseDateTimeValue(happenedAt);
     if (!when) return;
     setBusy(true);
     try {
-      await addLeadActivity(lead.id, lead.version, kind, body.trim(), when.getTime());
+      await addLeadActivity(lead.id, lead.version, kind, parsed.body!, when.getTime());
       onClose();
     } catch (err) {
       errorToast(t("Couldn't log the activity"), err, "We couldn't log this activity. Reload the lead and try again.");
@@ -58,6 +59,7 @@ export function LeadActivityDialog({
     <FormDialogShell
       open
       onClose={onClose}
+      fields={form.fields}
       title={t("New activity")}
       size="xl"
     >
@@ -95,21 +97,20 @@ export function LeadActivityDialog({
             </Button>
           </div>
 
-          <Field>
+          <Field name="body">
             <FieldLabel htmlFor={`${uid}-act-body`} required>
               {t("What happened?")}
             </FieldLabel>
             <Textarea
-              ref={bodyRef}
               id={`${uid}-act-body`}
               value={body}
               onChange={(event) => {
                 setBody(event.target.value);
-                if (bodyError) setBodyError(undefined);
+                form.clear("body");
               }}
               placeholder={t("Add a short activity note")}
               rows={4}
-              maxLength={4000}
+              maxLength={MAX.body}
               aria-required="true"
               aria-invalid={bodyError ? true : undefined}
               aria-describedby={bodyError ? `${uid}-act-body-error` : undefined}

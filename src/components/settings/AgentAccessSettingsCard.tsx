@@ -24,7 +24,7 @@ import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, type AgentGrantSwitches } from "@/lib/agent-grants-storage";
-import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
+import { AGENT_AREAS, AGENT_NAME_MAX, type AgentArea } from "@/shared/agent-access";
 import { agentSetupPrompt } from "@/lib/agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
 import { errorText } from "@/lib/errors";
@@ -376,7 +376,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
                 ))}
               </SelectContent>
             </Select>
-            <Input id={`${uid}-agent-name`} autoComplete="off" maxLength={100} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
+            <Input id={`${uid}-agent-name`} autoComplete="off" maxLength={AGENT_NAME_MAX} value={agentName} onChange={(event) => setAgentName(event.target.value)} />
           </div>
         </Field>
         <p className="text-sm text-muted-foreground">

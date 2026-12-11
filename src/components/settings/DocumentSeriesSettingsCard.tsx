@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { saveDocumentSeries } from "@/lib/settings-storage";
 import { t } from "@/lib/i18n";
 import { DOCUMENT_KIND } from "@/lib/invoice-format";
-import type { DocumentSeries } from "@/shared/business-documents";
+import { DOCUMENT_PREFIX_MAX, type DocumentSeries } from "@/shared/business-documents";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
 
@@ -71,7 +71,7 @@ export function DocumentSeriesSettingsCard() {
                 <div className="flex items-center gap-4">
                   <Input
                     value={entry.prefix}
-                    maxLength={16}
+                    maxLength={DOCUMENT_PREFIX_MAX}
                     onChange={(e) => change(entry.kind, { prefix: e.target.value })}
                     aria-label={t("{{kind}} prefix", { kind })}
                   />

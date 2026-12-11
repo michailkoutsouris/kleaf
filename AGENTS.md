@@ -74,9 +74,16 @@ Read before you change anything:
   rules across fields or records stay in the handler.
 - **A form's limits come from its schema.** A window form with a zod schema in
   `src/lib/validation.ts` reads its inputs' `maxLength` from it
-  (`maxLengths(schema)`, or a shared group's record such as `ADDRESS_MAX`,
-  `TAX_IDENTITY_MAX`, `SUPPLIER_CONTACT_MAX`); never a second number typed
-  in the input. Required flags and defaults likewise come from the schema.
+  (`maxLengths(schema)`, `maxLengths(schema.shape.items.element)` for a
+  line, or a shared group's record such as `ADDRESS_MAX`,
+  `TAX_IDENTITY_MAX`, `SUPPLIER_CONTACT_MAX`, `SUPPLIER_LINK_MAX`). A settings
+  field with no form schema whose bound the service schema holds too reads
+  one constant in `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,
+  `AGENT_NAME_MAX`, `SHIFT_BREAK_MINUTES`). Never a number typed on the
+  input (ESLint flags `maxLength={20}`). Required flags and their messages
+  likewise come from the schema: the form saves through
+  `useFormErrors().check(schema, values)`, never a hand-written "is required"
+  map beside it.
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
   migrations `service/drizzle/` (see "Local service" below).
@@ -1861,7 +1868,10 @@ rules, register-closure warnings, public ids (`public-ids.ts`: alphabet,
 prefixes, normalizers), money rounding (`roundMoney` in `tax-engine.ts`, the
 one two-decimal rounder) and the shared limits (`MONEY_MAX` in `currency.ts`,
 which `MoneyInput` applies by default; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
-`DEFAULT_UNIT` in `units.ts`; `NOTES_MAX` and `MILEAGE_MAX` in `field-limits.ts`;
+`DEFAULT_UNIT` in `units.ts`; `NOTES_MAX`, `MILEAGE_MAX` and
+`PAYMENT_ACCOUNT_MAX` in `field-limits.ts`; `SHIFT_BREAK_MINUTES` in
+`schedule.ts`; `DOCUMENT_PREFIX_MAX` in `business-documents.ts`;
+`AGENT_NAME_MAX` in `agent-access.ts`;
 `LOW_MARGIN_PERCENT` and `profitMargin` in `margin.ts`, a percent of the
 price). It is pure: it imports nothing from the window (`@/…`), React or the
 service (ESLint enforces it), so the service imports it by relative path and

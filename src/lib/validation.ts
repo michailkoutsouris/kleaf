@@ -397,6 +397,7 @@ export const inventoryItemSchema = z.object({
 });
 
 export type { InventoryItemSupplierInput };
+export const SUPPLIER_LINK_MAX = maxLengths(inventoryItemSupplierSchema);
 
 
 const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUSES.values);
@@ -1242,4 +1243,41 @@ export const fiscalDocumentSchema = z.object({
   channel: z.string(),
   documentNumber: z.string().trim().min(1, "Document number is required").max(200),
   authorityMark: z.string().trim().min(1, "Authority mark is required").max(200),
+});
+
+// CRM: a lead and an activity logged on it.
+export const leadSchema = z.object({
+  title: z.string().trim().min(1, "Title is required.").max(300),
+  contactName: z.string().trim().max(200),
+  companyName: z.string().trim().max(200),
+  email: z.string().trim().max(320),
+  notes: z.string().trim().max(4000),
+});
+export const leadActivitySchema = z.object({
+  body: z.string().trim().min(1, "Say what happened.").max(4000),
+});
+
+/** Operations → Locations: the address goes through AddressFields. */
+export const locationSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(200),
+  code: z.string().trim().max(40),
+  phone: z.string().trim().max(40),
+});
+
+/** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
+const movementPlate = z.string().trim().max(20);
+export const checkInEntrySchema = z.object({
+  vehiclePlate: movementPlate.min(1, "Enter the vehicle's plate."),
+  notes: notesField,
+});
+/** A delivery note: every field may be left empty, the service fills the addresses on file. */
+export const deliveryNoteSchema = z.object({
+  vehiclePlate: movementPlate,
+  loadingAddress: z.string().trim().max(500),
+  unloadingAddress: z.string().trim().max(500),
+});
+
+/** A local calendar's name. */
+export const calendarSourceSchema = z.object({
+  title: z.string().trim().min(1, "Calendar name is required.").max(80),
 });

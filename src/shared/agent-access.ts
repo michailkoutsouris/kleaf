@@ -1,6 +1,9 @@
 // What an agent grant is about, shared by the service, the window and the desktop shell.
 
 /** The areas an agent grant switches on or off, grouped as the sidebar groups the pages. */
+/** The longest name an agent grant takes. */
+export const AGENT_NAME_MAX = 100;
+
 export const AGENT_AREAS = ["sales", "stock", "purchasing", "schedule", "workshop", "stays", "business"] as const;
 export type AgentArea = (typeof AGENT_AREAS)[number];
 

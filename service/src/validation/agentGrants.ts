@@ -1,5 +1,5 @@
 // Argument schemas for service/src/routes/agentGrants.ts.
-import { AGENT_AREAS, AGENT_ICONS } from "../../../src/shared/agent-access";
+import { AGENT_AREAS, AGENT_ICONS, AGENT_NAME_MAX } from "../../../src/shared/agent-access";
 import { idArg, mutationBase, noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
@@ -15,7 +15,7 @@ const permissions = {
 export const agentGrantsSchemas = {
   "agentGrants.listGrants": noArgs,
   "agentGrants.createGrant": z
-    .object({ ...mutationBase, ...permissions, agentName: z.string().trim().min(1).max(100), icon: z.enum(AGENT_ICONS).nullable().optional() })
+    .object({ ...mutationBase, ...permissions, agentName: z.string().trim().min(1).max(AGENT_NAME_MAX), icon: z.enum(AGENT_ICONS).nullable().optional() })
     .passthrough(),
   "agentGrants.updateGrant": z.object({ ...mutationBase, ...permissions, id: idArg }).passthrough(),
   "agentGrants.revokeGrant": z.object({ ...mutationBase, id: idArg }).passthrough(),

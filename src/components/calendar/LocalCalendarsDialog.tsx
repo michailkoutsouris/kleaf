@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, useId } from "react";
+import { useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
@@ -22,6 +22,10 @@ import { deleteCalendar, saveCalendar } from "@/lib/calendar-storage";
 import { t } from "@/lib/i18n";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { calendarSourceSchema, maxLengths } from "@/lib/validation";
+
+const MAX = maxLengths(calendarSourceSchema);
 
 const BUILT_IN = new Set<string>(CALENDAR_SOURCE_IDS);
 
@@ -143,11 +147,11 @@ export function CalendarFormDialog({
   const [color, setColor] = useState(CUSTOM_CALENDAR_COLOR);
   const [defaultVisible, setDefaultVisible] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [titleError, setTitleError] = useState<string>();
-  const titleRef = useRef<HTMLInputElement>(null);
+  const form = useFormErrors<"title">();
+  const titleError = form.errors.title;
 
   useFormFill(open, [calendar], () => {
-    setTitleError(undefined);
+    form.reset();
     setTitle(calendar?.title ?? "");
     setColor(calendar?.color ?? CUSTOM_CALENDAR_COLOR);
     setDefaultVisible(calendar?.defaultVisible ?? true);
@@ -155,16 +159,13 @@ export function CalendarFormDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim()) {
-      setTitleError(t("Calendar name is required."));
-      titleRef.current?.focus();
-      return;
-    }
+    const parsed = form.check(calendarSourceSchema, { title });
+    if (!parsed) return;
     setBusy(true);
     try {
       const saved = await saveCalendar({
         ...(calendar ? { id: calendar.id, expectedVersion: calendar.version } : {}),
-        title: title.trim(),
+        title: parsed.title!,
         color,
         defaultVisible,
       });
@@ -182,24 +183,24 @@ export function CalendarFormDialog({
     <FormDialogShell
       open={open}
       onClose={onClose}
+      fields={form.fields}
       title={calendar ? t("Edit calendar") : t("Add calendar")}
       size="md"
     >
       <div>
         <div className="grid gap-4">
-          <Field>
+          <Field name="title">
             <FieldLabel htmlFor={`${uid}-local-calendar-title`} required>
               {t("Calendar name")}
             </FieldLabel>
             <Input
-              ref={titleRef}
               id={`${uid}-local-calendar-title`}
               value={title}
               onChange={(event) => {
                 setTitle(event.target.value);
-                if (titleError) setTitleError(undefined);
+                form.clear("title");
               }}
-              maxLength={80}
+              maxLength={MAX.title}
               aria-required="true"
               aria-invalid={titleError ? true : undefined}
               aria-describedby={titleError ? `${uid}-local-calendar-title-error` : undefined}
