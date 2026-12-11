@@ -74,17 +74,17 @@ export function guardWhereSql(where: string, publicId: string): SQL {
   return sql.join(chunks, sql.raw(""));
 }
 
+// "2 appointments, 1 vehicle". Labels are sentence-case translation keys, so mid-sentence they start lowercase.
+const countedLabels = (rows: { count: number; label: string }[]) =>
+  rows.map((b) => `${b.count} ${b.label.charAt(0).toLowerCase()}${b.label.slice(1)}${b.count === 1 ? "" : "s"}`).join(", ");
+
 /** Human 409 message for a blocked delete (fallback; the client renders the
  *  structured analysis in a dialog). */
 export function deleteBlockerMessage(a: DeleteAnalysis): string {
-  const parts = a.blockers.map(
-    (b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`,
-  );
-  return `Cannot delete — still referenced by ${parts.join(", ")}`;
+  return `Cannot delete — still referenced by ${countedLabels(a.blockers)}`;
 }
 
 /** 409 message for a cascade delete refused by MANUAL blockers. */
 export function manualBlockerMessage(a: DeleteAnalysis): string {
-  const parts = a.manual.map((b) => `${b.count} ${b.label}${b.count === 1 ? "" : "s"}`);
-  return `Resolve these first: ${parts.join(", ")}`;
+  return `Resolve these first: ${countedLabels(a.manual)}`;
 }

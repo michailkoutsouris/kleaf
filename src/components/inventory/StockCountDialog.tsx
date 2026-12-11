@@ -95,7 +95,7 @@ const StockCountDialog = ({
       open={open}
       onClose={() => handleOpenChange(false)}
       size="xl"
-      title={t("Stock Count")}
+      title={t("Stock count")}
       description={
         item
           ? `${item.name} (${item.sku})`

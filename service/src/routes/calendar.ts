@@ -54,7 +54,7 @@ function normalizeColor(value: unknown) {
 }
 function normalizeCalendarTitle(value: unknown) {
   const next = toOptionalString(value);
-  if (!next) throw new HttpError(400, "Calendar name is required");
+  if (!next) throw new HttpError(400, "Calendar name is required.");
   return next.slice(0, 80);
 }
 function buildCustomCalendarSource(row: CalendarSourceRow): CalendarSource {
@@ -259,7 +259,7 @@ const listCalendarPageData = defineHandler(async ({ db, session, args }) => {
 
 const upsertCalendarEvent = defineHandler(async ({ pool, session, args }) => {
   const title = String(args.title ?? "").trim();
-  if (!title) throw new HttpError(400, "Title is required");
+  if (!title) throw new HttpError(400, "Title is required.");
   const startAt = normalizeDateInput(String(args.startAt ?? ""), "Start date");
   const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "End date") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");

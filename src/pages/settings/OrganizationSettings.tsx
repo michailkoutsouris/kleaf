@@ -270,7 +270,7 @@ const OrganizationSettings = () => {
               )}
               {textRow("streetNumber", t("Street Number"))}
               {textRow("city", t("City"))}
-              {textRow("postalCode", t("Postal Code"))}
+              {textRow("postalCode", t("Postal code"))}
               {textRow("region", t("Region"))}
             </SettingsPanel>
           </SettingsSection>

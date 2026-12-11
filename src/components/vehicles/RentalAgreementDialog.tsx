@@ -250,7 +250,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${uid}-rental-payment-status`}>{t("Payment Status")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-rental-payment-status`}>{t("Payment status")}</FieldLabel>
               <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as RentalPaymentStatus)}>
                 <SelectTrigger id={`${uid}-rental-payment-status`}>
                   <SelectValue />
@@ -294,7 +294,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
           <FieldRow columns={3}>
             <Field>
               <FieldLabel htmlFor={`${uid}-rental-daily-rate`} required>
-                {t("Daily Rate")}
+                {t("Daily rate")}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-rental-daily-rate`}

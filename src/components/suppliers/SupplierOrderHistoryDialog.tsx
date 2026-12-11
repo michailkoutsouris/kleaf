@@ -54,7 +54,7 @@ function SupplierOrderHistoryDialog({
       onClose={onClose}
       size="3xl"
       allowDismiss
-      title={t("Purchase Orders")}
+      title={t("Purchase orders")}
       description={supplier?.name}
     >
       <div className="grid gap-4">

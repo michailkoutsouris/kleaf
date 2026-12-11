@@ -397,7 +397,7 @@ const SuppliersAndOrdersService = () => {
         >
           <TabsList macroKeys>
             <TabsTrigger value="suppliers">{t("Suppliers")}</TabsTrigger>
-            <TabsTrigger value="orders">{t("Purchase Orders")}</TabsTrigger>
+            <TabsTrigger value="orders">{t("Purchase orders")}</TabsTrigger>
             <TabsTrigger value="bills">{t("Expenses")}</TabsTrigger>
           </TabsList>
 

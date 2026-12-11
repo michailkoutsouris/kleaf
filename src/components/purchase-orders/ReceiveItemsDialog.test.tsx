@@ -76,7 +76,7 @@ describe("ReceiveItemsDialog", () => {
 
     await screen.findByText("Local Bolt");
 
-    await user.click(screen.getByRole("button", { name: "Receive Items" }));
+    await user.click(screen.getByRole("button", { name: "Receive items" }));
 
     await waitFor(() => {
       expect(receivePurchaseOrder).toHaveBeenCalledWith(

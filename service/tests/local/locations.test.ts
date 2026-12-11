@@ -201,9 +201,9 @@ describe("deleting a location", () => {
     const location = await save(service, { name: "Central Warehouse", type: "warehouse" });
     await seedReferences(path, location.publicId);
     const manual = [
-      { key: "vehicles", label: "vehicle", kind: "manual", count: 1 },
-      { key: "repair_orders", label: "repair order", kind: "manual", count: 1 },
-      { key: "appointments", label: "appointment", kind: "manual", count: 2 },
+      { key: "vehicles", label: "Vehicle", kind: "manual", count: 1 },
+      { key: "repair_orders", label: "Repair order", kind: "manual", count: 1 },
+      { key: "appointments", label: "Appointment", kind: "manual", count: 2 },
     ];
     const analysis = {
       entityType: "location",
@@ -309,9 +309,9 @@ describe("location changes in History", () => {
       reversed: false,
       reason: "blocked",
       blockers: [
-        { label: "vehicle", count: 1 },
-        { label: "repair order", count: 1 },
-        { label: "appointment", count: 2 },
+        { label: "Vehicle", count: 1 },
+        { label: "Repair order", count: 1 },
+        { label: "Appointment", count: 2 },
       ],
     });
     expect(await call(service, "locations.getLocation", { id: location.publicId })).toMatchObject({ publicId: location.publicId });

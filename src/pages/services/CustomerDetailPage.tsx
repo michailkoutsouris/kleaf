@@ -203,7 +203,7 @@ const CustomerDetailPage = () => {
               />
               <MetricTile
                 variant="status"
-                title={t("Last Purchase")}
+                title={t("Last purchase")}
                 value={formatCustomerDate(customer.lastPurchaseDate)}
                 hint={customer.lastPurchaseDate ? formatTimeAgo(customer.lastPurchaseDate) : undefined}
                 icon={ShoppingCartIcon}

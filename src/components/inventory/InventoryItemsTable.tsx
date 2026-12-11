@@ -50,14 +50,14 @@ const getStockBadge = (item: InventoryItem) => {
   if (item.currentStock <= 0) {
     return (
       <Badge tone="danger" icon={WarningIcon}>
-        {t("Out of Stock")}
+        {t("Out of stock")}
       </Badge>
     );
   }
   if (item.lowStock) {
-    return <Badge tone="warning">{t("Low Stock")}</Badge>;
+    return <Badge tone="warning">{t("Low stock")}</Badge>;
   }
-  return <Badge tone="neutral">{t("In Stock")}</Badge>;
+  return <Badge tone="neutral">{t("In stock")}</Badge>;
 };
 
 const InventoryItemsTable = ({
@@ -107,7 +107,7 @@ const InventoryItemsTable = ({
           truncate: true,
           variant: "text",
           search: (item) => [item.name, item.sku, item.barcode, item.description],
-          placeholder: t("Search items (name, SKU, barcode)..."),
+          placeholder: t("Search items (name, SKU, barcode)…"),
         },
         enableHiding: false,
       },
@@ -158,7 +158,7 @@ const InventoryItemsTable = ({
               {(item.reservedStock ?? 0) > 0 ? (
                 <span className="text-xs text-muted-foreground">
                   {" "}
-                  ({formatNumber(item.reservedStock)} {t("reserved")})
+                  ({t("{{count}} reserved", { count: formatNumber(item.reservedStock) })})
                 </span>
               ) : null}
             </div>
@@ -181,9 +181,9 @@ const InventoryItemsTable = ({
           label: t("Stock"), align: "right",
           variant: "multiSelect",
           options: [
-            { value: "in", label: t("In Stock") },
-            { value: "low", label: t("Low Stock") },
-            { value: "out", label: t("Out of Stock") },
+            { value: "in", label: t("In stock") },
+            { value: "low", label: t("Low stock") },
+            { value: "out", label: t("Out of stock") },
           ],
         },
       },
@@ -204,7 +204,7 @@ const InventoryItemsTable = ({
         meta: {
           label: t("Stock Status"),
           exportValue: (item) =>
-            item.currentStock <= 0 ? t("Out of Stock") : item.lowStock ? t("Low Stock") : t("In Stock"),
+            item.currentStock <= 0 ? t("Out of stock") : item.lowStock ? t("Low stock") : t("In stock"),
         },
       },
       {
@@ -303,7 +303,7 @@ const InventoryItemsTable = ({
         <DataTableToolbar table={table} />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Item")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete item")} />
     </>
   );
 };

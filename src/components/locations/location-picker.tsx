@@ -43,7 +43,7 @@ export function useLocationPicker({ value, onChange, excludeId }: LocationPicker
       value,
       onChange: (id) => onChange(id, all.find((location) => location.publicId === id)),
       placeholder: fallback ? locationLabel(fallback) : t("Select location"),
-      searchPlaceholder: t("Search..."),
+      searchPlaceholder: t("Search"),
       emptyLabel: all.length ? t("No matches") : t("No locations yet"),
     },
     quickAdd: {

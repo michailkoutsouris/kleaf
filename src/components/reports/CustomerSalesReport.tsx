@@ -216,7 +216,7 @@ const CustomerSalesReport = ({
         accessorFn: (sale) => sale.paymentStatus ?? "paid",
         filterFn: arrIncludesExact,
         meta: {
-          label: t("Payment Status"),
+          label: t("Payment status"),
           variant: "multiSelect",
           options: PAYMENT_STATUS.options(),
         },
@@ -274,7 +274,7 @@ const CustomerSalesReport = ({
             ),
         filterFn: arrIncludesExact,
         meta: {
-          label: t("Payment Method"),
+          label: t("Payment method"),
           // Short in the header, whole in the filter.
           headerLabel: t("Payment"),
           variant: "multiSelect",

@@ -351,7 +351,7 @@ const PurchaseOrdersTable = ({
           label: t("Order #"),
           variant: "text",
           search: (order) => [order.id, order.supplierName, order.notes],
-          placeholder: t("Search orders..."),
+          placeholder: t("Search orders…"),
         },
         enableHiding: false,
       },

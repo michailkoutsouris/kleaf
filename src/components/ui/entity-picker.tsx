@@ -90,7 +90,7 @@ export function PickerList({
       tabIndex={search ? undefined : -1}
       data-picker-list=""
     >
-      {search ? <CommandInput placeholder={searchPlaceholder ?? t("Search...")} /> : null}
+      {search ? <CommandInput placeholder={searchPlaceholder ?? t("Search")} /> : null}
       <CommandList
         ref={scrollRef}
         // cmdk names the listbox "Suggestions" unless told; the list and its group take the picker's name.

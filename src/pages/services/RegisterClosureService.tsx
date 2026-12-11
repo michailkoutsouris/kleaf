@@ -67,7 +67,7 @@ const RegisterClosureService = () => {
 
   useEffect(() => {
     const appName = "kleaf";
-    const pageTitle = t("Register Closure");
+    const pageTitle = t("Register closure");
     document.title = `${appName} - ${pageTitle}`;
   }, []);
 
@@ -183,7 +183,7 @@ const RegisterClosureService = () => {
       </Button>
       <Button onClick={handleAddClosure}>
         <AnimatedAddIcon />
-        {t("Add Closure")}
+        {t("Add closure")}
       </Button>
     </>,
   );
@@ -246,7 +246,7 @@ const RegisterClosureService = () => {
     },
     {
       key: "totalCardSales",
-      title: t("Total Card Sales"),
+      title: t("Total card/bank sales"),
       variant: "breakdown",
       value: formatMetricAmount(metrics.totalCardSales),
       hint: shareOfTotal(metrics.totalCardSales, tenderTotal),
@@ -293,7 +293,7 @@ const RegisterClosureService = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Register Closure")}
+        title={t("Register closure")}
         state={isLoading ? "loading" : Boolean(pageError) && !hasResolvedRegisterClosurePage ? "error" : "ready"}
         onRetry={() => void reloadPage()}
         metrics={
@@ -332,7 +332,7 @@ const RegisterClosureService = () => {
             action={
               <Button onClick={handleAddClosure}>
                 <PlusIcon />
-                {t("Add Closure")}
+                {t("Add closure")}
               </Button>
             }
           />

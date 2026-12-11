@@ -151,7 +151,7 @@ const RegisterClosureWarningDialog = ({
             }}
           >
             <PencilIcon />
-            {t("Edit Closure")}
+            {t("Edit closure")}
           </Button>
         ) : null}
       </FormDialogFooter>

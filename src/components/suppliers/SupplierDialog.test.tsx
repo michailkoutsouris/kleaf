@@ -50,7 +50,7 @@ describe("SupplierDialog", () => {
     await user.type(screen.getByLabelText(/supplier name/i), "Example Wholesale");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Industrial Area, Block 7");
     await user.type(screen.getByRole("textbox", { name: "City" }), "Thessaloniki");
-    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "570 22");
+    await user.type(screen.getByRole("textbox", { name: "Postal code" }), "570 22");
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /add supplier/i }));

@@ -704,7 +704,7 @@ const RepairOrderDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit Price")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit price")}</FieldLabel>
                       <MoneyInput
                         id={`${uid}-repair-line-price-${index}`}
                         currencyCode={currencyCode}
@@ -788,7 +788,7 @@ const RepairOrderDialog = ({
             <div className="flex flex-wrap items-end gap-3">
               <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
                 <PlusIcon />
-                {t("Add Line")}
+                {t("Add line")}
               </Button>
               <Field className="w-36">
                 <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>

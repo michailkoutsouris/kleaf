@@ -341,7 +341,7 @@ const VehiclesService = () => {
         <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList macroKeys>
             <TabsTrigger value="vehicles">{t("Vehicles")}</TabsTrigger>
-            <TabsTrigger value="repair-orders">{t("Repair Orders")}</TabsTrigger>
+            <TabsTrigger value="repair-orders">{t("Repair orders")}</TabsTrigger>
             <TabsTrigger value="appointments">{t("Appointments")}</TabsTrigger>
             <TabsTrigger value="rentals">{t("Rentals")}</TabsTrigger>
             <TabsTrigger value="listings">{t("Sales Listings")}</TabsTrigger>
@@ -480,7 +480,7 @@ const VehiclesService = () => {
             invoicingRepairOrder
               ? [
                   {
-                    label: t("Repair Order"),
+                    label: t("Repair order"),
                     value: invoicingRepairOrder.publicId,
                   },
                   ...(invoicingRepairOrder.complaint

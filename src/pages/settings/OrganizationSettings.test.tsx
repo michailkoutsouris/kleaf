@@ -54,7 +54,7 @@ describe("Business profile settings", () => {
       street: ["Street", "Ermou"],
       streetNumber: ["Street Number", "42A"],
       city: ["City", "Athens"],
-      postalCode: ["Postal Code", "105 63"],
+      postalCode: ["Postal code", "105 63"],
       region: ["Region", "Attica"],
     } as const;
     for (const [label, value] of Object.values(typed)) {

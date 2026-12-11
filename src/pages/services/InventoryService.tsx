@@ -290,7 +290,7 @@ const InventoryService = () => {
       </Button>
       <Button onClick={handleAddItem}>
         <AnimatedAddIcon />
-        {t("Add Item")}
+        {t("Add item")}
       </Button>
     </>,
   );
@@ -356,7 +356,7 @@ const InventoryService = () => {
             />
             <MetricTile
               variant="attention"
-              title={t("Low Stock")}
+              title={t("Low stock")}
               value={formatNumber(metrics.lowStockItems.length)}
               items={metrics.lowStockItems}
               hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
@@ -365,7 +365,7 @@ const InventoryService = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Out of Stock")}
+              title={t("Out of stock")}
               value={formatNumber(metrics.outOfStockItems)}
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
@@ -391,7 +391,7 @@ const InventoryService = () => {
             <TabsTrigger value="categories" count={categories.length}>
               {t("Categories")}
             </TabsTrigger>
-            <TabsTrigger value="movements">{t("Stock Movements")}</TabsTrigger>
+            <TabsTrigger value="movements">{t("Stock movements")}</TabsTrigger>
             <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
           </TabsList>
 
@@ -414,7 +414,7 @@ const InventoryService = () => {
                     </Button>
                     <Button onClick={handleAddItem}>
                       <PlusIcon />
-                      {t("Add Item")}
+                      {t("Add item")}
                     </Button>
                   </>
                 }

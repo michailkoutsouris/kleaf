@@ -143,7 +143,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       },
       {
         id: "nav-store-data",
-        title: t("Register Closure"),
+        title: t("Register closure"),
         description: t("Track sales and revenue"),
         icon: TrendUpIcon,
         category: t("Navigation"),
@@ -251,7 +251,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       },
       {
         id: "nav-register-closure",
-        title: t("Register Closure"),
+        title: t("Register closure"),
         description: t("Daily register reconciliation"),
         icon: CashRegisterIcon,
         category: t("Navigation"),
@@ -297,7 +297,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           "appointments",
           "schedule",
           "service",
-          "appointment topics",
+          "Appointment topics",
           "operations",
         ],
         action: () => {
@@ -369,7 +369,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       },
       {
         id: "action-add-item",
-        title: t("Add Item"),
+        title: t("Add item"),
         description: t("Add a new inventory item"),
         icon: PlusIcon,
         category: t("Quick Actions"),
@@ -641,7 +641,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       >
         <DialogTitle className="sr-only">{t("Command Palette")}</DialogTitle>
         <DialogDescription className="sr-only">
-          {t("Search for actions, pages, and more")}
+          {t("Search for actions, pages, and more…")}
         </DialogDescription>
         <div className={anchor ? "shrink-0 h-[calc(var(--cc-height)-1px)] border-b border-border bg-fill-sunken" : "border-b border-border p-3"}>
           <SearchField
@@ -651,7 +651,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={handleSearchKeyDown}
             onClear={handleClearSearch}
-            placeholder={t("Search for actions, pages, and more...")}
+            placeholder={t("Search for actions, pages, and more…")}
             shortcut={false}
             aria-controls="command-palette-results"
             aria-activedescendant={hasResults ? optionId(selectedIndex) : undefined}

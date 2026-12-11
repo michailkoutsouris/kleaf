@@ -20,6 +20,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { updateCatalogItem, type StoreCatalogItem } from "@/lib/storage";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { ZeroState } from "@/components/ui/state";
+import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 interface AppointmentTopicsManagerProps {
   items: StoreCatalogItem[];
@@ -78,7 +79,7 @@ const AppointmentTopicsManager = ({
           <span className="flex min-w-0 items-center gap-2">
             <DataTablePrimaryText>{row.original.customName}</DataTablePrimaryText>
             {row.original.isActive === false ? (
-              <Badge tone="neutral" icon={null}>{t("Catalog inactive badge")}</Badge>
+              <Badge tone="neutral" icon={null}>{t("Inactive")}</Badge>
             ) : null}
           </span>
         ),
@@ -107,9 +108,9 @@ const AppointmentTopicsManager = ({
       },
       {
         id: "type",
-        accessorFn: (item) => t(item.itemType),
+        accessorFn: (item) => CATALOG_ITEM_TYPE.label(item.itemType),
         cell: ({ row }) => (
-          <DataTableSecondaryText>{t(row.original.itemType)}</DataTableSecondaryText>
+          <DataTableSecondaryText>{CATALOG_ITEM_TYPE.label(row.original.itemType)}</DataTableSecondaryText>
         ),
         meta: { label: t("Type") },
       },

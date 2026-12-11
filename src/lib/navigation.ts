@@ -34,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { path: "/operations/quotes", label: "Quotes", icon: OPERATION_MODULE_ICONS.quotes },
       { path: "/operations/customers", label: "Customers", icon: OPERATION_MODULE_ICONS.customers },
       { path: "/operations/crm", label: "CRM", icon: OPERATION_MODULE_ICONS.crm },
-      { path: "/operations/register-closure", label: "Register Closure", icon: OPERATION_MODULE_ICONS["register-closure"] },
+      { path: "/operations/register-closure", label: "Register closure", icon: OPERATION_MODULE_ICONS["register-closure"] },
     ],
   },
   {

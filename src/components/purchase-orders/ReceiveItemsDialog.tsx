@@ -270,7 +270,7 @@ const ReceiveItemsDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={t("Receive Items")}
+      title={t("Receive items")}
       description={order ? [order.id, order.supplierName].filter(Boolean).join(" · ") : undefined}
     >
       {isFetchingOrder ? (
@@ -293,7 +293,7 @@ const ReceiveItemsDialog = ({
             </p>
             <div className="flex gap-1">
               <Button type="button" variant="ghost" size="sm" onClick={handleClearAll} disabled={totalToReceive === 0}>
-                {t("Clear All")}
+                {t("Clear all")}
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={handleReceiveAll}>
                 {t("Receive All Remaining")}
@@ -414,7 +414,7 @@ const ReceiveItemsDialog = ({
         {!allItemsFullyReceived && (
           <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
             <CheckIcon />
-            {t("Receive Items")}
+            {t("Receive items")}
           </Button>
         )}
       </FormDialogFooter>

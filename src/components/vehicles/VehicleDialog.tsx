@@ -406,7 +406,7 @@ const VehicleDialog = ({
               onChange={setColor}
               clearable
               placeholder={t("Select")}
-              searchPlaceholder={t("Search...")}
+              searchPlaceholder={t("Search")}
               emptyLabel={t("No matches")}
             />
           </FieldRow>

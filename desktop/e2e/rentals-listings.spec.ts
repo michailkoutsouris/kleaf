@@ -65,7 +65,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let dialog = page.getByRole("dialog", { name: "Add Rental" });
   await pick(page, dialog, "Pick a vehicle", /Fiat 500/);
   await pick(page, dialog, "Pick a customer", /Acme Ltd/);
-  await numberField(dialog, "Daily Rate").fill("40");
+  await numberField(dialog, "Daily rate").fill("40");
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
   let [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");

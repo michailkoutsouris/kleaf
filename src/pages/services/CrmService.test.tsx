@@ -495,7 +495,7 @@ describe("/operations/crm", () => {
     await user.click(screen.getByRole("button", { name: "New lead" }));
     await user.click(screen.getByRole("button", { name: "Create lead" }));
 
-    expect(await screen.findByText("Title is required")).toBeInTheDocument();
+    expect(await screen.findByText("Title is required.")).toBeInTheDocument();
     expect(screen.getByLabelText(/Title/)).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText(/Title/)).toHaveFocus();
     expect(saveLeadMock).not.toHaveBeenCalled();

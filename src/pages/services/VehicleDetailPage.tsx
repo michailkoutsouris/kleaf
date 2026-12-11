@@ -221,7 +221,7 @@ const VehicleDetailPage = () => {
               icon={GaugeIcon}
             />
             <MetricTile
-              title={t("Repair Orders")}
+              title={t("Repair orders")}
               value={linkedRepairOrders.length}
               hint={`${t("Open")} ${formatNumber(openRepairOrders)}`}
               chart={<DotGrid filled={openRepairOrders} total={linkedRepairOrders.length} />}
@@ -252,7 +252,7 @@ const VehicleDetailPage = () => {
         }
       >
         <div className="flex flex-col gap-[var(--section-gap)]">
-          <PageSection title={t("Repair Orders")}>
+          <PageSection title={t("Repair orders")}>
             <RepairOrdersTable
               related
               emptyLabel={t("No repair orders for this vehicle yet.")}

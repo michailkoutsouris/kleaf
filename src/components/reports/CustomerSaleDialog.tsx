@@ -699,7 +699,7 @@ const CustomerSaleDialog = ({
         <FieldSection title={t("Payment")}>
           <FieldRow>
             <Field>
-              <FieldLabel>{t("Payment Method")}</FieldLabel>
+              <FieldLabel>{t("Payment method")}</FieldLabel>
               <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                 <SelectTrigger>
                   <SelectValue />
@@ -711,7 +711,7 @@ const CustomerSaleDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel>{t("Payment Status")}</FieldLabel>
+              <FieldLabel>{t("Payment status")}</FieldLabel>
               <Select
                 value={paymentStatus}
                 onValueChange={(v) => setPaymentStatus(v as PaymentStatus)}

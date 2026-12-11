@@ -409,7 +409,7 @@ describe("undoing a price list change from History", () => {
 
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
       canReverse: false,
-      blockers: [{ label: "customer", count: 1 }],
+      blockers: [{ label: "Customer", count: 1 }],
     });
     await saveCustomer(service, { id: customer.publicId, fullName: "Buyer" });
 

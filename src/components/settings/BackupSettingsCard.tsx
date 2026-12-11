@@ -14,7 +14,7 @@ import { AUTOMATIC_BACKUPS_KEPT } from "@/shared/business-file";
 function lastBackupText(last: BackupRecord | null) {
   if (!last) return t("No backup yet");
   const when = formatDate(last.at, { dateStyle: "medium", timeStyle: "short" });
-  const kind = last.automatic ? t("automatic") : t("on demand");
+  const kind = last.automatic ? t("Automatic") : t("On demand");
   return last.ok
     ? `${t("Succeeded")} · ${when} (${kind})`
     : `${t("Failed")} · ${when} (${kind}): ${t(last.message ?? "")}`;

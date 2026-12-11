@@ -46,7 +46,7 @@ export function useSupplierPicker({ value, onChange, records }: SupplierPickerAr
       value,
       onChange: (id) => onChange(id, all.find((supplier) => String(supplier.id) === id)),
       placeholder: t("Select supplier"),
-      searchPlaceholder: t("Search..."),
+      searchPlaceholder: t("Search"),
       emptyLabel: t("No matches"),
     },
     quickAdd: supplierQuickAdd((created) => {

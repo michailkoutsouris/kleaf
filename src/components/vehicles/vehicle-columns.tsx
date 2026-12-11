@@ -63,7 +63,7 @@ export function vehicleColumns<T extends VehicleReference>(
         ? {
             label: t("Vehicle"),
             variant: "text",
-            placeholder: t("Search..."),
+            placeholder: t("Search"),
             search: (row) => [...search(row), ...vehicleSearchFields(vehicles, row)],
           }
         : { label: t("Vehicle") },

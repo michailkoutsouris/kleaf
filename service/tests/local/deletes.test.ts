@@ -68,7 +68,7 @@ async function seedDependents(path: string, customerId: string, which: { cascade
   db.close();
 }
 
-const APPOINTMENTS = { key: "appointments", label: "upcoming appointment", kind: "cascade", count: 1 };
+const APPOINTMENTS = { key: "appointments", label: "Upcoming appointment", kind: "cascade", count: 1 };
 const VEHICLES = { key: "linked_vehicles", label: "linked vehicle", kind: "cascade", count: 1 };
 const REPAIR_ORDERS = { key: "open_ros", label: "open repair order", kind: "manual", count: 1 };
 const RENTALS = { key: "active_rental", label: "active rental agreement", kind: "manual", count: 1 };
@@ -220,7 +220,7 @@ async function seedSupplierDependents(path: string, supplierId: string) {
   db.close();
 }
 
-const ITEMS = { key: "items", label: "inventory item", kind: "cascade", count: 1 };
+const ITEMS = { key: "items", label: "Inventory item", kind: "cascade", count: 1 };
 const PRODUCT_LINKS = { key: "product_links", label: "catalog product link", kind: "cascade", count: 1 };
 const OPEN_POS = { key: "open_pos", label: "open purchase order", kind: "cascade", count: 1 };
 
@@ -470,7 +470,7 @@ describe("deleting an inventory category", () => {
 
     await expect(mutate("inventory.deleteInventoryCategory", { id: category.id })).rejects.toMatchObject({
       code: "DELETE_BLOCKED",
-      details: { cascadeable: [{ key: "items", label: "inventory item", kind: "cascade", count: 1 }], manual: [] },
+      details: { cascadeable: [{ key: "items", label: "Inventory item", kind: "cascade", count: 1 }], manual: [] },
     });
     expect(await mutate("inventory.deleteInventoryCategory", { id: category.id, cascade: true })).toEqual({ success: true });
 

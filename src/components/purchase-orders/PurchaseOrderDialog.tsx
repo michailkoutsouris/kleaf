@@ -518,7 +518,7 @@ const PurchaseOrderDialog = ({
               />
 
               <DatePickerField
-                label={t("Order Date")}
+                label={t("Order date")}
                 required
                 value={orderDate}
                 onChange={setOrderDate}
@@ -702,7 +702,7 @@ const PurchaseOrderDialog = ({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor={`${uid}-discountAmount`}>{t("Order Discount")}</FieldLabel>
+                <FieldLabel htmlFor={`${uid}-discountAmount`}>{t("Order discount")}</FieldLabel>
                 <MoneyInput
                   id={`${uid}-discountAmount`}
                   currencyCode={currency}

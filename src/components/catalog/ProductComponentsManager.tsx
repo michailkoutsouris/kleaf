@@ -248,7 +248,7 @@ const ProductComponentsManager = ({
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
                       {component.sku ? <span className="font-mono">{component.sku} · </span> : null}
-                      {t("Unit Cost")}: <Figure>{formatCurrency(component.unitCost)}</Figure>
+                      {t("Unit cost")}: <Figure>{formatCurrency(component.unitCost)}</Figure>
                     </div>
                   </TableCell>
                   <TableCell>

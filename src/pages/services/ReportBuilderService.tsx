@@ -664,7 +664,7 @@ export default function ReportBuilderService() {
               <TabsContent value={state?.chartType ?? "bar"} className="mt-0">
                 <CardContent className={cn("p-4 transition-opacity duration-fast", isFetching && result && "opacity-60")}>
                   {resultLoading ? (
-                    <Skeleton role="status" aria-label={t("Loading")} className={cn("w-full", CHART_HEIGHT.large)} />
+                    <Skeleton role="status" aria-label={t("Loading…")} className={cn("w-full", CHART_HEIGHT.large)} />
                   ) : resultError && !result ? (
                     <ErrorState onRetry={() => void reloadResult()} />
                   ) : hasRows && result ? (

@@ -1369,7 +1369,7 @@ export const CUSTOMER_IMPORT_FIELDS = [
   { field: "phone", label: "Phone", required: false },
   { field: "address", label: "Address", required: false },
   { field: "city", label: "City", required: false },
-  { field: "postalCode", label: "Postal Code", required: false },
+  { field: "postalCode", label: "Postal code", required: false },
   { field: "country", label: "Country", required: true },
   { field: "notes", label: "Notes", required: false },
 ] as const;

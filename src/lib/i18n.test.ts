@@ -96,6 +96,27 @@ describe("translation files", () => {
     expect(Object.keys(english).filter((key) => /(?<!\{)\{\w+\}(?!\})/.test(key))).toEqual([]);
   });
 
+  // English is the source text: its file only says which keys exist.
+  it("give each English key its own text", () => {
+    expect(Object.entries(english).filter(([key, text]) => key !== text)).toEqual([]);
+  });
+
+  // One key per term: two keys that differ only in case, a trailing period,
+  // colon or ellipsis are the same words translated twice.
+  it("hold no near-duplicate keys", () => {
+    const groups = new Map<string, string[]>();
+    for (const key of Object.keys(english)) {
+      const plain = key.toLowerCase().replace(/(?:\.\.\.|…|[.:])$/, "").trim();
+      groups.set(plain, [...(groups.get(plain) ?? []), key]);
+    }
+    expect([...groups.values()].filter((keys) => keys.length > 1)).toEqual([]);
+  });
+
+  // Brand names, URLs and enum codes read the same in every language, so they
+  // are no keys; an ellipsis is the one character "…".
+  it("hold no untranslatable keys or three-dot ellipses", () => {
+    expect(Object.keys(english).filter((key) => key.includes("...") || /^https?:|^[a-z]+_[a-z_]+$/.test(key))).toEqual([]);
+  });
 });
 
 // Every key a t() call names exists, and every key is shown somewhere: as a

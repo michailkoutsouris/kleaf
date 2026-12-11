@@ -102,7 +102,7 @@ const CategoryDialog = ({
       open={open}
       onClose={onClose}
       size="xl"
-      title={category ? t("Edit Category") : t("New Category")}
+      title={category ? t("Edit category") : t("New category")}
     >
       <div className="space-y-4">
         <Field name="categoryName">

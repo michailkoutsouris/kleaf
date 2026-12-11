@@ -67,7 +67,7 @@ const LocationsTable = ({
         meta: {
           label: t("Name"),
           variant: "text",
-          placeholder: t("Search locations..."),
+          placeholder: t("Search locations…"),
           // Everything the row shows, and the address.
           search: (location) => [
             location.name,

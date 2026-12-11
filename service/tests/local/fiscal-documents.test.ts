@@ -173,7 +173,7 @@ describe("History", () => {
     expect(await mutate(service, "activity.reverse", { id: saleCreated.id })).toMatchObject({
       reversed: false,
       reason: "blocked",
-      blockers: [{ label: "recorded fiscal document", count: 1 }],
+      blockers: [{ label: "Recorded fiscal document", count: 1 }],
     });
   });
 });

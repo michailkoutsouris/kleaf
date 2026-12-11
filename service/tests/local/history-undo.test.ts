@@ -169,10 +169,10 @@ describe("undoing a customer change from History", () => {
       Date.now(),
     );
     const blockers = [
-      { label: "sale", count: 1 },
-      { label: "vehicle", count: 1 },
-      { label: "quote", count: 1 },
-      { label: "check-in entry", count: 1 },
+      { label: "Sale", count: 1 },
+      { label: "Vehicle", count: 1 },
+      { label: "Quote", count: 1 },
+      { label: "Check-in entry", count: 1 },
     ];
 
     expect(await call("activity.reverseAnalyze", { id: created.id })).toMatchObject({ canReverse: false, blockers, reason: "blocked" });

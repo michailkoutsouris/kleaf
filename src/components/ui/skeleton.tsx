@@ -20,7 +20,7 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
 /** The region that announces loading for the skeletons inside it. */
 function SkeletonRegion({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div role="status" aria-busy="true" aria-label={t("Loading")} className={className} {...props}>
+    <div role="status" aria-busy="true" aria-label={t("Loading…")} className={className} {...props}>
       {children}
     </div>
   );

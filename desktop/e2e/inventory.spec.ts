@@ -44,12 +44,12 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   // A category.
   await page.getByRole("tab", { name: /Categories/ }).click();
   await page.getByRole("button", { name: "Add Category" }).first().click();
-  const newCategory = page.getByRole("dialog", { name: "New Category" });
+  const newCategory = page.getByRole("dialog", { name: "New category" });
   await newCategory.getByRole("textbox", { name: /Category name/ }).fill("Engine");
   await newCategory.getByRole("button", { name: "Add Category" }).click();
   await expect(newCategory).toBeHidden();
   await row("Engine").getByRole("button", { name: "Edit category" }).click();
-  const editCategory = page.getByRole("dialog", { name: "Edit Category" });
+  const editCategory = page.getByRole("dialog", { name: "Edit category" });
   await editCategory.getByRole("textbox", { name: /Category name/ }).fill("Engine parts");
   await editCategory.getByRole("button", { name: "Update Category" }).click();
   await expect(editCategory).toBeHidden();
@@ -57,7 +57,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
 
   // An item in that category, supplied by Acme Parts, with 10 in stock.
   await page.getByRole("tab", { name: /Inventory Items/ }).click();
-  await page.getByRole("button", { name: "Add Item" }).first().click();
+  await page.getByRole("button", { name: "Add item" }).first().click();
   const add = page.getByRole("dialog", { name: "Add Inventory Item" });
   await add.getByRole("textbox", { name: /SKU/ }).fill("BOLT-8");
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Bolt M8");
@@ -68,7 +68,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await add.getByLabel("Minimum Stock").fill("2");
   await add.getByRole("button", { name: "Add Supplier" }).click();
   await choose(add.getByRole("combobox", { name: "Supplier" }), "Acme Parts");
-  await add.getByRole("button", { name: "Add Item" }).click();
+  await add.getByRole("button", { name: "Add item" }).click();
   await expect(add).toBeHidden();
   await expect(row("Bolt M8")).toContainText("Engine parts");
   await expect(row("Bolt M8")).toContainText("10");
@@ -105,7 +105,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
 
   // The low-stock list: both bolts sit at or below their reorder point of 2, the washers do not.
   await page.getByRole("toolbar").getByRole("button", { name: "Stock", exact: true }).click();
-  await page.getByRole("option", { name: "Low Stock" }).click();
+  await page.getByRole("option", { name: "Low stock" }).click();
   await page.keyboard.press("Escape");
   await expect(row("BOLT-8")).toHaveCount(2);
   await expect(row("Washer")).toHaveCount(0);
@@ -113,7 +113,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   expect(low.map((i) => i.sku)).toEqual(["BOLT-8", "BOLT-8"]);
 
   // The movements: the initial stock, the 7 taken out and the transfer's two sides.
-  await page.getByRole("tab", { name: "Stock Movements" }).click();
+  await page.getByRole("tab", { name: "Stock movements" }).click();
   for (const [type, quantity] of [["Initial", "+10"], ["Adjustment", "-7"], ["Transfer out", "-2"], ["Transfer in", "+2"]]) {
     const cell = page.getByRole("cell", { name: quantity, exact: true });
     await expect(page.getByRole("row").filter({ hasText: type }).filter({ has: cell })).toHaveCount(1);

@@ -433,7 +433,7 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     };
     // The customer picker's rows carry the contact details after the name.
     await choose("Customer", /^Acme Ltd\b/);
-    await choose("Payment Status", "Unpaid");
+    await choose("Payment status", "Unpaid");
     // The dialog starts with one empty line.
     await choose("Catalog item *", /^Widget/);
     await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Widget");

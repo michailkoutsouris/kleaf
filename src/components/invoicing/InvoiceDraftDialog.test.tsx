@@ -82,7 +82,7 @@ describe("the invoicing dialog", () => {
     expect(toastMock).toHaveBeenCalledWith(
       expect.objectContaining({
         variant: "destructive",
-        description: "Fill in your business profile to issue documents: Tax ID, Postal Code. You can save this one as a draft meanwhile.",
+        description: "Fill in your business profile to issue documents: Tax ID, Postal code. You can save this one as a draft meanwhile.",
         actions: [{ label: "Business profile", to: "/settings/organization", link: { to: "businessProfile" } }],
       }),
     );
@@ -91,7 +91,7 @@ describe("the invoicing dialog", () => {
   it("asks for a payment method when the source records none, starting from the one given", async () => {
     const onConfirm = open({ paymentMethod: "card" });
 
-    expect(screen.getByRole("combobox", { name: "Payment Method" })).toHaveTextContent("Card");
+    expect(screen.getByRole("combobox", { name: "Payment method" })).toHaveTextContent("Card");
     await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));

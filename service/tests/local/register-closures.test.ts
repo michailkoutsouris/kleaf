@@ -213,7 +213,7 @@ describe("the closure's location", () => {
   it("cannot be deleted while a closure refers to it, and the delete guard lists the closure as a dependent", async () => {
     const { service, storeB } = await closuresFile();
     await saveClosure(service, { date: D1, locationId: storeB.publicId, cashSales: 0, cardSales: 0, totalSales: 0, closingCash: 0 });
-    const manual = [{ key: "register_closures", label: "register closure", kind: "manual", count: 1 }];
+    const manual = [{ key: "register_closures", label: "Register closure", kind: "manual", count: 1 }];
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "location", id: storeB.publicId })).toMatchObject({
       manual,

@@ -122,9 +122,9 @@ const RepairOrdersTable = ({
         enableSorting: false,
         enableHiding: false,
         meta: {
-          label: t("Repair Order"),
+          label: t("Repair order"),
           variant: "text",
-          placeholder: t("Search..."),
+          placeholder: t("Search"),
           // The order, its notes and its vehicle.
           search: (order) => [
             order.publicId,

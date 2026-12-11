@@ -42,12 +42,12 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(row("Washer")).toBeVisible();
 
   // A lot-tracked item, made in the item dialog.
-  await page.getByRole("button", { name: "Add Item" }).first().click();
+  await page.getByRole("button", { name: "Add item" }).first().click();
   const add = page.getByRole("dialog", { name: "Add Inventory Item" });
   await add.getByRole("textbox", { name: /SKU/ }).fill("OIL-5W30");
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Engine oil");
   await choose(add.getByRole("combobox", { name: "Unit tracking" }), "Lots / batches (expiry)");
-  await add.getByRole("button", { name: "Add Item" }).click();
+  await add.getByRole("button", { name: "Add item" }).click();
   await expect(add).toBeHidden();
 
   // 12 litres into lot L-2401, expiring 15 September 2027.
@@ -89,7 +89,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
 
   // Count the washers: 47 on the shelf.
   await row("Washer").getByRole("button", { name: "Count Stock" }).click();
-  const count = page.getByRole("dialog", { name: "Stock Count" });
+  const count = page.getByRole("dialog", { name: "Stock count" });
   await count.getByLabel(/Counted Quantity/).fill("47");
   await count.getByRole("button", { name: "Reconcile Count" }).click();
   await expect(count).toBeHidden();

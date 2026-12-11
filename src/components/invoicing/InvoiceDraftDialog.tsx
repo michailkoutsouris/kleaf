@@ -196,7 +196,7 @@ const InvoiceDraftDialog = ({
               <DatePickerField label={t("Due date")} value={dueDate} onChange={setDueDate} placeholder={t("Pick a date")} />
               {paymentMethod ? (
                 <Field>
-                  <FieldLabel>{t("Payment Method")}</FieldLabel>
+                  <FieldLabel>{t("Payment method")}</FieldLabel>
                   <Select value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as InvoicePaymentMethod)}>
                     <SelectTrigger>
                       <SelectValue />

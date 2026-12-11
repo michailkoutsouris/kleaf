@@ -163,7 +163,7 @@ const RentalAgreementsTable = ({
         enableHiding: false,
         filterFn: arrIncludesExact,
         meta: {
-          label: t("Payment Status"),
+          label: t("Payment status"),
           variant: "multiSelect",
           options: RENTAL_PAYMENT_STATUS.options(),
         },

@@ -236,7 +236,7 @@ const CustomerDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={customer ? t("Edit Customer") : t("Add Customer")}
+      title={customer ? t("Edit customer") : t("Add Customer")}
     >
       <div>
         <FieldSection title={t("Basic Info")}>
@@ -303,7 +303,7 @@ const CustomerDialog = ({
           />
         </FieldSection>
 
-        <FieldSection title={t("Contact Details")}>
+        <FieldSection title={t("Contact details")}>
           <FieldRow>
             <Field name="email">
               <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>

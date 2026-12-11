@@ -109,7 +109,7 @@ const SuppliersTable = ({
           );
         },
         enableHiding: false,
-        meta: { label: t("Supplier"), variant: "text", placeholder: t("Search suppliers (name, code, email, tax ID)...") },
+        meta: { label: t("Supplier"), variant: "text", placeholder: t("Search suppliers (name, code, email, tax ID)…") },
       },
       {
         id: "type",
@@ -157,7 +157,7 @@ const SuppliersTable = ({
         cell: ({ row }) => (
           <DataTableNumericText>{Number(row.original.openOrderCount ?? 0)}</DataTableNumericText>
         ),
-        meta: { label: t("Open Orders"), align: "right" },
+        meta: { label: t("Open orders"), align: "right" },
       },
       {
         id: "rating",
@@ -230,7 +230,7 @@ const SuppliersTable = ({
         <DataTableToolbar table={supplierTable} />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Supplier")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete supplier")} />
 
       <SupplierOrderHistoryDialog
         open={Boolean(historySupplier)}

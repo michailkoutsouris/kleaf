@@ -60,7 +60,7 @@ describe("Settings → Backups", () => {
     };
     render(<BackupSettingsCard />);
 
-    expect(await screen.findByText(/^Failed · .*\(automatic\): The backup folder can't be found/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Failed · .*\(Automatic\): The backup folder can't be found/)).toBeInTheDocument();
 
     const written = { at, ok: true, automatic: false, path: "/Volumes/Backup drive/Shop.kleaf-backup" };
     fake.desktop.backUp.mockImplementation(async () => {
@@ -68,7 +68,7 @@ describe("Settings → Backups", () => {
       return { status: 200, body: written };
     });
     await user.click(screen.getByRole("button", { name: "Back up now" }));
-    expect(await screen.findByText(/^Succeeded · .*\(on demand\)$/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Succeeded · .*\(On demand\)$/)).toBeInTheDocument();
     expect(fake.desktop.backUp).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith({ title: "Backup written" });
   });

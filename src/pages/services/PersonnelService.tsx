@@ -161,7 +161,7 @@ const PersonnelService = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("On Leave")}
+              title={t("On leave")}
               value={formatNumber(metrics.onLeavePersonnel)}
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}

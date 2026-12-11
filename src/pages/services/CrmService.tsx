@@ -440,7 +440,7 @@ export default function CrmService() {
     event?.preventDefault();
     if (!form) return;
     if (!form.title.trim()) {
-      setTitleError(t("Title is required"));
+      setTitleError(t("Title is required."));
       fields.focus("lead-title");
       return;
     }

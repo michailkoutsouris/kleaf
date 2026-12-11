@@ -611,7 +611,7 @@ const InventoryItemDialog = ({
                 {(item.reservedStock ?? 0) > 0 ? (
                   <>
                     {" "}
-                    ({item.reservedStock} {t("reserved")})
+                    ({t("{{count}} reserved", { count: item.reservedStock })})
                   </>
                 ) : null}
               </p>
@@ -843,7 +843,7 @@ const InventoryItemDialog = ({
             disabled={isLoadingDetails}
           >
             {item ? <FloppyDiskIcon /> : <PlusIcon />}
-            {item ? t("Update Item") : t("Add Item")}
+            {item ? t("Update Item") : t("Add item")}
           </Button>
         </FormDialogFooter>
       </div>

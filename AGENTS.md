@@ -88,8 +88,12 @@ Read before you change anything:
   file per language in `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`)
   keyed by the English source text. User-facing strings always go through `t()`.
   Values go in as `{{name}}` slots: `t("{{count}} items need attention", { count })`,
-  never `t(...).replace(...)` and never a sentence glued from several `t()` calls,
-  so each language can order its own words. The core (language list
+  never `t(...).replace(...)` and never a sentence glued from several `t()` calls
+  (or a count glued to a noun key), so each language can order its own words.
+  Keys are sentence case, one key per term: no case, period, colon or ellipsis
+  twins ("Edit customer", not also "Edit Customer"), the ellipsis is "…", enum
+  codes, brand names and URLs are no keys (a vocabulary label or the literal
+  instead), and the English file maps each key to itself. The core (language list
   `LANGUAGE_CODES`, `pickLanguage`, `interpolate`, `translate`, the `Translate`
   type) is `src/shared/i18n-core.ts`, shared by the window, the local service and
   the desktop main process (`desktop/messages.ts`, whose bundle carries only the
@@ -98,7 +102,7 @@ Read before you change anything:
   all six language files in the same change**, with a real translation and the
   English text's `{{name}}` slots unchanged. `src/lib/i18n.test.ts` fails when a
   language lacks an English key or has one English doesn't, drops or renames a
-  slot, when a `t("…")` call names a key the English file lacks, and for a key
+  slot, on near-duplicate or untranslatable keys, when a `t("…")` call names a key the English file lacks, and for a key
   nothing shows (it counts `t()` arguments and the strings of label maps, lists
   and messages, not comments, types, comparisons or class names): a change that
   removes UI text removes its key from all six files. Text never sits in module

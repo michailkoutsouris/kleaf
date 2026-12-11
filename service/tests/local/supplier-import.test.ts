@@ -178,7 +178,7 @@ describe("undoing a supplier import from History", () => {
     });
     const importEntry = (await call("activity.list")).entries.find((e: { entityType: string }) => e.entityType === "supplier_import");
 
-    const blockers = [{ label: "inventory item", count: 1 }];
+    const blockers = [{ label: "Inventory item", count: 1 }];
     expect(await call("activity.reverseAnalyze", { id: importEntry.id })).toMatchObject({ canReverse: false, blockers });
     expect(await undo(service, importEntry.id)).toEqual({ reversed: false, blockers, reason: "blocked" });
     expect(await call("inventory.listInventorySuppliers")).toHaveLength(3);

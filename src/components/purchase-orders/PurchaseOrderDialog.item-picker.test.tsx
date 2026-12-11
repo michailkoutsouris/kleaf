@@ -124,7 +124,7 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     const user = userEvent.setup();
     renderDialog();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText("Search..."), "inv-00002");
+    await user.type(screen.getByPlaceholderText("Search"), "inv-00002");
     await waitFor(() => expect(screen.getAllByRole("option")[0]).toHaveTextContent("Κάψουλες καφέ"));
   });
 
@@ -143,7 +143,7 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     const user = userEvent.setup();
     renderDialog();
     await openPicker(user);
-    await user.type(screen.getByPlaceholderText("Search..."), "zzz-no-match");
+    await user.type(screen.getByPlaceholderText("Search"), "zzz-no-match");
     expect(await screen.findByText("No matches")).toBeInTheDocument();
   });
 

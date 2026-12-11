@@ -116,7 +116,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
             movementNote(movement),
             movement.batchNumber,
           ],
-          placeholder: t("Search by notes or batch number..."),
+          placeholder: t("Search by notes or batch number…"),
         },
         enableSorting: false,
         enableHiding: false,

@@ -31,7 +31,7 @@ const rpc = (name: string, args: Record<string, unknown>) =>
 /** Opens the one customer's edit dialog from its table row, picks `priceList` (one scrolling page, no tabs) and saves. */
 async function assignPriceList(priceList: string) {
   await page.getByRole("button", { name: "Edit customer", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit Customer" });
+  const dialog = page.getByRole("dialog", { name: "Edit customer" });
   await choose(dialog.getByRole("combobox", { name: "Price list" }), priceList);
   await dialog.getByRole("button", { name: "Update Customer" }).click();
   await expect(dialog).toBeHidden();

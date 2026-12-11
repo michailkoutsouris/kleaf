@@ -183,7 +183,7 @@ export function CheckInLogTab({
         meta: {
           label: t("Plate"),
           variant: "text",
-          placeholder: t("Search by plate or record..."),
+          placeholder: t("Search by plate or record…"),
           search: (entry) => [entry.vehiclePlate, entry.relatedPublicId, entry.notes],
         },
         enableHiding: false,

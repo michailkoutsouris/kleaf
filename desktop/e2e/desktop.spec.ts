@@ -205,12 +205,12 @@ test("customers are listed, created and edited, and a stale save in a second win
   const second = await opened;
   await goTo(second, "/operations/customers");
   await second.getByRole("button", { name: EDIT }).first().click();
-  const staleDialog = second.getByRole("dialog", { name: "Edit Customer" });
+  const staleDialog = second.getByRole("dialog", { name: "Edit customer" });
   await staleDialog.getByLabel(/full name/i).fill("Stale Change");
 
   // The first window saves a newer change while the second still edits version 1.
   await page.getByRole("button", { name: EDIT }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Edit Customer" });
+  const dialog = page.getByRole("dialog", { name: "Edit customer" });
   await dialog.getByLabel(/full name/i).fill("Newer Change");
   await dialog.getByRole("button", { name: "Update Customer" }).click();
   await expect(dialog).toBeHidden();

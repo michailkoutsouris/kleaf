@@ -456,7 +456,7 @@ const SalesService = () => {
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Sale")}
+        title={t("Delete sale")}
         itemName={
           remove.pending ? (
             <div className="space-y-1">
@@ -526,7 +526,7 @@ const SalesService = () => {
                 </div>
                 <div className="text-muted-foreground">
                   {deliveryDialog.sale.id} ·{" "}
-                  {deliveryDialog.sale.items?.length ?? 0} {t("items")}
+                  {t("{{count}} items", { count: deliveryDialog.sale.items?.length ?? 0 })}
                 </div>
               </div>
             ) : null

@@ -32,9 +32,9 @@ const orderAction = (action: string) => rowAction(page, row("Acme Parts"), new R
 /** Receives `quantity` bolts in the Receive Items dialog. */
 async function receive(quantity: string) {
   await orderAction("Receive items");
-  const dialog = page.getByRole("dialog", { name: "Receive Items" });
+  const dialog = page.getByRole("dialog", { name: "Receive items" });
   await dialog.getByRole("row").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").fill(quantity);
-  await dialog.getByRole("button", { name: "Receive Items" }).click();
+  await dialog.getByRole("button", { name: "Receive items" }).click();
   await expect(dialog).toBeHidden();
 }
 

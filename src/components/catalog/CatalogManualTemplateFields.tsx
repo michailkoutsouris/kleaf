@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import type { ProductServiceItemType } from "@/lib/storage";
+import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 export interface CatalogManualTemplateState {
   categoryCode: string;
@@ -104,7 +105,7 @@ export default function CatalogManualTemplateFields({
               <SelectContent>
                 {itemTypeOptions.map((itemType) => (
                   <SelectItem key={itemType} value={itemType}>
-                    {t(itemType === "bundle" ? "Bundle" : itemType === "service" ? "Service" : "Product")}
+                    {CATALOG_ITEM_TYPE.label(itemType)}
                   </SelectItem>
                 ))}
               </SelectContent>

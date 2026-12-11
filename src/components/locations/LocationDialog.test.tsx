@@ -25,7 +25,7 @@ describe("LocationDialog", () => {
     await user.type(screen.getByRole("textbox", { name: /name/i }), "North Depot");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Unit 3, Harbour Road");
     await user.type(screen.getByRole("textbox", { name: "City" }), "Patras");
-    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "263 33");
+    await user.type(screen.getByRole("textbox", { name: "Postal code" }), "263 33");
     await user.type(screen.getByRole("textbox", { name: "Region" }), "Western Greece");
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();

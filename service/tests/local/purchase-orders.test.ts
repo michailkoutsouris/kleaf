@@ -489,7 +489,7 @@ describe("delete guards that waited for purchase orders", () => {
 
     await expect(mutate(service, "locations.deleteLocation", { id: location.publicId })).rejects.toMatchObject({
       code: "DELETE_BLOCKED",
-      details: { manual: [{ key: "purchase_orders", label: "purchase order", kind: "manual", count: 1 }] },
+      details: { manual: [{ key: "purchase_orders", label: "Purchase order", kind: "manual", count: 1 }] },
     });
 
     const db = await inspect(path, { writable: true });
@@ -580,7 +580,7 @@ describe("purchase orders in History", () => {
 
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
       canReverse: false,
-      blockers: expect.arrayContaining([{ label: "receipt", count: 1 }, { label: "received stock", count: 1 }]),
+      blockers: expect.arrayContaining([{ label: "Receipt", count: 1 }, { label: "received stock", count: 1 }]),
     });
     expect(await mutate(service, "activity.reverse", { id: created.id })).toMatchObject({ reversed: false, reason: "blocked" });
     expect(await stockOf(service, item.id)).toBe(11);

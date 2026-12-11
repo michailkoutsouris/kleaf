@@ -208,7 +208,7 @@ describe("lead changes in History", () => {
       ["update", "lead"],
     ]);
 
-    expect(await undo(service, entries[1].id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "lead", count: 1 }] });
+    expect(await undo(service, entries[1].id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "Lead", count: 1 }] });
     expect(await undo(service, entries[2].id)).toEqual({ reversed: true });
     expect(await lead(service, created.id)).toMatchObject({ stage: "new", customerId: null, wonAt: null });
     expect(await undo(service, entries[1].id)).toEqual({ reversed: true });

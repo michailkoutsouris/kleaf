@@ -267,7 +267,7 @@ const AppointmentsService = () => {
             />
             <MetricTile
               variant="progress"
-              title={t("Open Appointments")}
+              title={t("Open appointments")}
               value={formatNumber(openAppointments)}
               unit={ofTotal(formatNumber(regularAppointments.length))}
               chart={<Meter part={openAppointments} total={regularAppointments.length} />}

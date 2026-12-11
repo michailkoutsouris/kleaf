@@ -53,7 +53,7 @@ export function useStaffPicker({ value, onChange, records, filter }: StaffPicker
       value,
       onChange: (id) => onChange(id, all.find((person) => person.id === id)),
       placeholder: t("Pick a staff member"),
-      searchPlaceholder: t("Search..."),
+      searchPlaceholder: t("Search"),
       emptyLabel: t("No matches"),
     },
     quickAdd: {

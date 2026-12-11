@@ -51,6 +51,7 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 
 const SupplierDetailPage = () => {
@@ -257,7 +258,7 @@ const SupplierDetailPage = () => {
             <div className="kleaf-metric-grid">
               <MetricTile
                 variant="progress"
-                title={t("Open Orders")}
+                title={t("Open orders")}
                 value={openOrders.length}
                 unit={ofTotal(String(orders.length))}
                 chart={<Meter part={openOrders.length} total={orders.length} />}
@@ -303,7 +304,7 @@ const SupplierDetailPage = () => {
             ) : null}
 
             {/* ── Its orders, on the page: no dialog between the supplier and them ── */}
-            <PageSection title={t("Purchase Orders")}>
+            <PageSection title={t("Purchase orders")}>
               <SupplierOrdersTable
                 orders={orders}
                 supplierCurrency={supplierCurrency}
@@ -369,10 +370,10 @@ const SupplierDetailPage = () => {
                   <FactList
                     items={[
                       { label: t("Payment Terms"), value: SUPPLIER_PAYMENT_TERMS.label(supplier.paymentTerms) || <NotRecorded /> },
-                      { label: t("Payment Method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || <NotRecorded /> },
+                      { label: t("Payment method"), value: SUPPLIER_PAYMENT_METHOD.label(supplier.paymentMethod) || <NotRecorded /> },
                       { label: t("Currency"), value: supplier.currency || <NotRecorded /> },
                       {
-                        label: t("Credit Limit"),
+                        label: t("Credit limit"),
                         value: supplier.creditLimit ? (
                           <Figure>
                             {formatSupplierCurrency(supplier.creditLimit, supplier.currency)}
@@ -487,8 +488,8 @@ function SuppliedProductsTable({
       },
       {
         id: "type",
-        accessorFn: (product) => t(product.itemType),
-        cell: ({ row }) => <span className="text-muted-foreground">{t(row.original.itemType)}</span>,
+        accessorFn: (product) => CATALOG_ITEM_TYPE.label(product.itemType),
+        cell: ({ row }) => <span className="text-muted-foreground">{CATALOG_ITEM_TYPE.label(row.original.itemType)}</span>,
         meta: { label: t("Type") },
       },
       {

@@ -266,14 +266,14 @@ const StockAdjustmentDialog = ({
                       {(item.reservedStock ?? 0) > 0 ? (
                         <span className="font-body text-xs font-normal text-muted-foreground">
                           {" "}
-                          ({formatNumber(item.reservedStock)} {t("reserved")})
+                          ({t("{{count}} reserved", { count: formatNumber(item.reservedStock) })})
                         </span>
                       ) : null}
                     </>
                   ),
                 },
                 {
-                  label: t("New Stock"),
+                  label: t("New stock"),
                   value: `${formatNumber(newStock)} ${formatUnitLabel(item.unit)}`,
                   tone: isNegative ? "danger" : undefined,
                 },
@@ -376,7 +376,7 @@ const StockAdjustmentDialog = ({
                 onChange={(e) =>
                   setValue("notes", e.target.value, { shouldValidate: false })
                 }
-                placeholder={t("Reason for adjustment...")}
+                placeholder={t("Reason for adjustment…")}
                 rows={2}
               />
             </Field>

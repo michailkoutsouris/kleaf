@@ -157,7 +157,7 @@ const CategoriesManager = ({
 
       <DeleteConfirmDialog
         {...remove.dialogProps}
-        title={t("Delete Category")}
+        title={t("Delete category")}
         description={t("This category will be permanently deleted. Items in this category won't be affected.")}
       />
     </>

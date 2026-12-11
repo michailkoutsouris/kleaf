@@ -221,7 +221,7 @@ describe("CustomerDialog local-first submit", () => {
     await user.type(screen.getByLabelText(/full name/i), "Maria Example");
     await user.type(screen.getByRole("textbox", { name: "Address" }), "Odos Ermou 42, 2nd floor");
     await user.type(screen.getByRole("textbox", { name: "City" }), "Athens");
-    await user.type(screen.getByRole("textbox", { name: "Postal Code" }), "105 63");
+    await user.type(screen.getByRole("textbox", { name: "Postal code" }), "105 63");
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /add customer/i }));

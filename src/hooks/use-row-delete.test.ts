@@ -56,7 +56,7 @@ describe("useRowDelete", () => {
       status: 409,
       code: "DELETE_BLOCKED",
       message: "Cannot delete — still referenced by 1 customer",
-      details: { blockers: [{ key: "customers", label: "customer", kind: "manual", count: 1 }], manual: [{ key: "customers", label: "customer", kind: "manual", count: 1 }] },
+      details: { blockers: [{ key: "customers", label: "Customer", kind: "manual", count: 1 }], manual: [{ key: "customers", label: "Customer", kind: "manual", count: 1 }] },
     });
     const { result } = renderHook(() => useRowDelete(rows, vi.fn().mockRejectedValue(blocked)));
     setLanguage("de");

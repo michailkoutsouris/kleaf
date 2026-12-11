@@ -52,10 +52,10 @@ test("the owner closes the register against the day's sales, edits the closure, 
 
   // The dialog reconciles live against the day's sales while the owner types.
   await goTo(page, "/operations/register-closure");
-  await page.getByRole("button", { name: "Add Closure" }).click();
+  await page.getByRole("button", { name: "Add closure" }).click();
   let dialog = page.getByRole("dialog", { name: "New Register Closure" });
   await expect(dialog.getByRole("combobox", { name: /Location/ })).toHaveText(/^Main Store/);
-  await dialog.getByLabel(/^Cash Sales/).fill("30");
+  await dialog.getByLabel(/^Cash sales/).fill("30");
   await dialog.getByLabel(/^Card\/Bank Sales/).fill("40");
   await dialog.getByLabel(/^Closing Cash/).fill("130");
   // Card and total are 10 short of the day's 50 card and 80 total; the drawer (100 opening + 30) balances.
@@ -66,14 +66,14 @@ test("the owner closes the register against the day's sales, edits the closure, 
   await expect(dialog.getByText("Balanced")).toBeVisible();
   await dialog.getByRole("button", { name: "Add Register Closure" }).click();
   await expect(dialog).toBeHidden();
-  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit Closure" }) });
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit closure" }) });
   await expect(row).toHaveCount(1);
   await expect(row.getByText("Reconciled")).toBeVisible();
   let [closure] = (await rpc(page, "registerClosures.listRegisterClosures")).items;
   expect(closure).toMatchObject({ date: today, locationId: store.publicId, openingCash: 100, cashSales: 30, cardSales: 50, totalSales: 80, closingCash: 130 });
 
   // A recount: 5 short in the drawer, with the note the difference needs.
-  await row.getByRole("button", { name: "Edit Closure" }).click();
+  await row.getByRole("button", { name: "Edit closure" }).click();
   dialog = page.getByRole("dialog", { name: "Edit Register Closure" });
   await dialog.getByLabel(/^Closing Cash/).fill("125");
   await expect(dialog.getByText("Short")).toBeVisible();

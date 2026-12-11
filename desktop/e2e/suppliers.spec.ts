@@ -67,7 +67,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   // Search, then filter by type.
   const directory = page.getByRole("tabpanel", { name: "Suppliers" }).getByRole("toolbar");
   await directory.getByRole("button", { name: "Search" }).click();
-  await page.getByPlaceholder("Search suppliers (name, code, email, tax ID)...").fill("sales@acme");
+  await page.getByPlaceholder("Search suppliers (name, code, email, tax ID)…").fill("sales@acme");
   await expect(row(page, "Beta Oils")).toHaveCount(0);
   await expect(row(page, "Acme Parts")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
@@ -82,7 +82,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
 
   // Edit: the contacts load into the form and stay with the supplier.
   await row(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
-  const edit = page.getByRole("dialog", { name: "Edit Supplier" });
+  const edit = page.getByRole("dialog", { name: "Edit supplier" });
   await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
   await edit.getByRole("button", { name: "Update Supplier" }).click();
   await expect(edit).toBeHidden();

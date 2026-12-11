@@ -282,7 +282,7 @@ const RegisterClosuresTable = ({
             closure.locationId ? locationNames?.[closure.locationId] : undefined,
             closure.notes,
           ],
-          placeholder: t("Search by date or notes..."),
+          placeholder: t("Search by date or notes…"),
         },
       },
       {
@@ -389,7 +389,7 @@ const RegisterClosuresTable = ({
         }
         return (
           <>
-            <IconActionButton aria-label={t("Edit Closure")} onClick={() => onEdit(row)}>
+            <IconActionButton aria-label={t("Edit closure")} onClick={() => onEdit(row)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => remove.ask(row)}>

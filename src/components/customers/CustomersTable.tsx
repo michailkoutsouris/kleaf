@@ -92,7 +92,7 @@ const CustomersTable = ({
           );
         },
         enableHiding: false,
-        meta: { label: t("Customer"), variant: "text", placeholder: t("Search customers (name, email, phone, tax ID)...") },
+        meta: { label: t("Customer"), variant: "text", placeholder: t("Search customers (name, email, phone, tax ID)…") },
       },
       {
         id: "type",
@@ -140,7 +140,7 @@ const CustomersTable = ({
             {formatCustomerDate(row.original.lastPurchaseDate)}
           </DataTableDateText>
         ),
-        meta: { label: t("Last Purchase") },
+        meta: { label: t("Last purchase") },
       },
       {
         id: "totalPurchases",
@@ -208,7 +208,7 @@ const CustomersTable = ({
         <DataTableToolbar table={customerTable} />
       </DataTable>
 
-      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Customer")} />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete customer")} />
 
       <PurchaseHistoryDialog customer={historyCustomer} onClose={() => setHistoryCustomer(null)} />
     </>

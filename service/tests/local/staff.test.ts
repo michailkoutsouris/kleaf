@@ -240,7 +240,7 @@ describe("staff member changes in History", () => {
     });
     const [created] = await history(service);
 
-    expect(await undo(service, created.id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "shift", count: 1 }] });
+    expect(await undo(service, created.id)).toEqual({ reversed: false, reason: "blocked", blockers: [{ label: "Shift", count: 1 }] });
     await call(service, "shifts.deleteShift", { id: shift.id, clientMutationId: crypto.randomUUID() });
     expect(await undo(service, created.id)).toEqual({ reversed: true });
   });

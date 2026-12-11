@@ -78,7 +78,7 @@ const VehiclesTable = ({
         meta: {
           label: t("Vehicle"),
           variant: "text",
-          placeholder: t("Search..."),
+          placeholder: t("Search"),
           search: (vehicle) => [
             formatVehicleHeadline(vehicle),
             vehicle.licensePlate,

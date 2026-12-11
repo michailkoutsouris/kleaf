@@ -204,7 +204,7 @@ const QuotesService = () => {
           label: t("Quote"),
           variant: "text",
           search: (quote) => [quote.id, quote.documentNumber, quote.customerName, ...(quote.itemNames ?? [])],
-          placeholder: t("Search by number, customer or product..."),
+          placeholder: t("Search by number, customer or product…"),
         },
       },
       {

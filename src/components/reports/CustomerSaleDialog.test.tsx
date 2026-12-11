@@ -190,7 +190,7 @@ describe("CustomerSaleDialog editing", () => {
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Customer" })).toHaveTextContent("Maria Buyer"));
     expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
-    expect(screen.getByRole("combobox", { name: "Payment Method" })).toHaveTextContent("Card");
+    expect(screen.getByRole("combobox", { name: "Payment method" })).toHaveTextContent("Card");
     expect(screen.getByRole("spinbutton", { name: /Quantity/ })).toHaveValue(2);
     expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("Paid at the counter");
     // A line saved with a note opens showing it.

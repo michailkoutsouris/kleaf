@@ -498,7 +498,7 @@ function CreateScreen({
   if (step === "country") {
     return (
       <Screen
-        title={t("Choose your business country")}
+        title={t("Choose your business country.")}
         description={t("Your business currency, taxes and document rules start from this country's preset.")}
         onBack={() => setIntro(introPages.length - 1)}
         ways={WAYS_FROM_SETUP}

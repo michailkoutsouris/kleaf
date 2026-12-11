@@ -25,6 +25,7 @@ import {
   type ProductBundleComponent,
   type StoreCatalogItem,
 } from "@/lib/storage";
+import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 interface ProductBundleManagerProps {
   product: StoreCatalogItem;
@@ -172,7 +173,7 @@ export default function ProductBundleManager({
             {components.map((component) => (
               <TableRow key={component.id}>
                 <TableCell className="font-medium">{component.childProductName}</TableCell>
-                <TableCell>{t(component.childProductType)}</TableCell>
+                <TableCell>{CATALOG_ITEM_TYPE.label(component.childProductType)}</TableCell>
                 <TableCell>
                   <NumberInput
                     min="0.001"

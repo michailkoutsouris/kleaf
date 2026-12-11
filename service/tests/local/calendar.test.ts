@@ -345,7 +345,7 @@ describe("calendar changes in History", () => {
     expect(await undo(service, entries[0].id)).toEqual({
       reversed: false,
       reason: "blocked",
-      blockers: [{ label: "calendar event", count: 1 }],
+      blockers: [{ label: "Calendar event", count: 1 }],
     });
     expect(await undo(service, entries[1].id)).toEqual({ reversed: true });
     expect(await find()).toBeUndefined();

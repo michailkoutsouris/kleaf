@@ -136,7 +136,7 @@ describe("/operations/register-closure", () => {
 
     expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
     expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Card/Bank Sales")).toBeInTheDocument();
+    expect(screen.getByText("Total card/bank sales")).toBeInTheDocument();
     expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
 
     // Each tile's figure; a breakdown's legend and an attention tile's records repeat amounts beside it.

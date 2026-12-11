@@ -360,7 +360,7 @@ describe("the item type", () => {
 // Ported from scripts/delete-guard-test.ts and scripts/delete-guard-rpc-test.ts:
 // the catalog cases.
 describe("deleting a catalog item", () => {
-  const SUPPLIER_LINK = { key: "supplier_links", label: "supplier link", kind: "cascade", count: 1 };
+  const SUPPLIER_LINK = { key: "supplier_links", label: "Supplier link", kind: "cascade", count: 1 };
   const BUNDLE_LINK = { key: "bundle_links", label: "bundle link", kind: "cascade", count: 1 };
 
   /** A product sold in a bundle and by a supplier: two operational dependents. */

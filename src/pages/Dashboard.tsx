@@ -68,7 +68,7 @@ const REVENUE_TIMEFRAMES: Array<{ value: RevenueTimeframe; label: string }> = [
   { value: "3", label: "3 Months" },
   { value: "6", label: "6 Months" },
   { value: "12", label: "12 Months" },
-  { value: "all", label: "All Time" },
+  { value: "all", label: "All time" },
 ];
 
 /** The season the business is in today: what the weekday chart opens on. */
@@ -430,11 +430,11 @@ const Dashboard = () => {
                 />
                 <MetricTile
                   variant="compare"
-                  title={t("This Month")}
+                  title={t("This month")}
                   value={formatMoney(metrics.monthSales)}
                   hint={`${t("Last month")} ${formatMoney(metrics.lastMonthSales)}`}
                   // No change chip: the month so far against a whole month would read as a fall.
-                  chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This Month"), t("Last month")]} />}
+                  chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This month"), t("Last month")]} />}
                   icon={TrendUpIcon}
                   to="/operations/register-closure"
                 />

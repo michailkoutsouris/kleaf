@@ -101,7 +101,7 @@ const SUPPLIER_FIELDS = [
   { field: "website", label: "Website" },
   { field: "address", label: "Address" },
   { field: "city", label: "City" },
-  { field: "postalCode", label: "Postal Code" },
+  { field: "postalCode", label: "Postal code" },
   { field: "country", label: "Country" },
   { field: "notes", label: "Notes" },
 ] as const;

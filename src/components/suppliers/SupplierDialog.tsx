@@ -343,7 +343,7 @@ const SupplierDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={supplier ? t("Edit Supplier") : t("Add Supplier")}
+      title={supplier ? t("Edit supplier") : t("Add Supplier")}
     >
       <div>
         <FieldSection title={t("Basic Info")}>
@@ -406,7 +406,7 @@ const SupplierDialog = ({
           />
         </FieldSection>
 
-        <FieldSection title={t("Contact Details")}>
+        <FieldSection title={t("Contact details")}>
           <FieldRow>
             <Field>
               <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
@@ -427,7 +427,7 @@ const SupplierDialog = ({
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder={t("https://example.com")}
+                placeholder="https://example.com"
                 maxLength={255}
               />
             </Field>
@@ -580,7 +580,7 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel>{t("Payment Method")}</FieldLabel>
+              <FieldLabel>{t("Payment method")}</FieldLabel>
               <Select
                 value={paymentMethod}
                 onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
@@ -595,7 +595,7 @@ const SupplierDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit Limit")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit limit")}</FieldLabel>
               <MoneyInput
                 id={`${uid}-creditLimit`}
                 currencyCode={currency}

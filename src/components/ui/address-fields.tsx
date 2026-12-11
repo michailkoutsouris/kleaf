@@ -53,7 +53,7 @@ export function AddressFields({
       {text("address", t("Address"), t("Enter street address"), 255)}
       <FieldRow>
         {text("city", t("City"), t("Enter city"), 100)}
-        {text("postalCode", t("Postal Code"), t("Enter postal code"), 20)}
+        {text("postalCode", t("Postal code"), t("Enter postal code"), 20)}
         {value.region !== undefined ? text("region", t("Region"), t("Enter region"), 100) : null}
         <CountryPicker
           id={`${idPrefix}-country`}

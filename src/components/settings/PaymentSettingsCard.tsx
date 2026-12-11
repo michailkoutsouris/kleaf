@@ -128,7 +128,7 @@ export function PaymentSettingsCard() {
               <span className="flex items-center gap-1.5">
                 BIC
                 <span className="font-normal text-muted-foreground">
-                  ({t("optional")})
+                  ({t("Optional")})
                 </span>
               </span>
             }

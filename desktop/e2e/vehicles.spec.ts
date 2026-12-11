@@ -74,7 +74,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   dialog = page.getByRole("dialog", { name: "Add Repair Order" });
   await pick(page, dialog, "Pick a vehicle", /Toyota Corolla/);
   await pick(page, dialog, "Pick a service", /Brake service/);
-  await dialog.getByRole("button", { name: "Add Line" }).first().click();
+  await dialog.getByRole("button", { name: "Add line" }).first().click();
   await dialog.getByRole("combobox").filter({ hasText: /^Labor$/ }).nth(1).click();
   await page.getByRole("option", { name: "Part", exact: true }).click();
   await pick(page, dialog, "Pick a part", /Brake Pad/);

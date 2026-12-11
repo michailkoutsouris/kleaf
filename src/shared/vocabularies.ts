@@ -232,7 +232,7 @@ export const SUPPLIER_PAYMENT_TERMS = defineEnum({
 });
 
 export const SUPPLIER_PAYMENT_METHODS = defineEnum({
-  bank_transfer: { label: "Bank Transfer" },
+  bank_transfer: { label: "Bank transfer" },
   cash: { label: "Cash" },
   check: { label: "Check" },
   credit_card: { label: "Credit Card" },
@@ -248,7 +248,7 @@ export const SUPPLIER_DEFAULTS = { type: "wholesaler", paymentTerms: "net_30", p
 export const SALE_PAYMENT_METHODS = defineEnum({
   cash: { label: "Cash" },
   card: { label: "Card" },
-  transfer: { label: "Bank Transfer" },
+  transfer: { label: "Bank transfer" },
   other: { label: "Other" },
 });
 export type SalePaymentMethod = EnumValue<typeof SALE_PAYMENT_METHODS>;
@@ -332,6 +332,13 @@ export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] a
 
 // ── Stock ───────────────────────────────────────────────────────────────────
 
+/** What a catalog entry sells: a product, a service, or a bundle of other entries. */
+export const CATALOG_ITEM_TYPES = defineEnum({
+  product: { label: "Product" },
+  service: { label: "Service" },
+  bundle: { label: "Bundle" },
+});
+
 // The common status is neutral: the accent is not spent on every row.
 export const INVENTORY_ITEM_STATUSES = defineEnum({
   active: { label: "Active", tone: "neutral" },
@@ -354,26 +361,25 @@ export type StockMovementType = EnumValue<typeof STOCK_MOVEMENT_TYPES>;
 
 // ── People and places ───────────────────────────────────────────────────────
 
-// These labels are the enum codes' own translation keys ("full_time" → "Full-time").
 export const PERSONNEL_EMPLOYMENT_TYPES = defineEnum({
-  full_time: { label: "full_time" },
-  part_time: { label: "part_time" },
-  seasonal: { label: "seasonal" },
-  contractor: { label: "contractor" },
-  temporary: { label: "temporary" },
-  intern: { label: "intern" },
+  full_time: { label: "Full-time" },
+  part_time: { label: "Part-time" },
+  seasonal: { label: "Seasonal" },
+  contractor: { label: "Contractor" },
+  temporary: { label: "Temporary" },
+  intern: { label: "Intern" },
 });
 
 export const PERSONNEL_STATUSES = defineEnum({
-  active: { label: "active", tone: "neutral" },
-  on_leave: { label: "on_leave", tone: "warning" },
-  offboarded: { label: "offboarded", tone: "neutral" },
+  active: { label: "Active", tone: "neutral" },
+  on_leave: { label: "On leave", tone: "warning" },
+  offboarded: { label: "Offboarded", tone: "neutral" },
 });
 
 export const PERSONNEL_PAY_TYPES = defineEnum({
-  salary: { label: "salary" },
-  hourly: { label: "hourly" },
-  contract: { label: "contract" },
+  salary: { label: "Salary" },
+  hourly: { label: "Hourly" },
+  contract: { label: "Contract" },
 });
 
 /** A location's kind. It is not a status, so its chip stays neutral. */

@@ -236,7 +236,7 @@ describe("/operations/sales", () => {
 
     const tableToolbar = screen.getByRole("toolbar");
     await user.click(
-      within(tableToolbar).getByRole("button", { name: "Payment Method" }),
+      within(tableToolbar).getByRole("button", { name: "Payment method" }),
     );
     const filterPopover = await screen.findByRole("dialog");
     await user.click(within(filterPopover).getByText("Card"));
@@ -285,7 +285,7 @@ describe("/operations/sales", () => {
     await user.click(screen.getAllByRole("button", { name: "More actions" })[0]);
     await user.click(screen.getByRole("menuitem", { name: "Delete sale" }));
 
-    expect(await screen.findByText("Delete Sale")).toBeInTheDocument();
+    expect(await screen.findByText("Delete sale")).toBeInTheDocument();
     const deleteDialog = screen.getByRole("alertdialog");
 
     expect(
@@ -335,16 +335,16 @@ describe("/operations/sales", () => {
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
     const salesTable = screen.getByRole("table");
-    expect(within(salesTable).getByText("Bank Transfer")).toBeInTheDocument();
+    expect(within(salesTable).getByText("Bank transfer")).toBeInTheDocument();
     expect(within(salesTable).queryByText("bank_transfer")).not.toBeInTheDocument();
 
     await user.click(
       within(screen.getByRole("toolbar")).getByRole("button", {
-        name: "Payment Method",
+        name: "Payment method",
       }),
     );
     const filterPopover = await screen.findByRole("dialog");
-    await user.click(within(filterPopover).getByText("Bank Transfer"));
+    await user.click(within(filterPopover).getByText("Bank transfer"));
 
     await waitFor(() => {
       expect(screen.getByText("Showing 1 of 3")).toBeInTheDocument();

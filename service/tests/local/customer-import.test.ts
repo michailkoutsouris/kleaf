@@ -183,7 +183,7 @@ describe("undoing an import from History", () => {
       publicIds[1],
     );
 
-    const blockers = [{ label: "sale", count: 1 }];
+    const blockers = [{ label: "Sale", count: 1 }];
     expect(await call("activity.reverseAnalyze", { id: importEntry.id })).toMatchObject({ canReverse: false, blockers });
     expect(await undo(service, importEntry.id)).toEqual({ reversed: false, blockers, reason: "blocked" });
     expect(await call("customers.listCustomers", {})).toHaveLength(3);

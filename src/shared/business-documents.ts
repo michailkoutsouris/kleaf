@@ -81,7 +81,7 @@ export const ISSUER_DETAILS = {
   taxId: "Tax ID",
   street: "Street",
   city: "City",
-  postalCode: "Postal Code",
+  postalCode: "Postal code",
 } as const;
 
 export type IssuerDetail = keyof typeof ISSUER_DETAILS;

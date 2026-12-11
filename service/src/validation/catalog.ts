@@ -16,9 +16,10 @@ import {
   z,
 } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
+import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
-const itemType = z.enum(["product", "service", "bundle"]);
+const itemType = z.enum(CATALOG_ITEM_TYPES.values);
 
 const manualTemplate = z
   .object({

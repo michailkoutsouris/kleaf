@@ -54,6 +54,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 
 const TEMPLATE_LIMIT = 2000;
 const ProductsServicesIcon = SECTION_IDENTITY_ICONS.productsServices;
@@ -314,7 +315,7 @@ const ProductsServices = () => {
         accessorKey: "itemType",
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null}>
-            {t(row.original.itemType)}
+            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
           </Badge>
         ),
         enableSorting: false,
@@ -384,7 +385,7 @@ const ProductsServices = () => {
           label: t("Name"),
           truncate: true,
           variant: "text",
-          placeholder: t("Search catalog (name, code, category)..."),
+          placeholder: t("Search catalog (name, code, category)…"),
           search: (item) => [item.id, item.customName, item.categoryLabel, item.categoryCode, item.templateName],
         },
         enableHiding: false,
@@ -401,7 +402,7 @@ const ProductsServices = () => {
         accessorFn: (item) => item.itemType,
         cell: ({ row }) => (
           <Badge tone="neutral" icon={null}>
-            {t(row.original.itemType)}
+            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
           </Badge>
         ),
         filterFn: arrIncludesExact,

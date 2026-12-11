@@ -131,7 +131,7 @@ describe("setup's business-country step", () => {
     const user = await renderGate(firstRun());
     await finishIntro(user);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country." })).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Business country" }));
     const names = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
 
