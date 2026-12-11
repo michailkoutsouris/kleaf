@@ -10,8 +10,7 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { dailySeries } from "@/lib/metric-series";
-import { addDays } from "@/shared/business-dates";
+import { thisWeekBars } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
@@ -23,7 +22,7 @@ import {
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber, RECORD_DATE } from "@/lib/formats";
+import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
@@ -98,7 +97,7 @@ const VehiclesService = () => {
     isPending: isInitialLoading,
     error: pageError,
     refetch,
-  } = useRpcQuery(api.pageData.getVehiclesPageData, {});
+  } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
 
   const data = pageData as VehiclesPageData | undefined;
   const hasResolved = pageData !== undefined;
@@ -113,16 +112,7 @@ const VehiclesService = () => {
   const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
   const { timeZone } = useBusiness();
-  // This week, Sunday to Saturday as the server counts it: a bar per day, today's the accent.
-  const week = useMemo(() => {
-    const today = businessToday(timeZone);
-    const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
-    const due = appointments.filter((appointment) => appointment.status !== "cancelled" && appointment.status !== "completed");
-    return {
-      perDay: dailySeries(due, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(today, 6 - weekday) }),
-      today: weekday,
-    };
-  }, [appointments, timeZone]);
+  const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
@@ -297,7 +287,7 @@ const VehiclesService = () => {
               title={t("Upcoming This Week")}
               value={formatNumber(metrics?.upcomingThisWeek ?? 0)}
               hint={t("This week")}
-              chart={<DayBars values={week.perDay} current={week.today} />}
+              chart={<DayBars values={week.values} current={week.current} />}
               icon={CalendarIcon}
               onSelect={() => showTab("appointments", [])}
             />

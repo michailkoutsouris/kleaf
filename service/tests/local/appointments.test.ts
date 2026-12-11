@@ -498,19 +498,30 @@ describe("the appointment flow on the internal schedule", () => {
     expect(page.metrics).toEqual({ totalAppointments: 1, openAppointments: 1, upcomingThisWeek: 0 }); // 2030 is not this week
   });
 
-  it("counts this week's open appointments and lists the customers to book", async () => {
+  it("counts this calendar week's open appointments, from the window's first weekday, and lists the customers to book", async () => {
     const { service, staffId } = await scheduleFile();
-    const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Weekly Customer", country: "GRC" });
-    const tomorrow = new Date(Date.now() + 86_400_000);
-    const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
-    const at = (time: string) => `${date}T${time}`;
-    await book(service, staffId, "", "", { scheduledStart: at("09:00"), scheduledEnd: at("10:00"), customerId: customer.publicId });
-    await book(service, staffId, "", "", { scheduledStart: at("11:00"), scheduledEnd: at("12:00"), status: "cancelled" });
+    await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-07-24T12:00:00Z")); // Wednesday
+    try {
+      const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Weekly Customer", country: "GRC" });
+      const at = (date: string) => ({ scheduledStart: `${date}T09:00`, scheduledEnd: `${date}T10:00` });
+      await book(service, staffId, "", "", { ...at(MONDAY), customerId: customer.publicId }); // earlier this week: still counts
+      await book(service, staffId, "", "", at("2030-07-28")); // Sunday
+      await book(service, staffId, "", "", at("2030-07-29")); // next Monday
+      await book(service, staffId, "", "", { ...at("2030-07-25"), status: "cancelled" });
 
-    const page = await call(service, "pageData.getAppointmentsPageData");
-    // The cancelled one is no longer open.
-    expect(page.metrics).toEqual({ totalAppointments: 2, openAppointments: 1, upcomingThisWeek: 1 });
-    expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, fullName: "Weekly Customer" })]);
+      const page = await call(service, "pageData.getAppointmentsPageData");
+      // A week from Monday unless the window says otherwise; the cancelled one is no longer open.
+      expect(page.metrics).toEqual({ totalAppointments: 4, openAppointments: 3, upcomingThisWeek: 2 });
+      expect(page.customers).toEqual([expect.objectContaining({ id: customer.publicId, fullName: "Weekly Customer" })]);
+      // A week from Sunday ends on Saturday; the Vehicles tile counts the same week.
+      expect((await call(service, "pageData.getAppointmentsPageData", { weekStartsOn: 0 })).metrics.upcomingThisWeek).toBe(1);
+      expect((await call(service, "pageData.getVehiclesPageData", { weekStartsOn: 0 })).metrics.upcomingThisWeek).toBe(1);
+      expect((await call(service, "pageData.getVehiclesPageData")).metrics.upcomingThisWeek).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

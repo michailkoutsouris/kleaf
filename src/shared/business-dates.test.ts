@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, appointmentUtcRange, daysBetween, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
+import { addDays, addMonths, appointmentUtcRange, calendarWeek, daysBetween, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
 
 describe("zonedDateTimeToUtc", () => {
   it("converts Athens wall time using the date-specific offset", () => {
@@ -51,5 +51,15 @@ describe("daysBetween", () => {
     expect(daysBetween("2026-10-24", "2026-10-26")).toBe(2);
     expect(daysBetween("2026-03-28", "2026-03-30")).toBe(2);
     expect(daysBetween("2026-03-30", "2026-03-28")).toBe(-2);
+  });
+});
+
+describe("calendarWeek", () => {
+  it("runs from the week's first weekday to the next one", () => {
+    // 2030-07-24 is a Wednesday.
+    expect(calendarWeek("2030-07-24", 1)).toEqual({ start: "2030-07-22", end: "2030-07-29" });
+    expect(calendarWeek("2030-07-24", 0)).toEqual({ start: "2030-07-21", end: "2030-07-28" });
+    expect(calendarWeek("2030-07-21", 1)).toEqual({ start: "2030-07-15", end: "2030-07-22" });
+    expect(calendarWeek("2030-07-27", 6)).toEqual({ start: "2030-07-27", end: "2030-08-03" });
   });
 });

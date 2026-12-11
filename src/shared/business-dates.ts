@@ -165,6 +165,15 @@ export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /**
+ * The calendar week holding a date: its first day (the weekday `weekStartsOn`,
+ * 0 Sunday to 6 Saturday, as date-fns counts) and the first day of the next.
+ */
+export function calendarWeek(date: string, weekStartsOn: number): { start: string; end: string } {
+  const start = addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() - weekStartsOn + 7) % 7));
+  return { start, end: addDays(start, 7) };
+}
+
+/**
  * A calendar date moved by whole months, kept in the target month: 31 January
  * + 1 month is 28 (or 29) February, never a day in March.
  */

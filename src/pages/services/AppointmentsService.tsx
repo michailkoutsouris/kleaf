@@ -16,14 +16,13 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { dailySeries } from "@/lib/metric-series";
-import { addDays } from "@/shared/business-dates";
+import { thisWeekBars } from "@/lib/metric-series";
 import { SettingsStack } from "@/components/ui/settings-panel";
 import { StaleDataNotice } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/lib/locations-storage";
@@ -35,7 +34,6 @@ import type { StaffAvailabilityRecord } from "@/lib/staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
-import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
 type ProductsServicesPageData = {
   catalog: StoreCatalogItem[];
@@ -55,7 +53,7 @@ const AppointmentsService = () => {
     refetch: reloadAppointments,
   } = useRpcQuery(
     api.pageData.getAppointmentsPageData,
-    {},
+    { weekStartsOn: weekStartsOn() },
   );
 
   const { data: productsData, isPending: productsInitialLoading } =
@@ -85,16 +83,7 @@ const AppointmentsService = () => {
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const { timeZone } = useBusiness();
-  // The week ahead, a bar per day, as the server counts it: open appointments from now on.
-  const upcomingPerDay = useMemo(() => {
-    const now = Date.now();
-    const upcoming = appointments.filter(
-      (appointment) =>
-        Date.parse(appointment.scheduledStart ?? "") >= now &&
-        UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled"),
-    );
-    return dailySeries(upcoming, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(businessToday(timeZone), 6) });
-  }, [appointments, timeZone]);
+  const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
   const topicCount = catalog.filter(
     (item) => item.isAppointmentTopic !== false,
   ).length;
@@ -164,8 +153,8 @@ const AppointmentsService = () => {
             <MetricTile
               title={t("Upcoming This Week")}
               value={formatNumber(counts?.upcomingThisWeek ?? 0)}
-              hint={t("Next 7 days")}
-              chart={<DayBars values={upcomingPerDay} current={0} />}
+              hint={t("This week")}
+              chart={<DayBars values={week.values} current={week.current} />}
               icon={CalendarIcon}
               onSelect={() => handleTabChange("appointments")}
             />

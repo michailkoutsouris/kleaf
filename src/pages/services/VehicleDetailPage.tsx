@@ -13,7 +13,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { PageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
+import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
@@ -77,7 +77,7 @@ const VehicleDetailPage = () => {
   const { id: vehicleId } = useParams();
   const navigate = useNavigate();
 
-  const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, {});
+  const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
   // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
   const data = pageData as unknown as VehiclesPageData | undefined;
 

@@ -5,10 +5,10 @@
 // business's weekly hours, special hours and closures are their fallback. A
 // staff member's time off and one-day hours are their availability entries
 // (staffAvailability.*), read through staffDay below, here and in the window.
-import { zonedDateTimeToUtc } from "./business-dates";
+import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
 import type { EnumValue } from "./vocabulary";
-import type { STAFF_AVAILABILITY_KINDS } from "./vocabularies";
+import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus, type STAFF_AVAILABILITY_KINDS } from "./vocabularies";
 
 export { isoWeekday };
 
@@ -81,6 +81,26 @@ export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSe
     specialHours: s.specialHours && typeof s.specialHours === "object" ? s.specialHours : {},
     hours: { ...DEFAULT_OPENING_HOURS, ...(s.hours ?? {}) },
   };
+}
+
+/** The first day of a week when nothing says otherwise: Monday (ISO). */
+export const DEFAULT_WEEK_STARTS_ON = 1;
+
+/**
+ * THE 'This week' appointments of the Appointments and Vehicles tiles: an
+ * upcoming status, on a day of the calendar week holding `today` (business
+ * dates: `scheduledStart` is a wall-clock time in the business time zone).
+ */
+export function dueThisWeek<T extends { scheduledStart?: string | null; status?: string | null }>(
+  appointments: readonly T[],
+  today: string,
+  weekStartsOn: number,
+): T[] {
+  const { start, end } = calendarWeek(today, weekStartsOn);
+  return appointments.filter((appointment) => {
+    const day = appointment.scheduledStart?.slice(0, 10) ?? "";
+    return day >= start && day < end && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
+  });
 }
 
 // ── slot engine ─────────────────────────────────────────────────────────────

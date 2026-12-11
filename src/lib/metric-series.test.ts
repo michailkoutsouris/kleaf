@@ -7,11 +7,14 @@ import {
   monthlySeries,
   monthToDate,
   periodFigures,
+  thisWeekBars,
 } from "@/lib/metric-series";
+import { setFormatOverride } from "@/lib/formats";
 import { addDays } from "@/shared/business-dates";
 
 afterEach(() => {
   vi.useRealTimers();
+  setFormatOverride(null);
 });
 
 const timeZone = "Europe/Athens";
@@ -90,5 +93,22 @@ describe("monthlySeries and monthToDate", () => {
 
   it("keeps this month's days of a daily series", () => {
     expect(monthToDate([1, 2, 3, 4, 5], "2026-11-03")).toEqual([3, 4, 5]);
+  });
+});
+
+describe("thisWeekBars", () => {
+  it("draws the calendar week from the format locale's first weekday, counting what the service counts", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-07-24T09:00:00Z")); // Wednesday in Athens
+    const appointments = [
+      { scheduledStart: "2030-07-22T09:00", status: "scheduled" }, // Monday
+      { scheduledStart: "2030-07-24T10:00", status: "confirmed" },
+      { scheduledStart: "2030-07-24T11:00", status: "cancelled" },
+      { scheduledStart: "2030-07-28T09:00", status: "scheduled" }, // Sunday
+    ];
+    setFormatOverride("el-GR"); // weeks from Monday
+    expect(thisWeekBars(appointments, timeZone)).toEqual({ values: [1, 0, 1, 0, 0, 0, 1], current: 2 });
+    setFormatOverride("en-US"); // weeks from Sunday
+    expect(thisWeekBars(appointments, timeZone)).toEqual({ values: [0, 1, 0, 1, 0, 0, 0], current: 3 });
   });
 });

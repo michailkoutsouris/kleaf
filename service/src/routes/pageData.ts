@@ -2,10 +2,10 @@
 // read, composed from the entity modules' own list reads. The entity modules
 // never import each other for a page; this is the one place that does.
 import { addDays, addMonths, dateInTimeZone } from "../../../src/shared/business-dates";
-import { DATE_RE } from "../../../src/shared/schedule";
+import { DATE_RE, dueThisWeek } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
-import { ACTIVE_PURCHASE_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
+import { ACTIVE_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { owed, totalsByCurrency } from "../local/balances";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
@@ -191,18 +191,13 @@ const getRegisterClosurePageData = defineHandler(async (ctx) => {
 
 const getAppointmentsPageData = defineHandler(async (ctx) => {
   const [appointments, customers] = await Promise.all([all(listServiceAppointments, ctx), all(listCustomers, ctx)]);
-  const now = Date.now();
-  const weekEnd = now + 7 * 86_400_000;
   return {
     appointments,
     customers,
     metrics: {
       totalAppointments: appointments.length,
       openAppointments: appointments.filter((appointment) => !["completed", "cancelled", "no_show"].includes(appointment.status ?? "scheduled")).length,
-      upcomingThisWeek: appointments.filter((appointment) => {
-        const start = Date.parse(appointment.scheduledStartUtc ?? "");
-        return start >= now && start < weekEnd && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
-      }).length,
+      upcomingThisWeek: dueThisWeek(appointments, ctx.session.today, ctx.args.weekStartsOn).length,
     },
   };
 });
@@ -220,7 +215,7 @@ const getVehiclesPageData = defineHandler(async (ctx) => {
   ]);
   return {
     vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems,
-    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, ctx.session.timeZone, ctx.session.today),
+    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, ctx.session.today, ctx.args.weekStartsOn),
   };
 });
 

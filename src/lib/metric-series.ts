@@ -4,8 +4,9 @@
 // where midnight falls, formats.ts), so a sale at 00:30 counts for the day the
 // business is in, not the computer's.
 
-import { businessDate, businessToday } from "@/lib/formats";
-import { addDays } from "@/shared/business-dates";
+import { businessDate, businessToday, weekStartsOn } from "@/lib/formats";
+import { addDays, calendarWeek, daysBetween } from "@/shared/business-dates";
+import { dueThisWeek } from "@/shared/schedule";
 
 /** The periods a tile's switch cycles through, in order. "all" is for a figure that has always been all-time. */
 export type MetricPeriod = "all" | "today" | "7d" | "30d";
@@ -130,4 +131,22 @@ export function monthlySeries<T>(
     key = `${year}-${String(month).padStart(2, "0")}`;
   }
   return series;
+}
+
+/**
+ * The bars of a 'This week' tile: one per day of the calendar week holding
+ * today (from the window's first weekday), counting the appointments the
+ * service counts for the tile (dueThisWeek), and today's index.
+ */
+export function thisWeekBars(
+  appointments: readonly { scheduledStart?: string | null; status?: string | null }[],
+  timeZone: string,
+): { values: number[]; current: number } {
+  const today = businessToday(timeZone);
+  const { start } = calendarWeek(today, weekStartsOn());
+  const due = dueThisWeek(appointments, today, weekStartsOn());
+  return {
+    values: dailySeries(due, (appointment) => appointment.scheduledStart, { timeZone, days: 7, end: addDays(start, 6) }),
+    current: daysBetween(start, today),
+  };
 }
