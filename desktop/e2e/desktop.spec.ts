@@ -23,7 +23,7 @@ import {
   unlock,
   workspace,
 } from "./app";
-import { LANGUAGES, type Language } from "../../src/lib/i18n";
+import { interpolate, LANGUAGES, type Language } from "../../src/shared/i18n-core";
 import { de } from "../../src/lib/translations/de";
 import { en } from "../../src/lib/translations/en";
 import { es } from "../../src/lib/translations/es";
@@ -513,6 +513,17 @@ const keysByEnglishText = new Map<string, string[]>();
 for (const [key, text] of Object.entries(en)) {
   keysByEnglishText.set(text, [...(keysByEnglishText.get(text) ?? []), key]);
 }
+// Keys with {{slots}} as patterns, so shown text with its values filled in still finds its key.
+const slottedKeys = Object.keys(en)
+  .filter((key) => key.includes("{{"))
+  .map((key) => ({ key, pattern: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\{(\w+)\}\}/g, "(?<$1>.+?)")}$`) }));
+const slotted = (text: string, table: Record<string, string>) => {
+  for (const { key, pattern } of slottedKeys) {
+    const values = pattern.exec(text)?.groups;
+    if (values) return [interpolate(table[key] ?? key, values)];
+  }
+  return undefined;
+};
 
 // A period the app words through Intl rather than a key ("15 minutes", "1 hour"),
 // as `lang` words it.
@@ -543,7 +554,7 @@ const untranslated = (english: string[], shown: string[], table: Record<string, 
   english.flatMap((text, i) => {
     const expected = keysByEnglishText.has(text)
       ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
-      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ?? [periodIn(text, lang) ?? table[text] ?? text]);
+      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ?? slotted(text, table) ?? [periodIn(text, lang) ?? table[text] ?? text]);
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 

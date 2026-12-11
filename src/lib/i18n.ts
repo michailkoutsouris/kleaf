@@ -10,22 +10,7 @@ import {
 
 import { translationTable } from "./translations";
 
-export { isLanguage, LANGUAGE_CODES, type Language, type TranslationParams } from "../shared/i18n-core";
-
-/**
- * Every shipped language by its own name, with its native-speaker review. The
- * picker marks a language beta while its review is `pending`; once a native
- * speaker's corrections are merged, replace that with `reviewed` naming the
- * reviewer and the date.
- */
-export const LANGUAGES: Record<Language, { name: string; review: { reviewed: string } | { pending: string } }> = {
-  el: { name: "Ελληνικά", review: { reviewed: "Greek is the app's original language." } },
-  en: { name: "English", review: { reviewed: "English is the source text." } },
-  de: { name: "Deutsch", review: { pending: "Drafted with AI; no native-speaker review yet." } },
-  fr: { name: "Français", review: { pending: "Drafted with AI; no native-speaker review yet." } },
-  es: { name: "Español", review: { pending: "Drafted with AI; no native-speaker review yet." } },
-  it: { name: "Italiano", review: { pending: "Drafted with AI; no native-speaker review yet." } },
-};
+export { isLanguage, LANGUAGE_CODES, LANGUAGES, type Language, type TranslationParams } from "../shared/i18n-core";
 
 // The one place the chosen language is kept. Nothing is stored until the user
 // chooses, so until then the app follows the computer's language.

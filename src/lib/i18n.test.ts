@@ -117,6 +117,11 @@ describe("translation files", () => {
   it("hold no untranslatable keys or three-dot ellipses", () => {
     expect(Object.keys(english).filter((key) => key.includes("...") || /^https?:|^[a-z]+_[a-z_]+$/.test(key))).toEqual([]);
   });
+
+  // "warning(s)" reads badly in every language; a count gets a "1 …" key and a "{{count}} …s" key.
+  it("hold no (s) plurals", () => {
+    expect(Object.keys(english).filter((key) => key.includes("(s)"))).toEqual([]);
+  });
 });
 
 // Every key a t() call names exists, and every key is shown somewhere: as a

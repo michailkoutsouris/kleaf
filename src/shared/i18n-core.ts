@@ -1,10 +1,25 @@
 // The translation core the window (src/lib/i18n.ts), the local service and the
 // desktop main process (desktop/messages.ts) share. Each brings its own table;
-// this file holds no text, so the main process never bundles the window's.
+// this file holds no translated text, so the main process never bundles the window's.
 
 /** Every shipped language, in picker order. */
 export const LANGUAGE_CODES = ["el", "en", "de", "fr", "es", "it"] as const;
 export type Language = (typeof LANGUAGE_CODES)[number];
+
+/**
+ * Every shipped language by its own name, with its native-speaker review. The
+ * picker marks a language beta while its review is `pending`; once a native
+ * speaker's corrections are merged, replace that with `reviewed` naming the
+ * reviewer and the date.
+ */
+export const LANGUAGES: Record<Language, { name: string; review: { reviewed: string } | { pending: string } }> = {
+  el: { name: "Ελληνικά", review: { reviewed: "Greek is the app's original language." } },
+  en: { name: "English", review: { reviewed: "English is the source text." } },
+  de: { name: "Deutsch", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  fr: { name: "Français", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  es: { name: "Español", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+  it: { name: "Italiano", review: { pending: "Drafted with AI; no native-speaker review yet." } },
+};
 
 /** English is the source text, so it is the language of last resort. */
 export const FALLBACK_LANGUAGE: Language = "en";

@@ -152,7 +152,7 @@ describe("RegisterClosureDialog", () => {
     fillMoney("register-closure-closing-cash", "110");
 
     expect(
-      screen.getByText("Saving will record 2 reconciliation warning(s)"),
+      screen.getByText("Saving will record 2 reconciliation warnings"),
     ).toBeInTheDocument();
   });
 

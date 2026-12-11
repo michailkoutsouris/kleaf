@@ -8,11 +8,11 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { LANGUAGE_CODES } from "../../src/shared/i18n-core";
 import { goTo, launch, workspace } from "./app";
 
 const OUT = process.env.STORE_SHOTS;
 const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
-const LANGUAGES = ["en", "el", "de", "fr", "es", "it"];
 const PAGES: [string, string][] = [
   ["1-dashboard", "/dashboard"],
   ["2-sales", "/operations/sales"],
@@ -33,7 +33,7 @@ test("store shots", async () => {
     const today = new Date().toISOString().slice(0, 10);
     const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
     expect(made.status, made.stderr).toBe(0);
-    for (const language of LANGUAGES) {
+    for (const language of LANGUAGE_CODES) {
       mkdirSync(join(OUT!, language), { recursive: true });
       let page: Page;
       ({ app, page } = await launch(space.userData, {}, [file], { keepLanguage: true }));
