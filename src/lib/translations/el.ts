@@ -1367,8 +1367,6 @@ export const el: Record<string, string> = {
   "This booking will be permanently deleted.": "Η κράτηση θα διαγραφεί οριστικά.",
   "Couldn't save": "Δεν ήταν δυνατή η αποθήκευση",
   "No sales recorded in this quarter.": "Δεν έχουν καταγραφεί πωλήσεις για αυτό το τρίμηνο.",
-  "Drag to resize this column. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της στήλης. Διπλό κλικ για αυτόματη προσαρμογή.",
-  "Drag to resize this row. Double-click to auto-fit.": "Σύρετε για αλλαγή μεγέθους αυτής της γραμμής. Διπλό κλικ για αυτόματη προσαρμογή.",
   "Reset layout": "Επαναφορά διάταξης",
   "Quotes": "Προσφορές",
   "Supplied products": "Προϊόντα που προμηθεύει",
@@ -2822,4 +2820,6 @@ export const el: Record<string, string> = {
   "Special hours": "Ειδικό ωράριο",
   "Set recurring working hours and breaks for each staff member.": "Ορίστε επαναλαμβανόμενες ώρες εργασίας και διαλείμματα για κάθε μέλος του προσωπικού.",
   "Time off and special working hours for each staff member, once or repeating.": "Άδειες και ειδικό ωράριο για κάθε μέλος του προσωπικού, μία φορά ή επαναλαμβανόμενα.",
+  "Drag to resize the day columns. Double-click to reset.": "Σύρετε για αλλαγή πλάτους των στηλών των ημερών. Διπλό κλικ για επαναφορά.",
+  "Drag to resize the rows. Double-click to reset.": "Σύρετε για αλλαγή ύψους των γραμμών. Διπλό κλικ για επαναφορά.",
 };

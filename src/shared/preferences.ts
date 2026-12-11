@@ -21,12 +21,24 @@ const texts: Parse<string[]> = (value) =>
 const object = <T extends object>(value: unknown) =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as T) : undefined;
 
+/** Each view's sizes, keeping only the numbers: an older or damaged entry reads as no size. */
+const calendarLayouts: Parse<Record<string, CalendarLayout>> = (value) => {
+  const views = object<Record<string, unknown>>(value);
+  if (!views) return undefined;
+  return Object.fromEntries(
+    Object.entries(views).map(([view, sizes]) => {
+      const { col, row } = object<Record<string, unknown>>(sizes) ?? {};
+      return [view, { ...(finite(col) ? { col: finite(col) } : {}), ...(finite(row) ? { row: finite(row) } : {}) }];
+    }),
+  );
+};
+
 export type ThemePreference = "light" | "dark" | "system";
 export type CornersPreference = "rounded" | "sharp";
 export type MasterKey = "alt" | "meta" | "control";
 export type CalendarView = "dayGridMonth" | "timeGridWeek" | "timeGridDay" | "listWeek";
-/** Column widths and row heights the owner dragged, per calendar view. */
-export type CalendarLayoutOverrides = { cols: Record<string, number>; rows: Record<string, number> };
+/** The day columns' width and the rows' height the owner dragged, in pixels, for one calendar view. */
+export type CalendarLayout = { col?: number; row?: number };
 /** The schedule's last state; its component checks each field against what it offers. */
 export type AppointmentSchedulePreference = {
   view?: string;
@@ -52,7 +64,7 @@ const definitions = {
   sidebarPins: { fallback: [] as string[], parse: texts },
   navClosedGroups: { fallback: [] as string[], parse: texts },
   calendarView: { fallback: "timeGridWeek" as CalendarView, parse: oneOf("dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek") },
-  calendarLayout: { fallback: {} as Record<string, CalendarLayoutOverrides>, parse: object<Record<string, CalendarLayoutOverrides>> },
+  calendarLayout: { fallback: {} as Record<string, CalendarLayout>, parse: calendarLayouts },
   appointmentSchedule: { fallback: {} as AppointmentSchedulePreference, parse: object<AppointmentSchedulePreference> },
 };
 
@@ -123,11 +135,8 @@ export function migratePreferences(storage: Storage) {
   moved.sidebarPins = json(take("kleaf_sidebar_pins"));
   moved.navClosedGroups = json(take("kleaf_nav_closed_groups"));
   moved.calendarView = take("kleaf_operations_calendar_view");
-  const layouts: Record<string, unknown> = {};
-  for (const key of Object.keys(storage)) {
-    if (key.startsWith(LEGACY_CALENDAR_LAYOUT_PREFIX)) layouts[key.slice(LEGACY_CALENDAR_LAYOUT_PREFIX.length)] = json(take(key));
-  }
-  if (Object.keys(layouts).length) moved.calendarLayout = layouts;
+  // The old per-day column sizes mean nothing to the calendar now: they go.
+  for (const key of Object.keys(storage)) if (key.startsWith(LEGACY_CALENDAR_LAYOUT_PREFIX)) take(key);
   const schedule = object<AppointmentSchedulePreference & { dragLocked?: boolean }>(json(take("kleaf:appointments:schedule")));
   if (schedule) {
     // Before the interaction mode there was a drag lock: locked meant browsing.

@@ -84,7 +84,8 @@ describe("migratePreferences", () => {
     expect(getPreference("sidebarWidth")).toBe(300);
     expect(getPreference("sidebarPins")).toEqual(["/dashboard", "/operations/sales"]);
     expect(getPreference("calendarView")).toBe("listWeek");
-    expect(getPreference("calendarLayout")).toEqual({ timeGridWeek: { cols: { a: 100 }, rows: {} } });
+    expect(getPreference("calendarLayout")).toEqual({});
+    expect(localStorage.getItem("kleaf_operations_calendar_layout_v1:timeGridWeek")).toBeNull();
     expect(getPreference("appointmentSchedule")).toEqual({ view: "week", interactionMode: "locked" });
     expect(localStorage.getItem("language")).toBeNull();
     expect(localStorage.getItem("kleaf:preferences-version")).toBe(String(PREFERENCES_VERSION));

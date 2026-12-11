@@ -1368,8 +1368,6 @@ export const it: Record<string, string> = {
   "This booking will be permanently deleted.": "Questa prenotazione verrà eliminata definitivamente.",
   "Couldn't save": "Impossibile salvare",
   "No sales recorded in this quarter.": "Nessuna vendita registrata in questo trimestre.",
-  "Drag to resize this column. Double-click to auto-fit.": "Trascinare per ridimensionare questa colonna. Doppio clic per adattare automaticamente.",
-  "Drag to resize this row. Double-click to auto-fit.": "Trascinare per ridimensionare questa riga. Doppio clic per adattare automaticamente.",
   "Reset layout": "Ripristina layout",
   "Quotes": "Preventivi",
   "Supplied products": "Prodotti forniti",
@@ -2823,4 +2821,6 @@ export const it: Record<string, string> = {
   "Special hours": "Orario speciale",
   "Set recurring working hours and breaks for each staff member.": "Imposti orari di lavoro ricorrenti e pause per ogni membro del personale.",
   "Time off and special working hours for each staff member, once or repeating.": "Assenze e orari speciali per ogni membro del personale, una tantum o ricorrenti.",
+  "Drag to resize the day columns. Double-click to reset.": "Trascinare per ridimensionare le colonne dei giorni. Doppio clic per ripristinare.",
+  "Drag to resize the rows. Double-click to reset.": "Trascinare per ridimensionare le righe. Doppio clic per ripristinare.",
 };

@@ -1,4 +1,4 @@
-/* The calendar page's FullCalendar (pages/services/CalendarService.tsx, calendar-layout.ts).
+/* The calendar page's FullCalendar (pages/services/CalendarService.tsx, calendar-layout.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
 /* ── Calendar (FullCalendar) ─────────────────────────────────────────── *
@@ -36,7 +36,7 @@
   border-bottom: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
 }
 
 .kleaf-calendar-shell {
@@ -54,11 +54,27 @@
   overflow-y: hidden;
 }
 
-/* A week or month never squeezes a day under six rem; a column the person
-   widened (--kleaf-calendar-min-width) makes the frame scroll sideways. */
+/* A week or month never squeezes a day under six rem. The day columns' width
+   the person set (--kleaf-calendar-col, calendar-layout.tsx) makes the
+   calendar at least that wide a column, and the frame scrolls sideways. */
+.kleaf-calendar-shell {
+  --kleaf-calendar-days: 7;
+  --kleaf-calendar-axis: 0px;
+}
+
 .kleaf-calendar-view-dayGridMonth,
 .kleaf-calendar-view-timeGridWeek {
   --kleaf-calendar-floor: 42rem;
+}
+
+.kleaf-calendar-view-timeGridWeek,
+.kleaf-calendar-view-timeGridDay {
+  /* About the width FullCalendar gives the hour labels. */
+  --kleaf-calendar-axis: 4rem;
+}
+
+.kleaf-calendar-view-timeGridDay {
+  --kleaf-calendar-days: 1;
 }
 
 .kleaf-calendar-shell .fc {
@@ -66,11 +82,11 @@
   min-width: max(
     100%,
     var(--kleaf-calendar-floor, 0px),
-    var(--kleaf-calendar-min-width, 0px)
+    calc(var(--kleaf-calendar-axis) + var(--kleaf-calendar-days) * var(--kleaf-calendar-col, 0px))
   );
   color: hsl(var(--foreground));
   font-family: inherit;
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
 }
 
 /* The frame draws the outer edge. */
@@ -98,15 +114,17 @@
   border-width: 0;
 }
 
-/* Day names: a table header's type, with no band (like the list tables). */
+/* Day names: a table header's type, with no band (like the list tables). The
+   cell holds its column's divider. */
 .kleaf-calendar-shell .fc .fc-col-header-cell {
+  position: relative;
   background: transparent;
 }
 
 .kleaf-calendar-shell .fc .fc-col-header-cell-cushion {
   padding: 0.4375rem 0.5rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
@@ -124,7 +142,7 @@
   border-radius: 999px;
   padding: 0.125rem 0.375rem;
   color: hsl(var(--foreground));
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-medium);
   line-height: 1.25rem;
@@ -146,15 +164,31 @@
   color: hsl(var(--muted-foreground));
 }
 
-/* Week and day: half-hour slots, quiet hour labels. */
+/* Week and day: half-hour slots (the height the person set, else 1.75rem),
+   quiet hour labels, each holding the rows' divider. */
 .kleaf-calendar-shell .fc .fc-timegrid-slot {
-  height: 1.75rem;
+  height: var(--kleaf-calendar-row, 1.75rem);
+}
+
+.kleaf-calendar-shell .fc .fc-timegrid-slot-label {
+  position: relative;
+}
+
+/* Month: a week at least as tall as the person set. The day's number holds
+   the rows' divider; unpositioned (it keeps its z-index as a flex item), it
+   lets the divider sit on the day's own bottom edge. */
+.kleaf-calendar-view-dayGridMonth .fc .fc-daygrid-day-frame {
+  min-height: var(--kleaf-calendar-row, 100%);
+}
+
+.kleaf-calendar-view-dayGridMonth .fc .fc-daygrid-day-number {
+  position: static;
 }
 
 .kleaf-calendar-shell .fc .fc-timegrid-slot-label-cushion,
 .kleaf-calendar-shell .fc .fc-timegrid-axis-cushion {
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: theme(fontSize.mini);
   font-variant-numeric: tabular-nums;
 }
 
@@ -176,7 +210,7 @@
   ) !important;
   box-shadow: none;
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-weight: var(--font-weight-medium);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -204,7 +238,7 @@
 
 .kleaf-calendar-shell .fc .fc-event-time {
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: theme(fontSize.mini);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-weight-regular);
 }
@@ -238,7 +272,7 @@
   border-radius: var(--radius-sm);
   padding: 0 0.375rem;
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: theme(fontSize.mini);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
@@ -259,7 +293,7 @@
   border-bottom: 1px solid hsl(var(--border));
   background: transparent;
   padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
   font-weight: var(--font-weight-medium);
 }
 
@@ -273,7 +307,7 @@
 .kleaf-calendar-shell .fc .fc-list-day-cushion {
   background: hsl(var(--fill-sunken));
   padding: 0.375rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
 }
 
 .kleaf-calendar-shell .fc .fc-list-day-text,
@@ -298,7 +332,7 @@
 
 .kleaf-calendar-shell .fc .fc-list-event td {
   padding: 0.4375rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
 }
 
 .kleaf-calendar-shell .fc .fc-list-event-time {
@@ -317,10 +351,11 @@
 .kleaf-calendar-shell .fc .fc-list-empty {
   background: transparent;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: theme(fontSize.control);
 }
 
-/* The dividers the person drags to resize a day column or a row. */
+/* The dividers the person drags to resize the day columns or the rows, on the
+   trailing edge of a day name, an hour label or a month day. */
 .kleaf-resize-handle {
   position: absolute;
   z-index: 6;

@@ -17,7 +17,7 @@ import interactionPlugin from "@fullcalendar/interaction";
 import { CalendarEventDetailDialog } from "@/components/calendar/CalendarEventDetailDialog";
 import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { CalendarExportDialog } from "@/components/calendar/CalendarExportDialog";
-import { useCalendarLayoutResize } from "@/components/calendar/calendar-layout";
+import { useCalendarLayout } from "@/components/calendar/calendar-layout";
 import {
   CALENDAR_VIEW_VALUES,
   VIEW_OPTIONS,
@@ -93,10 +93,6 @@ const CalendarService = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
 
-  // Bumped whenever FullCalendar re-renders (datesSet fires), so the resize
-  // handles are attached to the fresh DOM.
-  const [calendarLayoutTick, setCalendarLayoutTick] = useState(0);
-
   const queryArgs = useMemo(() => range, [range]);
 
   const {
@@ -153,12 +149,7 @@ const CalendarService = () => {
     [visibleEvents],
   );
 
-  const { hasLayoutOverrides, resetLayout } = useCalendarLayoutResize({
-    shellRef: calendarShellRef,
-    view: currentView,
-    events: visibleEvents,
-    renderTick: calendarLayoutTick,
-  });
+  const layout = useCalendarLayout({ view: currentView, shellRef: calendarShellRef, calendarRef });
 
   const calendarEventCounts = useMemo(() => {
     const counts = new Map<CalendarSourceId, number>();
@@ -229,8 +220,6 @@ const CalendarService = () => {
         }
         return next;
       });
-      // Re-attach our resize handles against the freshly-rendered DOM.
-      setCalendarLayoutTick((tick) => tick + 1);
     },
     [],
   );
@@ -391,8 +380,8 @@ const CalendarService = () => {
                     onCheckedChange={handleShowAllCalendarsChange}
                   />
                 </FieldToggle>
-                {hasLayoutOverrides ? (
-                  <Button type="button" variant="outline" size="sm" onClick={resetLayout}>
+                {layout.hasLayout ? (
+                  <Button type="button" variant="outline" size="sm" onClick={layout.resetLayout}>
                     <ArrowCounterClockwiseIcon />
                     {t("Reset layout")}
                   </Button>
@@ -438,6 +427,7 @@ const CalendarService = () => {
           <div
             ref={calendarShellRef}
             className={`kleaf-calendar-shell kleaf-calendar-view-${currentView}`}
+            style={layout.style}
           >
             <FullCalendar
               ref={calendarRef}
@@ -480,9 +470,9 @@ const CalendarService = () => {
               slotEventOverlap={false}
               views={{
                 // A packed day keeps what fits and puts the rest behind its "+N" link.
-                dayGridMonth: { dayMaxEvents: true },
-                timeGridWeek: { dayMaxEvents: false, dayMaxEventRows: false },
-                timeGridDay: { dayMaxEvents: false, dayMaxEventRows: false },
+                dayGridMonth: { dayMaxEvents: true, dayHeaderContent: layout.dayHeaderContent, dayCellContent: layout.dayCellContent },
+                timeGridWeek: { dayMaxEvents: false, dayMaxEventRows: false, dayHeaderContent: layout.dayHeaderContent, slotLabelContent: layout.slotLabelContent },
+                timeGridDay: { dayMaxEvents: false, dayMaxEventRows: false, dayHeaderContent: layout.dayHeaderContent, slotLabelContent: layout.slotLabelContent },
               }}
             />
           </div>

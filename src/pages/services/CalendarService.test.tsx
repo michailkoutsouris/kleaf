@@ -32,6 +32,7 @@ vi.mock("@fullcalendar/react", async () => {
           prev: navigateMock,
           next: navigateMock,
           today: navigateMock,
+          updateSize: () => undefined,
         }),
       }));
 
