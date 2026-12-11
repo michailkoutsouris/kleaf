@@ -121,7 +121,7 @@ describe("repair orders in History", () => {
     expect(completion).toMatchObject({ action: "update", entityType: "repair_order", changeSource: "desktop" });
     expect(await call("activity.reverseAnalyze", { id: completion.id })).toMatchObject({
       canReverse: false,
-      blockers: [{ label: "completed or invoiced repair order", count: 1 }],
+      blockers: [{ label: "Completed or invoiced repair order", count: 1 }],
     });
 
     const draft = await mutate("repairOrders.upsertRepairOrder", { vehicleId, status: "draft", items: [] });

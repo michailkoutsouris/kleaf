@@ -724,7 +724,7 @@ function FilterTrigger({
           ) : null}
         </Button>
       </PopoverTrigger>
-      {active ? <FilterClearButton label={`${t("Clear")} ${title}`} onClick={onClear} /> : null}
+      {active ? <FilterClearButton label={t("Clear {{filter}}", { filter: title })} onClick={onClear} /> : null}
     </div>
   );
 }

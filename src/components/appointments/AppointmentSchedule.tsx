@@ -1238,9 +1238,7 @@ function ScheduleGrid({
                         column.locationId,
                       );
                     }}
-                    aria-label={`${t("New appointment")} ${formatTime(
-                      quickCreateTarget.startMinute,
-                    )}`}
+                    aria-label={t("New appointment {{time}}", { time: formatTime(quickCreateTarget.startMinute) })}
                   >
                     <PlusIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
                     <span>

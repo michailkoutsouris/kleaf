@@ -29,7 +29,7 @@ export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, on
   const acceptReason =
     status === "accepted"
       ? quote?.acceptedSalePublicId
-        ? `${t("Already converted to a sale.")} ${quote.acceptedSalePublicId}`
+        ? t("Already converted to sale {{sale}}.", { sale: quote.acceptedSalePublicId })
         : t("Already converted to a sale.")
       : status === "declined"
         ? t("This quote was declined.")

@@ -243,7 +243,7 @@ const RegisterClosuresTable = ({
         return (
           <DataTableAmountText
             className={off ? "text-warning-foreground" : row.original.suggestion ? "text-muted-foreground" : undefined}
-            title={off ? `${t("Expected")} ${formatAmount(expected(row.original))}` : undefined}
+            title={off ? t("Expected {{amount}}", { amount: formatAmount(expected(row.original)) }) : undefined}
           >
             {formatAmount(amount(row.original))}
           </DataTableAmountText>

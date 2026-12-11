@@ -278,14 +278,20 @@ const ProductsServices = () => {
     }
   };
 
-  const getCatalogDetailLabels = (item: StoreCatalogItem) =>
-    [
+  const getCatalogDetailLabels = (item: StoreCatalogItem) => {
+    const suppliers = item.supplierCount || 0;
+    const components = item.componentCount || 0;
+    const bundle = item.compositionType === "bundle";
+    return [
       item.isMadeInHouse ? t("Made in house") : null,
-      (item.supplierCount || 0) > 0 ? t("{{count}} suppliers", { count: item.supplierCount ?? 0 }) : null,
-      (item.componentCount || 0) > 0
-        ? t(item.compositionType === "bundle" ? "{{count}} bundle items" : "{{count}} components", { count: item.componentCount ?? 0 })
-        : null,
+      suppliers === 1 ? t("1 supplier") : suppliers > 1 ? t("{{count}} suppliers", { count: suppliers }) : null,
+      components === 1
+        ? t(bundle ? "1 bundle item" : "1 component")
+        : components > 1
+          ? t(bundle ? "{{count}} bundle items" : "{{count}} components", { count: components })
+          : null,
     ].filter((label): label is string => Boolean(label));
+  };
 
   const templateColumns = useMemo<ColumnDef<ProductServiceTemplate>[]>(() => {
     const defs: ColumnDef<ProductServiceTemplate>[] = [

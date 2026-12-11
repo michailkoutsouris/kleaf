@@ -510,7 +510,7 @@ describe("delete guards that waited for purchase orders", () => {
     // Only a status change closes an order: none starts closed.
     const closed = await order("ordered");
     await mutate(service, "purchaseOrders.updatePurchaseOrderStatus", { id: closed.id, status: "cancelled" });
-    const OPEN_LINES = { key: "open_po_items", label: "open purchase order", kind: "cascade", count: 1 };
+    const OPEN_LINES = { key: "open_po_items", label: "Open purchase order", kind: "cascade", count: 1 };
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
       blockers: [OPEN_LINES],
@@ -557,7 +557,7 @@ describe("purchase orders in History", () => {
     db.run("UPDATE purchase_orders SET status = 'received' WHERE public_id = ?", po.id);
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
       canReverse: false,
-      blockers: [{ label: "received stock", count: 1 }],
+      blockers: [{ label: "Received stock", count: 1 }],
     });
     db.run("UPDATE purchase_orders SET status = 'draft' WHERE public_id = ?", po.id);
 
@@ -580,7 +580,7 @@ describe("purchase orders in History", () => {
 
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
       canReverse: false,
-      blockers: expect.arrayContaining([{ label: "Receipt", count: 1 }, { label: "received stock", count: 1 }]),
+      blockers: expect.arrayContaining([{ label: "Receipt", count: 1 }, { label: "Received stock", count: 1 }]),
     });
     expect(await mutate(service, "activity.reverse", { id: created.id })).toMatchObject({ reversed: false, reason: "blocked" });
     expect(await stockOf(service, item.id)).toBe(11);

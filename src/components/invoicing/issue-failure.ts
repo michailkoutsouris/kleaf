@@ -19,10 +19,9 @@ export function issueFailureToast(title: string, error: unknown) {
     const missing = ((error.details as { missing?: string[] } | undefined)?.missing ?? []).map(detailLabel);
     return {
       title,
-      description: t("Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.").replace(
-        "{{details}}",
-        missing.join(", "),
-      ),
+      description: t("Fill in your business profile to issue documents: {{details}}. You can save this one as a draft meanwhile.", {
+        details: missing.join(", "),
+      }),
       variant: "destructive" as const,
       actions: [toastLinks.businessProfile()],
     };

@@ -412,10 +412,10 @@ describe("what listing and rental changes leave alone", () => {
 
     const listed = await refused(mutate(service, "vehicles.deleteVehicle", { id: dealerId, cascade: true }));
     expect(listed.code).toBe("DELETE_BLOCKED");
-    expect(listed.details.blockers).toEqual([{ key: "sales_listing", label: "vehicle sales listing", kind: "manual", count: 1 }]);
+    expect(listed.details.blockers).toEqual([{ key: "sales_listing", label: "Vehicle sales listing", kind: "manual", count: 1 }]);
     const rented = await refused(mutate(service, "vehicles.deleteVehicle", { id: fleetId }));
     expect(rented.code).toBe("DELETE_BLOCKED");
-    expect(rented.details.blockers).toEqual([{ key: "active_rental", label: "active rental agreement", kind: "manual", count: 1 }]);
+    expect(rented.details.blockers).toEqual([{ key: "active_rental", label: "Active rental agreement", kind: "manual", count: 1 }]);
     expect(await call(service, "entities.deleteAnalyze", { entityType: "vehicle", id: dealerId })).toMatchObject({ canDelete: false });
     expect(await call(service, "vehicles.listVehicles")).toHaveLength(2);
 

@@ -143,6 +143,8 @@ export function ReceivablesSection({
   });
 
   const nothingOwed = aging !== undefined && rows.length === 0;
+  // Split around the slot so the amount keeps its figure style wherever the language puts it.
+  const overNinety = t("{{amount}} over 90 days").split("{{amount}}");
 
   return (
     <>
@@ -156,7 +158,9 @@ export function ReceivablesSection({
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    <Figure>{money(totals.d90)}</Figure> {t("over 90 days")}
+                    {overNinety[0]}
+                    <Figure>{money(totals.d90)}</Figure>
+                    {overNinety[1]}
                   </span>
                 </>
               ) : null}

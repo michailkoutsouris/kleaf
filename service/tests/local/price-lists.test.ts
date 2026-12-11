@@ -341,7 +341,7 @@ describe("deleting a catalog item in a price list", () => {
 
     await expect(mutate(service, "catalog.deleteCatalogItem", { id: widget.id })).rejects.toMatchObject({
       code: "DELETE_BLOCKED",
-      details: { blockers: [{ key: "price_list_tiers", label: "price list tier", kind: "cascade", count: 1 }] },
+      details: { blockers: [{ key: "price_list_tiers", label: "Price list tier", kind: "cascade", count: 1 }] },
     });
     await mutate(service, "catalog.deleteCatalogItem", { id: widget.id, cascade: true });
 

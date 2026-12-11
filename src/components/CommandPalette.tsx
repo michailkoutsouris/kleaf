@@ -511,7 +511,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             </span>
           </div>
           <span role="status" className="tabular-nums">
-            {t("{{count}} results", { count: filteredCommands.length })}
+            {filteredCommands.length === 1 ? t("1 result") : t("{{count}} results", { count: filteredCommands.length })}
           </span>
         </div>
       </DialogContent>

@@ -122,7 +122,7 @@ describe("vehicles on the business file", () => {
 
     const error = await refused(mutate(service, "vehicles.deleteVehicle", { id: vehicle.id }));
     expect(error.code).toBe("DELETE_BLOCKED");
-    expect(error.details.blockers).toEqual([{ key: "open_ros", label: "open repair order", kind: "cascade", count: 1 }]);
+    expect(error.details.blockers).toEqual([{ key: "open_ros", label: "Open repair order", kind: "cascade", count: 1 }]);
     expect(await call(service, "vehicles.getVehicle", { id: vehicle.id })).not.toBeNull();
 
     // With cascade, the open order goes with the vehicle.

@@ -42,8 +42,5 @@ export const taxIdLabel = (country: string | null | undefined): string => {
 export function taxIdWarning(country: string | null | undefined, taxId: string): string | null {
   const rule = taxIdRule(country);
   if (!rule || !taxId.trim() || checkTaxId(rule, taxId)) return null;
-  return t("This doesn't look like a valid {{label}}. Check it for typos; you can still save it.").replace(
-    "{{label}}",
-    labelOf(rule),
-  );
+  return t("This doesn't look like a valid {{label}}. Check it for typos; you can still save it.", { label: labelOf(rule) });
 }

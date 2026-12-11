@@ -101,7 +101,7 @@ export function TaxSettingsCard() {
                   wording(entry.note) && <WordingText wording={entry.note} />,
                 ])}
               >
-                <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setCode({ record: entry })}>
+                <Button variant="ghost" size="icon" aria-label={t("Edit {{name}}", { name: label })} onClick={() => setCode({ record: entry })}>
                   <PencilIcon />
                 </Button>
               </SettingsRow>
@@ -138,7 +138,7 @@ export function TaxSettingsCard() {
                   entry.id === settings.defaultTaxGroup && t("Business default"),
                 ])}
               >
-                <Button variant="ghost" size="icon" aria-label={`${t("Edit")} ${label}`} onClick={() => setGroup({ record: entry })}>
+                <Button variant="ghost" size="icon" aria-label={t("Edit {{name}}", { name: label })} onClick={() => setGroup({ record: entry })}>
                   <PencilIcon />
                 </Button>
               </SettingsRow>

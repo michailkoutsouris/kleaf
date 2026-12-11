@@ -103,7 +103,7 @@ Read before you change anything:
   all six language files in the same change**, with a real translation and the
   English text's `{{name}}` slots unchanged. `src/lib/i18n.test.ts` fails when a
   language lacks an English key or has one English doesn't, drops or renames a
-  slot, on near-duplicate or untranslatable keys, when a `t("…")` call names a key the English file lacks, and for a key
+  slot, on near-duplicate or untranslatable keys, when a `t("…")` call names a key the English file lacks or its result is patched with `.replace()`, and for a key
   nothing shows (it counts `t()` arguments and the strings of label maps, lists
   and messages, not comments, types, comparisons or class names): a change that
   removes UI text removes its key from all six files. Text never sits in module

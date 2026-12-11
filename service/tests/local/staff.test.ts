@@ -128,7 +128,7 @@ describe("a staff member's location", () => {
     const { service } = await freshBusinessFile();
     const workshop = await addLocation(service, "Central Workshop");
     const person = await saveStaff(service, {});
-    const manual = [{ key: "personnel", label: "personnel record", kind: "manual", count: 1 }];
+    const manual = [{ key: "personnel", label: "Personnel record", kind: "manual", count: 1 }];
     const analysis = {
       entityType: "location",
       publicId: workshop.publicId,

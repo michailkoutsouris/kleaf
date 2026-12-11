@@ -155,7 +155,7 @@ describe("the location of a new record", () => {
       call(service, "locations.deleteLocation", { id: location.publicId, clientMutationId: crypto.randomUUID() }),
     ).rejects.toMatchObject({
       code: "DELETE_BLOCKED",
-      details: { manual: [{ key: "catalog", label: "catalog product/service", kind: "manual", count: 1 }] },
+      details: { manual: [{ key: "catalog", label: "Catalog item", kind: "manual", count: 1 }] },
     });
   });
 });

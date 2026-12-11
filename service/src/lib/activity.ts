@@ -127,7 +127,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "linked_vehicles",
-          label: "linked vehicle",
+          label: "Linked vehicle",
           kind: "cascade",
           table: "vehicles",
           where: "customer_id = $1 AND deleted_at IS NULL",
@@ -135,14 +135,14 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "open_ros",
-          label: "open repair order",
+          label: "Open repair order",
           kind: "manual",
           table: "repair_orders",
           where: `customer_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
         },
         {
           key: "active_rental",
-          label: "active rental agreement",
+          label: "Active rental agreement",
           kind: "manual",
           table: "rental_agreements",
           where: `customer_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
@@ -165,7 +165,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     deleteBlockers: [
         {
           key: "open_ros",
-          label: "open repair order",
+          label: "Open repair order",
           kind: "cascade",
           table: "repair_orders",
           where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RO_OPEN}`,
@@ -181,7 +181,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "active_rental",
-          label: "active rental agreement",
+          label: "Active rental agreement",
           kind: "manual",
           table: "rental_agreements",
           where: `vehicle_id = $1 AND deleted_at IS NULL AND ${RENTAL_OPEN}`,
@@ -190,7 +190,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         // deleted, so it never blocks: the vehicle is then the buyer's.
         {
           key: "sales_listing",
-          label: "vehicle sales listing",
+          label: "Vehicle sales listing",
           kind: "manual",
           table: "vehicle_sales_listings",
           where: "vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
@@ -205,8 +205,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "purchase_orders", column: "supplier_id", label: "Purchase order" },
       { table: "inventory_items", column: "primary_supplier_id", label: "Inventory item" },
-      { table: "inventory_item_suppliers", column: "supplier_id", label: "item link" },
-      { table: "product_service_suppliers", column: "supplier_id", label: "product link" },
+      { table: "inventory_item_suppliers", column: "supplier_id", label: "Item link" },
+      { table: "product_service_suppliers", column: "supplier_id", label: "Catalog product link" },
     ],
     cascadeRefs: [{ table: "inventory_supplier_contacts", column: "supplier_id" }],
     deleteBlockers: [
@@ -220,7 +220,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "product_links",
-          label: "catalog product link",
+          label: "Catalog product link",
           kind: "cascade",
           table: "product_service_suppliers",
           where: "supplier_id = $1 AND deleted_at IS NULL",
@@ -228,7 +228,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "open_pos",
-          label: "open purchase order",
+          label: "Open purchase order",
           kind: "cascade",
           table: "purchase_orders",
           where: `supplier_id = $1 AND ${PO_OPEN}`,
@@ -262,7 +262,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     blockRefs: [
       { table: "inventory_items", column: "location_id", label: "Inventory item" },
       { table: "products_services", column: "location_id", label: "Catalog item" },
-      { table: "personnel", column: "location_id", label: "personnel record" },
+      { table: "personnel", column: "location_id", label: "Personnel record" },
       { table: "vehicles", column: "location_id", label: "Vehicle" },
       { table: "repair_orders", column: "location_id", label: "Repair order" },
       { table: "service_appointments", column: "location_id", label: "Appointment" },
@@ -284,14 +284,14 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "catalog",
-          label: "catalog product/service",
+          label: "Catalog item",
           kind: "manual",
           table: "products_services",
           where: "location_id = $1 AND deleted_at IS NULL",
         },
         {
           key: "personnel",
-          label: "personnel record",
+          label: "Personnel record",
           kind: "manual",
           table: "personnel",
           where: "location_id = $1 AND deleted_at IS NULL",
@@ -388,8 +388,8 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     reversible: true,
     label: (r) => firstOf(r.customName, r.name, r.templateName, r.publicId),
     blockRefs: [
-      { table: "customer_sale_items", column: "product_service_id", label: "sale line" },
-      { table: "repair_order_items", column: "product_service_id", label: "repair line" },
+      { table: "customer_sale_items", column: "product_service_id", label: "Sale line" },
+      { table: "repair_order_items", column: "product_service_id", label: "Repair line" },
       { table: "product_service_bundle_components", column: "child_product_service_id", label: "Bundle" },
     ],
     cascadeRefs: [
@@ -400,7 +400,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     deleteBlockers: [
         {
           key: "sales",
-          label: "sale line",
+          label: "Sale line",
           kind: "manual",
           table: "customer_sale_items",
           where: "product_service_id = $1 AND deleted_at IS NULL",
@@ -415,7 +415,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "bundle_links",
-          label: "bundle link",
+          label: "Bundle link",
           kind: "cascade",
           table: "product_service_bundle_components",
           where: "(parent_product_service_id = $1 OR child_product_service_id = $1) AND deleted_at IS NULL",
@@ -423,14 +423,14 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "stock_impacts",
-          label: "sale stock-impact record",
+          label: "Sale stock impact",
           kind: "manual",
           table: "customer_sale_item_stock_impacts",
           where: "source_product_service_id = $1 AND deleted_at IS NULL",
         },
         {
           key: "price_list_tiers",
-          label: "price list tier",
+          label: "Price list tier",
           kind: "cascade",
           table: "price_list_items",
           where: "catalog_item_public_id = $1 AND deleted_at IS NULL",
@@ -454,7 +454,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
-    selfBlock: { column: "listing_status", blockedValues: ["sold"], label: "sold vehicle sales listing" },
+    selfBlock: { column: "listing_status", blockedValues: ["sold"], label: "Sold vehicle sales listing" },
   },
   rental_agreement: {
     type: "rental_agreement",
@@ -465,7 +465,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id", undoOnly: true }],
-    selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "completed rental agreement" },
+    selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "Completed rental agreement" },
   },
   booking: {
     type: "booking",
@@ -496,9 +496,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     reversible: true,
     label: (r) => firstOf(r.itemName, r.name, r.sku, r.publicId),
     blockRefs: [
-      { table: "customer_sale_item_stock_impacts", column: "inventory_item_id", label: "sale stock impact" },
-      { table: "purchase_order_items", column: "inventory_item_id", label: "order line" },
-      { table: "repair_order_items", column: "inventory_item_id", label: "repair line" },
+      { table: "customer_sale_item_stock_impacts", column: "inventory_item_id", label: "Sale stock impact" },
+      { table: "purchase_order_items", column: "inventory_item_id", label: "Order line" },
+      { table: "repair_order_items", column: "inventory_item_id", label: "Repair line" },
       { table: "product_inventory_components", column: "inventory_item_id", label: "Product component" },
     ],
     cascadeRefs: [
@@ -508,7 +508,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     deleteBlockers: [
         {
           key: "components",
-          label: "product component link",
+          label: "Product component",
           kind: "cascade",
           table: "product_inventory_components",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
@@ -516,7 +516,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "open_po_items",
-          label: "open purchase order",
+          label: "Open purchase order",
           kind: "cascade",
           table: "purchase_order_items",
           where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE ${PO_OPEN})`,
@@ -524,7 +524,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "serials",
-          label: "serial register entry",
+          label: "Serial register entry",
           kind: "cascade",
           table: "inventory_serials",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
@@ -532,7 +532,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "lots",
-          label: "lot register entry",
+          label: "Lot register entry",
           kind: "cascade",
           table: "inventory_lots",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
@@ -540,7 +540,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
         },
         {
           key: "stock_impacts",
-          label: "sale stock-impact record",
+          label: "Sale stock impact",
           kind: "manual",
           table: "customer_sale_item_stock_impacts",
           where: "inventory_item_id = $1 AND deleted_at IS NULL",
@@ -585,7 +585,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
     ],
     cascadeRefs: [{ table: "purchase_order_items", column: "purchase_order_id" }],
-    selfBlock: { column: "status", blockedValues: ["received", "partial"], label: "received stock" },
+    selfBlock: { column: "status", blockedValues: ["received", "partial"], label: "Received stock" },
   },
   repair_order: {
     type: "repair_order",
@@ -600,7 +600,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       {
         table: "repair_order_items",
         column: "repair_order_id",
-        label: "consumed part",
+        label: "Consumed part",
         where: '"consumed_from_stock" = true',
       },
     ],
@@ -608,7 +608,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "repair_order_items", column: "repair_order_id" },
       { table: "vehicle_check_ins", column: "related_public_id", undoOnly: true },
     ],
-    selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "completed or invoiced repair order" },
+    selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
     snapshotLines: {
       table: "repair_order_items",

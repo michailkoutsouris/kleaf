@@ -361,7 +361,7 @@ describe("the item type", () => {
 // the catalog cases.
 describe("deleting a catalog item", () => {
   const SUPPLIER_LINK = { key: "supplier_links", label: "Supplier link", kind: "cascade", count: 1 };
-  const BUNDLE_LINK = { key: "bundle_links", label: "bundle link", kind: "cascade", count: 1 };
+  const BUNDLE_LINK = { key: "bundle_links", label: "Bundle link", kind: "cascade", count: 1 };
 
   /** A product sold in a bundle and by a supplier: two operational dependents. */
   async function linkedProduct() {
@@ -427,7 +427,7 @@ describe("deleting a catalog item", () => {
     });
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: item.id })).toMatchObject({
-      manual: [{ key: "sales", label: "sale line", kind: "manual", count: 1 }],
+      manual: [{ key: "sales", label: "Sale line", kind: "manual", count: 1 }],
       canCascade: false,
     });
     await expect(

@@ -521,7 +521,7 @@ const SalesService = () => {
                 </div>
                 <div className="text-muted-foreground">
                   {deliveryDialog.sale.id} ·{" "}
-                  {t("{{count}} items", { count: deliveryDialog.sale.items?.length ?? 0 })}
+                  {deliveryDialog.sale.items?.length === 1 ? t("1 item") : t("{{count}} items", { count: deliveryDialog.sale.items?.length ?? 0 })}
                 </div>
               </div>
             ) : null

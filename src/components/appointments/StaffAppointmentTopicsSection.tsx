@@ -134,12 +134,10 @@ export function StaffAppointmentTopicsSection({
         personnel={personnel}
         openId={expandedId}
         onToggle={togglePerson}
-        summary={(person) =>
-          t("{{count}} topics").replace(
-            "{{count}}",
-            String(person.bookableServiceIds?.length ? person.bookableServiceIds.length : availableTopics.length),
-          )
-        }
+        summary={(person) => {
+          const count = person.bookableServiceIds?.length ? person.bookableServiceIds.length : availableTopics.length;
+          return count === 1 ? t("1 topic") : t("{{count}} topics", { count });
+        }}
         editor={() => (
           <>
             {availableTopics.length === 0 ? (
@@ -167,7 +165,7 @@ export function StaffAppointmentTopicsSection({
                       >
                         <span className="font-medium">{topic.customName}</span>
                         <span className="text-muted-foreground">
-                          {" "}· {formatAmount(topicPrice(topic))} · {t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? 30 })}
+                          {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes === 1 ? t("1 minute") : t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? 30 })}
                         </span>
                       </CheckboxRow>
                       <MoneyInput

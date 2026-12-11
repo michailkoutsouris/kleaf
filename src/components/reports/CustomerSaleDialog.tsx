@@ -149,14 +149,16 @@ const CustomerSaleDialog = ({
     }
     // The classification is optional: a line with none starts at its unit.
     const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
+    const components = catalog.componentCount || 0;
     if (catalog.isMadeInHouse) {
-      details.push(`${t("Made in house")} · ${t("{{count}} components", { count: catalog.componentCount || 0 })}`);
+      details.push(`${t("Made in house")} · ${components === 1 ? t("1 component") : t("{{count}} components", { count: components })}`);
     }
     if (catalog.itemType === "bundle") {
-      details.push(`${t("Bundle")} · ${t("{{count}} items", { count: catalog.componentCount || 0 })}`);
+      details.push(`${t("Bundle")} · ${components === 1 ? t("1 item") : t("{{count}} items", { count: components })}`);
     }
-    if ((catalog.supplierCount || 0) > 0) {
-      details.push(t("{{count}} suppliers", { count: catalog.supplierCount ?? 0 }));
+    const suppliers = catalog.supplierCount || 0;
+    if (suppliers > 0) {
+      details.push(suppliers === 1 ? t("1 supplier") : t("{{count}} suppliers", { count: suppliers }));
     }
     return details.join(" · ");
   };

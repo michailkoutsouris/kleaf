@@ -127,7 +127,7 @@ describe("translation files", () => {
 // Every key a t() call names exists, and every key is shown somewhere: as a
 // t() argument, or as a string in a label map, list or message the code passes
 // on to t(). Comments, types, comparisons, imports and class names don't count.
-// And no useMemo keeps translated text past a language switch.
+// And no useMemo keeps translated text past a language switch, and no t() result is patched with .replace().
 describe("translation keys", () => {
   const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "service/src"], { encoding: "utf8" })
     .split("\0")
@@ -157,6 +157,7 @@ describe("translation keys", () => {
   const called = new Map<string, string>();
   const shown = new Set<string>();
   const frozen: string[] = [];
+  const replaced: string[] = [];
   for (const path of sources) {
     const text = readFileSync(path, "utf8");
     const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -175,6 +176,9 @@ describe("translation keys", () => {
       }
       // A t() call's key is its first argument, including each branch of a condition there.
       if (isT(node)) {
+        if (ts.isPropertyAccessExpression(node.parent) && node.parent.name.text === "replace") {
+          replaced.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
         const [key, ...rest] = (node as ts.CallExpression).arguments;
         if (key) visit(key, !ts.isCallExpression(key) || isT(key));
         for (const argument of rest) visit(argument, false);
@@ -192,6 +196,11 @@ describe("translation keys", () => {
   // A memo holding translated text would keep the old language's words after a switch.
   it("are never frozen in a useMemo that ignores the interface language", () => {
     expect(frozen).toEqual([]);
+  });
+
+  // Values go in as t(key, params); patching the text afterwards misses a language that moved the slot.
+  it("are never patched with .replace() after t()", () => {
+    expect(replaced).toEqual([]);
   });
 
   it("are all used by the code", () => {

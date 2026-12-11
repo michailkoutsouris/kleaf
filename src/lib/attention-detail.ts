@@ -24,7 +24,7 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
       return stock <= 0 ? t("Out of stock") : `${t("Low stock")}: ${t("{{stock}} (min {{min}})", { stock, min })}`;
     }
     case "receivable":
-      return `${t("Owes")} ${money(r.amount)}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
+      return `${t("Owes {{amount}}", { amount: money(r.amount) })}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
     case "bill_due":
       return `${t("Unpaid bill")}: ${money(r.amount)}`;
     case "appointment":

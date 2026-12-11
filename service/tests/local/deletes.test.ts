@@ -69,9 +69,9 @@ async function seedDependents(path: string, customerId: string, which: { cascade
 }
 
 const APPOINTMENTS = { key: "appointments", label: "Upcoming appointment", kind: "cascade", count: 1 };
-const VEHICLES = { key: "linked_vehicles", label: "linked vehicle", kind: "cascade", count: 1 };
-const REPAIR_ORDERS = { key: "open_ros", label: "open repair order", kind: "manual", count: 1 };
-const RENTALS = { key: "active_rental", label: "active rental agreement", kind: "manual", count: 1 };
+const VEHICLES = { key: "linked_vehicles", label: "Linked vehicle", kind: "cascade", count: 1 };
+const REPAIR_ORDERS = { key: "open_ros", label: "Open repair order", kind: "manual", count: 1 };
+const RENTALS = { key: "active_rental", label: "Active rental agreement", kind: "manual", count: 1 };
 
 describe("deleting a customer", () => {
   it("reports cascade and manual dependents in the dialog's shape and removes nothing", async () => {
@@ -221,8 +221,8 @@ async function seedSupplierDependents(path: string, supplierId: string) {
 }
 
 const ITEMS = { key: "items", label: "Inventory item", kind: "cascade", count: 1 };
-const PRODUCT_LINKS = { key: "product_links", label: "catalog product link", kind: "cascade", count: 1 };
-const OPEN_POS = { key: "open_pos", label: "open purchase order", kind: "cascade", count: 1 };
+const PRODUCT_LINKS = { key: "product_links", label: "Catalog product link", kind: "cascade", count: 1 };
+const OPEN_POS = { key: "open_pos", label: "Open purchase order", kind: "cascade", count: 1 };
 
 describe("deleting a supplier", () => {
   it("soft-deletes one nothing depends on, with its contacts, and records it in History", async () => {
@@ -379,7 +379,7 @@ describe("deleting a supplier", () => {
 });
 
 describe("deleting an inventory item", () => {
-  const COMPONENTS = { key: "components", label: "product component link", kind: "cascade", count: 1 };
+  const COMPONENTS = { key: "components", label: "Product component", kind: "cascade", count: 1 };
 
   /** An item used as a product's component. */
   async function usedItem() {
@@ -419,7 +419,7 @@ describe("deleting an inventory item", () => {
     ).rejects.toMatchObject({
       status: 409,
       code: "DELETE_BLOCKED",
-      message: "Cannot delete — still referenced by 1 product component link",
+      message: "Cannot delete — still referenced by 1 product component",
       details: analysis,
     });
 
@@ -438,7 +438,7 @@ describe("deleting an inventory item", () => {
     expect((await call(service, "productComponents.listProductComponents", { productId: assembled.id })).components).toEqual([]);
   });
 
-  it("is refused while a sale stock-impact record refers to it, even with cascade", async () => {
+  it("is refused while a sale stock impact refers to it, even with cascade", async () => {
     const { service, item, assembled } = await usedItem();
     await call(service, "customerSales.upsertCustomerSale", {
       date: "2026-02-01",
@@ -449,12 +449,12 @@ describe("deleting an inventory item", () => {
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
 
     expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
-      manual: [{ key: "stock_impacts", label: "sale stock-impact record", kind: "manual", count: 1 }],
+      manual: [{ key: "stock_impacts", label: "Sale stock impact", kind: "manual", count: 1 }],
       canCascade: false,
     });
     await expect(
       call(service, "inventory.deleteInventoryItem", { id: item.id, cascade: true, clientMutationId: crypto.randomUUID() }),
-    ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 sale stock-impact record" });
+    ).rejects.toMatchObject({ code: "DELETE_BLOCKED", message: "Resolve these first: 1 sale stock impact" });
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
   });
 });
