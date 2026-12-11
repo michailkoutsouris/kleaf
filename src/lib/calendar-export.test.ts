@@ -87,3 +87,15 @@ describe("calendar export", () => {
     expect(files[0].content).not.toContain("BEGIN:VEVENT");
   });
 });
+
+describe("calendar export file names", () => {
+  it("keep the letters of any script, so two Greek calendars get two files", () => {
+    const greek = (id: string, title: string): CalendarSourceRecord => ({ id, title, color: "#64748b", defaultVisible: true });
+    const files = buildCalendarExportFiles({
+      calendars: [greek("CLS-AAAA1111", "Συνεργείο"), greek("CLS-BBBB2222", "Πλυντήριο & Στέγνωμα")],
+      events: [],
+      selectedCalendarIds: new Set(["CLS-AAAA1111", "CLS-BBBB2222"]),
+    });
+    expect(files.map((file) => file.fileName)).toEqual(["συνεργείο.ics", "πλυντήριο-and-στέγνωμα.ics"]);
+  });
+});
