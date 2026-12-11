@@ -245,11 +245,12 @@ const InventoryService = () => {
       } else {
         toast({
           title: t("Draft purchase orders created"),
-          description: `${result.ordersCreated} ${t("draft(s)")}${
-            result.skipped.length > 0
-              ? ` · ${result.skipped.length} ${t("skipped (no supplier)")}`
-              : ""
-          }`,
+          description: [
+            t("{{count}} draft(s)", { count: result.ordersCreated }),
+            result.skipped.length > 0 ? t("{{count}} skipped (no supplier)", { count: result.skipped.length }) : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           actions: [toastLinks.orders()],
         });
         navigate("/operations/suppliers-orders");
@@ -310,7 +311,7 @@ const InventoryService = () => {
         .map(({ item, stock, reorderPoint }) => ({
           key: item.id,
           label: item.name,
-          detail: `${formatNumber(stock)} (${t("min")} ${formatNumber(reorderPoint)})`,
+          detail: t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(reorderPoint) }),
         })),
       outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
       inventoryValue: items.reduce((sum, item) => {

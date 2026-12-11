@@ -144,7 +144,6 @@ const CategoriesManager = ({
         <DataTable
           table={table}
           onRowClick={(category) => setCategoryDialog({ open: true, category })}
-          summaryLabel={t("Categories")}
           pendingRowIds={remove.pendingRowIds}
         />
       )}

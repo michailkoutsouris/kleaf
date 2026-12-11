@@ -297,7 +297,7 @@ export function PriceListsDialog({
                         {" · "}
                         {list.pricesIncludeTax ? t("Tax included") : t("Tax excluded")}
                         {" · "}
-                        {list.items.length} {t("tiers")}
+                        {t("{{count}} tiers", { count: list.items.length })}
                         {list.items.length > 0
                           ? ` (${[...new Set(list.items.map((i) => catalogName(i.catalogItemId)))].slice(0, 3).join(", ")})`
                           : ""}

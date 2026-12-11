@@ -244,7 +244,6 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         table={table}
         onRowClick={onEdit}
         filterRequest={filterRequest}
-        summaryLabel={t("items")}
         emptyContent={t("No bookings match your search")}
         pendingRowIds={remove.pendingRowIds}
       >

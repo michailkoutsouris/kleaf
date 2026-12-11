@@ -471,7 +471,6 @@ const PurchaseOrdersTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
-        summaryLabel={t("orders")}
         loading={loading}
         error={error}
         onRetry={onRetry}

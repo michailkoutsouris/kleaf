@@ -33,8 +33,11 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       labels={{
         labelGrid: (month) => formatDate(month, { month: "long", year: "numeric" }),
         labelWeekday: (weekday) => formatDate(weekday, { weekday: "long" }),
-        labelDayButton: (day, modifiers) =>
-          `${modifiers.today ? "Today, " : ""}${formatDate(day, { dateStyle: "full" })}${modifiers.selected ? ", selected" : ""}`,
+        labelDayButton: (day, modifiers) => {
+          const date = formatDate(day, { dateStyle: "full" });
+          const named = modifiers.today ? t("Today, {{date}}", { date }) : date;
+          return modifiers.selected ? t("{{date}}, selected", { date: named }) : named;
+        },
         ...labels,
       }}
       classNames={{

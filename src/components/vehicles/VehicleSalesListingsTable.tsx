@@ -208,7 +208,6 @@ const VehicleSalesListingsTable = ({
         // A sold or withdrawn listing is not edited any more.
         onRowClick={onEdit}
         rowClickable={(listing) => listing.listingStatus !== "sold" && listing.listingStatus !== "withdrawn"}
-        summaryLabel={t("Sales Listings")}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >

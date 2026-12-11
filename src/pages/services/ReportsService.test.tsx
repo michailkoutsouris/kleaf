@@ -223,7 +223,7 @@ describe("/operations/sales", () => {
 
     render(<ReportsService />);
 
-    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(
       /Search sales \(customer, company, amount, date, etc\.\)/i,
@@ -231,7 +231,7 @@ describe("/operations/sales", () => {
     await user.type(searchInput, "acme");
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 2 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("Showing 2 of 3")).toBeInTheDocument();
     });
 
     const tableToolbar = screen.getByRole("toolbar");
@@ -242,7 +242,7 @@ describe("/operations/sales", () => {
     await user.click(within(filterPopover).getByText("Card"));
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 0 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("Showing 0 of 3")).toBeInTheDocument();
       expect(
         screen.getByText("No sales match your filters"),
       ).toBeInTheDocument();
@@ -257,7 +257,7 @@ describe("/operations/sales", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 3 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
       expect(screen.getByText("SAL-AAAABBBB")).toBeInTheDocument();
       expect(screen.getByText("SAL-AAAABBBC")).toBeInTheDocument();
       expect(screen.getByText("SAL-AAAABBBD")).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("/operations/sales", () => {
 
     render(<ReportsService />);
 
-    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
     const salesTable = screen.getByRole("table");
 
@@ -316,7 +316,7 @@ describe("/operations/sales", () => {
 
     render(<ReportsService />);
 
-    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     // Newest first: the first row is Acme SA's sale (contact Alice Doe).
     await user.click(screen.getAllByRole("button", { name: "More actions" })[0]);
     await user.click(screen.getByRole("menuitem", { name: "Delete sale" }));
@@ -332,7 +332,7 @@ describe("/operations/sales", () => {
 
     render(<ReportsService />);
 
-    expect(await screen.findByText("Showing 3 of 3 sales")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
     const salesTable = screen.getByRole("table");
     expect(within(salesTable).getByText("Bank Transfer")).toBeInTheDocument();
@@ -347,7 +347,7 @@ describe("/operations/sales", () => {
     await user.click(within(filterPopover).getByText("Bank Transfer"));
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 1 of 3 sales")).toBeInTheDocument();
+      expect(screen.getByText("Showing 1 of 3")).toBeInTheDocument();
       expect(screen.getByText("SAL-AAAABBBC")).toBeInTheDocument();
     });
   });

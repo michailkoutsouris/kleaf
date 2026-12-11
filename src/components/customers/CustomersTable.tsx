@@ -201,7 +201,6 @@ const CustomersTable = ({
     <>
       <DataTable
         table={customerTable}
-        summaryLabel={t("customers")}
         pendingRowIds={remove.pendingRowIds}
         filterRequest={filterRequest}
         onRowClick={(customer) => navigate(getCustomerDetailPath(customer.id))}

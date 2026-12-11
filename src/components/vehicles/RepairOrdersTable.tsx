@@ -237,7 +237,6 @@ const RepairOrdersTable = ({
         // An invoiced or cancelled order is not edited any more.
         onRowClick={onEdit}
         rowClickable={(order) => order.status !== "invoiced" && order.status !== "cancelled"}
-        summaryLabel={t("Repair Orders")}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >

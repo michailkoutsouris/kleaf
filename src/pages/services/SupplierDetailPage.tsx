@@ -524,7 +524,7 @@ function SuppliedProductsTable({
     );
   }
 
-  return <DataTable table={table} summaryLabel={t("items")} loading={loading} />;
+  return <DataTable table={table} loading={loading} />;
 }
 
 export default SupplierDetailPage;

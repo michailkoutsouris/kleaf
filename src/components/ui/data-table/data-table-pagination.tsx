@@ -44,12 +44,10 @@ function showsPagination<TData>(table: Table<TData>) {
 
 interface DataTablePaginationProps<TData> extends React.ComponentProps<"div"> {
   table: Table<TData>;
-  summaryLabel?: string;
 }
 
 export function DataTablePagination<TData>({
   table,
-  summaryLabel,
   className,
   ...props
 }: DataTablePaginationProps<TData>) {
@@ -65,8 +63,7 @@ export function DataTablePagination<TData>({
       {...props}
     >
       <div className="flex-1 whitespace-nowrap text-xs text-muted-foreground">
-        {t("Showing")} {filteredCount} {t("of")} {totalCount}
-        {summaryLabel ? ` ${summaryLabel}` : null}
+        {t("Showing {{shown}} of {{total}}", { shown: filteredCount, total: totalCount })}
       </div>
       {showsPagination(table) ? (
         <div className="flex items-center gap-5">
@@ -99,8 +96,7 @@ export function DataTablePagination<TData>({
             </Select>
           </div>
           <div className="whitespace-nowrap text-xs text-muted-foreground">
-            {t("Page")} {table.getState().pagination.pageIndex + 1} {t("of")}{" "}
-            {Math.max(1, table.getPageCount())}
+            {t("Page {{page}} of {{pages}}", { page: table.getState().pagination.pageIndex + 1, pages: Math.max(1, table.getPageCount()) })}
           </div>
           <div className="flex items-center gap-1">
             <Button

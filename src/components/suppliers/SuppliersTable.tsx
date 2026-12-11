@@ -224,7 +224,6 @@ const SuppliersTable = ({
     <>
       <DataTable
         table={supplierTable} filterRequest={filterRequest}
-        summaryLabel={t("suppliers")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(supplier) => navigate(getSupplierDetailPath(supplier.id))}
       >

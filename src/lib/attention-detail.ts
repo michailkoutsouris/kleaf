@@ -21,7 +21,7 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
       const min = Number(r.meta?.min ?? 0);
-      return stock <= 0 ? t("Out of stock") : `${t("Low stock")}: ${stock} (${t("min")} ${min})`;
+      return stock <= 0 ? t("Out of stock") : `${t("Low stock")}: ${t("{{stock}} (min {{min}})", { stock, min })}`;
     }
     case "receivable":
       return `${t("Owes")} ${money(r.amount)}${r.date ? ` · ${formatDate(r.date)}` : ""}`;

@@ -392,14 +392,14 @@ describe("/operations/products-services", () => {
     );
 
     expect(
-      within(storeCatalogSection).getByText(/Showing 3 of 3 catalog entries/),
+      within(storeCatalogSection).getByText(/Showing 3 of 3/),
     ).toBeInTheDocument();
 
     await user.type(catalogSearchInput, "cleaning");
 
     await waitFor(() => {
       expect(
-        within(storeCatalogSection).getByText(/Showing 1 of 3 catalog entries/),
+        within(storeCatalogSection).getByText(/Showing 1 of 3/),
       ).toBeInTheDocument();
     });
 
@@ -419,7 +419,7 @@ describe("/operations/products-services", () => {
 
     await waitFor(() => {
       expect(
-        within(storeCatalogSection).getByText(/Showing 0 of 3 catalog entries/),
+        within(storeCatalogSection).getByText(/Showing 0 of 3/),
       ).toBeInTheDocument();
       expect(
         within(storeCatalogSection).getByText("No results found"),
@@ -433,7 +433,7 @@ describe("/operations/products-services", () => {
 
     await waitFor(() => {
       expect(
-        within(storeCatalogSection).getByText(/Showing 3 of 3 catalog entries/),
+        within(storeCatalogSection).getByText(/Showing 3 of 3/),
       ).toBeInTheDocument();
       expect(within(storeCatalogSection).getByText("Apple Juice")).toBeInTheDocument();
     });
@@ -463,7 +463,7 @@ describe("/operations/products-services", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
-    expect(await screen.findByText(/Showing 12 of 12 templates/)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 12 of 12/)).toBeInTheDocument();
 
     // Search now lives in the toolbar's expandable field, which sits ABOVE
     // the control row rather than inside it — scope via the toolbar root.
@@ -488,7 +488,7 @@ describe("/operations/products-services", () => {
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
-      expect(screen.getByText(/Showing 1 of 1 templates/)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 1 of 1/)).toBeInTheDocument();
       expect(screen.getByText("Stay Cleaning")).toBeInTheDocument();
     });
     // The Sector cell reads the filter's words for the section, not the service's sectorLabel.
@@ -526,7 +526,7 @@ describe("/operations/products-services", () => {
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
     // 12 templates fit the default page of 20.
-    expect(await screen.findByText(/Showing 12 of 12 templates/)).toBeInTheDocument();
+    expect(await screen.findByText(/Showing 12 of 12/)).toBeInTheDocument();
     const templateRow = screen.getByText("Zulu Template").closest("tr") as HTMLElement;
     expect(within(templateRow).getByText("CAT-Z")).toBeInTheDocument();
     expect(within(templateRow).getByText("Product")).toBeInTheDocument();

@@ -225,7 +225,6 @@ const RentalAgreementsTable = ({
         // A completed or cancelled agreement is not edited any more.
         onRowClick={onEdit}
         rowClickable={(rental) => rental.agreementStatus !== "completed" && rental.agreementStatus !== "cancelled"}
-        summaryLabel={t("Rental Agreements")}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >

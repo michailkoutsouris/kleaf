@@ -19,8 +19,8 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatDate, toDateValue } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { businessToday, formatDate, formatNumber, toDateValue } from "@/lib/formats";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { deleteShift, saveShift, type ShiftRecord } from "@/lib/shifts-storage";
@@ -58,6 +58,9 @@ export function ShiftsSection({
   personnel: Personnel[];
 }) {
   const uid = useId();
+  // The unit is a word, so it follows the interface language, as Settings > Idle period does.
+  const language = useLanguage();
+  const hours = (value: number) => formatNumber(value, { style: "unit", unit: "hour", unitDisplay: "narrow" }, language);
   const [anchor, setAnchor] = useState(() => new Date());
   const range = weekOf(anchor);
   const { data, isPending, error, refetch } = useRpcQuery<ShiftRecord[]>(api.shifts.listShifts, {
@@ -196,7 +199,7 @@ export function ShiftsSection({
                     {shift.startTime}–{shift.endTime}
                     {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
                   </span>
-                  <Figure className="w-14 text-right text-figure">{shift.hours}{t("h")}</Figure>
+                  <Figure className="w-14 text-right text-figure">{hours(shift.hours)}</Figure>
                   <DataTableRowActions>
                     <IconActionButton
                       type="button"
@@ -231,7 +234,7 @@ export function ShiftsSection({
             </InsetList>
             <p className="flex justify-between border-t border-border bg-fill-sunken px-4 py-2 text-control font-medium">
               <span>{t("Week total")}</span>
-              <Figure>{totalHours}{t("h")}</Figure>
+              <Figure>{hours(totalHours)}</Figure>
             </p>
           </>
         )}

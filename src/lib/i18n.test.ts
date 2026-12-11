@@ -117,7 +117,7 @@ describe("translation keys", () => {
       ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent) ||
       ts.isLiteralTypeNode(parent) || ts.isCaseClause(parent) || ts.isElementAccessExpression(parent) ||
       (ts.isBinaryExpression(parent) && /^(?:===|!==|==|!=|in)$/.test(parent.operatorToken.getText())) ||
-      (ts.isJsxAttribute(parent) && /^(?:className|id|type|variant|size)$/.test(parent.name.getText())) ||
+      (ts.isJsxAttribute(parent) && /^(?:className|id|key|type|variant|size|tone|side|align|role|value|name|autoComplete|inputMode|data-[\w-]+)$/.test(parent.name.getText())) ||
       (ts.isPropertyAssignment(parent) && parent.name === node)
     );
   };

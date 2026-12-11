@@ -179,8 +179,6 @@ export type DataTableRowTone = "muted" | "attention";
 
 interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   table: TanstackTable<TData>;
-  /** Extra text for the pagination's summary slot (e.g. entity naming). */
-  summaryLabel?: string;
   /**
    * The row's click: its most obvious action (open it, or edit it). Clicks on the row's own buttons,
    * links and fields, and in what they open, are theirs. A table without one whose rows expand
@@ -221,7 +219,6 @@ const SKELETON_WIDTHS = ["w-32", "w-44", "w-24", "w-20", "w-28", "w-16"];
 
 export function DataTable<TData>({
   table,
-  summaryLabel,
   onRowClick,
   rowClickable,
   rowTone,
@@ -430,7 +427,7 @@ export function DataTable<TData>({
       {children}
       {tableNode}
       {loading ? null : (
-        <DataTablePagination table={table} summaryLabel={summaryLabel} />
+        <DataTablePagination table={table} />
       )}
     </div>
   );

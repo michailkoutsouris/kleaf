@@ -28,7 +28,7 @@ describe("appointment durations", () => {
     render(<AppointmentDurationsSettings services={[oilChange]} />);
 
     expect(screen.getByRole("heading", { name: "Appointment durations" })).toBeInTheDocument();
-    const minutes = screen.getByRole("spinbutton", { name: "Oil change duration in minutes" });
+    const minutes = screen.getByRole("spinbutton", { name: "Duration of Oil change in minutes" });
     fireEvent.change(minutes, { target: { value: "60" } });
     await user.click(screen.getByRole("button", { name: "Save durations" }));
 

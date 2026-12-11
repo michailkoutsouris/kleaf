@@ -573,7 +573,6 @@ const InvoicingService = () => {
         ) : (
           <DataTable
             table={invoiceTable}
-            summaryLabel={t("invoices")}
             pendingRowIds={remove.pendingRowIds}
             onRowClick={handlePreview}
           >

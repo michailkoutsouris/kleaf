@@ -164,7 +164,6 @@ const AppointmentTopicsManager = ({
       ) : (
         <DataTable
           table={table}
-          summaryLabel={t("appointment topics")}
           emptyContent={t("No appointment topics match your search")}
         >
           <DataTableToolbar table={table} />

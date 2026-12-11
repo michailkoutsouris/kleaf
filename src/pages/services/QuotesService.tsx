@@ -393,7 +393,6 @@ const QuotesService = () => {
         ) : (
           <DataTable
             table={quoteTable}
-            summaryLabel={t("quotes")}
             pendingRowIds={remove.pendingRowIds}
             onRowClick={(quote) => setDetailId(quote.id)}
           >

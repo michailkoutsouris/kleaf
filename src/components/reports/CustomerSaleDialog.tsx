@@ -150,13 +150,13 @@ const CustomerSaleDialog = ({
     // The classification is optional: a line with none starts at its unit.
     const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
     if (catalog.isMadeInHouse) {
-      details.push(`${t("Made in house")} · ${catalog.componentCount || 0} ${t("components")}`);
+      details.push(`${t("Made in house")} · ${t("{{count}} components", { count: catalog.componentCount || 0 })}`);
     }
     if (catalog.itemType === "bundle") {
-      details.push(`${t("Bundle")} · ${catalog.componentCount || 0} ${t("items")}`);
+      details.push(`${t("Bundle")} · ${t("{{count}} items", { count: catalog.componentCount || 0 })}`);
     }
     if ((catalog.supplierCount || 0) > 0) {
-      details.push(`${catalog.supplierCount} ${t("suppliers")}`);
+      details.push(t("{{count}} suppliers", { count: catalog.supplierCount ?? 0 }));
     }
     return details.join(" · ");
   };
@@ -725,7 +725,10 @@ const CustomerSaleDialog = ({
               </Select>
               {creditExceeded && creditStatus ? (
                 <FieldWarning id={`${uid}-sale-credit-warning`}>
-                  {t("Credit limit warning")}: {formatMoney(creditStatus.outstanding, organizationCurrency)} {t("outstanding of")} {formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency)} {t("limit — this sale exceeds it.")}
+                  {t("Credit limit warning: {{outstanding}} outstanding of a {{limit}} limit. This sale exceeds it.", {
+                    outstanding: formatMoney(creditStatus.outstanding, organizationCurrency),
+                    limit: formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency),
+                  })}
                 </FieldWarning>
               ) : null}
             </Field>

@@ -308,7 +308,6 @@ export function CheckInLogTab({
       ) : (
         <DataTable
           table={table}
-          summaryLabel={t("entries")}
           loading={data === undefined && !error}
           error={data === undefined && error ? t("Couldn't load data") : undefined}
           onRetry={() => void refetch()}

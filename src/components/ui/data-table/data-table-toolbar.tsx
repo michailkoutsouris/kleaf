@@ -650,7 +650,7 @@ function FacetedFilterControl({
         <div className="flex items-center gap-1">
           {selected.size > 2 ? (
             <Badge tone="neutral" icon={null}>
-              {selected.size} {t("selected")}
+              {t("{{count}} selected", { count: selected.size })}
             </Badge>
           ) : (
             options

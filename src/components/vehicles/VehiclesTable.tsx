@@ -231,7 +231,6 @@ const VehiclesTable = ({
     <>
       <DataTable
         table={table} filterRequest={filterRequest}
-        summaryLabel={t("Vehicles")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(vehicle) =>
           navigate(`/operations/vehicles/vehicle/${vehicle.publicId}`)

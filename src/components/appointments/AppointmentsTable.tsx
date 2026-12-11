@@ -292,7 +292,6 @@ export default function AppointmentsTable({
       <DataTable
         table={table}
         onRowClick={onEdit}
-        summaryLabel={t("appointments")}
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel ?? (appointments.length === 0 ? t("No appointments yet") : undefined)}
       >

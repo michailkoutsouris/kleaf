@@ -344,7 +344,6 @@ const CustomerSalesReport = ({
     <DataTable
       table={table}
       instanceRef={instanceRef}
-      summaryLabel={t("sales")}
       emptyContent={t("No sales match your filters")}
       pendingRowIds={pendingRowIds}
       renderExpandedRow={(sale) => (

@@ -86,7 +86,7 @@ describe("/operations/accommodation", () => {
 
     render(<AccommodationService />);
 
-    expect(await screen.findByText("Showing 3 of 3 items")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     const bookingsTable = screen.getByRole("table");
     const tableToolbar = screen.getByRole("toolbar");
 
@@ -98,7 +98,7 @@ describe("/operations/accommodation", () => {
     await user.click(within(filterPopover).getByText("Alpha Villa"));
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 1 of 3 items")).toBeInTheDocument();
+      expect(screen.getByText("Showing 1 of 3")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Alpha Villa")).toBeInTheDocument();
       expect(within(bookingsTable).queryByText("Beta Loft")).not.toBeInTheDocument();
     });
@@ -115,7 +115,7 @@ describe("/operations/accommodation", () => {
     await user.type(searchInput, "beta");
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 1 of 3 items")).toBeInTheDocument();
+      expect(screen.getByText("Showing 1 of 3")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Beta Loft")).toBeInTheDocument();
     });
 
@@ -126,7 +126,7 @@ describe("/operations/accommodation", () => {
     await user.click(within(reopenedFilterPopover).getByText("Airbnb"));
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 0 of 3 items")).toBeInTheDocument();
+      expect(screen.getByText("Showing 0 of 3")).toBeInTheDocument();
       expect(
         screen.getByText("No bookings match your search"),
       ).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("/operations/accommodation", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Showing 3 of 3 items")).toBeInTheDocument();
+      expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Alpha Villa")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Beta Loft")).toBeInTheDocument();
       expect(within(bookingsTable).getByText("Gamma Studio")).toBeInTheDocument();
@@ -152,11 +152,11 @@ describe("/operations/accommodation", () => {
       await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
       "beta",
     );
-    expect(await screen.findByText("Showing 1 of 3 items")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 1 of 3")).toBeInTheDocument();
 
     await user.click(screen.getByText("Confirmed", { exact: true }).closest("button")!);
 
-    expect(await screen.findByText("Showing 3 of 3 items")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
   });
 
   it("keeps cached bookings visible while the accommodation page syncs in the background", () => {
@@ -171,7 +171,7 @@ describe("/operations/accommodation", () => {
     render(<AccommodationService />);
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 3 of 3 items")).toBeInTheDocument();
+    expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
     expect(screen.getByText("Alpha Villa")).toBeInTheDocument();
     // The service's rows reach the table: the guest and the stay's tourist tax.
     const alice = screen.getByRole("row", { name: /Alice/ });
@@ -185,7 +185,7 @@ describe("/operations/accommodation", () => {
 
     render(<AccommodationService />);
 
-    expect(await screen.findByText("Showing 3 of 3 items")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
     const bookingsTable = screen.getByRole("table");
 

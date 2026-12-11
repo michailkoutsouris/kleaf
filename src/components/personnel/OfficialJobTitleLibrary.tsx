@@ -135,7 +135,7 @@ const OfficialJobTitleLibrary = ({
         className="pt-1"
         description={t("Search ESCO official occupations and start a personnel record with the selected title.")}
       />
-      <DataTable table={table} onRowClick={onAddWithTitle} summaryLabel={t("job titles")}>
+      <DataTable table={table} onRowClick={onAddWithTitle}>
         <DataTableToolbar table={table} />
       </DataTable>
       <p className="text-xs text-muted-foreground">

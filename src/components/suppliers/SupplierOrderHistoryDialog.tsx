@@ -164,7 +164,7 @@ function SupplierOrdersTable({
     );
   }
 
-  return <DataTable table={table} summaryLabel={t("orders")} loading={loading} />;
+  return <DataTable table={table} loading={loading} />;
 }
 
 export { SupplierOrderHistoryDialog, SupplierOrdersTable };

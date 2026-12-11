@@ -285,15 +285,9 @@ const ProductsServices = () => {
   const getCatalogDetailLabels = (item: StoreCatalogItem) =>
     [
       item.isMadeInHouse ? t("Made in house") : null,
-      (item.supplierCount || 0) > 0
-        ? `${item.supplierCount} ${t("suppliers")}`
-        : null,
+      (item.supplierCount || 0) > 0 ? t("{{count}} suppliers", { count: item.supplierCount ?? 0 }) : null,
       (item.componentCount || 0) > 0
-        ? `${item.componentCount} ${
-            item.compositionType === "bundle"
-              ? t("bundle items")
-              : t("components")
-          }`
+        ? t(item.compositionType === "bundle" ? "{{count}} bundle items" : "{{count}} components", { count: item.componentCount ?? 0 })
         : null,
     ].filter((label): label is string => Boolean(label));
 
@@ -637,7 +631,6 @@ const ProductsServices = () => {
               <DataTable
                 table={catalogTableInstance}
                 onRowClick={openEditDialog}
-                summaryLabel={t("catalog entries")}
                 pendingRowIds={remove.pendingRowIds}
               >
                 <DataTableToolbar table={catalogTableInstance} />
@@ -658,7 +651,6 @@ const ProductsServices = () => {
               <DataTable
                 table={templateTableInstance}
                 onRowClick={openCreateDialog}
-                summaryLabel={t("templates")}
                 loading={!hasResolvedProductsPage}
                 emptyContent={t("No templates match your search yet.")}
               >

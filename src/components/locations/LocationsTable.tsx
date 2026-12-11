@@ -190,7 +190,6 @@ const LocationsTable = ({
       <DataTable
         table={table} filterRequest={filterRequest} instanceRef={instanceRef}
         onRowClick={onEdit}
-        summaryLabel={t("locations")}
         pendingRowIds={remove.pendingRowIds}
       >
         <DataTableToolbar table={table} />

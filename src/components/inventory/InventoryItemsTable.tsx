@@ -299,7 +299,7 @@ const InventoryItemsTable = ({
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} instanceRef={instanceRef} onRowClick={onEdit} filterRequest={filterRequest} summaryLabel={t("items")} pendingRowIds={remove.pendingRowIds}>
+      <DataTable table={table} instanceRef={instanceRef} onRowClick={onEdit} filterRequest={filterRequest} pendingRowIds={remove.pendingRowIds}>
         <DataTableToolbar table={table} />
       </DataTable>
 

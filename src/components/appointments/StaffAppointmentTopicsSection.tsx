@@ -167,7 +167,7 @@ export function StaffAppointmentTopicsSection({
                       >
                         <span className="font-medium">{topic.customName}</span>
                         <span className="text-muted-foreground">
-                          {" "}· {formatAmount(topicPrice(topic))} · {topic.appointmentDurationMinutes ?? 30} {t("minutes")}
+                          {" "}· {formatAmount(topicPrice(topic))} · {t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? 30 })}
                         </span>
                       </CheckboxRow>
                       <MoneyInput

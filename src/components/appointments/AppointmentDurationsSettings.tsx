@@ -112,7 +112,7 @@ export function AppointmentDurationsSettings({ services }: Props) {
                         },
                       }))
                     }
-                    aria-label={`${service.customName} ${t("duration in minutes")}`}
+                    aria-label={t("Duration of {{name}} in minutes", { name: service.customName })}
                   />
                   {t("minutes")}
                 </div>

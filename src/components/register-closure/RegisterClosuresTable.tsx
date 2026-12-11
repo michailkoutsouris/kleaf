@@ -60,6 +60,9 @@ interface RegisterClosuresTableProps {
 
 
 
+const warningCount = (count: number) => (count === 1 ? t("1 warning") : t("{{count}} warnings", { count }));
+
+
 const getExpectedCardBankSales = (
   totalSales: number,
   expectedCashSales: number,
@@ -335,12 +338,7 @@ const RegisterClosuresTable = ({
           row.original.suggestion ? (
             <Badge tone="neutral">{t("Suggested")}</Badge>
           ) : row.original.warnings.length ? (
-            <Badge tone="warning">
-              {row.original.warnings.length}{" "}
-              {row.original.warnings.length === 1
-                ? t("warning")
-                : t("Warnings").toLowerCase()}
-            </Badge>
+            <Badge tone="warning">{warningCount(row.original.warnings.length)}</Badge>
           ) : (
             // The rule, so it stays quiet: only a day that is off takes a colour.
             <Badge tone="neutral" icon={CheckIcon}>{t("Reconciled")}</Badge>
@@ -351,7 +349,7 @@ const RegisterClosuresTable = ({
             closure.suggestion
               ? t("Suggested")
               : closure.warnings.length
-                ? `${closure.warnings.length} ${closure.warnings.length === 1 ? t("warning") : t("Warnings").toLowerCase()}`
+                ? warningCount(closure.warnings.length)
                 : t("Reconciled"),
         },
       },
@@ -441,7 +439,6 @@ const RegisterClosuresTable = ({
         table={table}
         filterRequest={filterRequest}
         instanceRef={instanceRef}
-        summaryLabel={t("register closures")}
         pendingRowIds={remove.pendingRowIds}
         onRowClick={handleRowClick}
         rowClickable={(row) => !row.suggestion}
