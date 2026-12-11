@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuickCreate } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
+import { LabelValue } from "@/components/ui/label-value";
 
 import { saleBuyerNames } from "@/components/customers/customer-ui";
 import CustomerSalesReport from "@/components/sales/CustomerSalesReport";
@@ -369,12 +370,10 @@ const SalesService = () => {
           remove.pending ? (
             <div className="space-y-1">
               <div>
-                <strong>{t("Sale ID")}:</strong>{" "}
-                {remove.pending.id}
+                <LabelValue label={<strong>{t("Sale ID")}</strong>}>{remove.pending.id}</LabelValue>
               </div>
               <div>
-                <strong>{t("Customer")}:</strong>{" "}
-                {buyerName(remove.pending) || t("Unknown customer")}
+                <LabelValue label={<strong>{t("Customer")}</strong>}>{buyerName(remove.pending) || t("Unknown customer")}</LabelValue>
               </div>
             </div>
           ) : undefined

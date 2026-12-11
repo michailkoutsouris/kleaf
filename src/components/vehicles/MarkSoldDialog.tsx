@@ -12,7 +12,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/lib/invoices-storage";
 import type { Customer } from "@/lib/customers-storage";
 import { vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
@@ -103,9 +103,10 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
               id={`${uid}-mark-sold-tax-group`}
               value={taxGroupId}
               onChange={setTaxGroupId}
-              inheritLabel={`${t("Automatic")}: ${groupLabel(
-                customer.records.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null,
-              )}`}
+              inheritLabel={labelValue(
+                t("Automatic"),
+                groupLabel(customer.records.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null),
+              )}
             />
           </Field>
         </FieldRow>

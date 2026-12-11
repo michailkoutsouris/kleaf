@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useId } from "react";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
+import { LabelValue } from "@/components/ui/label-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -484,10 +485,9 @@ const RegisterClosureDialog = ({
               {hasClosing ? (
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">
-                    {t("To bank")}:{" "}
-                    <Figure>
-                      {formatAmount(toBank)}
-                    </Figure>
+                    <LabelValue label={t("To bank")}>
+                      <Figure>{formatAmount(toBank)}</Figure>
+                    </LabelValue>
                   </span>
                   <VarianceStatusBadge variance={drawerVariance ?? 0} />
                 </div>

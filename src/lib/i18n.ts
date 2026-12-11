@@ -34,3 +34,12 @@ export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguag
  */
 export const t = (key: string, params?: TranslationParams, language: Language = currentLanguage()): string =>
   translate(translationTable, language, key, params);
+
+/**
+ * A label and its value ("Stock: 4") worded the language's way (French puts a
+ * space before the colon). The one way to show a label beside a value in
+ * running text: never glue a colon in code. `LabelValue` (ui/label-value.tsx)
+ * is the same for a value or label that is an element.
+ */
+export const labelValue = (label: string, value: string | number, language?: Language): string =>
+  t("{{label}}: {{value}}", { label, value }, language);

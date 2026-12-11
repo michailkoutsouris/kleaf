@@ -2812,4 +2812,5 @@ export const de: Record<string, string> = {
   "Appointments during this closure": "Termine während dieser Sperrzeit",
   "These appointments fall within the closure and stay booked when you save it. Move or cancel them if needed.": "Diese Termine fallen in die Sperrzeit und bleiben beim Speichern gebucht. Verschieben oder stornieren Sie sie bei Bedarf.",
   "Hold to save": "Zum Speichern gedrückt halten",
+  "{{label}}: {{value}}": "{{label}}: {{value}}",
 };

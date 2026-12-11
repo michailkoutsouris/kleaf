@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { PaymentReminderDialog } from "@/components/sales/PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { LabelValue } from "@/components/ui/label-value";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -155,10 +156,11 @@ export function ReceivablesSection({
         actions={
           totals.length > 0 && rows.length > 0 ? (
             <p className="text-control text-muted-foreground">
-              {t("Outstanding")}:{" "}
-              <Figure className="font-semibold text-foreground">
-                {totals.map((total) => money(total.outstanding, total.currency)).join(" · ")}
-              </Figure>
+              <LabelValue label={t("Outstanding")}>
+                <Figure className="font-semibold text-foreground">
+                  {totals.map((total) => money(total.outstanding, total.currency)).join(" · ")}
+                </Figure>
+              </LabelValue>
               {overdue.length > 0 ? (
                 <>
                   {" · "}

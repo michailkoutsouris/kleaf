@@ -31,7 +31,7 @@ import { formatDate } from "@/lib/formats";
 import type { Customer } from "@/lib/customers-storage";
 import type { CustomerSaleRecord } from "@/lib/sales-storage";
 import { recordNote } from "@/lib/record-source";
-import { t, useLanguage } from "@/lib/i18n";
+import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD } from "@/components/sales/sale-payment";
@@ -237,7 +237,7 @@ const CustomerSalesReport = ({
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : `${t("Outstanding")}: ${formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0)))}`}
+                    : labelValue(t("Outstanding"), formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0))))}
                 </Badge>
               ) : null}
               <DataTableAmountText>{formatAmount(sale.amount)}</DataTableAmountText>

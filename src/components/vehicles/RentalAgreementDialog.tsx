@@ -14,7 +14,7 @@ import { TaxGroupSelect } from "@/components/taxes/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import type { Customer } from "@/lib/customers-storage";
 import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
 import {
@@ -282,9 +282,10 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
                 id={`${uid}-rental-tax-group`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}
-                inheritLabel={`${t("Automatic")}: ${groupLabel(
-                  allCustomers.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null,
-                )}`}
+                inheritLabel={labelValue(
+                  t("Automatic"),
+                  groupLabel(allCustomers.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null),
+                )}
               />
             </Field>
           </FieldRow>

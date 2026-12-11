@@ -16,7 +16,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { parseLots, parseSerials } from "@/lib/tracking-entry";
@@ -297,7 +297,7 @@ const ReceiveItemsDialog = ({
                           max={item.remaining}
                           value={item.quantityToReceive}
                           onChange={(e) => handleQuantityChange(item.itemId, Number(e.target.value))}
-                          aria-label={`${t("To Receive")}: ${item.itemName}`}
+                          aria-label={labelValue(t("To Receive"), item.itemName)}
                           disabled={item.remaining === 0}
                         />
                       </TableCell>
@@ -323,7 +323,7 @@ const ReceiveItemsDialog = ({
                             ) : null}
                             {notesOpen ? (
                               <Input
-                                aria-label={`${t("Notes")}: ${item.itemName}`}
+                                aria-label={labelValue(t("Notes"), item.itemName)}
                                 placeholder={t("Notes")}
                                 value={item.notes}
                                 onChange={(e) => handleNotesChange(item.itemId, e.target.value)}

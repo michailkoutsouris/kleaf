@@ -18,7 +18,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadStage } from "@/lib/crm-storage";
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { useLinkedRecord } from "@/lib/modules";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { api } from "@/lib/rpc-api";
@@ -130,7 +130,7 @@ export default function CrmService() {
         const result = await convertLead(lead.id, lead.version);
         toast({
           title: t("Lead won!"),
-          description: `${t("Customer")}: ${result.customerId}`,
+          description: labelValue(t("Customer"), result.customerId),
           actions: [toastLinks.customer(result.customerId)],
         });
       } else {

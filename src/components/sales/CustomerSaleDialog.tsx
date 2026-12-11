@@ -31,7 +31,7 @@ import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { useBusiness } from "@/context/BusinessContext";
@@ -535,7 +535,7 @@ const CustomerSaleDialog = ({
                             id={`${uid}-sale-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}
-                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
+                            inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(row)))}
                           />
                         </Field>
                         <Field>

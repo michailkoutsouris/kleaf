@@ -31,7 +31,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
-import { getLanguage, t } from "@/lib/i18n";
+import { getLanguage, labelValue, t } from "@/lib/i18n";
 import { DocumentLanguageSelect } from "@/components/invoicing/DocumentLanguageSelect";
 import { MODULES } from "@/lib/modules";
 import { saveQuote, type QuoteRecord } from "@/lib/quotes-storage";
@@ -426,7 +426,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                       <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
                         <span>
                           {cat.costPrice != null
-                            ? `${t("Purchase cost")}: ${money(cat.costPrice)}`
+                            ? labelValue(t("Purchase cost"), money(cat.costPrice))
                             : t("No purchase cost recorded")}
                         </span>
                         <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))}</span>
@@ -441,7 +441,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                             id={`${uid}-quote-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
-                            inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(row))}`}
+                            inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(row)))}
                           />
                         </Field>
                       </FieldRow>

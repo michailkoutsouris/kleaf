@@ -2811,4 +2811,5 @@ export const el: Record<string, string> = {
   "Appointments during this closure": "Ραντεβού κατά τη διάρκεια της διακοπής",
   "These appointments fall within the closure and stay booked when you save it. Move or cancel them if needed.": "Αυτά τα ραντεβού πέφτουν μέσα στη διακοπή και παραμένουν κλεισμένα όταν την αποθηκεύσετε. Μετακινήστε ή ακυρώστε τα αν χρειάζεται.",
   "Hold to save": "Πατήστε παρατεταμένα για αποθήκευση",
+  "{{label}}: {{value}}": "{{label}}: {{value}}",
 };

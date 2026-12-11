@@ -69,6 +69,9 @@ vi.mock("@/components/services/ServicePageShell", () => ({
 
 import SalesService from "@/pages/services/SalesService";
 
+/** A line of label and value, as one element's whole text (the label is bold, the value beside it). */
+const line = (text: string) => (_: string, element: Element | null) => element?.tagName === "DIV" && element.textContent === text;
+
 const CUSTOMERS_FIXTURES: Customer[] = [
   {
     id: "CUS-AAAABBBB",
@@ -317,10 +320,8 @@ describe("/operations/sales", () => {
         "You can undo this from History.",
       ),
     ).toBeInTheDocument();
-    expect(within(deleteDialog).getByText(/Sale ID:/i)).toBeInTheDocument();
-    expect(within(deleteDialog).getByText("SAL-AAAABBBD")).toBeInTheDocument();
-    expect(within(deleteDialog).getByText(/Customer:/i)).toBeInTheDocument();
-    expect(within(deleteDialog).getByText("Unknown customer")).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(line("Sale ID: SAL-AAAABBBD"))).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(line("Customer: Unknown customer"))).toBeInTheDocument();
 
     await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
@@ -346,8 +347,8 @@ describe("/operations/sales", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete sale" }));
 
     const deleteDialog = await screen.findByRole("alertdialog");
-    expect(within(deleteDialog).getByText("SAL-AAAABBBB")).toBeInTheDocument();
-    expect(within(deleteDialog).getByText("Acme SA")).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(line("Sale ID: SAL-AAAABBBB"))).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(line("Customer: Acme SA"))).toBeInTheDocument();
     expect(within(deleteDialog).queryByText("Alice Doe")).not.toBeInTheDocument();
   });
 

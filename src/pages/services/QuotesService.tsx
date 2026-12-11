@@ -38,7 +38,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatDate, formatMoney, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
-import { t, useLanguage } from "@/lib/i18n";
+import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber } from "@/lib/quote-document";
@@ -164,7 +164,7 @@ const QuotesService = () => {
       const result = await convertQuoteToSale(quote.id, quote.version);
       toast({
         title: t("Quote accepted"),
-        description: `${t("Sale created")}: ${result.saleId}`,
+        description: labelValue(t("Sale created"), result.saleId),
         actions: [toastLinks.sales()],
       });
       return true;

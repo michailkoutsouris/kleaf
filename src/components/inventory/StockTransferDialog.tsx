@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/lib/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/components/inventory/LotRows";
 import { transferStock, type InventoryItem } from "@/lib/inventory-storage";
@@ -105,7 +105,7 @@ const StockTransferDialog = ({
       );
       toast({
         title: t("Stock transferred"),
-        description: `${formatQuantity(qty, item.unit)} · ${t("New stock")}: ${formatNumber(result.sourceStock)}`,
+        description: `${formatQuantity(qty, item.unit)} · ${labelValue(t("New stock"), formatNumber(result.sourceStock))}`,
         actions: [toastLinks.inventory()],
       });
       onSaved?.();

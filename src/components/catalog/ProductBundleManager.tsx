@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "@/lib/catalog-storage";
 import { CATALOG_ITEM_TYPE } from "@/components/catalog/catalog-ui";
 import { errorToast } from "@/lib/errors";
@@ -149,7 +149,7 @@ export default function ProductBundleManager({
                     onBlur={() => void save(component)}
                     className="ml-auto w-20"
                     disabled={isSaving}
-                    aria-label={`${t("Quantity")}: ${component.childProductName}`}
+                    aria-label={labelValue(t("Quantity"), component.childProductName)}
                   />
                 </TableCell>
                 <TableCell>
@@ -161,7 +161,7 @@ export default function ProductBundleManager({
                     }}
                     onBlur={() => void save(component)}
                     disabled={isSaving}
-                    aria-label={`${t("Notes")}: ${component.childProductName}`}
+                    aria-label={labelValue(t("Notes"), component.childProductName)}
                   />
                 </TableCell>
                 <TableCell>

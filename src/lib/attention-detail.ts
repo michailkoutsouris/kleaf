@@ -2,7 +2,7 @@
 // what the local service computed (reminders.listReminders). The dashboard's
 // Needs attention card and the notification center's attention rows share it.
 import { formatDate, formatNumber } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import type { RpcResult } from "@/lib/rpc-api";
 
 /** The Needs attention categories, as reminders.listReminders gives them. */
@@ -21,12 +21,12 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
     case "low_stock": {
       const stock = Number(r.meta?.stock ?? 0);
       const min = Number(r.meta?.min ?? 0);
-      return stock <= 0 ? t("Out of stock") : `${t("Low stock")}: ${t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(min) })}`;
+      return stock <= 0 ? t("Out of stock") : labelValue(t("Low stock"), t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(min) }));
     }
     case "receivable":
       return `${t("Owes {{amount}}", { amount: money(r.amount) })}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
     case "bill_due":
-      return `${t("Unpaid bill")}: ${money(r.amount)}`;
+      return labelValue(t("Unpaid bill"), money(r.amount));
     case "appointment":
       return t("Upcoming appointment");
     case "recurring_due":

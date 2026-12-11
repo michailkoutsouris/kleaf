@@ -4,7 +4,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { BuildingsIcon, CalendarBlankIcon, DotsSixVerticalIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, TrashIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
 import type { LeadRecord } from "@/lib/crm-storage";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
 
@@ -143,8 +143,8 @@ export function LeadCard({
               data-tip={t("Next follow-up")}
               className="tabular-nums"
             >
-              <span className="sr-only">{t("Next follow-up")}: </span>
-              {followUpLabel}
+              <span className="sr-only">{labelValue(t("Next follow-up"), followUpLabel)}</span>
+              <span aria-hidden="true">{followUpLabel}</span>
             </Badge>
           ) : null}
         </div>

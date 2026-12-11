@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { LabelValue } from "@/components/ui/label-value";
 import { NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { TrashIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -159,7 +160,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
             id: item.id,
             name: item.name,
             code: item.sku,
-            details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
+            details: [formatUnitLabel(item.unit), labelValue(t("Stock"), item.currentStock), formatCurrency(item.costPrice)],
           }))}
           onChange={(id) => {
             const item = availableItems.find((candidate) => candidate.id === id);
@@ -206,7 +207,9 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
                       {component.sku ? <span className="font-mono">{component.sku} · </span> : null}
-                      {t("Unit cost")}: <Figure>{formatCurrency(component.unitCost)}</Figure>
+                      <LabelValue label={t("Unit cost")}>
+                        <Figure>{formatCurrency(component.unitCost)}</Figure>
+                      </LabelValue>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -221,7 +224,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                       onBlur={() => void saveComponent(component)}
                       className="w-20"
                       disabled={isSaving}
-                      aria-label={`${t("Qty")}: ${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`}
+                      aria-label={labelValue(t("Qty"), `${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`)}
                     />
                   </TableCell>
                   <TableCell>
@@ -237,7 +240,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                       onBlur={() => void saveComponent(component)}
                       className="w-16"
                       disabled={isSaving}
-                      aria-label={`${t("Waste %")}: ${component.itemName}`}
+                      aria-label={labelValue(t("Waste %"), component.itemName)}
                     />
                   </TableCell>
                   <TableCell numeric className="text-xs font-medium">

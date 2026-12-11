@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { LabelValue } from "@/components/ui/label-value";
 import {
   CHART_COLOR,
   CHART_HEIGHT,
@@ -81,8 +82,9 @@ export function ValueLineBarChart({
           {description ? <CardDescription>{description}</CardDescription> : null}
           {averageShown ? (
             <CardDescription>
-              {`${t("Average")}: `}
-              <Figure className="text-foreground">{formatValue(average)}</Figure>
+              <LabelValue label={t("Average")}>
+                <Figure className="text-foreground">{formatValue(average)}</Figure>
+              </LabelValue>
             </CardDescription>
           ) : null}
         </div>

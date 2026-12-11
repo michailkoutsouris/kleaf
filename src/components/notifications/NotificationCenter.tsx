@@ -15,7 +15,7 @@ import { resolveLink } from "@/lib/toast-actions";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { addDays, dateInTimeZone } from "@/shared/business-dates";
 import { useBusiness } from "@/context/BusinessContext";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import {
   clearNotifications,
   dismissNotification,
@@ -216,7 +216,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                                 variant="quiet"
                                 size="icon-sm"
                                 className="-my-1 shrink-0 self-start"
-                                aria-label={`${t("Dismiss")}: ${row.title}`}
+                                aria-label={labelValue(t("Dismiss"), row.title)}
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}
                               >

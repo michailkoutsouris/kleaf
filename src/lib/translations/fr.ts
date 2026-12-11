@@ -2812,4 +2812,5 @@ export const fr: Record<string, string> = {
   "Appointments during this closure": "Rendez-vous pendant cette fermeture",
   "These appointments fall within the closure and stay booked when you save it. Move or cancel them if needed.": "Ces rendez-vous tombent pendant la fermeture et restent réservés quand vous l'enregistrez. Déplacez-les ou annulez-les si nécessaire.",
   "Hold to save": "Maintenir pour enregistrer",
+  "{{label}}: {{value}}": "{{label}} : {{value}}",
 };

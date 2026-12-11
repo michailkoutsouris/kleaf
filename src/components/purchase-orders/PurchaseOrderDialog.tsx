@@ -35,7 +35,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -460,7 +460,7 @@ const PurchaseOrderDialog = ({
                     id: item.id,
                     name: item.name,
                     code: item.sku,
-                    details: [formatUnitLabel(item.unit), `${t("Stock")}: ${item.currentStock}`, formatCurrency(item.costPrice)],
+                    details: [formatUnitLabel(item.unit), labelValue(t("Stock"), item.currentStock), formatCurrency(item.costPrice)],
                   }))}
                   onChange={(id) => {
                     const item = availableItems.find((candidate) => candidate.id === id);
@@ -571,7 +571,7 @@ const PurchaseOrderDialog = ({
                               id={`${uid}-po-line-tax-group-${lineId}`}
                               value={item.taxGroupId ?? ""}
                               onChange={(taxGroupId) => handleItemChange(lineId, "taxGroupId", taxGroupId)}
-                              inheritLabel={`${t("Automatic")}: ${groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null)}`}
+                              inheritLabel={labelValue(t("Automatic"), groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null))}
                               disabled={isReadOnly}
                             />
                           </Field>

@@ -126,6 +126,11 @@ Read before you change anything:
   never `t(...).replace(...)` and never a sentence glued from several `t()` calls
   (or a count glued to a noun key), so each language can order its own words.
   A count takes a "1 …" key and a "{{count}} …s" key, never "(s)".
+  A label beside its value ("Stock: 4", an aria-label naming a row's field) is
+  `labelValue(t("Stock"), value)`, or `<LabelValue label={…}>{element}</LabelValue>`
+  (`ui/label-value.tsx`) when either is an element: the one key
+  "{{label}}: {{value}}" words the colon per language (French "{{label}} : {{value}}").
+  Never glue a colon in code (ESLint flags `` `${t("X")}: …` `` and `{t("X")}:`).
   Keys are sentence case, one key per term: no case, period, colon or ellipsis
   twins ("Edit customer", not also "Edit Customer"), the ellipsis is "…", enum
   codes, brand names and URLs are no keys (a vocabulary label or the literal

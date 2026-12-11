@@ -32,7 +32,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t, useLanguage } from "@/lib/i18n";
+import { labelValue, t, useLanguage } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import type { Customer } from "@/lib/customers-storage";
 import type { InventoryCategory, InventoryItem } from "@/lib/inventory-storage";
@@ -243,7 +243,7 @@ const RepairOrderDialog = ({
           id: item.id,
           name: item.itemName ?? item.name ?? item.id,
           details: [
-            typeof item.currentStock === "number" && `${t("Stock")}: ${item.currentStock}`,
+            typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
             typeof price === "number" && formatMoney(price, currencyCode),
           ],
         };
@@ -748,7 +748,7 @@ const RepairOrderDialog = ({
                           id={`${uid}-repair-line-tax-group-${index}`}
                           value={line.taxGroupId}
                           onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
-                          inheritLabel={`${t("Automatic")}: ${groupLabel(automaticTaxGroup(line))}`}
+                          inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(line)))}
                         />
                       </Field>
                     </FieldRow>

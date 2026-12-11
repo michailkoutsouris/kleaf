@@ -6,6 +6,7 @@ import CategoryDialog from "@/components/inventory/CategoryDialog";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
+import { LabelValue } from "@/components/ui/label-value";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
@@ -29,7 +30,7 @@ import type { InventorySupplier } from "@/lib/suppliers-storage";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { MODULES } from "@/lib/modules";
 import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -505,12 +506,13 @@ const InventoryItemDialog = ({
               />
               {margin !== null ? (
                 <FieldHint id={`${uid}-sellingPrice-margin`}>
-                  {t("Profit Margin")}: <Figure>{margin.toFixed(1)}%</Figure>
+                  <LabelValue label={t("Profit Margin")}>
+                    <Figure>{margin.toFixed(1)}%</Figure>
+                  </LabelValue>
                   {" · "}
-                  {t("Profit per unit")}:{" "}
-                  <Figure>
-                    {formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), organizationCurrency)}
-                  </Figure>
+                  <LabelValue label={t("Profit per unit")}>
+                    <Figure>{formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), organizationCurrency)}</Figure>
+                  </LabelValue>
                 </FieldHint>
               ) : null}
             </Field>
@@ -531,7 +533,7 @@ const InventoryItemDialog = ({
                 id={`${uid}-taxGroupId`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}
-                inheritLabel={`${t("Automatic")}: ${groupLabel(taxSettings.defaultTaxGroup ?? null)}`}
+                inheritLabel={labelValue(t("Automatic"), groupLabel(taxSettings.defaultTaxGroup ?? null))}
               />
             </Field>
           </FieldRow>
@@ -541,10 +543,11 @@ const InventoryItemDialog = ({
           {item ? (
             <div className="space-y-1">
               <p className="text-sm text-muted-foreground">
-                {t("Current Stock")}:{" "}
-                <Figure className="font-medium text-foreground">
-                  {item.currentStock} {formatUnitLabel(item.unit)}
-                </Figure>
+                <LabelValue label={t("Current Stock")}>
+                  <Figure className="font-medium text-foreground">
+                    {item.currentStock} {formatUnitLabel(item.unit)}
+                  </Figure>
+                </LabelValue>
                 {(item.reservedStock ?? 0) > 0 ? (
                   <>
                     {" "}

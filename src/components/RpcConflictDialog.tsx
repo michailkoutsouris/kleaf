@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { refreshAfterChange } from "@/lib/query-client";
 import { onVersionConflict, rpcMutation, type VersionConflict } from "@/lib/rpc-client";
 
@@ -53,7 +53,7 @@ export function RpcConflictDialog() {
     >
       {currentVersion !== null ? (
         <p className="text-sm text-muted-foreground" role="status">
-          {t("Current version")}: {currentVersion}
+          {labelValue(t("Current version"), currentVersion)}
         </p>
       ) : null}
     </ConfirmDialog>
