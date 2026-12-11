@@ -83,7 +83,7 @@ test("first-milestone acceptance: a customer and an attachment survive lock and 
 
   await goTo(page, "/settings/organization?tab=security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
-  await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
+  await expect(backupsSection().getByText(/^Succeeded .*\(On demand\)$/)).toBeVisible(); // not the lock's automatic one
   await app.close();
 
   // A clean computer: no remembered business file, and the backup carried over on its own.
@@ -173,7 +173,7 @@ test("after a forced exit, no app-owned file holds a plaintext marker from the r
   expect(attachment.length).toBeGreaterThan(200);
   await goTo(page, "/settings/organization?tab=security");
   await backupsSection().getByRole("button", { name: "Back up now" }).click();
-  await expect(backupsSection().getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
+  await expect(backupsSection().getByText(/^Succeeded .*\(On demand\)$/)).toBeVisible(); // not the lock's automatic one
   await goTo(page, "/operations/customers");
   await expect(page.getByText("Plaintextmarker Zq8Lm Customer").first()).toBeVisible();
 
