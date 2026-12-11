@@ -21,12 +21,10 @@ import { DetailFacts } from "@/components/ui/page-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ZeroState } from "@/components/ui/state";
 import {
-  formatSupplierCurrency,
-  formatSupplierDate,
 } from "@/components/suppliers/supplier-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { InventorySupplier, PurchaseOrder } from "@/lib/storage";
-import { formatMoney } from "@/lib/formats";
+import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
 import { Figure } from "@/components/ui/figure";
 
 interface SupplierOrderHistoryDialogProps {
@@ -66,7 +64,7 @@ function SupplierOrderHistoryDialog({
                 label: t("Purchase volume"),
                 value: (
                   <Figure>
-                    {formatSupplierCurrency(totalOrderValue, supplier?.currency)}
+                    {formatMoney(totalOrderValue, supplier?.currency)}
                   </Figure>
                 ),
               },
@@ -108,7 +106,7 @@ function SupplierOrdersTable({
       {
         id: "orderDate",
         accessorFn: (order) => order.orderDate ?? "",
-        cell: ({ row }) => <DataTableDateText>{formatSupplierDate(row.original.orderDate)}</DataTableDateText>,
+        cell: ({ row }) => <DataTableDateText>{formatDate(row.original.orderDate, RECORD_DATE)}</DataTableDateText>,
         meta: { label: t("Date") },
       },
       {

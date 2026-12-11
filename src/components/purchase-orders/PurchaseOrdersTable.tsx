@@ -41,9 +41,6 @@ interface PurchaseOrdersTableProps {
   filterRequest?: ColumnFiltersState;
 }
 
-const formatCurrency = (amount: number, currencyCode?: string) =>
-  formatMoney(amount, currencyCode);
-
 const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
   // The list endpoint intentionally returns only itemCount. Fetch the full,
   // authoritative order when the user expands a row, while still painting any
@@ -123,12 +120,12 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatCurrency(item.unitPrice, order.currency)}
+                      {formatMoney(item.unitPrice, order.currency)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatCurrency(lineTotal, order.currency)}
+                      {formatMoney(lineTotal, order.currency)}
                     </DataTableAmountText>
                   </TableCell>
                 </TableRow>
@@ -371,7 +368,7 @@ const PurchaseOrdersTable = ({
         id: "total",
         accessorFn: (order) => order.total || 0,
         cell: ({ row }) => (
-          <DataTableAmountText>{formatCurrency(row.original.total, row.original.currency)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.total, row.original.currency)}</DataTableAmountText>
         ),
         meta: { label: t("Total"), align: "right" },
       },

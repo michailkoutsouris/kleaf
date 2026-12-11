@@ -17,7 +17,7 @@ import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatDate, formatMoney } from "@/lib/formats";
+import { formatDate } from "@/lib/formats";
 import { salePaymentMethodLabel } from "@/components/reports/sale-payment";
 import { customerDisplayName } from "@/shared/customer-name";
 
@@ -37,13 +37,9 @@ export default function PurchaseHistoryDialog({ customer, onClose }: { customer:
 }
 
 export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { formatAmount } = useOrganizationCurrency();
   const { data, isPending: loading } = useCustomerSales(customerId);
   const sales = data ?? [];
-
-  const formatCurrency = (amount: number) => {
-    return formatMoney(amount, organizationCurrency);
-  };
 
   if (loading) {
     return (
@@ -81,7 +77,7 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
                     ) : null}
                   </TableCell>
                   <TableCell align="right" className="align-top">
-                    {formatCurrency(sale.amount)}
+                    {formatAmount(sale.amount)}
                   </TableCell>
                   <TableCell className="capitalize align-top pr-0">
                     {salePaymentMethodLabel(sale.paymentMethod) || t("N/A")}

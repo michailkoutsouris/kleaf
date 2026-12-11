@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatDate, RECORD_DATE } from "@/lib/formats";
 import { recordPath } from "@/lib/modules";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
@@ -8,7 +9,6 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import PurchaseHistoryDialog from "@/components/customers/PurchaseHistory";
 import {
   CustomerSegmentBadge,
-  formatCustomerDate,
   CUSTOMER_SEGMENT,
   CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
@@ -135,7 +135,7 @@ const CustomersTable = ({
         accessorFn: (customer) => customer.lastPurchaseDate ?? "",
         cell: ({ row }) => (
           <DataTableDateText>
-            {formatCustomerDate(row.original.lastPurchaseDate)}
+            {formatDate(row.original.lastPurchaseDate, RECORD_DATE)}
           </DataTableDateText>
         ),
         meta: { label: t("Last purchase") },

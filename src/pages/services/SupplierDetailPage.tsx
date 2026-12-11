@@ -12,8 +12,6 @@ import { SupplierOrdersTable } from "@/components/suppliers/SupplierOrderHistory
 import {
   SupplierRating,
   SupplierTypeBadge,
-  formatSupplierCurrency,
-  formatSupplierDate,
   SUPPLIER_PAYMENT_METHOD,
   SUPPLIER_PAYMENT_TERMS,
   SUPPLIER_TYPE,
@@ -34,7 +32,7 @@ import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatDate, formatLocale, formatTimeAgo } from "@/lib/formats";
+import { formatDate, formatLocale, formatMoney, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t, useLanguage } from "@/lib/i18n";
 import {
@@ -259,18 +257,18 @@ const SupplierDetailPage = () => {
               />
               <MetricTile
                 title={t("Pending Value")}
-                value={formatSupplierCurrency(pendingValue, supplierCurrency)}
+                value={formatMoney(pendingValue, supplierCurrency)}
                 icon={CoinsIcon}
               />
               <MetricTile
                 title={t("Purchase volume")}
-                value={formatSupplierCurrency(totalOrderValue, supplierCurrency)}
+                value={formatMoney(totalOrderValue, supplierCurrency)}
                 icon={ShoppingCartIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last order")}
-                value={formatSupplierDate(lastOrderDate)}
+                value={formatDate(lastOrderDate, RECORD_DATE)}
                 hint={lastOrderDate ? formatTimeAgo(lastOrderDate) : undefined}
                 icon={CalendarBlankIcon}
               />
@@ -289,7 +287,7 @@ const SupplierDetailPage = () => {
                     description={t("Total order value per date for this supplier")}
                     average
                     data={chartData}
-                    formatValue={(v) => formatSupplierCurrency(v, supplierCurrency)}
+                    formatValue={(v) => formatMoney(v, supplierCurrency)}
                     className="h-full"
                   />
                 </Card>
@@ -369,7 +367,7 @@ const SupplierDetailPage = () => {
                         label: t("Credit limit"),
                         value: supplier.creditLimit ? (
                           <Figure>
-                            {formatSupplierCurrency(supplier.creditLimit, supplier.currency)}
+                            {formatMoney(supplier.creditLimit, supplier.currency)}
                           </Figure>
                         ) : (
                           <NotRecorded />
@@ -497,7 +495,7 @@ function SuppliedProductsTable({
         accessorFn: (product) => product.costPrice ?? 0,
         cell: ({ row }) =>
           row.original.costPrice ? (
-            <DataTableAmountText>{formatSupplierCurrency(row.original.costPrice, currency)}</DataTableAmountText>
+            <DataTableAmountText>{formatMoney(row.original.costPrice, currency)}</DataTableAmountText>
           ) : (
             <DataTablePlaceholder />
           ),

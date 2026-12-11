@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatDate, formatMoney, RECORD_DATE_TIME } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -30,8 +31,6 @@ import {
 import {
   RENTAL_PAYMENT_STATUS,
   RENTAL_STATUS,
-  formatVehicleCurrency,
-  formatVehicleDateTime,
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -117,7 +116,7 @@ const RentalAgreementsTable = ({
       {
         id: "pickupAt",
         accessorKey: "pickupAt",
-        cell: ({ row }) => <DataTableDateText>{formatVehicleDateTime(row.original.pickupAt)}</DataTableDateText>,
+        cell: ({ row }) => <DataTableDateText>{formatDate(row.original.pickupAt, RECORD_DATE_TIME)}</DataTableDateText>,
         sortingFn: (a, b) => a.original.pickupAt.localeCompare(b.original.pickupAt),
         meta: { label: t("Pickup") },
       },
@@ -126,7 +125,7 @@ const RentalAgreementsTable = ({
         accessorKey: "expectedReturnAt",
         cell: ({ row }) =>
           row.original.expectedReturnAt ? (
-            <DataTableDateText>{formatVehicleDateTime(row.original.expectedReturnAt)}</DataTableDateText>
+            <DataTableDateText>{formatDate(row.original.expectedReturnAt, RECORD_DATE_TIME)}</DataTableDateText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -172,7 +171,7 @@ const RentalAgreementsTable = ({
         id: "total",
         accessorKey: "totalAmount",
         cell: ({ row }) => (
-          <DataTableAmountText>{formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.totalAmount ?? 0, currencyCode)}</DataTableAmountText>
         ),
         sortingFn: (a, b) => (a.original.totalAmount ?? 0) - (b.original.totalAmount ?? 0),
         meta: { label: t("Total Amount"), align: "right" },

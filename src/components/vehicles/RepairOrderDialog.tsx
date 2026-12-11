@@ -49,9 +49,9 @@ import {
 } from "@/lib/vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { REPAIR_ORDER_STATUS, formatVehicleCurrency } from "./vehicle-ui";
+import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday } from "@/lib/formats";
+import { businessToday, formatMoney } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 
 type ProductServiceOption = {
@@ -231,7 +231,7 @@ const RepairOrderDialog = ({
       allProducts.map((item) => ({
         id: item.id,
         name: item.customName,
-        details: [typeof item.defaultPrice === "number" && formatVehicleCurrency(item.defaultPrice, currencyCode)],
+        details: [typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currencyCode)],
       })),
     [allProducts, currencyCode],
   );
@@ -245,7 +245,7 @@ const RepairOrderDialog = ({
           name: item.itemName ?? item.name ?? item.id,
           details: [
             typeof item.currentStock === "number" && `${t("Stock")}: ${item.currentStock}`,
-            typeof price === "number" && formatVehicleCurrency(price, currencyCode),
+            typeof price === "number" && formatMoney(price, currencyCode),
           ],
         };
       }),
@@ -730,7 +730,7 @@ const RepairOrderDialog = ({
                     <Field>
                       <FieldLabel className="ml-auto">{t("Line total")}</FieldLabel>
                       <LineItemFigure>
-                        {formatVehicleCurrency(totals.lineGross[index] ?? 0, currencyCode)}
+                        {formatMoney(totals.lineGross[index] ?? 0, currencyCode)}
                       </LineItemFigure>
                     </Field>
                     <LineItemActions>
@@ -808,15 +808,15 @@ const RepairOrderDialog = ({
               {toNumber(discountAmount) ? (
                 <LineItemTotalRow
                   label={t("Discount")}
-                  value={`-${formatVehicleCurrency(toNumber(discountAmount), currencyCode)}`}
+                  value={`-${formatMoney(toNumber(discountAmount), currencyCode)}`}
                 />
               ) : null}
-              <LineItemTotalRow label={t("Subtotal")} value={formatVehicleCurrency(totals.subtotal, currencyCode)} />
-              <LineItemTotalRow label={t("Tax")} value={formatVehicleCurrency(totals.vat, currencyCode)} />
+              <LineItemTotalRow label={t("Subtotal")} value={formatMoney(totals.subtotal, currencyCode)} />
+              <LineItemTotalRow label={t("Tax")} value={formatMoney(totals.vat, currencyCode)} />
               <LineItemTotalRow
                 total
                 label={t("Total Amount")}
-                value={formatVehicleCurrency(totals.total, currencyCode)}
+                value={formatMoney(totals.total, currencyCode)}
               />
             </LineItemTotals>
           </div>

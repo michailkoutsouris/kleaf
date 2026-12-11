@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -31,8 +32,6 @@ import {
 } from "@/lib/vehicles-storage";
 import {
   LISTING_STATUS,
-  formatVehicleCurrency,
-  formatVehicleDate,
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -108,7 +107,7 @@ const VehicleSalesListingsTable = ({
         accessorKey: "listedAt",
         cell: ({ row }) =>
           row.original.listedAt ? (
-            <DataTableDateText>{formatVehicleDate(row.original.listedAt)}</DataTableDateText>
+            <DataTableDateText>{formatDate(row.original.listedAt, RECORD_DATE)}</DataTableDateText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -141,7 +140,7 @@ const VehicleSalesListingsTable = ({
         accessorKey: "acquisitionCost",
         cell: ({ row }) =>
           typeof row.original.acquisitionCost === "number" ? (
-            <DataTableAmountText>{formatVehicleCurrency(row.original.acquisitionCost, currencyCode)}</DataTableAmountText>
+            <DataTableAmountText>{formatMoney(row.original.acquisitionCost, currencyCode)}</DataTableAmountText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -153,7 +152,7 @@ const VehicleSalesListingsTable = ({
         accessorKey: "askingPrice",
         cell: ({ row }) =>
           typeof row.original.askingPrice === "number" ? (
-            <DataTableAmountText>{formatVehicleCurrency(row.original.askingPrice, currencyCode)}</DataTableAmountText>
+            <DataTableAmountText>{formatMoney(row.original.askingPrice, currencyCode)}</DataTableAmountText>
           ) : (
             <DataTablePlaceholder />
           ),

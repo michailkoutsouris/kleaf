@@ -10,7 +10,6 @@ import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
-import { formatDate } from "@/lib/formats";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { type Customer, type CustomerSaleRecord } from "@/lib/storage";
 import { t } from "@/lib/i18n";
@@ -62,10 +61,6 @@ function getCustomerSegmentCriteria(
   }
 }
 
-function formatCustomerDate(dateString: string | null | undefined) {
-  return dateString ? formatDate(dateString, { dateStyle: "medium" }) : t("Not recorded");
-}
-
 function CustomerSegmentBadge({
   segment,
   className,
@@ -108,5 +103,4 @@ function CustomerSegmentBadge({
 
 export {
   CustomerSegmentBadge,
-  formatCustomerDate,
 };

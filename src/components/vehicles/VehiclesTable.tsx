@@ -18,7 +18,7 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { formatNumber } from "@/lib/formats";
+import { formatDate, formatNumber, RECORD_DATE } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteVehicle,
@@ -27,7 +27,6 @@ import {
 import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
-  formatVehicleDate,
   formatVehicleHeadline,
 } from "./vehicle-ui";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -183,7 +182,7 @@ const VehiclesTable = ({
         cell: ({ row }) =>
           row.original.nextServiceDueDate ? (
             <DataTableDateText>
-              {formatVehicleDate(row.original.nextServiceDueDate)}
+              {formatDate(row.original.nextServiceDueDate, RECORD_DATE)}
             </DataTableDateText>
           ) : (
             <DataTablePlaceholder />

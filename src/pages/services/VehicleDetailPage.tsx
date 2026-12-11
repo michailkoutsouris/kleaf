@@ -13,7 +13,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { PageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatNumber, formatTimeAgo } from "@/lib/formats";
+import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -41,7 +41,6 @@ import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
   VEHICLE_TRANSMISSION,
-  formatVehicleDate,
   formatVehicleHeadline,
 } from "@/components/vehicles/vehicle-ui";
 import { api } from "@/lib/rpc-api";
@@ -169,7 +168,7 @@ const VehicleDetailPage = () => {
     );
   }
 
-  const date = (value?: string | null) => (value ? formatVehicleDate(value) : <NotRecorded />);
+  const date = (value?: string | null) => (value ? formatDate(value, RECORD_DATE) : <NotRecorded />);
   const sold = vehicle.ownership === "dealer_stock";
   const rented = vehicle.ownership === "rental_fleet";
 
@@ -236,7 +235,7 @@ const VehicleDetailPage = () => {
             <MetricTile
               variant="status"
               title={t("Next Service Due")}
-              value={vehicle.nextServiceDueDate ? formatVehicleDate(vehicle.nextServiceDueDate) : "—"}
+              value={vehicle.nextServiceDueDate ? formatDate(vehicle.nextServiceDueDate, RECORD_DATE) : "—"}
               hint={
                 vehicle.nextServiceDueDate ? (
                   // Overdue is the one state here that needs a colour.

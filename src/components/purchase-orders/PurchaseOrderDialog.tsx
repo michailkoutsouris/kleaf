@@ -238,9 +238,8 @@ const PurchaseOrderDialog = ({
     };
   }, [order, open, organizationCurrency, loadAttempt]);
 
-  const formatCurrency = (amount: number) => {
-    return formatMoney(amount, currency || organizationCurrency);
-  };
+  // An order is in its supplier's currency, else the business currency.
+  const formatCurrency = (amount: number) => formatMoney(amount, currency || organizationCurrency);
 
   // Filter items by search and not already added
   const availableItems = useMemo(() => {

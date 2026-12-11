@@ -169,6 +169,12 @@ const toDate = (value: Date | string | number | null | undefined) =>
 /** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
 export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
 
+/** A record's date on a page or in a table: "25 Nov 2026" in the locale's words. */
+export const RECORD_DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
+
+/** A record's date and time: "25 Nov 2026, 14:30". */
+export const RECORD_DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+
 /**
  * A date, time or both (by `options`) in the format locale; "—" when there is
  * none. `locale` is only for a business document, as for formatNumber.

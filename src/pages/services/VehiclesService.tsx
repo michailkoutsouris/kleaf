@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { businessToday, formatDate, formatNumber, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { Customer } from "@/lib/storage";
@@ -47,7 +47,6 @@ import MarkSoldDialog from "@/components/vehicles/MarkSoldDialog";
 import RentalAgreementDialog from "@/components/vehicles/RentalAgreementDialog";
 import RentalAgreementsTable from "@/components/vehicles/RentalAgreementsTable";
 import CloseRentalDialog from "@/components/vehicles/CloseRentalDialog";
-import { formatVehicleDate } from "@/components/vehicles/vehicle-ui";
 import { createRepairOrderInvoice } from "@/lib/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
@@ -464,7 +463,7 @@ const VehiclesService = () => {
                     : []),
                   {
                     label: t("Opened"),
-                    value: invoicingRepairOrder.openedAt ? formatVehicleDate(invoicingRepairOrder.openedAt) : "—",
+                    value: invoicingRepairOrder.openedAt ? formatDate(invoicingRepairOrder.openedAt, RECORD_DATE) : "—",
                   },
                   {
                     label: t("Items"),

@@ -10,7 +10,6 @@ import { useCustomer, useCustomerSales } from "@/components/customers/customer-d
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import {
   CustomerSegmentBadge,
-  formatCustomerDate,
   CUSTOMER_TYPE,
 } from "@/components/customers/customer-ui";
 import { ServicePageShell } from "@/components/services/ServicePageShell";
@@ -23,7 +22,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { formatDate, formatLocale, formatNumber, formatTimeAgo } from "@/lib/formats";
+import { formatDate, formatLocale, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "@/lib/storage";
 import { formatPhoneDisplayValue } from "@/shared/phone";
@@ -192,14 +191,14 @@ const CustomerDetailPage = () => {
               <MetricTile
                 variant="status"
                 title={t("Customer since")}
-                value={formatCustomerDate(customer.customerSince)}
+                value={formatDate(customer.customerSince, RECORD_DATE)}
                 hint={customer.customerSince ? formatTimeAgo(customer.customerSince) : undefined}
                 icon={CalendarBlankIcon}
               />
               <MetricTile
                 variant="status"
                 title={t("Last purchase")}
-                value={formatCustomerDate(customer.lastPurchaseDate)}
+                value={formatDate(customer.lastPurchaseDate, RECORD_DATE)}
                 hint={customer.lastPurchaseDate ? formatTimeAgo(customer.lastPurchaseDate) : undefined}
                 icon={ShoppingCartIcon}
                 onSelect={() => setHistoryOpen(true)}
@@ -298,7 +297,7 @@ const CustomerDetailPage = () => {
                           </>
                         ),
                       },
-                      { label: t("Customer since"), value: formatCustomerDate(customer.customerSince) },
+                      { label: t("Customer since"), value: customer.customerSince ? formatDate(customer.customerSince, RECORD_DATE) : <NotRecorded /> },
                     ]}
                   />
                 </CardContent>

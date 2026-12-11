@@ -6,11 +6,7 @@ import type { CustomerSaleRecord } from "@/lib/storage";
 
 const useRpcQueryMock = vi.fn();
 
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({
-    currencyCode: "EUR",
-  }),
-}));
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),

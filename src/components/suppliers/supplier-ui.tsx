@@ -2,7 +2,6 @@ import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon,
 
 import { Badge } from "@/components/ui/badge";
 import { formatCountryDisplayName } from "@/shared/country";
-import { formatDate, formatMoney } from "@/lib/formats";
 import {
   type InventorySupplier,
   type InventorySupplierType,
@@ -18,18 +17,6 @@ export const SUPPLIER_TYPE = defineVocabulary(SUPPLIER_TYPES.entries, { manufact
 export const SUPPLIER_PAYMENT_TERMS = defineVocabulary(PAYMENT_TERMS.entries);
 
 export const SUPPLIER_PAYMENT_METHOD = defineVocabulary(SUPPLIER_PAYMENT_METHODS.entries);
-
-function formatSupplierDate(dateString: string | null | undefined) {
-  return dateString ? formatDate(dateString, { dateStyle: "medium" }) : t("Not recorded");
-}
-
-function formatSupplierCurrency(
-  amount: number | null | undefined,
-  currency?: string,
-) {
-  if (amount === null || amount === undefined) return t("Not recorded");
-  return formatMoney(amount, currency);
-}
 
 /** "City, Country", or nothing when neither is recorded. */
 function getSupplierLocation(supplier: InventorySupplier) {
@@ -98,7 +85,5 @@ function SupplierRating({
 export {
   SupplierRating,
   SupplierTypeBadge,
-  formatSupplierCurrency,
-  formatSupplierDate,
   getSupplierLocation,
 };

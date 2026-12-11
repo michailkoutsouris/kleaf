@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { formatDate, formatMoney, RECORD_DATE } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -31,8 +32,6 @@ import {
 } from "@/lib/vehicles-storage";
 import {
   REPAIR_ORDER_STATUS,
-  formatVehicleCurrency,
-  formatVehicleDate,
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -168,7 +167,7 @@ const RepairOrdersTable = ({
         accessorFn: (row) => row.openedAt ?? "",
         cell: ({ row }) =>
           row.original.openedAt ? (
-            <DataTableDateText>{formatVehicleDate(row.original.openedAt)}</DataTableDateText>
+            <DataTableDateText>{formatDate(row.original.openedAt, RECORD_DATE)}</DataTableDateText>
           ) : (
             <DataTablePlaceholder />
           ),
@@ -179,7 +178,7 @@ const RepairOrdersTable = ({
         accessorFn: (row) => row.totalAmount ?? 0,
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatVehicleCurrency(row.original.totalAmount ?? 0, currencyCode)}
+            {formatMoney(row.original.totalAmount ?? 0, currencyCode)}
           </DataTableAmountText>
         ),
         meta: { label: t("Total Amount"), align: "right" },
