@@ -46,7 +46,7 @@ async function seedDependents(path: string, customerId: string, which: { cascade
     });
   }
   if (which.manual) {
-    row("repair_orders", "ROR-OPEN0001", { vehicle_id: "VEH-OTHER001", customer_id: customerId, status: "open" });
+    row("repair_orders", "ROR-OPEN0001", { vehicle_id: "VEH-OTHER001", customer_id: customerId, status: "in_progress" });
     row("rental_agreements", "RNT-ACTIVE01", {
       vehicle_id: "VEH-OTHER001",
       customer_id: customerId,
@@ -206,7 +206,7 @@ async function seedSupplierDependents(path: string, supplierId: string) {
   row("inventory_items", "ITM-DG000001", { sku: "SKU1", item_name: "Widget", primary_supplier_id: supplierId });
   row("product_service_suppliers", "PSS-DG000001", { product_service_id: "PRD-DG000001", supplier_id: supplierId });
   row("purchase_orders", "POR-DG000001", { supplier_id: supplierId, status: "draft" });
-  row("purchase_orders", "POR-DGCLOSED", { supplier_id: supplierId, status: "closed" }); // never blocks
+  row("purchase_orders", "POR-DGCLOSED", { supplier_id: supplierId, status: "cancelled" }); // never blocks
   db.close();
 }
 

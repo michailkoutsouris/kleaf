@@ -248,7 +248,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_orders",
-          where: `supplier_id = $1 AND ${PO_OPEN}`,
+          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_OPEN}`,
           cascade: { op: "delete" },
         },
     ],
@@ -535,7 +535,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_order_items",
-          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE ${PO_OPEN})`,
+          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_OPEN})`,
           cascade: { op: "delete" },
         },
         {

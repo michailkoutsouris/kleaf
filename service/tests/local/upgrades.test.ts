@@ -87,7 +87,7 @@ async function olderBusinessFile() {
     after: JSON.stringify({ fullName: "Eleni Upgrade" }),
   });
   row("vehicles", { public_id: "VEH-UPGRADE1", ownership: "customer", customer_id: "CUS-UPGRADE1", make: "Fiat", model: "Panda" });
-  row("repair_orders", { public_id: "ROR-UPGRADE1", vehicle_id: "VEH-UPGRADE1", customer_id: "CUS-UPGRADE1", status: "open" });
+  row("repair_orders", { public_id: "ROR-UPGRADE1", vehicle_id: "VEH-UPGRADE1", customer_id: "CUS-UPGRADE1", status: "in_progress" });
   row("business_profile", { company_name: "Upgrade Workshop" });
   db.close();
   return { path };

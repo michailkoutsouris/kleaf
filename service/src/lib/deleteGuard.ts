@@ -14,10 +14,7 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import {
-  APPOINTMENT_STATUSES,
   OPEN_PURCHASE_ORDER_STATUSES,
-  PURCHASE_ORDER_STATUSES,
-  REPAIR_ORDER_STATUSES,
   OPEN_RENTAL_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
@@ -38,14 +35,13 @@ export interface BlockerRule {
   cascade?: CascadeOp;
 }
 
-// The status sets are the shared ones (src/shared/vocabularies.ts), written into the SQL as literals.
+// The status sets are the shared ones (src/shared/vocabularies.ts), written
+// into the SQL as literals. Each is a status condition only: the rule adds
+// `deleted_at IS NULL` itself.
 const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
-// Open is "not done" here: a row with a status the app no longer knows still blocks, as before.
-const notDone = (column: string, all: readonly string[], open: readonly string[]) =>
-  `${column} NOT IN ${inList(all.filter((status) => !open.includes(status)))}`;
-export const PO_OPEN = `${notDone("status", PURCHASE_ORDER_STATUSES.values, OPEN_PURCHASE_ORDER_STATUSES)} AND deleted_at IS NULL`;
-export const RO_OPEN = notDone("status", REPAIR_ORDER_STATUSES.values, OPEN_REPAIR_ORDER_STATUSES);
-export const APPOINTMENT_UPCOMING = notDone("status", APPOINTMENT_STATUSES.values, UPCOMING_APPOINTMENT_STATUSES);
+export const PO_OPEN = `status IN ${inList(OPEN_PURCHASE_ORDER_STATUSES)}`;
+export const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
+export const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
 export const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 
 

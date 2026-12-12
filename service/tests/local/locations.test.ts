@@ -162,7 +162,7 @@ async function seedReferences(path: string, locationId: string) {
     db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
   };
   row("vehicles", "VEH-LOCATED1", { ownership: "business", make: "Toyota", model: "Yaris" });
-  row("repair_orders", "ROR-LOCATED1", { vehicle_id: "VEH-LOCATED1", status: "open" });
+  row("repair_orders", "ROR-LOCATED1", { vehicle_id: "VEH-LOCATED1", status: "in_progress" });
   row("service_appointments", "APT-LOCATED1", { status: "scheduled", appointment_type: "service", scheduled_start: "2026-12-01T09:00" });
   row("service_appointments", "APT-LOCATED2", { status: "completed", appointment_type: "service", scheduled_start: "2026-11-01T09:00" });
   return db;
