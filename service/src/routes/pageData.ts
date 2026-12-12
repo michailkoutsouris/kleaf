@@ -5,7 +5,7 @@ import { addDays, addMonths, dateInTimeZone } from "../../../src/shared/business
 import { DATE_RE, dueThisWeek } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
-import { ACTIVE_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
+import { ACTIVE_PURCHASE_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { owed, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
@@ -176,7 +176,7 @@ const getAppointmentsPageData = defineHandler("pageData.getAppointmentsPageData"
     customers,
     metrics: {
       totalAppointments: appointments.length,
-      openAppointments: appointments.filter((appointment) => !["completed", "cancelled", "no_show"].includes(appointment.status ?? "scheduled")).length,
+      openAppointments: appointments.filter((appointment) => UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled")).length,
       upcomingThisWeek: dueThisWeek(appointments, ctx.session.today, ctx.args.weekStartsOn).length,
     },
   };

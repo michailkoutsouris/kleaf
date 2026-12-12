@@ -75,8 +75,6 @@ export async function readSettings(db: Db) {
     ...view,
     countryCode: normalizeCountryToAlpha3(view.country) ?? null,
     tax: { taxCodes: view.taxCodes, taxGroups: view.taxGroups, defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
-    taxIncluded: view.pricesIncludeTax,
-    approvalThreshold: view.procurement.poApprovalThreshold,
     /** The language documents take when none is asked for: the business country preset's first. */
     documentLanguage: COUNTRY_PRESETS[view.country].locale.languages[0],
   };

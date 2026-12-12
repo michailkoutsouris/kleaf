@@ -76,7 +76,7 @@ writes only the database.
 | `checkInLog` | `addEntry`, `closeEntry`, `deleteEntry`, `listEntries` | None (local service): the vehicle check-in log records arrivals and departures and never transmits them |
 | `crm` | `addActivity`, `convertLead`, `deleteLead`, `listActivities`, `listDueFollowUps`, `listLeads`, `updateLeadStage`, `upsertLead` | None |
 | `customerSales` | `deleteCustomerSale`, `listCustomerSales`, `upsertCustomerSale` | None (local service) |
-| `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getCustomerStats`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
+| `customers` | `deleteCustomer`, `getCreditStatus`, `getCustomer`, `getImportPreview`, `importCustomers`, `listCustomers`, `updateCustomerAvatar`, `upsertCustomer` | None (local service): a replaced avatar's row is deleted in the business file; an import receives rows the window read from a file the person picked |
 | `entities` | `deleteAnalyze` | None (local service) |
 | `files` | `getFile` | None (local service): reads an attachment from the business file |
 | `fiscalDocuments` | `deleteFiscalDocument`, `listFiscalDocuments`, `upsertFiscalDocument` | None (local service): the owner enters a tax document issued elsewhere; nothing is sent or verified |

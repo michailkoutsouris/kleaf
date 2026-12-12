@@ -134,7 +134,6 @@ export const RPC_CATALOGUE = {
       deleteCustomer: { kind: "write", agent: false },
       getCreditStatus: { kind: "read", money: true },
       getCustomer: READ,
-      getCustomerStats: { kind: "read", money: true },
       getImportPreview: { kind: "read", agent: false },
       importCustomers: { kind: "write", agent: false },
       listCustomers: READ,

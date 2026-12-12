@@ -40,7 +40,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const { listing: existing, vehicle, customer } = a;
   const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(db, args.taxGroupId) : existing.taxGroupId;
   const settings = await readSettings(db);
-  const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.taxIncluded, taxGroupId, customer.taxGroupId);
+  const { gross, ...line } = taxLine(settings.tax, a.soldPrice, settings.pricesIncludeTax, taxGroupId, customer.taxGroupId);
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
     paymentMethod: a.paymentMethod, source: { type: "vehicle_sales_listing", id: existing.publicId },

@@ -10,7 +10,6 @@ import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
-import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { HttpError } from "../lib/rpc-error";
 import { customersSchemas } from "../../../src/shared/rpc-schemas/customers";
 import { requireTaxGroup } from "../local/business-settings";
@@ -118,42 +117,6 @@ const getCustomer = defineHandler("customers.getCustomer", async ({ db, args }) 
   const row = await findLive(db, customers, id);
   if (!row) return null;
   return customerResponse(row);
-});
-
-const getCustomerStats = defineHandler("customers.getCustomerStats", async ({ db, session }) => {
-  const rows = await db
-    .select()
-    .from(customers)
-    .where(NOT_DELETED());
-
-  // The business month a customer joined: their "customer since" date, else the day they were added.
-  const monthJoined = (c: Customer) => {
-    if (c.customerSince && /^\d{4}-\d{2}-\d{2}$/.test(c.customerSince)) return c.customerSince.slice(0, 7);
-    const at = c.customerSince ? Date.parse(c.customerSince) : c.createdAt;
-    return Number.isFinite(at) ? dateInTimeZone(session.timeZone, at).slice(0, 7) : null;
-  };
-  const currentMonth = session.today.slice(0, 7);
-  const totalRevenue = rows.reduce(
-    (s, c) => s + Number(c.totalPurchases ?? 0),
-    0,
-  );
-  const totalAvg = rows.reduce(
-    (s, c) => s + Number(c.averagePurchaseValue ?? 0),
-    0,
-  );
-  const seg = (name: string) =>
-    rows.filter((c) => c.customerSegment === name).length;
-
-  return {
-    total_customers: rows.length,
-    new_customers: seg("new"),
-    regular_customers: seg("regular"),
-    vip_customers: seg("vip"),
-    inactive_customers: seg("inactive"),
-    avg_purchase_value: rows.length > 0 ? totalAvg / rows.length : 0,
-    total_revenue: totalRevenue,
-    new_this_month: rows.filter((c) => monthJoined(c) === currentMonth).length,
-  };
 });
 
 const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, session, args }) => {
@@ -285,7 +248,6 @@ export const customerHandlers = {
   "customers.importCustomers": importCustomers,
   "customers.listCustomers": listCustomers,
   "customers.getCustomer": getCustomer,
-  "customers.getCustomerStats": getCustomerStats,
   "customers.getCreditStatus": getCreditStatus,
   "customers.upsertCustomer": upsertCustomer,
   "customers.deleteCustomer": deleteCustomer,

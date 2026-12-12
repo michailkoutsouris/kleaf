@@ -60,7 +60,7 @@ async function replaceLineItems(db: Db, args: {
   roPublicId: string; items: Array<Record<string, any>>; now: number; customer: Customer | null;
   discountAmount: number;
 }) {
-  const { tax: taxSettings, taxIncluded: pricesIncludeTax } = await readSettings(db);
+  const { tax: taxSettings, pricesIncludeTax } = await readSettings(db);
   const existing = await db.select().from(repairOrderItems).where(and(
     eq(repairOrderItems.repairOrderId, args.roPublicId),
   ));

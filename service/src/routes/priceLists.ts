@@ -128,7 +128,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       // Price lists get their ids here, so an id names one that must exist.
       const existing = requestedId ? await requireRecord(tx, priceLists, requestedId, "Price list", expectedVersion) : null;
       const pricesIncludeTax: boolean =
-        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).taxIncluded);
+        args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).pricesIncludeTax);
       const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
       // History keeps the tiers with the list, so undoing an edit puts them back (local/reverse.ts).
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
@@ -194,7 +194,7 @@ export async function resolveCustomerPrices(
     tiersByItem.set(t.catalogItemId, arr);
   }
 
-  const catalogPricesIncludeTax = (await readSettings(db)).taxIncluded;
+  const catalogPricesIncludeTax = (await readSettings(db)).pricesIncludeTax;
   const prices = lines.map((l) => {
     const catalogItemId = safeNormalizePublicId(l.catalogItemId) ?? "";
     const quantity = Number(l.quantity) || 1;

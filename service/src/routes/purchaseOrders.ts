@@ -188,7 +188,7 @@ async function replaceOrderItems(
       .where(eq(purchaseOrderItems.id, it.id));
   }
 
-  const { tax: taxSettings, taxIncluded: pricesIncludeTax } = await readSettings(db);
+  const { tax: taxSettings, pricesIncludeTax } = await readSettings(db);
   let subtotal = 0;
   let taxAmount = 0;
   let total = 0;
@@ -560,7 +560,7 @@ async function assertOrderStatusChange(
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
-    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, (await readSettings(tx)).approvalThreshold)
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
   ) {
     throw new HttpError(409, APPROVAL_REQUIRED);
   }
@@ -622,7 +622,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
   const received = await runMutation<{ receiptId: string; orderStatus: PurchaseOrderStatus }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
-      if (orderNeedsApproval(order, (await readSettings(tx)).approvalThreshold)) {
+      if (orderNeedsApproval(order, (await readSettings(tx)).procurement.poApprovalThreshold)) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
 

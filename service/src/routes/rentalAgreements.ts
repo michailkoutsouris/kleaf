@@ -49,8 +49,8 @@ export function dayCount(pickup: string, expectedReturn: string) {
  * on the business default for whether prices include tax.
  */
 const rentalTaxes = async (db: Db, amount: number, taxGroupId: string | null, customer: Customer) => {
-  const { tax, taxIncluded } = await readSettings(db);
-  return taxLine(tax, roundMoney(amount), taxIncluded, taxGroupId, customer.taxGroupId);
+  const { tax, pricesIncludeTax } = await readSettings(db);
+  return taxLine(tax, roundMoney(amount), pricesIncludeTax, taxGroupId, customer.taxGroupId);
 };
 
 /** What the rental keeps: its own tax group (null follows the customer), the gross as its total, and the taxes. */

@@ -3,6 +3,7 @@
 // The computer's own zone only seeds it when the business file is created.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { call, mutate, freshBusinessFile, changeSettings } from "./helpers";
 
 /** Runs as if the computer were set to `zone` (Node re-reads TZ when it changes). */
@@ -70,7 +71,10 @@ describe.each([
     await addAt(novemberMorning, "Added on 1 November at 00:30");
     await addAt(novemberEvening, "Added on 30 November at 23:30");
 
-    vi.setSystemTime(new Date(novemberEvening));
-    expect(await call(service, "customers.getCustomerStats")).toMatchObject({ total_customers: 3, new_this_month: 2 });
+    // The Customers page counts a customer in the business month their customerSince instant falls in.
+    vi.useRealTimers();
+    const rows: { customerSince: string | null }[] = await call(service, "customers.listCustomers");
+    const months = rows.map((customer) => dateInTimeZone(zone, Date.parse(customer.customerSince ?? "")).slice(0, 7));
+    expect(months.filter((month: string) => month === "2026-11")).toHaveLength(2);
   });
 });

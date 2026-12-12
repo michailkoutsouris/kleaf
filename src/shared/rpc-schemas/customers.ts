@@ -38,7 +38,6 @@ export const customersSchemas = {
   "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
   "customers.getCustomer": z.object({ id: optionalIdArg }).passthrough(),
-  "customers.getCustomerStats": noArgs,
   "customers.getCreditStatus": z.object({ customerId: idArg }).passthrough(),
   "customers.upsertCustomer": upsertCustomer,
   "customers.deleteCustomer": deleteArgs,
