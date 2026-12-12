@@ -1243,7 +1243,9 @@ and the confirmation case in `desktop/e2e/offline.spec.ts`.
 **Vehicles, repair orders and the vehicle check-in log** (`routes/vehicles.ts`,
 `routes/repairOrders.ts`, `routes/checkInLog.ts`; VEH-, ROR- with lines ROI-,
 VCI-; spec stories 104-106) run on the business file, with the Vehicles page's
-read (`pageData.getVehiclesPageData`, rentals and sales listings included). A
+read (`pageData.getVehiclesPageData`, rentals and sales listings included); a
+vehicle's own page reads `pageData.getVehicleDetailPageData({ id })`, that
+vehicle with its own records and the customers they name. A
 vehicle change writes the vehicle alone. A repair order or converted appointment without a location takes the
 vehicle's. Completing an order (`completeRepairOrder`) takes each part line out
 of stock once, an `out` movement referencing the order (serials FIFO, lots

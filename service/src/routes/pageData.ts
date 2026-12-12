@@ -257,6 +257,35 @@ const getVehiclesPageData = defineHandler("pageData.getVehiclesPageData", async 
   };
 });
 
+/** One vehicle's page: the vehicle, its repair orders, appointments, listings and rentals, and the customers they name. */
+const getVehicleDetailPageData = defineHandler("pageData.getVehicleDetailPageData", async (ctx) => {
+  const id = ctx.args.id;
+  const [vehicles, repairOrders, appointments, listings, rentals, customers] = await Promise.all([
+    all(listVehicles, ctx),
+    all(listRepairOrders, ctx),
+    all(listServiceAppointments, ctx),
+    all(listVehicleSalesListings, ctx),
+    all(listRentalAgreements, ctx),
+    all(listCustomers, ctx),
+  ]);
+  const ofVehicle = <T extends { vehicleId?: string | null }>(rows: T[]) => rows.filter((row) => row.vehicleId === id);
+  const vehicle = vehicles.find((v) => v.publicId === id) ?? null;
+  const related = {
+    repairOrders: ofVehicle(repairOrders),
+    appointments: ofVehicle(appointments),
+    listings: ofVehicle(listings),
+    rentals: ofVehicle(rentals),
+  };
+  const named = new Set<string | null | undefined>([
+    vehicle?.customerId,
+    ...related.repairOrders.map((r) => r.customerId),
+    ...related.appointments.map((a) => a.customerId),
+    ...related.listings.map((l) => l.soldToCustomerId),
+    ...related.rentals.map((r) => r.customerId),
+  ]);
+  return { vehicle, ...related, customers: customers.filter((c) => named.has(c.id)) };
+});
+
 const getPersonnelPageData = defineHandler("pageData.getPersonnelPageData", async (ctx) => {
   const personnel = await all(listPersonnel, ctx);
   const { today, timeZone } = ctx.session;
@@ -315,5 +344,6 @@ export const pageDataHandlers = {
   "pageData.getRegisterClosurePageData": getRegisterClosurePageData,
   "pageData.getAppointmentsPageData": getAppointmentsPageData,
   "pageData.getVehiclesPageData": getVehiclesPageData,
+  "pageData.getVehicleDetailPageData": getVehicleDetailPageData,
   "pageData.getPersonnelPageData": getPersonnelPageData,
 } satisfies RpcTable<RpcHandler>;

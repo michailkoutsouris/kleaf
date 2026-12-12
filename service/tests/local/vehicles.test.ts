@@ -135,6 +135,21 @@ describe("vehicles on the business file", () => {
     expect(page.listings).toEqual([]);
     expect(page.metrics).toMatchObject({ totalVehicles: 2, customerVehicles: 1, dealerStock: 1, rentalFleet: 0, openRepairOrders: 1 });
   });
+
+  it("a vehicle's page reads that vehicle, its own records and the customers they name, nothing else", async () => {
+    const { service, customerId } = await garage();
+    const owned = await mutate(service, "vehicles.upsertVehicle", { ownership: "customer", customerId, make: "VW", model: "Golf" });
+    const other = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4" });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: owned.id, status: "in_progress", items: [] });
+    await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId: other.id, status: "in_progress", items: [] });
+
+    const page = await call(service, "pageData.getVehicleDetailPageData", { id: owned.id });
+    expect(page.vehicle).toMatchObject({ id: owned.id, model: "Golf" });
+    expect(page.repairOrders.map((row: any) => row.id)).toEqual([order.id]);
+    expect(page.customers.map((row: any) => row.id)).toEqual([customerId]);
+    expect([page.appointments, page.listings, page.rentals]).toEqual([[], [], []]);
+    expect((await call(service, "pageData.getVehicleDetailPageData", { id: "VEH-MISSING1" })).vehicle).toBeNull();
+  });
 });
 
 describe("converting an appointment to a repair order", () => {

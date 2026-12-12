@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { MODULES, recordPath } from "@/lib/modules";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
@@ -13,7 +13,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE, weekStartsOn } from "@/lib/formats";
+import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { labelValue, t } from "@/lib/i18n";
 import type {
@@ -53,41 +53,21 @@ const VehicleDetailPage = () => {
   const { id: vehicleId } = useParams();
   const navigate = useNavigate();
 
-  const pageRead = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
-  const pageData = pageRead.data;
-  // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
-  const data = pageData;
+  const pageRead = useRpcQuery(api.pageData.getVehicleDetailPageData, { id: vehicleId ?? "" }, { enabled: Boolean(vehicleId) });
+  const data = pageRead.data;
 
-  const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
-  const linkedRepairOrders = useMemo(
-    () => (data?.repairOrders ?? []).filter((order) => order.vehicleId === vehicleId),
-    [data, vehicleId],
-  );
-  const openRepairOrders = useMemo(
-    () => linkedRepairOrders.filter((order) => OPEN_REPAIR_ORDER_STATUSES.includes(order.status)).length,
-    [linkedRepairOrders],
-  );
-  const linkedAppointments = useMemo(
-    () => (data?.appointments ?? []).filter((appointment) => appointment.vehicleId === vehicleId),
-    [data, vehicleId],
-  );
+  const vehicle = data?.vehicle ?? undefined;
+  const linkedRepairOrders = data?.repairOrders ?? [];
+  const openRepairOrders = linkedRepairOrders.filter((order) => OPEN_REPAIR_ORDER_STATUSES.includes(order.status)).length;
+  const linkedAppointments = data?.appointments ?? [];
   const upcomingAppointments = linkedAppointments.filter(
     (appointment) =>
       UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status ?? "scheduled") &&
       Date.parse(appointment.scheduledStart) >= Date.now(),
   ).length;
-  const linkedListings = useMemo(
-    () => (data?.listings ?? []).filter((listing) => listing.vehicleId === vehicleId),
-    [data, vehicleId],
-  );
-  const linkedRentals = useMemo(
-    () => (data?.rentals ?? []).filter((rental) => rental.vehicleId === vehicleId),
-    [data, vehicleId],
-  );
-  const owner = useMemo(
-    () => (vehicle?.customerId ? data?.customers.find((customer) => customer.id === vehicle.customerId) : undefined),
-    [data, vehicle],
-  );
+  const linkedListings = data?.listings ?? [];
+  const linkedRentals = data?.rentals ?? [];
+  const owner = vehicle?.customerId ? data?.customers.find((customer) => customer.id === vehicle.customerId) : undefined;
 
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [repairDialogOpen, setRepairDialogOpen] = useState(false);
