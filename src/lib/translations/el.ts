@@ -2125,7 +2125,6 @@ export const el: Record<string, string> = {
   "Close rental": "Κλείσιμο ενοικίασης",
   "Mark as sold": "Σήμανση ως πωλημένο",
   "Print": "Εκτύπωση",
-  "Hello {{name}},": "Γεια σας {{name}},",
   "Your appointment is confirmed.": "Το ραντεβού σας επιβεβαιώθηκε.",
   "Time": "Ώρα",
   "The document was saved and a draft opened in your mail app.": "Το παραστατικό αποθηκεύτηκε και άνοιξε ένα πρόχειρο στην εφαρμογή email σας.",

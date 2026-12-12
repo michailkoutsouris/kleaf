@@ -2126,7 +2126,6 @@ export const de: Record<string, string> = {
   "Close rental": "Vermietung abschließen",
   "Mark as sold": "Als verkauft markieren",
   "Print": "Drucken",
-  "Hello {{name}},": "Hallo {{name}},",
   "Your appointment is confirmed.": "Ihr Termin ist bestätigt.",
   "Time": "Uhrzeit",
   "The document was saved and a draft opened in your mail app.": "Das Dokument wurde gespeichert und ein Entwurf in Ihrer Mail-App geöffnet.",

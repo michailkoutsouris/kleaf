@@ -936,7 +936,10 @@ the document language and removal. A document (and a quote, by its
 `language`) is in any of the interface's six languages; its fixed wording,
 from the labels it snapshots to the PDF, print, email-draft and reminder
 templates, is `src/shared/document-wording.ts`, one block per language, and
-nothing else hard-codes a language (the amount in words prints only for Greek
+nothing else hard-codes a language. Every customer letter words itself from
+there too, never with the window's `t()`: the appointment confirmation takes a
+`language` (the interface's by default) and reads `appointment` and
+`email.greeting` (the amount in words prints only for Greek
 and English, which have number words). Each create takes `draft: true` to save the document
 unnumbered with no issuer details, whatever the business profile holds;
 `invoices.issueInvoice` issues a draft. Issuing (a create without `draft`, or

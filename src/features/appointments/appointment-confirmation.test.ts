@@ -74,4 +74,19 @@ describe("an appointment confirmation", () => {
     });
     expect(confirmation.greeting).toBe("Hello Alice Doe,");
   });
+
+  it("words the letter in the language it is given, as the other customer letters are", () => {
+    setFormatOverride("en-GB");
+    const confirmation = appointmentConfirmation({ appointment, staff: "Alex", language: "el" });
+    expect(confirmation).toMatchObject({
+      title: "Επιβεβαίωση ραντεβού",
+      greeting: "Αγαπητέ/ή Maria Papadopoulou,",
+      paragraphs: ["Το ραντεβού σας επιβεβαιώθηκε."],
+      details: [
+        ["Ημερομηνία", "Monday, 22 July 2030"],
+        ["Ώρα", "10:00"],
+        ["Εργαζόμενος", "Alex"],
+      ],
+    });
+  });
 });

@@ -1,7 +1,7 @@
 // A business document's fixed wording in each language it can be issued in:
 // the interface's six (spec stories 80 and 120). The local service snapshots
 // the labels into each document as it is issued, and the PDF, print, email
-// draft and reminder templates read the rest from here, so no template
+// draft, reminder and appointment letter templates read the rest from here, so no template
 // hard-codes a language. The document title comes from the business file's
 // document titles (business-documents.ts), not from here. A translator edits
 // the language's block; every block has the same keys.
@@ -104,6 +104,16 @@ const en = {
     body: (name: string, amount: string) =>
       `Dear ${name},\n\nOur records show an outstanding balance of ${amount}. We would appreciate settlement at your earliest convenience.\n\nThank you.`,
   },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Appointment confirmation",
+    confirmed: "Your appointment is confirmed.",
+    topic: "Appointment topic",
+    date: "Date",
+    time: "Time",
+    staff: "Staff member",
+    location: "Location",
+  },
 };
 
 export type DocumentWording = typeof en;
@@ -190,6 +200,16 @@ const el: DocumentWording = {
     body: (name, amount) =>
       `Αγαπητέ/ή ${name},\n\nΑπό τα στοιχεία μας προκύπτει ανεξόφλητο υπόλοιπο ${amount}. Παρακαλούμε για την τακτοποίησή του.\n\nΕυχαριστούμε.`,
   },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Επιβεβαίωση ραντεβού",
+    confirmed: "Το ραντεβού σας επιβεβαιώθηκε.",
+    topic: "Θέμα ραντεβού",
+    date: "Ημερομηνία",
+    time: "Ώρα",
+    staff: "Εργαζόμενος",
+    location: "Τοποθεσία",
+  },
 };
 
 const de: DocumentWording = {
@@ -274,6 +294,16 @@ const de: DocumentWording = {
     subject: (amount) => `Zahlungserinnerung: ${amount} offen`,
     body: (name, amount) =>
       `Guten Tag ${name},\n\nlaut unseren Unterlagen ist ein Betrag von ${amount} offen. Wir bitten um baldige Begleichung.\n\nVielen Dank.`,
+  },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Terminbestätigung",
+    confirmed: "Ihr Termin ist bestätigt.",
+    topic: "Terminleistung",
+    date: "Datum",
+    time: "Uhrzeit",
+    staff: "Mitarbeiter",
+    location: "Standort",
   },
 };
 
@@ -360,6 +390,16 @@ const fr: DocumentWording = {
     body: (name, amount) =>
       `Bonjour ${name},\n\nSelon nos dossiers, un solde de ${amount} reste à régler. Nous vous remercions de bien vouloir procéder au règlement dans les meilleurs délais.\n\nMerci.`,
   },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Confirmation de rendez-vous",
+    confirmed: "Votre rendez-vous est confirmé.",
+    topic: "Prestation de rendez-vous",
+    date: "Date",
+    time: "Heure",
+    staff: "Membre du personnel",
+    location: "Emplacement",
+  },
 };
 
 const es: DocumentWording = {
@@ -444,6 +484,16 @@ const es: DocumentWording = {
     body: (name, amount) =>
       `Estimado/a ${name}:\n\nSegún nuestros registros, tiene un saldo pendiente de ${amount}. Le agradeceríamos que lo abonara a la mayor brevedad.\n\nGracias.`,
   },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Confirmación de la cita",
+    confirmed: "Su cita está confirmada.",
+    topic: "Motivo de cita",
+    date: "Fecha",
+    time: "Hora",
+    staff: "Miembro del personal",
+    location: "Ubicación",
+  },
 };
 
 const it: DocumentWording = {
@@ -527,6 +577,16 @@ const it: DocumentWording = {
     subject: (amount) => `Sollecito di pagamento: ${amount} da saldare`,
     body: (name, amount) =>
       `Gentile ${name},\n\ndai nostri registri risulta un saldo aperto di ${amount}. La preghiamo di provvedere al pagamento quanto prima.\n\nGrazie.`,
+  },
+  // The appointment confirmation letter (the greeting is email.greeting).
+  appointment: {
+    title: "Conferma dell'appuntamento",
+    confirmed: "Il suo appuntamento è confermato.",
+    topic: "Prestazione per appuntamento",
+    date: "Data",
+    time: "Ora",
+    staff: "Membro del personale",
+    location: "Sede",
   },
 };
 
