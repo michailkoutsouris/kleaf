@@ -16,7 +16,7 @@ import { customers, vehicles, vehicleSalesListings, createStamp } from "../local
 import { HttpError } from "../lib/rpc-error";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
-import { vehicleHeadline } from "./vehicles";
+import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
@@ -43,7 +43,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: a.soldAt, amount: gross, currency: settings.currency,
     paymentMethod: a.paymentMethod, source: { type: "vehicle_sales_listing", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: vehicle.vin ?? undefined }],
+    lines: [{ quantity: 1, unitPrice: a.soldPrice, discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: vehicle.vin ?? undefined }],
   });
   const listing = await updateVersioned(db, vehicleSalesListings, existing, a.expectedVersion, {
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,

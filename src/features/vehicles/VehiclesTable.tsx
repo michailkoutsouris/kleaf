@@ -27,8 +27,8 @@ import {
 import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/features/customers/customers-storage";
 import { customerDisplayName } from "@/shared/customer-name";
@@ -51,7 +51,7 @@ const VehiclesTable = ({
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
     (vehicle, options) => deleteVehicle(vehicle.publicId, options),
-    { name: formatVehicleHeadline },
+    { name: vehicleHeadline },
   );
   const askDelete = remove.ask;
 
@@ -65,22 +65,22 @@ const VehiclesTable = ({
     () => [
       {
         id: "vehicle",
-        accessorFn: (row) => formatVehicleHeadline(row),
+        accessorFn: (row) => vehicleHeadline(row),
         cell: ({ row }) => (
           <DataTablePrimaryText>
-            {formatVehicleHeadline(row.original) || row.original.publicId}
+            {vehicleHeadline(row.original) || row.original.publicId}
           </DataTablePrimaryText>
         ),
         sortingFn: (a, b) =>
-          formatVehicleHeadline(a.original).localeCompare(
-            formatVehicleHeadline(b.original),
+          vehicleHeadline(a.original).localeCompare(
+            vehicleHeadline(b.original),
           ),
         meta: {
           label: t("Vehicle"),
           variant: "text",
           placeholder: t("Search"),
           search: (vehicle) => [
-            formatVehicleHeadline(vehicle),
+            vehicleHeadline(vehicle),
             vehicle.licensePlate,
             vehicle.vin,
             vehicle.color,

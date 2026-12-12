@@ -39,8 +39,8 @@ import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
   VEHICLE_TRANSMISSION,
-  formatVehicleHeadline,
 } from "./vehicle-ui";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 import { api } from "@/lib/rpc-api";
 import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
@@ -101,7 +101,7 @@ const VehicleDetailPage = () => {
   const [editingRental, setEditingRental] = useState<RentalAgreementRecord>();
   const [closingRental, setClosingRental] = useState<RentalAgreementRecord | null>(null);
 
-  const headline = vehicle ? formatVehicleHeadline(vehicle) || vehicle.publicId : "";
+  const headline = vehicle ? vehicleHeadline(vehicle) || vehicle.publicId : "";
 
   // Two levels (DESIGN.md, "Detail page"): the module, then the record.
   const breadcrumbs = (

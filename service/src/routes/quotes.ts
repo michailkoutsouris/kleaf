@@ -139,11 +139,13 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
   let total = 0;
   for (const [index, raw] of lines.entries()) {
     const cat = await findLive(db, productsServices, raw.catalogItemId);
+    // As a sale's line: a quote sells catalog items, so one that is gone is refused.
+    if (!cat) throw new HttpError(404, `Catalog item ${raw.catalogItemId} is not available`);
     const quantity = qty(raw.quantity, 1);
-    const unitPrice = money(raw.unitPrice, Number(cat?.defaultPrice ?? 0));
+    const unitPrice = money(raw.unitPrice, Number(cat.defaultPrice ?? 0));
     const discountAmount = money(raw.discountAmount ?? 0, 0);
     const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
-    const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat?.taxGroupId);
+    const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat.taxGroupId);
     subtotal += taxed.netAmount;
     vatAmount += taxed.taxAmount;
     total += gross;
@@ -153,8 +155,8 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
       publicId,
       ...createStamp(now),
       quotePublicId,
-      catalogItemPublicId: cat?.publicId ?? null,
-      name: toOptionalString(raw.name) ?? cat?.customName ?? "Item",
+      catalogItemPublicId: cat.publicId,
+      name: toOptionalString(raw.name) ?? cat.customName,
       quantity,
       unitPrice,
       discountAmount,

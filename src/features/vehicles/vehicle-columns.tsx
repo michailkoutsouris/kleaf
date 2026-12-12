@@ -9,7 +9,7 @@ import {
 import { t } from "@/lib/i18n";
 import type { VehicleRecord } from "./vehicles-storage";
 
-import { formatVehicleHeadline } from "./vehicle-ui";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 
 type VehicleLookup = ReadonlyMap<string, VehicleRecord>;
 interface VehicleReference {
@@ -24,7 +24,7 @@ export function useVehicleLookup(vehicles: VehicleRecord[]): VehicleLookup {
 /** What a record's search reads of its vehicle. */
 export function vehicleSearchFields(vehicles: VehicleLookup, row: VehicleReference): unknown[] {
   const vehicle = row.vehicleId ? vehicles.get(row.vehicleId) : undefined;
-  return vehicle ? [formatVehicleHeadline(vehicle), vehicle.licensePlate, vehicle.vin] : [];
+  return vehicle ? [vehicleHeadline(vehicle), vehicle.licensePlate, vehicle.vin] : [];
 }
 
 /**
@@ -54,7 +54,7 @@ export function vehicleColumns<T extends VehicleReference>(
       id: "vehicle",
       accessorFn: (row) => {
         const vehicle = vehicleOf(row);
-        return vehicle ? formatVehicleHeadline(vehicle) : "";
+        return vehicle ? vehicleHeadline(vehicle) : "";
       },
       cell: ({ getValue }) =>
         getValue<string>() ? <DataTablePrimaryText>{getValue<string>()}</DataTablePrimaryText> : <DataTablePlaceholder />,

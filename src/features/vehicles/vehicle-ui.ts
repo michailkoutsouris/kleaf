@@ -18,15 +18,3 @@ export const ACQUISITION_SOURCE = defineVocabulary(ACQUISITION_SOURCES.entries);
 export const RENTAL_STATUS = defineVocabulary(RENTAL_STATUSES.entries);
 
 export const RENTAL_PAYMENT_STATUS = defineVocabulary(RENTAL_PAYMENT_STATUSES.entries);
-
-export function formatVehicleHeadline(args: {
-  make?: string | null;
-  model?: string | null;
-  year?: number | null;
-}) {
-  const parts = [args.year ? String(args.year) : "", args.make, args.model]
-    .filter(Boolean)
-    .map((part) => part!.trim())
-    .filter(Boolean);
-  return parts.join(" ");
-}

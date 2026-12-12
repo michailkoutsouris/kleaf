@@ -19,7 +19,7 @@ import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { vehicleHeadline } from "./vehicles";
+import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney as round } from "../../../src/shared/tax-engine";
 import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
@@ -74,7 +74,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const salePublicId = await recordSale(db, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
-    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle), notes: existing.publicId }],
+    lines: [{ quantity: 1, unitPrice: round(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
     await updateVersioned(db, vehicles, vehicle, undefined, { mileage: a.returnMileage, mileageUpdatedAt: returnDate });

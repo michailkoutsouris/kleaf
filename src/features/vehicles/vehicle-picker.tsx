@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import VehicleDialog from "./VehicleDialog";
-import { formatVehicleHeadline } from "./vehicle-ui";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
@@ -32,7 +32,7 @@ export function useVehiclePicker({ value, onChange, records, ownership }: Vehicl
     () =>
       all.map((vehicle) => ({
         value: vehicle.publicId,
-        label: formatVehicleHeadline(vehicle) || vehicle.publicId,
+        label: vehicleHeadline(vehicle) || vehicle.publicId,
         description: [vehicle.licensePlate, vehicle.vin].filter(Boolean).join(" · "),
         keywords: [vehicle.make, vehicle.model, vehicle.licensePlate, vehicle.vin, vehicle.year ? String(vehicle.year) : ""].filter(
           (entry): entry is string => Boolean(entry),

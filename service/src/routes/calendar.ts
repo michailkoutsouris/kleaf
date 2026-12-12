@@ -2,6 +2,7 @@
 // calendars and the read-only projection of records from other modules.
 
 import { normalizeRecurrence, nthRecurrenceDate, RECURRENCE_LIMITS, type RecurrenceRule } from "../../../src/shared/recurrence";
+import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { logEntityActivity } from "../local/activity";
@@ -193,12 +194,12 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   const vehicleByPublicId = new Map(vehicleRows.filter(activeRow).map((v) => [v.publicId, v] as const));
   for (const appointment of appointmentRows.filter(activeRow)) {
     const vehicle = appointment.vehicleId ? vehicleByPublicId.get(appointment.vehicleId) : undefined;
-    const who = vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : appointment.customerName;
+    const who = vehicle ? vehicleHeadline(vehicle) || vehicle.licensePlate : appointment.customerName;
     pushEvent(events, { id: `service-appointment:${appointment.publicId}`, calendarId: "appointments", label: "Appointment", title: who ?? "", start: appointment.scheduledStart, end: appointment.scheduledEnd ?? undefined, allDay: false, editable: false, source: "operation", recordId: appointment.publicId, recordTable: "serviceAppointments", link: { to: "appointments" }, status: appointment.status ?? undefined, location: appointment.bayLabel ?? undefined, description: appointment.notes ?? undefined });
   }
   const vehicleTitle = (publicId: string | null) => {
     const vehicle = publicId ? vehicleByPublicId.get(publicId) : undefined;
-    return vehicle ? [vehicle.make, vehicle.model, vehicle.licensePlate].filter(Boolean).join(" ") : "";
+    return vehicle ? vehicleHeadline(vehicle) || vehicle.licensePlate || "" : "";
   };
   for (const rental of rentalRows.filter(activeRow)) {
     pushEvent(events, { id: `rental-agreement:${rental.publicId}`, calendarId: "vehicles", label: "Rental", title: vehicleTitle(rental.vehicleId), start: rental.pickupAt, end: rental.actualReturnAt ?? rental.expectedReturnAt, allDay: false, editable: false, source: "operation", recordId: rental.publicId, recordTable: "rentalAgreements", link: { to: "rentals" }, status: rental.agreementStatus ?? undefined, location: rental.pickupLocation ?? undefined, amount: rental.totalAmount ?? undefined });

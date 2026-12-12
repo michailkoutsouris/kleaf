@@ -18,10 +18,6 @@ import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, upd
 
 type Vehicle = typeof vehicles.$inferSelect;
 
-/** A vehicle's make, model and year, as documents and sales name it. */
-export const vehicleHeadline = (v: Pick<Vehicle, "make" | "model" | "year"> | null | undefined) =>
-  v ? [v.make, v.model, v.year ? String(v.year) : ""].filter(Boolean).join(" ") : "Vehicle";
-
 async function resolveCustomer(db: Db, customerPublicId?: string | null) {
   if (!customerPublicId) return null;
   const c = await findLive(db, customers, customerPublicId);

@@ -29,7 +29,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import type { RpcParsedArgs } from "../validation";
 import { sellListing } from "./vehicleSalesListings";
-import { vehicleHeadline } from "./vehicles";
+import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney as roundCents } from "../../../src/shared/tax-engine";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
@@ -513,7 +513,7 @@ const createRepairOrderInvoice = sourceInvoice(
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
         { label: w.repairOrderId, value: repairOrder.publicId },
-        { label: w.vehicle, value: vehicleHeadline(source.vehicle) },
+        ...(vehicleHeadline(source.vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(source.vehicle) }] : []),
         ...(source.vehicle?.vin ? [{ label: w.vin, value: source.vehicle.vin }] : []),
         ...(source.vehicle?.licensePlate ? [{ label: w.plate, value: source.vehicle.licensePlate }] : []),
       ],
@@ -554,12 +554,12 @@ const createVehicleSaleInvoice = sourceInvoice(
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, paymentMethod,
       customer,
       lineItems: [{
-        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle), quantity: 1, unit: "vehicle",
+        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, quantity: 1, unit: "vehicle",
         unitPrice: Number(listing.soldPrice ?? 0), notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
         { label: w.listingId, value: listing.publicId },
-        { label: w.vehicle, value: vehicleHeadline(vehicle) },
+        ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
         ...(vehicle.vin ? [{ label: w.vin, value: vehicle.vin }] : []),
         ...(vehicle.licensePlate ? [{ label: w.plate, value: vehicle.licensePlate }] : []),
       ],
@@ -601,13 +601,13 @@ const createVehicleRentalInvoice = sourceInvoice(
       issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, session.today),
       paymentMethod, customer,
       lineItems: [{
-        ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle)}`,
+        ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
         quantity: rentalDays, unit: "day",
         unitPrice: roundMoney(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
         { label: w.rentalId, value: rental.publicId },
-        { label: w.vehicle, value: vehicleHeadline(vehicle) },
+        ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
         { label: w.rentalPeriod, value: `${documentDate(rental.pickupAt, language, timeZone)} – ${documentDate(returnedAt, language, timeZone)}` },
         ...(typeof rental.pickupMileage === "number" ? [{ label: w.pickupMileage, value: String(rental.pickupMileage) }] : []),
         ...(typeof rental.returnMileage === "number" ? [{ label: w.returnMileage, value: String(rental.returnMileage) }] : []),

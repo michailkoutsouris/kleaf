@@ -205,7 +205,7 @@ describe("the projection of other modules", () => {
       expect.objectContaining({
         id: `rental-agreement:${rental.id}`,
         label: "Rental",
-        title: "Fiat 500 KHO-5678",
+        title: "Fiat 500",
         start: "2026-08-01T09:00",
         end: "2026-08-03T09:00",
         allDay: false,

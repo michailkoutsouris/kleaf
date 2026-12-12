@@ -25,6 +25,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { toSnakeCase } from "drizzle-orm/casing";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
+import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { isEntityType, type EntityType } from "../../../src/shared/entity-types";
 import {
   LISTING_MACHINE,
@@ -227,7 +228,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     type: "vehicle",
     table: "vehicles",
     reversible: true,
-    label: (r) => firstOf([str(r.make), str(r.model)].filter(Boolean).join(" "), r.licensePlate, r.publicId),
+    label: (r) => firstOf(vehicleHeadline(r), r.licensePlate, r.publicId),
     blockRefs: [
       { table: "repair_orders", column: "vehicle_id", label: "Repair order" },
       { table: "service_appointments", column: "vehicle_id", label: "Appointment" },

@@ -107,6 +107,13 @@ describe("a quote from draft to sale", () => {
     expect((await call(service, "quotes.listQuotes")).map((q: any) => [q.id, q.itemNames])).toEqual([[keep.id, ["Consulting"]]]);
     expect(await call(service, "quotes.getQuote", { id: drop.id })).toBeNull();
   });
+
+  it("refuses a line whose catalog item is gone, as a sale does, instead of saving an unnamed line", async () => {
+    const { service, customer } = await quotesFile();
+    await expect(
+      mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: "PRS-GONE0000", quantity: 1, unitPrice: 50 }] }),
+    ).rejects.toThrow(/is not available/);
+  });
 });
 
 /** A sent quote for 3 made-in-house Widgets, each taking 2 Steel out of the 100 in stock. */
