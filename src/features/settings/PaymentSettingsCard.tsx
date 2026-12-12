@@ -2,12 +2,14 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { savePaymentSettings } from "./settings-storage";
 import { useSave } from "@/hooks/use-save";
 import { PAYMENT_ACCOUNT_MAX } from "@/shared/field-limits";
+import { IBAN_MAX, isValidIban } from "@/shared/iban";
 
 /** Ties the header Save button to the form it lives outside of. */
 const FORM_ID = "payment-settings-form";
@@ -39,6 +41,9 @@ export function PaymentSettingsCard() {
     beneficiary.trim() !== (savedPayment?.beneficiary ?? "") ||
     bic.trim() !== (savedPayment?.bic ?? "");
 
+  // The service refuses an IBAN whose checksum fails; say so here, in the person's language.
+  const ibanInvalid = Boolean(iban.trim()) && !isValidIban(iban);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     await save(() => savePaymentSettings({ iban: iban.trim(), beneficiary: beneficiary.trim(), bic: bic.trim() || undefined }), {
@@ -62,7 +67,7 @@ export function PaymentSettingsCard() {
           section={t("Bank account")}
           form={FORM_ID}
           dirty={dirty}
-          invalid={Boolean(iban.trim()) && !beneficiary.trim()}
+          invalid={ibanInvalid || (Boolean(iban.trim()) && !beneficiary.trim())}
           saving={saving}
         />
       }
@@ -79,10 +84,13 @@ export function PaymentSettingsCard() {
               value={iban}
               onChange={(e) => setIban(e.target.value)}
               placeholder="IBAN"
-              maxLength={PAYMENT_ACCOUNT_MAX.iban}
+              maxLength={IBAN_MAX}
               autoComplete="off"
               aria-label="IBAN"
+              aria-invalid={ibanInvalid || undefined}
+              aria-describedby={ibanInvalid ? "pay-iban-error" : undefined}
             />
+            {ibanInvalid ? <FieldError id="pay-iban-error">{t("Invalid IBAN")}</FieldError> : null}
           </SettingsRow>
 
           <SettingsRow

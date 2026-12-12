@@ -7,6 +7,7 @@ import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from
 import type { RpcTable } from "../rpc-catalogue";
 import { COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, LIST_MAX, NAME_MIN } from "../field-limits";
 import { SUPPLIER_IMPORT_FIELDS } from "../import-fields";
+import { ibanField } from "../iban";
 
 export const supplierContact = z
   .object({
@@ -40,7 +41,7 @@ export const upsertSupplier = z
     creditLimit: amount.optional().nullable(),
     currency: z.string().trim().max(CURRENCY_MAX).optional().nullable(),
     bankName: z.string().trim().max(SUPPLIER_MAX.bankName).optional().nullable(),
-    bankIban: z.string().trim().toUpperCase().max(SUPPLIER_MAX.bankIban).optional().nullable(),
+    bankIban: ibanField.optional().nullable(),
     rating: z.number().int().min(0).max(5).optional().nullable(),
     notes: notesText.optional().nullable(),
     status: activeStatus,

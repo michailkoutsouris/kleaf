@@ -189,7 +189,7 @@ const SupplierDialog = ({
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
         currency: (currency ?? "").trim() || businessCurrency || undefined,
         bankName: bankName.trim() || undefined,
-        bankIban: bankIban.toUpperCase().trim() || undefined,
+        bankIban: bankIban.trim() || undefined,
         contacts: contacts
           .filter((c) => c.name.trim())
           .map((c) => ({
@@ -552,7 +552,10 @@ const SupplierDialog = ({
                 onChange={(e) => setBankIban(e.target.value.toUpperCase())}
                 placeholder={t("Enter IBAN")}
                 maxLength={MAX.bankIban}
+                aria-invalid={form.errors.bankIban ? true : undefined}
+                aria-describedby={form.errors.bankIban ? `${uid}-bankIban-error` : undefined}
               />
+              {form.errors.bankIban && <FieldError id={`${uid}-bankIban-error`}>{form.errors.bankIban}</FieldError>}
             </Field>
           </FieldRow>
         </FieldSection>

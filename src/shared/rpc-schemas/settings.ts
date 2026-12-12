@@ -8,6 +8,7 @@ import { isTimeZone } from "../business-dates";
 import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES, MONTH_DAY_RE, SCHEDULE_LIMITS } from "../schedule";
 import { amount, calendarDate, clockTime, money, mutationBase, noArgs, z, keyText, referenceText } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
+import { ibanField } from "../iban";
 
 export const settingsSchemas = {
   "settings.getSettings": noArgs,
@@ -89,7 +90,7 @@ export const settingsSchemas = {
   "settings.updatePaymentSettings": z
     .object({
       ...mutationBase,
-      iban: z.string().max(PAYMENT_ACCOUNT_MAX.iban).optional().nullable(),
+      iban: ibanField.optional().nullable(),
       beneficiary: z.string().max(PAYMENT_ACCOUNT_MAX.beneficiary).optional().nullable(),
       bic: z.string().max(PAYMENT_ACCOUNT_MAX.bic).optional().nullable(),
     })

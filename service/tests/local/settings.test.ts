@@ -134,7 +134,7 @@ describe("business file settings", () => {
     const { service } = await freshBusinessFile();
     await expect(
       changeSettings(service, "settings.updatePaymentSettings", { ...PAYMENT, iban: "GR16 0110 1250 0000 0001 2300 696" }),
-    ).rejects.toMatchObject({ status: 400, message: "Invalid IBAN" });
+    ).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR", message: expect.stringContaining("Invalid IBAN") });
     await expect(changeSettings(service, "settings.updatePaymentSettings", { ...PAYMENT, beneficiary: " " })).rejects.toMatchObject({
       status: 400,
       message: "Beneficiary name is required with an IBAN",

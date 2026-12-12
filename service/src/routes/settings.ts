@@ -25,19 +25,6 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 
-/** IBAN mod-97 check (ISO 13616): move the first 4 chars to the end,
- *  letters → 10..35, big-number mod 97 must equal 1. */
-function isValidIban(raw: string): boolean {
-  const iban = raw.replaceAll(" ", "").toUpperCase();
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return false;
-  const rearranged = iban.slice(4) + iban.slice(0, 4);
-  let remainder = 0;
-  for (const char of rearranged) {
-    const value = /[A-Z]/.test(char) ? String(char.charCodeAt(0) - 55) : char;
-    for (const digit of value) remainder = (remainder * 10 + Number(digit)) % 97;
-  }
-  return remainder === 1;
-}
 
 const getSettings = defineHandler("settings.getSettings", async ({ db }) => settingsView(await findSettingsRow(db)));
 
@@ -118,10 +105,10 @@ const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
 
 /** Save the bank account a payable document prints (IBAN, beneficiary, BIC). An empty IBAN clears it. */
 const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", async (ctx) => {
-  const iban = String(ctx.args.iban ?? "").replaceAll(" ", "").toUpperCase();
+  // The argument schema normalized and checked it (ibanField).
+  const iban = String(ctx.args.iban ?? "");
   const beneficiary = String(ctx.args.beneficiary ?? "").trim();
   const bic = String(ctx.args.bic ?? "").trim().toUpperCase();
-  if (iban && !isValidIban(iban)) throw new HttpError(400, "Invalid IBAN");
   if (iban && !beneficiary) throw new HttpError(400, "Beneficiary name is required with an IBAN");
   const payment: PaymentSettings = iban
     ? { iban, beneficiary, bic: bic || null }

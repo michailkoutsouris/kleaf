@@ -14,7 +14,7 @@ export const MILEAGE_MAX = 99_999_999;
 export const MODEL_YEAR = { min: 1900, max: new Date().getUTCFullYear() + 2, offeredFrom: 1980 } as const;
 
 /** The bank account documents print (Settings → Bank account). */
-export const PAYMENT_ACCOUNT_MAX = { iban: 40, beneficiary: 70, bic: 11 } as const;
+export const PAYMENT_ACCOUNT_MAX = { beneficiary: 70, bic: 11 } as const;
 
 /** A record's notes (NotesSection). */
 export const NOTES_MAX = 2000;
@@ -77,7 +77,6 @@ export const SUPPLIER_MAX = {
   legalName: 200,
   website: 255,
   bankName: 200,
-  bankIban: 50,
   /** A contact person's name and role. */
   contactName: 100,
   contactRole: 100,
