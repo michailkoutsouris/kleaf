@@ -676,8 +676,6 @@ export const el: Record<string, string> = {
   "Order Complete": "Ολοκλήρωση Παραγγελίας",
   "Partial Receipt": "Μερική Παραλαβή",
   "Please enter quantities to receive": "Παρακαλώ εισάγετε ποσότητες προς παραλαβή",
-  "All items received. Order completed!": "Όλα τα είδη παραλήφθηκαν. Η παραγγελία ολοκληρώθηκε!",
-  "Items received successfully": "Τα είδη παραλήφθηκαν με επιτυχία",
   "Stock": "Απόθεμα",
   "No components added yet.": "Δεν έχουν προστεθεί συστατικά ακόμα.",
   "Search and add inventory items as components above.": "Αναζητήστε και προσθέστε είδη αποθήκης ως συστατικά παραπάνω.",

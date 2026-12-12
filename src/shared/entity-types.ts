@@ -12,6 +12,8 @@ interface EntityTypeEntry {
   link?: LinkTarget;
   /** An import entry: the kind of record each of its rows became. */
   imports?: string;
+  /** A name per value of the record's own `kind` column, where a kind reads as its own thing (an expense is a purchase order of kind expense). */
+  kinds?: Record<string, string>;
 }
 
 export const ENTITY_TYPES = {
@@ -32,7 +34,7 @@ export const ENTITY_TYPES = {
   customer_sale: { label: "Sale", link: "sales" },
   invoice: { label: "Invoice", link: "invoice" },
   fiscal_document: { label: "Recorded fiscal document" },
-  purchase_order: { label: "Purchase order", link: "orders" },
+  purchase_order: { label: "Purchase order", link: "orders", kinds: { expense: "Expense" } },
   recurring_expense: { label: "Recurring expense", link: "expenses" },
   service_appointment: { label: "Appointment", link: "appointments" },
   repair_order: { label: "Repair order", link: "repairOrders" },
@@ -61,6 +63,12 @@ export type EntityType = keyof typeof ENTITY_TYPES;
 export type ImportEntityType = { [T in EntityType]: (typeof ENTITY_TYPES)[T] extends { imports: string } ? T : never }[EntityType];
 
 export const isEntityType = (type: string): type is EntityType => Object.hasOwn(ENTITY_TYPES, type);
+
+/** The English key naming a record of `type`: its kind's own name when the record's `kind` has one, else the type's. */
+export const entityLabelKey = (type: EntityType, kind?: unknown): string => {
+  const kinds = (ENTITY_TYPES[type] as EntityTypeEntry).kinds;
+  return (typeof kind === "string" && kinds?.[kind]) || ENTITY_TYPES[type].label;
+};
 
 /**
  * Where a record of `type` opens: its kind's link, with `id` when the link

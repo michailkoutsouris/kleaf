@@ -55,7 +55,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const remove = useRowDelete<Bill>(
     bills,
     (bill, options) => deleteBill(bill.id, options),
-    { kind: "purchase_order", rowId: (bill) => bill.id, name: (bill) => bill.name || bill.id },
+    { kind: "purchase_order", recordKind: "expense", rowId: (bill) => bill.id, name: (bill) => bill.name || bill.id },
   );
   const askDelete = remove.ask;
   const [detailBillId, setDetailBillId] = useState<string | null>(null);

@@ -677,8 +677,6 @@ export const es: Record<string, string> = {
   "Order Complete": "Pedido Completado",
   "Partial Receipt": "Recepción Parcial",
   "Please enter quantities to receive": "Introduzca las cantidades a recibir",
-  "All items received. Order completed!": "Todos los artículos recibidos. ¡Pedido completado!",
-  "Items received successfully": "Artículos recibidos correctamente",
   "Stock": "Existencias",
   "No components added yet.": "Aún no se han añadido componentes.",
   "Search and add inventory items as components above.": "Busque y añada artículos de inventario como componentes arriba.",

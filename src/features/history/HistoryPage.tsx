@@ -267,7 +267,7 @@ const HistoryPage = () => {
     const canReverseHere =
       entry.reversible && entry.action !== "reverse" && !isReversed;
     const open = openEntryIds.has(entry.id);
-    const what = `${t(meta.label)} · ${entityTypeLabel(entry.entityType)}`;
+    const what = `${t(meta.label)} · ${activityEntityLabel(entry.entityType, t, (entry.after ?? entry.before)?.kind)}`;
     const toggle = () =>
       setOpenEntryIds((current) => {
         const next = new Set(current);

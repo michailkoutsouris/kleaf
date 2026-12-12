@@ -3,11 +3,11 @@
 // its own `t`: the window's, or the main process's in the same language.
 import type { AgentActivity } from "./desktop-contract";
 import type { Translate } from "./i18n-core";
-import { ENTITY_TYPES, isEntityType } from "./entity-types";
+import { entityLabelKey, isEntityType } from "./entity-types";
 
-/** A record type's name, such as "Customer", for `entity_type` (stored snake_case). */
+/** A record type's name, such as "Customer", for `entity_type` (stored snake_case); `kind`, the record's own kind column, names an expense an expense. */
 // A type no build declares (a newer file) shows as stored.
-export const activityEntityLabel = (type: string, t: Translate) => (isEntityType(type) ? t(ENTITY_TYPES[type].label) : type);
+export const activityEntityLabel = (type: string, t: Translate, kind?: unknown) => (isEntityType(type) ? t(entityLabelKey(type, kind)) : type);
 
 export const ACTION_LABELS = { create: "Created", update: "Updated", delete: "Deleted", reverse: "Reversed" } as const;
 

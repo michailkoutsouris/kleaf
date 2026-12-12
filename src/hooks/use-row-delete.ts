@@ -12,6 +12,8 @@ interface RowDeleteOptions<T> {
   rowId?: (row: T) => string;
   /** What the dialog and the toast call the row. */
   name?: (row: T) => string;
+  /** The record's own kind column, when it names the row apart from `kind` (an expense). */
+  recordKind?: string;
 }
 
 const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publicId);
@@ -29,7 +31,7 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
 export function useRowDelete<T>(
   rows: readonly T[] | null,
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
-  { kind, rowId = publicIdOf, name }: RowDeleteOptions<T>,
+  { kind, rowId = publicIdOf, name, recordKind }: RowDeleteOptions<T>,
 ) {
   const [pending, setPending] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -43,7 +45,7 @@ export function useRowDelete<T>(
     setPendingRowIds(new Set([rowId(pending)]));
     try {
       await remove(pending, options);
-      recordDeletedToast(kind, name?.(pending));
+      recordDeletedToast(kind, name?.(pending), recordKind);
       setPending(null);
     } catch (error) {
       setPendingRowIds(new Set());

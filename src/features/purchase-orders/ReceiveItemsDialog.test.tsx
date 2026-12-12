@@ -6,6 +6,9 @@ import ReceiveItemsDialog from "./ReceiveItemsDialog";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";
+import { toast } from "@/lib/toast";
+
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 /** The local service: it reads back the order and takes the receipt. */
 let service: ReturnType<typeof serveRpc>;
@@ -69,6 +72,8 @@ describe("ReceiveItemsDialog", () => {
         items: [expect.objectContaining({ orderItemId: "POI-LOCAL111", quantityReceived: 2 })],
       }),
     ]);
+    // The shared record wording, its completed variant: the order is received in full.
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Completed", description: "Purchase order: POR-LOCAL111" }));
   });
 
   it("receives a lot-tracked line's lots with their expiry dates", async () => {

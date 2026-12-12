@@ -81,4 +81,15 @@ describe("HistoryPage", () => {
     fireEvent.click(await screen.findByText("Created · Business profile"));
     expect(screen.getByText("Settings page")).toBeInTheDocument();
   });
+
+  it("names an expense an expense, though it is stored as a purchase order of kind expense", async () => {
+    serve([
+      { ...entry("a", "desktop", "Rent"), entityType: "purchase_order", entityId: "POR-AAAAAAAA", after: { kind: "expense" } },
+      { ...entry("b", "desktop", "POR-BBBBBBBB"), entityType: "purchase_order", entityId: "POR-BBBBBBBB", after: { kind: "order" } },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("Created · Expense")).toBeInTheDocument();
+    expect(screen.getByText("Created · Purchase order")).toBeInTheDocument();
+  });
 });

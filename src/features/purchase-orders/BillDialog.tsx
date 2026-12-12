@@ -82,7 +82,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
         kind: bill?.kind,
         orderStatus: bill?.orderStatus,
       });
-      recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, link: { to: "expenses" } });
+      recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, recordKind: "expense", link: { to: "expenses" } });
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);

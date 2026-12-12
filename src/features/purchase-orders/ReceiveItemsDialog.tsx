@@ -21,8 +21,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { recordSavedToast } from "@/lib/record-toasts";
 import { receivePurchaseOrder, type PurchaseOrder } from "./purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { maxLengths } from "@/lib/validation";
@@ -213,14 +212,7 @@ const ReceiveItemsDialog = ({
         data.receiptNotes,
       );
 
-      toast({
-        title: t("Changes saved"),
-        description:
-          result.orderStatus === "received"
-            ? t("All items received. Order completed!")
-            : t("Items received successfully"),
-            actions: [toastLinks.inventory()],
-      });
+      recordSavedToast("purchase_order", { isNew: false, completed: result.orderStatus === "received", name: order.id, id: order.id });
 
       onSaved?.();
       onClose();
