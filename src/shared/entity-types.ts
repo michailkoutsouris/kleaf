@@ -64,3 +64,11 @@ export const isEntityType = (type: string): type is EntityType => Object.hasOwn(
 
 /** Snapshot columns that are the row's bookkeeping, not its fields: History neither shows nor restores them. */
 export const SNAPSHOT_META_FIELDS = ["id", "public_id", "created_at", "updated_at", "version", "deleted_at"] as const;
+
+/** Snapshot columns History restores but never shows: the bookkeeping above plus columns no owner edits. */
+export const SNAPSHOT_HIDDEN_FIELDS: ReadonlySet<string> = new Set([
+  ...SNAPSHOT_META_FIELDS,
+  "avatar_key", // the stored picture's key; the picture itself is the change
+  "movement_id", // a manual movement's id, for its undo
+  "issuer_snapshot", // a frozen copy of the business profile
+]);

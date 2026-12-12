@@ -32,7 +32,7 @@ import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";
 import { RECORD_LINK_TARGETS, type LinkTarget } from "@/shared/links";
-import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS } from "@/shared/entity-types";
+import { ENTITY_TYPES, isEntityType, SNAPSHOT_HIDDEN_FIELDS } from "@/shared/entity-types";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import { DependentsList } from "@/components/DependentsList";
@@ -61,12 +61,6 @@ const ACTION_META: Record<
   reverse: { label: ACTION_LABELS.reverse, Icon: ArrowCounterClockwiseIcon, tone: "neutral" },
 };
 
-const META_FIELDS = new Set<string>([
-  ...SNAPSHOT_META_FIELDS,
-  "avatar_key",
-  "movement_id", // a manual movement's id, for its undo
-  "issuer_snapshot", // a frozen copy of the business profile, not a field the owner edits
-]);
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -96,7 +90,7 @@ const diffFields = (
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   const out: FieldDiff[] = [];
   for (const key of keys) {
-    if (META_FIELDS.has(key)) continue;
+    if (SNAPSHOT_HIDDEN_FIELDS.has(key)) continue;
     const b = before[key];
     const a = after[key];
     if (JSON.stringify(b) === JSON.stringify(a)) continue;
