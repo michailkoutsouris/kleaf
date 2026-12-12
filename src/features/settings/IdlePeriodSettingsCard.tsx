@@ -4,15 +4,9 @@ import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-onl
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { IDLE_PERIOD_MINUTES } from "@/lib/idle-periods";
-import { formatNumber } from "@/lib/formats";
-import { getLanguage, t } from "@/lib/i18n";
+import { formatDuration } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { useSave } from "@/hooks/use-save";
-
-// The period in words in the interface language, so any period settings offer has its label.
-const periodLabel = (minutes: number) =>
-  minutes % 60 === 0
-    ? formatNumber(minutes / 60, { style: "unit", unit: "hour", unitDisplay: "long" }, getLanguage())
-    : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay: "long" }, getLanguage());
 
 /**
  * Desktop app only: how long the business file stays unlocked with no input.
@@ -27,7 +21,7 @@ export const IdlePeriodSettingsCard = desktopOnly(function IdlePeriodSettingsCar
   }, [api]);
 
   const save = async (value: string) => {
-    if (await run(() => api.setIdlePeriod(Number(value)), { description: periodLabel(Number(value)) })) setMinutes(Number(value));
+    if (await run(() => api.setIdlePeriod(Number(value)), { description: formatDuration(Number(value)) })) setMinutes(Number(value));
   };
 
   return (
@@ -55,7 +49,7 @@ export const IdlePeriodSettingsCard = desktopOnly(function IdlePeriodSettingsCar
             <SelectContent>
               {IDLE_PERIOD_MINUTES.map((option) => (
                 <SelectItem key={option} value={String(option)}>
-                  {periodLabel(option)}
+                  {formatDuration(option)}
                 </SelectItem>
               ))}
             </SelectContent>

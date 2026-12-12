@@ -20,7 +20,7 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber, toDateValue, weekStartsOn } from "@/lib/formats";
+import { businessToday, formatDate, formatDuration, formatNumber, toDateValue, weekStartsOn } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -197,7 +197,7 @@ export function ShiftsSection({
                   </span>
                   <span className="tabular-nums text-muted-foreground">
                     {shift.startTime}–{shift.endTime}
-                    {shift.breakMinutes ? ` (−${shift.breakMinutes}′)` : ""}
+                    {shift.breakMinutes ? ` (−${formatDuration(shift.breakMinutes, "short")})` : ""}
                   </span>
                   <Figure className="w-14 text-right text-figure">{hours(shift.hours)}</Figure>
                   <DataTableRowActions>

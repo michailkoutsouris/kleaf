@@ -2750,7 +2750,6 @@ export const en: Record<string, string> = {
   "{{date}}, selected": "{{date}}, selected",
   "Notifications, {{count}} unread": "Notifications, {{count}} unread",
   "{{count}} tiers": "{{count}} tiers",
-  "{{count}} minutes": "{{count}} minutes",
   "Duration of {{name}} in minutes": "Duration of {{name}} in minutes",
   "{{count}} reserved": "{{count}} reserved",
   "On demand": "On demand",

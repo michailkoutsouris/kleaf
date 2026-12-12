@@ -218,6 +218,18 @@ export function formatDate(
   return cached("date", locale, options, () => new Intl.DateTimeFormat(locale, options)).format(date);
 }
 
+/**
+ * A length of time in words, in the interface language like other words: whole
+ * hours as hours ("2 hours"), anything else in minutes ("45 minutes"). Every
+ * displayed duration goes through it.
+ */
+export function formatDuration(minutes: number, unitDisplay: "long" | "short" | "narrow" = "long"): string {
+  const hours = minutes / 60;
+  return minutes > 0 && Number.isInteger(hours)
+    ? formatNumber(hours, { style: "unit", unit: "hour", unitDisplay }, getLanguage())
+    : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay }, getLanguage());
+}
+
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["year", 365 * 86_400_000],
   ["month", 30 * 86_400_000],

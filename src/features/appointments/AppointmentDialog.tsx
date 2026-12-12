@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
+import { formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
@@ -142,7 +142,7 @@ export default function AppointmentDialog({ open, onClose, appointment, services
         .map((service) => ({
           value: service.id,
           label: service.customName,
-          description: `${topicForStaff(service, selectedPerson).durationMinutes} ${t("minutes")}`,
+          description: formatDuration(topicForStaff(service, selectedPerson).durationMinutes),
           keywords: [service.customName, service.categoryLabel],
         })),
     [eligibleServices, selectedPerson],

@@ -10,6 +10,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
+import { formatDuration } from "@/lib/formats";
 import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverrides } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
@@ -148,7 +149,7 @@ export function StaffAppointmentTopicsSection({
                       >
                         <span className="font-medium">{topic.customName}</span>
                         <span className="text-muted-foreground">
-                          {" "}· {formatAmount(topicPrice(topic))} · {t("{{count}} minutes", { count: topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES })}
+                          {" "}· {formatAmount(topicPrice(topic))} · {formatDuration(topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES)}
                         </span>
                       </CheckboxRow>
                       <MoneyInput

@@ -203,7 +203,9 @@ Read before you change anything:
   `formatDate(value, RECORD_DATE)` (`RECORD_DATE_TIME` with its time), an
   amount `formatMoney(amount, currency)` or `useBusinessCurrency().formatAmount`
   in the business currency, and a CSV amount `csvAmount(amount, currency)` (a
-  plain number in the currency's decimals, never `toFixed(2)`). An empty value
+  plain number in the currency's decimals, never `toFixed(2)`). A length of
+  time is `formatDuration(minutes)` (Intl unit words in the interface language,
+  whole hours as hours), never a number joined to a "minutes" key. An empty value
   is "—" in a figure, `DataTablePlaceholder` in a table and `NotRecorded` in a
   detail list.
   Formats follow the computer's locale, which the desktop shell hands over as

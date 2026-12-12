@@ -79,6 +79,22 @@ describe("the first day of the week", () => {
   });
 });
 
+describe("durations", () => {
+  it("read in the interface language, whole hours as hours and the rest in minutes", async () => {
+    const { formatDuration } = await formatsOn("en-US");
+    const { setLanguage } = await import("@/lib/i18n");
+
+    setLanguage("en");
+    expect(formatDuration(45)).toBe("45 minutes");
+    expect(formatDuration(90)).toBe("90 minutes");
+    expect(formatDuration(120)).toBe("2 hours");
+    expect(formatDuration(0)).toBe("0 minutes");
+    setLanguage("de");
+    expect(formatDuration(60)).toBe("1 Stunde");
+    setLanguage("en");
+  });
+});
+
 describe("country names", () => {
   it("come from the platform in the interface language, whatever the format locale", async () => {
     const { countryName } = await formatsOn("en-US");

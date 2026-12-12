@@ -72,6 +72,6 @@ test("the owner records a staff member without a job title, adds one later and l
   await shift.getByRole("button", { name: "Add shift" }).click();
   await expect(shift).toBeHidden();
   const logged = page.getByRole("listitem").filter({ hasText: "Nikos Mastoras" });
-  await expect(logged).toContainText("09:00–18:00 (−30′)");
+  await expect(logged).toContainText("09:00–18:00 (−30 min)");
   await expect(logged.getByText("8.5h", { exact: true })).toBeVisible();
 });
