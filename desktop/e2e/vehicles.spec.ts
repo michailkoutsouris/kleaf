@@ -36,28 +36,28 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
 
   // A customer's vehicle, through its dialog.
   await goTo(page, "/operations/vehicles");
-  await page.getByRole("button", { name: "Add Vehicle" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Vehicle" });
+  await page.getByRole("button", { name: "Add vehicle" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add vehicle" });
   await pickOption(page, dialog, "Pick a make", "Toyota");
   await pickOption(page, dialog, "Pick a model", "Corolla");
   await dialog.getByPlaceholder("ABC-1234").fill("ABX-1234");
   await pickOption(page, dialog, "Pick a customer", /Nikos Papadopoulos/);
-  await dialog.getByRole("button", { name: "Add Vehicle" }).click();
+  await dialog.getByRole("button", { name: "Add vehicle" }).click();
   await expect(dialog).toBeHidden();
   const [vehicle] = await rpc(page, "vehicles.listVehicles");
   expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
 
   // Its repair order: the brake service and one pad.
   await page.getByRole("tab", { name: /^Repair orders/ }).click();
-  await page.getByRole("button", { name: "Add Repair Order" }).first().click();
-  dialog = page.getByRole("dialog", { name: "Add Repair Order" });
+  await page.getByRole("button", { name: "Add repair order" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Add repair order" });
   await pickOption(page, dialog, "Pick a vehicle", /Toyota Corolla/);
   await pickOption(page, dialog, "Pick a service", /Brake service/);
   await dialog.getByRole("button", { name: "Add line" }).first().click();
   await dialog.getByRole("combobox").filter({ hasText: /^Labor$/ }).nth(1).click();
   await page.getByRole("option", { name: "Part", exact: true }).click();
   await pickOption(page, dialog, "Pick a part", /Brake Pad/);
-  await dialog.getByRole("button", { name: "Add Repair Order" }).click();
+  await dialog.getByRole("button", { name: "Add repair order" }).click();
   await expect(dialog).toBeHidden();
   let [order] = await rpc(page, "repairOrders.listRepairOrders");
   // The Greek preset's catalog prices include its 24% VAT: 50 + 10 is the total, and the subtotal is its net.

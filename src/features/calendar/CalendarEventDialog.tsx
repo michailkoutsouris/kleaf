@@ -34,6 +34,7 @@ import { maxLengths } from "@/lib/validation";
 import { calendarEventSchema } from "./form-schemas";
 import { DEFAULT_EVENT_MS, DEFAULT_EVENT_START } from "@/shared/calendar";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 function getFormValues(
   event?: CalendarEventRecord,
@@ -220,7 +221,7 @@ export function CalendarEventDialog({
           ),
         },
       ]}
-      title={event ? t("Edit Event") : t("Add Event")}
+      title={dialogWording("calendar_event", !event).title}
       size="3xl"
     >
       <div>
@@ -338,7 +339,7 @@ export function CalendarEventDialog({
 
         <FormDialogFooter cancel="Cancel" busy={isSaving}>
           <SaveButton isNew={!event} onClick={() => void handleSubmit()} loading={isSaving}>
-            {event ? t("Update Event") : t("Add Event")}
+            {dialogWording("calendar_event", !event).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

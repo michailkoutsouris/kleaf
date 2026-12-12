@@ -51,6 +51,7 @@ import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
+import { dialogWording } from "@/lib/record-wording";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
@@ -348,7 +349,7 @@ const CustomerSaleDialog = ({
       quickAdd={sidecarActions}
       // Narrow enough that its quick-add buttons still fit beside it in a 1024px window.
       size="3xl"
-      title={sale ? t("Edit Customer Sale") : t("Record Customer Sale")}
+      title={dialogWording("customer_sale", !sale).title}
     >
       <div>
         <FieldSection title={t("Details")}>
@@ -600,7 +601,7 @@ const CustomerSaleDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={loading}>
           <SaveButton isNew={!sale} onClick={() => void handleSave()} loading={loading}>
-            {sale ? t("Update Sale") : t("Add Sale")}
+            {dialogWording("customer_sale", !sale).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

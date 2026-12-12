@@ -4,12 +4,12 @@ import PersonnelDialog from "./PersonnelDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import { staffDisplay } from "./personnel-ui";
-import { t, useLanguage } from "@/lib/i18n";
+import { useLanguage } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { Personnel } from "./personnel-storage";
-import { pickerWording } from "@/lib/record-wording";
+import { addWording, pickerWording } from "@/lib/record-wording";
 
 /** The one meaning of "can be picked for new work": employed now. */
 export const isActiveStaff = (person: Personnel) => person.employmentStatus === "active";
@@ -60,7 +60,7 @@ export function useStaffPicker({ value, onChange, filter }: StaffPickerArgs): Do
     },
     quickAdd: {
       id: "personnel",
-      label: t("New staff member"),
+      label: addWording("personnel"),
       icon: MODULES.personnel.icon,
       render: ({ close }) => (
         <PersonnelDialog

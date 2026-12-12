@@ -16,7 +16,7 @@ function renderHost() {
       quickAdd={[
         {
           id: "supplier",
-          label: "New supplier",
+          label: "Add supplier",
           render: ({ close }) => (
             <FormDialogShell open onClose={close} title="Supplier pane">
               <FormDialogFooter>
@@ -35,10 +35,10 @@ function renderHost() {
 describe("FormDialogShell quick-add pane", () => {
   it("unmounts at once when nothing can play the exit", () => {
     renderHost();
-    fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add supplier" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByText("Supplier pane")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "New supplier" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add supplier" })).toBeInTheDocument();
   });
 
   it("plays its exit, out of the key routing, then unmounts", () => {
@@ -56,7 +56,7 @@ describe("FormDialogShell quick-add pane", () => {
     });
     try {
       renderHost();
-      fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add supplier" }));
       fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
       const pane = document.querySelector(".kleaf-sidecar-pane")!;

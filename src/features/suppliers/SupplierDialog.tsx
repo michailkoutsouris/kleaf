@@ -56,6 +56,7 @@ import {
 import { ErrorState } from "@/components/ui/state";
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(inventorySupplierProfileSchema);
 
@@ -281,7 +282,7 @@ const SupplierDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={supplier ? t("Edit supplier") : t("Add Supplier")}
+      title={dialogWording("inventory_supplier", !supplier).title}
     >
       <div>
         <FieldSection title={t("Basic Info")}>
@@ -581,7 +582,7 @@ const SupplierDialog = ({
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* Its contacts are saved with it, so it waits for them to be read. */}
           <SaveButton isNew={!supplier} onClick={handleSubmit} loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
-            {supplier ? t("Update Supplier") : t("Add Supplier")}
+            {dialogWording("inventory_supplier", !supplier).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

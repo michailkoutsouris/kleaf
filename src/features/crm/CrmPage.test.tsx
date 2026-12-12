@@ -197,9 +197,9 @@ describe("/operations/crm", () => {
     const service = serve();
     renderCrmPage();
 
-    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "New lead" }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Add lead" }));
     await user.type(screen.getByLabelText(/Title/), "Seasonal fleet renewal");
-    await user.click(screen.getByRole("button", { name: "Create lead" }));
+    await user.click(screen.getByRole("button", { name: "Add lead" }));
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
@@ -217,8 +217,8 @@ describe("/operations/crm", () => {
     const service = serve();
     renderCrmPage();
 
-    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "New lead" }));
-    await user.click(screen.getByRole("button", { name: "Create lead" }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Add lead" }));
+    await user.click(screen.getByRole("button", { name: "Add lead" }));
 
     expect(await screen.findByText("Title is required.")).toBeInTheDocument();
     expect(screen.getByLabelText(/Title/)).toHaveAttribute("aria-invalid", "true");
@@ -232,7 +232,7 @@ describe("/operations/crm", () => {
     renderCrmPage();
 
     await user.click(within(await card()).getByRole("button", { name: "Edit lead" }));
-    await user.click(screen.getByRole("button", { name: "Update lead" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
@@ -251,7 +251,7 @@ describe("/operations/crm", () => {
     renderCrmPage();
 
     await user.click(within(await card()).getByRole("button", { name: t("Edit lead") }));
-    await user.click(screen.getByRole("button", { name: t("Update lead") }));
+    await user.click(screen.getByRole("button", { name: t("Save changes") }));
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
@@ -346,7 +346,7 @@ describe("/operations/crm", () => {
     renderCrmPage();
 
     await screen.findByText("No leads yet");
-    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "New lead" }));
+    await user.click(within(screen.getByRole("banner")).getByRole("button", { name: "Add lead" }));
     await user.click(screen.getByText("Select an existing customer"));
     await user.click(await screen.findByRole("option", { name: /Northwind SA/ }));
 

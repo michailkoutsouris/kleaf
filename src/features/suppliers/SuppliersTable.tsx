@@ -36,7 +36,7 @@ interface SuppliersTableProps {
 
 // The list recipe (DESIGN.md): one table of single-line rows that open the
 // supplier's page, three row actions, and every state drawn by the table. The
-// page owns the zero state (no suppliers at all) and the Add Supplier action.
+// page owns the zero state (no suppliers at all) and the Add supplier action.
 const SuppliersTable = ({
   suppliers,
   onEdit,
@@ -161,7 +161,7 @@ const SuppliersTable = ({
             <IconActionButton onClick={() => onShowHistory(supplier)} aria-label={t("Orders")}>
               <ClipboardTextIcon />
             </IconActionButton>
-            <IconActionButton onClick={() => onEdit(supplier)} aria-label={t("Edit supplier")}>
+            <IconActionButton onClick={() => onEdit(supplier)} aria-label={t(RECORD_WORDING.inventory_supplier.edit)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" onClick={() => askDelete(supplier)} aria-label={t("Delete supplier")}>

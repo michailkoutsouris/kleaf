@@ -269,7 +269,7 @@ const FormDialogFooter = ({ className, children, leading, cancel, onCancel, busy
 /**
  * THE save of a form dialog, last in its FormDialogFooter, and the button
  * Enter presses. A new record's save shows a plus, a saved one's a floppy
- * disk; the label stays the dialog's own ("Add Customer", "Update Bill").
+ * disk; a record dialog's label is its dialogWording save (lib/record-wording.ts).
  */
 const SaveButton = React.forwardRef<HTMLButtonElement, Omit<ButtonProps, "type"> & { isNew?: boolean }>(
   ({ isNew = false, children, ...props }, ref) => (

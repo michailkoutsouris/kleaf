@@ -160,7 +160,7 @@ describe("CustomerDetailPage", () => {
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
     await user.click(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Edit customer" }));
-    await user.click(await screen.findByRole("button", { name: /update customer/i }));
+    await user.click(await screen.findByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(sent("customers.upsertCustomer")).toHaveLength(1));
     expect(sent("customers.upsertCustomer")[0]).toMatchObject({

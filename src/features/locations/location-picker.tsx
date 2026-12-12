@@ -2,12 +2,11 @@ import { useMemo } from "react";
 
 import { LocationDialog } from "./LocationDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
-import { t } from "@/lib/i18n";
 import type { LocationRecord } from "./locations-storage";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { pickerWording } from "@/lib/record-wording";
+import { addWording, pickerWording } from "@/lib/record-wording";
 
 export const locationLabel = (location: Pick<LocationRecord, "name" | "code">) =>
   location.code ? `${location.name} · ${location.code}` : location.name;
@@ -55,7 +54,7 @@ export function useLocationPicker({ value, onChange, excludeId, inherited = [] }
     },
     quickAdd: {
       id: "location",
-      label: t("New location"),
+      label: addWording("location"),
       icon: MODULES.locations.icon,
       render: ({ close }) => (
         <LocationDialog

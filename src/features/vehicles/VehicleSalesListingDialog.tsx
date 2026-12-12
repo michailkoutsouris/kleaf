@@ -39,6 +39,7 @@ import {
 } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(vehicleSalesListingSchema);
 
@@ -161,7 +162,7 @@ const VehicleSalesListingDialog = ({
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
 
   return (
-    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("vehicle_sales_listing", !isEdit).title}>
       <div>
         <FieldSection title={t("Listing")}>
           <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -278,7 +279,7 @@ const VehicleSalesListingDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
           <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? t("Update Listing") : t("Add Listing")}
+            {dialogWording("vehicle_sales_listing", !isEdit).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

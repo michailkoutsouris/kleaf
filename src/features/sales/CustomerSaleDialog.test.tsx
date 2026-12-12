@@ -104,12 +104,12 @@ describe("CustomerSaleDialog", () => {
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /add sale/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /record a sale/i })).toBeInTheDocument();
     });
     await pickItem(user, "Olive Oil");
     expect(screen.getByRole("combobox", { name: /Catalog item/ })).toHaveTextContent("Olive Oil");
 
-    fireEvent.click(screen.getByRole("button", { name: /add sale/i }));
+    fireEvent.click(screen.getByRole("button", { name: /record a sale/i }));
 
     await waitFor(() => {
       expect(toast).toHaveBeenCalledWith(
@@ -181,7 +181,7 @@ describe("CustomerSaleDialog validation", () => {
 
     const quantity = await screen.findByRole("spinbutton", { name: /Quantity/ });
     await user.clear(quantity);
-    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
 
     expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
     expect(quantity).toHaveAttribute("aria-invalid", "true");
@@ -201,7 +201,7 @@ describe("CustomerSaleDialog validation", () => {
 
     const picker = await screen.findByRole("combobox", { name: /Catalog item/ });
     expect(picker).not.toHaveTextContent("Olive Oil");
-    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
 
     expect(await screen.findByText("Select a catalog item")).toBeInTheDocument();
     expect(saleWrites()).toEqual([]);
@@ -217,7 +217,7 @@ describe("CustomerSaleDialog validation", () => {
 
     // The second line has no item; the first one's quantity is cleared.
     await user.clear(screen.getAllByRole("spinbutton", { name: /Quantity/ })[0]);
-    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
     expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
     expect(screen.getByText("Select a catalog item")).toBeInTheDocument();
 
@@ -267,7 +267,7 @@ describe("CustomerSaleDialog taxes", () => {
     await user.click(screen.getByRole("option", { name: "Exempt" }));
     expect(amountBeside("Tax")).toHaveTextContent("€0.00");
 
-    await user.click(screen.getByRole("button", { name: /add sale/i }));
+    await user.click(screen.getByRole("button", { name: /record a sale/i }));
     await waitFor(() =>
       expect(saleWrites()).toEqual([
         expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),

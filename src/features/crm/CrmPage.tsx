@@ -8,7 +8,7 @@ import { LeadDialog } from "./LeadDialog";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE, LEAD_STAGE } from "./lead-ui";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Button } from "@/components/ui/button";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
@@ -18,9 +18,7 @@ import {
   CheckCircleIcon,
   ChatCircleIcon,
   HandshakeIcon,
-  PlusIcon,
-  XIcon,
-} from "@/components/ui/phosphor-icons";
+  XIcon } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -125,10 +123,7 @@ export default function CrmPage() {
   }, [filters, serverLeads, searchQuery, today]);
 
   useSetPageActions(
-    <Button onClick={() => setEditing({})}>
-      <AnimatedAddIcon />
-      {t("New lead")}
-    </Button>,
+    <AddRecordButton kind="lead" onClick={() => setEditing({})} />,
   );
 
   const money = (value: number) =>
@@ -239,10 +234,7 @@ export default function CrmPage() {
             title={t("No leads yet")}
             description={t("Capture your first sales opportunity and move it through the pipeline.")}
             action={
-              <Button onClick={() => setEditing({})}>
-                <PlusIcon />
-                {t("New lead")}
-              </Button>
+              <AddRecordButton kind="lead" onClick={() => setEditing({})} />
             }
           />
         ) : (

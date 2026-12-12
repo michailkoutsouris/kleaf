@@ -16,7 +16,7 @@ describe("quick-add pane focus", () => {
         quickAdd={[
           {
             id: "supplier",
-            label: "New supplier",
+            label: "Add supplier",
             render: ({ close }) => (
               <FormDialogShell open onClose={close} title="Supplier pane">
                 <FormDialogFooter>
@@ -31,7 +31,7 @@ describe("quick-add pane focus", () => {
       </FormDialogShell>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add supplier" }));
     const related = screen.getByText("Supplier pane").closest<HTMLElement>("[tabindex='-1']")!;
     expect(related.contains(document.activeElement)).toBe(true);
 

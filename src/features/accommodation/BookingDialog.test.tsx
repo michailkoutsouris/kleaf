@@ -99,7 +99,7 @@ describe("the booking dialog's tourist tax field", () => {
     expect(field).toHaveValue(8);
     await user.clear(field);
     await user.type(field, "12.50");
-    await user.click(screen.getByRole("button", { name: "Update Booking" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "BKG-AAAA1111", touristTax: 12.5, totalPrice: 400 })]));
   });

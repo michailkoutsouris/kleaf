@@ -3,12 +3,11 @@ import { useMemo } from "react";
 import SupplierDialog from "./SupplierDialog";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
-import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { InventorySupplier } from "./suppliers-storage";
-import { pickerWording } from "@/lib/record-wording";
+import { addWording, pickerWording } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
 
 /** What the picker needs of a supplier; a bill's and an order's supplier rows both have it. */
@@ -55,11 +54,11 @@ export function useSupplierPicker({ value, onChange }: SupplierPickerArgs): Doma
   };
 }
 
-/** The sidecar's "New supplier" action, for a host that is not one picker (a list of supplier links). */
+/** The sidecar's add-supplier action, for a host that is not one picker (a list of supplier links). */
 export function supplierQuickAdd(onSaved?: (created: InventorySupplier) => void): SidecarAction {
   return {
     id: "supplier",
-    label: t("New supplier"),
+    label: addWording("inventory_supplier"),
     icon: MODULES["suppliers-orders"].icon,
     render: ({ close }) => <SupplierDialog open onClose={close} onSaved={(created) => created && onSaved?.(created)} />,
   };

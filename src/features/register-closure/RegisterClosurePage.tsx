@@ -2,7 +2,7 @@ import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
 import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { useQuickCreate } from "@/lib/modules";
-import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon} from "@/components/ui/phosphor-icons";
 
 import RegisterClosuresTable from "./RegisterClosuresTable";
 import RegisterClosureDialog, {
@@ -12,8 +12,7 @@ import RegisterClosureDialog, {
 import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
 import { dailySeries, lastDayKeys } from "@/lib/metric-series";
@@ -115,10 +114,7 @@ const RegisterClosurePage = () => {
 
   useSetPageActions(
     <>
-      <Button onClick={handleAddClosure}>
-        <AnimatedAddIcon />
-        {t("Add closure")}
-      </Button>
+      <AddRecordButton kind="register_closure" onClick={handleAddClosure} />
     </>,
   );
 
@@ -249,10 +245,7 @@ const RegisterClosurePage = () => {
               "Add your first register closure to start tracking daily reconciliation.",
             )}
             action={
-              <Button onClick={handleAddClosure}>
-                <PlusIcon />
-                {t("Add closure")}
-              </Button>
+              <AddRecordButton kind="register_closure" onClick={handleAddClosure} />
             }
           />
         ) : (

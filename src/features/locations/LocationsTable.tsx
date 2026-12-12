@@ -146,7 +146,7 @@ const LocationsTable = ({
         (row) => (
           <>
             <IconActionButton
-              aria-label={t("Edit location")}
+              aria-label={t(RECORD_WORDING.location.edit)}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />

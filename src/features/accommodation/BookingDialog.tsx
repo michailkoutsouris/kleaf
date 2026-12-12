@@ -27,6 +27,7 @@ import { bookingSchema } from "./form-schemas";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(bookingSchema);
 
@@ -199,7 +200,7 @@ const BookingDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={booking ? t("Edit Booking") : t("Add Booking")}
+      title={dialogWording("booking", !booking).title}
     >
 
       <div>
@@ -452,7 +453,7 @@ const BookingDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={saving}>
           <SaveButton isNew={!booking} onClick={() => void handleSave()} loading={saving}>
-            {booking ? t("Update Booking") : t("Add Booking")}
+            {dialogWording("booking", !booking).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

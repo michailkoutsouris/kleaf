@@ -25,7 +25,7 @@ describe("RepairOrderDialog quick-add", () => {
     const user = userEvent.setup();
     renderInApp(<RepairOrderDialog open onClose={() => {}} />, { business: { currency: "EUR" } });
 
-    await user.click(screen.getByRole("button", { name: "New inventory item" }));
+    await user.click(screen.getByRole("button", { name: "Add item" }));
     await user.click(await screen.findByRole("button", { name: "Make the item" }));
 
     const line = screen.getAllByRole("listitem")[0];

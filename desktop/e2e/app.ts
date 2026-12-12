@@ -235,10 +235,10 @@ export async function unlock(page: Page, passphrase = PASSPHRASE) {
 
 /** Adds a customer through the customers page's dialog. */
 export async function addCustomer(page: Page, fullName: string) {
-  await page.getByRole("button", { name: "Add Customer" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add Customer" });
+  await page.getByRole("button", { name: "Add customer" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add customer" });
   await dialog.getByLabel(/full name/i).fill(fullName);
-  await dialog.getByRole("button", { name: "Add Customer" }).click();
+  await dialog.getByRole("button", { name: "Add customer" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText(fullName).first()).toBeVisible();
 }

@@ -32,6 +32,7 @@ import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/recor
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 import { NotesPageSection } from "@/components/ui/section-header";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const CustomerDetailPage = () => {
   const { formatAmount } = useBusinessCurrency();
@@ -83,7 +84,7 @@ const CustomerDetailPage = () => {
       <>
         <Button onClick={handleEdit}>
           <PencilIcon />
-          {t("Edit customer")}
+          {t(RECORD_WORDING.customer.edit)}
         </Button>
       </>
     ) : null,

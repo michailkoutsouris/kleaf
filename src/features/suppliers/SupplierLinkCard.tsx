@@ -19,7 +19,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { SUPPLIER_LINK_MAX } from "@/shared/field-limits";
 import type { InventorySupplier } from "./suppliers-storage";
-import { pickerWording } from "@/lib/record-wording";
+import { RECORD_WORDING, pickerWording } from "@/lib/record-wording";
 
 /** One supplier an inventory item or a catalog entry is bought from, as both save it (supplierLinkFields). */
 export type SupplierLinkDraft = {
@@ -105,7 +105,7 @@ export function SupplierLinksEditor({
       action={
         <Button type="button" variant="outline" onClick={() => onChange([...links, newSupplierLink(links)])} disabled={suppliers.length === 0}>
           <PlusIcon />
-          {t("Add Supplier")}
+          {t(RECORD_WORDING.inventory_supplier.add)}
         </Button>
       }
       isEmpty={links.length === 0}
@@ -116,7 +116,7 @@ export function SupplierLinksEditor({
           <EmptyState
             density="compact"
             title={t("No suppliers linked yet")}
-            description={t("Click 'Add Supplier' to link suppliers to this item")}
+            description={t("Click 'Add supplier' to link suppliers to this item")}
           />
         )
       }

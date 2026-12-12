@@ -30,6 +30,7 @@ import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import type { RpcResult } from "@/lib/rpc-api";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 /** A closure as the register page reads it. */
 export type RegisterClosureRecord = RpcResult<"pageData.getRegisterClosurePageData">["closures"][number];
@@ -291,8 +292,8 @@ const RegisterClosureDialog = ({
       open={open}
       onClose={onClose}
       quickAdd={sidecarActions}
-      title={isEdit ? t("Edit Register Closure") : t("New Register Closure")}
-      // Narrow enough that its New location button still fits beside it in a 1024px window.
+      title={dialogWording("register_closure", !isEdit).title}
+      // Narrow enough that its Add location button still fits beside it in a 1024px window.
       size="3xl"
     >
       <div>
@@ -474,7 +475,7 @@ const RegisterClosureDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={loading}>
           <SaveButton isNew={!isEdit} onClick={() => void submit()} loading={loading} disabled={!date}>
-            {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
+            {dialogWording("register_closure", !isEdit).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

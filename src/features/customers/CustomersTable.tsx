@@ -156,7 +156,7 @@ const CustomersTable = ({
             <IconActionButton onClick={() => onShowHistory(customer)} aria-label={t("Purchase History")}>
               <ShoppingCartIcon />
             </IconActionButton>
-            <IconActionButton onClick={() => onEdit(customer)} aria-label={t("Edit customer")}>
+            <IconActionButton onClick={() => onEdit(customer)} aria-label={t(RECORD_WORDING.customer.edit)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" onClick={() => askDelete(customer)} aria-label={t("Delete customer")}>

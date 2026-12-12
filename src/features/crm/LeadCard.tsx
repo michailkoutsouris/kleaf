@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatFollowUp, LEAD_SOURCE } from "./lead-ui";
 import { followUpState } from "@/shared/vocabularies";
 import { Figure } from "@/components/ui/figure";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** One line of who the lead is and how to reach them; an email or phone is a link, as in every table. */
 const contactLine = (Icon: typeof UserIcon, text: string, link?: "email" | "phone") => (
@@ -169,7 +170,7 @@ export function LeadCard({
             type="button"
             draggable={false}
             onClick={onEdit}
-            aria-label={t("Edit lead")}
+            aria-label={t(RECORD_WORDING.lead.edit)}
           >
             <PencilIcon />
           </IconActionButton>

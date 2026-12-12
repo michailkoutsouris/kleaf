@@ -49,7 +49,7 @@ interface BillsTableProps {
 
 // The list recipe (DESIGN.md): single-line rows that open the bill, three row
 // actions at most, and every state drawn by the table. The page owns the
-// zero state (no bills at all) and the Add Bill action.
+// zero state (no bills at all) and the Add expense action.
 const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const remove = useRowDelete<Bill>(
@@ -211,7 +211,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
                 </IconActionButton>
               }
             />
-            <IconActionButton onClick={() => onEdit(bill)} aria-label={t("Edit Bill")}>
+            <IconActionButton onClick={() => onEdit(bill)} aria-label={t(RECORD_WORDING.bill.edit)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" onClick={() => askDelete(bill)} aria-label={t("Delete Bill")}>

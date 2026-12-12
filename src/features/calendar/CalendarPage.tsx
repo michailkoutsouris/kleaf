@@ -29,7 +29,7 @@ import {
 import { CALENDAR_VIEWS, type CalendarView } from "@/shared/preferences";
 import { LocalCalendarsDialog } from "./LocalCalendarsDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Button } from "@/components/ui/button";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import {
@@ -282,10 +282,7 @@ const CalendarPage = () => {
         <DownloadIcon />
         {t("Export Calendar")}
       </Button>
-      <Button onClick={() => openAddEvent()}>
-        <AnimatedAddIcon />
-        {t("Add Event")}
-      </Button>
+      <AddRecordButton kind="calendar_event" onClick={() => openAddEvent()} />
     </div>,
   );
 
@@ -294,7 +291,7 @@ const CalendarPage = () => {
   // The time views' recipe (DESIGN.md): title and actions in the page head, one
   // toolbar (search, which calendars, display), then the calendar in its own
   // frame with the date and the view switch as its header. Drag across empty
-  // time to add an event; the page head's Add Event does the same from the keyboard.
+  // time to add an event; the page head's Add event does the same from the keyboard.
   return (
     <>
       <ServicePageShell

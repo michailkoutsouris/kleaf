@@ -89,7 +89,7 @@ describe("InventoryItemDialog", () => {
     expect(await screen.findByDisplayValue("SKU-1")).toBeInTheDocument();
     // The supplier list has loaded, so the save keeps the item's supplier.
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
-    fireEvent.click(screen.getByRole("button", { name: /update item/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(saved()).toHaveLength(1));
     expect(saved()[0]).toEqual(
@@ -111,7 +111,7 @@ describe("InventoryItemDialog", () => {
 
     render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} onSaved={vi.fn()} />, { wrapper });
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
-    fireEvent.click(screen.getByRole("button", { name: /update item/i }));
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" })]));
   });

@@ -22,6 +22,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { leadSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(leadSchema);
 
@@ -137,7 +138,7 @@ export function LeadDialog({
       open
       onClose={onClose}
       quickAdd={sidecarActions}
-      title={values.id ? t("Edit lead") : t("New lead")}
+      title={dialogWording("lead", !values.id).title}
       size="3xl"
     >
       <div>
@@ -290,7 +291,7 @@ export function LeadDialog({
           busy={busy}
         >
           <SaveButton isNew={!values.id} onClick={onSave} loading={busy}>
-            {values.id ? t("Update lead") : t("Create lead")}
+            {dialogWording("lead", !values.id).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

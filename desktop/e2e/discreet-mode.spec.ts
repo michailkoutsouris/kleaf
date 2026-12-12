@@ -58,8 +58,8 @@ test("discreet mode hides amounts, keeps a dialog with prices closed, survives a
 
   // A dialog with no price in it opens as ever.
   await goTo(page, "/operations/locations");
-  await page.getByRole("button", { name: "New location" }).first().click();
-  const location = page.getByRole("dialog", { name: "New location" });
+  await page.getByRole("button", { name: "Add location" }).first().click();
+  const location = page.getByRole("dialog", { name: "Add location" });
   await expect(location).toBeVisible();
   await location.getByRole("button", { name: "Cancel" }).click();
 

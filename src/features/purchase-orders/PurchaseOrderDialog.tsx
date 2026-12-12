@@ -70,6 +70,7 @@ import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { PercentInput } from "@/components/ui/percent-input";
+import { dialogWording } from "@/lib/record-wording";
 
 
 const MAX = maxLengths(purchaseOrderSchema);
@@ -315,13 +316,7 @@ const PurchaseOrderDialog = ({
       onClose={onClose}
       quickAdd={sidecarActions}
       size="4xl"
-      title={
-        isEditing
-          ? isReadOnly
-            ? t("View Purchase Order")
-            : t("Edit Purchase Order")
-          : t("New Purchase Order")
-      }
+      title={isReadOnly ? t("View purchase order") : dialogWording("purchase_order", !isEditing).title}
     >
       {loadFailed ? (
         <ErrorState onRetry={() => void orderQuery.refetch()} />
@@ -558,7 +553,7 @@ const PurchaseOrderDialog = ({
       <FormDialogFooter cancel={isReadOnly ? "Close" : "Cancel"} busy={isLoading}>
         {!isReadOnly && (
           <SaveButton isNew={!isEditing} onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
-            {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
+            {dialogWording("purchase_order", !isEditing).save}
           </SaveButton>
         )}
       </FormDialogFooter>

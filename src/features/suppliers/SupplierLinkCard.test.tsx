@@ -30,7 +30,7 @@ describe("SupplierLinksEditor", () => {
   it("adds a link to pick a supplier for, which the save leaves out until one is picked", async () => {
     const user = userEvent.setup();
     render(<Editor initial={[]} />);
-    await user.click(screen.getByRole("button", { name: "Add Supplier" }));
+    await user.click(screen.getByRole("button", { name: "Add supplier" }));
     expect(latest).toEqual([expect.objectContaining({ supplierId: "", isPrimary: true })]);
     expect(linksToSave(latest)).toEqual([]);
   });

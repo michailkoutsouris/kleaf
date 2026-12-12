@@ -3,11 +3,11 @@ import { useMemo, useState } from "react";
 import { VEHICLE_OWNERSHIP } from "./vehicle-ui";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, type ModuleTabId } from "@/lib/modules";
-import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, CarIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
+import type { AddKind } from "@/lib/record-wording";
 import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
@@ -84,22 +84,17 @@ const VehiclesPage = () => {
   const [closingRental, setClosingRental] =
     useState<RentalAgreementRecord | null>(null);
 
-  const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { label: string; onClick: () => void }> = {
-    vehicles: { label: t("Add Vehicle"), onClick: vehicleDialog.openNew },
-    "repair-orders": { label: t("Add Repair Order"), onClick: repairDialog.openNew },
-    appointments: { label: t("Add Appointment"), onClick: appointmentDialog.openNew },
-    rentals: { label: t("Add Rental"), onClick: rentalDialog.openNew },
-    listings: { label: t("Add Listing"), onClick: listingDialog.openNew },
-    "check-in-log": { label: t("Check in a vehicle"), onClick: () => setCheckInOpen(true) },
+  const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { kind: AddKind; onClick: () => void }> = {
+    vehicles: { kind: "vehicle", onClick: vehicleDialog.openNew },
+    "repair-orders": { kind: "repair_order", onClick: repairDialog.openNew },
+    appointments: { kind: "service_appointment", onClick: appointmentDialog.openNew },
+    rentals: { kind: "rental_agreement", onClick: rentalDialog.openNew },
+    listings: { kind: "vehicle_sales_listing", onClick: listingDialog.openNew },
+    "check-in-log": { kind: "vehicle_check_in", onClick: () => setCheckInOpen(true) },
   };
   const addAction = ADD_ACTIONS[activeTab];
 
-  useSetPageActions(
-    <Button onClick={addAction.onClick}>
-      <AnimatedAddIcon />
-      {addAction.label}
-    </Button>,
-  );
+  useSetPageActions(<AddRecordButton kind={addAction.kind} onClick={addAction.onClick} />);
 
   // One home per state (DESIGN.md, "List page"): the shell draws the first
   // load and a failed one; an empty list invites its first record.
@@ -109,10 +104,7 @@ const VehiclesPage = () => {
       title={title}
       description={description}
       action={
-        <Button onClick={ADD_ACTIONS[tab].onClick}>
-          <PlusIcon />
-          {ADD_ACTIONS[tab].label}
-        </Button>
+        <AddRecordButton kind={ADD_ACTIONS[tab].kind} onClick={ADD_ACTIONS[tab].onClick} />
       }
     />
   );

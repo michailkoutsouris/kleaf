@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/phosphor-icons";
 import { desktop } from "@/lib/desktop";
 import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** What the command palette matches a page or tab by. */
 type PaletteEntry = { description?: string; keywords: readonly string[] };
@@ -350,13 +351,13 @@ export const moduleRecords = (id: ModuleId) => {
 
 /** The records the dashboard and the palette start; each opens its form on its page. */
 export const QUICK_CREATE = {
-  sale: { label: "Record a sale", description: "Record a new sale", icon: ShoppingBagIcon, to: modulePath("sales"), keywords: ["add", "new", "sale", "income", "create"] },
-  closure: { label: "Close the register", description: "Daily register reconciliation", icon: CashRegisterIcon, to: modulePath("register-closure"), keywords: ["add", "new", "closure", "register", "cash", "create"] },
-  order: { label: "New Order", description: "Create a new purchase order", icon: ClipboardTextIcon, to: modulePath("suppliers-orders", "orders"), keywords: ["add", "new", "purchase", "order", "po", "create"] },
-  bill: { label: "Add Bill", description: "Record a new expense", icon: ReceiptIcon, to: modulePath("suppliers-orders", "expenses"), keywords: ["add", "new", "bill", "expense", "create"] },
-  supplier: { label: "Add Supplier", description: "Add a new supplier", icon: BuildingsIcon, to: modulePath("suppliers-orders"), keywords: ["add", "new", "supplier", "vendor", "create"] },
-  item: { label: "Add item", description: "Add a new inventory item", icon: PackageIcon, to: modulePath("inventory"), keywords: ["add", "new", "inventory", "item", "stock", "create"] },
-  booking: { label: "Add Booking", description: "Create a new booking", icon: CalendarPlusIcon, to: modulePath("accommodation"), keywords: ["add", "new", "booking", "reservation", "create"] },
+  sale: { label: RECORD_WORDING.customer_sale.add, description: "Record a new sale", icon: ShoppingBagIcon, to: modulePath("sales"), keywords: ["add", "new", "sale", "income", "create"] },
+  closure: { label: RECORD_WORDING.register_closure.add, description: "Daily register reconciliation", icon: CashRegisterIcon, to: modulePath("register-closure"), keywords: ["add", "new", "closure", "register", "cash", "create"] },
+  order: { label: RECORD_WORDING.purchase_order.add, description: "Create a new purchase order", icon: ClipboardTextIcon, to: modulePath("suppliers-orders", "orders"), keywords: ["add", "new", "purchase", "order", "po", "create"] },
+  bill: { label: RECORD_WORDING.bill.add, description: "Record a new expense", icon: ReceiptIcon, to: modulePath("suppliers-orders", "expenses"), keywords: ["add", "new", "bill", "expense", "create"] },
+  supplier: { label: RECORD_WORDING.inventory_supplier.add, description: "Add a new supplier", icon: BuildingsIcon, to: modulePath("suppliers-orders"), keywords: ["add", "new", "supplier", "vendor", "create"] },
+  item: { label: RECORD_WORDING.inventory_item.add, description: "Add a new inventory item", icon: PackageIcon, to: modulePath("inventory"), keywords: ["add", "new", "inventory", "item", "stock", "create"] },
+  booking: { label: RECORD_WORDING.booking.add, description: "Create a new booking", icon: CalendarPlusIcon, to: modulePath("accommodation"), keywords: ["add", "new", "booking", "reservation", "create"] },
 } as const;
 
 export type QuickCreateId = keyof typeof QUICK_CREATE;

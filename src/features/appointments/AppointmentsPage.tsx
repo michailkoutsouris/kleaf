@@ -13,8 +13,7 @@ import { StaffAppointmentTopicsSection } from "./StaffAppointmentTopicsSection";
 import { StaffWorkingHoursSection } from "./StaffWorkingHoursSection";
 import { ScheduleSettingsCard } from "./ScheduleSettingsCard";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
@@ -81,10 +80,7 @@ const AppointmentsPage = () => {
   const { openNew: openAddAppointment } = appointmentDialog;
   const addAction = useDisplayMemo(() => {
     return activeTab === "appointments" ? (
-      <Button onClick={openAddAppointment}>
-        <AnimatedAddIcon />
-        {t("Add Appointment")}
-      </Button>
+      <AddRecordButton kind="service_appointment" onClick={openAddAppointment} />
     ) : null;
   }, [activeTab, openAddAppointment]);
 

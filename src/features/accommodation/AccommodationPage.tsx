@@ -5,13 +5,12 @@ import { useQuickCreate } from "@/lib/modules";
 import { useBusiness } from "@/context/BusinessContext";
 import { formatNumber } from "@/lib/formats";
 
-import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
-import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
+import { FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 import type { Booking } from "./bookings-storage";
 import BookingsTable, { BOOKING_FILTERS } from "./BookingsTable";
 import BookingDialog from "./BookingDialog";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
@@ -46,10 +45,7 @@ const AccommodationPage = () => {
   useQuickCreate({ booking: bookingDialog.openNew });
 
   useSetPageActions(
-    <Button onClick={bookingDialog.openNew}>
-      <AnimatedAddIcon />
-      {t("Add Booking")}
-    </Button>,
+    <AddRecordButton kind="booking" onClick={bookingDialog.openNew} />,
   );
 
   // The list recipe (DESIGN.md): title and action in the page head, tiles, then
@@ -94,10 +90,7 @@ const AccommodationPage = () => {
             title={t("No bookings available")}
             description={t("Add your first booking to start tracking guest stays and revenue.")}
             action={
-              <Button onClick={bookingDialog.openNew}>
-                <PlusIcon />
-                {t("Add Booking")}
-              </Button>
+              <AddRecordButton kind="booking" onClick={bookingDialog.openNew} />
             }
           />
         ) : (

@@ -658,7 +658,7 @@ Every module follows these. Customers is the reference: read
 ### 1. List page
 
 ```tsx
-useSetPageActions(<>…secondary buttons… <Button onClick={add}><AnimatedAddIcon />{t("Add Customer")}</Button></>);
+useSetPageActions(<>…secondary buttons… <AddRecordButton kind="customer" onClick={add} /></>);
 
 <ServicePageShell
   module="customers"
@@ -816,7 +816,7 @@ const submit = async () => {
 };
 
 <FormDialogShell open={open} onClose={onClose} fields={fields} size="3xl"
-  title={customer ? t("Edit Customer") : t("Add Customer")}>
+  title={dialogWording("customer", !customer).title}>
   <div>
     <FieldSection title={t("Basic Info")}>
       <Field name="fullName">
@@ -846,8 +846,10 @@ Checklist:
 1. One scrolling page of `FieldSection`s, never tabs; nothing is hidden
    behind a tab. What is rarely changed folds into a `CollapsibleRegion` at
    the end of its section.
-2. The title is the action ("Add Customer", "Edit Customer"). No icon, no
-   module, no tinted badge beside it.
+2. The title is the action, the kind's `dialogWording` (`lib/record-wording.ts`):
+   "Add customer" for a new record, "Edit customer" for a saved one; the save
+   button reads "Add customer" or "Save changes". No icon, no module, no
+   tinted badge beside it.
 3. Fields: `Field` + `FieldLabel` + the control; two columns
    (`grid grid-cols-2 gap-4`) for short fields, full width for long ones.
    Required fields carry `kleaf-dialog-required` and `aria-required`. Help

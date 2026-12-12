@@ -119,8 +119,8 @@ test("lock clears the query cache and every open dialog, shows no records, and f
   await addCustomer(page, "Saved Before Lock");
 
   // An open dialog with an unsaved draft.
-  await page.getByRole("button", { name: "Add Customer" }).first().click();
-  await page.getByRole("dialog", { name: "Add Customer" }).getByLabel(/full name/i).fill("Unsaved Draft");
+  await page.getByRole("button", { name: "Add customer" }).first().click();
+  await page.getByRole("dialog", { name: "Add customer" }).getByLabel(/full name/i).fill("Unsaved Draft");
 
   await clickMenu(app, "lock");
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
@@ -212,11 +212,11 @@ test("customers are listed, created and edited, and a stale save in a second win
   await page.getByRole("button", { name: EDIT }).first().click();
   const dialog = page.getByRole("dialog", { name: "Edit customer" });
   await dialog.getByLabel(/full name/i).fill("Newer Change");
-  await dialog.getByRole("button", { name: "Update Customer" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Newer Change").first()).toBeVisible();
 
-  await staleDialog.getByRole("button", { name: "Update Customer" }).click();
+  await staleDialog.getByRole("button", { name: "Save changes" }).click();
   await expect(second.getByRole("alertdialog")).toContainText(
     "This record changed elsewhere. Your unsaved changes were kept for review.",
   );

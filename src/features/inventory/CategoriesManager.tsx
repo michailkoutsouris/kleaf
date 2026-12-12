@@ -23,6 +23,7 @@ import { PlusIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons"
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import CategoryDialog from "./CategoryDialog";
 import { ZeroState } from "@/components/ui/state";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 interface CategoriesManagerProps {
   categories: InventoryCategory[];
@@ -84,7 +85,7 @@ const CategoriesManager = ({
           <>
             <IconActionButton
               onClick={() => setCategoryDialog({ open: true, category })}
-              aria-label={t("Edit category")}
+              aria-label={t(RECORD_WORDING.inventory_category.edit)}
             >
               <PencilIcon />
             </IconActionButton>
@@ -119,7 +120,7 @@ const CategoriesManager = ({
           categories.length > 0 ? (
             <Button variant="outline" onClick={openCreate}>
               <PlusIcon />
-              {t("Add Category")}
+              {t(RECORD_WORDING.inventory_category.add)}
             </Button>
           ) : null
         }
@@ -134,7 +135,7 @@ const CategoriesManager = ({
           action={
             <Button onClick={openCreate}>
               <PlusIcon />
-              {t("Add Category")}
+              {t(RECORD_WORDING.inventory_category.add)}
             </Button>
           }
         />

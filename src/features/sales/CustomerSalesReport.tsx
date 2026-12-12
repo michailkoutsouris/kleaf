@@ -312,7 +312,7 @@ const CustomerSalesReport = ({
                 </IconActionButton>
               ) : null}
               {onEditSale ? (
-                <IconActionButton onClick={() => onEditSale(sale)} aria-label={t("Edit sale")}>
+                <IconActionButton onClick={() => onEditSale(sale)} aria-label={t(RECORD_WORDING.customer_sale.edit)}>
                   <PencilIcon />
                 </IconActionButton>
               ) : null}

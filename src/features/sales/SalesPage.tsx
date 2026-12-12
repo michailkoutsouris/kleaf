@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useQuickCreate, useModuleTab } from "@/lib/modules";
-import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon } from "@/components/ui/phosphor-icons";
+import { UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon } from "@/components/ui/phosphor-icons";
 import { LabelValue } from "@/components/ui/label-value";
 
 import CustomerSalesReport from "./CustomerSalesReport";
@@ -13,8 +13,7 @@ import SaleInvoiceDialog from "./SaleInvoiceDialog";
 import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Card } from "@/components/ui/card";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { comparedPeriod, MetricTile, ofTotal, seriesPeriods, type MetricView } from "@/components/ui/metric-tile";
@@ -105,10 +104,7 @@ const SalesPage = () => {
 
   useSetPageActions(
     <>
-      <Button onClick={handleAddSale}>
-        <AnimatedAddIcon />
-        {t("Record Sale")}
-      </Button>
+      <AddRecordButton kind="customer_sale" onClick={handleAddSale} />
     </>
   );
 
@@ -225,10 +221,7 @@ const SalesPage = () => {
                 title={t("No customer sales yet")}
                 description={t("Record your first customer sale to unlock transaction history and reporting.")}
                 action={
-                  <Button onClick={handleAddSale}>
-                    <PlusIcon />
-                    {t("Record Sale")}
-                  </Button>
+                  <AddRecordButton kind="customer_sale" onClick={handleAddSale} />
                 }
               />
             ) : (

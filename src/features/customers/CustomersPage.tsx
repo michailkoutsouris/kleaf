@@ -2,11 +2,11 @@ import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useState, useMemo } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { Button } from "@/components/ui/button";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import { UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import type { Customer } from "./customers-storage";
 import { useCustomers } from "./customer-data";
 import CustomersTable, { CUSTOMER_FILTERS } from "./CustomersTable";
@@ -81,10 +81,7 @@ const CustomersPage = () => {
         <UploadIcon />
         {t("Import")}
       </Button>
-      <Button onClick={customerDialog.openNew}>
-        <AnimatedAddIcon />
-        {t("Add Customer")}
-      </Button>
+      <AddRecordButton kind="customer" onClick={customerDialog.openNew} />
     </div>
   );
 
@@ -143,10 +140,7 @@ const CustomersPage = () => {
                   <UploadIcon />
                   {t("Import")}
                 </Button>
-                <Button onClick={customerDialog.openNew}>
-                  <PlusIcon />
-                  {t("Add Customer")}
-                </Button>
+                <AddRecordButton kind="customer" onClick={customerDialog.openNew} />
               </div>
             }
           />

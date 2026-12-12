@@ -51,6 +51,7 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES, isLiveExpense } from "@/shared/vocabularies";
 import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const SupplierDetailPage = () => {
   const navigate = useNavigate();
@@ -143,7 +144,7 @@ const SupplierDetailPage = () => {
       <>
         <Button onClick={handleEdit}>
           <PencilIcon />
-          {t("Edit supplier")}
+          {t(RECORD_WORDING.inventory_supplier.edit)}
         </Button>
       </>
     ) : null,
@@ -366,7 +367,7 @@ const SupplierDetailPage = () => {
                       action={
                         <Button variant="outline" onClick={handleEdit}>
                           <PencilIcon />
-                          {t("Edit supplier")}
+                          {t(RECORD_WORDING.inventory_supplier.edit)}
                         </Button>
                       }
                     />

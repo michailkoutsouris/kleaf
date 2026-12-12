@@ -34,6 +34,7 @@ import { errorToast } from "@/lib/errors";
 import { quoteLineSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
+import { dialogWording } from "@/lib/record-wording";
 
 type CatalogOption = {
   id: string;
@@ -228,7 +229,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
       onClose={onClose}
       quickAdd={sidecarActions}
       size="3xl"
-      title={quote ? t("Edit quote") : t("New quote")}
+      title={dialogWording("quote", !quote).title}
     >
       <div>
         <FieldSection title={t("Details")}>
@@ -419,7 +420,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
           <SaveButton isNew={!quote} onClick={() => void submit()} loading={busy}>
-            {quote ? t("Save changes") : t("Create quote")}
+            {dialogWording("quote", !quote).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

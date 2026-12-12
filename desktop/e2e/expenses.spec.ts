@@ -38,29 +38,29 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   const ledger = tab.getByRole("table").last();
 
   // Create an expense.
-  await page.getByRole("button", { name: "Add Bill" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add Bill" });
+  await page.getByRole("button", { name: "Add expense" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add expense" });
   // A form that fits does not scroll, even with its primary button focused: the
   // scroll body leaves room for focus rings and hit areas at its edges.
-  await dialog.getByRole("button", { name: "Add Bill" }).focus();
+  await dialog.getByRole("button", { name: "Add expense" }).focus();
   const body = dialog.locator(".overflow-y-auto").first();
   expect(await body.evaluate((el) => [el.scrollHeight - el.clientHeight, el.scrollWidth - el.clientWidth, el.scrollTop])).toEqual([0, 0, 0]);
   await dialog.getByLabel("Name").fill("Electricity, October");
   await dialog.getByRole("combobox", { name: /Supplier/ }).click();
   await page.getByRole("option", { name: "Utility Co", exact: true }).click();
   await dialog.getByLabel(/Amount/).fill("120.40");
-  await dialog.getByRole("button", { name: "Add Bill" }).click();
+  await dialog.getByRole("button", { name: "Add expense" }).click();
   await expect(dialog).toBeHidden();
   const electricity = ledger.getByRole("row").filter({ hasText: "Electricity, October" });
   await expect(electricity).toContainText("Utility Co");
   await expect(electricity).toContainText(/120[.,]40/);
 
   // Edit its title and amount.
-  await electricity.getByRole("button", { name: "Edit Bill" }).click();
-  const edit = page.getByRole("dialog", { name: "Edit Bill" });
+  await electricity.getByRole("button", { name: "Edit expense" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit expense" });
   await edit.getByLabel("Name").fill("Electricity, October (corrected)");
   await edit.getByLabel(/Amount/).fill("131.75");
-  await edit.getByRole("button", { name: "Update Bill" }).click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
   await expect(ledger.getByRole("row").filter({ hasText: "Electricity, October (corrected)" })).toContainText(/131[.,]75/);
 

@@ -63,6 +63,7 @@ import { type TrackingMode, type InventoryItemStatus } from "@/shared/vocabulari
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { Count } from "@/components/ui/count";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -286,7 +287,7 @@ const InventoryItemDialog = ({
       onClose={onClose}
       quickAdd={sidecarActions}
       size="3xl"
-      title={item ? t("Edit Inventory Item") : t("Add Inventory Item")}
+      title={dialogWording("inventory_item", !item).title}
     >
       <div>
         <FieldSection title={t("Basic Info")}>
@@ -605,7 +606,7 @@ const InventoryItemDialog = ({
             loading={isSubmitting}
             disabled={isLoadingDetails || detailsFailed}
           >
-            {item ? t("Update Item") : t("Add item")}
+            {dialogWording("inventory_item", !item).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

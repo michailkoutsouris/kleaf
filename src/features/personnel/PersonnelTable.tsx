@@ -204,7 +204,7 @@ const PersonnelTable = ({
           <>
             <IconActionButton
               type="button"
-              aria-label={t("Edit Personnel")}
+              aria-label={t(RECORD_WORDING.personnel.edit)}
               onClick={() => onEdit(row)}
             >
               <PencilIcon />

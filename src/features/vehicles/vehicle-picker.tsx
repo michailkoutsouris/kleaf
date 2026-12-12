@@ -3,13 +3,12 @@ import { useMemo } from "react";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
 import VehicleDialog from "./VehicleDialog";
 import { vehicleHeadline } from "@/shared/vehicle-label";
-import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { VehicleRecord } from "./vehicles-storage";
 import type { VehicleOwnership } from "@/shared/vocabularies";
-import { pickerWording } from "@/lib/record-wording";
+import { addWording, pickerWording } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
 
 interface VehiclePickerArgs {
@@ -49,7 +48,7 @@ export function useVehiclePicker({ value, onChange, ownership }: VehiclePickerAr
     },
     quickAdd: {
       id: "vehicle",
-      label: t("New vehicle"),
+      label: addWording("vehicle"),
       icon: MODULES.vehicles.icon,
       render: ({ close }) => (
         <VehicleDialog

@@ -58,6 +58,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(vehicleSchema);
 
@@ -285,7 +286,7 @@ const VehicleDialog = ({
   );
 
   return (
-    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Vehicle") : t("Add Vehicle")}>
+    <FormDialogShell fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("vehicle", !isEdit).title}>
       <div>
         <FieldSection title={t("Vehicle")}>
           <FieldRow>
@@ -535,7 +536,7 @@ const VehicleDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
           <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? t("Update Vehicle") : t("Add Vehicle")}
+            {dialogWording("vehicle", !isEdit).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

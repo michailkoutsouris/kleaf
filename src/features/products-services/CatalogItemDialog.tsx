@@ -68,6 +68,7 @@ import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { Figure } from "@/components/ui/figure";
 import { recordSavedToast } from "@/lib/record-toasts";
 import type { CatalogItemType } from "@/shared/vocabularies";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -138,7 +139,6 @@ const CatalogItemDialog = ({
 
   const isEdit = Boolean(item);
   const isManual = !item && !template;
-  const headerTitle = isEdit ? t("Edit catalog item") : t("Add to catalog");
 
   // The parts saved on their own (components, bundle items) need a saved item; supplier links save with the item.
   const showProduction = itemType === "product";
@@ -296,7 +296,7 @@ const CatalogItemDialog = ({
       onClose={onClose}
       quickAdd={sidecarActions}
       size="3xl"
-      title={headerTitle}
+      title={dialogWording("product_service", !isEdit).title}
     >
       <div>
         <FieldSection title={t("Details")}>
@@ -451,7 +451,7 @@ const CatalogItemDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           <SaveButton isNew={!item} onClick={handleSubmit} loading={isSubmitting}>
-            {item ? t("Update Catalog Item") : t("Add Catalog Item")}
+            {dialogWording("product_service", !item).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

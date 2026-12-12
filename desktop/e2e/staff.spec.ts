@@ -24,16 +24,16 @@ test("the owner records a staff member without a job title, adds one later and l
   await createBusinessFile(app, page, join(space.dir, "Staff Test.kleaf"));
   // A staff member needs a location; the dialog pre-selects the default one.
   await goTo(page, "/operations/locations");
-  await page.getByRole("button", { name: "New location" }).first().click();
-  const locationDialog = page.getByRole("dialog", { name: "New location" });
+  await page.getByRole("button", { name: "Add location" }).first().click();
+  const locationDialog = page.getByRole("dialog", { name: "Add location" });
   await locationDialog.getByRole("textbox", { name: /name/i }).fill("Central Workshop");
-  await locationDialog.getByRole("button", { name: "Create location" }).click();
+  await locationDialog.getByRole("button", { name: "Add location" }).click();
   await expect(locationDialog).toBeHidden();
 
   await goTo(page, "/operations/personnel");
   await expect(page.getByText("No personnel yet").first()).toBeVisible();
-  await page.getByRole("button", { name: "Add Personnel" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Personnel" });
+  await page.getByRole("button", { name: "Add staff member" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add staff member" });
   // The job title is optional: its label carries no required mark, unlike the name's.
   await expect(dialog.getByLabel(/^Official Title$/)).toBeVisible();
   await expect(dialog.getByLabel(/^First Name\s*\*$/)).toBeVisible();
@@ -41,23 +41,23 @@ test("the owner records a staff member without a job title, adds one later and l
   await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
   // Beside a related dialog wider than the window, a sideways wheel moves between the two.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1300, 800));
-  await dialog.getByRole("button", { name: "New location" }).click();
-  await expect(page.getByRole("heading", { name: "New location" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Add location" }).click();
+  await expect(page.getByRole("heading", { name: "Add location" })).toBeVisible();
   const overlay = page.locator(".kleaf-overlay").filter({ has: dialog });
   await expect.poll(() => overlay.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   await dialog.hover();
   await page.mouse.wheel(400, 0);
   await expect.poll(() => overlay.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("heading", { name: "New location" })).toBeHidden();
-  await dialog.getByRole("button", { name: "Add Personnel" }).click();
+  await expect(page.getByRole("heading", { name: "Add location" })).toBeHidden();
+  await dialog.getByRole("button", { name: "Add staff member" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, "Nikos Mastoras")).toBeVisible();
   await expect(tableRow(page, "Nikos Mastoras").getByText("ESCO")).toHaveCount(0);
 
   // The job-title picker is still there to fill one in.
   await tableRow(page, "Nikos Mastoras").getByRole("button", { name: /Edit/ }).first().click();
-  dialog = page.getByRole("dialog", { name: "Edit Personnel" });
+  dialog = page.getByRole("dialog", { name: "Edit staff member" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
   // The wheel scrolls a picker's list that opens over a dialog.
   const titles = page.getByRole("listbox", { name: "Official Title" });
@@ -69,7 +69,7 @@ test("the owner records a staff member without a job title, adds one later and l
   const technician = page.getByRole("option", { name: "vehicle technician", exact: true }).filter({ hasText: "7231.10" });
   await expect(technician).toHaveAccessibleDescription(/^ESCO 7231\.10 · ISCO-08 7231/);
   await technician.click();
-  await dialog.getByRole("button", { name: "Update Personnel" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, "Nikos Mastoras").getByText("vehicle technician", { exact: true })).toBeVisible();
   await expect(tableRow(page, "Nikos Mastoras").getByText("ESCO 7231.10 · ISCO-08 7231")).toBeVisible();

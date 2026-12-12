@@ -19,14 +19,14 @@ test.afterEach(async () => {
 
 /** The locations table's row for `name`. */
 async function addLocation(page: Page, name: string, type?: string) {
-  await page.getByRole("button", { name: "New location" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New location" });
+  await page.getByRole("button", { name: "Add location" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add location" });
   await dialog.getByRole("textbox", { name: /name/i }).fill(name);
   if (type) {
     await dialog.getByRole("combobox", { name: "Type" }).click();
     await page.getByRole("option", { name: type }).click();
   }
-  await dialog.getByRole("button", { name: "Create location" }).click();
+  await dialog.getByRole("button", { name: "Add location" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, name)).toBeVisible();
 }
@@ -80,15 +80,15 @@ test("the location picker pre-selects the default and quick-adds a new location"
 
   // The vehicle dialog carries the shared picker.
   await goTo(page, "/operations/vehicles");
-  await page.getByRole("button", { name: "Add Vehicle" }).first().click();
+  await page.getByRole("button", { name: "Add vehicle" }).first().click();
   const picker = page.getByRole("combobox", { name: /^Location/ });
   await expect(picker).toHaveText(/Downtown Store/);
 
   // The new location's form opens as a pane beside the vehicle form, in the same dialog.
-  await page.getByRole("button", { name: "New location" }).click();
+  await page.getByRole("button", { name: "Add location" }).click();
   await page.getByRole("textbox", { name: /^Name/ }).fill("North Depot");
-  await page.getByRole("button", { name: "Create location" }).click();
-  await expect(page.getByRole("button", { name: "Create location" })).toBeHidden();
+  await page.getByRole("button", { name: "Add location" }).click();
+  await expect(page.getByRole("button", { name: "Add location" })).toBeHidden();
   await expect(picker).toHaveText(/North Depot/);
 });
 

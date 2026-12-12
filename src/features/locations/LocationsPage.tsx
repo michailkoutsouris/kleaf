@@ -1,12 +1,11 @@
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
-import { BuildingsIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, MapPinIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable, { LOCATION_FILTERS } from "./LocationsTable";
 import { LocationDialog } from "./LocationDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { ZeroState } from "@/components/ui/state";
@@ -48,10 +47,7 @@ const LocationsPage = () => {
 
   useSetPageActions(
     <>
-      <Button onClick={handleAddLocation}>
-        <AnimatedAddIcon />
-        {t("New location")}
-      </Button>
+      <AddRecordButton kind="location" onClick={handleAddLocation} />
     </>,
   );
 
@@ -113,10 +109,7 @@ const LocationsPage = () => {
               "Create your first location — new products, personnel and orders require one.",
             )}
             action={
-              <Button onClick={handleAddLocation}>
-                <PlusIcon />
-                {t("New location")}
-              </Button>
+              <AddRecordButton kind="location" onClick={handleAddLocation} />
             }
           />
         ) : (

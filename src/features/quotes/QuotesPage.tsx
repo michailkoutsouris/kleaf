@@ -10,9 +10,8 @@ import { QuoteDetailDialog } from "./QuoteDetailDialog";
 import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -38,9 +37,7 @@ import {
   FileTextIcon,
   PaperPlaneRightIcon,
   PencilIcon,
-  PlusIcon,
-  TrashIcon,
-} from "@/components/ui/phosphor-icons";
+  TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -138,10 +135,7 @@ const QuotesPage = () => {
   }, []);
 
   useSetPageActions(
-    <Button onClick={handleNew}>
-      <AnimatedAddIcon />
-      {t("New quote")}
-    </Button>,
+    <AddRecordButton kind="quote" onClick={handleNew} />,
   );
 
   const STATUS_DONE_DESCRIPTION: Record<"sent" | "declined", string> = {
@@ -284,7 +278,7 @@ const QuotesPage = () => {
         (quote) => (
           <>
             <IconActionButton
-              aria-label={t("Edit quote")}
+              aria-label={t(RECORD_WORDING.quote.edit)}
               disabled={!isQuoteOpen(quote.status)}
               onClick={() => setDialog({ open: true, quote })}
             >
@@ -371,10 +365,7 @@ const QuotesPage = () => {
             title={t("No quotes yet")}
             description={t("Create your first quote to send a customer a price offer.")}
             action={
-              <Button onClick={handleNew}>
-                <PlusIcon />
-                {t("New quote")}
-              </Button>
+              <AddRecordButton kind="quote" onClick={handleNew} />
             }
           />
         ) : (

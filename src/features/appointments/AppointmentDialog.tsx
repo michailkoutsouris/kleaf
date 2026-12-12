@@ -57,6 +57,7 @@ import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { walkInLabel } from "@/lib/walk-in";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(serviceAppointmentSchema);
 
@@ -334,7 +335,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
       onClose={onClose}
       quickAdd={sidecarActions}
       size="3xl"
-      title={appointment ? t("Edit Appointment") : t("Add Appointment")}
+      title={dialogWording("service_appointment", !appointment).title}
     >
       <div>
         <FieldSection title={t("Appointment")}>
@@ -444,7 +445,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
           <SaveButton isNew={!appointment} onClick={() => void submit()} loading={submitting}>
-            {appointment ? t("Update Appointment") : t("Add Appointment")}
+            {dialogWording("service_appointment", !appointment).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

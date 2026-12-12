@@ -3,13 +3,13 @@ import { useState, useMemo } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, useQuickCreate, useRequestedFilters } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
-import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import { billFromOrder, type BillTarget } from "./OrderPayment";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
@@ -116,21 +116,12 @@ const SuppliersOrdersPage = () => {
             <UploadIcon />
             {t("Import")}
           </Button>
-          <Button onClick={supplierDialog.openNew}>
-            <AnimatedAddIcon />
-            {t("Add Supplier")}
-          </Button>
+          <AddRecordButton kind="inventory_supplier" onClick={supplierDialog.openNew} />
         </>
       ) : activeTab === "orders" ? (
-        <Button onClick={orderDialog.openNew}>
-          <AnimatedAddIcon />
-          {t("New Order")}
-        </Button>
+        <AddRecordButton kind="purchase_order" onClick={orderDialog.openNew} />
       ) : (
-        <Button onClick={billDialog.openNew}>
-          <AnimatedAddIcon />
-          {t("Add Bill")}
-        </Button>
+        <AddRecordButton kind="bill" onClick={billDialog.openNew} />
       )}
     </>,
   );
@@ -198,10 +189,7 @@ const SuppliersOrdersPage = () => {
                       <UploadIcon />
                       {t("Import")}
                     </Button>
-                    <Button onClick={supplierDialog.openNew}>
-                      <PlusIcon />
-                      {t("Add Supplier")}
-                    </Button>
+                    <AddRecordButton kind="inventory_supplier" onClick={supplierDialog.openNew} />
                   </>
                 }
               />
@@ -222,10 +210,7 @@ const SuppliersOrdersPage = () => {
                 title={t("No purchase orders yet")}
                 description={t("Create a purchase order once suppliers and items are ready.")}
                 action={
-                  <Button onClick={orderDialog.openNew}>
-                    <PlusIcon />
-                    {t("New Order")}
-                  </Button>
+                  <AddRecordButton kind="purchase_order" onClick={orderDialog.openNew} />
                 }
               />
             ) : (
@@ -248,10 +233,7 @@ const SuppliersOrdersPage = () => {
                 title={t("No expenses yet")}
                 description={t("Record a bill when it arrives and mark it paid when you pay it.")}
                 action={
-                  <Button onClick={billDialog.openNew}>
-                    <PlusIcon />
-                    {t("Add Bill")}
-                  </Button>
+                  <AddRecordButton kind="bill" onClick={billDialog.openNew} />
                 }
               />
             ) : (

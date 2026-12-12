@@ -74,7 +74,7 @@ describe("BillDialog amount-input state transfer", () => {
     await user.clear(amountInput);
     await user.type(amountInput, "75");
 
-    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
+    await user.click(screen.getByRole("button", { name: /^add expense$/i }));
 
     const payload = await savedBill();
     expect(payload).toMatchObject({ kind: "expense", subtotal: 75, supplierId: "SUP-MIKE12345" });
@@ -101,7 +101,7 @@ describe("BillDialog amount-input state transfer", () => {
     await user.clear(amountInput);
     await user.type(amountInput, "100");
 
-    await user.click(screen.getByRole("button", { name: /^update bill$/i }));
+    await user.click(screen.getByRole("button", { name: /^save changes$/i }));
 
     expect(await savedBill()).toMatchObject({ id: "POR-EXISTING", supplierId: "SUP-MIKE12345", subtotal: 100 });
   });
@@ -150,7 +150,7 @@ describe("BillDialog amount-input state transfer", () => {
       />,
     );
     // No supplier, no amount.
-    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
+    await user.click(screen.getByRole("button", { name: /^add expense$/i }));
     expect(billWrites()).toEqual([]);
     const supplier = screen.getByRole("combobox", { name: /supplier/i });
     expect(supplier).toHaveAttribute("aria-invalid", "true");
@@ -169,7 +169,7 @@ describe("BillDialog amount-input state transfer", () => {
     render(<BillDialog open={true} onClose={() => {}} bill={baseBill} />);
 
     expect(screen.queryByRole("switch")).toBeNull();
-    await user.click(screen.getByRole("button", { name: /^update bill$/i }));
+    await user.click(screen.getByRole("button", { name: /^save changes$/i }));
 
     const payload = await savedBill();
     expect(payload).not.toHaveProperty("paidAmount");
@@ -192,7 +192,7 @@ describe("BillDialog's default date", () => {
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
     await user.click(await screen.findByRole("option", { name: /^mike/i }));
     await user.type(screen.getByLabelText(/^amount/i), "75");
-    await user.click(screen.getByRole("button", { name: /^add bill$/i }));
+    await user.click(screen.getByRole("button", { name: /^add expense$/i }));
 
     expect(await savedBill()).toMatchObject({ orderDate: "2026-11-30" });
   });

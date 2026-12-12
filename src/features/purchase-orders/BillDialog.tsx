@@ -20,6 +20,7 @@ import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { roundMoney } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 interface BillDialogProps {
   open: boolean;
@@ -103,7 +104,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
       onClose={onClose}
       quickAdd={sidecarActions}
       size="2xl"
-      title={bill ? t("Edit Bill") : t("Add Bill")}
+      title={dialogWording("bill", !bill).title}
     >
       <div>
         <FieldSection title={t("Details")}>
@@ -169,7 +170,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
 
         <FormDialogFooter cancel="Cancel" busy={saving}>
           <SaveButton isNew={!bill} onClick={() => void handleSaveBill()} loading={saving}>
-            {bill ? t("Update Bill") : t("Add Bill")}
+            {dialogWording("bill", !bill).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

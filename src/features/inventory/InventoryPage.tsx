@@ -8,7 +8,7 @@ import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { PlusIcon, WarningIcon, CubeIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, CubeIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import type { InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import InventoryItemsTable, { INVENTORY_ITEM_FILTERS } from "./InventoryItemsTable";
@@ -26,7 +26,7 @@ import { compareCategories, stockLevel } from "./inventory-ui";
 import { createReplenishmentDraft } from "@/features/purchase-orders/purchase-orders-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Meter } from "@/components/ui/metric-charts";
 import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
 import { ZeroState } from "@/components/ui/state";
@@ -157,10 +157,7 @@ const InventoryPage = () => {
         <UploadIcon />
         {t("Import opening stock")}
       </Button>
-      <Button onClick={itemDialog.openNew}>
-        <AnimatedAddIcon />
-        {t("Add item")}
-      </Button>
+      <AddRecordButton kind="inventory_item" onClick={itemDialog.openNew} />
     </>,
   );
 
@@ -258,10 +255,7 @@ const InventoryPage = () => {
                       <UploadIcon />
                       {t("Import opening stock")}
                     </Button>
-                    <Button onClick={itemDialog.openNew}>
-                      <PlusIcon />
-                      {t("Add item")}
-                    </Button>
+                    <AddRecordButton kind="inventory_item" onClick={itemDialog.openNew} />
                   </>
                 }
               />

@@ -8,7 +8,7 @@ import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { TEMPLATE_LIST_MAX } from "@/shared/field-limits";
 import { isEnumValue } from "@/shared/vocabulary";
 import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { Button } from "@/components/ui/button";
 import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -439,10 +439,7 @@ const ProductsServicesPage = () => {
         <UploadIcon />
         {t("Import")}
       </Button>
-      <Button onClick={catalogDialog.openNew}>
-        <AnimatedAddIcon />
-        {t("Add manual item")}
-      </Button>
+      <AddRecordButton kind="product_service" onClick={catalogDialog.openNew} />
     </>,
   );
 
@@ -515,10 +512,7 @@ const ProductsServicesPage = () => {
                       <BookOpenTextIcon />
                       {t("Template library")}
                     </Button>
-                    <Button onClick={catalogDialog.openNew}>
-                      <PlusIcon />
-                      {t("Add manual item")}
-                    </Button>
+                    <AddRecordButton kind="product_service" onClick={catalogDialog.openNew} />
                   </>
                 }
               />

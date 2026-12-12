@@ -18,8 +18,8 @@ test.afterEach(async () => {
 
 /** The suppliers table's row for `name`. */
 async function addSupplier(page: Page, supplier: { name: string; type?: string; email?: string; address?: string; contact?: string }) {
-  await page.getByRole("button", { name: "Add Supplier" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add Supplier" });
+  await page.getByRole("button", { name: "Add supplier" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add supplier" });
   await dialog.getByRole("textbox", { name: /Supplier Name/ }).fill(supplier.name);
   if (supplier.type) {
     await dialog.getByRole("combobox", { name: "Supplier Type" }).click();
@@ -33,7 +33,7 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
     await dialog.getByRole("button", { name: "Add Contact" }).click();
     await dialog.getByPlaceholder("Contact name").fill(supplier.contact);
   }
-  await dialog.getByRole("button", { name: "Add Supplier" }).click();
+  await dialog.getByRole("button", { name: "Add supplier" }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -76,7 +76,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   await tableRow(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
   const edit = page.getByRole("dialog", { name: "Edit supplier" });
   await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
-  await edit.getByRole("button", { name: "Update Supplier" }).click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
   await expect(tableRow(page, "Beta Lubricants")).toBeVisible();
   await expect(tableRow(page, "Beta Oils")).toHaveCount(0);

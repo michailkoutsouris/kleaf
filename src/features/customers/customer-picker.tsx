@@ -2,12 +2,11 @@ import { useMemo } from "react";
 
 import CustomerDialog from "./CustomerDialog";
 import { useAddedRecords, type DomainPicker } from "@/components/ui/entity-picker";
-import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import type { Customer } from "./customers-storage";
 import { useCustomers } from "./customer-data";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
-import { pickerWording } from "@/lib/record-wording";
+import { addWording, pickerWording } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
 
 interface CustomerPickerArgs {
@@ -40,7 +39,7 @@ export function useCustomerPicker({ value, onChange }: CustomerPickerArgs): Doma
     },
     quickAdd: {
       id: "customer",
-      label: t("New customer"),
+      label: addWording("customer"),
       icon: MODULES.customers.icon,
       render: ({ close }) => (
         <CustomerDialog

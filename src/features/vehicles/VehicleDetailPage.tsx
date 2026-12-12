@@ -48,6 +48,7 @@ import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
 import { Figure, Code } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
 import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const VehicleDetailPage = () => {
   const { timeZone } = useBusiness();
@@ -91,7 +92,7 @@ const VehicleDetailPage = () => {
     vehicle ? (
       <Button onClick={() => setVehicleDialogOpen(true)}>
         <PencilIcon />
-        {t("Edit Vehicle")}
+        {t(RECORD_WORDING.vehicle.edit)}
       </Button>
     ) : null,
   );

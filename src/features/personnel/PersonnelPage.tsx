@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
-import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, CalendarDotsIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
 import OfficialJobTitleLibrary from "./OfficialJobTitleLibrary";
 import PersonnelDialog from "./PersonnelDialog";
 import PersonnelTable, { PERSONNEL_FILTERS } from "./PersonnelTable";
 import { ShiftsSection } from "./ShiftsSection";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Button } from "@/components/ui/button";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Meter } from "@/components/ui/metric-charts";
@@ -55,10 +54,7 @@ const PersonnelPage = () => {
   const handleEditPersonnel = (person: Personnel) => staffDialog.openEdit({ person });
 
   useSetPageActions(
-    <Button onClick={() => handleAddPersonnel()}>
-      <AnimatedAddIcon />
-      {t("Add Personnel")}
-    </Button>,
+    <AddRecordButton kind="personnel" onClick={() => handleAddPersonnel()} />,
   );
 
   // DESIGN.md, "List page", on a tabbed page: the team is the page's list;
@@ -119,10 +115,7 @@ const PersonnelPage = () => {
                 title={t("No personnel yet")}
                 description={t("Add your first personnel record with an official ESCO title.")}
                 action={
-                  <Button onClick={() => handleAddPersonnel()}>
-                    <PlusIcon />
-                    {t("Add Personnel")}
-                  </Button>
+                  <AddRecordButton kind="personnel" onClick={() => handleAddPersonnel()} />
                 }
               />
             ) : (

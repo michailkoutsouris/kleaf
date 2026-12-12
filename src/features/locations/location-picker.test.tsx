@@ -81,7 +81,7 @@ describe("useLocationPicker", () => {
 
     render(<Harness value="LOC-AAAA0001" onChange={onChange} quickAdd />);
     await user.type(screen.getByRole("textbox", { name: /name/i }), "North Depot");
-    await user.click(screen.getByRole("button", { name: /create location/i }));
+    await user.click(screen.getByRole("button", { name: /add location/i }));
 
     await waitFor(() => expect(onChange).toHaveBeenCalledWith("LOC-NEWW0003", expect.objectContaining({ name: "North Depot" })));
   });

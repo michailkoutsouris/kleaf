@@ -46,8 +46,8 @@ test("the owner closes the register against the day's sales, edits the closure, 
 
   // The dialog reconciles live against the day's sales while the owner types.
   await goTo(page, "/operations/register-closure");
-  await page.getByRole("button", { name: "Add closure" }).click();
-  let dialog = page.getByRole("dialog", { name: "New Register Closure" });
+  await page.getByRole("button", { name: "Close the register" }).click();
+  let dialog = page.getByRole("dialog", { name: "Close the register" });
   await expect(dialog.getByRole("combobox", { name: /Location/ })).toHaveText(/^Main Store/);
   await dialog.getByLabel(/^Cash sales/).fill("30");
   await dialog.getByLabel(/^Card\/bank sales/).fill("40");
@@ -58,7 +58,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   await dialog.getByLabel(/^Card\/bank sales/).fill("50");
   await expect(dialog.getByText(/reconciliation warning/)).toHaveCount(0);
   await expect(dialog.getByText("Balanced")).toBeVisible();
-  await dialog.getByRole("button", { name: "Add Register Closure" }).click();
+  await dialog.getByRole("button", { name: "Close the register" }).click();
   await expect(dialog).toBeHidden();
   const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit closure" }) });
   await expect(row).toHaveCount(1);
@@ -68,11 +68,11 @@ test("the owner closes the register against the day's sales, edits the closure, 
 
   // A recount: 5 short in the drawer, with the note the difference needs.
   await row.getByRole("button", { name: "Edit closure" }).click();
-  dialog = page.getByRole("dialog", { name: "Edit Register Closure" });
+  dialog = page.getByRole("dialog", { name: "Edit register closure" });
   await dialog.getByLabel(/^Closing Cash/).fill("125");
   await expect(dialog.getByText("Short")).toBeVisible();
   await dialog.getByLabel("Notes").fill("Five short at the recount");
-  await dialog.getByRole("button", { name: "Update Register Closure" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(row.getByText("Reconciled")).toHaveCount(0);
   [closure] = (await rpc(page, "registerClosures.listRegisterClosures")).items;

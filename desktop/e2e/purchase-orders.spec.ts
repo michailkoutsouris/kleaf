@@ -47,14 +47,14 @@ test("the owner creates an order, approves it and receives it in part and then i
   await mutate(page, "settings.updateProcurementSettings", { poApprovalThreshold: 50, expectedVersion: version });
 
   await goTo(page, "/operations/suppliers-orders?tab=orders");
-  await page.getByRole("button", { name: "New Order" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New Purchase Order" });
+  await page.getByRole("button", { name: "Add purchase order" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add purchase order" });
   await dialog.getByRole("combobox", { name: /Supplier/ }).click();
   await page.getByRole("option", { name: "Acme Parts", exact: true }).click();
   await dialog.getByRole("combobox", { name: "Add item" }).click();
   await page.getByRole("option", { name: /Bolt M8/ }).click();
   await dialog.getByRole("listitem").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").first().fill("5");
-  await dialog.getByRole("button", { name: "Add Purchase Order" }).click();
+  await dialog.getByRole("button", { name: "Add purchase order" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, "Acme Parts")).toContainText("Needs approval");
   expect(await stock(bolt.id)).toBe(10);

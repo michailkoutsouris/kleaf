@@ -40,12 +40,12 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
 
   // A three-day rental of the Fiat, through its dialog.
   await goTo(page, "/operations/vehicles?tab=rentals");
-  await page.getByRole("button", { name: "Add Rental" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Rental" });
+  await page.getByRole("button", { name: "Add rental" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add rental" });
   await pickOption(page, dialog, "Pick a vehicle", /Fiat 500/);
   await pickOption(page, dialog, "Pick a customer", /Acme Ltd/);
   await numberField(dialog, "Daily rate").fill("40");
-  await dialog.getByRole("button", { name: "Add Rental" }).click();
+  await dialog.getByRole("button", { name: "Add rental" }).click();
   await expect(dialog).toBeHidden();
   const [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
   expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
@@ -67,17 +67,17 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
 
   // The Audi listed, its asking price edited, then sold and invoiced.
   await page.getByRole("tab", { name: "Sales Listings" }).click();
-  await page.getByRole("button", { name: "Add Listing" }).first().click();
-  dialog = page.getByRole("dialog", { name: "Add Listing" });
+  await page.getByRole("button", { name: "Add listing" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Add listing" });
   await pickOption(page, dialog, "Pick a vehicle", /Audi A4/);
   await numberField(dialog, "Asking Price").fill("15000");
-  await dialog.getByRole("button", { name: "Add Listing" }).click();
+  await dialog.getByRole("button", { name: "Add listing" }).click();
   await expect(dialog).toBeHidden();
   const listingRow = page.getByRole("row").filter({ hasText: "Audi A4" });
   await listingRow.getByRole("button", { name: "Edit" }).click();
-  dialog = page.getByRole("dialog", { name: "Edit Listing" });
+  dialog = page.getByRole("dialog", { name: "Edit listing" });
   await numberField(dialog, "Asking Price").fill("14500");
-  await dialog.getByRole("button", { name: "Update Listing" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   const [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
   expect(listing).toMatchObject({ vehicleId: stock.id, askingPrice: 14500, listingStatus: "draft" });
@@ -99,10 +99,10 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   expect((await rpc(page, "customerSales.listCustomerSales")).map((sale: { amount: number }) => sale.amount).sort()).toEqual([120, 14000]);
 
   // A listing for the Skoda, deleted from its row.
-  await page.getByRole("button", { name: "Add Listing" }).first().click();
-  dialog = page.getByRole("dialog", { name: "Add Listing" });
+  await page.getByRole("button", { name: "Add listing" }).first().click();
+  dialog = page.getByRole("dialog", { name: "Add listing" });
   await pickOption(page, dialog, "Pick a vehicle", /Skoda Octavia/);
-  await dialog.getByRole("button", { name: "Add Listing" }).click();
+  await dialog.getByRole("button", { name: "Add listing" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("row").filter({ hasText: "Skoda Octavia" }).getByRole("button", { name: "Delete" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));

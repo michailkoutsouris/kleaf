@@ -27,7 +27,7 @@ describe("LocationDialog", () => {
     await user.type(screen.getByRole("textbox", { name: "Region" }), "Western Greece");
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /create location/i }));
+    await user.click(screen.getByRole("button", { name: /add location/i }));
 
     expect(await savedLocation()).toMatchObject({
       address: "Unit 3, Harbour Road",

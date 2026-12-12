@@ -282,8 +282,8 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await goTo(page, "/operations/customers");
     await addCustomer(page, "Egress Check Customer");
     // Typing, misspellings included, is when a spellchecker would fetch its dictionaries.
-    await page.getByRole("button", { name: "Add Customer" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Add Customer" });
+    await page.getByRole("button", { name: "Add customer" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Add customer" });
     await dialog.getByLabel(/full name/i).pressSequentially("Typed custmer naem wiht mispellings", { delay: 20 });
     // A drain while the misspellings are on screen: nothing reports that a spellchecker has looked at them.
     await page.waitForTimeout(1_000);
@@ -361,7 +361,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     await storePreference(page, "appointmentSchedule", { view: "list" });
     await goTo(page, "/operations/appointments");
     await page.getByRole("button", { name: "Edit" }).first().click();
-    const confirmation = page.getByRole("dialog", { name: "Edit Appointment" }).getByRole("group", { name: "Appointment confirmation" });
+    const confirmation = page.getByRole("dialog", { name: "Edit appointment" }).getByRole("group", { name: "Appointment confirmation" });
 
     // Save PDF: a download, written where the native save dialog says.
     const saved = join(space.dir, "Confirmation.pdf");
@@ -418,8 +418,8 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
 
     // Record an unpaid sale of 3 widgets through the sale dialog.
     await goTo(page, "/operations/sales");
-    await page.getByRole("button", { name: "Record Sale" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+    await page.getByRole("button", { name: "Record a sale" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Record a sale" });
     const choose = async (combobox: string, option: string | RegExp) => {
       await dialog.getByRole("combobox", { name: combobox }).click();
       await page.getByRole("option", { name: option, exact: true }).click();
@@ -431,7 +431,7 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     await choose("Catalog item *", /^Widget/);
     await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Widget");
     await dialog.getByRole("spinbutton").first().fill("3");
-    await dialog.getByRole("button", { name: "Add Sale" }).click();
+    await dialog.getByRole("button", { name: "Record a sale" }).click();
     await expect(dialog).toBeHidden();
     expect((await rpc(page, "inventory.getInventoryItem", { id: steel.id }))?.currentStock).toBe(94);
     const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "customer_sale");

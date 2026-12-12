@@ -30,6 +30,7 @@ import { maxLengths } from "@/lib/validation";
 import { locationSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
 import type { LocationType } from "@/shared/vocabularies";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(locationSchema);
 
@@ -145,7 +146,7 @@ export function LocationDialog({
       open={open}
       onClose={onClose}
       fields={form.fields}
-      title={location ? t("Edit location") : t("New location")}
+      title={dialogWording("location", !location).title}
       size="3xl"
     >
       <div>
@@ -242,7 +243,7 @@ export function LocationDialog({
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
           <SaveButton isNew={!location} onClick={submit} loading={busy}>
-            {location ? t("Save changes") : t("Create location")}
+            {dialogWording("location", !location).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

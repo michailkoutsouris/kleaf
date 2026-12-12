@@ -123,7 +123,7 @@ describe("/operations/sales", () => {
   it("opens a new sale's form when reached through Record a sale (the palette, the dashboard)", async () => {
     const { to, state } = quickCreate("sale");
     renderPage({ pathname: to, state });
-    expect(await screen.findByRole("dialog", { name: "Record Customer Sale" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "Record a sale" })).toBeInTheDocument();
   });
 
   it("shows key report metrics from sales data", async () => {

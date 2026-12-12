@@ -32,6 +32,7 @@ import { NOTES_MAX } from "@/shared/field-limits";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { useRowDelete } from "@/hooks/use-row-delete";
+import { RECORD_WORDING, dialogWording } from "@/lib/record-wording";
 
 
 /** The week containing `anchor`, starting on the format locale's first day. */
@@ -155,7 +156,7 @@ export function ShiftsSection({
             <DateNavigator date={anchor} label={`${day(range.from)} – ${day(range.to)}`} onStep={shiftWeek} onDateChange={setAnchor} />
             <Button type="button" variant="outline" onClick={openAdd}>
               <PlusIcon />
-              {t("Add shift")}
+              {t(RECORD_WORDING.work_shift.add)}
             </Button>
           </>
         }
@@ -202,7 +203,7 @@ export function ShiftsSection({
                           notes: shift.notes ?? "",
                         });
                       }}
-                      aria-label={t("Edit shift")}
+                      aria-label={t(RECORD_WORDING.work_shift.edit)}
                     >
                       <PencilIcon />
                     </IconActionButton>
@@ -232,7 +233,7 @@ export function ShiftsSection({
             quickAdd={[staff.quickAdd]}
             fields={form.fields}
             onClose={() => setDialog(null)}
-            title={dialog.id ? t("Edit shift") : t("Add shift")}
+            title={dialogWording("work_shift", !dialog.id).title}
           >
             <div className="grid gap-4">
               <FieldRow>
@@ -298,7 +299,7 @@ export function ShiftsSection({
             </div>
             <FormDialogFooter cancel="Cancel" busy={busy}>
               <SaveButton isNew={!dialog.id} onClick={() => void onSave()} loading={busy}>
-                {dialog.id ? t("Update shift") : t("Add shift")}
+                {dialogWording("work_shift", !dialog.id).save}
               </SaveButton>
             </FormDialogFooter>
           </FormDialogShell>

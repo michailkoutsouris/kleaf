@@ -74,7 +74,7 @@ describe("CustomerDialog submit", () => {
     rerender(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} customer={customer} />);
 
     expect(await screen.findByLabelText("Phone")).toHaveValue("+306900005281");
-    await user.click(screen.getByRole("button", { name: /update customer/i }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
     await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ id: "CUS-PHONE1", phone: "+306900005281" })]));
   });
 
@@ -182,7 +182,7 @@ describe("CustomerDialog submit", () => {
       { wrapper: inBusiness() },
     );
 
-    await user.click(screen.getByRole("button", { name: /update customer/i }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() =>
       expect(sent()).toEqual([expect.objectContaining({ id: "CUS-EDIT1", expectedVersion: 2, fullName: "Opened At Version Two" })]),

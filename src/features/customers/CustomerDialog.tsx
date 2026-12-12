@@ -29,6 +29,7 @@ import { errorToast } from "@/lib/errors";
 import { customerDisplayName } from "@/shared/customer-name";
 import { CUSTOMER_DEFAULTS, defaultContactMethod, type ContactMethod } from "@/shared/vocabularies";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(customerSchema);
 
@@ -191,7 +192,7 @@ const CustomerDialog = ({
       open={open}
       onClose={onClose}
       size="3xl"
-      title={customer ? t("Edit customer") : t("Add Customer")}
+      title={dialogWording("customer", !customer).title}
     >
       <div>
         <FieldSection title={t("Basic Info")}>
@@ -369,7 +370,7 @@ const CustomerDialog = ({
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
           <SaveButton isNew={!customer} onClick={handleSubmit} loading={isSubmitting}>
-            {customer ? t("Update Customer") : t("Add Customer")}
+            {dialogWording("customer", !customer).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

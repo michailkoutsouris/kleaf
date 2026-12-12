@@ -30,12 +30,12 @@ async function openCatalog(name: string) {
 }
 
 async function addManualItem(name: string, itemType: string, unit?: string) {
-  await page.getByRole("button", { name: "Add manual item" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Add to catalog" });
+  await page.getByRole("button", { name: "Add catalog item" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add catalog item" });
   await dialog.getByRole("textbox", { name: /Display name/ }).fill(name);
   await choose(dialog.getByRole("combobox", { name: "Item type" }), itemType);
   if (unit) await choose(dialog.getByRole("combobox", { name: "Unit label" }), unit);
-  await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
+  await dialog.getByRole("button", { name: "Add catalog item" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, name)).toBeVisible();
 }
@@ -56,7 +56,7 @@ test("the owner creates, edits, searches and deletes products and services, seei
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   await expect(edit.getByRole("combobox", { name: "Item type" })).toHaveText("Product");
   await edit.getByLabel("Default price").fill("12.50");
-  await edit.getByRole("button", { name: "Update Catalog Item" }).click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
   await expect(tableRow(page, "Wiper blade")).toContainText(/12[.,]50/);
 
@@ -104,11 +104,11 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   await expect(hairdressing).toContainText("Services");
   await expect(templateRow("Ξενοδοχεία")).toHaveCount(0);
   await hairdressing.getByRole("button", { name: "Add" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add to catalog" });
+  const dialog = page.getByRole("dialog", { name: "Add catalog item" });
   await expect(dialog.getByRole("combobox", { name: "Item type" })).toHaveText("Service");
   await dialog.getByRole("textbox", { name: /Display name/ }).fill("Haircut");
   await dialog.getByLabel("Default price").fill("15");
-  await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
+  await dialog.getByRole("button", { name: "Add catalog item" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("tab", { name: "Store catalog" }).click();
   await expect(tableRow(page, "Haircut")).toContainText("Services");

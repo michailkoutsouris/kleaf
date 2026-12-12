@@ -22,7 +22,7 @@ async function assignPriceList(priceList: string) {
   await page.getByRole("button", { name: "Edit customer", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Edit customer" });
   await choose(dialog.getByRole("combobox", { name: "Price list" }), priceList);
-  await dialog.getByRole("button", { name: "Update Customer" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -144,15 +144,15 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     ["Retail buyer", /8[.,]06/, /1[.,]94/, /10[.,]00/],
     ["Wholesale buyer", /10[.,]00/, /2[.,]40/, /12[.,]40/],
   ] as const) {
-    await page.getByRole("button", { name: "Record Sale" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+    await page.getByRole("button", { name: "Record a sale" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Record a sale" });
     await choose(dialog.getByRole("combobox", { name: "Customer" }), buyer);
     await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Gadget/);
     await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Widget/);
     await expect(amountBeside(dialog, "Subtotal")).toHaveText(net);
     await expect(amountBeside(dialog, "Tax")).toHaveText(tax);
     await expect(amountBeside(dialog, "Line total")).toHaveText(total);
-    await dialog.getByRole("button", { name: "Add Sale" }).click();
+    await dialog.getByRole("button", { name: "Record a sale" }).click();
     await expect(dialog).toBeHidden();
   }
 

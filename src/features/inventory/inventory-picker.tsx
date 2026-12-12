@@ -8,6 +8,7 @@ import { MODULES } from "@/lib/modules";
 import { formatUnitLabel } from "@/lib/unit-options";
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItem } from "./inventory-storage";
+import { addWording } from "@/lib/record-wording";
 
 type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock">;
 
@@ -26,11 +27,11 @@ export const inventoryPickerItem = (item: InventoryRow, price: number | null | u
   ],
 });
 
-/** The "New inventory item" sidecar, handing the saved item to `onSaved`. */
+/** The "Add item" sidecar, handing the saved item to `onSaved`. */
 export function inventoryItemQuickAdd(onSaved?: (created?: InventoryItem) => void): SidecarAction {
   return {
     id: "inventory-item",
-    label: t("New inventory item"),
+    label: addWording("inventory_item"),
     icon: MODULES.inventory.icon,
     render: ({ close }) => <InventoryItemDialog open onClose={close} onSaved={onSaved} />,
   };

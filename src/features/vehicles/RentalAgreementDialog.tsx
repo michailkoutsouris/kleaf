@@ -34,6 +34,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(rentalAgreementSchema);
 
@@ -161,7 +162,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
   const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
 
   return (
-    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
+    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={dialogWording("rental_agreement", !isEdit).title}>
       <div>
         <FieldSection title={t("Rental")}>
           <FieldRow>
@@ -314,7 +315,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
           <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? t("Update Rental") : t("Add Rental")}
+            {dialogWording("rental_agreement", !isEdit).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

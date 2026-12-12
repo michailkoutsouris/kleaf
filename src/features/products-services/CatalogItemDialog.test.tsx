@@ -78,7 +78,7 @@ describe("CatalogItemDialog", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalledWith(catalogItemFixture);
@@ -90,7 +90,7 @@ describe("CatalogItemDialog", () => {
     const onSaved = vi.fn();
     render(<CatalogItemDialog open item={catalogItemFixture} onClose={vi.fn()} onSaved={onSaved} />);
 
-    await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(catalogItemFixture));
     expect(await saved()).toMatchObject({ id: "PSV-AAAABBBB", templateId: "TPL-AAAABBBB", customName: "Zulu Product" });
@@ -110,7 +110,7 @@ describe("CatalogItemDialog", () => {
     const remove = await screen.findAllByRole("button", { name: "Remove supplier" });
     await user.click(remove[1]);
     expect(service.sent("productSuppliers.deleteProductSupplier")).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect((await saved()).suppliers).toEqual([expect.objectContaining({ supplierId: "SUP-ACME0001", costPrice: 4, isPrimary: true })]);
   });
@@ -181,7 +181,7 @@ describe("CatalogItemDialog", () => {
     expect(itemType).toHaveTextContent("Service");
     await user.click(itemType);
     await user.click(screen.getByRole("option", { name: "Product" }));
-    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
     expect(await saved()).toMatchObject({ itemType: "product", unitLabel: "service" });
   });
@@ -196,7 +196,7 @@ describe("CatalogItemDialog", () => {
     await user.click(taxGroup);
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["VAT 24%", "VAT 13%"]);
     await user.click(screen.getByRole("option", { name: "VAT 13%" }));
-    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
     // vatRate follows the group for the catalog table; no document reads it.
     expect(await saved()).toMatchObject({ taxGroupId: "vat-13", vatRate: 13 });
@@ -231,7 +231,7 @@ describe("CatalogItemDialog", () => {
 
     await user.click(screen.getByRole("combobox", { name: "Item type" }));
     await user.click(screen.getByRole("option", { name: itemType === "service" ? "Service" : "Product" }));
-    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
     expect(await saved()).toMatchObject({ itemType });
   });
@@ -243,7 +243,7 @@ describe("CatalogItemDialog", () => {
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     await user.click(screen.getByRole("combobox", { name: "Item type" }));
     await user.click(screen.getByRole("option", { name: "Service" }));
-    await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
+    await user.click(screen.getByRole("button", { name: "Add catalog item" }));
 
     const item = await saved();
     expect(item).toMatchObject({
@@ -267,7 +267,7 @@ describe("CatalogItemDialog", () => {
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.getByDisplayValue(catalogItemFixture.customName)).toBeInTheDocument();
     expect(await screen.findByText("No suppliers available. Add suppliers first.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Update Catalog Item" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });
 });

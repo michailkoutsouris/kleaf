@@ -215,7 +215,7 @@ const InventoryItemsTable = ({
             <IconActionButton onClick={() => onAdjustStock(item)} aria-label={t("Adjust Stock")}>
               <ArrowsDownUpIcon />
             </IconActionButton>
-            <IconActionButton onClick={() => onEdit(item)} aria-label={t("Edit item")}>
+            <IconActionButton onClick={() => onEdit(item)} aria-label={t(RECORD_WORDING.inventory_item.edit)}>
               <PencilIcon />
             </IconActionButton>
             <InventoryItemActionsMenu

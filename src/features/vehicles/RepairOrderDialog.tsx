@@ -63,6 +63,7 @@ import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(repairOrderSchema);
 
@@ -421,7 +422,7 @@ const RepairOrderDialog = ({
   ];
 
   return (
-    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={dialogWording("repair_order", !isEdit).title}>
       <div>
         <FieldSection title={t("Job")}>
           <FieldRow>
@@ -708,7 +709,7 @@ const RepairOrderDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
           <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
+            {dialogWording("repair_order", !isEdit).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

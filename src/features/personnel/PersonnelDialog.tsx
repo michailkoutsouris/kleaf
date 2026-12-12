@@ -45,6 +45,7 @@ import {
   type PersonnelStatus,
 } from "@/shared/vocabularies";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(personnelSchema);
 
@@ -192,7 +193,7 @@ const PersonnelDialog = ({
       onClose={onClose}
       quickAdd={sidecarActions}
       size="3xl"
-      title={personnel ? t("Edit Personnel") : t("Add Personnel")}
+      title={dialogWording("personnel", !personnel).title}
     >
       <div>
         <FieldSection title={t("Profile")}>
@@ -406,7 +407,7 @@ const PersonnelDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           <SaveButton isNew={!personnel} onClick={() => void handleSubmit()} loading={isSubmitting}>
-            {personnel ? t("Update Personnel") : t("Add Personnel")}
+            {dialogWording("personnel", !personnel).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

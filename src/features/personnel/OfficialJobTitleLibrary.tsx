@@ -23,6 +23,7 @@ import {
 } from "@/shared/official-job-titles";
 import { officialTitleCodes, officialTitleLabel } from "./personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 interface OfficialJobTitleLibraryProps {
   onAddWithTitle: (title: OfficialJobTitle) => void;
@@ -89,7 +90,7 @@ const OfficialJobTitleLibrary = ({
       },
       rowActionsColumn<OfficialJobTitle>(
         (row) => (
-          <IconActionButton aria-label={t("Add Personnel")} onClick={() => onAddWithTitle(row)}>
+          <IconActionButton aria-label={t(RECORD_WORDING.personnel.add)} onClick={() => onAddWithTitle(row)}>
             <PlusIcon />
           </IconActionButton>
         ),

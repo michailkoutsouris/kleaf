@@ -43,6 +43,7 @@ import { recurringExpenseSchema } from "./form-schemas";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 
 type Cadence = RecurringExpenseRecord["cadence"];
@@ -286,7 +287,7 @@ export default function RecurringExpensesPanel() {
         open={dialog.open}
         onClose={dialog.close}
         size="xl"
-        title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
+        title={dialogWording("recurring_expense", !editing).title}
       >
         <FieldRow>
           <Field name="name" className="col-span-2">
@@ -358,7 +359,7 @@ export default function RecurringExpensesPanel() {
         </FieldRow>
         <FormDialogFooter cancel="Cancel" busy={saving}>
           <SaveButton isNew={!editing} onClick={handleSave} loading={saving}>
-            {editing ? t("Update recurring expense") : t("Add recurring expense")}
+            {dialogWording("recurring_expense", !editing).save}
           </SaveButton>
         </FormDialogFooter>
       </FormDialogShell>

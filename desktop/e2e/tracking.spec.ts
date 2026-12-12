@@ -32,7 +32,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
 
   // A lot-tracked item, made in the item dialog.
   await page.getByRole("button", { name: "Add item" }).first().click();
-  const add = page.getByRole("dialog", { name: "Add Inventory Item" });
+  const add = page.getByRole("dialog", { name: "Add item" });
   await add.getByRole("textbox", { name: /SKU/ }).fill("OIL-5W30");
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Engine oil");
   await choose(add.getByRole("combobox", { name: "Unit tracking" }), "Lots / batches (expiry)");
@@ -121,8 +121,8 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
 
   // Two cameras by serial number and three litres from the later-expiring lot.
   await goTo(page, "/operations/sales");
-  await page.getByRole("button", { name: "Record Sale" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
+  await page.getByRole("button", { name: "Record a sale" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Record a sale" });
   // A new sale opens on an empty line.
   await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Camera \(retail\)/);
   await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Camera (retail)");
@@ -134,7 +134,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   await dialog.getByRole("button", { name: "Add lot" }).click();
   await dialog.getByRole("textbox", { name: "Lot number", exact: true }).fill("L-B");
   await dialog.getByRole("spinbutton", { name: "Quantity", exact: true }).fill("3");
-  await dialog.getByRole("button", { name: "Add Sale" }).click();
+  await dialog.getByRole("button", { name: "Record a sale" }).click();
   await expect(dialog).toBeHidden();
 
   expect(await serialStatus()).toEqual({ "SN-1": "sold", "SN-2": "in_stock", "SN-3": "sold" });

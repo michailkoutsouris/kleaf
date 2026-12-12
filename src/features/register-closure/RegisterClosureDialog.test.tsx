@@ -150,7 +150,7 @@ describe("RegisterClosureDialog", () => {
     fillMoney("closing-cash", "110");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Add Register Closure/ }),
+      screen.getByRole("button", { name: /Close the register/ }),
     );
 
     // The reason sits where the location is picked, not in a toast.
@@ -169,7 +169,7 @@ describe("RegisterClosureDialog", () => {
     fillMoney("closing-cash", "100");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Add Register Closure/ }),
+      screen.getByRole("button", { name: /Close the register/ }),
     );
 
     await waitFor(() => {
@@ -183,7 +183,7 @@ describe("RegisterClosureDialog", () => {
       target: { value: "Cash drop to the safe at noon" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: /Add Register Closure/ }),
+      screen.getByRole("button", { name: /Close the register/ }),
     );
 
     await waitFor(() => expect(saves()).toHaveLength(1));
@@ -257,7 +257,7 @@ describe("RegisterClosureDialog", () => {
     fillMoney("closing-cash", "110");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Add Register Closure/ }),
+      screen.getByRole("button", { name: /Close the register/ }),
     );
 
     await waitFor(() =>
@@ -283,7 +283,7 @@ describe("RegisterClosureDialog", () => {
     fillMoney("cash-sales", "60");
     fillMoney("card-sales", "40");
     fillMoney("closing-cash", "110");
-    fireEvent.click(screen.getByRole("button", { name: /Add Register Closure/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Close the register/ }));
 
     await waitFor(() => expect(saves()[0]).toMatchObject({ locationId: "LOC-1" }));
   });

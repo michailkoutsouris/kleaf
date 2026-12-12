@@ -12,6 +12,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(inventoryCategorySchema);
 
@@ -79,7 +80,7 @@ const CategoryDialog = ({
       open={open}
       onClose={onClose}
       size="xl"
-      title={category ? t("Edit category") : t("New category")}
+      title={dialogWording("inventory_category", !category).title}
     >
       <div className="space-y-4">
         <Field name="name">
@@ -120,7 +121,7 @@ const CategoryDialog = ({
 
       <FormDialogFooter cancel="Cancel" busy={saving}>
         <SaveButton isNew={!category} onClick={handleSave} loading={saving}>
-          {category ? t("Update Category") : t("Add Category")}
+          {dialogWording("inventory_category", !category).save}
         </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>

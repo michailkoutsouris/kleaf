@@ -38,24 +38,24 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
   await expect(page.getByRole("radio", { name: /Timeline/ })).toHaveCount(0);
 
   // An event on a new local calendar.
-  await page.getByRole("button", { name: "Add Event" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Add Event" });
+  await page.getByRole("button", { name: "Add event" }).first().click();
+  let dialog = page.getByRole("dialog", { name: "Add event" });
   await dialog.getByPlaceholder("Event title").fill("Team meeting");
   // The new calendar's form opens as a pane beside the event form, and the event takes it.
   await page.getByRole("button", { name: "New Calendar" }).click();
   await page.getByRole("textbox", { name: /Calendar name/ }).fill("Workshop");
   await page.getByRole("button", { name: "Add calendar" }).click();
   await expect(page.getByRole("button", { name: "Add calendar" })).toBeHidden();
-  await dialog.getByRole("button", { name: "Add Event" }).click();
+  await dialog.getByRole("button", { name: "Add event" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team meeting" }).first()).toBeVisible();
 
   dialog = await openEvent(page, "Team meeting");
   await expect(dialog.getByText("Workshop").first()).toBeVisible();
   await dialog.getByRole("button", { name: "Edit" }).click();
-  dialog = page.getByRole("dialog", { name: "Edit Event" });
+  dialog = page.getByRole("dialog", { name: "Edit event" });
   await dialog.getByPlaceholder("Event title").fill("Team sync");
-  await dialog.getByRole("button", { name: "Update Event" }).click();
+  await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.locator(".fc-list-event").filter({ hasText: "Team sync" }).first()).toBeVisible();
 
@@ -135,12 +135,12 @@ test("the owner works a lead through the pipeline to a customer", async () => {
   await createBusinessFile(app, page, join(space.dir, "CRM Test.kleaf"));
   await goTo(page, "/operations/crm");
 
-  await page.getByRole("button", { name: "New lead" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "Add lead" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Add lead" });
   await dialog.getByLabel(/Title/).fill("Fleet service contract");
   await dialog.getByLabel("Contact name").fill("Kostas P.");
   await dialog.getByLabel("Company").fill("TransHellas");
-  await dialog.getByRole("button", { name: "Create lead" }).click();
+  await dialog.getByRole("button", { name: "Add lead" }).click();
   await expect(dialog).toBeHidden();
 
   const stage = (name: string) => page.getByRole("region", { name });

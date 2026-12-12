@@ -40,7 +40,7 @@ describe("AppointmentDialog", () => {
     const saved = serve();
     render(<AppointmentDialog open onClose={vi.fn()} appointment={diagnosis} />, { wrapper });
 
-    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+    await userEvent.setup().click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() =>
       expect(saved()).toEqual([
@@ -63,7 +63,7 @@ describe("AppointmentDialog", () => {
     render(<AppointmentDialog open onClose={vi.fn()} appointment={bare} />, { wrapper });
 
     expect(screen.getByText("Vehicle")).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+    await userEvent.setup().click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "APT-AAAABBBB", vehicleId: "VEH-AAAABBBB" })]));
   });
@@ -74,7 +74,7 @@ describe("AppointmentDialog", () => {
     const appointment = { ...diagnosis, customerId: "CUS-AAAABBBB", customerName: "Ann", customerPhone: null, customerEmail: null };
     render(<AppointmentDialog open onClose={vi.fn()} appointment={appointment} />, { wrapper });
 
-    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+    await userEvent.setup().click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "APT-AAAABBBB", customerId: "CUS-AAAABBBB", customerName: "Ann" })]));
     expect(saved()[0]).not.toHaveProperty("customerPhone");

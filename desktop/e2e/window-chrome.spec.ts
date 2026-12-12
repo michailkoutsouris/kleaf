@@ -120,8 +120,8 @@ test("the window is frameless: the page fills it, the bars drag it and their con
 
   // A dialog over the bar must take its own clicks, not drag the window.
   await page.goto(`${APP_ORIGIN}/operations/customers`);
-  await page.getByRole("button", { name: "Add Customer" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Add Customer" })).toBeVisible();
+  await page.getByRole("button", { name: "Add customer" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Add customer" })).toBeVisible();
   expect(await appRegion(page, "[role=dialog]")).toBe("no-drag");
   expect(await appRegion(page, ".kleaf-overlay")).toBe("no-drag");
 });

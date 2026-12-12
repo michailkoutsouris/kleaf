@@ -210,7 +210,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
           <>
             <IconActionButton
               onClick={() => onEdit(row)}
-              aria-label={t("Edit Booking")}
+              aria-label={t(RECORD_WORDING.booking.edit)}
             >
               <PencilIcon />
             </IconActionButton>
