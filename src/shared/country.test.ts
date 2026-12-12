@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  COUNTRY_CODES,
   formatCountryDisplayName,
   getCountrySearchAliases,
   normalizeCountryToAlpha3,
@@ -115,5 +116,13 @@ describe("resolveCountryInput", () => {
     expect(aliases).toContain("Greece");
     expect(aliases).toContain("Ελλάδα");
     expect(aliases).toContain("Griechenland");
+  });
+});
+
+describe("COUNTRY_CODES", () => {
+  // Regression: the picker listed a second dataset's codes (XKX, EUE, ...) that read back as no country.
+  it("offers only countries that read back as themselves", () => {
+    expect(COUNTRY_CODES.length).toBeGreaterThan(240);
+    expect(COUNTRY_CODES.filter(({ alpha3 }) => normalizeCountryToAlpha3(alpha3) !== alpha3)).toEqual([]);
   });
 });

@@ -242,6 +242,11 @@ export function resolveCountryInput(
   };
 }
 
+/** Every country the app reads and stores, as its ISO codes: the one list a country picker offers. */
+export const COUNTRY_CODES: ReadonlyArray<{ alpha2: string; alpha3: string }> = Object.entries(countries.getAlpha3Codes()).map(
+  ([alpha3, alpha2]) => ({ alpha2, alpha3 }),
+);
+
 export function normalizeCountryToAlpha3(
   rawInput: string | number | null | undefined,
 ) {
