@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { updateCatalogItem, type StoreCatalogItem } from "./catalog-storage";
+import { createCatalogItem, updateCatalogItem, type StoreCatalogItem } from "./catalog-storage";
 
 const existing = {
   id: "PSV-AAAA0001",
@@ -39,5 +39,14 @@ describe("updateCatalogItem", () => {
     const body = sent();
     await updateCatalogItem(existing, { isActive: false });
     expect(body()).toMatchObject({ notes: "Synthetic only", isActive: false });
+  });
+});
+
+describe("createCatalogItem", () => {
+  it("sends the payload as given, with a new catalog id", async () => {
+    const body = sent();
+    await createCatalogItem({ templateId: "TPL-AAAA0001", customName: "Brake check", defaultPrice: 25, itemType: "service" });
+    expect(body()).toMatchObject({ templateId: "TPL-AAAA0001", customName: "Brake check", defaultPrice: 25, itemType: "service" });
+    expect(body().id).toMatch(/^PSV-/);
   });
 });

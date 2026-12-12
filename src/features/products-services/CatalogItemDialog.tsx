@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createCatalogItem, updateCatalogItem, type CatalogItemFormValues, type ManualTemplatePayload, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "./catalog-storage";
+import { createCatalogItem, updateCatalogItem, type CatalogItemArgs, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "./catalog-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -56,11 +56,6 @@ import { errorToast } from "@/lib/errors";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 
 const MAX = maxLengths(catalogItemSchema);
-
-type CatalogDialogSubmitPayload = CatalogItemFormValues & {
-  manualTemplate?: ManualTemplatePayload;
-  isMadeInHouse?: boolean;
-};
 
 interface CatalogItemDialogProps {
   open: boolean;
@@ -215,7 +210,7 @@ const CatalogItemDialog = ({
     });
     if (!data) return;
 
-    const payload: CatalogDialogSubmitPayload = {
+    const payload: CatalogItemArgs = {
       customName: data.customName,
       defaultPrice: roundMoney(data.defaultPrice),
       vatRate: data.vatRate,
@@ -259,7 +254,7 @@ const CatalogItemDialog = ({
       const saved =
         mode === "edit" && item
           ? await updateCatalogItem(item, payload)
-          : await createCatalogItem({ ...payload, templateId: template?.id, template: template ?? undefined });
+          : await createCatalogItem({ ...payload, templateId: template?.id });
       toast(
         mode === "edit"
           ? { title: t("Catalog item updated"), description: t("Changes saved successfully."), actions: [toastLinks.catalog()] }

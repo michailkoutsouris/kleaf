@@ -11,44 +11,8 @@ export type ProductServiceTemplate = RpcResult<"catalog.listTemplates">[number];
 
 export type StoreCatalogItem = RpcResult<"catalog.listCatalogItems">[number];
 
-export interface CatalogItemFormValues {
-  customName: string;
-  defaultPrice: number;
-  vatRate: number;
-  taxGroupId?: string | null;
-  unitLabel: string;
-  /** The owner's choice; a classification code never decides it. */
-  itemType?: ProductServiceItemType;
-  notes?: string | null;
-  locationId?: string | null;
-}
-
-export interface ManualTemplatePayload {
-  categoryCode?: string;
-  categoryLabel?: string;
-  templateName: string;
-  itemType: ProductServiceItemType;
-  vatRate?: number;
-  unitLabel?: string;
-  description?: string;
-}
-
-interface CatalogItemCreatePayload extends CatalogItemFormValues {
-  id?: string;
-  templateId?: string;
-  template?: ProductServiceTemplate;
-  manualTemplate?: ManualTemplatePayload;
-  isAppointmentTopic?: boolean;
-  isMadeInHouse?: boolean;
-  appointmentDurationMinutes?: number | null;
-}
-
-type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
-  isActive?: boolean;
-  isAppointmentTopic?: boolean;
-  isMadeInHouse?: boolean;
-  appointmentDurationMinutes?: number | null;
-};
+/** What a catalog item save sends: the create payload as is, or an edit's patch. */
+export type CatalogItemArgs = RpcArgs<"catalog.upsertCatalogItem">;
 
 /** A product's supplier link, as productSuppliers.listProductSuppliers returns it. */
 export type ProductSupplierLink = RpcResult<"productSuppliers.listProductSuppliers">[number];
@@ -59,142 +23,39 @@ export type ProductBundleComponent = RpcResult<"productBundles.listBundleCompone
 /** A made-in-house product's stock component, as productComponents.listProductComponents returns it. */
 export type ProductInventoryComponent = RpcResult<"productComponents.listProductComponents">["components"][number];
 
-/** The fields a catalog save sends. */
-type CatalogItemFields = Pick<
-  StoreCatalogItem,
-  | "id"
-  | "templateId"
-  | "customName"
-  | "defaultPrice"
-  | "vatRate"
-  | "taxGroupId"
-  | "itemType"
-  | "unitLabel"
-  | "notes"
-  | "isActive"
-  | "isAppointmentTopic"
-  | "appointmentDurationMinutes"
-  | "isMadeInHouse"
->;
+/** The saved item's fields an edit sends back as they are, unless its patch names them (the service saves every field). */
+const EDIT_FIELDS = [
+  "templateId",
+  "customName",
+  "defaultPrice",
+  "vatRate",
+  "taxGroupId",
+  "itemType",
+  "unitLabel",
+  "notes",
+  "isActive",
+  "isAppointmentTopic",
+  "appointmentDurationMinutes",
+  "isMadeInHouse",
+  "locationId",
+] as const satisfies ReadonlyArray<keyof StoreCatalogItem & keyof CatalogItemArgs>;
 
-function buildLocalCatalogItem(
-  payload: CatalogItemCreatePayload,
-  id: string,
-): CatalogItemFields {
-  const template = payload.template;
-  const manualTemplate = payload.manualTemplate;
-  const itemType = payload.itemType ?? manualTemplate?.itemType ?? template?.itemType ?? "product";
-
-  return {
-    id,
-    templateId: payload.templateId ?? template?.id ?? id,
-    customName: payload.customName,
-    defaultPrice: payload.defaultPrice,
-    vatRate: payload.vatRate,
-    taxGroupId: payload.taxGroupId ?? null,
-    itemType,
-    unitLabel: payload.unitLabel,
-    isActive: true,
-    isAppointmentTopic: payload.isAppointmentTopic ?? true,
-    appointmentDurationMinutes: payload.appointmentDurationMinutes ?? null,
-    notes: payload.notes ?? null,
-    isMadeInHouse: Boolean(payload.isMadeInHouse),
-  };
-}
-
-function buildCatalogMutationArgs(item: CatalogItemFields) {
-  return {
-    id: item.id,
-    templateId: item.templateId || undefined,
-    customName: item.customName,
-    defaultPrice: item.defaultPrice,
-    vatRate: item.vatRate,
-    taxGroupId: item.taxGroupId ?? undefined,
-    itemType: item.itemType,
-    unitLabel: item.unitLabel,
-    notes: item.notes || undefined,
-    isActive: item.isActive,
-    isAppointmentTopic: item.isAppointmentTopic ?? true,
-    appointmentDurationMinutes: item.appointmentDurationMinutes ?? undefined,
-    isMadeInHouse: item.isMadeInHouse,
-  };
-}
-
-function buildCatalogCreateMutationArgs(
-  item: CatalogItemFields,
-  payload: CatalogItemCreatePayload,
-) {
-  return {
-    ...buildCatalogMutationArgs(item),
-    manualTemplate: payload.manualTemplate
-      ? {
-          categoryCode: payload.manualTemplate.categoryCode,
-          categoryLabel: payload.manualTemplate.categoryLabel,
-          templateName: payload.manualTemplate.templateName,
-          itemType: payload.manualTemplate.itemType,
-          vatRate: payload.manualTemplate.vatRate,
-          unitLabel: payload.manualTemplate.unitLabel,
-          description: payload.manualTemplate.description || undefined,
-        }
-      : undefined,
-  };
-}
-
-export const createCatalogItem = async (
-  payload: CatalogItemCreatePayload,
-) => {
-  const item = buildLocalCatalogItem(
-    payload,
-    payload.id ?? publicIdWith("PSV"),
-  );
-  const saved = await rpcMutation(
-    api.catalog.upsertCatalogItem,
-    {
-      ...buildCatalogCreateMutationArgs(item, payload),
-      locationId: payload.locationId ?? undefined,
-    },
-  );
-  return saved;
-};
+export const createCatalogItem = (payload: CatalogItemArgs) =>
+  rpcMutation(api.catalog.upsertCatalogItem, { ...payload, id: payload.id ?? publicIdWith("PSV") });
 
 /**
- * Saves an edit of `existing` (the row the window holds). A clearable field the
- * patch names wins even when empty, so a cleared field is saved cleared; one it
+ * Saves an edit of `existing` (the row the window holds). A field the patch
+ * names wins even when empty, so a cleared field is saved cleared; one it
  * leaves out keeps the row's value.
  */
-export const updateCatalogItem = async (
-  existing: StoreCatalogItem,
-  payload: CatalogItemUpdatePayload,
-) => {
-  const item: CatalogItemFields = {
-    ...existing,
-    customName: payload.customName ?? existing.customName,
-    defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
-    vatRate: payload.vatRate ?? existing.vatRate,
-    taxGroupId: "taxGroupId" in payload ? (payload.taxGroupId ?? null) : existing.taxGroupId,
-    itemType: payload.itemType ?? existing.itemType,
-    unitLabel: payload.unitLabel ?? existing.unitLabel,
-    notes: "notes" in payload ? (payload.notes ?? null) : (existing.notes ?? null),
-    isActive: payload.isActive ?? existing.isActive,
-    isAppointmentTopic: payload.isAppointmentTopic ?? existing.isAppointmentTopic ?? true,
-    appointmentDurationMinutes:
-      "appointmentDurationMinutes" in payload ? (payload.appointmentDurationMinutes ?? null) : existing.appointmentDurationMinutes,
-    isMadeInHouse:
-      payload.isMadeInHouse !== undefined
-        ? payload.isMadeInHouse
-        : existing.isMadeInHouse,
-  };
-  const saved = await rpcMutation(
-    api.catalog.upsertCatalogItem,
-    {
-      ...buildCatalogMutationArgs(item),
-      locationId: payload.locationId ?? existing.locationId ?? undefined,
-      // The version the edit started from: a newer save from another window refuses this one.
-      expectedVersion: existing.version,
-    },
-  );
-  return saved;
-};
+export const updateCatalogItem = (existing: StoreCatalogItem, patch: Partial<Omit<CatalogItemArgs, "id" | "expectedVersion">>) =>
+  rpcMutation(api.catalog.upsertCatalogItem, {
+    ...(Object.fromEntries(EDIT_FIELDS.map((key) => [key, existing[key]])) as Pick<CatalogItemArgs, (typeof EDIT_FIELDS)[number]>),
+    ...patch,
+    id: existing.id,
+    // The version the edit started from: a newer save from another window refuses this one.
+    expectedVersion: existing.version,
+  });
 
 export const deleteCatalogItem = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
   await rpcMutation(api.catalog.deleteCatalogItem, { id, ...options });
