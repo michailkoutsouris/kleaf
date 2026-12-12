@@ -1185,7 +1185,6 @@ export const bookings = sqliteTable(
     ...rowState(),
     platform: text().$type<BookingPlatform>(),
     platformBookingId: text(),
-    platformConfirmationCode: text(),
     propertyName: text(),
     guestName: text(),
     guestEmail: text(),
@@ -1209,7 +1208,6 @@ export const bookings = sqliteTable(
   (t) => [
     uniqueIndex("bookings_public").on(t.publicId),
     index("bookings_platform_booking").on(t.platformBookingId),
-    index("bookings_confirmation").on(t.platformConfirmationCode),
     index("bookings_checkin").on(t.checkInDate),
   ],
 );

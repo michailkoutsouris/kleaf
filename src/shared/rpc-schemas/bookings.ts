@@ -11,7 +11,6 @@ const upsertBooking = z
     id: optionalIdArg,
     platform: z.enum(BOOKING_PLATFORMS.values).optional().nullable(),
     platformBookingId: z.string().trim().max(BOOKING_MAX.platformBookingId).optional().nullable(),
-    platformConfirmationCode: shortText.optional().nullable(),
     propertyName: z.string().trim().max(BOOKING_MAX.propertyName).optional().nullable(),
     guestName: z.string().trim().min(1, "Guest name is required").max(BOOKING_MAX.guestName),
     guestEmail: emailArg,

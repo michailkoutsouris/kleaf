@@ -58,7 +58,6 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
   return {
     platform: args.platform ?? undefined,
     platformBookingId: toOptionalString(args.platformBookingId),
-    platformConfirmationCode: toOptionalString(args.platformConfirmationCode),
     propertyName: toOptionalString(args.propertyName),
     guestName,
     guestEmail: toOptionalString(args.guestEmail) ?? "",

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4f3c6e72-8e3d-4c16-8e5e-5ff2efc71d65",
+  "id": "02890e9b-d1e9-4c9b-b6d6-9b928f5830ca",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -334,13 +334,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "platform_confirmation_code": {
-          "name": "platform_confirmation_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "property_name": {
           "name": "property_name",
           "type": "text",
@@ -487,13 +480,6 @@
           "name": "bookings_platform_booking",
           "columns": [
             "platform_booking_id"
-          ],
-          "isUnique": false
-        },
-        "bookings_confirmation": {
-          "name": "bookings_confirmation",
-          "columns": [
-            "platform_confirmation_code"
           ],
           "isUnique": false
         },

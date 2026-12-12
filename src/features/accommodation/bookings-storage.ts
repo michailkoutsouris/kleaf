@@ -10,7 +10,6 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
     id: booking.id || publicIdWith("BKG"),
     platform: booking.platform || undefined,
     platformBookingId: booking.platformBookingId,
-    platformConfirmationCode: booking.platformConfirmationCode,
     propertyName: booking.propertyName,
     guestName: booking.guestName || "",
     guestEmail: booking.guestEmail || "",

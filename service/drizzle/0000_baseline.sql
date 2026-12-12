@@ -47,7 +47,6 @@ CREATE TABLE `bookings` (
 	`deleted_at` integer,
 	`platform` text,
 	`platform_booking_id` text,
-	`platform_confirmation_code` text,
 	`property_name` text,
 	`guest_name` text,
 	`guest_email` text,
@@ -71,7 +70,6 @@ CREATE TABLE `bookings` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `bookings_public` ON `bookings` (`public_id`);--> statement-breakpoint
 CREATE INDEX `bookings_platform_booking` ON `bookings` (`platform_booking_id`);--> statement-breakpoint
-CREATE INDEX `bookings_confirmation` ON `bookings` (`platform_confirmation_code`);--> statement-breakpoint
 CREATE INDEX `bookings_checkin` ON `bookings` (`check_in_date`);--> statement-breakpoint
 CREATE TABLE `business_profile` (
 	`id` text PRIMARY KEY NOT NULL,

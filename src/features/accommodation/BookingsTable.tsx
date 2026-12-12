@@ -71,7 +71,6 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
             booking.propertyName,
             booking.id,
             booking.platformBookingId,
-            booking.platformConfirmationCode,
             booking.guestName,
             booking.guestTaxId,
             booking.platform,
