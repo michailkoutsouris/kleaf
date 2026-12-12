@@ -10,7 +10,7 @@ import { getLanguage, useLanguage } from "@/lib/i18n";
 import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
-import { getCurrencyData, normalizeCurrencyCode } from "@/shared/currency";
+import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
  * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
@@ -321,6 +321,13 @@ export function formatMoney(
     options.locale,
   );
 }
+
+/** What a screen needs for amounts in one currency (useOrganizationCurrency): its code, the amount fields' suffix and the formatter. */
+export const currencyFormat = (currencyCode: string | null) => ({
+  currencyCode,
+  currencySuffix: getCurrencyInputSuffix(currencyCode),
+  formatAmount: (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
+});
 
 /** An amount for a CSV cell: a plain number in its currency's decimals, no grouping or symbol, so a spreadsheet reads it as a number. */
 export const csvAmount = (amount: number | string | null | undefined, currencyCode: string | null | undefined): string =>

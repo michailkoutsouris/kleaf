@@ -1,7 +1,7 @@
-import { useCallback } from "react";
+import { useMemo } from "react";
 
-import { formatMoney } from "@/lib/formats";
-import { getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { currencyFormat } from "@/lib/formats";
+import { normalizeCurrencyCode } from "@/shared/currency";
 import { useSettings } from "@/context/BusinessContext";
 
 /**
@@ -12,11 +12,6 @@ import { useSettings } from "@/context/BusinessContext";
 export function useOrganizationCurrency() {
   const { data } = useSettings();
   const currencyCode = normalizeCurrencyCode(data?.currency) ?? null;
-
-  // One function per currency, so a table's column memo can list it.
-  const formatAmount = useCallback(
-    (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
-    [currencyCode],
-  );
-  return { currencyCode, currencySuffix: getCurrencyInputSuffix(currencyCode), formatAmount };
+  // One formatter per currency, so a table's column memo can list it.
+  return useMemo(() => currencyFormat(currencyCode), [currencyCode]);
 }
