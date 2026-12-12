@@ -5,7 +5,7 @@ import { avatarUpload } from "./files";
 import { activeStatus } from "./inventory";
 import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
-import { COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, LIST_MAX, NAME_MIN } from "../field-limits";
+import { COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, LIST_MAX, NAME_MIN, RECORD_LIST_MAX } from "../field-limits";
 import { SUPPLIER_IMPORT_FIELDS } from "../import-fields";
 import { ibanField } from "../iban";
 
@@ -44,7 +44,7 @@ export const upsertSupplier = z
     rating: z.number().int().min(0).max(5).optional().nullable(),
     notes: notesText.optional().nullable(),
     status: activeStatus,
-    contacts: z.array(supplierContact).max(1000).optional().nullable(),
+    contacts: z.array(supplierContact).max(RECORD_LIST_MAX.supplierContacts).optional().nullable(),
   });
 
 const supplierImport = importSchemas(SUPPLIER_IMPORT_FIELDS);

@@ -25,6 +25,9 @@ export const NAME_MIN = 1;
 export const SEARCH_QUERY_LIMITS = { min: 2, max: 200 } as const;
 
 /** The most rows a list read returns at once (its pageSize cap); a window that wants them all asks for this many. */
+/** How many rows a record's own list may hold, for its form and its RPC alike. */
+export const RECORD_LIST_MAX = { supplierContacts: 1000, supplierLinks: 1000 } as const;
+
 export const LIST_MAX = {
   activity: 300,
   inventoryItems: 500,

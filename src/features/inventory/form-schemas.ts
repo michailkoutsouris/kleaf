@@ -4,6 +4,7 @@ import * as z from "zod";
 
 import { argsOf, formObject, required, numberString } from "@/lib/validation";
 import { MONEY_MAX } from "@/shared/currency";
+import { RECORD_LIST_MAX } from "@/shared/field-limits";
 import { STOCK_ADJUSTMENT_REASONS } from "@/shared/vocabularies";
 import { itemSupplierLink } from "@/shared/rpc-schemas/inventory";
 
@@ -36,7 +37,7 @@ export const inventoryItemSchema = inventoryItemArgs
   .extend({
     unit: inventoryItemArgs.shape.unit.unwrap(),
     costPrice: numberString(required(inventoryItemArgs.shape.costPrice, "Cost price is required")),
-    suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
+    suppliers: z.array(inventoryItemSupplierSchema).max(RECORD_LIST_MAX.supplierLinks).optional(),
   });
 
 const stockMovementArgs = argsOf("inventory.createStockMovement");

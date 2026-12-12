@@ -3,7 +3,7 @@
 import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
-import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../field-limits";
+import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX, RECORD_LIST_MAX } from "../field-limits";
 import { OPENING_STOCK_IMPORT_FIELDS } from "../import-fields";
 import { QUANTITY } from "../rounding";
 
@@ -44,7 +44,7 @@ const upsertInventoryItem = z
     taxGroupId, // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),
     status: activeStatus,
-    suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
+    suppliers: z.array(itemSupplierLink).max(RECORD_LIST_MAX.supplierLinks).optional().nullable(),
   });
 
 const openingStockImport = importSchemas(OPENING_STOCK_IMPORT_FIELDS);

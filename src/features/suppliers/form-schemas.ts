@@ -4,7 +4,7 @@ import * as z from "zod";
 
 import { argsOf, formObject, regionField, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
 import { supplierContact } from "@/shared/rpc-schemas/suppliers";
-import { SUPPLIER_MAX } from "@/shared/field-limits";
+import { RECORD_LIST_MAX, SUPPLIER_MAX } from "@/shared/field-limits";
 
 const supplierArgs = argsOf("suppliers.upsertSupplier");
 const supplierContactForm = formObject(supplierContact);
@@ -43,7 +43,7 @@ export const inventorySupplierProfileSchema = supplierArgs
     country: optionalCountrySchema,
     // None named: the supplier takes the business currency.
     currency: currencyCodeSchema.optional(),
-    contacts: z.array(inventorySupplierContactSchema).max(50),
+    contacts: z.array(inventorySupplierContactSchema).max(RECORD_LIST_MAX.supplierContacts),
   })
   .transform((data, ctx) => {
     const phoneIn = { country: data.country, businessCountry: data.businessCountry };

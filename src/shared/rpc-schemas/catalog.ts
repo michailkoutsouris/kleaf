@@ -6,7 +6,7 @@ import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
-import { CATALOG_ITEM_MAX, TEMPLATE_LIST_MAX } from "../field-limits";
+import { CATALOG_ITEM_MAX, RECORD_LIST_MAX, TEMPLATE_LIST_MAX } from "../field-limits";
 import { CATALOG_IMPORT_FIELDS } from "../import-fields";
 
 const itemType = z.enum(CATALOG_ITEM_TYPES.values);
@@ -60,7 +60,7 @@ const upsertCatalogItem = z
     isMadeInHouse: z.boolean().optional().nullable(),
     notes: notesText.optional().nullable(),
     // The item's supplier links, saved with it: sent, they replace the item's; left out, they stay.
-    suppliers: z.array(z.object(supplierLinkFields)).max(1000).optional().nullable(),
+    suppliers: z.array(z.object(supplierLinkFields)).max(RECORD_LIST_MAX.supplierLinks).optional().nullable(),
   });
 
 const catalogImport = importSchemas(
