@@ -41,7 +41,6 @@ interface CatalogItemCreatePayload extends CatalogItemFormValues {
   isAppointmentTopic?: boolean;
   isMadeInHouse?: boolean;
   appointmentDurationMinutes?: number | null;
-  bookableOnline?: boolean;
 }
 
 type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
@@ -49,7 +48,6 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
   isAppointmentTopic?: boolean;
   isMadeInHouse?: boolean;
   appointmentDurationMinutes?: number | null;
-  bookableOnline?: boolean;
 };
 
 export interface ProductSupplierLink {
@@ -108,7 +106,6 @@ type CatalogItemFields = Pick<
   | "isActive"
   | "isAppointmentTopic"
   | "appointmentDurationMinutes"
-  | "bookableOnline"
   | "isMadeInHouse"
 >;
 
@@ -132,7 +129,6 @@ function buildLocalCatalogItem(
     isActive: true,
     isAppointmentTopic: payload.isAppointmentTopic ?? true,
     appointmentDurationMinutes: payload.appointmentDurationMinutes ?? null,
-    bookableOnline: payload.bookableOnline ?? false,
     notes: payload.notes ?? null,
     isMadeInHouse: Boolean(payload.isMadeInHouse),
   };
@@ -152,7 +148,6 @@ function buildCatalogMutationArgs(item: CatalogItemFields) {
     isActive: item.isActive,
     isAppointmentTopic: item.isAppointmentTopic ?? true,
     appointmentDurationMinutes: item.appointmentDurationMinutes ?? undefined,
-    bookableOnline: item.bookableOnline ?? false,
     isMadeInHouse: item.isMadeInHouse,
   };
 }
@@ -216,7 +211,6 @@ export const updateCatalogItem = async (
     isAppointmentTopic: payload.isAppointmentTopic ?? existing.isAppointmentTopic ?? true,
     appointmentDurationMinutes:
       "appointmentDurationMinutes" in payload ? (payload.appointmentDurationMinutes ?? null) : existing.appointmentDurationMinutes,
-    bookableOnline: payload.bookableOnline ?? existing.bookableOnline ?? false,
     isMadeInHouse:
       payload.isMadeInHouse !== undefined
         ? payload.isMadeInHouse

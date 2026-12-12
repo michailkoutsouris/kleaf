@@ -69,9 +69,9 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     sourcePublicId: recorded.saleId,
     sourceSalePublicId: recorded.saleId,
     documentKind,
-    mydataDocType,
     notice,
-    // Transmission fields the app never stores: printing must ignore them all the same.
+    // Fiscal fields the app never stores: printing must ignore them all the same.
+    mydataDocType,
     mydataStatus: "submitted",
     mydataMark: recorded.authorityMark,
     mydataQrUrl: "https://mydata.aade.gr/timologio/qrcodeviewer?q=abc",

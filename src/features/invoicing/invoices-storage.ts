@@ -128,9 +128,6 @@ export type InvoiceRecord = {
   sourcePublicId: string;
   sourceSalePublicId?: string;
   documentKind: InvoiceDocumentKind;
-  // The kind's tax-authority document-type code (e.g. "11.4" for a retail
-  // credit note). Never printed on the document.
-  mydataDocType?: string | null;
   // Credit notes: publicId of the credited document.
   relatedInvoicePublicId?: string | null;
   // Delivery notes: transport data + issued/in_transit/delivered lifecycle.

@@ -50,7 +50,6 @@ const upsertCatalogItem = z
     isActive: z.boolean().optional().nullable(),
     isAppointmentTopic: z.boolean().optional().nullable(),
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
-    bookableOnline: z.boolean().optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
     notes: notesText.optional().nullable(),
   })

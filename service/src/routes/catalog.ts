@@ -125,7 +125,6 @@ function productResponse(item: Product, links: ProductLinks) {
     isActive: item.isActive !== false,
     isAppointmentTopic: item.isAppointmentTopic !== false,
     appointmentDurationMinutes: item.appointmentDurationMinutes ?? null,
-    bookableOnline: item.bookableOnline === true,
     locationId: item.locationId ?? null,
     notes: item.notes ?? null,
     version: item.version,
@@ -238,7 +237,6 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     isAppointmentTopic: args.isAppointmentTopic === undefined ? true : Boolean(args.isAppointmentTopic),
     // Only a service is booked for a length of time.
     appointmentDurationMinutes: itemType === "service" ? (args.appointmentDurationMinutes ?? null) : null,
-    bookableOnline: itemType === "service" && args.bookableOnline === true,
     isMadeInHouse: Boolean(args.isMadeInHouse),
     notes: toOptionalString(args.notes),
     categoryCode: template.categoryCode,

@@ -290,7 +290,6 @@ export const vehicles = sqliteTable(
     motDueDate: text(),
     insuranceExpiryDate: text(),
     notes: text(),
-    photoKeys: text({ mode: "json" }).$type<string[]>(),
   },
   (t) => [
     uniqueIndex("vehicles_public").on(t.publicId),
@@ -622,7 +621,6 @@ export const productsServices = sqliteTable(
     isActive: bool(),
     isAppointmentTopic: bool(),
     appointmentDurationMinutes: integer(),
-    bookableOnline: bool(),
     notes: text(),
     categoryCode: text(),
     categoryLabel: text(),
@@ -677,7 +675,6 @@ export const productInventoryComponents = sqliteTable(
     ...rowState(),
     productServiceId: text().notNull(),
     inventoryItemId: text().notNull(),
-    componentType: text(),
     quantityRequired: quantity().notNull(),
     unitCost: money(),
     wastagePercent: rate(),
@@ -760,9 +757,7 @@ export const inventoryItems = sqliteTable(
     ...rowState(),
     sku: text().notNull(),
     barcode: text(),
-    barcodeType: text(),
     itemName: text().notNull(),
-    itemNameEn: text(),
     itemDescription: text(),
     categoryId: text(),
     primarySupplierId: text(),
@@ -1053,8 +1048,6 @@ export const invoices = sqliteTable(
     documentNumber: text(),
     cancelledAt: integer(),
     documentKind: text().notNull(),
-    // The kind's tax-authority document-type code; never printed on the document.
-    mydataDocType: text(),
     // Delivery notes: { vehiclePlate, loadingAddress, unloadingAddress, purpose, dispatchDate, dispatchTime, status, deliveredAt }.
     deliveryDetails: text({ mode: "json" }),
     relatedInvoicePublicId: text(), // credit notes: the credited INV- publicId
@@ -1429,7 +1422,6 @@ export const purchaseOrderReceiptItems = sqliteTable(
     purchaseOrderItemId: text().notNull(), // POI- publicId
     inventoryItemId: text().notNull(), // ITM- publicId
     quantityReceived: quantity().notNull(),
-    inspectionStatus: text(),
     notes: text(),
   },
   (t) => [

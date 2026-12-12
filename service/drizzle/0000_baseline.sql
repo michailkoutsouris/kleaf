@@ -309,9 +309,7 @@ CREATE TABLE `inventory_items` (
 	`deleted_at` integer,
 	`sku` text NOT NULL,
 	`barcode` text,
-	`barcode_type` text,
 	`item_name` text NOT NULL,
-	`item_name_en` text,
 	`item_description` text,
 	`category_id` text,
 	`primary_supplier_id` text,
@@ -525,7 +523,6 @@ CREATE TABLE `invoices` (
 	`document_number` text,
 	`cancelled_at` integer,
 	`document_kind` text NOT NULL,
-	`mydata_doc_type` text,
 	`delivery_details` text,
 	`related_invoice_public_id` text,
 	`language` text NOT NULL,
@@ -728,7 +725,6 @@ CREATE TABLE `product_inventory_components` (
 	`deleted_at` integer,
 	`product_service_id` text NOT NULL,
 	`inventory_item_id` text NOT NULL,
-	`component_type` text,
 	`quantity_required` real NOT NULL,
 	`unit_cost` real,
 	`wastage_percent` real,
@@ -814,7 +810,6 @@ CREATE TABLE `products_services` (
 	`is_active` integer,
 	`is_appointment_topic` integer,
 	`appointment_duration_minutes` integer,
-	`bookable_online` integer,
 	`notes` text,
 	`category_code` text,
 	`category_label` text,
@@ -861,7 +856,6 @@ CREATE TABLE `purchase_order_receipt_items` (
 	`purchase_order_item_id` text NOT NULL,
 	`inventory_item_id` text NOT NULL,
 	`quantity_received` real NOT NULL,
-	`inspection_status` text,
 	`notes` text
 );
 --> statement-breakpoint
@@ -1270,7 +1264,6 @@ CREATE TABLE `vehicles` (
 	`mot_due_date` text,
 	`insurance_expiry_date` text,
 	`notes` text,
-	`photo_keys` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint

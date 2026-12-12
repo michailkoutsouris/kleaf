@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "179e9aff-88cc-452f-8ca8-9f01615de483",
+  "id": "655957fd-d61f-4f6d-82ef-06d0dbc74c5f",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -2103,25 +2103,11 @@
           "notNull": false,
           "autoincrement": false
         },
-        "barcode_type": {
-          "name": "barcode_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "item_name": {
           "name": "item_name",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "item_name_en": {
-          "name": "item_name_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "item_description": {
@@ -3551,13 +3537,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "mydata_doc_type": {
-          "name": "mydata_doc_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "delivery_details": {
           "name": "delivery_details",
           "type": "text",
@@ -4938,13 +4917,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "component_type": {
-          "name": "component_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "quantity_required": {
           "name": "quantity_required",
           "type": "real",
@@ -5504,13 +5476,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "bookable_online": {
-          "name": "bookable_online",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "notes": {
           "name": "notes",
           "type": "text",
@@ -5820,13 +5785,6 @@
           "type": "real",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "inspection_status": {
-          "name": "inspection_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "notes": {
@@ -8596,13 +8554,6 @@
         },
         "notes": {
           "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "photo_keys": {
-          "name": "photo_keys",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
