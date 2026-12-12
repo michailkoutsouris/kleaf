@@ -11,12 +11,12 @@ import { createLocalService } from "../../src/local/service";
 import { PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
 /** The adapter the desktop shell's utility process runs, over a fresh service. */
-async function adapter() {
+async function adapter({ testBuild = false } = {}) {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   const path = join(await tempFolder(), "Desktop business.kleaf");
   // After the folder is made: the last registered runs first, and Windows deletes no folder whose file is open.
   onTestFinished(() => service.lock());
-  const handle = createProcessAdapter(service);
+  const handle = createProcessAdapter(service, undefined, { testBuild });
   const api = (name: string, args: unknown, method = "POST") =>
     handle({ op: "api", method, path: `/api/rpc/${name}`, body: JSON.stringify(args) });
   return { handle, api, path };
@@ -52,7 +52,7 @@ describe("desktop process adapter", () => {
   });
 
   it("reports the database settings the open business file runs with, so the packaged app can be checked", async () => {
-    const { handle, path } = await adapter();
+    const { handle, path } = await adapter({ testBuild: true });
     await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     const { body } = (await handle({ op: "connectionSettings" })) as { body: Record<string, unknown> };
@@ -64,6 +64,13 @@ describe("desktop process adapter", () => {
 
     await handle({ op: "lock" });
     expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: true, keyringSlot: false } });
+  });
+
+  it("answers the test-only database settings as an unknown operation outside a test build", async () => {
+    const { handle, path } = await adapter();
+    await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
+
+    expect(await handle({ op: "connectionSettings" })).toMatchObject({ status: 404, body: { code: "NOT_FOUND" } });
   });
 
   it("refuses API calls while locked and says when the passphrase is wrong", async () => {

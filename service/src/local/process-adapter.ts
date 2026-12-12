@@ -23,7 +23,7 @@ function lifecycleOperations(service: LocalService, connector?: Connector) {
       const { path, locked, keyringSlot } = service.status();
       return { path, locked, keyringSlot };
     },
-    // Test builds only (the main process asks for it there): the database settings, no records and no key,
+    // Registered in test builds only (createProcessAdapter): the database settings, no records and no key,
     // so the packaged app's tests read back what ships.
     connectionSettings: async () => service.status().connections,
     create: (r: { path: string; passphrase: string; setup: CountrySetup }) => service.create(r.path, r.passphrase, r.setup),
@@ -73,8 +73,10 @@ export type ServiceReply<Op extends ServiceOp> = { status: number; body: Service
 /** What the utility process posts to the main process: a reply to request `id`, or a committed change. */
 export type ServiceMessage = { id: number; reply: ApiResponse } | { change: LocalChange };
 
-export function createProcessAdapter(service: LocalService, connector?: Connector) {
-  const lifecycle = lifecycleOperations(service, connector);
+/** `testBuild` registers the test-only operations; a release build answers them as unknown. */
+export function createProcessAdapter(service: LocalService, connector?: Connector, { testBuild = false } = {}) {
+  const { connectionSettings, ...release } = lifecycleOperations(service, connector);
+  const lifecycle: Partial<Lifecycle> = testBuild ? { ...release, connectionSettings } : release;
   return async function handle(request: ServiceRequest): Promise<ApiResponse> {
     if (request.op === "api") return handleApiRequest(service, request, "desktop");
     const run = Object.hasOwn(lifecycle, request.op) ? (lifecycle[request.op] as (r: ServiceRequest) => unknown) : undefined;

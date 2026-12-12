@@ -61,6 +61,7 @@ const t: Translate = (key, params) => message(language, key, params);
 let quitting = false;
 const service = createServiceClient({
   entry: join(ROOT, BUILD.service),
+  testBuild: ENV.testBuild,
   changed: (change) => {
     broadcast("changed", change);
     agentNotice.changed(change);

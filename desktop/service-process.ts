@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createConnector, nativeParts } from "../service/src/local/connector";
 import { createProcessAdapter, type ServiceMessage, type ServiceRequest } from "../service/src/local/process-adapter";
 import { createLocalService } from "../service/src/local/service";
+import { SERVICE_TEST_BUILD_ARG } from "./env";
 
 const service = createLocalService();
 // The local connector (off until the main process turns it on) checks peers with the native
@@ -13,7 +14,7 @@ const service = createLocalService();
 // program, which is started from that folder by its real path.
 const native = fileURLToPath(new URL(`../native/${process.platform}-${process.arch}/`, import.meta.url)).replace(/\bapp\.asar(?=[\\/])/, "app.asar.unpacked");
 const connector = createConnector(service, nativeParts(native));
-const handle = createProcessAdapter(service, connector);
+const handle = createProcessAdapter(service, connector, { testBuild: process.argv.includes(SERVICE_TEST_BUILD_ARG) });
 
 const send = (message: ServiceMessage) => process.parentPort.postMessage(message);
 

@@ -1443,6 +1443,8 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   `installer.nsh` and `appx-extensions.xml` spell the names themselves);
   every `KLEAF_*` variable in `desktop/env.ts` (`SHELL_ENV` for what the
   shell reads, test knobs honoured only in a test build by `readShellEnv`;
+  `SERVICE_TEST_BUILD_ARG`, which a test build forks the service process
+  with so its test-only operations, such as `connectionSettings`, answer;
   `HARNESS_ENV`/`harnessEnv()` for the e2e harness and the CI spike);
   `desktop-settings.json`'s schema and defaults in `desktop/settings.ts`; the
   business file's name, extension and parts in `src/shared/business-file.ts`;

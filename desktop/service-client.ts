@@ -7,15 +7,19 @@ import { utilityProcess, type UtilityProcess } from "electron";
 import type { ApiResponse } from "../service/src/local/http-adapter";
 import type { ServiceMessage } from "../service/src/local/process-adapter";
 import type { LocalChange } from "../service/src/local/service";
+import { SERVICE_TEST_BUILD_ARG } from "./env";
 import { refuse, type ServiceCall } from "./reply";
 
 export function createServiceClient({
   entry,
+  testBuild,
   changed,
   stopped,
 }: {
   /** The service bundle's path. */
   entry: string;
+  /** A test build: the service answers its test-only operations too. */
+  testBuild: boolean;
   /** A change the service committed. */
   changed(change: LocalChange): void;
   /** The process exited: the key went with it. */
@@ -28,7 +32,7 @@ export function createServiceClient({
   const pending = new Map<number, (reply: ApiResponse) => void>();
 
   function start() {
-    const forked = utilityProcess.fork(entry, [], { serviceName: "kleaf local service" });
+    const forked = utilityProcess.fork(entry, testBuild ? [SERVICE_TEST_BUILD_ARG] : [], { serviceName: "kleaf local service" });
     forked.on("message", (message: ServiceMessage) => {
       if ("change" in message) return changed(message.change);
       pending.get(message.id)?.(message.reply);

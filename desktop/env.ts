@@ -42,6 +42,9 @@ export function readShellEnv(env: NodeJS.ProcessEnv, testBuild: boolean): ShellE
   };
 }
 
+/** The argument the main process forks the service process with in a test build, so the service's test-only operations answer. */
+export const SERVICE_TEST_BUILD_ARG = "--kleaf-test-build";
+
 /** What the e2e harness and the CI spike read; the app never does. desktop.yml sets most of them. */
 export const HARNESS_ENV = {
   /** An installed package's executable: the e2e suite drives it instead of this checkout's build. */
