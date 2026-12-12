@@ -1,43 +1,41 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { getPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { NAV_MODULES } from "@/lib/modules";
+import { queryClient } from "@/lib/query-client";
 
-
-vi.mock("@/components/BrandLogo", () => ({
-  default: () => <div>Brand</div>,
-}));
-
-vi.mock("@/components/CommandPalette", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/SidebarUserPopup", () => ({
-  default: () => <div>Sidebar user</div>,
-}));
-
-const unread = vi.hoisted(() => ({ count: 0 }));
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: string) => ({ data: name === "notifications.unreadCount" ? { count: unread.count } : undefined }),
-}));
+/** The local service: the unread count is `unread`, every other read is empty. */
+let unread = 0;
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.endsWith("/notifications.unreadCount") ? { count: unread } : url.endsWith("/notifications.list") ? [] : {}),
+    ),
+  );
+});
+afterEach(() => queryClient.clear());
 
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
   render(
-    <PageActionsProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="*" element={page} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </PageActionsProvider>,
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="*" element={page} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
   );
 
 describe("the shell's sidebar", () => {
@@ -131,31 +129,31 @@ describe("the shell's sidebar", () => {
     expect(container.querySelector("[data-topbar]")).toContainElement(search);
     expect(container.querySelector("[data-desktop-sidebar]")).not.toContainElement(search);
     // The "/" that opens it is always shown, as a hint outside the button's name.
-    expect(search.querySelector("kbd")).toHaveTextContent("/");
-    expect(search.querySelector("kbd")).toHaveAttribute("aria-hidden", "true");
+    expect(within(search).getByText("/")).toHaveAttribute("aria-hidden", "true");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "/ Control+K Meta+K");
   });
 });
 
 describe("the top bar's notification bell", () => {
-  it("names the unread count, shows it as a badge, and reports whether its panel is open", () => {
-    unread.count = 0;
+  it("names the unread count, shows it as a badge, and reports whether its panel is open", async () => {
+    unread = 0;
     const { unmount } = renderShell("/dashboard");
     const quiet = screen.getByRole("button", { name: "Notifications" });
     expect(quiet).toHaveAttribute("aria-expanded", "false");
     expect(quiet).toHaveTextContent("");
     unmount();
+    queryClient.clear();
 
-    unread.count = 3;
+    unread = 3;
     renderShell("/dashboard");
-    const bell = screen.getByRole("button", { name: "Notifications, 3 unread" });
+    const bell = await screen.findByRole("button", { name: "Notifications, 3 unread" });
     expect(bell).toHaveTextContent("3");
     fireEvent.click(bell);
     expect(bell).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(bell);
     expect(bell).toHaveAttribute("aria-expanded", "false");
-    unread.count = 0;
+    unread = 0;
   });
 
   it("opens the notification center beside the page: focus goes in, Escape closes it and gives focus back", async () => {
