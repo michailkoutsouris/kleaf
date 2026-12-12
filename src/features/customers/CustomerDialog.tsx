@@ -4,10 +4,10 @@ import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   Select,
   SelectContent,
-  SelectItem,
   SelectOptions,
   SelectTrigger,
   SelectValue,
@@ -25,7 +25,7 @@ import { customerSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { CUSTOMER_DEFAULTS, defaultContactMethod, type ContactMethod } from "@/shared/vocabularies";
@@ -313,21 +313,18 @@ const CustomerDialog = ({
 
         <FieldSection title={t("Pricing")}>
           <FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-priceListId`}>{t("Price list")}</FieldLabel>
-              <Select none={t("Default prices")} value={priceListId} onValueChange={setPriceListId}>
-                <SelectTrigger id={`${uid}-priceListId`}>
-                  <SelectValue placeholder={t("Default prices")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {priceLists.map((l) => (
-                    <SelectItem key={l.id} value={l.id}>
-                      {l.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <EntityPicker
+              id={`${uid}-priceListId`}
+              label={t("Price list")}
+              options={priceLists.map((list) => ({ value: list.id, label: list.name }))}
+              value={priceListId}
+              onChange={setPriceListId}
+              clearable
+              noneLabel={t("Default prices")}
+              placeholder={t("Default prices")}
+              searchPlaceholder={t("Search")}
+              emptyLabel={t("No matches")}
+            />
             <Field>
               <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit limit")}</FieldLabel>
               <MoneyInput
@@ -340,7 +337,7 @@ const CustomerDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-customerTaxGroupId`}>{t("Tax group")}</FieldLabel>
-              <TaxGroupSelect
+              <TaxGroupPicker
                 id={`${uid}-customerTaxGroupId`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}

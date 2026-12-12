@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -218,7 +218,7 @@ const VehicleSalesListingDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-tax-group`}>{t("Tax group")}</FieldLabel>
-              <TaxGroupSelect id={`${uid}-listing-tax-group`} value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
+              <TaxGroupPicker id={`${uid}-listing-tax-group`} value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
             </Field>
           </FieldRow>
         </FieldSection>

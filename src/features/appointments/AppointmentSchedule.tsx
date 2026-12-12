@@ -10,13 +10,7 @@ import { locationLabel } from "@/features/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { CalendarCheckIcon, CalendarBlankIcon, CalendarXIcon, ColumnsIcon, ListBulletsIcon, LockSimpleIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { EntityPicker } from "@/components/ui/entity-picker";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/state";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -1254,10 +1248,11 @@ export function AppointmentSchedule({
   const [view, setView] = useState<ScheduleView>(isScheduleView(preferences.view) ? preferences.view : "day");
   const { timeZone } = useBusiness();
   const [date, setDate] = useState(() => startOfLocalDay(businessNow(timeZone)));
-  const [locationId, setLocationId] = useState(preferences.locationId ?? "all");
+  // "" is every location.
+  const [locationId, setLocationId] = useState(preferences.locationId ?? "");
   const visiblePersonnel = useMemo(
     () =>
-      locationId === "all"
+      !locationId
         ? activePersonnel
         : activePersonnel.filter((person) => person.locationId === locationId),
     [activePersonnel, locationId],
@@ -1287,10 +1282,10 @@ export function AppointmentSchedule({
 
   useEffect(() => {
     if (
-      locationId !== "all" &&
+      locationId &&
       !locations.some((location) => location.publicId === locationId)
     ) {
-      setLocationId("all");
+      setLocationId("");
     }
   }, [locations, locationId]);
 
@@ -1309,14 +1304,14 @@ export function AppointmentSchedule({
     key: `${person.id}:${toDateValue(columnDate)}`,
     date: columnDate,
     person,
-    locationId: locationId === "all" ? person.locationId ?? undefined : locationId,
+    locationId: locationId || (person.locationId ?? undefined),
   });
   const columns: ScheduleColumn[] =
     view === "week" && weekPerson
       ? Array.from({ length: 7 }, (_, index) => column(weekPerson, addLocalDays(startOfLocalWeek(date), index)))
       : selectedPeople.map((person) => column(person, date));
   const visibleAppointments =
-    locationId === "all"
+    !locationId
       ? appointments
       : appointments.filter(
           (appointment) => appointment.locationId === locationId,
@@ -1358,25 +1353,20 @@ export function AppointmentSchedule({
           data-has-mode={view !== "list" || undefined}
         >
           <div className="kleaf-schedule-location-control">
-            <Select
+            <EntityPicker
+              aria-label={t("Location")}
+              options={locations.map((location) => ({ value: location.publicId, label: locationLabel(location) }))}
               value={locationId}
-              onValueChange={(value) => {
+              onChange={(value) => {
                 setLocationId(value);
                 persist({ locationId: value });
               }}
-            >
-              <SelectTrigger className="w-full" aria-label={t("Location")}>
-                <SelectValue placeholder={t("Location")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("All locations")}</SelectItem>
-                {locations.map((location) => (
-                  <SelectItem key={location.publicId} value={location.publicId}>
-                    {locationLabel(location)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              clearable
+              noneLabel={t("All locations")}
+              placeholder={t("All locations")}
+              searchPlaceholder={t("Search")}
+              emptyLabel={t("No matches")}
+            />
           </div>
           {view !== "list" ? (
             <SegmentedControl

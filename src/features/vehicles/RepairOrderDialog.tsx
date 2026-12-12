@@ -28,7 +28,7 @@ import {
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -639,7 +639,7 @@ const RepairOrderDialog = ({
                       ) : null}
                       <Field>
                         <FieldLabel htmlFor={`${uid}-repair-line-tax-group-${line.key}`}>{t("Tax group")}</FieldLabel>
-                        <TaxGroupSelect
+                        <TaxGroupPicker
                           id={`${uid}-repair-line-tax-group-${line.key}`}
                           value={line.taxGroupId}
                           onChange={(taxGroupId) => updateLine(index, { taxGroupId })}

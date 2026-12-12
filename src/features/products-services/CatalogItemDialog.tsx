@@ -31,7 +31,7 @@ import ProductSuppliersManager from "./ProductSuppliersManager";
 import ProductBundleManager from "./ProductBundleManager";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
@@ -350,7 +350,7 @@ const CatalogItemDialog = ({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${uid}-taxGroupId`}>{t("Tax group")}</FieldLabel>
-              <TaxGroupSelect
+              <TaxGroupPicker
                 id={`${uid}-taxGroupId`}
                 value={formState.taxGroupId || taxSettings.defaultTaxGroup || ""}
                 onChange={(value) => handleInputChange("taxGroupId", value)}

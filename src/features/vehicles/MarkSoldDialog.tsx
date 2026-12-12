@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
@@ -97,7 +97,7 @@ const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
           <DatePickerField label={t("Sold On")} value={soldAt} onChange={setSoldAt} required placeholder={t("Pick a date")} />
           <Field>
             <FieldLabel htmlFor={`${uid}-mark-sold-tax-group`}>{t("Tax group")}</FieldLabel>
-            <TaxGroupSelect
+            <TaxGroupPicker
               id={`${uid}-mark-sold-tax-group`}
               value={taxGroupId}
               onChange={setTaxGroupId}

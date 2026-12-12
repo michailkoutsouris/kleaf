@@ -18,7 +18,7 @@ import { NumberInput } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { SlidersHorizontalIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
@@ -395,7 +395,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                       <FieldRow id={moreId}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
-                          <TaxGroupSelect
+                          <TaxGroupPicker
                             id={`${uid}-quote-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateRow(index, { taxGroupId })}

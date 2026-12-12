@@ -39,7 +39,7 @@ import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons
 import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { maxLengths } from "@/lib/validation";
@@ -498,7 +498,7 @@ const CustomerSaleDialog = ({
                       <FieldRow id={moreId}>
                         <Field>
                           <FieldLabel htmlFor={`${uid}-sale-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
-                          <TaxGroupSelect
+                          <TaxGroupPicker
                             id={`${uid}-sale-line-tax-group-${index}`}
                             value={row.taxGroupId}
                             onChange={(taxGroupId) => updateItemRow(index, { taxGroupId })}

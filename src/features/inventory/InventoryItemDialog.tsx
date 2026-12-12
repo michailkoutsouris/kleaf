@@ -2,7 +2,7 @@ import { useState, useMemo, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import BarcodeScanButton from "./BarcodeScanButton";
-import CategoryDialog from "./CategoryDialog";
+import { useCategoryPicker } from "./category-picker";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -21,18 +21,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INVENTORY_ITEM_STATUS, TRACKING_MODE, compareCategories } from "./inventory-ui";
+import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
+import { saveInventoryItem, type InventoryItem, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
-import { MODULES } from "@/lib/modules";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
@@ -50,7 +49,7 @@ import {
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
 import { profitMargin } from "@/shared/margin";
@@ -112,19 +111,7 @@ const InventoryItemDialog = ({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
-  const { data: listedCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, { enabled: open });
-  const categories = useMemo(() => [...(listedCategories ?? [])].sort(compareCategories), [listedCategories]);
-  // Categories created via the sidecar quick-add, merged into the dropdown.
-  const [extraCategories, setExtraCategories] = useState<InventoryCategory[]>(
-    [],
-  );
-  const allCategories = useMemo(
-    () => [
-      ...categories,
-      ...extraCategories.filter((e) => !categories.some((c) => c.id === e.id)),
-    ],
-    [categories, extraCategories],
-  );
+  const categoryPicker = useCategoryPicker({ value: categoryId, onChange: setCategoryId, enabled: open });
   const [unit, setUnit] = useState(DEFAULT_UNIT);
   const unitOptions = getUnitSelectOptions(getInventoryUnitOptions(), unit);
   const [status, setStatus] = useState<InventoryItemStatus>("active");
@@ -159,7 +146,7 @@ const InventoryItemDialog = ({
       setBarcode(item.barcode || "");
       setName(item.name);
       setDescription(item.description || "");
-      setCategoryId(item.categoryId?.toString() || "");
+      setCategoryId(item.categoryId ?? "");
       setUnit(normalizeInventoryUnitValue(item.unit));
       setStatus(item.status);
       setWarehouseLocation(item.warehouseLocation || "");
@@ -320,14 +307,6 @@ const InventoryItemDialog = ({
     }
   };
 
-  const handleCategoryCreated = (created?: InventoryCategory) => {
-    if (!created) return;
-    setExtraCategories((prev) =>
-      prev.some((c) => c.id === created.id) ? prev : [...prev, created],
-    );
-    setCategoryId(created.id.toString());
-  };
-
   const handleSupplierCreated = (created: InventorySupplier) => {
     setExtraSuppliers((prev) =>
       prev.some((s) => s.id === created.id) ? prev : [...prev, created],
@@ -352,19 +331,7 @@ const InventoryItemDialog = ({
 
   const sidecarActions: SidecarAction[] = [
     supplierQuickAdd(handleSupplierCreated),
-    {
-      id: "category",
-      label: t("New category"),
-      icon: MODULES.inventory.icon,
-      render: ({ close }) => (
-        <CategoryDialog
-          open
-          sortOrder={allCategories.length}
-          onClose={close}
-          onSaved={handleCategoryCreated}
-        />
-      ),
-    },
+    categoryPicker.quickAdd,
     locationPicker.quickAdd,
   ];
 
@@ -438,21 +405,7 @@ const InventoryItemDialog = ({
           </Field>
 
           <FieldRow>
-            <Field>
-              <FieldLabel>{t("Category")}</FieldLabel>
-              <Select none={t("No category")} value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {allCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id.toString()}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <EntityPicker id={`${uid}-categoryId`} label={t("Category")} {...categoryPicker.picker} clearable noneLabel={t("No category")} />
 
             <Field>
               <FieldLabel>{t("Unit")}</FieldLabel>
@@ -527,7 +480,7 @@ const InventoryItemDialog = ({
             {/* The item's default tax group: its purchase and repair-order lines start from it. */}
             <Field>
               <FieldLabel htmlFor={`${uid}-taxGroupId`}>{t("Tax group")}</FieldLabel>
-              <TaxGroupSelect
+              <TaxGroupPicker
                 id={`${uid}-taxGroupId`}
                 value={taxGroupId}
                 onChange={setTaxGroupId}

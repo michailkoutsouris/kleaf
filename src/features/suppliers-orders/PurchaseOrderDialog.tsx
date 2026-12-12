@@ -40,7 +40,7 @@ import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type Pur
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { maxLengths } from "@/lib/validation";
 import { purchaseOrderSchema } from "./form-schemas";
@@ -464,7 +464,7 @@ const PurchaseOrderDialog = ({
                         <FieldRow id={moreId}>
                           <Field>
                             <FieldLabel htmlFor={`${uid}-po-line-tax-group-${lineId}`}>{t("Tax group")}</FieldLabel>
-                            <TaxGroupSelect
+                            <TaxGroupPicker
                               id={`${uid}-po-line-tax-group-${lineId}`}
                               value={item.taxGroupId ?? ""}
                               onChange={(taxGroupId) => lines.update(index, { taxGroupId })}

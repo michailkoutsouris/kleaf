@@ -7,7 +7,7 @@ import {
 } from "./calendar-shared";
 import { CalendarFormDialog } from "./LocalCalendarsDialog";
 import { ColorInput } from "@/components/ui/color-input";
-import { useAddedRecords } from "@/components/ui/entity-picker";
+import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
@@ -15,13 +15,6 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CalendarIcon } from "@/components/ui/phosphor-icons";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { RecurrenceFields, recurrenceError } from "@/components/ui/recurrence-fields";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -258,24 +251,15 @@ export function CalendarEventDialog({
             ) : null}
           </Field>
 
-          <Field>
-            <FieldLabel>{t("Calendar")}</FieldLabel>
-            <Select
-              value={values.calendarId ?? resolvedDefaultCalendarId}
-              onValueChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {allCalendars.map((calendar) => (
-                  <SelectItem key={calendar.id} value={calendar.id}>
-                    {sourceTitle(calendar)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          <EntityPicker
+            id={`${uid}-calendar`}
+            label={t("Calendar")}
+            options={allCalendars.map((calendar) => ({ value: calendar.id, label: sourceTitle(calendar) }))}
+            value={values.calendarId ?? resolvedDefaultCalendarId}
+            onChange={(value) => updateValue("calendarId", value as CalendarSourceId)}
+            searchPlaceholder={t("Search")}
+            emptyLabel={t("No matches")}
+          />
         </FieldSection>
 
         <FieldSection title={t("When")}>
