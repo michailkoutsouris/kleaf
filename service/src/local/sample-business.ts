@@ -4,6 +4,9 @@
 // same validation, idempotency and History as the window's own saves, and the
 // file stays valid as the schema changes. `bun run sample` (scripts/sample-business.ts)
 // is the command; the sample-only passphrase and recovery key are in CONTRIBUTING.md.
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
+import type { RpcArgsOf } from "../../../src/shared/rpc-schemas";
+import type { RpcResult } from "../routes/registry";
 import { createHash } from "node:crypto";
 
 import { COUNTRY_PRESETS } from "../../../src/shared/country-presets";
@@ -74,7 +77,7 @@ const latin = (text: string) =>
 // A 1x1 PNG in each of two colours: the sample's attachments (avatars).
 const PNG = (rgb: string) => {
   const hex = `89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415408d763${rgb}0000000301010033c5b8e30000000049454e44ae426082`;
-  return { mimeType: "image/png", data: Buffer.from(hex, "hex").toString("base64") };
+  return { mimeType: "image/png" as const, data: Buffer.from(hex, "hex").toString("base64") };
 };
 
 export type SampleOptions = {
@@ -105,11 +108,12 @@ export async function generateSampleBusiness(service: LocalService, path: string
   });
   if (recoveryKey !== SAMPLE_RECOVERY_KEY) throw new Error(`The sample recovery key is now ${recoveryKey}: update SAMPLE_RECOVERY_KEY and the docs`);
 
-  const read = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
+  const read = <N extends RpcName>(name: N, args = {} as Omit<RpcArgsOf<N>, "clientMutationId">) =>
+    service.dispatch(name, args, "desktop") as Promise<RpcResult<N>>;
   // A mutation may not carry undefined values, so optional fields left unset are dropped.
-  const write = async (name: string, args: Record<string, unknown>) => {
+  const write = async <N extends RpcName>(name: N, args: Omit<RpcArgsOf<N>, "clientMutationId">) => {
     counts[name] = (counts[name] ?? 0) + 1;
-    return (await service.dispatch(name, { clientMutationId: `sample-${seed}-${++mutations}`, ...JSON.parse(JSON.stringify(args)) }, "desktop")) as any;
+    return (await service.dispatch(name, { clientMutationId: `sample-${seed}-${++mutations}`, ...JSON.parse(JSON.stringify(args)) }, "desktop")) as RpcResult<N>;
   };
 
   /** A public id the sample chooses itself: S, the seed and a running number (PREFIX-XXXXXXXX). */
@@ -138,7 +142,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const garage = await write("locations.upsertLocation", { name: "Συνεργείο", type: "garage", ...address() });
 
   const priceList = await write("priceLists.upsertPriceList", { name: "Χονδρική", adjustmentPercent: -10, notes: "Δείγμα" });
-  const customers: any[] = [];
+  const customers: RpcResult<"customers.upsertCustomer">[] = [];
   for (let i = 0; i < 12; i++) {
     const business = i % 3 === 0;
     const name = person();
@@ -161,7 +165,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     await write("customers.updateCustomerAvatar", { id: customer.publicId, file: PNG(i ? "60a0f0" : "f06040"), expectedVersion: customer.version });
   }
 
-  const suppliers: any[] = [];
+  const suppliers: RpcResult<"suppliers.upsertSupplier">[] = [];
   for (const [name, type] of [
     // Types and terms the supplier form offers (SupplierDialog's lists).
     ["Ανταλλακτικά Δείγμα ΑΕ", "distributor"],
@@ -206,7 +210,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const coolant = await item("CLT-01", "Αντιψυκτικό (1L)", { categoryId: fluids.id, costPrice: 4, sellingPrice: 9, currentStock: 18, minimumStock: 6 });
   await write("inventory.createStockMovement", { itemId: wipers.id, movementType: "out", quantity: 2, notes: "Χρήση στο συνεργείο" });
 
-  const catalog = (name: string, price: number, itemType: string, unitLabel: string, extra: Record<string, unknown> = {}) =>
+  const catalog = (name: string, price: number, itemType: "product" | "service" | "bundle", unitLabel: string, extra: Record<string, unknown> = {}) =>
     write("catalog.upsertCatalogItem", { customName: name, defaultPrice: price, itemType, unitLabel, manualTemplate: { templateName: name }, ...extra });
   const service_ = await catalog("Σέρβις αυτοκινήτου", 80, "service", "service", { appointmentDurationMinutes: 60, locationId: garage.publicId });
   const labour = await catalog("Εργασία συνεργείου", 40, "service", "hour", { locationId: garage.publicId });
@@ -220,7 +224,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     items: [{ catalogItemId: labour.id, minQuantity: 5, unitPrice: 32 }],
   });
 
-  const lineOf = (order: any, item: any) => order.items.find((line: any) => line.itemId === item.id).id;
+  const lineOf = (order: RpcResult<"purchaseOrders.upsertPurchaseOrder">, item: { id: string }) => order.items!.find((line) => line.itemId === item.id)!.id;
   const received = await write("purchaseOrders.upsertPurchaseOrder", {
     supplierId: oilSupplier.id, locationId: warehouse.publicId, status: "ordered", orderDate: day(-40), expectedDate: day(-35),
     items: [{ itemId: oil.id, quantityOrdered: 30, unitPrice: 6.5 }, { itemId: coolant.id, quantityOrdered: 12, unitPrice: 4 }],
@@ -271,7 +275,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("recurringExpenses.upsertRecurringExpense", { name: "Ίντερνετ", amount: 35, cadence: "monthly", nextDueDate: day(4), supplierId: power.id });
   await write("recurringExpenses.upsertRecurringExpense", { name: "Ασφάλεια καταστήματος", amount: 420, cadence: "yearly", nextDueDate: day(90) });
 
-  const sales: { id: string; customer: any }[] = [];
+  const sales: { id: string; customer: (typeof customers)[number] | null }[] = [];
   for (let i = 0; i < 24; i++) {
     const id = sid("SAL", i);
     const customer = rng.next() < 0.8 ? rng.pick(customers) : null;
@@ -311,7 +315,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("quotes.convertToSale", { id: quotes[3].id, saleDate: day(-1), paymentMethod: "card", expectedVersion: quotes[3].version });
 
   const weekdays = Object.fromEntries(["1", "2", "3", "4", "5", "6", "7"].map((d) => [d, { enabled: Number(d) <= 5, start: "09:00", end: "17:00" }]));
-  const staff: any[] = [];
+  const staff: RpcResult<"personnel.upsertPersonnel">[] = [];
   for (const [role, location] of [["Μηχανικός", garage], ["Μηχανικός", garage], ["Πωλήσεις", store], ["Υποδοχή", store]] as const) {
     const name = person();
     staff.push(
@@ -371,7 +375,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   }
 
   const plate = () => `${rng.pick(["ΙΚΧ", "ΝΑΡ", "ΖΚΤ"])}-${rng.int(1000, 9999)}`;
-  const vehicle = (ownership: string, extra: Record<string, unknown> = {}) =>
+  const vehicle = (ownership: "customer" | "dealer_stock" | "rental_fleet", extra: Record<string, unknown> = {}) =>
     write("vehicles.upsertVehicle", {
       ownership, ...rng.pick(CAR_MODELS), year: rng.int(2012, 2024), licensePlate: plate(), mileage: rng.int(5, 180) * 1000,
       fuelType: rng.pick(["petrol", "diesel", "hybrid"]), locationId: garage.publicId, ...extra,
@@ -399,14 +403,14 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const converted = await write("serviceAppointments.convertAppointmentToRepairOrder", { id: appointments[5].publicId, expectedVersion: appointments[5].version });
 
   const repairLines = () => [
-    { lineType: "labor", productServiceId: labour.id, quantity: rng.int(1, 3), unitPrice: 40 },
-    { lineType: "part", inventoryItemId: rng.pick([pads, filter, bulbs]).id, quantity: 1, unitPrice: 20 },
+    { lineType: "labor" as const, productServiceId: labour.id, quantity: rng.int(1, 3), unitPrice: 40 },
+    { lineType: "part" as const, inventoryItemId: rng.pick([pads, filter, bulbs]).id, quantity: 1, unitPrice: 20 },
   ];
   const done = await write("repairOrders.upsertRepairOrder", { vehicleId: owned[0].id, customerId: customers[0].publicId, technicianId: mechanic.publicId, status: "in_progress", items: repairLines() });
   await write("repairOrders.completeRepairOrder", { id: done.id, expectedVersion: done.version });
   await write("invoices.createRepairOrderInvoice", { id: done.id, paymentMethod: "card", issueDate: day(0) });
   await write("repairOrders.upsertRepairOrder", { vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: otherMechanic.publicId, status: "in_progress", items: repairLines() });
-  const convertedOrder = await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId });
+  const convertedOrder = (await read("repairOrders.getRepairOrder", { id: converted.repairOrderPublicId }))!;
   await write("repairOrders.upsertRepairOrder", { id: convertedOrder.id, expectedVersion: convertedOrder.version, vehicleId: owned[1].id, customerId: customers[1].publicId, technicianId: convertedOrder.technicianId, status: "draft", items: repairLines() });
   await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "wash", notes: "Πελάτης χωρίς ραντεβού" });
   const parking = await write("checkInLog.addEntry", { vehiclePlate: plate(), entryType: "parking" });
@@ -415,7 +419,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const closedRental = await write("rentalAgreements.upsertRentalAgreement", {
     vehicleId: fleet[0].id, customerId: customers[5].publicId, pickupAt: day(-12), expectedReturnAt: day(-8), dailyRate: 45, agreementStatus: "active",
   });
-  await write("invoices.createVehicleRentalInvoice", { id: closedRental.id, actualReturnAt: day(-8), returnMileage: fleet[0].mileage + 640, paymentMethod: "card" });
+  await write("invoices.createVehicleRentalInvoice", { id: closedRental.id, actualReturnAt: day(-8), returnMileage: (fleet[0].mileage ?? 0) + 640, paymentMethod: "card" });
   await write("rentalAgreements.upsertRentalAgreement", {
     vehicleId: fleet[1].id, customerId: customers[6].publicId, pickupAt: day(-2), expectedReturnAt: day(3), dailyRate: 40, agreementStatus: "active",
   });
@@ -424,7 +428,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   });
   await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[0].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
   const sold = await write("vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: forSale[1].id, listingStatus: "available", askingPrice: rng.int(80, 160) * 100 });
-  await write("invoices.createVehicleSaleInvoice", { id: sold.id, soldToCustomerId: customers[8].publicId, soldPrice: sold.askingPrice - 500, soldAt: day(-5), paymentMethod: "transfer" });
+  await write("invoices.createVehicleSaleInvoice", { id: sold.id, soldToCustomerId: customers[8].publicId, soldPrice: sold.askingPrice! - 500, soldAt: day(-5), paymentMethod: "transfer" });
 
   for (let i = 0; i < 5; i++) {
     const guest = person();
@@ -443,10 +447,10 @@ export async function generateSampleBusiness(service: LocalService, path: string
   const cents = (amount: number) => Math.round(amount * 100) / 100;
   const allSales = await read("customerSales.listCustomerSales");
   for (let offset = -6; offset <= -1; offset++) {
-    const daySales = allSales.filter((sale: any) => sale.date === day(offset));
+    const daySales = allSales.filter((sale) => sale.date === day(offset));
     if (!daySales.length) continue;
-    const total = cents(daySales.reduce((sum: number, sale: any) => sum + sale.amount, 0));
-    const cash = cents(daySales.filter((sale: any) => sale.paymentMethod === "cash").reduce((sum: number, sale: any) => sum + sale.amount, 0));
+    const total = cents(daySales.reduce((sum, sale) => sum + sale.amount, 0));
+    const cash = cents(daySales.filter((sale) => sale.paymentMethod === "cash").reduce((sum, sale) => sum + sale.amount, 0));
     await write("registerClosures.upsertRegisterClosure", {
       locationId: store.publicId, date: day(offset), openingCash: 100, cashSales: cash, cardSales: cents(total - cash),
       totalSales: total, closingCash: cents(100 + cash),
