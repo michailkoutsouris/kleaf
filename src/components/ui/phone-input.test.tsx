@@ -1,29 +1,10 @@
 import * as React from "react";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { PhoneInput } from "@/components/ui/phone-input";
-
-const i18nState = vi.hoisted(() => ({
-  language: "en" as "en" | "el",
-}));
-
-const translations = {
-  en: {
-    "Enter number": "Enter number",
-  },
-  el: {
-    "Enter number": "Εισαγάγετε αριθμό",
-  },
-} as const;
-
-vi.mock("@/lib/i18n", () => ({
-  getLanguage: () => i18nState.language,
-  useLanguage: () => i18nState.language,
-  t: (key: keyof (typeof translations)["en"]) =>
-    translations[i18nState.language][key] || key,
-}));
+import { setLanguage, t } from "@/lib/i18n";
 
 function ControlledPhoneInput({
   country,
@@ -47,19 +28,15 @@ function ControlledPhoneInput({
 }
 
 describe("PhoneInput", () => {
-  beforeEach(() => {
-    i18nState.language = "en";
-  });
-
   it("shows the default country's flag and writes nothing on mount", () => {
     render(<ControlledPhoneInput country="GR" />);
 
     expect(screen.getByTestId("phone-value")).toHaveTextContent("");
     expect(screen.getByRole("textbox")).toHaveValue("");
-    expect(document.querySelector('[data-country="gr"]')).toHaveTextContent("🇬🇷");
+    expect(screen.getByText("🇬🇷")).toBeInTheDocument();
   });
 
-  it("preselects legacy values and updates the displayed flag from the number", () => {
+  it("shows the flag of the number's own country, not the default one", () => {
     render(
       <ControlledPhoneInput
         country="GR"
@@ -68,7 +45,7 @@ describe("PhoneInput", () => {
     );
 
     expect(screen.getByDisplayValue("+4915112345678")).toBeInTheDocument();
-    expect(document.querySelector('[data-country="de"]')).toHaveTextContent("🇩🇪");
+    expect(screen.getByText("🇩🇪")).toBeInTheDocument();
   });
 
   it("emits normalized E.164 values as the user types", async () => {
@@ -87,12 +64,10 @@ describe("PhoneInput", () => {
     });
   });
 
-  it("localizes the placeholder copy", () => {
+  it("words its placeholder in the interface language", () => {
+    setLanguage("el");
     render(<PhoneInput />);
-    expect(screen.getByPlaceholderText("Enter number")).toBeInTheDocument();
-
-    i18nState.language = "el";
-    render(<PhoneInput />);
-    expect(screen.getByPlaceholderText("Εισαγάγετε αριθμό")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(t("Enter number", undefined, "el"))).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Enter number")).not.toBeInTheDocument();
   });
 });

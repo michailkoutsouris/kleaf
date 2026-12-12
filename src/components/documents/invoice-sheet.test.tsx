@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { invoiceDocument } from "@/features/invoicing/invoice-document";
 import type { InvoiceRecord } from "@/features/invoicing/invoices-storage";
+import { documentWording } from "@/shared/document-wording";
+
+// The labels the service snapshots on a Greek invoice as it is issued.
+const GREEK = documentWording("el");
 
 const GREEK_INVOICE: InvoiceRecord = {
   id: "INV-AAAABBBB",
@@ -59,42 +63,7 @@ const GREEK_INVOICE: InvoiceRecord = {
     payableAmount: 124,
     currency: "EUR",
   },
-  labels: {
-    title: "Τιμολόγιο Πώλησης",
-    invoiceNumber: "Αρ. παραστατικού",
-    issueDate: "Ημερομηνία έκδοσης",
-    dueDate: "Ημερομηνία λήξης",
-    issuer: "Εκδότης",
-    customer: "Πελάτης",
-    contactName: "Επαφή",
-    taxId: "ΑΦΜ",
-    taxOffice: "ΔΟΥ",
-    registryNumber: "Αριθμός ΓΕΜΗ",
-    profession: "Επάγγελμα",
-    address: "Διεύθυνση",
-    description: "Περιγραφή",
-    quantity: "Ποσ.",
-    unit: "Μον.",
-    unitPrice: "Τιμή μον.",
-    discount: "Έκπτωση",
-    vatRate: "ΦΠΑ",
-    net: "Καθαρή αξία",
-    vat: "Ποσό ΦΠΑ",
-    gross: "Σύνολο",
-    subtotal: "Καθαρή αξία",
-    totalVat: "Σύνολο ΦΠΑ",
-    grandTotal: "Πληρωτέο",
-    paymentMethod: "Τρόπος πληρωμής",
-    notes: "Σημειώσεις",
-    sourceMetadata: "Στοιχεία πηγής",
-    currency: "Νόμισμα",
-    paymentMethods: {
-      cash: "Μετρητά",
-      card: "Κάρτα",
-      transfer: "Τραπεζική μεταφορά",
-      other: "Άλλο",
-    },
-  },
+  labels: { title: "Τιμολόγιο Πώλησης", registryNumber: "Αριθμός ΓΕΜΗ", ...GREEK.labels, paymentMethods: GREEK.paymentMethods },
   sourceMetadata: [{ label: "Αρ. πώλησης", value: "SAL-AAAABBBB" }],
   createdAt: 1777459200000,
 };
@@ -127,16 +96,15 @@ describe("an invoice's sheet", () => {
     expect(screen.getByText("Ενδοκοινοτική παράδοση: απαλλαγή ΦΠΑ, άρθρο 138 Οδηγίας 2006/112/ΕΚ")).toBeInTheDocument();
   });
 
-
   it("renders saved Greek invoice labels independent of app UI language", () => {
     render(<DocumentSheet document={invoiceDocument(GREEK_INVOICE)} />);
 
     expect(
       screen.getByText("Τιμολόγιο Πώλησης INV-AAAABBBB"),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("ΑΦΜ")).toHaveLength(2);
-    expect(screen.getByText("Πληρωτέο")).toBeInTheDocument();
-    expect(screen.getByText("Τραπεζική μεταφορά")).toBeInTheDocument();
+    expect(screen.getAllByText(GREEK.labels.taxId)).toHaveLength(2);
+    expect(screen.getByText(GREEK.labels.grandTotal)).toBeInTheDocument();
+    expect(screen.getByText(GREEK.paymentMethods.transfer)).toBeInTheDocument();
   });
 
   it("prints a German document's template wording in German, with no Greek or English left in it (SPE-9)", () => {

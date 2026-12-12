@@ -15,21 +15,15 @@ import type { InvoiceRecord } from "@/features/invoicing/invoices-storage";
 import { quoteDocument } from "@/features/quotes/quote-document";
 import type { QuoteRecord } from "@/features/quotes/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
+import { documentWording } from "@/shared/document-wording";
 import { pdfText } from "@/test/pdf-text";
 
 const GREEK: DocumentNotice = { nonFiscal: true, text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" } };
 const BILINGUAL = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT";
 const NEUTRAL: DocumentNotice = { nonFiscal: false, text: { en: "This document has not been registered with or checked by any tax authority." } };
 
-const LABELS = {
-  invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer",
-  contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", registryNumber: "Registry", profession: "Profession",
-  address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price",
-  discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal",
-  totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes",
-  sourceMetadata: "Source details", currency: "Currency",
-  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
-};
+const { labels, paymentMethods } = documentWording("en");
+const LABELS = { ...labels, paymentMethods };
 
 const invoice = (notice: DocumentNotice, language: "el" | "en" = "el") =>
   ({
@@ -104,9 +98,9 @@ describe("an ordinary document", () => {
 
 describe("a document under Other", () => {
   it("prints the neutral notice, in English when the document's language has none", async () => {
-    expect((await invoicePdf(invoice(NEUTRAL, "el"))).text).toContain(NEUTRAL!.text.en);
-    expect(sheet(invoice(NEUTRAL, "en"))).toContain(NEUTRAL!.text.en);
-    expect((await quotePdf(quote(NEUTRAL))).text).toContain(NEUTRAL!.text.en);
+    expect((await invoicePdf(invoice(NEUTRAL, "el"))).text).toContain(NEUTRAL.text.en);
+    expect(sheet(invoice(NEUTRAL, "en"))).toContain(NEUTRAL.text.en);
+    expect((await quotePdf(quote(NEUTRAL))).text).toContain(NEUTRAL.text.en);
   });
 });
 

@@ -1,43 +1,14 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CountryPicker } from "@/components/ui/country-picker";
-
-const i18nState = vi.hoisted(() => ({
-  language: "en" as "en" | "el" | "de",
-}));
-
-const translations = {
-  en: {
-    "Select a country": "Select a country",
-    "Search country": "Search country",
-    "No country found": "No country found",
-    None: "None",
-  },
-  el: {
-    "Select a country": "Επιλέξτε χώρα",
-    "Search country": "Αναζήτηση χώρας",
-    "No country found": "Δεν βρέθηκε χώρα",
-    None: "Καμία",
-  },
-} as const;
-
-vi.mock("@/lib/i18n", () => ({
-  getLanguage: () => i18nState.language,
-  useLanguage: () => i18nState.language,
-  t: (key: keyof (typeof translations)["en"]) =>
-    (translations as Record<string, Record<string, string>>)[i18nState.language]?.[key] || key,
-}));
+import { setLanguage, t } from "@/lib/i18n";
 
 const noop = () => {};
 
 describe("CountryPicker", () => {
-  beforeEach(() => {
-    i18nState.language = "en";
-  });
-
-  it("reads legacy values as their country and shows the localized label", () => {
+  it("reads a country typed by its name and shows it in the interface language", () => {
     render(<CountryPicker value="Ελλάδα" onChange={noop} />);
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Greece");
@@ -67,34 +38,35 @@ describe("CountryPicker", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
-  it("uses Greek labels while keeping English aliases searchable", async () => {
-    i18nState.language = "el";
+  it("uses Greek labels while keeping English names searchable", async () => {
+    setLanguage("el");
     const user = userEvent.setup();
 
     render(<CountryPicker value="" clearable onChange={noop} />);
 
     await user.click(screen.getByRole("combobox"));
 
-    const searchInput = screen.getByPlaceholderText("Αναζήτηση χώρας");
+    const noCountry = t("No country found", undefined, "el");
+    const searchInput = screen.getByPlaceholderText(t("Search country", undefined, "el"));
     await user.type(searchInput, "Atlantis");
-    expect(screen.getByText("Δεν βρέθηκε χώρα")).toBeInTheDocument();
+    expect(screen.getByText(noCountry)).toBeInTheDocument();
 
     await user.clear(searchInput);
     await user.type(searchInput, "Greece");
 
-    expect(screen.queryByText("Δεν βρέθηκε χώρα")).not.toBeInTheDocument();
+    expect(screen.queryByText(noCountry)).not.toBeInTheDocument();
     expect(screen.getByText("Ελλάδα")).toBeInTheDocument();
   });
 
   it("names countries through the platform in any interface language, searchable by that name", async () => {
-    i18nState.language = "de";
+    setLanguage("de");
     const user = userEvent.setup();
 
     render(<CountryPicker value="GRC" onChange={noop} />);
     expect(screen.getByRole("combobox")).toHaveTextContent("Griechenland");
 
     await user.click(screen.getByRole("combobox"));
-    await user.type(screen.getByPlaceholderText("Search country"), "Deutschland");
+    await user.type(screen.getByPlaceholderText(t("Search country", undefined, "de")), "Deutschland");
     expect(screen.getByText("Deutschland")).toBeInTheDocument();
   });
 });
