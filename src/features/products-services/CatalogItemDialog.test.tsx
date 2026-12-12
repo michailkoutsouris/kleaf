@@ -1,16 +1,16 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CatalogItemDialog from "./CatalogItemDialog";
 import type { ProductServiceTemplate, StoreCatalogItem } from "./catalog-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const code = (id: string, rate: number, label: string) => ({ id, label: { en: label }, rate, kind: "standard", note: {}, applyOnTop: false });
+const code = (id: string, rate: number, label: string) => ({ id, label: { en: label }, rate, kind: "standard" as const, note: {}, applyOnTop: false });
 /** A business file in euros, with the tax groups a Greek business file's setup seeded. */
-const SETTINGS = {
+const SETTINGS: RpcFixture<"settings.getSettings"> = {
   version: 1,
   currency: "EUR",
   taxCodes: [code("vat-24", 24, "VAT 24%"), code("vat-13", 13, "VAT 13%")],
@@ -21,30 +21,17 @@ const SETTINGS = {
   defaultTaxGroup: "vat-24",
 };
 
-/** The local service: no lists of its own; a catalog save answers the fixture and is kept in `saves`. */
-let saves: Array<Record<string, unknown>> = [];
+/** The local service: no lists of its own; a catalog save answers the fixture. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  saves = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "settings.getSettings") return Response.json(SETTINGS);
-      if (rpc === "catalog.upsertCatalogItem") {
-        saves.push(JSON.parse(String(init.body)));
-        return Response.json(catalogItemFixture);
-      }
-      return Response.json(rpc.includes(".list") ? [] : null);
-    }),
-  );
+  service = serveRpc({ "settings.getSettings": SETTINGS, "catalog.upsertCatalogItem": () => catalogItemFixture });
 });
-afterEach(() => queryClient.clear());
 
-const render = (ui: ReactElement) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+const render = (ui: ReactElement) => renderInApp(ui, { business: { currency: "EUR" } });
 /** The one catalog save, once it is sent. */
 const saved = async () => {
-  await waitFor(() => expect(saves).toHaveLength(1));
-  return saves[0];
+  await waitFor(() => expect(service.sent("catalog.upsertCatalogItem")).toHaveLength(1));
+  return service.sent("catalog.upsertCatalogItem")[0];
 };
 
 const templateFixture: ProductServiceTemplate = {

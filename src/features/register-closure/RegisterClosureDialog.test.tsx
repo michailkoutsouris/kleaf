@@ -1,5 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,35 +6,26 @@ import RegisterClosureDialog, {
   type RegisterClosureReconciliationData,
   type RegisterClosureRecord,
 } from "./RegisterClosureDialog";
-import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 const toastSpy = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
-/** The local service: settings in euros, `locations` to pick from; every write is kept in `writes`. */
-let locations = [{ publicId: "LOC-1", name: "Main store", code: null, isDefault: false }];
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: `locations` to pick from. */
+let locations: RpcFixture<"locations.listLocations"> = [];
+let service: ReturnType<typeof serveRpc>;
+/** Every closure save sent. */
+const saves = () => service.sent("registerClosures.upsertRegisterClosure");
 beforeEach(() => {
   locations = [{ publicId: "LOC-1", name: "Main store", code: null, isDefault: false }];
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "locations.listLocations") return Response.json(locations);
-      if (rpc.includes(".list")) return Response.json([]);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json(null);
-    }),
-  );
+  service = serveRpc({ "locations.listLocations": () => locations });
   // 23:30 on 30 November in the business's Los Angeles is already 1 December on a UTC computer.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
 });
 afterEach(() => {
   vi.useRealTimers();
-  queryClient.clear();
 });
 
 /** Today in the business time zone. */
@@ -93,12 +83,9 @@ const fillMoney = (field: keyof typeof FIELDS, value: string) => {
 const renderDialog = (
   props: Partial<ComponentProps<typeof RegisterClosureDialog>> = {},
 ) =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RegisterClosureDialog open onClose={vi.fn()} baseRegisterAmount={50} reconciliation={reconciliationFixture} {...props} />
-    </QueryClientProvider>,
-    { wrapper: businessWrapper({ timeZone: "America/Los_Angeles", currency: "EUR" }) },
-  );
+  renderInApp(<RegisterClosureDialog open onClose={vi.fn()} baseRegisterAmount={50} reconciliation={reconciliationFixture} {...props} />, {
+    business: { timeZone: "America/Los_Angeles", currency: "EUR" },
+  });
 
 describe("RegisterClosureDialog", () => {
   it("shows today's expected values and defaults the opening float on create", async () => {
@@ -168,7 +155,7 @@ describe("RegisterClosureDialog", () => {
     // The reason sits where the location is picked, not in a toast.
     expect(await screen.findByText("Location is required")).toBeInTheDocument();
     expect(toastSpy).not.toHaveBeenCalled();
-    expect(writes).toEqual([]);
+    expect(saves()).toEqual([]);
   });
 
   it("requires a note when the drawer variance is €1 or more", async () => {
@@ -189,7 +176,7 @@ describe("RegisterClosureDialog", () => {
         screen.getByText("Add a note explaining the cash drawer difference"),
       ).toBeInTheDocument();
     });
-    expect(writes).toEqual([]);
+    expect(saves()).toEqual([]);
 
     fireEvent.change(screen.getByRole("textbox", { name: "Notes" }), {
       target: { value: "Cash drop to the safe at noon" },
@@ -198,7 +185,7 @@ describe("RegisterClosureDialog", () => {
       screen.getByRole("button", { name: /Add Register Closure/ }),
     );
 
-    await waitFor(() => expect(writes.map(({ rpc }) => rpc)).toEqual(["registerClosures.upsertRegisterClosure"]));
+    await waitFor(() => expect(saves()).toHaveLength(1));
   });
 
   it("back-derives the missing tender from a typed total, keeping all three editable", () => {
@@ -267,20 +254,17 @@ describe("RegisterClosureDialog", () => {
     );
 
     await waitFor(() =>
-      expect(writes).toEqual([
-        {
-          rpc: "registerClosures.upsertRegisterClosure",
-          args: expect.objectContaining({
-            id: expect.stringMatching(/^RCL-/),
-            date: today,
-            locationId: "LOC-1",
-            openingCash: 50,
-            cashSales: 60,
-            cardSales: 40,
-            totalSales: 100,
-            closingCash: 110,
-          }),
-        },
+      expect(saves()).toEqual([
+        expect.objectContaining({
+          id: expect.stringMatching(/^RCL-/),
+          date: today,
+          locationId: "LOC-1",
+          openingCash: 50,
+          cashSales: 60,
+          cardSales: 40,
+          totalSales: 100,
+          closingCash: 110,
+        }),
       ]),
     );
   });
@@ -295,6 +279,6 @@ describe("RegisterClosureDialog", () => {
     fillMoney("closing-cash", "110");
     fireEvent.click(screen.getByRole("button", { name: /Add Register Closure/ }));
 
-    await waitFor(() => expect(writes[0]?.args).toMatchObject({ locationId: "LOC-1" }));
+    await waitFor(() => expect(saves()[0]).toMatchObject({ locationId: "LOC-1" }));
   });
 });

@@ -1,13 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import ProductsServicesPage from "./ProductsServicesPage";
 import type { ProductServiceTemplate, StoreCatalogItem } from "./catalog-storage";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { refusal, serveRpc, type RpcFixture, type SentArgs } from "@/test/service";
 
 const CATALOG_FIXTURES = [
   {
@@ -184,11 +185,7 @@ const getFirstDataRowText = (table: HTMLElement) => {
   return firstDataRow.textContent?.replace(/\s+/g, " ").trim() ?? "";
 };
 
-function getTemplateMatches(args?: {
-  query?: string;
-  type?: string[];
-  sector?: string[];
-}) {
+function getTemplateMatches(args?: SentArgs<"catalog.listTemplates">) {
   const normalizedQuery = args?.query?.trim().toLowerCase() ?? "";
 
   return TEMPLATE_FIXTURES.filter((template) => {
@@ -211,37 +208,25 @@ function getTemplateMatches(args?: {
  * (`templates`), and the catalog (`catalog`: a promise that never settles is
  * still loading, a Response is its answer as sent).
  */
-let catalog: unknown = CATALOG_FIXTURES;
+let catalog: RpcFixture<"catalog.listCatalogItems"> | Response | Promise<never> = CATALOG_FIXTURES;
 let templates: typeof getTemplateMatches | Promise<never> = getTemplateMatches;
 beforeEach(() => {
   catalog = CATALOG_FIXTURES;
   templates = getTemplateMatches;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const args = JSON.parse(String(init.body));
-      if (url.endsWith("/catalog.listTemplates"))
-        return Response.json(typeof templates === "function" ? templates(args) : await templates);
-      if (url.endsWith("/catalog.listCatalogItems")) {
-        const answer = await catalog;
-        return answer instanceof Response ? answer : Response.json(answer);
-      }
-      if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
-      return Response.json(url.includes(".list") ? [] : null);
-    }),
-  );
+  serveRpc({
+    "catalog.listTemplates": (args) => (typeof templates === "function" ? templates(args) : templates),
+    "catalog.listCatalogItems": () => catalog,
+  });
 });
-afterEach(() => queryClient.clear());
 
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={["/operations/products-services"]}>
-          <ProductsServicesPage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={["/operations/products-services"]}>
+        <ProductsServicesPage />
+      </MemoryRouter>
+    </PageActionsProvider>,
+    { business: { currency: "EUR" } },
   );
 
 describe("/operations/products-services", () => {
@@ -261,7 +246,7 @@ describe("/operations/products-services", () => {
     renderPage();
     await screen.findByText(/Showing 3 of 3/);
 
-    catalog = Response.json({ code: "INTERNAL_ERROR", message: "The business file is locked." }, { status: 500 });
+    catalog = refusal("INTERNAL_ERROR", "The business file is locked.", 500);
     await queryClient.refetchQueries({ queryKey: ["rpc", "catalog", "listCatalogItems"] });
 
     expect(await screen.findByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();

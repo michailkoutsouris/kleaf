@@ -1,33 +1,25 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import RegisterClosurePage from "./RegisterClosurePage";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { formatMoney } from "@/lib/formats";
-import { queryClient } from "@/lib/query-client";
-
-afterEach(() => queryClient.clear());
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 /** The page against a local service whose page data is `page` (a promise that never settles: still loading). */
-function renderPage(page: object | Promise<never>) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      url.endsWith("/pageData.getRegisterClosurePageData") ? Response.json(await page) : Response.json(url.includes(".list") ? [] : null),
-    ),
+function renderPage(page: RpcFixture<"pageData.getRegisterClosurePageData"> | Promise<never>) {
+  const service = serveRpc({ "pageData.getRegisterClosurePageData": () => page });
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter>
+        <RegisterClosurePage />
+      </MemoryRouter>
+    </PageActionsProvider>,
   );
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter>
-          <RegisterClosurePage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
-  );
+  return service;
 }
 
 const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
@@ -132,10 +124,10 @@ describe("/operations/register-closure", () => {
   });
 
   it("shows the page skeleton, not placeholder figures, while the first load runs", async () => {
-    renderPage(new Promise<never>(() => {}));
+    const service = renderPage(new Promise<never>(() => {}));
 
     expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    await waitFor(() => expect(service.fetch).toHaveBeenCalled());
     expect(screen.queryByRole("button", { name: "Total Cash Sales" })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });

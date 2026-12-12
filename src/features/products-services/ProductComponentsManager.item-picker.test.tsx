@@ -1,14 +1,12 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import ProductComponentsManager from "./ProductComponentsManager";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
-import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
-
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 const inventoryItemsFixture: InventoryItem[] = [
   {
@@ -45,27 +43,19 @@ const inventoryItemsFixture: InventoryItem[] = [
   } as unknown as InventoryItem,
 ];
 
-/** The local service: the product's components are `components`; every component save is kept in `saves`. */
-let components: Array<Record<string, unknown>> = [];
-let saves: Array<Record<string, unknown>> = [];
+/** The local service: the product's components are `components`. */
+let components: RpcFixture<"productComponents.listProductComponents">["components"] = [];
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
   components = [];
-  saves = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      // The service sends each row's totalCost; the page works out its own as quantities change.
-      if (rpc === "productComponents.listProductComponents") return Response.json({ components, totalComponentCost: 0 });
-      if (rpc === "inventory.listInventoryItems") return Response.json(inventoryItemsFixture);
-      if (rpc !== "productComponents.upsertProductComponent") return Response.json(null);
-      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
-      saves.push(args);
-      return Response.json(args);
-    }),
-  );
+  service = serveRpc({
+    // The service sends each row's totalCost; the page works out its own as quantities change.
+    "productComponents.listProductComponents": () => ({ components, totalComponentCost: 0 }),
+    "inventory.listInventoryItems": inventoryItemsFixture,
+  });
 });
-afterEach(() => queryClient.clear());
+/** Every component save, without its clientMutationId. */
+const saves = () => service.sent("productComponents.upsertProductComponent").map(({ clientMutationId: _, ...args }) => args);
 
 const product: StoreCatalogItem = {
   id: "CAT-1",
@@ -76,13 +66,7 @@ const product: StoreCatalogItem = {
   updatedAt: "2026-05-01T00:00:00.000Z",
 } as unknown as StoreCatalogItem;
 
-const renderManager = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ProductComponentsManager product={product} />
-    </QueryClientProvider>,
-    { wrapper: businessWrapper({ currency: "GBP" }) },
-  );
+const renderManager = () => renderInApp(<ProductComponentsManager product={product} />, { business: { currency: "GBP" } });
 
 /** Opens the Add Component picker once the inventory has loaded. */
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
@@ -118,7 +102,7 @@ describe("ProductComponentsManager inventory item picker", () => {
     const user = userEvent.setup();
     await openPicker(user);
     await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
-    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ productId: "CAT-1", inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 })]));
+    await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ productId: "CAT-1", inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 })]));
   });
 });
 
@@ -134,8 +118,8 @@ describe("ProductComponentsManager costs", () => {
 
     await user.type(quantity, "0");
     expect(screen.getAllByText("£220.00").length).toBeGreaterThan(0);
-    expect(saves).toEqual([]);
+    expect(saves()).toEqual([]);
     await user.tab();
-    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ id: "PIC-1", productId: "CAT-1", quantityRequired: 20 })]));
+    await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ id: "PIC-1", productId: "CAT-1", quantityRequired: 20 })]));
   });
 });
