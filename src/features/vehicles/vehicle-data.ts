@@ -1,4 +1,5 @@
 import { defineVocabulary } from "@/lib/vocabulary";
+import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
 
 // Curated automotive reference data for Vehicle dialog dropdowns.
 //
@@ -377,31 +378,9 @@ export function getModelsForMake(make: string | undefined): readonly string[] {
   return known ?? [];
 }
 
-export const VEHICLE_BODY_TYPE = defineVocabulary({
-  hatchback: { label: "Hatchback" },
-  sedan: { label: "Sedan" },
-  estate: { label: "Estate / Wagon" },
-  coupe: { label: "Coupe" },
-  convertible: { label: "Convertible" },
-  suv: { label: "SUV" },
-  crossover: { label: "Crossover" },
-  mpv: { label: "MPV" },
-  pickup: { label: "Pickup" },
-  van: { label: "Van" },
-  minivan: { label: "Minivan" },
-  truck: { label: "Truck" },
-  bus: { label: "Bus" },
-  motorcycle: { label: "Motorcycle" },
-  other: { label: "Other" },
-});
+export const VEHICLE_BODY_TYPE = defineVocabulary(VEHICLE_BODY_TYPES.entries);
 
-export const VEHICLE_DRIVE_TYPE = defineVocabulary({
-  fwd: { label: "Front-wheel drive" },
-  rwd: { label: "Rear-wheel drive" },
-  awd: { label: "All-wheel drive" },
-  "4wd": { label: "Four-wheel drive (4×4)" },
-  other: { label: "Other" },
-});
+export const VEHICLE_DRIVE_TYPE = defineVocabulary(VEHICLE_DRIVE_TYPES.entries);
 
 interface VehicleColor {
   /** Stable id stored on the record; also its untranslated label key, passed through `t()` in the UI. */

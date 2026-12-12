@@ -3,6 +3,7 @@
 // onto these five: every kind of invoice is an invoice, a retail or service
 // receipt is a receipt.
 import type { CountrySettings } from "./country-presets";
+import type { DocumentIssueKind } from "./vocabularies";
 import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
 import type { LineTax } from "./tax-engine";
@@ -50,7 +51,7 @@ export const formatDocumentNumber = (prefix: string, year: string | null, sequen
   [prefix, year, String(sequenceNumber).padStart(5, "0")].filter(Boolean).join("-");
 
 /** A customer sale's document: an invoice for a business customer, a receipt for anyone else. */
-export const saleDocumentKind = (customer: { customerType?: string | null } | null): "invoice" | "receipt" =>
+export const saleDocumentKind = (customer: { customerType?: string | null } | null): DocumentIssueKind =>
   isBusinessCustomer(customer) ? "invoice" : "receipt";
 
 /**

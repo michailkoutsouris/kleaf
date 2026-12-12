@@ -103,9 +103,7 @@ export const VEHICLE_MAX = {
   make: 100,
   model: 100,
   trim: 100,
-  bodyType: 60,
   color: 60,
-  driveType: 40,
 } as const;
 
 /** What the customer reported, what was found and what is advised. */

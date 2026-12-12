@@ -4,13 +4,10 @@
 // own documents.
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
-import type { FiscalDocumentChannel } from "@/shared/vocabularies";
+import { defineVocabulary } from "@/lib/vocabulary";
+import { FISCAL_DOCUMENT_CHANNELS } from "@/shared/vocabularies";
 
-export const FISCAL_DOCUMENT_CHANNELS: Record<FiscalDocumentChannel, string> = {
-  authority_app: "Tax authority app",
-  provider: "Provider",
-  fiscal_device: "Fiscal device",
-};
+export const FISCAL_DOCUMENT_CHANNEL = defineVocabulary(FISCAL_DOCUMENT_CHANNELS.entries);
 
 export type FiscalDocumentRecord = RpcResult<"fiscalDocuments.listFiscalDocuments">[number];
 

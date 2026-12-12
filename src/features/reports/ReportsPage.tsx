@@ -15,6 +15,7 @@ import {
 } from "recharts";
 
 import { useReducedMotion } from "motion/react";
+import { REPORT_AGGREGATIONS, REPORT_CHART_TYPES } from "@/shared/vocabularies";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ExportReportsDialog } from "./ExportReportsDialog";
@@ -67,8 +68,6 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import {
-  AGG_LABELS,
-  CHART_LABELS,
   type ReportAgg,
   type ReportChartType,
   type ReportDimensionDef,
@@ -376,7 +375,7 @@ export default function ReportsPage() {
   const configSummary = useDisplayMemo(() => {
     if (!labels || !state) return [] as Array<{ label: string; value: string }>;
     const [sourceLine, measureLine, groupLine, ...rest] = labels.meta;
-    return [sourceLine, measureLine, groupLine, { label: t("Chart type"), value: t(CHART_LABELS[state.chartType]) }, ...rest];
+    return [sourceLine, measureLine, groupLine, { label: t("Chart type"), value: t(REPORT_CHART_TYPES.entries[state.chartType].label) }, ...rest];
   }, [labels, state]);
 
   const patch = (next: Partial<BuilderState>) =>
@@ -522,7 +521,7 @@ export default function ReportsPage() {
                 <Select value={state?.agg ?? "sum"} onValueChange={(v) => patch({ agg: v as ReportAgg })} disabled={aggOptions.length <= 1}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {aggOptions.map((a) => <SelectItem key={a} value={a}>{t(AGG_LABELS[a])}</SelectItem>)}
+                    {aggOptions.map((a) => <SelectItem key={a} value={a}>{t(REPORT_AGGREGATIONS.entries[a].label)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </Field>
@@ -613,7 +612,7 @@ export default function ReportsPage() {
                 onValueChange={(chartType) => patch({ chartType })}
                 items={(catalog?.chartTypes ?? []).map((c) => {
                   const Icon = CHART_ICONS[c];
-                  return { value: c, label: t(CHART_LABELS[c]), content: <><Icon aria-hidden="true" /><span>{t(CHART_LABELS[c])}</span></> };
+                  return { value: c, label: t(REPORT_CHART_TYPES.entries[c].label), content: <><Icon aria-hidden="true" /><span>{t(REPORT_CHART_TYPES.entries[c].label)}</span></> };
                 })}
               />
               <div className={cn("transition-opacity duration-fast", isFetching && result && "opacity-60")}>

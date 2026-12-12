@@ -28,12 +28,11 @@ import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { REPORT_CHART_TYPES } from "../validation/reports";
+import { REPORT_CHART_TYPES, type ReportAggregation as Agg } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
 type DateFormat = "text" | "epoch-ms";
-type Agg = "sum" | "avg" | "min" | "max" | "count";
 type DimKind = "text" | "time" | "fk-supplier" | "fk-customer" | "fk-personnel";
 
 interface MetricDef {
@@ -332,7 +331,7 @@ const getReportSchema = defineHandler("reports.getReportSchema", async () => {
     filters: Object.entries(src.dims).map(([field, d]) => ({ field, label: d.label, kind: d.kind })),
     hasDate: true,
   }));
-  return { sources, chartTypes: REPORT_CHART_TYPES, countMetric: COUNT_METRIC };
+  return { sources, chartTypes: REPORT_CHART_TYPES.values, countMetric: COUNT_METRIC };
 });
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */

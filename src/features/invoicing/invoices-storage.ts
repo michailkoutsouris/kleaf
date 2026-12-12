@@ -1,3 +1,4 @@
+import type { DocumentIssueKind } from "@/shared/vocabularies";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { Language } from "@/shared/i18n-core";
 import type { DeliveryPurpose, DeliveryStatus, PaymentMethod } from "@/shared/vocabularies";
@@ -17,7 +18,7 @@ type InvoiceDraftOptions = {
 
 export async function createCustomerSaleInvoice(
   id: string,
-  options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
+  options: InvoiceDraftOptions & { kind?: DocumentIssueKind },
 ) {
   const saved = await rpcMutation(
     api.invoices.createCustomerSaleInvoice,

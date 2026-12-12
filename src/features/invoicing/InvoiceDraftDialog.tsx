@@ -3,6 +3,7 @@
 // method and notes, issued or saved as a draft, then the document as it
 // prints. A source with questions of its own (the rental's return, the
 // vehicle's buyer and price) asks them in `children`, above the document's.
+import { DOCUMENT_ISSUE_KINDS, type DocumentIssueKind } from "@/shared/vocabularies";
 import { recordPath } from "@/lib/modules";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -30,7 +31,7 @@ import { toastLinks } from "@/lib/toast-actions";
 
 type InvoiceDraftValues = {
   /** The owner's choice of invoice or receipt, when the dialog offers one. */
-  kind?: "invoice" | "receipt";
+  kind?: DocumentIssueKind;
   /** Saved unnumbered, to issue later. */
   draft: boolean;
   language: Language;
@@ -52,7 +53,7 @@ interface InvoiceDraftDialogProps {
   /** The payment method the document starts from; none for a source that records its own (a sale). */
   paymentMethod?: PaymentMethod;
   /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
-  documentKind?: "invoice" | "receipt";
+  documentKind?: DocumentIssueKind;
   quickAdd?: SidecarAction[];
   fields?: FieldRegistry;
   /** Creates the document; null when the source's own answers stopped it (it said why). */
@@ -176,13 +177,14 @@ const InvoiceDraftDialog = ({
               {kind ? (
                 <Field>
                   <FieldLabel>{t("Document")}</FieldLabel>
-                  <Select value={kind} onValueChange={(value) => setKind(value as "invoice" | "receipt")}>
+                  <Select value={kind} onValueChange={(value) => setKind(value as DocumentIssueKind)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="invoice">{t("Invoice")}</SelectItem>
-                      <SelectItem value="receipt">{t("Receipt")}</SelectItem>
+                      {DOCUMENT_ISSUE_KINDS.values.map((value) => (
+                        <SelectItem key={value} value={value}>{t(DOCUMENT_ISSUE_KINDS.entries[value].label)}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </Field>

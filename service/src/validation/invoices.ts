@@ -3,7 +3,7 @@
 // language takes the business country's (documentLanguage, routes/invoices.ts).
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import { calendarDate, dateTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
-import { DELIVERY_PURPOSES, DELIVERY_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, DELIVERY_STATUSES, DOCUMENT_ISSUE_KINDS, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { DELIVERY_ADDRESS_MAX, MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
 
@@ -82,7 +82,7 @@ export const invoicesSchemas = {
     .passthrough(),
   // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
   "invoices.createCustomerSaleInvoice": z
-    .object({ ...createBase, kind: z.enum(["invoice", "receipt"]).optional().nullable() })
+    .object({ ...createBase, kind: z.enum(DOCUMENT_ISSUE_KINDS.values).optional().nullable() })
     .passthrough(),
   "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.

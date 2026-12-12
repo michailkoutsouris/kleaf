@@ -2,7 +2,7 @@
 // the fields that pass as given.
 import { calendarDate, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, quantity, z } from "./common";
 import { MILEAGE_MAX, VEHICLE_MAX } from "../../../src/shared/field-limits";
-import { VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../../../src/shared/vocabularies";
+import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
 const mileage = z.number().finite().min(0).max(MILEAGE_MAX);
@@ -20,13 +20,13 @@ const upsertVehicle = z
     model: z.string().trim().min(1, "Make and model are required").max(VEHICLE_MAX.model),
     year: z.number().int().min(0).max(9999).optional().nullable(),
     trim: z.string().max(VEHICLE_MAX.trim).optional().nullable(),
-    bodyType: z.string().max(VEHICLE_MAX.bodyType).optional().nullable(),
+    bodyType: z.enum(VEHICLE_BODY_TYPES.values).optional().nullable(),
     fuelType: z.enum(VEHICLE_FUEL_TYPES.values).optional().nullable(),
     transmission: z.enum(VEHICLE_TRANSMISSIONS.values).optional().nullable(),
     color: z.string().max(VEHICLE_MAX.color).optional().nullable(),
     engineSizeCc: quantity.optional().nullable(),
     enginePowerKw: quantity.optional().nullable(),
-    driveType: z.string().max(VEHICLE_MAX.driveType).optional().nullable(),
+    driveType: z.enum(VEHICLE_DRIVE_TYPES.values).optional().nullable(),
     mileage: mileage.optional().nullable(),
     firstRegistrationDate: calendarDate.optional().nullable(),
     nextServiceDueDate: calendarDate.optional().nullable(),

@@ -2,6 +2,7 @@ import { formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
+import { REPORT_AGGREGATIONS } from "@/shared/vocabularies";
 
 /** The server's report catalog: sources with their metrics, dimensions and filters, and the chart types. */
 export type ReportCatalog = RpcResult<"reports.getReportSchema">;
@@ -16,21 +17,6 @@ export type ReportAgg = ReportQuery["metric"]["agg"];
 export type ReportChartType = ReportQuery["chartType"];
 export type ReportFilter = { field: string; value: string };
 
-// Label maps (English keys — pass through t() in components).
-export const AGG_LABELS: Record<ReportAgg, string> = {
-  sum: "Sum",
-  avg: "Average",
-  min: "Minimum",
-  max: "Maximum",
-  count: "Count",
-};
-export const CHART_LABELS: Record<ReportChartType, string> = {
-  bar: "Bar",
-  line: "Line",
-  area: "Area",
-  pie: "Pie",
-  table: "Table",
-};
 
 /**
  * The one view of a report config, translated, from the server's catalog: what
@@ -56,7 +42,7 @@ export function resolveReportLabels(
   const countLabel = source?.metrics.find((m) => m.field === catalog?.countMetric)?.label;
   const valueLabel = isCount
     ? t(countLabel ?? config.metric.field)
-    : `${t(AGG_LABELS[config.metric.agg])} · ${t(metric?.label ?? config.metric.field)}`;
+    : `${t(REPORT_AGGREGATIONS.entries[config.metric.agg].label)} · ${t(metric?.label ?? config.metric.field)}`;
   const sourceLabel = t(source?.label ?? config.source);
   const groupLabel = t(dim?.label ?? config.groupBy);
   const meta = [

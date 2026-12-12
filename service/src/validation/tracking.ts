@@ -1,10 +1,11 @@
 import { calendarDate, mediumText, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
+import { SERIAL_STATUSES } from "../../../src/shared/vocabularies";
 import { TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX } from "../../../src/shared/field-limits";
 
 export const trackingSchemas = {
   "tracking.listSerials": z
-    .object({ itemId: optionalIdArg, status: z.string().max(32).optional().nullable() })
+    .object({ itemId: optionalIdArg, status: z.enum(SERIAL_STATUSES.values).optional().nullable() })
     .passthrough(),
   "tracking.listLots": z
     .object({ itemId: optionalIdArg, includeEmpty: z.boolean().optional() })

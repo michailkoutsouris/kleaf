@@ -18,7 +18,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteFiscalDocument,
-  FISCAL_DOCUMENT_CHANNELS,
+  FISCAL_DOCUMENT_CHANNEL,
   saveFiscalDocument,
   type FiscalDocumentRecord,
   type FiscalDocumentTarget,
@@ -157,7 +157,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                 <TableBody>
                   {listed.map((record) => (
                     <TableRow key={record.id} data-state={editing?.id === record.id ? "selected" : undefined}>
-                      <TableCell>{t(FISCAL_DOCUMENT_CHANNELS[record.channel] ?? record.channel)}</TableCell>
+                      <TableCell>{FISCAL_DOCUMENT_CHANNEL.label(record.channel)}</TableCell>
                       <TableCell>
                         <DataTableCodeText>{record.documentNumber}</DataTableCodeText>
                       </TableCell>
@@ -201,9 +201,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(FISCAL_DOCUMENT_CHANNELS) as FiscalDocumentChannel[]).map((channel) => (
-                    <SelectItem key={channel} value={channel}>
-                      {t(FISCAL_DOCUMENT_CHANNELS[channel])}
+                  {FISCAL_DOCUMENT_CHANNEL.options().map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
                     </SelectItem>
                   ))}
                 </SelectContent>

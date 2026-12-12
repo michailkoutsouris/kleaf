@@ -428,7 +428,7 @@ const createCustomerSaleInvoice = sourceInvoice(
     const lines = saleDocumentLines(items, language);
     return {
       sourcePublicId: sale.publicId, salePublicId: sale.publicId,
-      documentKind: (args.kind as "invoice" | "receipt" | undefined) ?? saleDocumentKind(customer),
+      documentKind: args.kind ?? saleDocumentKind(customer),
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, paymentMethod: sale.paymentMethod,
       customer, lineItems: lines,
       sourceMetadata: saleSourceMetadata(sale, language),

@@ -4,10 +4,11 @@
 import { deleteArgs, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { REPORT_NAME_MAX } from "../../../src/shared/field-limits";
+import { REPORT_AGGREGATIONS, REPORT_CHART_TYPES } from "../../../src/shared/vocabularies";
 
 const metricSelector = z.object({
   field: z.string().max(64),
-  agg: z.enum(["sum", "avg", "min", "max", "count"]),
+  agg: z.enum(REPORT_AGGREGATIONS.values),
 });
 
 const reportQuery = z
@@ -35,10 +36,9 @@ const reportQuery = z
   })
   .passthrough();
 
-export const REPORT_CHART_TYPES = ["bar", "line", "area", "pie", "table"] as const;
 
 /** A saved report's definition: the query plus how it is drawn. */
-const savedReportConfig = reportQuery.extend({ chartType: z.enum(REPORT_CHART_TYPES) });
+const savedReportConfig = reportQuery.extend({ chartType: z.enum(REPORT_CHART_TYPES.values) });
 export type SavedReportConfig = z.infer<typeof savedReportConfig>;
 
 export const reportsSchemas = {

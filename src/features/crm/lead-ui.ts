@@ -1,18 +1,12 @@
 import type { LeadRecord, LeadStage } from "./crm-storage";
 import { formatDate, RECORD_DATE } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
+import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_SOURCES, LEAD_STAGES } from "@/shared/vocabularies";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
 export const LEAD_STAGE = defineVocabulary(LEAD_STAGES.entries);
 
-export const LEAD_SOURCE = defineVocabulary({
-  referral: { label: "Referral" },
-  phone: { label: "Phone" },
-  walk_in: { label: "Walk-in" },
-  website: { label: "Website" },
-  other: { label: "Other" },
-});
+export const LEAD_SOURCE = defineVocabulary(LEAD_SOURCES.entries);
 
 export const LEAD_ACTIVITY = defineVocabulary(LEAD_ACTIVITY_KINDS.entries);
 

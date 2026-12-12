@@ -57,7 +57,7 @@ const upsertCatalogItem = z
 const catalogImport = importSchemas(
   CATALOG_IMPORT_FIELDS,
   // The owner's one choice for the whole file, when no column says it per item.
-  { itemType: z.enum(["product", "service"]).optional().nullable() },
+  { itemType: z.enum(CATALOG_ITEM_TYPES.values).optional().nullable() },
 );
 
 /** An imported row's text cells, bounded as a catalog item save bounds them. */

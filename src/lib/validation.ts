@@ -3,7 +3,7 @@ import * as z from "zod";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
-import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, CONTACT_METHODS, CUSTOMER_TYPES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, STOCK_ADJUSTMENT_REASONS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, CONTACT_METHODS, CUSTOMER_TYPES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, STOCK_ADJUSTMENT_REASONS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import {
   ADDRESS_MAX,
@@ -833,7 +833,7 @@ export const vehicleSchema = z
       .max(CURRENT_YEAR + 2, "Year is too far in the future")
       .optional(),
     trim: z.string().max(VEHICLE_MAX.trim).trim().optional(),
-    bodyType: z.string().max(VEHICLE_MAX.bodyType).trim().optional(),
+    bodyType: z.enum(VEHICLE_BODY_TYPES.values).optional(),
     fuelType: z
       .enum(VEHICLE_FUEL_TYPES.values, {
         errorMap: () => ({ message: "Invalid fuel type" }),
@@ -855,7 +855,7 @@ export const vehicleSchema = z
       .min(0, "Engine power cannot be negative")
       .max(2000, "Engine power is too large")
       .optional(),
-    driveType: z.string().max(VEHICLE_MAX.driveType).trim().optional(),
+    driveType: z.enum(VEHICLE_DRIVE_TYPES.values).optional(),
     mileage: z
       .number()
       .min(0, "Mileage cannot be negative")

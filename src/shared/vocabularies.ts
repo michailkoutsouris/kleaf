@@ -158,6 +158,30 @@ export const VEHICLE_TRANSMISSIONS = defineEnum({
   dct: { label: "DCT" },
   other: { label: "Other" },
 });
+export const VEHICLE_BODY_TYPES = defineEnum({
+  hatchback: { label: "Hatchback" },
+  sedan: { label: "Sedan" },
+  estate: { label: "Estate / Wagon" },
+  coupe: { label: "Coupe" },
+  convertible: { label: "Convertible" },
+  suv: { label: "SUV" },
+  crossover: { label: "Crossover" },
+  mpv: { label: "MPV" },
+  pickup: { label: "Pickup" },
+  van: { label: "Van" },
+  minivan: { label: "Minivan" },
+  truck: { label: "Truck" },
+  bus: { label: "Bus" },
+  motorcycle: { label: "Motorcycle" },
+  other: { label: "Other" },
+});
+export const VEHICLE_DRIVE_TYPES = defineEnum({
+  fwd: { label: "Front-wheel drive" },
+  rwd: { label: "Rear-wheel drive" },
+  awd: { label: "All-wheel drive" },
+  "4wd": { label: "Four-wheel drive (4×4)" },
+  other: { label: "Other" },
+});
 
 export const ACQUISITION_SOURCES = defineEnum({
   trade_in: { label: "Trade-in" },
@@ -374,6 +398,15 @@ export const LEAD_ACTIVITY_KINDS = defineEnum({
   stage_change: { label: "Stage change" },
 });
 /** The kinds a person logs by hand; stage changes are logged by moving the lead. */
+/** Where a lead came from. */
+export const LEAD_SOURCES = defineEnum({
+  referral: { label: "Referral" },
+  phone: { label: "Phone" },
+  walk_in: { label: "Walk-in" },
+  website: { label: "Website" },
+  other: { label: "Other" },
+});
+
 export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] as const satisfies readonly EnumValue<typeof LEAD_ACTIVITY_KINDS>[];
 export type LoggedLeadActivityKind = (typeof LOGGED_LEAD_ACTIVITY_KINDS)[number];
 
@@ -541,7 +574,38 @@ export type InvoiceSourceType =
   | "customer_sale_delivery";
 
 /** How a recorded fiscal document was issued outside the app. */
-export type FiscalDocumentChannel = "authority_app" | "provider" | "fiscal_device";
+export const FISCAL_DOCUMENT_CHANNELS = defineEnum({
+  authority_app: { label: "Tax authority app" },
+  provider: { label: "Provider" },
+  fiscal_device: { label: "Fiscal device" },
+});
+export type FiscalDocumentChannel = EnumValue<typeof FISCAL_DOCUMENT_CHANNELS>;
+
+/** The document a sale is issued as: the owner's choice, else the customer's type picks it. */
+export const DOCUMENT_ISSUE_KINDS = defineEnum({
+  invoice: { label: "Invoice" },
+  receipt: { label: "Receipt" },
+});
+export type DocumentIssueKind = EnumValue<typeof DOCUMENT_ISSUE_KINDS>;
+
+/** How a report adds up its metric. */
+export const REPORT_AGGREGATIONS = defineEnum({
+  sum: { label: "Sum" },
+  avg: { label: "Average" },
+  min: { label: "Minimum" },
+  max: { label: "Maximum" },
+  count: { label: "Count" },
+});
+export type ReportAggregation = EnumValue<typeof REPORT_AGGREGATIONS>;
+
+/** How a report draws its result. */
+export const REPORT_CHART_TYPES = defineEnum({
+  bar: { label: "Bar" },
+  line: { label: "Line" },
+  area: { label: "Area" },
+  pie: { label: "Pie" },
+  table: { label: "Table" },
+});
 
 /** How an inventory item tracks its units: by serial number or by lot. */
 export const TRACKING_MODES = defineEnum({
@@ -551,7 +615,13 @@ export const TRACKING_MODES = defineEnum({
 export type TrackingMode = EnumValue<typeof TRACKING_MODES>;
 
 /** Where a tracked serial number is now. */
-export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
+export const SERIAL_STATUSES = defineEnum({
+  in_stock: { label: "In stock", tone: "neutral" },
+  sold: { label: "Sold", tone: "neutral" },
+  consumed: { label: "Consumed", tone: "neutral" },
+  removed: { label: "Removed", tone: "danger" },
+});
+export type SerialStatus = EnumValue<typeof SERIAL_STATUSES>;
 
 /** What a History entry did. */
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
@@ -568,6 +638,11 @@ export interface AttentionFacts {
   meta?: Record<string, number | string | boolean>;
 }
 
-/** What wrote a notification, and how it reads. */
-export type NotificationSource = "toast" | "update" | "attention";
-export type NotificationKind = "success" | "error" | "warning" | "info";
+/** What wrote a notification: the window records toasts and updates; Needs attention is the service's own. */
+export const NOTIFICATION_SOURCES = ["toast", "update", "attention"] as const;
+export type NotificationSource = (typeof NOTIFICATION_SOURCES)[number];
+/** The sources the window records (notifications.record). */
+export const RECORDED_NOTIFICATION_SOURCES = ["toast", "update"] as const satisfies readonly NotificationSource[];
+/** How a notification reads. */
+export const NOTIFICATION_KINDS = ["success", "error", "warning", "info"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];

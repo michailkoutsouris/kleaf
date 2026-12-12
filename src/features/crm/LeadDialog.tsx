@@ -1,3 +1,5 @@
+import { isEnumValue } from "@/shared/vocabulary";
+import { LEAD_SOURCES } from "@/shared/vocabularies";
 import { useId, useState, type FormEvent } from "react";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { Button } from "@/components/ui/button";
@@ -97,7 +99,7 @@ export function LeadDialog({
         companyName: parsed.companyName || undefined,
         phone: values.phone.trim() || undefined,
         email: parsed.email || undefined,
-        source: values.source || undefined,
+        source: isEnumValue(LEAD_SOURCES, values.source) ? values.source : undefined,
         valueEstimate: values.valueEstimate.trim() === "" ? null : Number(values.valueEstimate),
         nextFollowUpAt: values.nextFollowUpAt || null,
         notes: parsed.notes || undefined,

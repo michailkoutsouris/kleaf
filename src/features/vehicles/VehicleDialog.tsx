@@ -1,3 +1,5 @@
+import { isEnumValue } from "@/shared/vocabulary";
+import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
 import { useMemo, useState, useId } from "react";
 
 import { useCustomerPicker } from "@/features/customers/customer-picker";
@@ -228,13 +230,13 @@ const VehicleDialog = ({
       model: model.trim(),
       year: numberOrUndefined(year),
       trim: trim.trim() || undefined,
-      bodyType: bodyType || undefined,
+      bodyType: isEnumValue(VEHICLE_BODY_TYPES, bodyType) ? bodyType : undefined,
       fuelType: fuelType || undefined,
       transmission: transmission || undefined,
       color: color || undefined,
       engineSizeCc: numberOrUndefined(engineSizeCc),
       enginePowerKw: numberOrUndefined(enginePowerKw),
-      driveType: driveType || undefined,
+      driveType: isEnumValue(VEHICLE_DRIVE_TYPES, driveType) ? driveType : undefined,
       mileage: numberOrUndefined(mileage),
       firstRegistrationDate: firstRegistrationDate || undefined,
       nextServiceDueDate: nextServiceDueDate || undefined,

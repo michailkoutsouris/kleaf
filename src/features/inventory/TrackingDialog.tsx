@@ -23,14 +23,10 @@ import {
 import { errorToast } from "@/lib/errors";
 import { itemTitle } from "./inventory-ui";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
+import { SERIAL_STATUSES } from "@/shared/vocabularies";
 
 /** A serial unit's status. */
-const SERIAL_STATUS = defineVocabulary({
-  in_stock: { label: "In stock", tone: "neutral" },
-  sold: { label: "Sold", tone: "neutral" },
-  consumed: { label: "Consumed", tone: "neutral" },
-  removed: { label: "Removed", tone: "danger" },
-});
+const SERIAL_STATUS = defineVocabulary(SERIAL_STATUSES.entries);
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
 
