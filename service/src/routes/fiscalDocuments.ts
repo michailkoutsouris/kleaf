@@ -60,8 +60,8 @@ const upsertFiscalDocument = defineHandler("fiscalDocuments.upsertFiscalDocument
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const fields = {
       channel: args.channel,
-      documentNumber: String(args.documentNumber).trim(),
-      authorityMark: String(args.authorityMark).trim(),
+      documentNumber: args.documentNumber.trim(),
+      authorityMark: args.authorityMark.trim(),
     };
     const existing = await findForUpsert(tx, fiscalDocuments, args.id, expectedVersion);
     let saved: FiscalDocument;

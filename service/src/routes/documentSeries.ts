@@ -49,6 +49,6 @@ export async function allocateDocumentNumber(db: Db, kind: BusinessDocumentKind,
       set: { lastNumber: sql`${invoiceSequences.lastNumber} + 1`, updatedAt: now },
     })
     .returning({ lastNumber: invoiceSequences.lastNumber });
-  const sequenceNumber = Number(row!.lastNumber);
+  const sequenceNumber = row!.lastNumber;
   return { series: key, sequenceNumber, documentNumber: formatDocumentNumber(prefix, year, sequenceNumber) };
 }

@@ -435,8 +435,8 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
     return {
       key,
       label: mixed && r.report_currency ? `${label} · ${r.report_currency}` : label,
-      value: roundTo(Number(r.report_value ?? 0), decimals),
-      count: Number(r.report_count ?? 0),
+      value: roundTo(r.report_value ?? 0, decimals),
+      count: r.report_count ?? 0,
       currency: r.report_currency,
     };
   });
@@ -445,11 +445,11 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
   for (const r of rows) byCurrency.set(r.currency, (byCurrency.get(r.currency) ?? 0) + r.value);
   const totals = [...byCurrency]
     .map(([code, total]) => ({ currency: code, total: roundTo(total, decimals) }))
-    .sort((a, b) => String(a.currency ?? "").localeCompare(String(b.currency ?? "")));
+    .sort((a, b) => (a.currency ?? "").localeCompare(b.currency ?? ""));
   return {
     rows,
     meta: {
-      source: String(args.source),
+      source: args.source,
       metricMoney: metric.money,
       groupKind: group.kind,
       totals,
@@ -501,7 +501,7 @@ const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) =>
         await updateVersioned(tx, savedReports, existing, expectedVersion, { name, config });
       } else {
         publicId = args.id
-          ? normalizePublicId(String(args.id))
+          ? normalizePublicId(args.id)
           : allocatePublicId(tx, "savedReports");
         await tx.insert(savedReports).values({
           publicId,

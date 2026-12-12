@@ -113,7 +113,7 @@ const listLocations = defineHandler("locations.listLocations", async ({ db }) =>
 });
 
 const getLocation = defineHandler("locations.getLocation", async ({ db, args }) => {
-  const id = String(args.id ?? "");
+  const id = args.id ?? "";
   if (!id) return null;
   const row = await findByPublicId(db, locations, id);
   if (!row || row.deletedAt != null) return null;
@@ -161,7 +161,7 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
         saved = await updateVersioned(tx, locations, existing, expectedVersion, payload);
       } else {
         const publicId = args.id
-          ? normalizePublicId(String(args.id))
+          ? normalizePublicId(args.id)
           : allocatePublicId(tx, "locations");
         saved = (
           await tx

@@ -60,7 +60,7 @@ export const listVehicleSalesListings = defineHandler("vehicleSalesListings.list
   return rows
     .filter((r) => r.deletedAt == null)
     .filter((r) => (args.listingStatus ? r.listingStatus === args.listingStatus : true))
-    .sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+    .sort((a, b) => b.createdAt - a.createdAt)
     .map(withId);
 });
 
@@ -71,9 +71,9 @@ const getVehicleSalesListing = defineHandler("vehicleSalesListings.getVehicleSal
 });
 
 const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehicleSalesListing", async ({ pool, session, args }) => {
-  const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
+  const requestedPublicId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
+    const vehicle = await findLive(tx, vehicles, args.vehicleId);
     if (!vehicle) throw recordNotFound("vehicle");
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
@@ -81,7 +81,7 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
     const existing = requestedPublicId ? await findForUpsert(tx, vehicleSalesListings, requestedPublicId, expectedVersion) : null;
     assertEditable(LISTING_MACHINE, existing?.listingStatus);
     // Selling is its own action: an edit only makes a plain status change.
-    if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
+    if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, args.listingStatus, "listing");
     const listingStatus = args.listingStatus ?? existing?.listingStatus ?? DEFAULT_LISTING_STATUS;
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "vehicleSalesListings");
     const payload = {

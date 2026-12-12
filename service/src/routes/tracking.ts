@@ -68,7 +68,7 @@ const listLots = defineHandler("tracking.listLots", async ({ db, args }) => {
 /** Serial search across every item — the warranty lookup ("customer walks in
  *  with a unit: is it under warranty?"). A read, though not named list/get. */
 const lookupSerial = defineHandler("tracking.lookupSerial", async ({ db, session, args }) => {
-  const search = String(args.serialNumber ?? "").trim();
+  const search = (args.serialNumber ?? "").trim();
   if (!search) throw new HttpError(400, "A serial number is required");
   const rows = db
     .select()
@@ -110,9 +110,9 @@ const updateSerial = defineHandler("tracking.updateSerial", async ({ pool, sessi
           ? { warrantyMonths: args.warrantyMonths }
           : {}),
         ...(args.warrantyUntil !== undefined
-          ? { warrantyUntil: args.warrantyUntil ? String(args.warrantyUntil).slice(0, 10) : null }
+          ? { warrantyUntil: args.warrantyUntil ? args.warrantyUntil.slice(0, 10) : null }
           : {}),
-        ...(args.notes !== undefined ? { notes: String(args.notes ?? "").trim() || null } : {}),
+        ...(args.notes !== undefined ? { notes: (args.notes ?? "").trim() || null } : {}),
       });
       const today = session.today;
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_serial", before: existing, after: current });

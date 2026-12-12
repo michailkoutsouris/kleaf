@@ -116,7 +116,7 @@ async function liveSuppliers(db: LocalDb) {
 }
 
 export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ db, args }) => {
-  const q = searchKey(String(args.q ?? ""));
+  const q = searchKey(args.q ?? "");
   // A whole list: every live supplier unless the caller asks for fewer.
   const limit = args.limit;
   let suppliers = await liveSuppliers(db);
@@ -189,7 +189,7 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
   const payload = supplierFields(args, session.businessCountry);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+      const requestedId = args.id ? normalizePublicId(args.id) : null;
       const existing = requestedId ? await findForUpsert(tx, inventorySuppliers, requestedId, expectedVersion) : null;
       const publicId =
         existing?.publicId ??
@@ -219,7 +219,7 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
             ),
           );
         for (const contact of args.contacts) {
-          const contactName = String(contact?.name ?? "").trim();
+          const contactName = (contact?.name ?? "").trim();
           if (!contactName) continue;
           await tx.insert(inventorySupplierContacts).values({ publicId: allocatePublicId(tx, "inventorySupplierContacts"),
             supplierId: publicId,
@@ -253,7 +253,7 @@ const deleteSupplier = defineHandler("suppliers.deleteSupplier", async ({ pool, 
   }));
 
 const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", async ({ pool, args }) => {
-  const publicId = normalizePublicId(String(args.id));
+  const publicId = normalizePublicId(args.id);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const supplier = await requireRecord(tx, inventorySuppliers, publicId, "inventory_supplier", expectedVersion);

@@ -87,17 +87,17 @@ function assertComponentsEditable(p: Product) {
 }
 
 function mapComponent(c: Component, inv: InvItem) {
-  const quantityRequired = Number(c.quantityRequired ?? 0);
-  const unitCost = Number(c.unitCost ?? inv.costPrice ?? 0);
-  const wastePercent = Number(c.wastagePercent ?? 0);
+  const quantityRequired = c.quantityRequired ?? 0;
+  const unitCost = c.unitCost ?? inv.costPrice ?? 0;
+  const wastePercent = c.wastagePercent ?? 0;
   return {
     id: c.publicId,
     inventoryItemId: inv.publicId,
     sku: inv.sku,
     itemName: inv.name,
     unit: inv.unit ?? DEFAULT_UNIT,
-    currentStock: Number(inv.currentStock ?? 0),
-    itemCostPrice: Number(inv.costPrice ?? 0),
+    currentStock: inv.currentStock ?? 0,
+    itemCostPrice: inv.costPrice ?? 0,
     quantityRequired,
     unitCost,
     wastePercent,
@@ -107,7 +107,7 @@ function mapComponent(c: Component, inv: InvItem) {
 }
 
 const listProductComponents = defineHandler("productComponents.listProductComponents", async ({ db, args }) => {
-  const product = await findLive(db, productsServices, String(args.productId));
+  const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
   assertComponentsEditable(product);
   const comps = (await db.select().from(productInventoryComponents)
@@ -121,7 +121,7 @@ const listProductComponents = defineHandler("productComponents.listProductCompon
     mapped.push(mapComponent(c, inv));
   }
   return {
-    productId: String(args.productId),
+    productId: args.productId,
     components: mapped,
     totalComponentCost: mapped.reduce((s, c) => s + (c.totalCost ?? 0), 0),
   };
@@ -130,13 +130,13 @@ const listProductComponents = defineHandler("productComponents.listProductCompon
 const upsertProductComponent = defineHandler("productComponents.upsertProductComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
       assertComponentsEditable(product);
-      const inv = await findLive(tx, inventoryItems, String(args.inventoryItemId));
+      const inv = await findLive(tx, inventoryItems, args.inventoryItemId);
       if (!inv) throw recordNotFound("inventory_item");
       const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
-      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
+      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? (inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
       return { result};
@@ -147,7 +147,7 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
 const deleteProductComponent = defineHandler("productComponents.deleteProductComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
       assertComponentsEditable(product);
       return { result: await deleteLink({ db: tx, session, args }, COMPONENT, product, args.componentId, expectedVersion) };
@@ -163,13 +163,13 @@ async function mapBundleLink(db: Db, link: BundleLink) {
     childProductName: child?.customName ?? "",
     childProductType: child?.itemType ?? "product",
     childIsMadeInHouse: Boolean(child?.isMadeInHouse),
-    quantityRequired: Number(link.quantityRequired ?? 0),
+    quantityRequired: link.quantityRequired ?? 0,
     notes: link.notes ?? undefined,
   };
 }
 
 const listBundleComponents = defineHandler("productBundles.listBundleComponents", async ({ db, args }) => {
-  const product = await findLive(db, productsServices, String(args.productId));
+  const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
   const links = (await db.select().from(productServiceBundleComponents)
     .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId))))
@@ -184,10 +184,10 @@ const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponen
   }
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
       if (product.itemType !== "bundle") throw new HttpError(409, "Only bundle catalog items can define bundle items");
-      const child = await findLive(tx, productsServices, String(args.childProductId));
+      const child = await findLive(tx, productsServices, args.childProductId);
       if (!child) throw recordNotFound("product_service");
       if (child.publicId === product.publicId) throw new HttpError(409, "A bundle cannot include itself");
       if (child.itemType === "bundle") throw new HttpError(409, "Nested bundles are not supported yet");
@@ -203,7 +203,7 @@ const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponen
 const deleteBundleComponent = defineHandler("productBundles.deleteBundleComponent", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
       return { result: await deleteLink({ db: tx, session, args }, BUNDLE_ITEM, product, args.componentId, expectedVersion) };
     },
@@ -230,7 +230,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
 }
 
 const listProductSuppliers = defineHandler("productSuppliers.listProductSuppliers", async ({ db, args }) => {
-  const product = await findLive(db, productsServices, String(args.productId));
+  const product = await findLive(db, productsServices, args.productId);
   if (!product) throw recordNotFound("product_service");
   const links = (await db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.productServiceId, product.publicId))))
@@ -240,7 +240,7 @@ const listProductSuppliers = defineHandler("productSuppliers.listProductSupplier
 });
 
 const listSupplierProducts = defineHandler("productSuppliers.listSupplierProducts", async ({ db, args }) => {
-  const supplier = await findLive(db, inventorySuppliers, String(args.supplierId));
+  const supplier = await findLive(db, inventorySuppliers, args.supplierId);
   if (!supplier) throw recordNotFound("inventory_supplier");
   const links = (await db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.supplierId, supplier.publicId))))
@@ -252,9 +252,9 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
   const isPrimary = Boolean(args.isPrimary);
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
-      const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
+      const supplier = await findLive(tx, inventorySuppliers, args.supplierId);
       if (!supplier) throw recordNotFound("inventory_supplier");
       const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId);
       const now = Date.now();
@@ -272,7 +272,7 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
 const deleteProductSupplier = defineHandler("productSuppliers.deleteProductSupplier", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, String(args.productId));
+      const product = await findLive(tx, productsServices, args.productId);
       if (!product) throw recordNotFound("product_service");
       return { result: await deleteLink({ db: tx, session, args }, SUPPLIER_LINK, product, args.linkId, expectedVersion) };
     },

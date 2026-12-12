@@ -113,7 +113,7 @@ export const listCustomers = defineHandler("customers.listCustomers", async ({ d
 });
 
 const getCustomer = defineHandler("customers.getCustomer", async ({ db, args }) => {
-  const id = String(args.id ?? "");
+  const id = args.id ?? "";
   if (!id) return null;
   const row = await findLive(db, customers, id);
   if (!row) return null;
@@ -122,7 +122,7 @@ const getCustomer = defineHandler("customers.getCustomer", async ({ db, args }) 
 
 const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, session, args }) => {
   const requestedPriceListId = args.priceListId
-    ? normalizePublicId(String(args.priceListId))
+    ? normalizePublicId(args.priceListId)
     : null;
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
@@ -143,7 +143,7 @@ const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, 
           saved = await updateVersioned(tx, customers, before, expectedVersion, payload);
           await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "customer", before, after: saved });
         } else {
-          saved = await insertCustomer({ db: tx, session, args }, payload, args.id ? normalizePublicId(String(args.id)) : null);
+          saved = await insertCustomer({ db: tx, session, args }, payload, args.id ? normalizePublicId(args.id) : null);
         }
         return {
           result: customerResponse(saved),
@@ -163,7 +163,7 @@ const deleteCustomer = defineHandler("customers.deleteCustomer", async ({ pool, 
   }));
 
 const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", async ({ pool, args }) => {
-  const id = normalizePublicId(String(args.id));
+  const id = normalizePublicId(args.id);
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
         const existing = await requireRecord(tx, customers, id, "customer", expectedVersion);
@@ -180,7 +180,7 @@ const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", asy
 /** Soft credit check for the sale dialog: the customer's limit + current
  *  outstanding (unpaid/partial sales). Warn-only — nothing here blocks. */
 const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, args }) => {
-  const customerId = normalizePublicId(String(args.customerId ?? ""));
+  const customerId = normalizePublicId(args.customerId ?? "");
   const cust = await findByPublicId(db, customers, customerId);
   if (!cust) throw recordNotFound("customer");
 
@@ -195,9 +195,9 @@ const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, 
     .where(and(eq(customerSales.customerId, customerId)));
   const outstanding = roundMoney(sales.reduce((sum, sale) => sum + saleBalance(sale), 0));
   return {
-    creditLimit: cust.creditLimit == null ? null : Number(cust.creditLimit),
+    creditLimit: cust.creditLimit,
     outstanding,
-    available: cust.creditLimit == null ? null : roundMoney(Number(cust.creditLimit) - outstanding),
+    available: cust.creditLimit == null ? null : roundMoney(cust.creditLimit - outstanding),
   };
 });
 

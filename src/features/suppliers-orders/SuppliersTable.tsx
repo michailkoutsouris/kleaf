@@ -135,15 +135,15 @@ const SuppliersTable = ({
       },
       {
         id: "openOrders",
-        accessorFn: (supplier) => Number(supplier.openOrderCount ?? 0),
+        accessorFn: (supplier) => supplier.openOrderCount ?? 0,
         cell: ({ row }) => (
-          <DataTableNumericText>{Number(row.original.openOrderCount ?? 0)}</DataTableNumericText>
+          <DataTableNumericText>{row.original.openOrderCount ?? 0}</DataTableNumericText>
         ),
         meta: { label: t("Open orders"), align: "right" },
       },
       {
         id: "rating",
-        accessorFn: (supplier) => Number(supplier.rating ?? 0),
+        accessorFn: (supplier) => supplier.rating ?? 0,
         cell: ({ row }) => <SupplierRating rating={row.original.rating} />,
         filterFn: (row, columnId, value) => {
           const selected = (value ?? []) as string[];
@@ -198,7 +198,7 @@ const SuppliersTable = ({
     }
 
     return orders.filter(
-      (order) => String(order.supplierId) === String(historySupplier.id),
+      (order) => order.supplierId === historySupplier.id,
     );
   }, [historySupplier, orders]);
 

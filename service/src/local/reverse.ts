@@ -175,9 +175,7 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string):
     );
     const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
     const extra = group.where ? sql.raw(` AND (${group.where})`) : sql``;
-    const n = Number(
-      db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${sql.identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0,
-    );
+    const n = db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${sql.identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0;
     if (n > 0) byLabel.set(group.label, (byLabel.get(group.label) ?? 0) + n);
   }
   return [...byLabel.entries()].map(([label, count]) => ({ label, count }));
@@ -207,12 +205,10 @@ function importMembers(db: LocalDb, entry: ActivityEntryRow) {
     const current = loadEntity(db, desc, member.entity_id);
     const blockers = blockersFor(db, desc, member, current);
     if (desc.undo === "compensateStock") {
-      const later = Number(
-        db.get<{ n: number }>(sql`
+      const later = db.get<{ n: number }>(sql`
           SELECT count(*) AS n FROM inventory_stock_movements
           WHERE inventory_item_id = ${member.entity_id} AND deleted_at IS NULL
-            AND NOT (reference_type = 'import' AND reference_id = ${entry.client_mutation_id})`)?.n ?? 0,
-      );
+            AND NOT (reference_type = 'import' AND reference_id = ${entry.client_mutation_id})`)?.n ?? 0;
       if (later > 0) blockers.push({ label: "stock movement", count: later });
     }
     for (const { label, count } of blockers) counts.set(label, (counts.get(label) ?? 0) + count);
@@ -470,7 +466,7 @@ function returnSaleStock(tx: LocalDb, entryId: string, salePublicId: string, now
     const item = inventoryItem(tx, inventory_item_id);
     // A tracked item gets back exactly the serials or lots the sale took.
     const detail = item && itemTrackingMode(trackedItem(item)) ? mergeTrackingDetails(JSON.parse(details)) : null;
-    adjustStock(tx, entryId, item, Number(quantity), now, detail);
+    adjustStock(tx, entryId, item, quantity, now, detail);
   }
   tx.run(sql`
     UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = ${NEXT_VERSION}, updated_at = ${now}

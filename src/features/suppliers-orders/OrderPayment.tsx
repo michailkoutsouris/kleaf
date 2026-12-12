@@ -202,7 +202,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
       open={open}
       onClose={onClose}
       title={t("Mark as partially paid")}
-      description={bill.name || String(bill.id)}
+      description={bill.name || bill.id}
       size="md"
     >
       <div>

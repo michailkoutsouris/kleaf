@@ -57,7 +57,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
         r.publicId.localeCompare(l.publicId),
       )
       .map((o) => {
-        const amount = Number(o.totalAmount ?? 0);
+        const amount = o.totalAmount ?? 0;
         const ps = paymentStatusOf(o.paymentStatus);
         return {
           id: o.publicId,
@@ -326,7 +326,7 @@ const SEARCH_RESULT_LIMIT = 5;
 
 /** The first matches of each searchable kind: a case-insensitive substring of any listed field. */
 const searchRecords = defineHandler("pageData.searchRecords", async (ctx) => {
-  const query = searchKey(String(ctx.args.query));
+  const query = searchKey(ctx.args.query);
   const [customers, inventoryItems, suppliers, catalogItems, vehicles] = await Promise.all([
     all(listCustomers, ctx),
     all(listInventoryItems, ctx),

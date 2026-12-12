@@ -44,4 +44,4 @@ export const itemTitle = (item: { name: string; sku: string }) => `${item.name} 
 
 /** The order categories list in, on the page and in every picker: their sort order, then by name. */
 export const compareCategories = (left: InventoryCategory, right: InventoryCategory): number =>
-  Number(left.sortOrder ?? 0) - Number(right.sortOrder ?? 0) || left.name.localeCompare(right.name);
+  (left.sortOrder ?? 0) - (right.sortOrder ?? 0) || left.name.localeCompare(right.name);

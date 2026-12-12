@@ -88,7 +88,7 @@ const addEntry = defineHandler("checkInLog.addEntry", async ({ pool, session, ar
   const plate: string = args.vehiclePlate;
   const notes = typeof args.notes === "string" && args.notes.trim() ? args.notes.trim() : null;
   return runMutation({ pool, args }, async ({ tx }) => {
-    const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+    const requestedId = args.id ? normalizePublicId(args.id) : null;
     const existing = await findByPublicId(tx, vehicleCheckIns, requestedId);
     if (existing) {
       if (existing.deletedAt != null || existing.vehiclePlate !== plate.toUpperCase() || existing.entryType !== args.entryType || (existing.notes ?? null) !== notes) {

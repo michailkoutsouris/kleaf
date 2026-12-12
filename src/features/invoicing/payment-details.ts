@@ -53,7 +53,7 @@ export function documentPayment(
   invoice: InvoiceRecord,
   payment: PaymentSettings | null | undefined,
 ): DocumentPayment | null {
-  const amount = Number(invoice.totals?.payableAmount ?? 0);
+  const amount = invoice.totals?.payableAmount ?? 0;
   if (
     !payment?.iban ||
     !payment.beneficiary ||

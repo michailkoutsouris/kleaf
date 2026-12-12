@@ -222,7 +222,7 @@ export default function RecurringExpensesPanel() {
   const table = useDataTable({
     data: expenses,
     columns,
-    getRowId: (row) => String(row.id),
+    getRowId: (row) => row.id,
   });
 
   const dueCount = expenses.filter((e) => e.nextDueDate <= today).length;

@@ -37,7 +37,7 @@ export async function listLineItems(db: Db, roPublicId: string): Promise<RepairO
     eq(repairOrderItems.repairOrderId, roPublicId),
   )))
     .filter((r) => r.deletedAt == null)
-    .sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+    .sort((a, b) => a.createdAt - b.createdAt);
 }
 
 async function buildResponse(db: Db, ro: RepairOrder) {
@@ -125,7 +125,7 @@ publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
 /** The order's totals are the sums of its rounded lines, which already carry its own discount (replaceLineItems). */
 async function recalculateTotals(db: Db, ro: RepairOrder, discountAmount: number) {
   const items = await listLineItems(db, ro.publicId);
-  const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + Number(pick(item) ?? 0), 0);
+  const sum = (pick: (item: RepairOrderItem) => number | null) => items.reduce((total, item) => total + (pick(item) ?? 0), 0);
   const subtotal = sum((item) => item.netAmount);
   const vat = sum((item) => item.taxAmount);
   const total = roundMoney(sum((item) => item.lineTotal));
@@ -149,7 +149,7 @@ async function consumePartStock(db: Db, args: {
 }) {
   const items = (await listLineItems(db, args.ro.publicId)).sort(
     (left, right) =>
-      String(left.inventoryItemId ?? "").localeCompare(String(right.inventoryItemId ?? "")) ||
+      (left.inventoryItemId ?? "").localeCompare(right.inventoryItemId ?? "") ||
       left.publicId.localeCompare(right.publicId),
   );
   const movementByItem = new Map((args.stockMovements ?? []).map((m) => [normalizePublicId(m.repairOrderItemId), m.movementId]));
@@ -177,8 +177,8 @@ async function consumePartStock(db: Db, args: {
       await markConsumed(item);
       continue;
     }
-    const quantity = Number(item.quantity ?? 0);
-    assertStockAvailable(inv, Number(inv.currentStock ?? 0) - quantity);
+    const quantity = item.quantity ?? 0;
+    assertStockAvailable(inv, (inv.currentStock ?? 0) - quantity);
     const trackingDetail = itemTrackingMode(inv)
       ? applyTrackedDecrease(db, {
           item: inv,
@@ -194,7 +194,7 @@ async function consumePartStock(db: Db, args: {
       movementType: "out",
       delta: -quantity,
       movementId: requestedMovementId ? normalizePublicId(requestedMovementId) : undefined,
-      unitCost: Number(inv.costPrice ?? 0),
+      unitCost: inv.costPrice ?? 0,
       referenceType: "repair_order",
       referenceId: args.ro.publicId,
       trackingDetail,
@@ -212,14 +212,14 @@ async function insertRepairOrderSale(db: Db, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
   return recordSale(db, {
-    customerId: a.customerId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,
+    customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
     lines: a.items.map((item) => ({
       productServiceId: item.productServiceId,
-      quantity: Number(item.quantity ?? 0),
-      unitPrice: Number(item.unitPrice ?? 0),
-      discountAmount: Number(item.discountAmount ?? 0),
-      lineTotal: Number(item.lineTotal ?? 0),
+      quantity: item.quantity ?? 0,
+      unitPrice: item.unitPrice ?? 0,
+      discountAmount: item.discountAmount ?? 0,
+      lineTotal: item.lineTotal ?? 0,
       taxGroupId: item.taxGroupId,
       netAmount: item.netAmount,
       taxAmount: item.taxAmount,
@@ -262,7 +262,7 @@ export const listRepairOrders = defineHandler("repairOrders.listRepairOrders", a
   const filtered = orders
     .filter((o) => o.deletedAt == null)
     .filter((o) => (args.status ? o.status === args.status : true))
-    .sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+    .sort((a, b) => b.createdAt - a.createdAt);
   return Promise.all(filtered.map((o) => buildResponse(db, o)));
 });
 
@@ -308,18 +308,18 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
 }
 
 const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async ({ pool, session, args }) => {
-  const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
+  const requestedPublicId = args.id ? normalizePublicId(args.id) : null;
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
+    const vehicle = await findLive(tx, vehicles, args.vehicleId);
     if (!vehicle) throw recordNotFound("vehicle");
     let customer: Customer | null = null;
     if (args.customerId) {
-      customer = await findLive(tx, customers, String(args.customerId));
+      customer = await findLive(tx, customers, args.customerId);
       if (!customer) throw recordNotFound("customer");
     }
     // Any staff member on file, so an order keeps a technician who has since left.
-    const technician = args.technicianId ? await findLive(tx, personnel, String(args.technicianId)) : null;
+    const technician = args.technicianId ? await findLive(tx, personnel, args.technicianId) : null;
     if (args.technicianId && !technician) throw recordNotFound("personnel");
     const customerId = customer?.publicId ?? vehicle.customerId ?? null;
     customer ??= customerId ? await findLive(tx, customers, customerId) : null;
@@ -327,7 +327,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
     const existing = requestedPublicId ? await findForUpsert(tx, repairOrders, requestedPublicId, expectedVersion) : null;
     assertEditable(REPAIR_ORDER_MACHINE, existing?.status);
     // Completing and invoicing are their own actions: an edit only makes a plain status change.
-    if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, String(args.status), "repair order");
+    if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, args.status, "repair order");
     const now = Date.now();
     const providedLocationId =
       await optionalLocation(tx, args.locationId);

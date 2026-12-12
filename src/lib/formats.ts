@@ -346,13 +346,13 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
  * the business currency (useBusinessCurrency) or its record's own; with
  * none, the amount shows without a currency, never in a made-up one.
  */
-export function formatMoney(amount: number | string | null | undefined, currencyCode: string | null | undefined) {
+export function formatMoney(amount: number | null | undefined, currencyCode: string | null | undefined) {
   const currency = getCurrencyData(currencyCode);
   const digits = currency?.decimals ?? 2;
   // With a currency, the number formatter hides the amount itself (hiddenFormat).
   if (!currency && isDiscreet()) return hiddenAmount();
 
-  return formatNumber(Number(amount ?? 0), {
+  return formatNumber(amount ?? 0, {
     ...(currency ? { style: "currency", currency: currency.code } : {}),
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -363,12 +363,12 @@ export function formatMoney(amount: number | string | null | undefined, currency
 export const currencyFormat = (currencyCode: string | null) => ({
   currencyCode,
   currencySuffix: getCurrencyInputSuffix(currencyCode),
-  formatAmount: (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
+  formatAmount: (amount: number | null | undefined) => formatMoney(amount, currencyCode),
 });
 
 /** An amount for a CSV cell: a plain number in its currency's decimals, no grouping or symbol, so a spreadsheet reads it as a number. */
-export const csvAmount = (amount: number | string | null | undefined, currencyCode: string | null | undefined): string =>
-  Number(amount ?? 0).toFixed(getCurrencyData(currencyCode)?.decimals ?? 2);
+export const csvAmount = (amount: number | null | undefined, currencyCode: string | null | undefined): string =>
+  (amount ?? 0).toFixed(getCurrencyData(currencyCode)?.decimals ?? 2);
 
 /**
  * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
@@ -376,13 +376,13 @@ export const csvAmount = (amount: number | string | null | undefined, currencyCo
  * `emptyCurrency` (the business currency).
  */
 export function formatTotalsByCurrency(
-  rows: Array<{ amount: number | string | null | undefined; currency?: string | null }>,
+  rows: Array<{ amount: number | null | undefined; currency?: string | null }>,
   emptyCurrency: string | null,
 ) {
   const totals = new Map<string | null, number>();
   for (const { amount, currency } of rows) {
     const code = normalizeCurrencyCode(currency) ?? null;
-    totals.set(code, (totals.get(code) ?? 0) + Number(amount ?? 0));
+    totals.set(code, (totals.get(code) ?? 0) + (amount ?? 0));
   }
   if (totals.size === 0) return formatMoney(0, emptyCurrency);
   return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");

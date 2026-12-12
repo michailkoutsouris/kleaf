@@ -62,7 +62,7 @@ const listGrants = defineHandler("agentGrants.listGrants", async ({ db, session 
  */
 const createGrant = defineHandler("agentGrants.createGrant", async ({ pool, session, args }) => {
   // One line: the name becomes the change source "mcp:<agent name>".
-  const agentName = String(args.agentName ?? "").replace(/\s+/g, " ").trim();
+  const agentName = (args.agentName ?? "").replace(/\s+/g, " ").trim();
   if (!agentName) throw new HttpError(400, "Name the agent.");
   const token = `kleaf_${randomBytes(32).toString("base64url")}`;
   let created = false;
@@ -91,7 +91,7 @@ const createGrant = defineHandler("agentGrants.createGrant", async ({ pool, sess
 const updateGrant = defineHandler("agentGrants.updateGrant", async ({ pool, session, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
-      const publicId = normalizePublicId(String(args.id));
+      const publicId = normalizePublicId(args.id);
       const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
       if (!grant || grant.revokedAt != null) throw recordNotFound("agent_grant");
       const [row] = await tx
@@ -109,7 +109,7 @@ const updateGrant = defineHandler("agentGrants.updateGrant", async ({ pool, sess
 const revokeGrant = defineHandler("agentGrants.revokeGrant", async ({ pool, args }) =>
   runMutation({ pool, args },
     async ({ tx }) => {
-      const publicId = normalizePublicId(String(args.id));
+      const publicId = normalizePublicId(args.id);
       const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
       if (!grant) throw recordNotFound("agent_grant");
       if (grant.revokedAt == null) {

@@ -87,7 +87,7 @@ const withData = (existing: Settings, key: string, value: unknown) => ({
 });
 
 const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
-  const baseRegisterAmount = Number(ctx.args.baseRegisterAmount);
+  const baseRegisterAmount = ctx.args.baseRegisterAmount;
   if (!Number.isFinite(baseRegisterAmount) || baseRegisterAmount < 0) {
     throw new HttpError(400, "Base register amount must be a positive number");
   }
@@ -106,9 +106,9 @@ const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
 /** Save the bank account a payable document prints (IBAN, beneficiary, BIC). An empty IBAN clears it. */
 const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", async (ctx) => {
   // The argument schema normalized and checked it (ibanField).
-  const iban = String(ctx.args.iban ?? "");
-  const beneficiary = String(ctx.args.beneficiary ?? "").trim();
-  const bic = String(ctx.args.bic ?? "").trim().toUpperCase();
+  const iban = ctx.args.iban ?? "";
+  const beneficiary = (ctx.args.beneficiary ?? "").trim();
+  const bic = (ctx.args.bic ?? "").trim().toUpperCase();
   if (iban && !beneficiary) throw new HttpError(400, "Beneficiary name is required with an IBAN");
   const payment: PaymentSettings = iban
     ? { iban, beneficiary, bic: bic || null }
@@ -125,8 +125,7 @@ const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", as
 
 /** PO approval threshold. Null/empty clears it: approvals off. */
 const updateProcurementSettings = defineHandler("settings.updateProcurementSettings", async (ctx) => {
-  const raw = ctx.args.poApprovalThreshold;
-  const threshold = raw == null ? null : Number(raw);
+  const threshold = ctx.args.poApprovalThreshold ?? null;
   if (threshold != null && (!Number.isFinite(threshold) || threshold < 0)) {
     throw new HttpError(400, "The approval threshold must be zero or a positive amount");
   }

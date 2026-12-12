@@ -79,7 +79,7 @@ export function StaffAppointmentTopicsSection({
           {
             durationMinutes: value.durationMinutes == null ? null : appointmentMinutes(value.durationMinutes) ?? APPOINTMENT_MINUTES.min,
             price:
-              value.price == null ? null : Math.max(0, Number(value.price)),
+              value.price == null ? null : Math.max(0, value.price),
           },
         ]),
     );

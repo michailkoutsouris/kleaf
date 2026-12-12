@@ -103,7 +103,7 @@ export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSe
     recurringClosures: Array.isArray(s.recurringClosures)
       ? s.recurringClosures.filter(
           (item): item is { monthDay: string; label?: string } =>
-            Boolean(item) && typeof item === "object" && MONTH_DAY_RE.test(String(item.monthDay)),
+            Boolean(item) && typeof item === "object" && MONTH_DAY_RE.test(item.monthDay),
         )
       : [],
     specialHours: s.specialHours && typeof s.specialHours === "object" ? s.specialHours : {},
@@ -272,7 +272,7 @@ export function topicForStaff(
   const price = overrides?.[topic.id]?.price;
   return {
     durationMinutes: staffServiceDuration(topic.id, appointmentMinutes(topic.appointmentDurationMinutes) ?? DEFAULT_APPOINTMENT_MINUTES, overrides),
-    price: price != null && Number.isFinite(Number(price)) ? Math.max(0, Number(price)) : Number(topic.defaultPrice) || 0,
+    price: price != null && Number.isFinite(price) ? Math.max(0, price) : Number(topic.defaultPrice) || 0,
   };
 }
 

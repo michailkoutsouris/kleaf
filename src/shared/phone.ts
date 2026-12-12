@@ -85,11 +85,11 @@ function normalizeAlpha2(value: string | null | undefined) {
 }
 
 export function normalizePhoneSearchToken(value: string | null | undefined) {
-  return String(value ?? "").replace(/\D/g, "");
+  return (value ?? "").replace(/\D/g, "");
 }
 
 export function normalizePhoneDraftValue(value: string | null | undefined) {
-  const rawValue = String(value ?? "").trim();
+  const rawValue = (value ?? "").trim();
 
   if (!rawValue) {
     return "";
@@ -210,7 +210,7 @@ export function resolvePhoneInput(
   }
 
   const normalizedInput = normalizePhoneDraftValue(rawInput);
-  const trimmedInput = String(rawInput).trim();
+  const trimmedInput = rawInput.trim();
 
   if (!trimmedInput || isPhonePrefixOnly(normalizedInput, context)) {
     return {

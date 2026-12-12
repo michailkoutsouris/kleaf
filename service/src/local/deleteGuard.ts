@@ -63,7 +63,7 @@ export function analyzeDelete(db: LocalDb, entityType: string, publicId: string)
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     const row = db.get<{ n: number }>(sql`
       SELECT count(*) AS n FROM ${sql.identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
-    const count = Number(row?.n ?? 0);
+    const count = row?.n ?? 0;
     if (count > 0) blockers.push({ key: rule.key, label: rule.label, kind: rule.kind, count });
   }
   const cascadeable = blockers.filter((b) => b.kind === "cascade");

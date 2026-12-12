@@ -138,7 +138,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings: Payment
     totals: priced
       ? presentRows([
           [labels.subtotal, money(invoice.totals.netAmount)],
-          [labels.discount, Math.abs(Number(invoice.totals.discountAmount ?? 0)) > 0 && money(invoice.totals.discountAmount)],
+          [labels.discount, Math.abs(invoice.totals.discountAmount ?? 0) > 0 && money(invoice.totals.discountAmount)],
           [labels.totalVat, money(invoice.totals.vatAmount)],
         ])
       : [],

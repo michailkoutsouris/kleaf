@@ -174,14 +174,14 @@ const CustomerDialog = ({
         toast({
           title: t("Changes saved"),
           description: t("Customer updated successfully"),
-          actions: [toastLinks.customer(String(customer.id))],
+          actions: [toastLinks.customer(customer.id)],
         });
       } else {
         savedCustomer = await saveCustomer(customerData);
         toast({
           title: t("Changes saved"),
           description: t("Customer added successfully"),
-          actions: [toastLinks.customer(String(savedCustomer.id))],
+          actions: [toastLinks.customer(savedCustomer.id)],
         });
       }
 

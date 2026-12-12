@@ -55,8 +55,8 @@ const saleQty = (v: unknown) => {
  */
 export function applyCustomerDelta(db: Db, customer: Customer | null | undefined, amountDelta: number, visitDelta: number, saleDate?: string | null) {
   if (!customer) return;
-  const totalPurchases = Math.max(0, Number(customer.totalPurchases ?? 0) + amountDelta);
-  const totalVisits = Math.max(0, Number(customer.totalVisits ?? 0) + visitDelta);
+  const totalPurchases = Math.max(0, (customer.totalPurchases ?? 0) + amountDelta);
+  const totalVisits = Math.max(0, (customer.totalVisits ?? 0) + visitDelta);
   db
     .update(customers)
     .set({
@@ -147,7 +147,7 @@ async function prepareSaleItems(
     if (!catalog) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     if (catalog.isActive === false) throw new HttpError(409, 'Catalog item "{{item}}" is inactive', { item: catalog.customName });
     const quantity = saleQty(raw.quantity);
-    const unitPrice = money(raw.unitPrice, Number(catalog.defaultPrice ?? 0));
+    const unitPrice = money(raw.unitPrice, catalog.defaultPrice ?? 0);
     const discountAmount = money(raw.discountAmount ?? 0);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
     const amount = lineAmount(quantity, unitPrice, discountAmount);
@@ -244,10 +244,10 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
   if (
     (existing.customerId ?? undefined) !== a.customerId ||
     (existing.saleDate ?? "") !== a.saleDate ||
-    Number(existing.amount ?? 0) !== a.amount ||
+    (existing.amount ?? 0) !== a.amount ||
     existing.paymentMethod !== a.paymentMethod ||
     (existing.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS) !== a.paymentStatus ||
-    Number(existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
+    (existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
     (existing.notes ?? undefined) !== a.notes
   )
     return false;
@@ -258,10 +258,10 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     return (
       ex !== undefined &&
       ex.productServiceId === item.catalog.publicId &&
-      Number(ex.quantity ?? 0) === item.quantity &&
-      Number(ex.unitPrice ?? 0) === item.unitPrice &&
-      Number(ex.discountAmount ?? 0) === item.discountAmount &&
-      Number(ex.lineTotal ?? 0) === item.lineTotal &&
+      (ex.quantity ?? 0) === item.quantity &&
+      (ex.unitPrice ?? 0) === item.unitPrice &&
+      (ex.discountAmount ?? 0) === item.discountAmount &&
+      (ex.lineTotal ?? 0) === item.lineTotal &&
       (ex.taxGroupId ?? null) === item.taxGroupId &&
       (ex.notes ?? undefined) === item.notes
     );
@@ -326,7 +326,7 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
     db,
     lines.map((line) => ({
       customerSaleItemId: line.publicId,
-      quantity: Number(line.quantity ?? 0),
+      quantity: line.quantity ?? 0,
       product: line.prepared.catalog,
       notes: line.notes ?? undefined,
       detail: line.prepared.detail,
@@ -434,9 +434,9 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   // Customer totals: move the sale between customers, or change its amount.
   const oldCustomer = current.customerId ? await findByPublicId(tx, customers, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
-    applyCustomerDelta(tx, oldCustomer, -Number(current.amount ?? 0), -1);
+    applyCustomerDelta(tx, oldCustomer, -(current.amount ?? 0), -1);
   } else if (oldCustomer) {
-    applyCustomerDelta(tx, oldCustomer, fields.amount - Number(current.amount ?? 0), 0, fields.saleDate);
+    applyCustomerDelta(tx, oldCustomer, fields.amount - (current.amount ?? 0), 0, fields.saleDate);
   }
   if (customer && oldCustomer?.publicId !== customer.publicId) {
     applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
@@ -487,7 +487,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
     .sort((l, r) => {
       const ld = l.saleDate ?? "";
       const rd = r.saleDate ?? "";
-      return ld !== rd ? rd.localeCompare(ld) : Number(r.createdAt) - Number(l.createdAt) || r.publicId.localeCompare(l.publicId);
+      return ld !== rd ? rd.localeCompare(ld) : r.createdAt - l.createdAt || r.publicId.localeCompare(l.publicId);
     })
     .map((sale) => {
       const customer = sale.customerId ? customersByPublicId.get(sale.customerId) : undefined;
@@ -499,15 +499,15 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         customerName: customer ? customerDisplayName(customer) : "",
         customerOtherName: customer ? customerOtherName(customer) : "",
         date: sale.saleDate ?? "",
-        amount: Number(sale.amount ?? 0),
+        amount: sale.amount ?? 0,
         // The currency the sale was made in: its amounts are never shown in another.
         currency: sale.currency,
         // A document's totals are the sums of its rounded lines.
-        netAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.netAmount ?? i.lineTotal ?? 0), 0)),
-        taxAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.taxAmount ?? 0), 0)),
+        netAmount: roundMoney(lines.reduce((sum, i) => sum + (i.netAmount ?? i.lineTotal ?? 0), 0)),
+        taxAmount: roundMoney(lines.reduce((sum, i) => sum + (i.taxAmount ?? 0), 0)),
         paymentMethod: sale.paymentMethod,
         paymentStatus: sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS,
-        paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
+        paidAmount: sale.paidAmount ?? sale.amount ?? 0,
         notes: sale.notes ?? undefined,
         sourceType: sale.sourceType ?? undefined,
         sourceId: sale.sourceId ?? undefined,
@@ -516,13 +516,13 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
             id: i.publicId,
             catalogItemId: i.productServiceId ?? "",
             templateId: i.templateId,
-            quantity: Number(i.quantity ?? 0),
-            unitPrice: Number(i.unitPrice ?? 0),
-            discountAmount: Number(i.discountAmount ?? 0),
-            lineTotal: Number(i.lineTotal ?? 0),
+            quantity: i.quantity ?? 0,
+            unitPrice: i.unitPrice ?? 0,
+            discountAmount: i.discountAmount ?? 0,
+            lineTotal: i.lineTotal ?? 0,
             taxGroupId: i.taxGroupId ?? null,
-            netAmount: Number(i.netAmount ?? i.lineTotal ?? 0),
-            taxAmount: Number(i.taxAmount ?? 0),
+            netAmount: i.netAmount ?? i.lineTotal ?? 0,
+            taxAmount: i.taxAmount ?? 0,
             taxes: i.taxes ?? [],
             notes: i.notes ?? null,
             name: i.name ?? null,
@@ -546,14 +546,14 @@ const upsertCustomerSale = defineHandler("customerSales.upsertCustomerSale", asy
 const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", async ({ pool, session, args }) => {
   return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const sale = await findByPublicId(tx, customerSales, String(args.id));
+      const sale = await findByPublicId(tx, customerSales, args.id);
       if (!sale) throw recordNotFound("customer_sale");
       if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId } };
 
       // History keeps the sale with its lines and the stock they took, for undo.
       const before = await snapshot(tx, sale);
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
-      applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
+      applyCustomerDelta(tx, customer, -(sale.amount ?? 0), -1);
       await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
       await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });

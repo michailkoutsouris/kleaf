@@ -95,7 +95,7 @@ const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "personnel", before: existing, after: saved });
     } else {
       const publicId = args.id
-        ? normalizePublicId(String(args.id))
+        ? normalizePublicId(args.id)
         : allocatePublicId(tx, "personnel");
       const rows = await tx.insert(personnel).values({
         publicId,

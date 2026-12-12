@@ -33,7 +33,7 @@ function shiftResponse(row: WorkShift, personName?: string) {
     startTime: row.startTime,
     endTime: row.endTime,
     breakMinutes: row.breakMinutes ?? 0,
-    hours: Number(row.hours),
+    hours: row.hours,
     notes: row.notes,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -69,8 +69,8 @@ export async function listShiftsInRange(db: Db, from: string, to: string) {
 }
 
 const listShifts = defineHandler("shifts.listShifts", async ({ db, args }) => {
-  const from = String(args.from ?? "").slice(0, 10);
-  const to = String(args.to ?? "").slice(0, 10);
+  const from = (args.from ?? "").slice(0, 10);
+  const to = (args.to ?? "").slice(0, 10);
   if (!DATE_RE.test(from) || !DATE_RE.test(to)) throw new HttpError(400, "A from/to date range is required");
   const personnelId = safeNormalizePublicId(args.personnelId);
   const rows = await listShiftsInRange(db, from, to);
@@ -81,7 +81,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
 
   const personnelId = safeNormalizePublicId(args.personnelId);
   if (!personnelId) throw new HttpError(400, "A person is required");
-  const date = String(args.date ?? "").slice(0, 10);
+  const date = (args.date ?? "").slice(0, 10);
   if (!DATE_RE.test(date)) throw new HttpError(400, "A valid date is required");
   const startTime: string = args.startTime;
   const endTime: string = args.endTime;
@@ -95,7 +95,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
     endTime,
     breakMinutes,
     hours,
-    notes: String(args.notes ?? "").trim() || null,
+    notes: (args.notes ?? "").trim() || null,
   };
 
   return await runMutation({ pool, args },
@@ -105,7 +105,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
 
       const now = Date.now();
       const existing = args.id ? await findForUpsert(tx, workShifts, args.id, expectedVersion) : null;
-      const publicId = existing?.publicId ?? (args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "workShifts"));
+      const publicId = existing?.publicId ?? (args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "workShifts"));
       if (existing) {
         await updateVersioned(tx, workShifts, existing, expectedVersion, fields);
       } else {

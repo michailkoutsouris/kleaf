@@ -141,7 +141,7 @@ const PurchaseOrderDialog = ({
   // The form takes the order's saved values once they arrive; a new order starts blank.
   useFormFill(open, [order, fullOrder, businessCurrency], () => {
     form.reset();
-    setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
+    setSupplierId(fullOrder ? fullOrder.supplierId : "");
     setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
     setExpectedDate(fullOrder?.expectedDate || "");
     setStatus(fullOrder?.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
@@ -183,7 +183,7 @@ const PurchaseOrderDialog = ({
   const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
   const taxedLines = items.map((item) =>
     lineTaxes(
-      percentLineAmount(Number(item.quantityOrdered) || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0),
+      percentLineAmount(item.quantityOrdered || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0),
       pricesIncludeTax,
       item.taxGroupId,
       itemTaxGroup(item.itemId),
@@ -214,7 +214,7 @@ const PurchaseOrderDialog = ({
       items: items.map((item) => ({
         itemId: item.itemId,
         description: (item.description || "").trim() || undefined,
-        quantityOrdered: Number(item.quantityOrdered) || 0,
+        quantityOrdered: item.quantityOrdered || 0,
         unitPrice: Number(item.unitPrice) || 0,
         discountPercent: Number(item.discountPercent) || 0,
         taxGroupId: item.taxGroupId || undefined,

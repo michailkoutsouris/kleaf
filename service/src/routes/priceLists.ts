@@ -32,13 +32,13 @@ export function resolveUnitPrice(opts: {
 }): { unitPrice: number | null; source: PriceSource; minQuantity?: number } {
   const qty = Number.isFinite(opts.quantity) && opts.quantity > 0 ? opts.quantity : 1;
   const eligible = opts.tiers
-    .filter((t) => Number(t.minQuantity) <= qty)
-    .sort((a, b) => Number(b.minQuantity) - Number(a.minQuantity));
+    .filter((t) => t.minQuantity <= qty)
+    .sort((a, b) => b.minQuantity - a.minQuantity);
   if (eligible.length > 0) {
-    return { unitPrice: money(eligible[0].unitPrice), source: "tier", minQuantity: Number(eligible[0].minQuantity) };
+    return { unitPrice: money(eligible[0].unitPrice), source: "tier", minQuantity: eligible[0].minQuantity };
   }
   if (opts.defaultPrice == null) return { unitPrice: null, source: "default" };
-  const pct = Number(opts.adjustmentPercent ?? 0);
+  const pct = opts.adjustmentPercent ?? 0;
   if (pct !== 0) {
     return { unitPrice: money(opts.defaultPrice * (1 + pct / 100)), source: "adjustment" };
   }
@@ -63,7 +63,7 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
     id: row.publicId,
     version: row.version,
     name: row.name,
-    adjustmentPercent: row.adjustmentPercent == null ? 0 : Number(row.adjustmentPercent),
+    adjustmentPercent: row.adjustmentPercent ?? 0,
     pricesIncludeTax: row.pricesIncludeTax,
     notes: row.notes,
     createdAt: row.createdAt,
@@ -72,14 +72,14 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
       .filter((t) => t.priceListId === row.publicId)
       .sort((a, b) =>
         a.catalogItemId === b.catalogItemId
-          ? Number(a.minQuantity) - Number(b.minQuantity)
+          ? a.minQuantity - b.minQuantity
           : a.catalogItemId.localeCompare(b.catalogItemId),
       )
       .map((t) => ({
         id: t.publicId,
         catalogItemId: t.catalogItemId,
-        minQuantity: Number(t.minQuantity),
-        unitPrice: Number(t.unitPrice),
+        minQuantity: t.minQuantity,
+        unitPrice: t.unitPrice,
       })),
   };
 }
@@ -104,10 +104,10 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
   const fields = {
     name,
     adjustmentPercent,
-    notes: String(args.notes ?? "").trim() || null,
+    notes: (args.notes ?? "").trim() || null,
   };
 
-  const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+  const requestedId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const catRows = catalogIds.length ? await tx.select({ publicId: productsServices.publicId }).from(productsServices).where(and(inArray(productsServices.publicId, catalogIds), isNull(productsServices.deletedAt))) : [];
@@ -184,13 +184,13 @@ export async function resolveCustomerPrices(
         .from(productsServices)
         .where(and(inArray(productsServices.publicId, itemIds)))
     : [];
-  const defaults = new Map(catRows.map((r) => [r.publicId, r.defaultPrice == null ? null : Number(r.defaultPrice)]));
+  const defaults = new Map(catRows.map((r) => [r.publicId, r.defaultPrice]));
 
   const tiers = list ? await listTiers(db, [list.publicId]) : [];
   const tiersByItem = new Map<string, Array<{ minQuantity: number; unitPrice: number }>>();
   for (const t of tiers) {
     const arr = tiersByItem.get(t.catalogItemId) ?? [];
-    arr.push({ minQuantity: Number(t.minQuantity), unitPrice: Number(t.unitPrice) });
+    arr.push({ minQuantity: t.minQuantity, unitPrice: t.unitPrice });
     tiersByItem.set(t.catalogItemId, arr);
   }
 
@@ -202,7 +202,7 @@ export async function resolveCustomerPrices(
       tiers: tiersByItem.get(catalogItemId) ?? [],
       quantity,
       defaultPrice: defaults.get(catalogItemId) ?? null,
-      adjustmentPercent: list?.adjustmentPercent == null ? null : Number(list.adjustmentPercent),
+      adjustmentPercent: list?.adjustmentPercent ?? null,
     });
     const pricesIncludeTax = list && resolved.source !== "default" ? list.pricesIncludeTax : catalogPricesIncludeTax;
     return { catalogItemId, quantity, ...resolved, pricesIncludeTax };

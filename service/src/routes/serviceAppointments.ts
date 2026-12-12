@@ -116,11 +116,11 @@ const getServiceAppointment = defineHandler("serviceAppointments.getServiceAppoi
  */
 const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots", async ({ db, session, args }) => {
   const schedule = await readSchedule(db);
-  const staff = await getPersonnel(db, String(args.staffId));
+  const staff = await getPersonnel(db, args.staffId);
   if (!staff) throw recordNotFound("personnel");
   let duration: number | undefined = args.durationMinutes ?? undefined;
   if (args.serviceId) {
-    const topic = await getService(db, String(args.serviceId));
+    const topic = await getService(db, args.serviceId);
     if (!topic) throw recordNotFound("product_service");
     if (
       !staffOffersTopic(staff, topic.publicId) ||
@@ -178,16 +178,16 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
 
       const existing = args.id ? await findForUpsert(db, serviceAppointments, args.id, expectedVersion) : null;
       const vehicleWasProvided = args.vehicleId !== undefined;
-      const vehicle = args.vehicleId ? await findLive(db, vehicles, String(args.vehicleId)) : null;
+      const vehicle = args.vehicleId ? await findLive(db, vehicles, args.vehicleId) : null;
       if (args.vehicleId && !vehicle) throw recordNotFound("vehicle");
-      const assignedPerson = args.personnelId ? await getPersonnel(db, String(args.personnelId)) : null;
+      const assignedPerson = args.personnelId ? await getPersonnel(db, args.personnelId) : null;
       if (args.personnelId && !assignedPerson) throw recordNotFound("personnel");
-      const service = args.serviceId ? await getService(db, String(args.serviceId)) : null;
+      const service = args.serviceId ? await getService(db, args.serviceId) : null;
       if (args.serviceId && !service) throw recordNotFound("product_service");
       let customerId: string | null = null;
       let selectedCustomer: typeof customers.$inferSelect | null = null;
       if (args.customerId) {
-        const c = await findLive(db, customers, String(args.customerId));
+        const c = await findLive(db, customers, args.customerId);
         if (!c) throw recordNotFound("customer");
         selectedCustomer = c;
         customerId = c.publicId;
@@ -212,7 +212,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const publicId = existing
         ? existing.publicId
         : args.id
-          ? normalizePublicId(String(args.id))
+          ? normalizePublicId(args.id)
           : allocatePublicId(db, "serviceAppointments");
       const status = args.status ?? existing?.status ?? "scheduled";
       assertStatusChange(APPOINTMENT_MACHINE, existing?.status ?? null, status, "appointment");
@@ -285,7 +285,7 @@ const deleteServiceAppointment = defineHandler("serviceAppointments.deleteServic
   }));
 
 const updateServiceAppointmentStatus = defineHandler("serviceAppointments.updateServiceAppointmentStatus", async ({ pool, session, args }) => {
-  const id = normalizePublicId(String(args.id));
+  const id = normalizePublicId(args.id);
   const status = args.status;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {

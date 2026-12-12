@@ -3,7 +3,7 @@
 // places. "street number, postal code city, region, country", each part left
 // out when it is not known; a caller passes only the parts it shows.
 
-const clean = (value?: string | null) => String(value ?? "").trim();
+const clean = (value?: string | null) => (value ?? "").trim();
 
 /** The street and its number, "Ermou 12": the business profile keeps them apart. */
 export const streetLine = (street?: string | null, number?: string | null) =>

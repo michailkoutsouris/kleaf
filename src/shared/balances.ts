@@ -28,8 +28,8 @@ export function paidAmountFor(paymentStatus: string, total: number, requested: u
  */
 export function owed(total: number | null, paidAmount: number | null, paymentStatus: string): number {
   if (paymentStatus === "paid") return 0;
-  const paid = paymentStatus === "partial" ? Number(paidAmount ?? 0) : 0;
-  return roundMoney(Math.max(0, Number(total ?? 0) - paid));
+  const paid = paymentStatus === "partial" ? paidAmount ?? 0 : 0;
+  return roundMoney(Math.max(0, (total ?? 0) - paid));
 }
 
 type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: string | null; deletedAt: number | null };

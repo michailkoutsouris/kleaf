@@ -82,13 +82,13 @@ async function mapQuote(
         id: i.publicId,
         catalogItemId: i.catalogItemId ?? undefined,
         name: i.name,
-        quantity: Number(i.quantity ?? 0),
-        unitPrice: Number(i.unitPrice ?? 0),
-        discountAmount: Number(i.discountAmount ?? 0),
-        lineTotal: Number(i.lineTotal ?? 0),
+        quantity: i.quantity ?? 0,
+        unitPrice: i.unitPrice ?? 0,
+        discountAmount: i.discountAmount ?? 0,
+        lineTotal: i.lineTotal ?? 0,
         taxGroupId: i.taxGroupId ?? null,
-        netAmount: Number(i.netAmount ?? i.lineTotal ?? 0),
-        taxAmount: Number(i.taxAmount ?? 0),
+        netAmount: i.netAmount ?? i.lineTotal ?? 0,
+        taxAmount: i.taxAmount ?? 0,
         taxes: (i.taxes as LineTax[] | null) ?? [],
         notes: i.notes ?? undefined,
       }))
@@ -104,10 +104,10 @@ async function mapQuote(
     issueDate: quote.issueDate ?? undefined,
     validUntil: quote.validUntil ?? undefined,
     currency: normalizeCurrencyCode(quote.currency),
-    subtotal: Number(quote.subtotal ?? 0),
-    vatAmount: Number(quote.vatAmount ?? 0),
-    discountAmount: Number(quote.discountAmount ?? 0),
-    total: Number(quote.total ?? 0),
+    subtotal: quote.subtotal ?? 0,
+    vatAmount: quote.vatAmount ?? 0,
+    discountAmount: quote.discountAmount ?? 0,
+    total: quote.total ?? 0,
     notes: quote.notes ?? undefined,
     acceptedSaleId: quote.acceptedSaleId ?? undefined,
     notice: quote.notice ?? null,
@@ -144,7 +144,7 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
     // As a sale's line: a quote sells catalog items, so one that is gone is refused.
     if (!cat) throw new HttpError(404, "Catalog item {{item}} is not available", { item: String(raw.catalogItemId) });
     const quantity = qty(raw.quantity, 1);
-    const unitPrice = money(raw.unitPrice, Number(cat.defaultPrice ?? 0));
+    const unitPrice = money(raw.unitPrice, cat.defaultPrice ?? 0);
     const discountAmount = money(raw.discountAmount ?? 0, 0);
     const amount = lineAmount(quantity, unitPrice, discountAmount);
     const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat.taxGroupId);
@@ -180,7 +180,7 @@ const listQuotes = defineHandler("quotes.listQuotes", async ({ db }) => {
   const rows = await db.select().from(quotes);
   const active = rows
     .filter((r) => r.deletedAt == null)
-    .sort((a, b) => (b.issueDate ?? "").localeCompare(a.issueDate ?? "") || Number(b.createdAt) - Number(a.createdAt));
+    .sort((a, b) => (b.issueDate ?? "").localeCompare(a.issueDate ?? "") || b.createdAt - a.createdAt);
   // Every quote's line names in one query, so the list's Products column needs no query per row.
   const allItems = await db.select().from(quoteItems);
   const namesByQuote = new Map<string, string[]>();
@@ -292,9 +292,9 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
         paymentStatus: "unpaid",
         items: lineItems.map((item) => ({
           catalogItemId: item.catalogItemId,
-          quantity: Number(item.quantity ?? 1),
-          unitPrice: Number(item.unitPrice ?? 0),
-          discountAmount: Number(item.discountAmount ?? 0),
+          quantity: item.quantity ?? 1,
+          unitPrice: item.unitPrice ?? 0,
+          discountAmount: item.discountAmount ?? 0,
           taxGroupId: item.taxGroupId ?? undefined,
           notes: item.notes ?? undefined,
         })),

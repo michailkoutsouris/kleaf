@@ -10,7 +10,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 const listActivity = defineHandler("activity.list", async ({ db, args }) => {
-  const entityId = String(args.entityId ?? "").trim();
+  const entityId = (args.entityId ?? "").trim();
   const rows = await db
     .select()
     .from(activityLog)
@@ -46,14 +46,14 @@ const listActivity = defineHandler("activity.list", async ({ db, args }) => {
 });
 
 const reverseAnalyze = defineHandler("activity.reverseAnalyze", async ({ db, args }) => {
-  const id = String(args?.id ?? "").trim();
+  const id = (args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return analyzeReverse(db, id);
 });
 
 // Returns a structured result so the window can show blockers; throws only on validation.
 const reverse = defineHandler("activity.reverse", async ({ pool, session, args }) => {
-  const id = String(args?.id ?? "").trim();
+  const id = (args?.id ?? "").trim();
   if (!id) throw new HttpError(400, "Missing id");
   return runMutation({ pool, args },
     async ({ tx }) => ({

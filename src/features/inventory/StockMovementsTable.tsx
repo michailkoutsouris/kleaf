@@ -48,7 +48,7 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   ) {
     return movement.stockAfter > movement.stockBefore ? "in" : "out";
   }
-  const quantity = Number(movement.quantity ?? 0);
+  const quantity = movement.quantity ?? 0;
   if (quantity !== 0) {
     return quantity > 0 ? "in" : "out";
   }
@@ -124,7 +124,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         cell: ({ row }) => {
           const movement = row.original;
           const direction = getMovementDirection(movement);
-          const absoluteQuantity = Math.abs(Number(movement.quantity ?? 0));
+          const absoluteQuantity = Math.abs(movement.quantity ?? 0);
           return (
             <DataTableNumericText
               // Stock that came in reads as a gain; what left is plain ink.

@@ -54,7 +54,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
     form.reset();
 
     if (bill) {
-      setSupplierId(String(bill.supplierId));
+      setSupplierId(bill.supplierId);
       setName(bill.name ?? "");
       setAmount(bill.amount.toString());
       setBillDate(dateValueOf(bill.date));

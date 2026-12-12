@@ -67,8 +67,8 @@ export function assertStockAvailable(item: StockItem, stockAfter: number, messag
  * minimum is never low (the window still shows it out of stock at 0).
  */
 export const isLowStock = (item: StockItem) => {
-  const minimum = Number(item.minimumStock ?? 0);
-  return item.isActive !== false && item.trackStock !== false && minimum > 0 && Number(item.currentStock ?? 0) <= minimum;
+  const minimum = item.minimumStock ?? 0;
+  return item.isActive !== false && item.trackStock !== false && minimum > 0 && (item.currentStock ?? 0) <= minimum;
 };
 
 type InventoryItem = typeof inventoryItems.$inferSelect;
@@ -115,7 +115,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
  * worked out before. Returns the saved item and movement.
  */
 export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delta: number; expectedVersion?: number }) {
-  const stockBefore = Number(item.currentStock ?? 0);
+  const stockBefore = item.currentStock ?? 0;
   const stockAfter = roundQuantity(stockBefore + m.delta);
   if (m.delta < 0) assertStockAvailable(item, stockAfter);
   const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
@@ -128,7 +128,7 @@ export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & 
  * current stock.
  */
 export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "currentStock">, m: Movement) =>
-  insertMovement(tx, item.publicId, 0, Number(item.currentStock ?? 0), m);
+  insertMovement(tx, item.publicId, 0, item.currentStock ?? 0, m);
 
 export type { TrackingMode };
 
@@ -415,7 +415,7 @@ export function applyTrackedDecrease(
       const row = byNumber.get(alloc.lotNumber);
       if (!row) throw new HttpError(409, "Lot {{lot}} has no stock left", { lot: alloc.lotNumber });
       if (row.quantityRemaining < alloc.quantity) {
-        throw new HttpError(409, "Lot {{lot}} has only {{quantity}} left", { lot: alloc.lotNumber, quantity: Number(row.quantityRemaining) });
+        throw new HttpError(409, "Lot {{lot}} has only {{quantity}} left", { lot: alloc.lotNumber, quantity: row.quantityRemaining });
       }
       return { row, quantity: alloc.quantity };
     });

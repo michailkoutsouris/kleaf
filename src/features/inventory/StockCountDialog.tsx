@@ -52,7 +52,7 @@ const StockCountDialog = ({
 
   const parsedCount = Number.parseFloat(countedQuantity);
   const countedValue = Number.isFinite(parsedCount) ? parsedCount : 0;
-  const variance = item ? countedValue - Number(item.currentStock ?? 0) : 0;
+  const variance = item ? countedValue - (item.currentStock ?? 0) : 0;
   const isInvalid = !Number.isFinite(parsedCount) || parsedCount < 0;
 
   const onSubmit = async (event: FormEvent) => {

@@ -93,9 +93,8 @@ const roundedReal = (decimals: number) =>
   customType<{ data: number; driverData: number }>({
     dataType: () => "real",
     toDriver: (value) => {
-      const number = Number(value);
-      if (!Number.isFinite(number)) throw new TypeError(`Cannot store a non-finite number (${value}) in a rounded column`);
-      return roundTo(number, decimals);
+      if (!Number.isFinite(value)) throw new TypeError(`Cannot store a non-finite number (${value}) in a rounded column`);
+      return roundTo(value, decimals);
     },
   });
 

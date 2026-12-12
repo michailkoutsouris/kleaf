@@ -37,7 +37,7 @@ export function normalizeNaceSection(code: string | null | undefined): NaceSecti
 
 /** The section a class code ("45.20") belongs to, by its two-digit division; null when none does. */
 export function naceSectionOf(categoryCode: string | null | undefined): NaceSection | null {
-  const division = Number.parseInt(String(categoryCode ?? "").slice(0, 2), 10);
+  const division = Number.parseInt((categoryCode ?? "").slice(0, 2), 10);
   if (Number.isNaN(division)) return null;
   const found = Object.entries(NACE_SECTIONS).find(([, { divisions }]) =>
     divisions.some(([first, last]) => division >= first && division <= last),

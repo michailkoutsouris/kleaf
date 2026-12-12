@@ -35,7 +35,7 @@ function leadResponse(row: Lead) {
     email: row.email,
     source: row.source,
     stage: row.stage as LeadStage,
-    valueEstimate: row.valueEstimate == null ? null : Number(row.valueEstimate),
+    valueEstimate: row.valueEstimate,
     customerId: row.customerId,
     quoteId: row.quoteId,
     nextFollowUpAt: row.nextFollowUpAt,
@@ -106,7 +106,7 @@ const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
 });
 
 const listDueFollowUpsHandler = defineHandler("crm.listDueFollowUps", async ({ db, args }) =>
-  listDueFollowUps(db, String(args.onOrBefore)));
+  listDueFollowUps(db, args.onOrBefore));
 
 const listActivities = defineHandler("crm.listActivities", async ({ db, args }) => {
   const leadId = safeNormalizePublicId(args.leadId);
@@ -138,18 +138,18 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
   const fields = {
     title,
     ...(args.customerId !== undefined ? { customerId } : {}),
-    contactName: String(args.contactName ?? "").trim() || null,
-    companyName: String(args.companyName ?? "").trim() || null,
+    contactName: (args.contactName ?? "").trim() || null,
+    companyName: (args.companyName ?? "").trim() || null,
     phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }) ?? null,
-    email: String(args.email ?? "").trim() || null,
-    source: String(args.source ?? "").trim() || null,
+    email: (args.email ?? "").trim() || null,
+    source: (args.source ?? "").trim() || null,
     valueEstimate: value,
     nextFollowUpAt: isCalendarDate(args.nextFollowUpAt) ? args.nextFollowUpAt : null,
-    notes: String(args.notes ?? "").trim() || null,
+    notes: (args.notes ?? "").trim() || null,
   };
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+      const requestedId = args.id ? normalizePublicId(args.id) : null;
       if (customerId) {
         if (!(await findLive(tx, customers, customerId))) throw recordNotFound("customer");
       }
@@ -183,7 +183,7 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
 
 const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, session, args }) => {
   const id = safeNormalizePublicId(args.id);
-  const stage = String(args.stage ?? "");
+  const stage = args.stage ?? "";
   if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
@@ -196,7 +196,7 @@ const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, sess
           stage,
           wonAt: null,
           lostAt: stage === "lost" ? now : null,
-          lostReason: stage === "lost" ? String(args.lostReason ?? "").trim() || null : null,
+          lostReason: stage === "lost" ? (args.lostReason ?? "").trim() || null : null,
         });
         await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
       } else {

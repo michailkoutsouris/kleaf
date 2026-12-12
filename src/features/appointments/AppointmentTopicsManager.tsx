@@ -112,7 +112,7 @@ const AppointmentTopicsManager = ({
       },
       {
         id: "price",
-        accessorFn: (item) => Number(item.defaultPrice ?? 0),
+        accessorFn: (item) => item.defaultPrice ?? 0,
         cell: ({ row }) => (
           <DataTableAmountText>
             {formatPrice(row.original.defaultPrice)} / {formatItemUnit(row.original.unitLabel)}

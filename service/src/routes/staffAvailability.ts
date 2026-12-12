@@ -49,7 +49,7 @@ export async function listAvailability(db: Db, personnelId?: string) {
 }
 
 const listStaffAvailability = defineHandler("staffAvailability.listStaffAvailability", async ({ db, args }) =>
-  listAvailability(db, args.personnelId ? normalizePublicId(String(args.personnelId)) : undefined));
+  listAvailability(db, args.personnelId ? normalizePublicId(args.personnelId) : undefined));
 
 /** The fields of a save, checked: times for anything not all day, an end after the start, a one-day repeat. */
 function entryFields(args: Record<string, any>) {
@@ -111,7 +111,7 @@ const upsertStaffAvailability = defineHandler("staffAvailability.upsertStaffAvai
       saved = await updateVersioned(tx, staffAvailability, existing, expectedVersion, payload);
     } else {
       const now = Date.now();
-      const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "staffAvailability");
+      const publicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "staffAvailability");
       await tx.insert(staffAvailability).values({ publicId, ...createStamp(now), ...payload });
       saved = (await findByPublicId(tx, staffAvailability, publicId))!;
     }

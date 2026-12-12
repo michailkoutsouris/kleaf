@@ -236,7 +236,7 @@ const CustomerSalesReport = ({
       },
       {
         id: "amount",
-        accessorFn: (sale) => Number(sale.amount) || 0,
+        accessorFn: (sale) => sale.amount || 0,
         cell: ({ row }) => {
           const sale = row.original;
           const open = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
@@ -255,7 +255,7 @@ const CustomerSalesReport = ({
           );
         },
         sortingFn: (a, b) =>
-          (Number(a.original.amount) || 0) - (Number(b.original.amount) || 0),
+          (a.original.amount || 0) - (b.original.amount || 0),
         meta: { label: t("Amount"), align: "right", money: true },
       },
       {

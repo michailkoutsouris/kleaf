@@ -66,15 +66,15 @@ export const addProductComponent = async (
   component: Partial<ProductInventoryComponent>,
 ): Promise<ProductInventoryComponent> => {
   const componentId = component.id
-    ? String(component.id)
+    ? component.id
     : publicIdWith("CMP");
   const saved = await rpcMutation(
     api.productComponents.upsertProductComponent,
     {
       id: componentId,
       productId,
-      inventoryItemId: String(component.inventoryItemId ?? ""),
-      quantityRequired: Number(component.quantityRequired ?? 1),
+      inventoryItemId: component.inventoryItemId ?? "",
+      quantityRequired: component.quantityRequired ?? 1,
       unitCost: component.unitCost,
       wastePercent: component.wastePercent,
       notes: component.notes || undefined,

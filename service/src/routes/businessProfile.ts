@@ -32,7 +32,7 @@ const saveBusinessProfile = defineHandler("businessProfile.saveBusinessProfile",
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const values = Object.fromEntries(
-        ISSUER_FIELDS.map((field) => [field, String(args[field] ?? "").trim() || null]),
+        ISSUER_FIELDS.map((field) => [field, (args[field] ?? "").trim() || null]),
       ) as Record<IssuerField, string | null>;
       const before = await findProfile(tx);
       const now = Date.now();

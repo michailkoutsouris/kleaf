@@ -157,7 +157,7 @@ const PurchaseOrdersTable = ({
     orgSettings?.procurement?.poApprovalThreshold ?? null;
   const needsApproval = useCallback((order: PurchaseOrder) =>
     approvalThreshold != null &&
-    Number(order.total ?? 0) >= approvalThreshold &&
+    (order.total ?? 0) >= approvalThreshold &&
     !order.approvedAt &&
     !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status), [approvalThreshold]);
 
@@ -251,7 +251,7 @@ const PurchaseOrdersTable = ({
       },
       {
         id: "supplier",
-        accessorFn: (order) => String(order.supplierId),
+        accessorFn: (order) => order.supplierId,
         cell: ({ row }) => (
           <DataTablePrimaryText>
             {row.original.supplierName}
@@ -266,7 +266,7 @@ const PurchaseOrdersTable = ({
           label: t("Supplier"),
           variant: "multiSelect",
           options: suppliers.map((supplier) => ({
-            value: String(supplier.id),
+            value: supplier.id,
             label: supplier.name,
           })),
         },
@@ -359,7 +359,7 @@ const PurchaseOrdersTable = ({
       columnVisibility: preset.columnVisibility,
     },
     getRowCanExpand: (row) =>
-      Number(row.original.itemCount ?? row.original.items?.length ?? 0) > 0,
+      (row.original.itemCount ?? row.original.items?.length ?? 0) > 0,
   });
 
   const pendingRowIds = useMemo(

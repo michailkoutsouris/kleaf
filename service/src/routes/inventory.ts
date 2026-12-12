@@ -44,7 +44,7 @@ function categoryResponse(c: Category, itemCount: number) {
     name: c.name,
     description: c.description ?? undefined,
     parentId: c.parentCategoryId ?? undefined,
-    sortOrder: Number(c.sortOrder ?? 0),
+    sortOrder: c.sortOrder ?? 0,
     itemCount,
     version: c.version,
   };
@@ -76,8 +76,8 @@ const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory
   const name: string = args.name;
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      const parentId = args.parentId ? normalizePublicId(String(args.parentId)) : null;
+      const requestedId = args.id ? normalizePublicId(args.id) : null;
+      const parentId = args.parentId ? normalizePublicId(args.parentId) : null;
       const parent = parentId ? await findLive(tx, inventoryCategories, parentId) : null;
       if (parentId && !parent) throw recordNotFound("inventory_category");
       // A parent that is the category itself or one of its own subcategories would make a loop.
@@ -134,7 +134,7 @@ function mapMovement(m: Movement, itemPublicId?: string) {
     id: m.publicId,
     itemId: itemPublicId,
     movementType: m.movementType,
-    quantity: Number(m.quantity ?? 0),
+    quantity: m.quantity ?? 0,
     stockBefore: m.stockBefore ?? undefined,
     stockAfter: m.stockAfter ?? undefined,
     unitCost: m.unitCost ?? undefined,
@@ -154,7 +154,7 @@ function itemBase(
     primarySupplier?: { publicId: string; name: string } | null;
   },
 ) {
-  const currentStock = Number(item.currentStock ?? 0);
+  const currentStock = item.currentStock ?? 0;
   const cat = related.category;
   const sup = related.primarySupplier;
   return {
@@ -167,12 +167,12 @@ function itemBase(
     categoryName: cat?.name ?? undefined,
     locationId: item.locationId ?? undefined,
     unit: item.unit ?? DEFAULT_UNIT,
-    costPrice: Number(item.costPrice ?? 0),
+    costPrice: item.costPrice ?? 0,
     sellingPrice: item.sellingPrice ?? undefined,
     wholesalePrice: item.wholesalePrice ?? undefined,
     currentStock,
-    minimumStock: Number(item.minimumStock ?? 0),
-    reorderQuantity: Number(item.reorderQuantity ?? 1),
+    minimumStock: item.minimumStock ?? 0,
+    reorderQuantity: item.reorderQuantity ?? 1,
     primarySupplierId: sup?.publicId ?? undefined,
     primarySupplierName: sup?.name ?? undefined,
     warehouseLocation: item.warehouseLocation ?? undefined,
@@ -222,7 +222,7 @@ async function recentMovementsOf(db: Db, itemPublicId: string) {
     .from(inventoryStockMovements)
     .where(and(eq(inventoryStockMovements.inventoryItemId, itemPublicId), isNull(inventoryStockMovements.deletedAt)));
   return moves
-    .sort((l, r) => Number(r.createdAt) - Number(l.createdAt))
+    .sort((l, r) => r.createdAt - l.createdAt)
     .slice(0, 20)
     .map((m) => mapMovement(m, itemPublicId));
 }
@@ -248,7 +248,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
 export const listInventoryItems = defineHandler("inventory.listInventoryItems", async ({ db, args }) => {
   // A whole list: every live item unless the caller asks for fewer.
   const limit = args.limit;
-  const q = searchKey(String(args.q ?? ""));
+  const q = searchKey(args.q ?? "");
 
   const [allItems, cats, sups] = await Promise.all([
     liveItems(db),
@@ -353,9 +353,9 @@ async function insertInventoryItem(
 const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      const categoryId = args.categoryId ? normalizePublicId(String(args.categoryId)) : null;
-      const primarySupplierId = args.primarySupplierId ? normalizePublicId(String(args.primarySupplierId)) : null;
+      const requestedId = args.id ? normalizePublicId(args.id) : null;
+      const categoryId = args.categoryId ? normalizePublicId(args.categoryId) : null;
+      const primarySupplierId = args.primarySupplierId ? normalizePublicId(args.primarySupplierId) : null;
       const existing = requestedId ? await findForUpsert(tx, inventoryItems, requestedId, expectedVersion) : null;
       const category = categoryId ? await findLive(tx, inventoryCategories, categoryId) : null;
       if (categoryId && !category) throw recordNotFound("inventory_category");
@@ -371,7 +371,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           args.taxGroupId === undefined ? (existing?.taxGroupId ?? null) : await requireTaxGroup(tx, args.taxGroupId),
       };
       if (existing) {
-        const stock = Number(existing.currentStock ?? 0);
+        const stock = existing.currentStock ?? 0;
         if (payload.trackingMode !== itemTrackingMode(existing) && stock !== 0) {
           throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
         }
@@ -413,7 +413,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
             ),
           );
         for (const supplierInput of args.suppliers) {
-          const linked = await findLive(tx, inventorySuppliers, String(supplierInput.supplierId));
+          const linked = await findLive(tx, inventorySuppliers, supplierInput.supplierId);
           if (!linked) throw recordNotFound("inventory_supplier");
           await tx.insert(inventoryItemSuppliers).values({ publicId: allocatePublicId(tx, "inventoryItemSuppliers"),
             inventoryItemId: publicId,
@@ -448,7 +448,7 @@ const listStockMovements = defineHandler("inventory.listStockMovements", async (
   const limit = args.limit ?? RECENT_LIST_DEFAULT.stockMovements;
   let itemFilter: ReturnType<typeof eq> | undefined;
   if (args.itemId) {
-    const item = await findLive(db, inventoryItems, String(args.itemId));
+    const item = await findLive(db, inventoryItems, args.itemId);
     if (!item) return [];
     itemFilter = eq(inventoryStockMovements.inventoryItemId, item.publicId);
   }
@@ -457,7 +457,7 @@ const listStockMovements = defineHandler("inventory.listStockMovements", async (
     .from(inventoryStockMovements)
     .where(and(isNull(inventoryStockMovements.deletedAt), itemFilter));
   return movements
-    .sort((l, r) => Number(r.createdAt) - Number(l.createdAt))
+    .sort((l, r) => r.createdAt - l.createdAt)
     .slice(0, limit)
     .map((m) => mapMovement(m, m.inventoryItemId));
 });
@@ -476,10 +476,10 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
         }
       }
 
-      const item = await findLive(tx, inventoryItems, String(args.itemId));
+      const item = await findLive(tx, inventoryItems, args.itemId);
       if (!item) throw recordNotFound("inventory_item");
       const movementType = args.movementType;
-      const stockBefore = Number(item.currentStock ?? 0);
+      const stockBefore = item.currentStock ?? 0;
       const stockChange = movementDelta(movementType, args.quantity ?? 0);
       const stockAfter = roundQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
@@ -557,7 +557,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
   }
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const source = await findLive(tx, inventoryItems, String(args.itemId));
+      const source = await findLive(tx, inventoryItems, args.itemId);
       if (!source) throw recordNotFound("inventory_item");
       const toLocationId = await requireLocation(tx, args.toLocationId);
       if (source.locationId === toLocationId) {
@@ -593,7 +593,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       }).returning())[0]!;
       const destinationPublicId = destination.publicId;
       // Refused here, before the serials or lots move, when the source lacks the stock.
-      assertStockAvailable(source, roundQuantity(Number(source.currentStock ?? 0) - quantity));
+      assertStockAvailable(source, roundQuantity((source.currentStock ?? 0) - quantity));
       // The same serials or lots leave the source and arrive at the destination.
       const trackingDetail = transferTracked(tx, {
         sourceItem: source,
@@ -615,9 +615,9 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       return {
         result: {
           sourceItemId: updatedSource.publicId,
-          sourceStock: Number(updatedSource.currentStock ?? 0),
+          sourceStock: updatedSource.currentStock ?? 0,
           destinationItemId: updatedDestination.publicId,
-          destinationStock: Number(updatedDestination.currentStock ?? 0),
+          destinationStock: updatedDestination.currentStock ?? 0,
           destinationCreated: !existingDestination,
           transferReference: outMovementId,
         },
@@ -674,7 +674,7 @@ const listStockCounts = defineHandler("inventory.listStockCounts", async ({ db, 
     .where(and(isNull(inventoryStockCounts.deletedAt)));
   const recent = counts
     .sort(
-      (l, r) => Number(r.completedAt ?? r.updatedAt) - Number(l.completedAt ?? l.updatedAt),
+      (l, r) => (r.completedAt ?? r.updatedAt) - (l.completedAt ?? l.updatedAt),
     )
     .slice(0, limit);
   return Promise.all(recent.map((c) => mapStockCount(db, c)));
@@ -696,7 +696,7 @@ type ReconcileResult = {
  * their registers are the stock truth.
  */
 const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
-  const countPublicId = String(args.id ?? "").trim();
+  const countPublicId = (args.id ?? "").trim();
   if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   for (const input of inputItems) {
@@ -779,7 +779,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       const mappedInventoryItems: Awaited<ReturnType<typeof mapInventoryItem>>[] = [];
 
       for (const { input, item } of prepared) {
-        const expectedQuantity = Number(item.currentStock ?? 0);
+        const expectedQuantity = item.currentStock ?? 0;
         const countedQuantity = roundQuantity(input.countedQuantity);
         const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
         await tx.insert(inventoryStockCountItems).values({
@@ -877,7 +877,7 @@ async function checkOpeningStock(db: Db, args: Record<string, any>) {
       sku: values.sku,
       name: item?.name ?? values.name,
       quantity,
-      costPrice: item ? Number(item.costPrice ?? 0) : costPrice,
+      costPrice: item ? item.costPrice ?? 0 : costPrice,
       unit: item?.unit ?? values.unit ?? null,
       locationId,
       locationName,
@@ -911,7 +911,7 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
           const fieldsWithStock = itemFields({ ...fields, currentStock: quantity }, null);
           return (await insertInventoryItem({ db: tx, session, args }, { ...fieldsWithStock, locationId }, opening)).publicId;
         }
-        await moveStock(tx, existing, { ...opening, delta: quantity - Number(existing.currentStock ?? 0) });
+        await moveStock(tx, existing, { ...opening, delta: quantity - (existing.currentStock ?? 0) });
         const item = await findLive(tx, inventoryItems, existing.publicId);
         await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_item", before: existing, after: item });
         return existing.publicId;
@@ -935,7 +935,7 @@ function countDueItems(
 ) {
   const countAt = new Map<string, number>();
   for (const c of counts) {
-    if (c.deletedAt == null) countAt.set(c.publicId, Number(c.completedAt ?? c.createdAt ?? 0));
+    if (c.deletedAt == null) countAt.set(c.publicId, c.completedAt ?? c.createdAt ?? 0);
   }
   const lastCounted = new Map<string, number>();
   for (const ci of countItems) {
@@ -958,7 +958,7 @@ function countDueItems(
         id: i.publicId,
         name: i.name,
         sku: i.sku,
-        currentStock: Number(i.currentStock ?? 0),
+        currentStock: i.currentStock ?? 0,
         lastCountedAt: at ?? null,
         daysSinceCount: at ? daysSince(at) : null,
       };

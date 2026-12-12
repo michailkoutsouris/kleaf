@@ -58,7 +58,7 @@ function buildRegisterClosureViews(
     if (!date) continue;
     const key = dayKey(date, currencyOf(sale, businessCurrency));
     const e = salesByDay.get(key) ?? { totalSales: 0, cashSales: 0, cardSales: 0 };
-    const amount = Number(sale.amount ?? 0);
+    const amount = sale.amount ?? 0;
     e.totalSales += amount;
     if (sale.paymentMethod === "cash") e.cashSales += amount;
     else e.cardSales += amount;
@@ -82,14 +82,14 @@ function buildRegisterClosureViews(
     const expectedTotalSales = roundMoney(recorded.totalSales);
     const expectedCashSales = roundMoney(recorded.cashSales);
     const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
-    const totalSales = Number(closure.totalSales ?? 0);
-    const cashSales = Number(closure.cashSales ?? 0);
-    const cardSales = Number(closure.cardSales ?? 0);
-    const openingCash = Number(closure.openingCash ?? 0);
-    const closingCash = Number(closure.closingCash ?? 0);
+    const totalSales = closure.totalSales ?? 0;
+    const cashSales = closure.cashSales ?? 0;
+    const cardSales = closure.cardSales ?? 0;
+    const openingCash = closure.openingCash ?? 0;
+    const closingCash = closure.closingCash ?? 0;
     const others = active
       .filter((other) => other.date === closure.date && other !== closure)
-      .map((other) => ({ totalSales: Number(other.totalSales ?? 0), cardSales: Number(other.cardSales ?? 0) }));
+      .map((other) => ({ totalSales: other.totalSales ?? 0, cardSales: other.cardSales ?? 0 }));
     const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others, locationCount);
 
     return {
@@ -127,7 +127,7 @@ export const listRegisterClosures = defineHandler("registerClosures.listRegister
 });
 
 const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClosure", async ({ pool, session, args }) => {
-  const date = String(args.date);
+  const date = args.date;
   if (!date) throw new HttpError(400, "Date is required");
   const payload = {
     date,
@@ -177,7 +177,7 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
         );
       } else {
         const publicId = args.id
-          ? normalizePublicId(String(args.id))
+          ? normalizePublicId(args.id)
           : allocatePublicId(tx, "registerClosures");
         const currency = (await readSettings(tx)).currency;
         await tx.insert(registerClosures).values({

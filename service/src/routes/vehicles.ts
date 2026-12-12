@@ -82,7 +82,7 @@ const upsertVehicle = defineHandler("vehicles.upsertVehicle", async ({ pool, ses
         ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
       });
     } else {
-      const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "vehicles");
+      const publicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "vehicles");
       saved = (await tx.insert(vehicles).values({
 publicId, locationId: providedLocationId ?? await resolveLocation(tx, undefined),
         ...createStamp(now), ...payload,

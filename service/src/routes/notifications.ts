@@ -131,7 +131,7 @@ const markRead = defineHandler("notifications.markRead", async (ctx) => {
         and(
           shown(),
           isNull(notifications.readAt),
-          ...(args.id ? [eq(notifications.id, String(args.id))] : []),
+          ...(args.id ? [eq(notifications.id, args.id)] : []),
         ),
       )
       .returning({ id: notifications.id });

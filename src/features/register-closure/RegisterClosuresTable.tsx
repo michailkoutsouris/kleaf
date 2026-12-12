@@ -93,7 +93,7 @@ const RegisterClosuresTable = ({
   );
   const [acceptingDate, setAcceptingDate] = useState<string | null>(null);
   const remove = useRowDelete<ClosureRow>(closures, (closure, options) => deleteRegisterClosure(closure.id, options), {
-    rowId: (closure) => String(closure.id),
+    rowId: (closure) => closure.id,
     name: (closure) => `${formatDateDisplay(closure.date)} — ${rowAmount(closure, closure.totalSales)}`,
   });
   const askDelete = remove.ask;
@@ -266,14 +266,14 @@ const RegisterClosuresTable = ({
       counterpart("expectedCardSales", t("Expected Card/Bank Sales"), expectedCard),
       declared("cashSales", t("Cash"), (c) => c.cashSales, (c) => c.expectedCashSales),
       counterpart("expectedCashSales", t("Expected Cash Sales"), (c) => c.expectedCashSales),
-      counterpart("openingCash", t("Opening Cash"), (c) => Number(c.openingCash || 0)),
+      counterpart("openingCash", t("Opening Cash"), (c) => c.openingCash || 0),
       {
         // The drawer itself: the closing cash that is reconciled.
         ...declared(
           "register",
           t("Register"),
-          (c) => Number(c.closingCash || 0),
-          (c) => roundMoney(Number(c.openingCash || 0) + c.cashSales),
+          (c) => c.closingCash || 0,
+          (c) => roundMoney((c.openingCash || 0) + c.cashSales),
           "cash_total_mismatch",
         ),
         filterFn: undefined,
@@ -350,7 +350,7 @@ const RegisterClosuresTable = ({
   const table = useDataTable({
     data: rows,
     columns,
-    getRowId: (row) => String(row.id),
+    getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "date", desc: true }],
       columnVisibility: {

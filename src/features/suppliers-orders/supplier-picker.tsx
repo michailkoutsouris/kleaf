@@ -49,7 +49,7 @@ export function useSupplierPicker({ value, onChange }: SupplierPickerArgs): Doma
     },
     quickAdd: supplierQuickAdd((created) => {
       add(created);
-      onChange(String(created.id), created);
+      onChange(created.id, created);
     }),
   };
 }

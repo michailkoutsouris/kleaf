@@ -243,8 +243,8 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
 
 const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async ({ pool, session, args }) => {
   const title: string = args.title;
-  const startAt = normalizeDateInput(String(args.startAt ?? ""), "start");
-  const endAt = args.endAt ? normalizeDateInput(String(args.endAt), "end") : undefined;
+  const startAt = normalizeDateInput(args.startAt ?? "", "start");
+  const endAt = args.endAt ? normalizeDateInput(args.endAt, "end") : undefined;
   if (endAt && new Date(endAt).getTime() < new Date(startAt).getTime()) throw new HttpError(400, "End date must be after start date");
   const recurrence = eventRecurrence(args.recurrence, startAt);
 
@@ -276,7 +276,7 @@ publicId, title: newCalendarTitle,
     if (existing) {
       saved = await updateVersioned(tx, calendarEvents, existing, expectedVersion, payload);
     } else {
-      const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "calendarEvents");
+      const publicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "calendarEvents");
       saved = (await tx.insert(calendarEvents).values({
 publicId, ...createStamp(now), ...payload,
       }).returning())[0]!;

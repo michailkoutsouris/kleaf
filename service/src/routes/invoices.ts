@@ -51,7 +51,7 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
   const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
   return {
     ...line, vatRate, taxGroupId: stored.taxGroupId, taxes,
-    netAmount: Number(stored.netAmount), vatAmount: Number(stored.taxAmount ?? 0), grossAmount: Number(stored.lineTotal ?? 0),
+    netAmount: Number(stored.netAmount), vatAmount: stored.taxAmount ?? 0, grossAmount: stored.lineTotal ?? 0,
   };
 }
 
@@ -160,7 +160,7 @@ async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, 
   const rows = await db.select().from(invoices).where(
     and(eq(invoices.sourceType, sourceType), eq(invoices.sourceId, sourceId)),
   );
-  return rows.filter((r) => r.deletedAt == null).sort((l, r) => Number(r.createdAt) - Number(l.createdAt))[0] ?? null;
+  return rows.filter((r) => r.deletedAt == null).sort((l, r) => r.createdAt - l.createdAt)[0] ?? null;
 }
 
 /** A live customer sale with its live lines and live customer, or 404. */
@@ -179,7 +179,7 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
 async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
   const { sale, items } = await loadSale(db, String(salePublicId), undefined);
   const [line] = saleDocumentLines(items, language);
-  return { line, amount: Number(sale.amount ?? line.grossAmount) };
+  return { line, amount: sale.amount ?? line.grossAmount };
 }
 
 interface BuildArgs {
@@ -307,7 +307,7 @@ const listInvoices = defineHandler("invoices.listInvoices", async ({ db }) => {
   const rows = await db.select().from(invoices);
   return rows
     .filter((r) => r.deletedAt == null)
-    .sort((l, r) => (r.issueDate ?? "").localeCompare(l.issueDate ?? "") || Number(r.createdAt) - Number(l.createdAt))
+    .sort((l, r) => (r.issueDate ?? "").localeCompare(l.issueDate ?? "") || r.createdAt - l.createdAt)
     .map(withId);
 });
 
@@ -344,7 +344,7 @@ export function saleDocumentLines(items: CustomerSaleItem[], language: Language)
   return items.map((item) => taxedLine({
     id: item.publicId, description: saleLineDescription(language, item),
     quantity: Number(item.quantity), unit: item.unitLabel ?? DEFAULT_UNIT,
-    unitPrice: moneyOrZero(Number(item.unitPrice ?? 0)), discountAmount: moneyOrZero(Number(item.discountAmount ?? 0)),
+    unitPrice: moneyOrZero(item.unitPrice ?? 0), discountAmount: moneyOrZero(item.discountAmount ?? 0),
     notes: item.notes ?? undefined,
   }, item));
 }
@@ -436,7 +436,7 @@ const createCustomerSaleInvoice = sourceInvoice(
       customer, lineItems: lines,
       sourceMetadata: saleSourceMetadata(sale, language),
       notes: args.notes ?? sale.notes ?? undefined,
-      totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount),
+      totalOverride: sale.amount ?? calculateTotals(lines).grossAmount,
     };
   },
 );
@@ -454,8 +454,8 @@ async function loadRepairOrderSource(db: Db, publicId: string) {
 function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
   const line = {
     id: item.publicId, description: item.description ?? item.notes ?? documentWording(language).source.repairWork,
-    quantity: Number(item.quantity ?? 1), unit: repairLineUnit(item),
-    unitPrice: Number(item.unitPrice ?? 0), discountAmount: Number(item.discountAmount ?? 0), notes: item.notes ?? undefined,
+    quantity: item.quantity ?? 1, unit: repairLineUnit(item),
+    unitPrice: item.unitPrice ?? 0, discountAmount: item.discountAmount ?? 0, notes: item.notes ?? undefined,
   };
   return taxedLine(line, item);
 }
@@ -488,8 +488,8 @@ const createRepairOrderInvoice = sourceInvoice(
         ...(source.vehicle?.licensePlate ? [{ label: w.plate, value: source.vehicle.licensePlate }] : []),
       ],
       notes: args.notes ?? repairOrder.notes ?? undefined,
-      totalOverride: Number(repairOrder.totalAmount ?? calculateTotals(lines).grossAmount),
-      extraDiscountAmount: Number(repairOrder.discountAmount ?? 0),
+      totalOverride: repairOrder.totalAmount ?? calculateTotals(lines).grossAmount,
+      extraDiscountAmount: repairOrder.discountAmount ?? 0,
     };
   },
 );
@@ -508,7 +508,7 @@ const createVehicleSaleInvoice = sourceInvoice(
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
     if (!listing.customerSaleId) {
       if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
-      const buyer = await findLive(tx, customers, String(args.soldToCustomerId));
+      const buyer = await findLive(tx, customers, args.soldToCustomerId);
       if (!buyer) throw recordNotFound("customer");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
@@ -525,7 +525,7 @@ const createVehicleSaleInvoice = sourceInvoice(
       customer,
       lineItems: [{
         ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, quantity: 1, unit: "vehicle" satisfies UnitCode,
-        unitPrice: Number(listing.soldPrice ?? 0), notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
+        unitPrice: listing.soldPrice ?? 0, notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
         { label: w.listingId, value: listing.publicId },
@@ -626,7 +626,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
         value: original.documentNumber ?? original.publicId,
       }],
       notes: args.notes,
-      totalOverride: Number(originalTotals?.grossAmount ?? calculateTotals(lines).grossAmount),
+      totalOverride: originalTotals?.grossAmount ?? calculateTotals(lines).grossAmount,
       clientMutationId: args.clientMutationId,
     });
     return issued(result);

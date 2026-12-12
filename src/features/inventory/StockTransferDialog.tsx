@@ -68,7 +68,7 @@ const StockTransferDialog = ({
 
   if (!item) return null;
 
-  const available = Number(item.currentStock ?? 0);
+  const available = item.currentStock ?? 0;
   const qty = Number(quantity);
   const invalidQty = !Number.isFinite(qty) || qty <= 0 || qty > available;
 

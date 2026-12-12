@@ -35,7 +35,7 @@ interface BookingsTableProps {
 const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) => {
   const touristTaxLabel = useTouristTaxLabel();
   const remove = useRowDelete<Booking>(bookings, (booking, options) => deleteBooking(booking.id, options), {
-    rowId: (booking) => String(booking.id),
+    rowId: (booking) => booking.id,
     name: (booking) => labelValue(t("Booking ID"), booking.id),
   });
   const askDelete = remove.ask;

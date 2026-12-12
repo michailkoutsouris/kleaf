@@ -95,7 +95,7 @@ function mapTemplate(t: Template, businessRate: number) {
     templateName: t.templateName,
     sectorCode: t.sectorCode ?? null,
     itemType: itemTypeOf(t.itemType),
-    vatRate: Number(t.vatRate ?? businessRate),
+    vatRate: t.vatRate ?? businessRate,
     unitLabel: t.unitLabel ?? DEFAULT_UNIT,
     description: t.description ?? undefined,
   };
@@ -118,9 +118,9 @@ function productResponse(item: Product, links: ProductLinks) {
     id: item.publicId,
     templateId: item.templateId,
     customName: item.customName,
-    defaultPrice: Number(item.defaultPrice ?? 0),
+    defaultPrice: item.defaultPrice ?? 0,
     costPrice: links.costPrice,
-    vatRate: Number(item.vatRate ?? 0),
+    vatRate: item.vatRate ?? 0,
     taxGroupId: item.taxGroupId ?? null,
     itemType,
     unitLabel: item.unitLabel ?? DEFAULT_UNIT,
@@ -248,7 +248,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
-  const q = searchKey(String(args.query ?? ""));
+  const q = searchKey(args.query ?? "");
   // A type or a sector is one value or several (the page's multi-select filters); none means all.
   const types = [args.type ?? []].flat() as string[];
   const sectors = ([args.sector ?? []].flat() as string[]).flatMap((code) => normalizeNaceSection(code) ?? []);
@@ -363,7 +363,7 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
       saved = await insertCatalogItem(
         { db: tx, session, args },
         { ...payload, locationId: providedLocationId ?? (await resolveLocation(tx, undefined)) },
-        args.id ? normalizePublicId(String(args.id)) : undefined,
+        args.id ? normalizePublicId(args.id) : undefined,
       );
     }
 

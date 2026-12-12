@@ -1,6 +1,6 @@
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../../../src/shared/phone";
 
-export const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
+export const iso = (ms?: number | null) => new Date(ms ?? Date.now()).toISOString();
 
 export function toOptionalString(value: unknown): string | undefined {
   const next = typeof value === "string" ? value.trim() : "";

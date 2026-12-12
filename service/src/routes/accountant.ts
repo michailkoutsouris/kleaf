@@ -63,7 +63,7 @@ function taxColumns(line: LineItem): Array<TaxColumn & { vat: number }> {
     label: tax.label ?? null,
     rate: tax.rate,
     kind: tax.kind ?? null,
-    vat: Number(tax.amount ?? 0),
+    vat: tax.amount ?? 0,
   }));
 }
 interface Totals {
@@ -195,7 +195,7 @@ async function undocumentedSales(
       kind: "sale",
       customer: buildCustomerSnapshot(customerById.get(sale.customerId ?? "") ?? null, documentWording(language).source.walkInCustomer),
       lines,
-      totals: calculateTotals(lines, { totalOverride: Number(sale.amount ?? calculateTotals(lines).grossAmount) }),
+      totals: calculateTotals(lines, { totalOverride: sale.amount ?? calculateTotals(lines).grossAmount }),
       currency: sale.currency ?? currency,
       fiscalDocuments: bySale.get(sale.publicId) ?? [],
     };
@@ -271,7 +271,7 @@ async function computeExport(db: Db, from: string, to: string) {
 
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
-      const net = sign * Number(line.netAmount ?? 0);
+      const net = sign * (line.netAmount ?? 0);
       for (const { vat, ...column } of taxColumns(line)) {
         const cell = breakdown[column.key] ?? { net: 0, vat: 0 };
         cell.net = roundMoney(cell.net + net);
@@ -284,9 +284,9 @@ async function computeExport(db: Db, from: string, to: string) {
       }
     }
 
-    const net = sign * Number(totals.netAmount ?? 0);
-    const vat = sign * Number(totals.vatAmount ?? 0);
-    const gross = sign * Number(totals.grossAmount ?? 0);
+    const net = sign * (totals.netAmount ?? 0);
+    const vat = sign * (totals.vatAmount ?? 0);
+    const gross = sign * (totals.grossAmount ?? 0);
     summary.salesTotals.net = roundMoney(summary.salesTotals.net + net);
     summary.salesTotals.vat = roundMoney(summary.salesTotals.vat + vat);
     summary.salesTotals.gross = roundMoney(summary.salesTotals.gross + gross);
@@ -312,9 +312,9 @@ async function computeExport(db: Db, from: string, to: string) {
     if (!isLiveExpense(order)) continue;
     const sup = supById.get(order.supplierId);
     const currency = order.currency ?? businessCurrency ?? "";
-    const subtotal = Number(order.subtotal ?? 0);
-    const tax = Number(order.taxAmount ?? 0);
-    const total = Number(order.totalAmount ?? 0);
+    const subtotal = order.subtotal ?? 0;
+    const tax = order.taxAmount ?? 0;
+    const total = order.totalAmount ?? 0;
     const { purchases } = summaryFor(currency).summary;
     purchases.net = roundMoney(purchases.net + subtotal);
     purchases.vat = roundMoney(purchases.vat + tax);
@@ -327,8 +327,8 @@ async function computeExport(db: Db, from: string, to: string) {
       supplierTaxId: sup?.taxId ?? "",
       subtotal: roundMoney(subtotal),
       taxAmount: roundMoney(tax),
-      shippingCost: roundMoney(Number(order.shippingCost ?? 0)),
-      discountAmount: roundMoney(Number(order.discountAmount ?? 0)),
+      shippingCost: roundMoney(order.shippingCost ?? 0),
+      discountAmount: roundMoney(order.discountAmount ?? 0),
       totalAmount: roundMoney(total),
       currency,
       paymentStatus: order.paymentStatus ?? "",

@@ -45,7 +45,7 @@ function sortBookings(rows: Booking[]) {
   return rows.sort((l, r) => {
     const ld = l.checkInDate ?? "";
     const rd = r.checkInDate ?? "";
-    return ld !== rd ? rd.localeCompare(ld) : Number(r.createdAt) - Number(l.createdAt);
+    return ld !== rd ? rd.localeCompare(ld) : r.createdAt - l.createdAt;
   });
 }
 

@@ -61,14 +61,14 @@ async function mapOrderItem(db: Db, item: OrderItem) {
     // Receiving a serial- or lot-tracked item takes its serials or lots.
     trackingMode: inv ? itemTrackingMode(inv) : null,
     description: item.description ?? undefined,
-    quantityOrdered: Number(item.quantityOrdered ?? 0),
-    quantityReceived: Number(item.quantityReceived ?? 0),
-    unitPrice: Number(item.unitPrice ?? 0),
-    discountPercent: Number(item.discountPercent ?? 0),
-    lineTotal: Number(item.lineTotal ?? 0),
+    quantityOrdered: item.quantityOrdered ?? 0,
+    quantityReceived: item.quantityReceived ?? 0,
+    unitPrice: item.unitPrice ?? 0,
+    discountPercent: item.discountPercent ?? 0,
+    lineTotal: item.lineTotal ?? 0,
     taxGroupId: item.taxGroupId ?? null,
-    netAmount: Number(item.netAmount ?? item.lineTotal ?? 0),
-    taxAmount: Number(item.taxAmount ?? 0),
+    netAmount: item.netAmount ?? item.lineTotal ?? 0,
+    taxAmount: item.taxAmount ?? 0,
     taxes: (item.taxes as LineTax[] | null) ?? [],
     notes: item.notes ?? undefined,
   };
@@ -86,7 +86,7 @@ async function mapReceipt(db: Db, receipt: Receipt) {
     createdAt: iso(receipt.createdAt),
     items: items.map((ri) => ({
       itemId: ri.inventoryItemId, // already a publicId (FK convention)
-      quantityReceived: Number(ri.quantityReceived ?? 0),
+      quantityReceived: ri.quantityReceived ?? 0,
       notes: ri.notes ?? undefined,
     })),
   };
@@ -118,7 +118,7 @@ async function mapPurchaseOrder(
             .where(eq(purchaseOrderReceipts.purchaseOrderId, order.publicId))
         )
           .filter((r) => r.deletedAt == null)
-          .sort((l, r) => Number(r.receivedAt ?? r.createdAt) - Number(l.receivedAt ?? l.createdAt))
+          .sort((l, r) => (r.receivedAt ?? r.createdAt) - (l.receivedAt ?? l.createdAt))
           .map((r) => mapReceipt(db, r)),
       )
     : undefined;
@@ -135,12 +135,12 @@ async function mapPurchaseOrder(
     orderDate: order.orderDate ?? isoDate(order.createdAt),
     expectedDate: order.expectedDeliveryDate ?? undefined,
     receivedDate: order.receivedDate ?? undefined,
-    subtotal: Number(order.subtotal ?? 0),
-    taxAmount: Number(order.taxAmount ?? 0),
-    shippingCost: Number(order.shippingCost ?? 0),
-    discountAmount: Number(order.discountAmount ?? 0),
-    total: Number(order.totalAmount ?? 0),
-    paidAmount: Number(order.paidAmount ?? 0),
+    subtotal: order.subtotal ?? 0,
+    taxAmount: order.taxAmount ?? 0,
+    shippingCost: order.shippingCost ?? 0,
+    discountAmount: order.discountAmount ?? 0,
+    total: order.totalAmount ?? 0,
+    paidAmount: order.paidAmount ?? 0,
     currency: normalizeCurrencyCode(order.currency),
     paymentStatus: order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS,
     paymentMethod: order.paymentMethod ?? undefined,
@@ -219,7 +219,7 @@ async function replaceOrderItems(
     const found = existingByPublic.get(publicId);
     if (found) {
       // An edit keeps what was already received, so it can never be received again.
-      const received = Number(found.quantityReceived ?? 0);
+      const received = found.quantityReceived ?? 0;
       await db.update(purchaseOrderItems).set({
         ...payload,
         status: received <= 0 ? "pending" : received >= quantityOrdered ? "received" : "partial",
@@ -247,8 +247,8 @@ async function replaceOrderItems(
 export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
   // A whole list: every live order unless the caller asks for fewer (the procurement totals count them all).
   const limit = args.limit;
-  const q = searchKey(String(args.q ?? ""));
-  const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
+  const q = searchKey(args.q ?? "");
+  const supplier = args.supplierId ? await findLive(db, inventorySuppliers, args.supplierId) : null;
 
   let orders = (await db.select().from(purchaseOrders)).filter((o) => o.deletedAt == null);
   if (supplier) orders = orders.filter((o) => o.supplierId === supplier.publicId);
@@ -393,7 +393,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
 
       if (!existing) {
         const created = await createPurchaseOrder({ db: tx, session, args }, {
-          publicId: args.id ? String(args.id) : null,
+          publicId: args.id || null,
           kind,
           supplierId: String(args.supplierId),
           locationId: args.locationId,
@@ -471,12 +471,12 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         set.totalAmount = money(totals.total + shippingCost - discountAmount, 0);
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
-      if (args.status != null) await assertOrderStatusChange(tx, existing, String(args.status), nextTotal);
+      if (args.status != null) await assertOrderStatusChange(tx, existing, args.status, nextTotal);
       set.paidAmount = paidAmountFor(
         nextPaymentStatus,
         nextTotal,
         args.paidAmount,
-        Number(existing.paidAmount ?? 0),
+        existing.paidAmount ?? 0,
       );
       const updated = await updateVersioned(tx, purchaseOrders, existing, expectedVersion, set);
       const result = await mapPurchaseOrder(tx, updated, {
@@ -502,7 +502,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
 // Orders at or over the business's approval threshold need an approval before
 // they can advance or receive stock.
 function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt">, threshold: number | null): boolean {
-  return threshold != null && Number(order.totalAmount ?? 0) >= threshold && order.approvedAt == null;
+  return threshold != null && (order.totalAmount ?? 0) >= threshold && order.approvedAt == null;
 }
 
 const APPROVAL_REQUIRED = "This purchase order requires approval first";
@@ -561,7 +561,7 @@ const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOr
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
-      await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
+      await assertOrderStatusChange(tx, order, args.status, order.totalAmount ?? 0);
       const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: args.status });
       const result = await mapPurchaseOrder(tx, after);
       await logEntityActivity(
@@ -634,15 +634,15 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         if (!oi) throw recordNotFound("purchase_order_item", input.orderItemId);
         const inv = await findLive(tx, inventoryItems, oi.inventoryItemId);
         if (!inv) throw recordNotFound("inventory_item");
-        const receivedSoFar = Number(oi.quantityReceived ?? 0);
+        const receivedSoFar = oi.quantityReceived ?? 0;
         const toReceive = qty(input.quantityReceived, 0);
         const nextReceived = qty(receivedSoFar + toReceive);
-        if (nextReceived > Number(oi.quantityOrdered ?? 0)) {
+        if (nextReceived > (oi.quantityOrdered ?? 0)) {
           throw new HttpError(409, "Order line {{line}} cannot receive more than was ordered", { line: String(input.orderItemId) });
         }
         await tx.update(purchaseOrderItems).set({
           quantityReceived: nextReceived,
-          status: nextReceived >= Number(oi.quantityOrdered ?? 0) ? "received" : "partial",
+          status: nextReceived >= (oi.quantityOrdered ?? 0) ? "received" : "partial",
           notes: toOptionalString(input.notes) ?? oi.notes,
           version: NEXT_VERSION,
           updatedAt: now,
@@ -678,7 +678,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
           ),
         );
       const isComplete = refreshed.every(
-        (item) => item.deletedAt != null || Number(item.quantityReceived ?? 0) >= Number(item.quantityOrdered ?? 0),
+        (item) => item.deletedAt != null || (item.quantityReceived ?? 0) >= (item.quantityOrdered ?? 0),
       );
       const nextStatus = isComplete ? "received" : "partial";
       await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
@@ -687,7 +687,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
       });
 
       const receiptPublicId = args.receiptId
-        ? normalizePublicId(String(args.receiptId))
+        ? normalizePublicId(args.receiptId)
         : allocatePublicId(tx, "purchaseOrderReceipts");
       await tx.insert(purchaseOrderReceipts).values({
         publicId: receiptPublicId,
@@ -807,15 +807,15 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
           continue;
         }
         const lines = group.map((item) => {
-          const shortfall = Number(item.minimumStock ?? 0) -
-            Number(item.currentStock ?? 0);
+          const shortfall = (item.minimumStock ?? 0) -
+            (item.currentStock ?? 0);
           return {
             itemId: item.publicId,
             quantityOrdered: Math.max(
               1,
-              Number(item.reorderQuantity ?? 0) || shortfall,
+              (item.reorderQuantity ?? 0) || shortfall,
             ),
-            unitPrice: Number(item.costPrice ?? 0),
+            unitPrice: item.costPrice ?? 0,
             description: item.name,
           };
         });

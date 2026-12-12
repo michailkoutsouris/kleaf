@@ -5,7 +5,7 @@ import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { recordNotFound } from "../local/entity-store";
 
 const getFile = defineHandler("files.getFile", async ({ db, args }) => {
-  const file = await readFile(db, String(args.id));
+  const file = await readFile(db, args.id);
   if (!file) throw recordNotFound("file");
   return { mimeType: file.mimeType, data: file.data.toString("base64") };
 });

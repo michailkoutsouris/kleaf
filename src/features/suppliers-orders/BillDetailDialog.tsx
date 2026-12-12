@@ -50,7 +50,7 @@ export function BillDetailDialog({
   if (!view) return null;
 
   const remaining = owed(view.amount, view.paidAmount, view.status);
-  const code = String(view.id);
+  const code = view.id;
 
   return (
     <FormDialogShell open={open} onClose={onClose} quickAdd={sidecarActions} showsMoney

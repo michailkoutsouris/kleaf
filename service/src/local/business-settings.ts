@@ -51,7 +51,7 @@ export const readSeries = (row: Row) =>
 /** The settings as `settings.getSettings` returns them: the defaults for anything not saved. */
 export function settingsView(row: Settings) {
   return {
-    baseRegisterAmount: Number(row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT),
+    baseRegisterAmount: row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT,
     // Chosen at setup; a change can only replace it.
     currency: normalizeCurrencyCode(row.currency) as string,
     payment: readPaymentSettings(row),

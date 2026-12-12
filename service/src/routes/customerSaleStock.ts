@@ -117,7 +117,7 @@ async function resolveProductImpacts(
     return components
       .map((c) => ({
         inventoryItemId: c.inventoryItemId,
-        quantityConsumed: qty(quantity * Number(c.quantityRequired ?? 0) * (1 + Number(c.wastagePercent ?? 0) / 100)),
+        quantityConsumed: qty(quantity * (c.quantityRequired ?? 0) * (1 + (c.wastagePercent ?? 0) / 100)),
         impactSource: "made_in_house_component" as const,
         sourceProductServiceId: product.publicId,
         notes: toOptionalString(c.notes) ?? `${trail.join(" -> ")} (${product.customName})`,
@@ -141,7 +141,7 @@ function aggregate<T extends StockImpact>(impacts: T[]) {
   for (const i of impacts) {
     const current = totals.get(i.inventoryItemId);
     totals.set(i.inventoryItemId, {
-      quantityConsumed: qty(Number(current?.quantityConsumed ?? 0) + Number(i.quantityConsumed ?? 0)),
+      quantityConsumed: qty((current?.quantityConsumed ?? 0) + (i.quantityConsumed ?? 0)),
       stockMovementId: current?.stockMovementId ?? i.stockMovementId ?? undefined,
       stockReversalMovementId: current?.stockReversalMovementId ?? i.stockReversalMovementId ?? undefined,
       impacts: [...(current?.impacts ?? []), i],
@@ -190,7 +190,7 @@ export async function assertCustomerSaleStockAvailability(db: Db, impacts: Resol
     const item = await findLive(db, inventoryItems, publicId);
     if (!item) throw new HttpError(409, "A required inventory item is missing: {{item}}", { item: publicId });
     if (mayGoNegative(item)) continue;
-    const available = Number(item.currentStock ?? 0);
+    const available = item.currentStock ?? 0;
     if (available < total.quantityConsumed) {
       shortages.push(`${item.name} (${roundQuantity(available)} / ${roundQuantity(total.quantityConsumed)})`);
     }
@@ -215,7 +215,7 @@ export async function applyCustomerSaleStockImpacts(
     if (!item) throw new HttpError(409, "A required inventory item is missing: {{item}}", { item: publicId });
     const stockDelta = args.reverse ? total.quantityConsumed : -total.quantityConsumed;
     // Refused before any serial or lot is given up.
-    if (!args.reverse) assertStockAvailable(item, qty(Number(item.currentStock ?? 0) + stockDelta));
+    if (!args.reverse) assertStockAvailable(item, qty((item.currentStock ?? 0) + stockDelta));
     const movementPublicId =
       (args.reverse ? total.stockReversalMovementId : total.stockMovementId) ??
       allocatePublicId(db, "inventoryStockMovements");

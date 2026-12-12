@@ -69,7 +69,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const { rental: existing, vehicle, customer } = a;
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
-    : dayCount(existing.pickupAt, existing.expectedReturnAt) * Number(existing.dailyRate ?? 0);
+    : dayCount(existing.pickupAt, existing.expectedReturnAt) * (existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
   const salePublicId = await recordSale(db, {
@@ -107,22 +107,22 @@ const getRentalAgreement = defineHandler("rentalAgreements.getRentalAgreement", 
 });
 
 const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreement", async ({ pool, session, args }) => {
-  const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
+  const requestedPublicId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
+    const vehicle = await findLive(tx, vehicles, args.vehicleId);
     if (!vehicle) throw recordNotFound("vehicle");
     if (vehicle.ownership !== "rental_fleet") throw new HttpError(409, "Only rental-fleet vehicles can be rented");
-    const customer = await findLive(tx, customers, String(args.customerId));
+    const customer = await findLive(tx, customers, args.customerId);
     if (!customer) throw recordNotFound("customer");
 
-    const pickupAt = String(args.pickupAt ?? "");
-    const expectedReturnAt = String(args.expectedReturnAt ?? "");
+    const pickupAt = args.pickupAt ?? "";
+    const expectedReturnAt = args.expectedReturnAt ?? "";
     const dailyRate = args.dailyRate ?? 0;
     const existing = requestedPublicId ? await findForUpsert(tx, rentalAgreements, requestedPublicId, expectedVersion) : null;
     const currentStatus = existing?.agreementStatus ?? null;
     assertEditable(RENTAL_MACHINE, currentStatus);
     // Returning the vehicle is its own action: an edit only makes a plain status change.
-    if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, String(args.agreementStatus), "rental");
+    if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, args.agreementStatus, "rental");
     // An edit that leaves the tax group out keeps the rental's.
     const taxGroupId = args.taxGroupId !== undefined ? await requireTaxGroup(tx, args.taxGroupId) : existing?.taxGroupId ?? null;
     const taxes = rentalTotals(await rentalTaxes(tx, dayCount(pickupAt, expectedReturnAt) * dailyRate, taxGroupId, customer), taxGroupId);

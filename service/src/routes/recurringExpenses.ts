@@ -30,7 +30,7 @@ function mapRecurring(row: Recurring) {
     id: row.publicId,
     name: row.name,
     supplierId: row.supplierId ?? null,
-    amount: Number(row.amount ?? 0),
+    amount: row.amount ?? 0,
     cadence: row.cadence,
     nextDueDate: row.nextDueDate,
     isActive: row.isActive !== false,
@@ -57,11 +57,11 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
     supplierId: toOptionalString(args.supplierId) ?? null,
     amount: money(args.amount),
     cadence,
-    nextDueDate: String(args.nextDueDate), // a calendar date: its schema refuses any other
+    nextDueDate: args.nextDueDate, // a calendar date: its schema refuses any other
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
     notes: toOptionalString(args.notes) ?? null,
   };
-  const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+  const requestedId = args.id ? normalizePublicId(args.id) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = requestedId ? await findForUpsert(tx, recurringExpenses, requestedId, expectedVersion) : null;
@@ -96,12 +96,12 @@ const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRe
       // A recurring expense with no supplier, or one since deleted, posts an expense without one.
       const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;
       const bill = await createPurchaseOrder({ db: tx, session, args }, {
-        publicId: args.billId ? String(args.billId) : null,
+        publicId: args.billId || null,
         kind: "expense",
         supplierId: supplier?.publicId ?? null,
         orderDate: billDate,
         notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
-        amount: Number(rec.amount ?? 0),
+        amount: rec.amount ?? 0,
       });
       const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as RecurringExpenseCadence) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
