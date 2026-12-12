@@ -392,9 +392,9 @@ wash; nothing restates it in a consumer or a global CSS rule.
 - **Empty**: an icon tile, a title, one line and the action, with no frame of
   its own (`EmptyState`; `ZeroState` for a list with no records or a missing record).
 - **No match**: the table's own line when filters hide every record.
-- **Error**: `ErrorState` with Try again (`DataTable error`; `ServicePageShell
-  state="error"` when the page could not load at all); `StaleDataNotice`
-  over a list whose refresh failed.
+- **Error**: `ErrorState` with Try again (`DataTable error`; the page shell
+  when a page read failed with nothing loaded); `StaleDataNotice` over a
+  list whose refresh failed (the page shell draws it from its `reads`).
 - **Told**: a toast (`toast()`, the store in `lib/toast.ts`, drawn by Sileo
   in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
   hovered or focused; an error, and a toast with a live action, stays until
@@ -661,12 +661,10 @@ Every module follows these. Customers is the reference: read
 useSetPageActions(<>…secondary buttons… <Button onClick={add}><AnimatedAddIcon />{t("Add Customer")}</Button></>);
 
 <ServicePageShell
-  title={t("Customers")}
-  state={isPending ? "loading" : error && data === undefined ? "error" : "ready"}
-  onRetry={() => void refetch()}
+  module="customers"
+  reads={[customersRead]}
   metrics={<div className="kleaf-metric-grid"><MetricTile … /></div>}
 >
-  {error && rows.length > 0 ? <StaleDataNotice /> : null}
   {data !== undefined && rows.length === 0
     ? <ZeroState icon={<StaticModuleIcon module="customers" />} title=… description=… action=… />
     : <CustomersTable … />}
@@ -695,9 +693,10 @@ Checklist:
    to the most obvious action (edit, or expanding the row). A
    status changed from the list is a `StatusSelect` in its cell, not a row
    action.
-6. One home per state: loading is the shell's skeleton
-   (`state="loading"`), a failed first load is `state="error"` +
-   `onRetry`, a failed refresh is `StaleDataNotice` over the old rows, an
+6. One home per state: the shell reads them from the page's `reads` (the
+   `useRpcQuery` results): loading is its skeleton, a failed first load its
+   `ErrorState` whose Try again refetches the failed reads, a failed refresh
+   its `StaleDataNotice` over the old rows; an
    empty dataset is `ZeroState` with the action that adds the first
    record, no match is the table's own line.
 7. A delete marks its row pending (`pendingRowIds`) until the list is read

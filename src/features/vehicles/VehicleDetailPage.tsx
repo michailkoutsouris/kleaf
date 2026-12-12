@@ -4,7 +4,7 @@ import { MODULES, recordPath } from "@/lib/modules";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
-import { pageState, ServicePageShell } from "@/components/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -108,8 +108,7 @@ const VehicleDetailPage = () => {
       <ServicePageShell
         module="vehicles"
         breadcrumbs={breadcrumbs}
-        state={pageState(pageRead)}
-        onRetry={() => void pageRead.refetch()}
+        reads={[pageRead]}
       >
         <ZeroState
           icon={<FileMagnifyingGlassIcon />}

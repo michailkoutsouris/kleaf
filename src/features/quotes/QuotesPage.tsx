@@ -30,7 +30,7 @@ import {
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   ArrowRightIcon,
@@ -71,10 +71,8 @@ const QuotesPage = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const { data, isPending, error, refetch } = useRpcQuery(
-    api.quotes.listQuotes,
-    {},
-  );
+  const quotesRead = useRpcQuery(api.quotes.listQuotes, {});
+  const { data } = quotesRead;
   const quotes = useMemo(() => data ?? [], [data]);
   const remove = useRowDelete<QuoteRecord>(quotes, (quote, options) => deleteQuote(quote.id, options), {
     kind: "quote",
@@ -326,8 +324,7 @@ const QuotesPage = () => {
     <>
       <ServicePageShell
         module="quotes"
-        state={isPending ? "loading" : Boolean(error) && !hasResolved ? "error" : "ready"}
-        onRetry={() => void refetch()}
+        reads={[quotesRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -367,7 +364,6 @@ const QuotesPage = () => {
           </div>
         }
       >
-        {error && hasResolved ? <StaleDataNotice /> : null}
         {hasResolved && quotes.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="quotes" />}

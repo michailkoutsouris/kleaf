@@ -40,7 +40,6 @@ import {
 import { FieldToggle } from "@/components/ui/field";
 import { CalendarIcon, DownloadIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { StaleDataNotice } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useSettings } from "@/context/BusinessContext";
@@ -93,12 +92,8 @@ const CalendarPage = () => {
   const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
 
   // A new range keeps the previous range's events on screen until it loads.
-  const {
-    data: calendarData,
-    isPending: isInitialLoading,
-    error: calendarError,
-    refetch: reloadCalendar,
-  } = useRpcQuery(api.calendar.listCalendarPageData, range, { placeholderData: keepPreviousData });
+  const calendarRead = useRpcQuery(api.calendar.listCalendarPageData, range, { placeholderData: keepPreviousData });
+  const { data: calendarData } = calendarRead;
 
   // A new range that fails to load has no data of its own, so the page keeps
   // the last range it loaded, under the stale-data notice, as a failed refresh does.
@@ -304,10 +299,8 @@ const CalendarPage = () => {
     <>
       <ServicePageShell
         module="calendar"
-        state={isInitialLoading && !hasResolved ? "loading" : Boolean(calendarError) && !hasResolved ? "error" : "ready"}
-        onRetry={() => void reloadCalendar?.()}
+        reads={[{ ...calendarRead, data }]}
       >
-        {calendarError && hasResolved ? <StaleDataNotice /> : null}
         <FilterToolbar
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}

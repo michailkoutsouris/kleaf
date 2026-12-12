@@ -12,7 +12,7 @@ import {
   CustomerSegmentBadge,
   CUSTOMER_TYPE,
 } from "./customer-ui";
-import { pageState, ServicePageShell } from "@/components/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -152,11 +152,7 @@ const CustomerDetailPage = () => {
             />
           ) : undefined
         }
-        state={pageState(customerRead, salesRead)}
-        onRetry={() => {
-          void customerRead.refetch();
-          void salesRead.refetch();
-        }}
+        reads={[customerRead, salesRead]}
         metrics={
           customer ? (
             <div className="kleaf-metric-grid">

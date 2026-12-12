@@ -21,7 +21,7 @@ import { comparedPeriod, MetricTile, ofTotal, seriesPeriods, type MetricView } f
 import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures } from "@/lib/metric-series";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -58,12 +58,8 @@ const SalesPage = () => {
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
 
-  const {
-    data: pageData,
-    isPending: isLoading,
-    error: pageError,
-    refetch: reloadPage,
-  } = useRpcQuery(api.pageData.getReportsPageData, {});
+  const pageRead = useRpcQuery(api.pageData.getReportsPageData, {});
+  const { data: pageData } = pageRead;
   // What customers still owe, by age: the Receivables tab and its count.
   const {
     data: aging,
@@ -170,8 +166,7 @@ const SalesPage = () => {
     <>
       <ServicePageShell
         module="sales"
-        state={isLoading ? "loading" : Boolean(pageError) && !hasResolvedReportsPage ? "error" : "ready"}
-        onRetry={() => void reloadPage()}
+        reads={[pageRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -222,8 +217,6 @@ const SalesPage = () => {
         }
       >
         <ModuleTabs module="sales" counts={{ receivables: owingCustomers > 0 ? formatNumber(owingCustomers) : undefined }}>
-
-          {pageError && hasResolvedReportsPage ? <StaleDataNotice /> : null}
 
           <TabsContent value="ledger">
             {hasResolvedReportsPage && sales.length === 0 ? (

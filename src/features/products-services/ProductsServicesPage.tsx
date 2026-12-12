@@ -22,7 +22,7 @@ import {
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -130,12 +130,8 @@ const ProductsServicesPage = () => {
   );
   const hasResolvedProductsPage = templateRows !== undefined;
 
-  const {
-    data: catalogRows,
-    isPending: catalogInitialLoading,
-    error: catalogServerError,
-    refetch: reloadCatalog,
-  } = useRpcQuery(api.catalog.listCatalogItems);
+  const catalogRead = useRpcQuery(api.catalog.listCatalogItems);
+  const { data: catalogRows } = catalogRead;
   const catalog = useMemo(() => catalogRows ?? [], [catalogRows]);
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(
@@ -176,9 +172,6 @@ const ProductsServicesPage = () => {
     inactiveCatalogCount,
     templates.length,
   ]);
-
-  const showInitialSkeleton =
-    catalogInitialLoading && !hasResolvedCatalog;
 
   const { openEdit: openCatalogDialog } = catalogDialog;
   const openCreateDialog = useCallback(
@@ -462,8 +455,7 @@ const ProductsServicesPage = () => {
     <>
       <ServicePageShell
         module="products-services"
-        state={showInitialSkeleton ? "loading" : Boolean(catalogServerError) && !hasResolvedCatalog ? "error" : "ready"}
-        onRetry={() => void reloadCatalog()}
+        reads={[catalogRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -508,7 +500,6 @@ const ProductsServicesPage = () => {
 
           <TabsContent value="catalog">
             {/* No section label here: the tab already names the list. */}
-            {catalogServerError && catalog.length > 0 ? <StaleDataNotice /> : null}
             {hasResolvedCatalog && catalog.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="products-services" />}

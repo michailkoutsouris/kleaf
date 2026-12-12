@@ -19,7 +19,6 @@ import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
 import { SettingsStack } from "@/components/ui/settings-panel";
-import { StaleDataNotice } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
@@ -40,28 +39,14 @@ const AppointmentsPage = () => {
   const [activeTab, handleTabChange] = useModuleTab("appointments");
 
 
-  const {
-    data: appointmentsPageData,
-    isPending: appointmentsInitialLoading,
-    error: appointmentsError,
-    refetch: reloadAppointments,
-  } = useRpcQuery(
-    api.pageData.getAppointmentsPageData,
-    { weekStartsOn: weekStartsOn() },
-  );
-
-  const { data: catalogRows, isPending: productsInitialLoading } =
-    useRpcQuery(api.catalog.listCatalogItems);
-  const { data: personnelRows, isPending: personnelInitialLoading } =
-    useRpcQuery(
-      api.personnel.listPersonnel,
-      {},
-    );
-  const { data: locationRows, isPending: locationsInitialLoading } =
-    useRpcQuery(
-      api.locations.listLocations,
-      {},
-    );
+  const pageRead = useRpcQuery(api.pageData.getAppointmentsPageData, { weekStartsOn: weekStartsOn() });
+  const catalogRead = useRpcQuery(api.catalog.listCatalogItems);
+  const personnelRead = useRpcQuery(api.personnel.listPersonnel, {});
+  const locationsRead = useRpcQuery(api.locations.listLocations, {});
+  const { data: appointmentsPageData } = pageRead;
+  const { data: catalogRows } = catalogRead;
+  const { data: personnelRows } = personnelRead;
+  const { data: locationRows } = locationsRead;
   const { data: availabilityRows } = useRpcQuery(api.staffAvailability.listStaffAvailability, {});
   const { data: settings } = useSettings();
   const schedule = useMemo(() => readScheduleSettings({ data: settings }), [settings]);
@@ -109,12 +94,8 @@ const AppointmentsPage = () => {
     <>
       <ServicePageShell
         module="appointments"
-        state={(appointmentsInitialLoading ||
-            productsInitialLoading ||
-            personnelInitialLoading ||
-            locationsInitialLoading) ? "loading" : Boolean(appointmentsError) && appointmentsPageData === undefined ? "error" : "ready"}
+        reads={[pageRead, catalogRead, personnelRead, locationsRead]}
         skeleton={<PageSkeleton metrics={2} />}
-        onRetry={() => void reloadAppointments()}
         metrics={
           // The counts of appointments and topics are on their tabs.
           <div className="kleaf-metric-grid">
@@ -138,7 +119,6 @@ const AppointmentsPage = () => {
           </div>
         }
       >
-        {appointmentsError && appointmentsPageData !== undefined ? <StaleDataNotice /> : null}
         <div className="space-y-4">
           <ModuleTabs module="appointments" counts={{ appointments: appointments.length, topics: topicCount }}>
 

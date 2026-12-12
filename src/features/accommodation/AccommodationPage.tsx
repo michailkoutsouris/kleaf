@@ -16,7 +16,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import {
   ServicePageShell,
@@ -29,10 +29,8 @@ const AccommodationPage = () => {
   const tiles = useTileFilters();
   const bookingDialog = useDialogTarget<Booking>();
 
-  const { data, isPending: isLoading, isError, refetch } = useRpcQuery(
-    api.pageData.getAccommodationPageData,
-    {},
-  );
+  const pageRead = useRpcQuery(api.pageData.getAccommodationPageData, {});
+  const { data } = pageRead;
 
   const bookings = useMemo(() => data?.bookings ?? [], [data?.bookings]);
   const metrics = data?.metrics ?? { totalBookings: 0, confirmedBookings: 0 };
@@ -60,8 +58,7 @@ const AccommodationPage = () => {
     <>
       <ServicePageShell
         module="accommodation"
-        onRetry={() => void refetch()}
-        state={isLoading ? "loading" : isError && data === undefined ? "error" : "ready"}
+        reads={[pageRead]}
         skeleton={<PageSkeleton metrics={2} />}
         metrics={
           <div className="kleaf-metric-grid">
@@ -91,7 +88,6 @@ const AccommodationPage = () => {
           </div>
         }
       >
-        {isError && bookings.length > 0 ? <StaleDataNotice /> : null}
         {data !== undefined && bookings.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="accommodation" />}

@@ -17,7 +17,7 @@ import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, Monit
 import { PageSkeleton, LinesSkeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
-import { EmptyState, StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { EmptyState, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { errorToast } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
@@ -134,7 +134,8 @@ const changeSourceLabel = (source: string | null) => {
 
 const HistoryPage = () => {
   // The most recent entries (RECENT_LIST_DEFAULT.activity, the service's default).
-  const { data, isPending, error, refetch } = useRpcQuery(api.activity.list, {});
+  const activityRead = useRpcQuery(api.activity.list, {});
+  const { data } = activityRead;
 
   const hasResolvedOnce = data !== undefined;
   const entries = useMemo(() => data?.entries ?? [], [data]);
@@ -375,9 +376,8 @@ const HistoryPage = () => {
   return (
     <ServicePageShell
       module="history"
-      state={isPending ? "loading" : Boolean(error) && !hasResolvedOnce ? "error" : "ready"}
+      reads={[activityRead]}
       skeleton={<PageSkeleton metrics={0} />}
-      onRetry={() => void refetch()}
     >
       {hasResolvedOnce && entries.length === 0 ? (
         <ZeroState
@@ -387,7 +387,6 @@ const HistoryPage = () => {
         />
       ) : (
         <>
-      {error && entries.length > 0 ? <StaleDataNotice /> : null}
       <div className="space-y-4">
         <FilterToolbar
           searchValue={searchQuery}

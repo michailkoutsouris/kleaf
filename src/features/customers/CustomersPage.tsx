@@ -15,7 +15,7 @@ import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { PriceListsDialog } from "./PriceListsDialog";
@@ -41,12 +41,8 @@ const CustomersPage = () => {
   const customerDialog = useDialogTarget<Customer>();
   const [historyFor, setHistoryFor] = useState<Customer | null>(null);
 
-  const {
-    data: customerRows,
-    isPending: isLoading,
-    error: customerServerError,
-    refetch: reloadCustomers,
-  } = useCustomers();
+  const customersRead = useCustomers();
+  const { data: customerRows } = customersRead;
   const customers = useMemo(() => customerRows ?? [], [customerRows]);
   const hasResolvedCustomerPage = customerRows !== undefined;
 
@@ -100,8 +96,7 @@ const CustomersPage = () => {
     <>
       <ServicePageShell
         module="customers"
-        state={isLoading ? "loading" : Boolean(customerServerError) && !hasResolvedCustomerPage ? "error" : "ready"}
-        onRetry={() => void reloadCustomers()}
+        reads={[customersRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -137,7 +132,6 @@ const CustomersPage = () => {
           </div>
         }
       >
-        {customerServerError && customers.length > 0 ? <StaleDataNotice /> : null}
         {hasResolvedCustomerPage && customers.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="customers" />}

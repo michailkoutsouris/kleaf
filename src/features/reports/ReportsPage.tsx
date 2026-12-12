@@ -304,15 +304,8 @@ export default function ReportsPage() {
   const { currencyCode } = useBusinessCurrency();
   const { timeZone } = useBusiness();
 
-  const {
-    data: catalog,
-    isPending: catalogLoading,
-    error: catalogError,
-    refetch: reloadCatalog,
-  } = useRpcQuery(
-    api.reports.getReportSchema,
-    {},
-  );
+  const catalogRead = useRpcQuery(api.reports.getReportSchema, {});
+  const { data: catalog } = catalogRead;
   const { data: savedData } = useRpcQuery(
     api.reports.listReports,
     {},
@@ -485,8 +478,7 @@ export default function ReportsPage() {
   return (
     <ServicePageShell
       module="reports"
-      state={catalogLoading && !catalog ? "loading" : Boolean(catalogError) && !catalog ? "error" : "ready"}
-      onRetry={() => void reloadCatalog()}
+      reads={[catalogRead]}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[var(--radius-lg)]">

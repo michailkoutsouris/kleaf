@@ -26,7 +26,7 @@ import RecurringExpensesPanel from "./RecurringExpensesPanel";
 import ReceiveItemsDialog from "./ReceiveItemsDialog";
 import { DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, seriesPeriods } from "@/components/ui/metric-tile";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -66,12 +66,10 @@ const SuppliersOrdersPage = () => {
   // The dashboard's and the palette's quick actions open these forms on arrival.
   useQuickCreate({ supplier: supplierDialog.openNew, order: orderDialog.openNew, bill: billDialog.openNew });
 
-  const {
-    data: procurementData,
-    isPending: procurementInitialLoading,
-    error: procurementError,
-    refetch: reloadProcurement,
-  } = useRpcQuery(api.pageData.getProcurementPageData);
+  // The page's first load is the procurement read: the suppliers every tab names,
+  // the orders and their counts. The expenses load inside their own table.
+  const procurementRead = useRpcQuery(api.pageData.getProcurementPageData);
+  const { data: procurementData } = procurementRead;
   const suppliers = useMemo(
     () => [...(procurementData?.suppliers ?? [])].sort(supplierNameSort),
     [procurementData?.suppliers, supplierNameSort],
@@ -110,10 +108,6 @@ const SuppliersOrdersPage = () => {
   // A link from another page (the dashboard's Outstanding payments) opens its tab filtered.
   useRequestedFilters((filters) => tiles.show(filters, activeTab));
 
-  // The page's first load is the procurement read: the suppliers every tab names,
-  // the orders and their counts. The expenses load inside their own table.
-  const showInitialSkeleton = procurementInitialLoading;
-
   useSetPageActions(
     <>
       {activeTab === "suppliers" ? (
@@ -145,8 +139,7 @@ const SuppliersOrdersPage = () => {
     <>
       <ServicePageShell
         module="suppliers-orders"
-        state={showInitialSkeleton ? "loading" : Boolean(procurementError) && procurementData === undefined ? "error" : "ready"}
-        onRetry={() => void reloadProcurement()}
+        reads={[procurementRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -189,9 +182,6 @@ const SuppliersOrdersPage = () => {
         }
       >
         <ModuleTabs module="suppliers-orders">
-
-          {/* Stale suppliers feed every tab (orders and expenses name them), so the notice sits above the panels. */}
-          {procurementError && suppliers.length > 0 ? <StaleDataNotice className="mt-4" /> : null}
 
           {/* Each tab: its label, then one home per state (DESIGN.md, "List page"):
               the zero state invites the first record, the table draws loading,
@@ -244,9 +234,6 @@ const SuppliersOrdersPage = () => {
                 suppliers={suppliers}
                 onEdit={handleEditOrder}
                 onReceive={receiveDialog.openEdit}
-                loading={procurementInitialLoading}
-                error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
-                onRetry={() => void reloadProcurement()}
                 filterRequest={tiles.requested("orders")}
               />
             )}

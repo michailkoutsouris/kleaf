@@ -9,7 +9,7 @@ import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatNumber } from "@/lib/formats";
@@ -24,12 +24,8 @@ const LocationsPage = () => {
     location?: LocationRecord;
   }>({ open: false });
 
-  const {
-    data,
-    isPending: isLoading,
-    error,
-    refetch,
-  } = useRpcQuery(api.locations.listLocations, {});
+  const locationsRead = useRpcQuery(api.locations.listLocations, {});
+  const { data } = locationsRead;
 
   const locations = useMemo(() => data ?? [], [data]);
   const hasResolvedLocations = data !== undefined;
@@ -78,8 +74,7 @@ const LocationsPage = () => {
     <>
       <ServicePageShell
         module="locations"
-        state={isLoading ? "loading" : Boolean(error) && !hasResolvedLocations ? "error" : "ready"}
-        onRetry={() => void refetch()}
+        reads={[locationsRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -110,7 +105,6 @@ const LocationsPage = () => {
           </div>
         }
       >
-        {error && locations.length > 0 ? <StaleDataNotice /> : null}
         {hasResolvedLocations && locations.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="locations" />}

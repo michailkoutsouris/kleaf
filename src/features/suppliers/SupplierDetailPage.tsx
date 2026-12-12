@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
-import { pageState, ServicePageShell } from "@/components/ServicePageShell";
+import { ServicePageShell } from "@/components/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
@@ -203,8 +203,7 @@ const SupplierDetailPage = () => {
             />
           ) : undefined
         }
-        state={pageState(supplierRead)}
-        onRetry={() => void supplierRead.refetch()}
+        reads={[supplierRead]}
         metrics={
           supplier ? (
             <div className="kleaf-metric-grid">

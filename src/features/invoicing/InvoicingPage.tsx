@@ -26,7 +26,7 @@ import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTablePla
 import { DayBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import { useBusiness, useBusinessCurrency, useSettings } from "@/context/BusinessContext";
@@ -78,12 +78,8 @@ const InvoicingPage = () => {
   // The document whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<InvoiceRecord | null>(null);
 
-  const {
-    data: invoicesData,
-    isPending: isInitialLoading,
-    error: invoicesError,
-    refetch: reloadInvoices,
-  } = useRpcQuery(api.invoices.listInvoices, {});
+  const invoicesRead = useRpcQuery(api.invoices.listInvoices, {});
+  const { data: invoicesData } = invoicesRead;
 
   // The bank account a payable document prints, with its RF reference.
   const { data: orgSettings } = useSettings();
@@ -408,8 +404,7 @@ const InvoicingPage = () => {
     <>
       <ServicePageShell
         module="invoicing"
-        state={isInitialLoading ? "loading" : Boolean(invoicesError) && !hasResolved ? "error" : "ready"}
-        onRetry={() => void reloadInvoices()}
+        reads={[invoicesRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -455,7 +450,6 @@ const InvoicingPage = () => {
           </div>
         }
       >
-        {invoicesError && hasResolved ? <StaleDataNotice /> : null}
         {hasResolved && invoices.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="invoicing" />}

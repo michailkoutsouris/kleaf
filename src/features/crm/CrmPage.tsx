@@ -22,7 +22,7 @@ import {
   XIcon,
 } from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord } from "./crm-storage";
@@ -46,7 +46,8 @@ export default function CrmPage() {
   const { timeZone } = useBusiness();
   const { currencyCode } = useBusinessCurrency();
 
-  const { data, isPending, error, refetch } = useRpcQuery(api.crm.listLeads, {});
+  const leadsRead = useRpcQuery(api.crm.listLeads, {});
+  const { data } = leadsRead;
   const serverLeads = useMemo(() => data ?? [], [data]);
 
   // The lead dialog: open with a lead to edit it, without one for a new lead.
@@ -189,8 +190,7 @@ export default function CrmPage() {
     <>
       <ServicePageShell
         module="crm"
-        state={isPending ? "loading" : Boolean(error) && data === undefined ? "error" : "ready"}
-        onRetry={() => void refetch()}
+        reads={[leadsRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -233,7 +233,6 @@ export default function CrmPage() {
           </div>
         }
       >
-        {error && data !== undefined ? <StaleDataNotice /> : null}
         {serverLeads.length === 0 ? (
           <ZeroState
             icon={<StaticModuleIcon module="crm" />}

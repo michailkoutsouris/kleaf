@@ -98,12 +98,8 @@ const monthlyRevenue = (sales: DailySale[], timeZone: string, months?: number): 
 const DashboardPage = () => {
   const navigate = useNavigate();
   const { timeZone } = useBusiness();
-  const {
-    data: dashboardData,
-    isPending: loading,
-    error,
-    refetch,
-  } = useRpcQuery(api.pageData.getDashboardPageData, {});
+  const dashboardRead = useRpcQuery(api.pageData.getDashboardPageData, {});
+  const { data: dashboardData } = dashboardRead;
 
   const bills = dashboardData?.bills ?? [];
   const allSales = dashboardData?.sales;
@@ -176,9 +172,8 @@ const DashboardPage = () => {
   return (
     <ServicePageShell
       module="dashboard"
-      state={loading ? "loading" : Boolean(error) && !loaded ? "error" : "ready"}
+      reads={[dashboardRead]}
       skeleton={<DashboardSkeleton />}
-      onRetry={() => void refetch()}
     >
       {loaded && metrics ? (
         <>

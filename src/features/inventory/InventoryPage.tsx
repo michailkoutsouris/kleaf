@@ -29,7 +29,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { type MetricItem, MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -70,33 +70,12 @@ const InventoryPage = () => {
       left.name.localeCompare(right.name),
     [],
   );
-  const {
-    data: suppliersData,
-    isPending: suppliersInitialLoading,
-    error: supplierServerError,
-    refetch: reloadSuppliers,
-  } = useRpcQuery(
-    api.suppliers.listSuppliers,
-    {},
-  );
-  const {
-    data: categoriesData,
-    isPending: categoriesInitialLoading,
-    error: categoryServerError,
-    refetch: reloadCategories,
-  } = useRpcQuery(
-    api.inventory.listInventoryCategories,
-    {},
-  );
-  const {
-    data: itemsData,
-    isPending: itemsInitialLoading,
-    error: itemServerError,
-    refetch: reloadItems,
-  } = useRpcQuery(
-    api.inventory.listInventoryItems,
-    {},
-  );
+  const suppliersRead = useRpcQuery(api.suppliers.listSuppliers, {});
+  const categoriesRead = useRpcQuery(api.inventory.listInventoryCategories, {});
+  const itemsRead = useRpcQuery(api.inventory.listInventoryItems, {});
+  const { data: suppliersData } = suppliersRead;
+  const { data: categoriesData } = categoriesRead;
+  const { data: itemsData } = itemsRead;
 
   const suppliers = useMemo(
     () => [...(suppliersData ?? [])].sort(inventorySupplierSort),
@@ -111,14 +90,10 @@ const InventoryPage = () => {
     [itemsData, inventoryItemSort],
   );
 
-  const inventoryInitialLoading =
-    suppliersInitialLoading || categoriesInitialLoading || itemsInitialLoading;
   const hasResolvedInventoryPage =
     suppliersData !== undefined &&
     categoriesData !== undefined &&
     itemsData !== undefined;
-  const inventoryServerError =
-    supplierServerError || categoryServerError || itemServerError;
 
   // The movement log names the item each movement moved.
   const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
@@ -225,12 +200,7 @@ const InventoryPage = () => {
     <>
       <ServicePageShell
         module="inventory"
-        state={inventoryInitialLoading ? "loading" : Boolean(inventoryServerError) && !hasResolvedInventoryPage ? "error" : "ready"}
-        onRetry={() => {
-          void reloadSuppliers();
-          void reloadCategories();
-          void reloadItems();
-        }}
+        reads={[suppliersRead, categoriesRead, itemsRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -272,8 +242,6 @@ const InventoryPage = () => {
         }
       >
         <ModuleTabs module="inventory" counts={{ items: metrics.totalItems, categories: categories.length }}>
-
-          {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
 
           {/* The items tab has no section label: the tab already names the list. */}
           <TabsContent value="items">

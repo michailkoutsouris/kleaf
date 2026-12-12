@@ -9,7 +9,7 @@ import { ShiftsSection } from "./ShiftsSection";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
@@ -29,12 +29,8 @@ const TabsContent = moduleTabPanel("personnel");
 const PersonnelPage = () => {
   // A staff member to edit, or a new one, maybe started from an official title.
   const staffDialog = useDialogTarget<{ person?: Personnel; title?: OfficialJobTitle }>();
-  const {
-    data: pageData,
-    isPending: isInitialLoading,
-    error: personnelServerError,
-    refetch: reloadPersonnel,
-  } = useRpcQuery(api.pageData.getPersonnelPageData, {});
+  const pageRead = useRpcQuery(api.pageData.getPersonnelPageData, {});
+  const { data: pageData } = pageRead;
   const personnelRows = pageData?.personnel;
   // The service's order (active first, then by name); the table sorts on its own.
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
@@ -72,8 +68,7 @@ const PersonnelPage = () => {
     <>
       <ServicePageShell
         module="personnel"
-        state={isInitialLoading ? "loading" : Boolean(personnelServerError) && !hasResolvedPersonnelPage ? "error" : "ready"}
-        onRetry={() => void reloadPersonnel()}
+        reads={[pageRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -115,7 +110,6 @@ const PersonnelPage = () => {
           </div>
         }
       >
-        {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
         <ModuleTabs module="personnel" counts={{ team: personnel.length }}>
 
           <TabsContent value="team">

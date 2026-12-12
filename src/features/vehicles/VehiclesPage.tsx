@@ -12,7 +12,7 @@ import { Breakdown, DayBars, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
@@ -51,12 +51,8 @@ const VehiclesPage = () => {
   // The address keeps the tab, so a reload or a link lands on it.
   const [activeTab, handleTabChange] = useModuleTab("vehicles");
 
-  const {
-    data: pageData,
-    isPending: isInitialLoading,
-    error: pageError,
-    refetch,
-  } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
+  const pageRead = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
+  const { data: pageData } = pageRead;
 
   const data = pageData;
   const hasResolved = pageData !== undefined;
@@ -125,8 +121,7 @@ const VehiclesPage = () => {
     <>
       <ServicePageShell
         module="vehicles"
-        state={isInitialLoading ? "loading" : Boolean(pageError) && !hasResolved ? "error" : "ready"}
-        onRetry={() => void refetch()}
+        reads={[pageRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -175,8 +170,6 @@ const VehiclesPage = () => {
         }
       >
         <ModuleTabs module="vehicles">
-
-          {pageError && hasResolved ? <StaleDataNotice /> : null}
 
           <TabsContent value="vehicles">
             {hasResolved && vehicles.length === 0 ? (

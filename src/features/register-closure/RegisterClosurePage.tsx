@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Breakdown, DayChecks, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, type MetricView, ofTotal, seriesPeriods, shareOfTotal } from "@/components/ui/metric-tile";
 import { dailySeries, lastDayKeys } from "@/lib/metric-series";
-import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
@@ -43,15 +43,8 @@ const RegisterClosurePage = () => {
     closure?: RegisterClosureRecord;
   }>({ open: false });
 
-  const {
-    data: pageData,
-    isPending: registerClosureInitialLoading,
-    error: pageError,
-    refetch: reloadPage,
-  } = useRpcQuery(
-      api.pageData.getRegisterClosurePageData,
-      {},
-    );
+  const pageRead = useRpcQuery(api.pageData.getRegisterClosurePageData, {});
+  const { data: pageData } = pageRead;
 
   const closures = useMemo(
     () => pageData?.closures ?? [],
@@ -173,8 +166,7 @@ const RegisterClosurePage = () => {
     <>
       <ServicePageShell
         module="register-closure"
-        state={registerClosureInitialLoading ? "loading" : Boolean(pageError) && !hasResolvedRegisterClosurePage ? "error" : "ready"}
-        onRetry={() => void reloadPage()}
+        reads={[pageRead]}
         metrics={
           <div className="kleaf-metric-grid">
             <MetricTile
@@ -249,7 +241,6 @@ const RegisterClosurePage = () => {
           </div>
         }
       >
-        {pageError && hasResolvedRegisterClosurePage ? <StaleDataNotice /> : null}
         {!hasRegisterClosureRows && hasResolvedRegisterClosurePage ? (
           <ZeroState
             icon={<StaticModuleIcon module="register-closure" />}
