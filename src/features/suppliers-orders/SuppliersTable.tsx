@@ -24,7 +24,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import type { DataTableOption } from "@/components/ui/data-table/types";
-import { arrIncludesExact, matchesPhone, matchesSearch } from "@/components/ui/data-table/filters";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { DataTableContactLink, DataTableNumericText, DataTablePlaceholder, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 
@@ -89,16 +89,14 @@ const SuppliersTable = ({
             </div>
           );
         },
-        // Name, code, legal name, email, tax ID, and a phone in any spelling.
-        filterFn: (row, _columnId, value) => {
-          const supplier = row.original;
-          return (
-            matchesSearch(value, [supplier.name, supplier.id, supplier.legalName, supplier.email, supplier.taxId, supplier.phone]) ||
-            matchesPhone(value, supplier.phone)
-          );
-        },
         enableHiding: false,
-        meta: { label: t("Supplier"), variant: "text", placeholder: t("Search suppliers (name, code, email, phone, tax ID)…") },
+        meta: {
+          label: t("Supplier"),
+          variant: "text",
+          placeholder: t("Search suppliers (name, code, email, phone, tax ID)…"),
+          search: (supplier) => [supplier.name, supplier.id, supplier.legalName, supplier.email, supplier.taxId, supplier.phone],
+          searchPhones: (supplier) => [supplier.phone],
+        },
       },
       {
         id: "type",

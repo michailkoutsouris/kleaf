@@ -75,6 +75,7 @@ const PersonnelTable = ({
             person.officialTitleLabelEn,
             person.officialTitleLabelEl,
           ],
+          searchPhones: (person) => [person.phone],
           placeholder: t("Search personnel"),
         },
         enableHiding: false,

@@ -15,7 +15,7 @@ import * as React from "react";
 
 import { DataTableColumnHeader } from "./data-table-column-header";
 import { DEFAULT_TABLE_PAGE_SIZE } from "./data-table-pagination";
-import { matchesSearch } from "./filters";
+import { matchesPhone, matchesSearch } from "./filters";
 import "./types";
 
 /* Every list table is built here, so the conventions live in one place:
@@ -46,9 +46,10 @@ function withDefaults<TData>(column: ColumnDef<TData>): ColumnDef<TData> {
     resolved.header = ({ column: target }) => <DataTableColumnHeader column={target} label={label} />;
   }
   if (resolved.filterFn === undefined && meta?.search) {
-    const { search, searchAmounts } = meta;
+    const { search, searchAmounts, searchPhones } = meta;
     resolved.filterFn = (row, _columnId, value) =>
-      matchesSearch(value, search(row.original), searchAmounts?.(row.original));
+      matchesSearch(value, search(row.original), searchAmounts?.(row.original)) ||
+      (searchPhones?.(row.original) ?? []).some((phone) => matchesPhone(value, phone));
   }
   return resolved;
 }

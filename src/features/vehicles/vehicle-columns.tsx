@@ -38,6 +38,7 @@ export const VEHICLE_COLUMNS = ["vehicle", "licensePlate"] as const;
 export function vehicleColumns<T extends VehicleReference>(
   vehicles: VehicleLookup,
   search?: (row: T) => unknown[],
+  searchPhones?: (row: T) => Array<string | null | undefined>,
 ): ColumnDef<T>[] {
   const vehicleOf = (row: T) => (row.vehicleId ? vehicles.get(row.vehicleId) : undefined);
   return [
@@ -56,6 +57,7 @@ export function vehicleColumns<T extends VehicleReference>(
             variant: "text",
             placeholder: t("Search"),
             search: (row) => [...search(row), ...vehicleSearchFields(vehicles, row)],
+            searchPhones,
           }
         : { label: t("Vehicle") },
     },

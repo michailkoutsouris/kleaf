@@ -51,5 +51,7 @@ declare module "@tanstack/react-table" {
     search?: (row: TData) => unknown[];
     /** Amounts the search also matches (as 0.00), never in discreet mode. */
     searchAmounts?: (row: TData) => unknown[];
+    /** Phone numbers the search also finds however they are spaced or prefixed ("691 234 5678" finds "+306912345678"). */
+    searchPhones?: (row: TData) => Array<string | null | undefined>;
   }
 }

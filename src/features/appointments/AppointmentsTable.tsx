@@ -132,6 +132,7 @@ export default function AppointmentsTable({
       serviceName(appointment),
       personName(appointment),
     ];
+    const searchPhones = (appointment: ServiceAppointmentRecord) => [appointment.customerPhone];
     return [
       {
         id: "scheduledStart",
@@ -158,7 +159,7 @@ export default function AppointmentsTable({
         },
       },
       // The workshop searches from its Vehicle column; the schedule from Customer.
-      ...(workshop ? vehicleColumns<ServiceAppointmentRecord>(vehiclesByPublicId, search) : []),
+      ...(workshop ? vehicleColumns<ServiceAppointmentRecord>(vehiclesByPublicId, search, searchPhones) : []),
       {
         id: "customer",
         accessorFn: (appointment) => appointment.customerName ?? "",
@@ -172,7 +173,7 @@ export default function AppointmentsTable({
         },
         meta: workshop
           ? { label: t("Customer") }
-          : { label: t("Customer"), variant: "text", placeholder: t("Search appointments"), search },
+          : { label: t("Customer"), variant: "text", placeholder: t("Search appointments"), search, searchPhones },
         enableHiding: workshop,
       },
       {

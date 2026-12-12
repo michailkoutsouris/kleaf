@@ -20,7 +20,7 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
-import { arrIncludesExact, matchesPhone, matchesSearch } from "@/components/ui/data-table/filters";
+import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { DataTableAmountText, DataTableContactLink, DataTableDateText, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
@@ -77,16 +77,14 @@ const CustomersTable = ({
             </div>
           );
         },
-        // A phone number is found however it is spaced or prefixed.
-        filterFn: (row, _columnId, value) => {
-          const customer = row.original;
-          return (
-            matchesSearch(value, [customer.fullName, customer.companyName, customer.email, customer.phone, customer.taxId]) ||
-            matchesPhone(value, customer.phone)
-          );
-        },
         enableHiding: false,
-        meta: { label: t("Customer"), variant: "text", placeholder: t("Search customers (name, email, phone, tax ID)…") },
+        meta: {
+          label: t("Customer"),
+          variant: "text",
+          placeholder: t("Search customers (name, email, phone, tax ID)…"),
+          search: (customer) => [customer.fullName, customer.companyName, customer.email, customer.phone, customer.taxId],
+          searchPhones: (customer) => [customer.phone],
+        },
       },
       {
         id: "type",

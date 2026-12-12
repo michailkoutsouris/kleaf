@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getCoreRowModel, getFilteredRowModel, useReactTable, type ColumnFiltersState } from "@tanstack/react-table";
 import { describe, expect, it, vi } from "vitest";
@@ -206,5 +206,28 @@ describe("matchesSearch", () => {
     } finally {
       setDiscreet(false);
     }
+  });
+});
+
+describe("useDataTable search", () => {
+  it("finds a phone in searchPhones however it is spaced or prefixed", () => {
+    const people = [
+      { id: "1", name: "Ann", phone: "+306912345678" },
+      { id: "2", name: "Bob", phone: null },
+    ];
+    const { result } = renderHook(() =>
+      useDataTable({
+        data: people,
+        getRowId: (row) => row.id,
+        columns: [{ id: "name", accessorKey: "name", meta: { search: (row) => [row.name], searchPhones: (row) => [row.phone] } }],
+      }),
+    );
+    const found = (term: string) => {
+      act(() => result.current.getColumn("name")!.setFilterValue(term));
+      return result.current.getFilteredRowModel().rows.map((row) => row.id);
+    };
+
+    expect(found("691 234 5678")).toEqual(["1"]);
+    expect(found("bob")).toEqual(["2"]);
   });
 });

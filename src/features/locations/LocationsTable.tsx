@@ -74,6 +74,7 @@ const LocationsTable = ({
             location.phone,
             LOCATION_TYPE.label(location.type),
           ],
+          searchPhones: (location) => [location.phone],
         },
         enableHiding: false,
       },
