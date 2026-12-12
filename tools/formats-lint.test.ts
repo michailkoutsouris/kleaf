@@ -16,8 +16,6 @@ const REINTRODUCED = {
   "a built date formatter": `export const d = Intl.DateTimeFormat("en", { month: "long" }).format(new Date());`,
   "a toLocaleString call": `export const n = (1234).toLocaleString();`,
   "a toLocaleDateString call": `export const d = new Date().toLocaleDateString();`,
-  "a date-fns locale": `import { el } from "date-fns/locale";\nexport const l = el;`,
-  "a date-fns display format": `import { format } from "date-fns";\nexport const d = format(new Date(), "dd/MM/yyyy");`,
 };
 
 describe("the formats lint rule", () => {
@@ -28,13 +26,7 @@ describe("the formats lint rule", () => {
     });
   }
 
-  it("allows the formats helper its formatters, and machine dates from date-fns anywhere", async () => {
+  it("allows the formats helper its formatters", async () => {
     expect(await formatErrors(REINTRODUCED["a built number formatter"], "src/lib/formats.ts")).toEqual([]);
-    expect(
-      await formatErrors(
-        `import { formatISO } from "date-fns";\nexport const key = formatISO(new Date(), { representation: "date" });`,
-        "src/features/sales/Example.tsx",
-      ),
-    ).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import { getPreference, setPreference } from "@/lib/preferences";
 import type { AppointmentSchedulePreference } from "@/shared/preferences";
 import AppointmentsTable from "./AppointmentsTable";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { isActiveStaff } from "@/features/personnel/staff-picker";
 import { Toggle } from "@/components/ui/toggle";
 import { locationLabel } from "@/features/locations/location-picker";
 import { DateNavigator } from "@/components/ui/date-navigator";
@@ -1282,7 +1283,7 @@ export function AppointmentSchedule({
 }: Props) {
   const language = useLanguage();
   const activePersonnel = useMemo(
-    () => personnel.filter((person) => person.employmentStatus === "active"),
+    () => personnel.filter(isActiveStaff),
     [personnel],
   );
   // The schedule's last state on this computer; each field is checked against what it offers.

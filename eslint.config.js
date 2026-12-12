@@ -78,8 +78,6 @@ const FORMATS_SELECTORS = [
   "NewExpression[callee.object.name='Intl'][callee.property.name=/Format$|^DisplayNames$/]",
   "CallExpression[callee.object.name='Intl'][callee.property.name=/Format$|^DisplayNames$/]",
   "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
-  "ImportDeclaration[source.value=/^date-fns\\u002Flocale/]",
-  "ImportDeclaration[source.value='date-fns'] > ImportSpecifier[imported.name=/^(format|formatDistance|formatDistanceStrict|formatDistanceToNow|formatDistanceToNowStrict|formatRelative|formatDuration|intlFormat|intlFormatDistance|lightFormat)$/]",
 ].map((selector) => ({ selector, message: FORMATS_MESSAGE }));
 
 // A failure is worded in one place (lib/errors.ts), never from error.message at the call site,

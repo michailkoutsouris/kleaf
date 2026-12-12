@@ -4,6 +4,7 @@ import { DisclosureChevron } from "@/components/ui/collapsible";
 import { CalendarDotsIcon } from "@/components/ui/phosphor-icons";
 import { SettingsEmptyState } from "@/components/ui/settings-panel";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { isActiveStaff } from "@/features/personnel/staff-picker";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 
@@ -23,7 +24,7 @@ type Props = {
  */
 export function StaffRows({ personnel, openId, onToggle, summary, editor }: Props) {
   const language = useLanguage();
-  const active = useMemo(() => personnel.filter((person) => person.employmentStatus === "active"), [personnel]);
+  const active = useMemo(() => personnel.filter(isActiveStaff), [personnel]);
   if (active.length === 0) {
     return (
       <SettingsEmptyState icon={CalendarDotsIcon}>

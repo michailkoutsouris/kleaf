@@ -166,7 +166,7 @@ export const daysBetween = (from: string, to: string): number =>
 
 /**
  * The calendar week holding a date: its first day (the weekday `weekStartsOn`,
- * 0 Sunday to 6 Saturday, as date-fns counts) and the first day of the next.
+ * 0 Sunday to 6 Saturday, as Date.getDay counts) and the first day of the next.
  */
 export function calendarWeek(date: string, weekStartsOn: number): { start: string; end: string } {
   const start = addDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() - weekStartsOn + 7) % 7));

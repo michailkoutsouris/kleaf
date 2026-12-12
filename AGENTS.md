@@ -212,9 +212,10 @@ Read before you change anything:
   the week on that locale's first day. Country names come from `Intl.DisplayNames`
   in the interface language. Business documents format in the document's language
   through the same helper (its `locale` argument). ESLint fails on a hard-coded
-  locale, an `Intl` formatter, `toLocale*String` or date-fns display formatting
-  anywhere else in `src/` (`tools/formats-lint.test.ts`); machine dates use
-  date-fns `formatISO`.
+  locale, an `Intl` formatter or `toLocale*String` anywhere else in `src/`
+  (`tools/formats-lint.test.ts`); machine dates use `toDateValue` /
+  `toDateTimeValue` (and `parseDateValue` / `parseDateTimeValue` back) from
+  the same file.
 - **Business time zone:** one IANA zone per business file, in its settings
   (`settings.getSettings` returns `timeZone`, `settings.updateTimeZone` sets
   it, Settings > Business time zone). A new business file starts with the
@@ -222,7 +223,7 @@ Read before you change anything:
   business date are; times still display in the computer's zone. In the UI
   take the zone from `useBusiness().timeZone` (below) and dates from
   `businessToday(timeZone)`, `businessTodayDate(timeZone)` (a local-midnight
-  `Date` for date-fns) and `businessDate(value, timeZone)` in
+  `Date` for date pickers) and `businessDate(value, timeZone)` in
   `src/lib/formats.ts`; the metric series take it too. In handlers the business
   date is `session.today` and the zone `session.timeZone` (dispatch reads the
   setting once per call and fills both, by the service's clock); date math is

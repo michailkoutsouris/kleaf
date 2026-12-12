@@ -120,7 +120,7 @@ export function useDisplayMemo<T>(factory: () => T, deps: DependencyList): T {
 
 type WeekInfo = { firstDay: number };
 
-/** The locale's first day of the week, 0 for Sunday to 6 for Saturday (as date-fns and FullCalendar count). */
+/** The locale's first day of the week, 0 for Sunday to 6 for Saturday (as Date.getDay and FullCalendar count). */
 export function weekStartsOn(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
   const locale = new Intl.Locale(formatLocale()) as Intl.Locale & {
     getWeekInfo?: () => WeekInfo;
@@ -284,7 +284,7 @@ export const dateTimeValueOf = (stored: string | null | undefined): string => {
   return date ? toDateTimeValue(date) : "";
 };
 
-/** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
+/** Today in the business time zone as a local-midnight Date, for date pickers and calendar arithmetic. */
 export const businessTodayDate = (timeZone: string): Date => new Date(`${businessToday(timeZone)}T00:00:00`);
 
 /** A date picker's `disabledDates` for a date that cannot be in the future: any day after the business's today. */
