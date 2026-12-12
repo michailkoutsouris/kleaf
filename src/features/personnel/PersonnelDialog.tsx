@@ -29,7 +29,7 @@ import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
-import { JOB_TITLE_FIELDS, savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "./personnel-storage";
+import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "./personnel-storage";
 import { maxLengths, personnelSchema } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "./personnel-ui";
 import { errorToast } from "@/lib/errors";
@@ -157,8 +157,6 @@ const PersonnelDialog = ({
     try {
       const payload = {
         ...data,
-        // The job title is optional: without one, any earlier title is cleared.
-        ...(selectedTitle ? {} : Object.fromEntries(JOB_TITLE_FIELDS.map((key) => [key, null]))),
         locationId: locationId || undefined,
       };
       if (personnel) {

@@ -194,7 +194,11 @@ export const createCatalogItem = async (
   return saved;
 };
 
-/** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
+/**
+ * Saves an edit of `existing` (the row the window holds). A clearable field the
+ * patch names wins even when empty, so a cleared field is saved cleared; one it
+ * leaves out keeps the row's value.
+ */
 export const updateCatalogItem = async (
   existing: StoreCatalogItem,
   payload: CatalogItemUpdatePayload,
@@ -204,17 +208,14 @@ export const updateCatalogItem = async (
     customName: payload.customName ?? existing.customName,
     defaultPrice: payload.defaultPrice ?? existing.defaultPrice,
     vatRate: payload.vatRate ?? existing.vatRate,
-    taxGroupId: payload.taxGroupId !== undefined ? payload.taxGroupId : existing.taxGroupId,
+    taxGroupId: "taxGroupId" in payload ? (payload.taxGroupId ?? null) : existing.taxGroupId,
     itemType: payload.itemType ?? existing.itemType,
     unitLabel: payload.unitLabel ?? existing.unitLabel,
-    notes:
-      payload.notes !== undefined ? payload.notes ?? null : existing.notes ?? null,
+    notes: "notes" in payload ? (payload.notes ?? null) : (existing.notes ?? null),
     isActive: payload.isActive ?? existing.isActive,
     isAppointmentTopic: payload.isAppointmentTopic ?? existing.isAppointmentTopic ?? true,
     appointmentDurationMinutes:
-      payload.appointmentDurationMinutes !== undefined
-        ? payload.appointmentDurationMinutes
-        : existing.appointmentDurationMinutes,
+      "appointmentDurationMinutes" in payload ? (payload.appointmentDurationMinutes ?? null) : existing.appointmentDurationMinutes,
     bookableOnline: payload.bookableOnline ?? existing.bookableOnline ?? false,
     isMadeInHouse:
       payload.isMadeInHouse !== undefined

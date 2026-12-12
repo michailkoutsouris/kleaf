@@ -21,129 +21,54 @@ export type PersonnelAppointmentTopicOverrides = Record<
 
 export type Personnel = RpcResult<"personnel.listPersonnel">[number];
 
-/** The fields one official job title fills: they are set and cleared together. */
-export const JOB_TITLE_FIELDS = [
-  "officialTitleUri",
-  "officialTitleCode",
-  "officialTitleLabelEn",
-  "officialTitleLabelEl",
-  "iscoCode",
-  "iscoGroup",
-] as const;
-
-function buildLocalPersonnel(
-  payload: Partial<Personnel>,
-  id: string,
-  existing?: Personnel | null,
-) {
-  const firstName = payload.firstName ?? existing?.firstName ?? "";
-  const lastName = payload.lastName ?? existing?.lastName ?? "";
-  // A job-title field set to null clears it; left out, the current one stays.
-  const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
-    payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
+/** The save's arguments from a whole staff member: empty fields go as left out, which the service stores as cleared. */
+function personnelArgs(id: string, person: Partial<Personnel>) {
   return {
-    id: payload.id ?? id,
-    firstName,
-    lastName,
-    fullName:
-      payload.fullName ||
-      `${firstName} ${lastName}`.trim() ||
-      existing?.fullName ||
-      "",
-    preferredName: payload.preferredName ?? existing?.preferredName ?? null,
-    officialTitleUri: titleField("officialTitleUri"),
-    officialTitleCode: titleField("officialTitleCode"),
-    officialTitleLabelEn: titleField("officialTitleLabelEn"),
-    officialTitleLabelEl: titleField("officialTitleLabelEl"),
-    iscoCode: titleField("iscoCode"),
-    iscoGroup: titleField("iscoGroup"),
-    department: payload.department ?? existing?.department ?? null,
-    employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
-    employmentStatus:
-      payload.employmentStatus ?? existing?.employmentStatus ?? "active",
-    startDate: payload.startDate ?? existing?.startDate ?? null,
-    endDate: payload.endDate ?? existing?.endDate ?? null,
-    weeklyHours: payload.weeklyHours ?? existing?.weeklyHours ?? null,
-    workingHours: payload.workingHours ?? existing?.workingHours,
-    bookableServiceIds:
-      payload.bookableServiceIds ?? existing?.bookableServiceIds ?? [],
-    bookableServiceOverrides:
-      payload.bookableServiceOverrides ??
-      existing?.bookableServiceOverrides ??
-      {},
-    calendarColor: payload.calendarColor ?? existing?.calendarColor ?? null,
-    payType: payload.payType ?? existing?.payType ?? null,
-    salaryAmount: payload.salaryAmount ?? existing?.salaryAmount ?? null,
-    hourlyRate: payload.hourlyRate ?? existing?.hourlyRate ?? null,
-    email: payload.email ?? existing?.email ?? null,
-    phone: payload.phone ?? existing?.phone ?? null,
-    taxId: payload.taxId ?? existing?.taxId ?? null,
-    socialInsuranceNumber:
-      payload.socialInsuranceNumber ?? existing?.socialInsuranceNumber ?? null,
-    emergencyContactName:
-      payload.emergencyContactName ?? existing?.emergencyContactName ?? null,
-    emergencyContactPhone: payload.emergencyContactPhone ?? existing?.emergencyContactPhone ?? null,
-    notes: payload.notes ?? existing?.notes ?? null,
-    locationId: payload.locationId ?? existing?.locationId ?? null,
+    id,
+    firstName: person.firstName ?? "",
+    lastName: person.lastName ?? "",
+    preferredName: person.preferredName || undefined,
+    officialTitleUri: person.officialTitleUri || undefined,
+    officialTitleCode: person.officialTitleCode || undefined,
+    officialTitleLabelEn: person.officialTitleLabelEn || undefined,
+    officialTitleLabelEl: person.officialTitleLabelEl || undefined,
+    iscoCode: person.iscoCode || undefined,
+    iscoGroup: person.iscoGroup || undefined,
+    department: person.department || undefined,
+    employmentType: person.employmentType ?? "full_time",
+    employmentStatus: person.employmentStatus ?? "active",
+    startDate: person.startDate || undefined,
+    endDate: person.endDate || undefined,
+    weeklyHours: person.weeklyHours ?? undefined,
+    workingHours: person.workingHours,
+    bookableServiceIds: person.bookableServiceIds ?? [],
+    bookableServiceOverrides: person.bookableServiceOverrides ?? {},
+    calendarColor: person.calendarColor || undefined,
+    payType: person.payType || undefined,
+    salaryAmount: person.salaryAmount ?? undefined,
+    hourlyRate: person.hourlyRate ?? undefined,
+    email: person.email || undefined,
+    phone: person.phone || undefined,
+    taxId: person.taxId || undefined,
+    socialInsuranceNumber: person.socialInsuranceNumber || undefined,
+    emergencyContactName: person.emergencyContactName || undefined,
+    emergencyContactPhone: person.emergencyContactPhone || undefined,
+    notes: person.notes || undefined,
+    locationId: person.locationId ?? undefined,
   };
 }
 
-function buildPersonnelMutationArgs(personnel: ReturnType<typeof buildLocalPersonnel>) {
-  return {
-    id: personnel.id,
-    firstName: personnel.firstName,
-    lastName: personnel.lastName,
-    preferredName: personnel.preferredName || undefined,
-    officialTitleUri: personnel.officialTitleUri || undefined,
-    officialTitleCode: personnel.officialTitleCode || undefined,
-    officialTitleLabelEn: personnel.officialTitleLabelEn || undefined,
-    officialTitleLabelEl: personnel.officialTitleLabelEl || undefined,
-    iscoCode: personnel.iscoCode || undefined,
-    iscoGroup: personnel.iscoGroup || undefined,
-    department: personnel.department || undefined,
-    employmentType: personnel.employmentType,
-    employmentStatus: personnel.employmentStatus,
-    startDate: personnel.startDate || undefined,
-    endDate: personnel.endDate || undefined,
-    weeklyHours: personnel.weeklyHours ?? undefined,
-    workingHours: personnel.workingHours,
-    bookableServiceIds: personnel.bookableServiceIds,
-    bookableServiceOverrides: personnel.bookableServiceOverrides,
-    calendarColor: personnel.calendarColor || undefined,
-    payType: personnel.payType || undefined,
-    salaryAmount: personnel.salaryAmount ?? undefined,
-    hourlyRate: personnel.hourlyRate ?? undefined,
-    email: personnel.email || undefined,
-    phone: personnel.phone || undefined,
-    taxId: personnel.taxId || undefined,
-    socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
-    emergencyContactName: personnel.emergencyContactName || undefined,
-    emergencyContactPhone: personnel.emergencyContactPhone || undefined,
-    notes: personnel.notes || undefined,
-    locationId: personnel.locationId ?? undefined,
-  };
-}
+export const savePersonnel = async (payload: Partial<Personnel>): Promise<Personnel> =>
+  rpcMutation(api.personnel.upsertPersonnel, personnelArgs(payload.id ?? publicIdWith("PER"), payload));
 
-export const savePersonnel = async (
-  payload: Partial<Personnel>,
-): Promise<Personnel> => {
-  const personnel = buildLocalPersonnel(
-    payload,
-    payload.id ?? publicIdWith("PER"),
-  );
-  const result = await rpcMutation(
-    api.personnel.upsertPersonnel,
-    {
-      ...buildPersonnelMutationArgs(personnel),
-    },
-  );
-  return result;
-};
-
-/** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
+/**
+ * Saves an edit of `existing` (the row the window holds). A field the patch
+ * names wins even when it is empty, so a cleared field is saved cleared; one
+ * it leaves out keeps the row's value.
+ */
 export const updatePersonnel = async (existing: Personnel, payload: Partial<Personnel>): Promise<Personnel> =>
   rpcMutation(api.personnel.upsertPersonnel, {
-    ...buildPersonnelMutationArgs(buildLocalPersonnel({ ...payload, id: existing.id }, existing.id, existing)),
+    ...personnelArgs(existing.id, { ...existing, ...payload }),
     // The version the edit started from: a newer save from another window refuses this one.
     expectedVersion: existing.version,
   });
