@@ -1,18 +1,11 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
-
-const useRpcQueryMock = vi.fn();
-
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-import { PurchaseHistory } from "./PurchaseHistory";
+import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
+import { PurchaseHistory } from "./PurchaseHistory";
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
   saleFixture({
@@ -28,14 +21,16 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
   }),
 ];
 
-describe("PurchaseHistory", () => {
-  beforeEach(() => {
-    useRpcQueryMock.mockReset();
-    useRpcQueryMock.mockReturnValue({ data: SALES_FIXTURES, isPending: false });
-  });
+afterEach(() => queryClient.clear());
 
+describe("PurchaseHistory", () => {
   it("shows sale notes as always-visible secondary text in the purchase row", async () => {
-    render(<PurchaseHistory customerId="CUS-AAAABBBB" />);
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("customerSales.listCustomerSales") ? SALES_FIXTURES : [])));
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PurchaseHistory customerId="CUS-AAAABBBB" />
+      </QueryClientProvider>,
+    );
 
     expect(await screen.findByText("Priority delivery")).toBeInTheDocument();
     expect(

@@ -1,69 +1,15 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { queryClient } from "@/lib/query-client";
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryCategory, InventoryItemDetail } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 
-const {
-  toast,
-  saveInventoryItem,
-  getInventoryItemById,
-  getInventorySuppliers,
-} = vi.hoisted(() => ({
-  toast: vi.fn(),
-  saveInventoryItem: vi.fn(),
-  getInventoryItemById: vi.fn(),
-  getInventorySuppliers: vi.fn(),
-}));
-
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({
-    currencyCode: "EUR",
-  }),
-}));
-
-// The business file's tax groups (useTaxSettings reads settings through useRpcQuery).
-vi.mock("@/hooks/use-tax-settings", () => {
-  const settings = {
-    taxCodes: [],
-    taxGroups: [
-      { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
-      { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
-    ],
-    defaultTaxGroup: "vat-24",
-  };
-  return {
-    useTaxSettings: () => ({
-      settings,
-      loaded: true,
-      language: "en",
-      wording: (w: Record<string, string>) => w?.en ?? "",
-      groupLabel: (id: string | null) => settings.taxGroups.find((group) => group.id === id)?.label.en ?? "No tax",
-    }),
-  };
-});
-
-// The location picker reads its list over RPC; this focused test has no QueryClient.
-// The dialog reads its suppliers and the item's full record through useRpcQuery.
-const EMPTY: unknown[] = [];
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: string) => ({
-    data:
-      name === "inventory.listInventorySuppliers"
-        ? getInventorySuppliers()
-        : name === "inventory.getInventoryItem"
-          ? getInventoryItemById()
-          : EMPTY,
-  }),
-}));
-
+const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-
-vi.mock("./inventory-storage", async () => ({
-  ...(await vi.importActual<typeof import("./inventory-storage")>("./inventory-storage")),
-  saveInventoryItem,
-}));
 
 const supplierFixture = {
   id: "SUP-AAAA1111",
@@ -102,11 +48,41 @@ const itemFixture = {
   ],
 } as InventoryItemDetail;
 
+/**
+ * The local service: the business's tax groups, its suppliers, the item's full
+ * record, and a save that echoes what it was sent. Returns what the dialog saved.
+ */
+function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] = [supplierFixture]) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const name = url.replace("/api/rpc/", "");
+    const args = JSON.parse(String(init?.body ?? "{}"));
+    if (name === "settings.getSettings") {
+      return Response.json({
+        currency: "EUR",
+        taxCodes: [],
+        taxGroups: [
+          { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+          { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
+        ],
+        defaultTaxGroup: "vat-24",
+      });
+    }
+    if (name === "inventory.listInventorySuppliers") return Response.json(suppliers);
+    if (name === "inventory.getInventoryItem") return Response.json(item);
+    if (name === "inventory.upsertInventoryItem") return Response.json({ ...item, ...args });
+    return Response.json([]);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/inventory.upsertInventoryItem").map(([, init]) => JSON.parse(String(init?.body)));
+}
+
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+
+afterEach(() => queryClient.clear());
+
 describe("InventoryItemDialog", () => {
   it("preserves public string ids when saving", async () => {
-    getInventorySuppliers.mockReturnValue([supplierFixture]);
-    getInventoryItemById.mockReturnValue(itemFixture);
-    saveInventoryItem.mockResolvedValue(itemFixture);
+    const saved = serve(itemFixture);
 
     render(
       <InventoryItemDialog
@@ -122,19 +98,16 @@ describe("InventoryItemDialog", () => {
         ]}
         onSaved={vi.fn()}
       />,
+      { wrapper },
     );
 
-    await waitFor(() => {
-      expect(screen.getByDisplayValue("SKU-1")).toBeInTheDocument();
-    });
-
+    expect(await screen.findByDisplayValue("SKU-1")).toBeInTheDocument();
+    // The supplier list has loaded, so the save keeps the item's supplier.
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
     fireEvent.click(screen.getByRole("button", { name: /update item/i }));
 
-    await waitFor(() => {
-      expect(saveInventoryItem).toHaveBeenCalled();
-    });
-
-    expect(saveInventoryItem).toHaveBeenCalledWith(
+    await waitFor(() => expect(saved()).toHaveLength(1));
+    expect(saved()[0]).toEqual(
       expect.objectContaining({
         categoryId: "CTG-AAAA1111",
         primarySupplierId: "SUP-AAAA1111",
@@ -148,27 +121,20 @@ describe("InventoryItemDialog", () => {
   });
 
   it("keeps the item's serial or lot tracking, warranty and tax group when saving it", async () => {
-    getInventorySuppliers.mockReturnValue([supplierFixture]);
     const tracked: InventoryItemDetail = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
-    getInventoryItemById.mockReturnValue(tracked);
-    saveInventoryItem.mockResolvedValue(tracked);
+    const saved = serve(tracked);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onSaved={vi.fn()} />);
-    await waitFor(() => {
-      expect(screen.getByDisplayValue("SKU-1")).toBeInTheDocument();
-    });
+    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onSaved={vi.fn()} />, { wrapper });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
     fireEvent.click(screen.getByRole("button", { name: /update item/i }));
 
-    await waitFor(() => {
-      expect(saveInventoryItem).toHaveBeenCalledWith(expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" }));
-    });
+    await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" })]));
   });
 
   it("opens an item with the saved values of every section on one page", async () => {
-    getInventorySuppliers.mockReturnValue([supplierFixture]);
-    getInventoryItemById.mockReturnValue(itemFixture);
+    serve(itemFixture);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />);
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />, { wrapper });
 
     // No tabs: pricing, stock and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
@@ -178,15 +144,13 @@ describe("InventoryItemDialog", () => {
     expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
     expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
     // Options that load after the dialog opens still show the saved choice.
-    expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
   });
 
   it("says under each field what a new item still needs, and saves nothing", async () => {
-    getInventorySuppliers.mockReturnValue([]);
-    saveInventoryItem.mockClear();
-    toast.mockClear();
+    const saved = serve(null, []);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onSaved={vi.fn()} />);
+    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onSaved={vi.fn()} />, { wrapper });
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
 
     expect(await screen.findByText("SKU is required")).toBeInTheDocument();
@@ -197,7 +161,7 @@ describe("InventoryItemDialog", () => {
     expect(screen.getByText("Cost price is required")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveFocus();
-    expect(saveInventoryItem).not.toHaveBeenCalled();
+    expect(saved()).toEqual([]);
     expect(toast).not.toHaveBeenCalled();
 
     // Correcting a field clears its message.
