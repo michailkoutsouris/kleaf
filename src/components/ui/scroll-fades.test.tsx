@@ -1,14 +1,14 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
+import { ScrollFades } from "@/components/ui/scroll-fades";
 
-describe("VerticalScrollFades", () => {
-  it("hides the scrollbar and fades only toward hidden content", async () => {
+describe("ScrollFades", () => {
+  it("vertically, hides the scrollbar and fades only toward hidden content", async () => {
     const { container } = render(
-      <VerticalScrollFades viewportClassName="px-2">
+      <ScrollFades axis="y" viewportClassName="px-2">
         <div>Tall content</div>
-      </VerticalScrollFades>,
+      </ScrollFades>,
     );
     const viewport = container.querySelector<HTMLDivElement>(
       "[data-vertical-scroll-viewport]",
@@ -61,6 +61,36 @@ describe("VerticalScrollFades", () => {
     await waitFor(() => {
       expect(topFade).toHaveClass("opacity-100");
       expect(bottomFade).toHaveClass("opacity-0");
+    });
+  });
+
+  it("horizontally, fades the side with hidden content", async () => {
+    const { container } = render(
+      <ScrollFades axis="x" viewportClassName="pb-2">
+        <div>Wide content</div>
+      </ScrollFades>,
+    );
+    const viewport = container.querySelector<HTMLDivElement>("[data-horizontal-scroll-viewport]");
+    const leftFade = container.querySelector<HTMLDivElement>("[data-horizontal-scroll-fade='left']");
+    const rightFade = container.querySelector<HTMLDivElement>("[data-horizontal-scroll-fade='right']");
+    expect(viewport).toHaveClass("kleaf-scrollbar-hidden", "overflow-x-auto", "pb-2");
+
+    Object.defineProperties(viewport, {
+      clientWidth: { configurable: true, value: 800 },
+      scrollLeft: { configurable: true, value: 0, writable: true },
+      scrollWidth: { configurable: true, value: 1280 },
+    });
+    fireEvent.scroll(viewport!);
+    await waitFor(() => {
+      expect(leftFade).toHaveClass("opacity-0");
+      expect(rightFade).toHaveClass("opacity-100");
+    });
+
+    viewport!.scrollLeft = 480;
+    fireEvent.scroll(viewport!);
+    await waitFor(() => {
+      expect(leftFade).toHaveClass("opacity-100");
+      expect(rightFade).toHaveClass("opacity-0");
     });
   });
 });

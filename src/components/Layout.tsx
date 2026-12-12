@@ -26,7 +26,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { DisclosureChevron } from "@/components/ui/collapsible";
 import { BookmarkIcon, LockIcon, SidebarSimpleIcon, MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
-import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
+import { ScrollFades } from "@/components/ui/scroll-fades";
 import { usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import { desktop } from "@/lib/desktop";
 import { ariaShortcut } from "@/shared/desktop-contract";
@@ -501,7 +501,7 @@ const Layout = () => {
           </div>
         </div>
         <nav ref={navRef} aria-label={t("Main navigation")} className="min-h-0 flex-1" onKeyDown={moveNavFocus}>
-          <VerticalScrollFades className="h-full" viewportClassName="h-full">
+          <ScrollFades axis="y" className="h-full" viewportClassName="h-full">
             <div className="flex flex-col gap-1.5 px-2 pb-3">
               {pins.length > 0 && <section aria-label={t("Pinned pages")} className="grid gap-1"
                 style={{ gridTemplateColumns: `repeat(${Math.min(2, pins.length)}, minmax(0, 1fr))` }}>
@@ -550,7 +550,7 @@ const Layout = () => {
                 />
               ))}
             </div>
-          </VerticalScrollFades>
+          </ScrollFades>
         </nav>
 
         {/* The footer is one nav row high: its icon buttons take the row's height, like the Settings link. */}

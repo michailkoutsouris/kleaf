@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
-import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
+import { ScrollFades } from "@/components/ui/scroll-fades";
 import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
@@ -308,7 +308,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
           />
         </div>
 
-        <VerticalScrollFades surface="card" className="flex min-h-0 flex-col" viewportClassName="min-h-0">
+        <ScrollFades axis="y" surface="card" className="flex min-h-0 flex-col" viewportClassName="min-h-0">
           <div className="p-2">
             {!search && recentSearches.length > 0 && (
               <div className="mb-2">
@@ -397,7 +397,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
               </div>
             )}
           </div>
-        </VerticalScrollFades>
+        </ScrollFades>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <div className="flex flex-wrap items-center gap-3">

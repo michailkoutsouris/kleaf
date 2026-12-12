@@ -2,7 +2,7 @@ import { useState, type DragEvent } from "react";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Count } from "@/components/ui/count";
 import { Figure } from "@/components/ui/figure";
-import { HorizontalScrollFades } from "@/components/ui/horizontal-scroll-fades";
+import { ScrollFades } from "@/components/ui/scroll-fades";
 import type { LeadRecord, LeadStage } from "./crm-storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export function LeadBoard({
   };
 
   return (
-    <HorizontalScrollFades viewportClassName="pb-2">
+    <ScrollFades axis="x" viewportClassName="pb-2">
       {/* Five stages fit a 1440px window; a narrower one scrolls the board sideways. */}
       <div className="grid min-w-[62rem] grid-cols-5 gap-3">
         {LEAD_STAGE.options().map(({ value: stage, label, tone }) => {
@@ -135,6 +135,6 @@ export function LeadBoard({
           );
         })}
       </div>
-    </HorizontalScrollFades>
+    </ScrollFades>
   );
 }

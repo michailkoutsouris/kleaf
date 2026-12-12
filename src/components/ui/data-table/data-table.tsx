@@ -25,6 +25,7 @@ import {
   DATA_TABLE_TRUNCATE_CLASS,
 } from "./data-table-styles";
 import { ErrorState } from "@/components/ui/state";
+import { useScrollEdges } from "../use-scroll-edges";
 
 /* The TanStack composition is DiceUI's; rendering flows through the
    platform's table primitives. This is the ONE look every list table
@@ -130,49 +131,6 @@ function getPinningStyles<TData>(
   };
 }
 
-/** Tracks the scroll container's horizontal position so a pinned column's
- *  frosted glass switches OFF once nothing sits under it any more: the
- *  right-pinned column at the right end, the left-pinned at the start. No
- *  overflow ⇒ both ends reached ⇒ plain opaque cells on either side. */
-function usePinnedScrollFlags(
-  tableRef: React.RefObject<HTMLTableElement | null>,
-) {
-  React.useEffect(() => {
-    const table = tableRef.current;
-    const scroller = table?.parentElement;
-    if (!table || !scroller) return;
-
-    const update = () => {
-      const hasOverflow = scroller.scrollWidth - scroller.clientWidth > 1;
-      const atStart = scroller.scrollLeft <= 1;
-      const atEnd =
-        scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 1;
-      scroller.setAttribute(
-        "data-dt-scroll-start",
-        !hasOverflow || atStart ? "true" : "false",
-      );
-      scroller.setAttribute(
-        "data-dt-scroll-end",
-        !hasOverflow || atEnd ? "true" : "false",
-      );
-    };
-
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    observer?.observe(scroller);
-    observer?.observe(table);
-    scroller.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    update();
-
-    return () => {
-      observer?.disconnect();
-      scroller.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [tableRef]);
-}
-
 /** A row's state colour: `muted` (a row that is only a suggestion), `attention` (a record that is off). */
 type DataTableRowTone = "muted" | "attention";
 
@@ -233,7 +191,6 @@ export function DataTable<TData>({
   className,
   ...props
 }: DataTableProps<TData>) {
-  const tableRef = React.useRef<HTMLTableElement>(null);
   React.useImperativeHandle(instanceRef, () => table, [table]);
   React.useEffect(() => {
     if (!filterRequest || appliedFilterRequests.has(filterRequest)) return;
@@ -242,7 +199,9 @@ export function DataTable<TData>({
     table.setPageIndex(0);
     // A new request is a new array; the table instance is stable.
   }, [filterRequest, table]);
-  usePinnedScrollFlags(tableRef);
+  // The pinned column's glass turns off once its side is scrolled to the end (index.css, data-dt-scroll-*).
+  const scrollerRef = React.useRef<HTMLDivElement>(null);
+  const scrollEdges = useScrollEdges(scrollerRef, "x");
   // Only a table that names its rows can tell a new row from a re-sorted one.
   const newRowIds = useNewRowIds(table, !loading && Boolean(table.options.getRowId));
   const columnCount = table.getVisibleLeafColumns().length;
@@ -259,11 +218,15 @@ export function DataTable<TData>({
       aria-busy={loading || undefined}
     >
       <Table
-        ref={tableRef}
         // The scroller: horizontal only. overflow-y-hidden keeps any 1px
         // rounding from spawning a phantom vertical scrollbar (overflow-x-auto
         // would otherwise compute overflow-y to auto).
         wrapperClassName="overflow-y-hidden"
+        wrapperProps={{
+          ref: scrollerRef,
+          "data-dt-scroll-start": !scrollEdges.start,
+          "data-dt-scroll-end": !scrollEdges.end,
+        }}
         // Per-cell border model: sticky cells keep their own rules. The header
         // and row dividers share the same hairline. Expanded detail tables
         // reuse this exact grid contract through data-table-styles.ts.

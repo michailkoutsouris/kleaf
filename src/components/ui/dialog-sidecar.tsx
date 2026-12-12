@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
 import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { useScrollEdges } from "./use-scroll-edges";
 
 /**
  * Sidecar dialogs — a host "add" dialog with a strip of quick-add buttons on
@@ -170,32 +171,17 @@ export function DialogSidecarHost({
   // `scroll` and after a programmatic scroll.
   const overlayElRef = React.useRef<HTMLDivElement | null>(null);
   const contentElRef = React.useRef<HTMLDivElement | null>(null);
-  const [edges, setEdges] = React.useState({ left: false, right: false });
-
-  // Which sides have off-screen content. Horizontal overflow only happens in the
-  // two-pane case, so we key purely off scroll geometry.
-  const updateEdges = React.useCallback(() => {
-    const el = overlayElRef.current;
-    if (!el) return;
-    const overflowing = el.scrollWidth > el.clientWidth + 4;
-    setEdges(
-      overflowing
-        ? {
-            left: el.scrollLeft > 4,
-            right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-          }
-        : { left: false, right: false },
-    );
-  }, []);
+  // Which sides have off-screen content: only the two-pane case overflows.
+  const edges = useScrollEdges(overlayElRef, "x", open);
 
   const scrollToSide = React.useCallback(
     (side: "left" | "right") => {
       const el = overlayElRef.current;
       if (!el) return;
+      // The scroll this sets updates the arrows.
       el.scrollLeft = side === "left" ? 0 : el.scrollWidth - el.clientWidth;
-      updateEdges();
     },
-    [updateEdges],
+    [],
   );
 
   // The host arrives from the direction of what opened it, like any dialog.
@@ -208,27 +194,6 @@ export function DialogSidecarHost({
   const overlayRef = React.useCallback((node: HTMLDivElement | null) => {
     overlayElRef.current = node;
   }, []);
-
-  React.useEffect(() => {
-    const el = overlayElRef.current;
-    if (!open || !el) return;
-    updateEdges();
-    const raf = requestAnimationFrame(updateEdges);
-    el.addEventListener("scroll", updateEdges, { passive: true });
-    // A second pane opening widens the scrollable content — observe it (a
-    // ResizeObserver on the fixed-size overlay alone would miss that).
-    const observer =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(updateEdges)
-        : null;
-    observer?.observe(el);
-    if (el.firstElementChild) observer?.observe(el.firstElementChild);
-    return () => {
-      cancelAnimationFrame(raf);
-      el.removeEventListener("scroll", updateEdges);
-      observer?.disconnect();
-    };
-  }, [open, secondaryOpen, updateEdges]);
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -347,8 +312,8 @@ export function DialogSidecarHost({
             host + quick-add buttons); each side hides once you reach it. */}
         {secondaryOpen ? (
           <>
-            <EdgeArrow side="left" shown={edges.left} onClick={() => scrollToSide("left")} />
-            <EdgeArrow side="right" shown={edges.right} onClick={() => scrollToSide("right")} />
+            <EdgeArrow side="left" shown={edges.start} onClick={() => scrollToSide("left")} />
+            <EdgeArrow side="right" shown={edges.end} onClick={() => scrollToSide("right")} />
           </>
         ) : null}
       </DialogPrimitive.Portal>

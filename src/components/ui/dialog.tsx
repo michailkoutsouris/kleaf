@@ -5,7 +5,7 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { DialogPaneContext, useDialogPane } from "@/components/ui/dialog-keys";
 import { XIcon } from "@/components/ui/phosphor-icons";
 import { useReturnFocus } from "@/components/ui/return-focus";
-import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
+import { ScrollFades } from "@/components/ui/scroll-fades";
 import { t } from "@/lib/i18n";
 import { setOpenedFrom } from "@/lib/opened-from";
 import { cn } from "@/lib/utils";
@@ -216,7 +216,7 @@ DialogDescription.displayName = DialogPrimitive.Description.displayName;
  * keeps that room in its own padding, so it reads the same pinned or not.
  */
 const DialogScrollBody = ({ className, children }: { className?: string; children: React.ReactNode }) => (
-  <VerticalScrollFades
+  <ScrollFades axis="y"
     surface="card"
     className="-m-3 flex min-h-0 flex-1 flex-col"
     viewportClassName={cn(
@@ -225,7 +225,7 @@ const DialogScrollBody = ({ className, children }: { className?: string; childre
     )}
   >
     {children}
-  </VerticalScrollFades>
+  </ScrollFades>
 );
 
 export {

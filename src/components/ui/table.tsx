@@ -5,10 +5,12 @@ import { cn } from "@/lib/utils";
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
   /** Classes for the wrapper <div>, the table's horizontal scroller. */
   wrapperClassName?: string;
+  /** The scroller's ref and attributes, for a table that reads its scroll (DataTable's pinned column). */
+  wrapperProps?: React.ComponentPropsWithRef<"div"> & Record<`data-${string}`, string | boolean | undefined>;
 }
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, wrapperClassName, ...props }, ref) => (
+  ({ className, wrapperClassName, wrapperProps, ...props }, ref) => (
     // Ledger-sheet look: the table sits OPEN on its page — no card box, no
     // border, no fill. Eyebrow-caps headers over one strong rule (TableHead /
     // TableHeader), hairline row dividers, and the horizontal inset comes from
@@ -17,6 +19,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // scrolls overflowing tables sideways (sticky cells track it as the
     // nearest scroller).
     <div
+      {...wrapperProps}
       className={cn(
         "relative w-full overflow-x-auto",
         wrapperClassName,
