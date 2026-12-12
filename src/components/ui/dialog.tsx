@@ -234,7 +234,6 @@ export {
   useFrozenWhileClosing,
   useModalBehaviour,
   DialogTrigger,
-  DialogClose,
   DialogOverlay,
   DialogDismissButton,
   DialogContent,

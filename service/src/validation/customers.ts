@@ -1,10 +1,11 @@
 // The name is required here; the handler keeps its normalization errors
 // (country), which the import shares.
-import { amount, deleteArgs, idArg, importColumn, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { amount, deleteArgs, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
 import { avatarUpload } from "./files";
 import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../../../src/shared/vocabularies";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
 import type { RpcTable } from "../routes/types";
+import { CUSTOMER_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 const upsertCustomer = z
   .object({
@@ -33,19 +34,7 @@ const upsertCustomer = z
   })
   .passthrough();
 
-const customerImport = importSchemas({
-  fullName: importColumn,
-  country: importColumn,
-  companyName: importColumn.nullish(),
-  taxId: importColumn.nullish(),
-  taxOffice: importColumn.nullish(),
-  email: importColumn.nullish(),
-  phone: importColumn.nullish(),
-  address: importColumn.nullish(),
-  city: importColumn.nullish(),
-  postalCode: importColumn.nullish(),
-  notes: importColumn.nullish(),
-});
+const customerImport = importSchemas(CUSTOMER_IMPORT_FIELDS);
 
 export const customersSchemas = {
   "customers.getImportPreview": customerImport.preview,

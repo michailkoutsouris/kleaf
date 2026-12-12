@@ -569,8 +569,10 @@ which every UI adapter answers with the bytes (`files.getFile`, `no-store`).
 tab, Products & Services and Inventory; one generic wizard, `ImportDialog`).
 Each feature declares its own `ImportDefinition` (`src/lib/import-storage.ts`)
 beside its code: `features/customers/customer-import.ts`, `features/suppliers-orders/supplier-import.ts`,
-`features/products-services/catalog-import.ts`, `features/inventory/opening-stock-import.ts`. It names the
-fields, the preview and import RPCs and, optionally, `form: { schema, defaults }`:
+`features/products-services/catalog-import.ts`, `features/inventory/opening-stock-import.ts`. Its
+fields are the kind's list in `src/shared/import-fields.ts` (field, label key,
+required), which also builds the service's mapping schema (`importSchemas`), so
+the two never differ. It names the preview and import RPCs and, optionally, `form: { schema, defaults }`:
 the feature's form schema and what its form fills in for a field no file has,
 which the wizard holds every previewed row to. The wizard knows no feature. The
 window reads the picked file, never the service: `src/lib/import-file.ts` reads
@@ -578,7 +580,7 @@ CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
 the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate
 and the platform's XML parser. Limits, refused before the rows are fully parsed:
 5 MB per file, 5,000 rows below the header and 100 columns (the RPC schema checks
-the rows and columns again, `importSchemas` in `src/validation/common.ts`); an
+the rows and columns again, `importSchemas` in `service/src/validation/common.ts`); an
 `.xlsx` whose parts unpack past 100 MB or declare a document type is refused.
 Formulas are read as their text (`=…`) and never evaluated. The wizard sends
 `{ rows, mapping: { field: columnIndex }, fileName }` to a kind's preview (a

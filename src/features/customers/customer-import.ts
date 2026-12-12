@@ -2,29 +2,16 @@ import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
 import { customerSchema } from "@/lib/validation";
 import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";
-
-const FIELDS = [
-  { field: "fullName", label: "Full Name", required: true },
-  { field: "companyName", label: "Company Name" },
-  { field: "taxId", label: "Tax ID" },
-  { field: "taxOffice", label: "Tax Office" },
-  { field: "email", label: "Email" },
-  { field: "phone", label: "Phone" },
-  { field: "address", label: "Address" },
-  { field: "city", label: "City" },
-  { field: "postalCode", label: "Postal code" },
-  { field: "country", label: "Country", required: true },
-  { field: "notes", label: "Notes" },
-] as const;
+import { CUSTOMER_IMPORT_FIELDS } from "@/shared/import-fields";
 
 export const CUSTOMER_IMPORT: ImportDefinition = {
   module: "customers",
   title: "Import customers",
   intro: "Match each customer field to a column of your file, or leave it out.",
-  fields: FIELDS,
+  fields: CUSTOMER_IMPORT_FIELDS,
   previewColumns: ["fullName", "companyName", "email", "phone", "city", "country"].map((key) => ({
     key,
-    label: FIELDS.find((f) => f.field === key)!.label,
+    label: CUSTOMER_IMPORT_FIELDS.find((f) => f.field === key)!.label,
   })),
   toImport: "Customers to import: {{count}}",
   imported: "Customers imported",

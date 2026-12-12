@@ -2,26 +2,13 @@ import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
 import { inventorySupplierProfileSchema } from "@/lib/validation";
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
+import { SUPPLIER_IMPORT_FIELDS } from "@/shared/import-fields";
 
 export const SUPPLIER_IMPORT: ImportDefinition = {
   module: "suppliers-orders",
   title: "Import suppliers",
   intro: "Match each supplier field to a column of your file, or leave it out.",
-  fields: [
-    { field: "name", label: "Name", required: true },
-    { field: "legalName", label: "Legal Name" },
-    { field: "taxId", label: "Tax ID" },
-    { field: "taxOffice", label: "Tax Office" },
-    { field: "email", label: "Email" },
-    { field: "phone", label: "Phone" },
-    { field: "mobile", label: "Mobile" },
-    { field: "website", label: "Website" },
-    { field: "address", label: "Address" },
-    { field: "city", label: "City" },
-    { field: "postalCode", label: "Postal code" },
-    { field: "country", label: "Country" },
-    { field: "notes", label: "Notes" },
-  ],
+  fields: SUPPLIER_IMPORT_FIELDS,
   previewColumns: [
     { key: "name", label: "Name" },
     { key: "email", label: "Email" },

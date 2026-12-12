@@ -1,9 +1,10 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { calendarDate, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
+import { calendarDate, deleteArgs, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX } from "../../../src/shared/field-limits";
+import { OPENING_STOCK_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 // Items and suppliers are active or inactive (their isActive column).
 export const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nullable();
@@ -50,14 +51,7 @@ const upsertInventoryItem = z
   })
   .passthrough();
 
-const openingStockImport = importSchemas({
-  sku: importColumn,
-  quantity: importColumn,
-  name: importColumn.nullish(),
-  costPrice: importColumn.nullish(),
-  unit: importColumn.nullish(),
-  location: importColumn.nullish(),
-});
+const openingStockImport = importSchemas(OPENING_STOCK_IMPORT_FIELDS);
 
 /** An opening stock row's text cells, bounded as an inventory item save bounds them. */
 export const openingStockCells = z

@@ -1,11 +1,12 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { deleteArgs, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { CATALOG_ITEM_MAX, TEMPLATE_LIST_MAX } from "../../../src/shared/field-limits";
+import { CATALOG_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 const itemType = z.enum(CATALOG_ITEM_TYPES.values);
 
@@ -54,16 +55,7 @@ const upsertCatalogItem = z
   .passthrough();
 
 const catalogImport = importSchemas(
-  {
-    name: importColumn,
-    itemType: importColumn.nullish(),
-    categoryCode: importColumn.nullish(),
-    defaultPrice: importColumn.nullish(),
-    vatRate: importColumn.nullish(),
-    unit: importColumn.nullish(),
-    location: importColumn.nullish(),
-    notes: importColumn.nullish(),
-  },
+  CATALOG_IMPORT_FIELDS,
   // The owner's one choice for the whole file, when no column says it per item.
   { itemType: z.enum(["product", "service"]).optional().nullable() },
 );

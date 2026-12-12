@@ -12,6 +12,7 @@ import { MONEY_MAX } from "../../../src/shared/currency";
 import { LINE_MAX, NOTES_MAX } from "../../../src/shared/field-limits";
 import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
 import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
+import type { ImportField } from "../../../src/shared/import-fields";
 import { RECURRENCE_LIMITS } from "../../../src/shared/recurrence";
 import { RECURRENCE_FREQUENCIES } from "../../../src/shared/vocabularies";
 
@@ -91,10 +92,11 @@ export const noArgs = z.object({}).passthrough();
 // A file the import wizard read: its rows (the header row left out) as text
 // cells, and the column each field takes. The wizard refuses files over the
 // same row and column limits (src/shared/import-limits.ts) before sending.
-export const importColumn = z.number().int().min(0).max(IMPORT_LIMITS.columns - 1);
+const importColumn = z.number().int().min(0).max(IMPORT_LIMITS.columns - 1);
 
-/** An import kind's preview (a read) and import (a mutation), given the column each field may take. */
-export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {}) {
+/** An import kind's preview (a read) and import (a mutation): each field (src/shared/import-fields.ts) may take a column, a required one must. */
+export function importSchemas(fields: readonly ImportField[], extra: z.ZodRawShape = {}) {
+  const mapping = Object.fromEntries(fields.map(({ field, required }) => [field, required ? importColumn : importColumn.nullish()]));
   const request = {
     rows: z.array(z.array(z.string().max(5_000)).max(IMPORT_LIMITS.columns)).min(1).max(IMPORT_LIMITS.rows),
     mapping: z.object(mapping),

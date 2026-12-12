@@ -1,6 +1,7 @@
 import type { ZodTypeAny } from "zod";
 
 import type { ModuleId } from "@/lib/modules";
+import type { ImportField } from "@/shared/import-fields";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { validationIssues } from "@/lib/validation";
 
@@ -27,8 +28,6 @@ export interface ImportPreview {
 }
 
 export type ImportResult = { imported: number; publicIds: string[] };
-
-export type ImportField = { readonly field: string; readonly label: string; readonly required?: boolean };
 
 /**
  * One feature's import, declared next to the feature (customers/customer-import.ts

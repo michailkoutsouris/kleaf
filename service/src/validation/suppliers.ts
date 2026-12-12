@@ -1,11 +1,12 @@
 // Supplier saves, lists and imports. The name is required here; the import
 // handler keeps its own per-row errors.
-import { amount, deleteArgs, idArg, importColumn, importSchemas, mutationBase, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
+import { amount, deleteArgs, idArg, importSchemas, mutationBase, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { avatarUpload } from "./files";
 import { activeStatus } from "./inventory";
 import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
+import { SUPPLIER_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 const supplierContact = z
   .object({
@@ -50,21 +51,7 @@ export const upsertSupplier = z
   })
   .passthrough();
 
-const supplierImport = importSchemas({
-  name: importColumn,
-  legalName: importColumn.nullish(),
-  taxId: importColumn.nullish(),
-  taxOffice: importColumn.nullish(),
-  email: importColumn.nullish(),
-  phone: importColumn.nullish(),
-  mobile: importColumn.nullish(),
-  website: importColumn.nullish(),
-  address: importColumn.nullish(),
-  city: importColumn.nullish(),
-  postalCode: importColumn.nullish(),
-  country: importColumn.nullish(),
-  notes: importColumn.nullish(),
-});
+const supplierImport = importSchemas(SUPPLIER_IMPORT_FIELDS);
 
 const listSuppliers = z
   .object({

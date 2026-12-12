@@ -1,5 +1,6 @@
 import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
+import { CATALOG_IMPORT_FIELDS } from "@/shared/import-fields";
 
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 
@@ -7,16 +8,7 @@ export const CATALOG_IMPORT: ImportDefinition = {
   module: "products-services",
   title: "Import catalog items",
   intro: "Match each catalog field to a column of your file, or leave it out.",
-  fields: [
-    { field: "name", label: "Name", required: true },
-    { field: "itemType", label: "Item type" },
-    { field: "categoryCode", label: "Classification code" },
-    { field: "defaultPrice", label: "Price" },
-    { field: "vatRate", label: "VAT rate" },
-    { field: "unit", label: "Unit" },
-    { field: "location", label: "Location" },
-    { field: "notes", label: "Notes" },
-  ],
+  fields: CATALOG_IMPORT_FIELDS,
   previewColumns: [
     { key: "name", label: "Name" },
     { key: "itemType", label: "Item type", value: CATALOG_ITEM_TYPE.label },

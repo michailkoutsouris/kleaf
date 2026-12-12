@@ -14,7 +14,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { IMPORT_LIMITS, readImportFile, type ImportTable } from "@/lib/import-file";
-import { formErrors, previewImport, runImport, type ImportDefinition, type ImportField, type ImportPreview, type ImportRequest, type ImportRowError } from "@/lib/import-storage";
+import { formErrors, previewImport, runImport, type ImportDefinition, type ImportPreview, type ImportRequest, type ImportRowError } from "@/lib/import-storage";
+import type { ImportField } from "@/shared/import-fields";
 import { useBusiness } from "@/context/BusinessContext";
 import { errorText, errorToast } from "@/lib/errors";
 
