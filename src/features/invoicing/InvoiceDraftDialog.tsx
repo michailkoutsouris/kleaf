@@ -8,7 +8,6 @@ import { recordPath } from "@/lib/modules";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { issueFailureToast } from "./issue-failure";
 import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
@@ -24,7 +23,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
-import { invoiceDocument, isDraftInvoice } from "./invoice-document";
+import { isDraftInvoice } from "./invoice-document";
+import { InvoicePreview } from "./InvoicePreview";
 import { DOCUMENT_ISSUE_KIND } from "./invoice-format";
 import type { InvoiceRecord } from "./invoices-storage";
 import type { PaymentMethod } from "@/shared/vocabularies";
@@ -149,13 +149,12 @@ const InvoiceDraftDialog = ({
     >
       {created ? (
         <>
-          <DocumentSheet document={invoiceDocument(created)} className="kleaf-frame shrink-0" />
-          <FormDialogFooter cancel="Close">
+          <InvoicePreview invoice={created} onSaved={setCreated}>
             <Button type="submit" onClick={viewInvoice}>
               <EyeIcon />
               {t("View invoice")}
             </Button>
-          </FormDialogFooter>
+          </InvoicePreview>
         </>
       ) : (
         <div>

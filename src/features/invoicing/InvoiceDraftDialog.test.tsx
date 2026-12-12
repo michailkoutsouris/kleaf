@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import InvoiceDraftDialog from "./InvoiceDraftDialog";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 import { RpcError } from "@/lib/rpc-client";
+import { renderInApp } from "@/test/render";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { documentWording } from "@/shared/document-wording";
 import type { InvoiceRecord } from "./invoices-storage";
 
@@ -37,9 +39,14 @@ const document = {
   createdAt: 1_764_028_800_000,
 } as unknown as InvoiceRecord;
 
+// The business's bank account, which a payable document prints with its RF reference.
+const payment = { iban: "DE89 3704 0044 0532 0130 00", beneficiary: "Example Workshop Ltd", bic: null };
+
 function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
   const onConfirm = vi.fn().mockResolvedValue(document);
-  render(
+  // In the cache already: the hold runs on fake timers, which would strand a fetch started under them.
+  queryClient.setQueryData(rpcQueryKey("settings.getSettings"), { version: 1, payment });
+  renderInApp(
     <MemoryRouter>
       <InvoiceDraftDialog open onClose={() => {}} title="Send for invoicing" onConfirm={onConfirm} {...props} />
     </MemoryRouter>,
@@ -105,8 +112,10 @@ describe("the invoicing dialog", () => {
     await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
 
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));
-    // The issued invoice shows, ready to open.
-    expect(await screen.findByRole("article", { name: /INV-00001/ })).toBeInTheDocument();
+    // The issued invoice shows as it prints, bank account included, ready to save or open.
+    const sheet = await screen.findByRole("article", { name: /INV-00001/ });
+    await waitFor(() => expect(sheet).toHaveTextContent(payment.iban));
+    expect(screen.getByRole("button", { name: "Save PDF" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View invoice" })).toBeInTheDocument();
   });
 

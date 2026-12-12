@@ -7,12 +7,12 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { InvoiceActionsMenu, type InvoiceAction } from "./InvoiceActionsMenu";
-import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { InvoicePreview } from "./InvoicePreview";
 import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
 import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -42,11 +42,9 @@ import { issueFailureToast } from "./issue-failure";
 import { t } from "@/lib/i18n";
 import type { InvoiceSourceType } from "@/shared/vocabularies";
 import type { InvoiceRecord } from "./invoices-storage";
-import type { Language } from "@/shared/i18n-core";
-import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage } from "./invoices-storage";
+import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus } from "./invoices-storage";
 import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
-import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
@@ -67,12 +65,6 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
 const InvoicingPage = () => {
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const navigate = useNavigate();
-  const [languageOverrides, setLanguageOverrides] = useState<
-    Record<string, Language>
-  >({});
-  const [languageUpdatingId, setLanguageUpdatingId] = useState<string | null>(
-    null,
-  );
   const [accountantOpen, setAccountantOpen] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState<InvoiceRecord | null>(
     null,
@@ -114,12 +106,6 @@ const InvoicingPage = () => {
   );
   const hasResolved = invoicesData !== undefined;
 
-  // The language picked while its change is saving; the wording comes from the saved document.
-  const getDisplayInvoice = useCallback((invoice: InvoiceRecord): InvoiceRecord => ({
-    ...invoice,
-    language: languageOverrides[invoice.publicId] ?? invoice.language,
-  }), [languageOverrides]);
-
   const { timeZone, countryAlpha2 } = useBusiness();
   const metrics = useMemo(() => {
     // One total per currency: invoices in different currencies are never added together.
@@ -157,50 +143,15 @@ const InvoicingPage = () => {
     };
   }, [invoices, businessCurrency, timeZone]);
 
-  const handlePreview = useEventCallback((invoice: InvoiceRecord) => setPreviewInvoice(getDisplayInvoice(invoice)));
+  const handlePreview = useEventCallback((invoice: InvoiceRecord) => setPreviewInvoice(invoice));
   // A link to one invoice (a toast, a notification, History) opens its preview.
   useLinkedRecord("invoicing", invoices, (invoice) => invoice.publicId, handlePreview);
 
   // Save PDF, Email draft and Print, from the row, its menu and the preview.
   const documents = useDocumentActions();
-  /** The document as it prints, in the language picked while that change saves. */
-  const printed = useCallback((invoice: InvoiceRecord) => invoiceDocument(getDisplayInvoice(invoice), paymentSettings), [getDisplayInvoice, paymentSettings]);
+  /** The document as it prints. */
+  const printed = useCallback((invoice: InvoiceRecord) => invoiceDocument(invoice, paymentSettings), [paymentSettings]);
   const preparing = useCallback((invoice: InvoiceRecord) => documents.busy?.fileName === invoiceFileName(invoice), [documents.busy]);
-
-  const handleLanguageChange = async (
-    invoice: InvoiceRecord,
-    language: Language,
-  ) => {
-    if (
-      (languageOverrides[invoice.publicId] ?? invoice.language) === language
-    ) {
-      return;
-    }
-    const previousLanguage =
-      languageOverrides[invoice.publicId] ?? invoice.language;
-    setLanguageOverrides((current) => ({
-      ...current,
-      [invoice.publicId]: language,
-    }));
-    setLanguageUpdatingId(invoice.publicId);
-    try {
-      const saved = await updateInvoiceLanguage(invoice.publicId, invoice.version, language);
-      setPreviewInvoice((current) => (current?.publicId === invoice.publicId ? saved : current));
-      toast({
-        title: t("Invoice language updated"),
-        description: t("The invoice language has been updated."),
-        actions: [toastLinks.invoice(invoice.publicId)],
-      });
-    } catch (error) {
-      setLanguageOverrides((current) => ({
-        ...current,
-        [invoice.publicId]: previousLanguage,
-      }));
-      errorToast(t("Couldn't update invoice language"), error);
-    } finally {
-      setLanguageUpdatingId(null);
-    }
-  };
 
   const handleAdvanceDelivery = async (invoice: InvoiceRecord) => {
     const current = invoice.deliveryDetails?.status ?? "issued";
@@ -378,7 +329,7 @@ const InvoicingPage = () => {
       {
         // Hidden until asked for (Columns); it is changed in the document's preview.
         id: "language",
-        accessorFn: (invoice) => getDisplayInvoice(invoice).language,
+        accessorFn: (invoice) => invoice.language,
         cell: ({ getValue }) => (
           <DataTableSecondaryText>
             {DOCUMENT_LANGUAGE_OPTIONS.find((option) => option.value === getValue<string>())?.label ?? getValue<string>()}
@@ -437,7 +388,7 @@ const InvoicingPage = () => {
       ),
     ],
     // Everything the cells' handlers read, so they act on the current state.
-    [creditedPublicIds, documents, getDisplayInvoice, handleAction, handleIssue, handlePreview, preparing, printed],
+    [creditedPublicIds, documents, handleAction, handleIssue, handlePreview, preparing, printed],
   );
 
   const invoiceTable = useDataTable({
@@ -547,25 +498,7 @@ const InvoicingPage = () => {
             scrollBody
             allowDismiss
           >
-            <DocumentSheet document={printed(previewInvoice)} className="kleaf-frame shrink-0" />
-            <FormDialogFooter
-              // The document's wording follows its language: changed here, where the result shows.
-              leading={
-                <div className="mr-auto w-40">
-                  <DocumentLanguageSelect value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language} onChange={(value) => void handleLanguageChange(previewInvoice, value)} aria-label={t("Invoice language")} disabled={languageUpdatingId === previewInvoice.publicId} />
-                </div>
-              }
-              cancel="Close"
-            >
-              <Button
-                type="submit"
-                onClick={() => void documents.savePdf(printed(previewInvoice))}
-                loading={preparing(previewInvoice)}
-              >
-                <DownloadIcon />
-                {t("Save PDF")}
-              </Button>
-            </FormDialogFooter>
+            <InvoicePreview invoice={previewInvoice} onSaved={setPreviewInvoice} />
           </FormDialogShell>
         ) : null}
 
