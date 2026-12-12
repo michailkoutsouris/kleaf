@@ -6,10 +6,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import { NOTES_MAX } from "@/shared/field-limits";
 
-/* ------------------------------------------------------------------ */
-/*  Field                                                               */
-/* ------------------------------------------------------------------ */
-
 // What a Field tells the picker trigger inside it (see useFieldControl): a
 // FieldLabel with no htmlFor names it (a trigger is a button the label can't
 // point at unless both carry matching ids), and a refused field marks it
@@ -152,10 +148,6 @@ function useFieldControl(props: {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/*  FieldLabel                                                          */
-/* ------------------------------------------------------------------ */
-
 /**
  * THE form label, and the app's only label element. Its look lives here; it
  * sits in by its control's corner when it is a Field's own label (index.css,
@@ -197,10 +189,6 @@ function FieldLabel({
 }
 FieldLabel.displayName = "FieldLabel";
 
-/* ------------------------------------------------------------------ */
-/*  FieldRow                                                            */
-/* ------------------------------------------------------------------ */
-
 /** Fields side by side in a form: two (the default) or three equal columns. */
 function FieldRow({
   columns = 2,
@@ -216,10 +204,6 @@ function FieldRow({
   );
 }
 FieldRow.displayName = "FieldRow";
-
-/* ------------------------------------------------------------------ */
-/*  FieldError                                                          */
-/* ------------------------------------------------------------------ */
 
 function FieldError({
   className,
@@ -245,10 +229,6 @@ function FieldError({
 }
 FieldError.displayName = "FieldError";
 
-/* ------------------------------------------------------------------ */
-/*  FieldWarning                                                        */
-/* ------------------------------------------------------------------ */
-
 /** A value that looks wrong but still saves; the control points at it with aria-describedby. */
 function FieldWarning({
   className,
@@ -264,10 +244,6 @@ function FieldWarning({
 }
 FieldWarning.displayName = "FieldWarning";
 
-/* ------------------------------------------------------------------ */
-/*  FieldHint                                                           */
-/* ------------------------------------------------------------------ */
-
 /** Help text under a control: one or two lines in the caption size. */
 function FieldHint({
   className,
@@ -282,10 +258,6 @@ function FieldHint({
   );
 }
 FieldHint.displayName = "FieldHint";
-
-/* ------------------------------------------------------------------ */
-/*  FieldToggle                                                         */
-/* ------------------------------------------------------------------ */
 
 /**
  * A switch or checkbox setting in a form: its label and one line of help at
@@ -321,10 +293,6 @@ function FieldToggle({
   );
 }
 FieldToggle.displayName = "FieldToggle";
-
-/* ------------------------------------------------------------------ */
-/*  PickerFrame                                                         */
-/* ------------------------------------------------------------------ */
 
 /**
  * The value contract every picker shares (entity, location, country, currency,
@@ -366,10 +334,6 @@ function PickerFrame({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  FieldSection                                                        */
-/* ------------------------------------------------------------------ */
-
 /**
  * A titled group of fields in a form. The title sits in a side column on a
  * wide dialog and above the fields on a narrow one; sections are divided by a
@@ -409,11 +373,6 @@ function FieldSection({
   );
 }
 FieldSection.displayName = "FieldSection";
-
-/* ------------------------------------------------------------------ */
-/*  NotesSection                                                        */
-/* ------------------------------------------------------------------ */
-
 
 /**
  * A form's closing Notes group: the section title names the box, so its own

@@ -31,7 +31,7 @@ interface SidecarRenderApi {
 export interface SidecarAction {
   id: string;
   label: string;
-  /** Icon for the related page (usually its module icon); plays on button hover. */
+  /** Icon for the related page (usually its module icon). */
   icon?: React.ComponentType<{ className?: string }>;
   /** Renders the related dialog as a pane (e.g. `<CustomerDialog open onClose=… />`); a `menu`
    *  action shows it only when a pick calls `openPane`. */
@@ -332,7 +332,7 @@ export function DialogSidecarHost({
             </div>
           ) : null}
 
-          {/* Secondary (related add) pane — desktop: right column; mobile: on top. */}
+          {/* Secondary (related add) pane — wide: right column; narrower: in the host's place. */}
           {activeAction ? (
             <SidecarLayoutContext.Provider value={{ front: !leaving, active: !leaving, secondary: true }}>
               <div

@@ -24,8 +24,8 @@ describe("VerticalScrollFades", () => {
     // overflow-x-hidden is load-bearing, not cosmetic: setting only overflow-y
     // makes the x axis compute to `auto`, so a child even a sub-pixel wider
     // turns this into a horizontally scrollable box — invisibly, since the
-    // scrollbar is hidden. That is what let the collapsed sidebar's icons be
-    // swiped sideways. This is a VERTICAL scroller only.
+    // scrollbar is hidden, yet it can still be swiped sideways. This is a
+    // VERTICAL scroller only.
     expect(viewport).toHaveClass(
       "kleaf-scrollbar-hidden",
       "overflow-y-auto",

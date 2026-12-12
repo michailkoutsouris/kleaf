@@ -4,12 +4,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageSection } from "@/components/ui/section-header";
 import { cn } from "@/lib/utils";
 
-/* ── THE settings surface ─────────────────────────────────────────────
-   Settings pages are a stack of SECTIONS, not a stack of Cards. Each
+/* Settings pages are a stack of SECTIONS, not a stack of Cards. Each
    section is a SectionHeader over one bordered PANEL, and the panel is a
    list of ROWS: label + description on the left, the control on the
-   right, hairline-separated. Reference: the appointments page's schedule-settings tab
-   (`appointments/ScheduleSettingsCard.tsx`).
+   right, hairline-separated. Reference: the appointments page's
+   schedule-settings tab (`features/appointments/ScheduleSettingsCard.tsx`).
 
    Use `stacked` for a row whose control is too wide to sit beside its
    label (pickers, previews, editors) — the control then spans the full
@@ -104,7 +103,6 @@ const SettingsRow = React.forwardRef<HTMLDivElement, SettingsRowProps>(
 SettingsRow.displayName = "SettingsRow";
 
 type SettingsEmptyStateProps = React.HTMLAttributes<HTMLDivElement> & {
-  /** Domain icon for the section. */
   icon?: React.ComponentType<{ className?: string }>;
 };
 

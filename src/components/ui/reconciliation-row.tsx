@@ -5,21 +5,15 @@ import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 import { RECONCILIATION_EPSILON } from "@/shared/register-closure";
 
-/* ── Reconciliation primitives ─────────────────────────────────────────
-   THE declared / expected / variance vocabulary. Anything that compares a
+/* THE declared / expected / variance vocabulary. Anything that compares a
    user-declared amount against a system-expected amount renders through
    these, so the sign convention (+ = over = success tint, − = short =
    destructive tint) and the mono/tabular numerals live in exactly one
    place. Consumers: RegisterClosureDialog (inline hints under inputs)
    and RegisterClosureWarningDialog (read-only triples). */
 
-
 const formatAmount = (value: number, currencyCode?: string | null) =>
   formatMoney(value, currencyCode, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-/* ------------------------------------------------------------------ */
-/*  VarianceText — signed, tinted amount                               */
-/* ------------------------------------------------------------------ */
 
 function VarianceText({
   variance,
@@ -49,10 +43,6 @@ function VarianceText({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  VarianceStatusBadge — Over / Short / Balanced chip                 */
-/* ------------------------------------------------------------------ */
-
 export function VarianceStatusBadge({ variance }: { variance: number }) {
   if (Math.abs(variance) < RECONCILIATION_EPSILON) {
     return <Badge tone="success">{t("Balanced")}</Badge>;
@@ -61,10 +51,6 @@ export function VarianceStatusBadge({ variance }: { variance: number }) {
     <Badge tone="warning">{variance > 0 ? t("Over") : t("Short")}</Badge>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  ReconciliationHint — compact "Expected X · ±Y" under an input      */
-/* ------------------------------------------------------------------ */
 
 export function ReconciliationHint({
   expected,
@@ -103,10 +89,6 @@ export function ReconciliationHint({
     </p>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  ReconciliationTriple — read-only Declared | Expected | Variance    */
-/* ------------------------------------------------------------------ */
 
 export function ReconciliationTriple({
   declared,

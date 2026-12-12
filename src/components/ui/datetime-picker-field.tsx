@@ -223,7 +223,6 @@ interface DateTimePickerFieldProps extends PickerFieldProps {
   /** "YYYY-MM-DDTHH:mm" (a date value and a time value joined by "T"), or "" for none. */
   value: string;
   onChange: (value: string) => void;
-  /** Placeholder shown when no value is selected. */
   placeholder?: string;
   /** How the chosen moment reads, in the format locale. @default { dateStyle: "medium", timeStyle: "short" } */
   displayFormat?: Intl.DateTimeFormatOptions;

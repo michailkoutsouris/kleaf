@@ -97,8 +97,8 @@ function VerticalScrollFades({
           // overflow-x-hidden is load-bearing: setting only overflow-y makes
           // the x axis compute to `auto`, so a sub-pixel-wide child turns this
           // into a horizontally scrollable box. With the scrollbar hidden that
-          // scroll is invisible but still draggable — the collapsed sidebar's
-          // icons could be swiped sideways. This is a VERTICAL scroller only.
+          // scroll is invisible but still draggable. This is a VERTICAL
+          // scroller only.
           "kleaf-scrollbar-hidden overflow-y-auto overflow-x-hidden overscroll-contain",
           viewportClassName,
         )}

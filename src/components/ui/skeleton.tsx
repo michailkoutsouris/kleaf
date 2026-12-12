@@ -3,8 +3,7 @@ import * as React from "react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/* ── Skeletons ─────────────────────────────────────────────────────────
-   What is loading keeps its shape: a table shows its frame and rows, a
+/* What is loading keeps its shape: a table shows its frame and rows, a
    tile its label and figure, a detail page its heading and sections. A
    spinner is for an action in progress (a button's `loading`), never for
    a page or a list. The sheen is `.kleaf-skeleton` (index.css) and stops

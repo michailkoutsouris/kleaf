@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 type LoadingSpinnerProps = React.HTMLAttributes<HTMLSpanElement>;
 
 /**
- * Canonical loading indicator used by full-page, content, and inline loaders.
+ * The one spinner, for an action in progress (a button's `loading`, a toast,
+ * the gate); what loads on a page shows its skeleton (ui/skeleton.tsx).
  * The glyph spins itself, only when the OS allows motion.
  */
 const LoadingSpinner = React.forwardRef<HTMLSpanElement, LoadingSpinnerProps>(

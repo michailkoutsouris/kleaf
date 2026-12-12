@@ -1,11 +1,10 @@
 import type { ComponentType } from "react";
 import type { RowData } from "@tanstack/react-table";
 
-/* ── DiceUI data-table types, adapted (locations preview) ─────────────
-   Column `meta` drives the toolbar and the cells: `label` names the column
-   (its header and its menus), `variant` picks the filter control, `options`
-   feeds faceted filters, `align`/`truncate` place the cell, `search` feeds
-   the toolbar's search. */
+/* DiceUI's data-table types, adapted. Column `meta` drives the toolbar and
+   the cells: `label` names the column (its header and its menus), `variant`
+   picks the filter control, `options` feeds faceted filters,
+   `align`/`truncate` place the cell, `search` feeds the toolbar's search. */
 
 export interface DataTableOption {
   label: string;

@@ -4,8 +4,7 @@ import { WarningIcon, CheckCircleIcon, CircleIcon, ProhibitIcon, InfoIcon } from
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { cn } from "@/lib/utils";
 
-/* ── Universal badge ───────────────────────────────────────────────────
-   THE status/label chip: a 4px tinted chip in a `Tone` (ui/tone.ts, the
+/* THE status/label chip: a 4px tinted chip in a `Tone` (ui/tone.ts, the
    `kleaf-tone-*` classes in index.css) whose format is always ICON + LABEL.
    Every tone carries a default icon; pass `icon` for a specific glyph (e.g. a
    module or type icon) or `icon={null}` for icon-less content such as numeric

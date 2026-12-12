@@ -55,8 +55,7 @@ const EmptyState = ({
   </div>
 );
 
-/* ── State surfaces ────────────────────────────────────────────────────
-   What a page, a list or a dialog shows instead of its content, each with
+/* What a page, a list or a dialog shows instead of its content, each with
    one home:
 
    • loading: the content's own shape (`DataTable loading`, the page shell's

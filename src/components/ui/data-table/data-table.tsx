@@ -26,16 +26,14 @@ import {
 } from "./data-table-styles";
 import { ErrorState } from "@/components/ui/state";
 
-/* ── THE list table (DiceUI composition, adapted) ─────────────────────
-   The TanStack composition is DiceUI's; rendering flows through the
+/* The TanStack composition is DiceUI's; rendering flows through the
    platform's table primitives. This is the ONE look every list table
    gets — there is no variant to opt out of:
 
    • A bordered frame; the header carries NO band — it reads as the
      first row, sitting on the same hairline border every other row and
      the frame use, so the whole table is one uniform edge color. Header
-     labels are the table's largest body type, bold, in sentence case
-     (no eyebrow caps).
+     labels are muted, medium weight, in sentence case (no eyebrow caps).
    • Borders are PER-CELL (border-separate) — with collapsed borders the
      header rule lives on the row layer and visibly slides beneath a
      pinned column during horizontal scroll.

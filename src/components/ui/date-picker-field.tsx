@@ -20,16 +20,13 @@ interface DatePickerFieldProps extends PickerFieldProps {
   /** "YYYY-MM-DD", or "" for no date. */
   value: string;
   onChange: (date: string) => void;
-  /** Placeholder text shown when no date is selected. */
   placeholder?: string;
   /** How the chosen date reads, in the format locale. @default { dateStyle: "long" } */
   displayFormat?: Intl.DateTimeFormatOptions;
   disabled?: boolean;
   /** Classes for the field around the picker (with a label). */
   className?: string;
-  /** Alignment of the popover panel. @default "start" */
   align?: "start" | "center" | "end";
-  /** Dates that cannot be picked. */
   disabledDates?: (date: Date) => boolean;
   /** The trigger's id, so a label names it and a failed check can focus it. */
   id?: string;

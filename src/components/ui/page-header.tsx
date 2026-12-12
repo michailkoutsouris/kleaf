@@ -6,8 +6,7 @@ import { useSetPageHeading } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/* ── A page's heading ──────────────────────────────────────────────────
-   In the shell the heading belongs to the page panel's head (Layout),
+/* In the shell the heading belongs to the page panel's head (Layout),
    the row at the top that pins as a slim strip when the page scrolls:
 
    • a list page, or any page with no breadcrumbs: the title is the

@@ -18,8 +18,7 @@ import { DEFAULT_TABLE_PAGE_SIZE } from "./data-table-pagination";
 import { matchesSearch } from "./filters";
 import "./types";
 
-/* ── THE list-table setup ─────────────────────────────────────────────
-   Every list table is built here, so the conventions live in one place:
+/* Every list table is built here, so the conventions live in one place:
    every row model the toolbar can ask for (faceted values and min/max
    for range filters, expansion), 20 rows a page, the "actions" column
    pinned right, a sortable header from `meta.label`, and the search

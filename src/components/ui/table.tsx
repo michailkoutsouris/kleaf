@@ -3,11 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
-  /**
-   * Optional className applied to the outer wrapper <div>. Use this to
-   * override the default surface (border, rounded corners, shadow) for
-   * one-off table designs without forking the primitive.
-   */
+  /** Classes for the wrapper <div>, the table's horizontal scroller. */
   wrapperClassName?: string;
 }
 
@@ -16,9 +12,10 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // Ledger-sheet look: the table sits OPEN on its page — no card box, no
     // border, no fill. Eyebrow-caps headers over one strong rule (TableHead /
     // TableHeader), hairline row dividers, and the horizontal inset comes from
-    // the cells' own --table-cell-px padding, so a list row's hover tint
-    // sweeps edge to edge (only `DataTable` rows tint: a bare row does nothing on a click). The wrapper only provides horizontal scrolling for
-    // overflowing tables (sticky cells track it as the nearest scroller).
+    // the cells' own --table-cell-px padding, so a DataTable row's hover tint
+    // sweeps edge to edge (a bare row has no hover). The wrapper only
+    // scrolls overflowing tables sideways (sticky cells track it as the
+    // nearest scroller).
     <div
       className={cn(
         "relative w-full overflow-x-auto",

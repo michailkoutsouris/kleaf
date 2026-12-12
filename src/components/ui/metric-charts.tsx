@@ -6,8 +6,7 @@ import { numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 
-/* ── Metric tile charts ────────────────────────────────────────────────
-   The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
+/* The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
    variant: Sparkline and DayBars (standard, hero), DayChecks and DotGrid
    (standard), Meter (progress), Breakdown (breakdown), CompareBars
    (compare). Plain SVG and boxes: no chart library for a 40px picture. Each

@@ -3,8 +3,7 @@ import type { Row } from "@tanstack/react-table";
 import { isDiscreet } from "@/lib/formats";
 import { normalizePhoneSearchToken } from "@/shared/phone";
 
-/* ── Faceted filter functions ─────────────────────────────────────────
-   TanStack's built-in "arrIncludesSome" calls `.includes()` on the cell
+/* TanStack's built-in "arrIncludesSome" calls `.includes()` on the cell
    value, which is a SUBSTRING match for string cells — filtering for
    "active" also matches "inactive", "paid" matches "unpaid". Enum-valued
    columns must use exact membership instead. */

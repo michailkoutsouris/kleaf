@@ -30,8 +30,7 @@ import { cn } from "@/lib/utils";
 
 import type { DataTableOption } from "./types";
 
-/* ── THE table toolbar ─────────────────────────────────────────────────
-   ONE component owns the three list-table controls — search, filters and
+/* ONE component owns the three list-table controls — search, filters and
    the column selector — so no page hand-rolls its own trio:
 
    • Search: a button that unfolds a full-width field ABOVE the control
@@ -59,9 +58,7 @@ interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   leading?: React.ReactNode;
   /** Controlled search value — for a search outside the column filters. */
   searchValue?: string;
-  /** Controlled search change handler. */
   onSearchChange?: (value: string) => void;
-  /** Placeholder for the controlled search. */
   searchPlaceholder?: string;
 }
 
@@ -172,8 +169,7 @@ function ToolbarFrame({
   );
 }
 
-/* ── Standalone toolbar (non-table surfaces) ───────────────────────────
-   Same expandable search + faceted filter controls as the table toolbar,
+/* Same expandable search + faceted filter controls as the table toolbar,
    driven by plain state instead of a TanStack table — for kanban boards,
    timelines and calendars whose content is not a data-table. */
 
@@ -181,7 +177,6 @@ interface FilterToolbarProps extends React.ComponentProps<"div"> {
   searchValue: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  /** Faceted filter groups. */
   filters?: FilterToolbarSection[];
   filterValues?: Record<string, string[]>;
   onFiltersChange?: (next: Record<string, string[]>) => void;
@@ -201,8 +196,7 @@ export interface FilterToolbarSection {
   mode?: "multi" | "single";
 }
 
-/* ── Faceted filter group (state-driven) ───────────────────────────────
-   The faceted filters on their own, driven by plain state — for surfaces
+/* The faceted filters on their own, driven by plain state — for surfaces
    that keep the kit table but whose filters feed something other than a
    column (e.g. server query args). Drop it into a DataTableToolbar's
    `children`. */
@@ -314,8 +308,7 @@ export function FilterToolbar({
   );
 }
 
-/* ── Expandable search (shared) ────────────────────────────────────────
-   The animated full-width field (rendered above the control row) and its
+/* The animated full-width field (rendered above the control row) and its
    collapsed trigger button, sharing open/query state. It registers with the
    keyboard layer, so master + / opens it. */
 
@@ -433,8 +426,7 @@ function ClearAllButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/* ── Display panel ─────────────────────────────────────────────────────
-   Display options beside the Columns selector: a dropdown-looking
+/* Display options beside the Columns selector: a dropdown-looking
    panel holding arbitrary controls (density switches, sort pickers,
    sliders). Built on Popover, NOT DropdownMenu — a Radix menu swallows
    Tab and only roves between menu items, which makes interactive
@@ -477,8 +469,7 @@ export function DataTableDisplayPanel({
   );
 }
 
-/* ── Filters ───────────────────────────────────────────────────────────
-   FacetedFilterControl is the presentation; the column adapter derives
+/* FacetedFilterControl is the presentation; the column adapter derives
    its props from a TanStack column, the standalone toolbar from state. */
 
 function DataTableToolbarFilter<TData>({ column }: { column: Column<TData> }) {
@@ -744,8 +735,6 @@ function FilterClearButton({ label, onClick }: { label: string; onClick: () => v
     </button>
   );
 }
-
-/* ── Column selector ───────────────────────────────────────────────── */
 
 function DataTableViewOptions<TData>({ table }: { table: Table<TData> }) {
   const columns = React.useMemo(
