@@ -23,5 +23,10 @@ export const CATALOG_IMPORT: ImportDefinition = {
   preview: api.catalog.getImportPreview,
   run: api.catalog.importCatalogItems,
   // A whole file is all products or all services; bundles are built in the app.
-  typeChoice: () => CATALOG_ITEM_TYPE.options().filter(({ value }) => value !== "bundle"),
+  fileChoice: {
+    field: "itemType",
+    label: "Type of every item",
+    placeholder: "Choose product or service",
+    options: () => CATALOG_ITEM_TYPE.options().filter(({ value }) => value !== "bundle"),
+  },
 };

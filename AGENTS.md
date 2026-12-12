@@ -670,7 +670,11 @@ fields are the kind's list in `src/shared/import-fields.ts` (field, label key,
 required), which also builds the service's mapping schema (`importSchemas`), so
 the two never differ. It names the preview and import RPCs and, optionally, `form: { schema, defaults }`:
 the feature's form schema and what its form fills in for a field no file has,
-which the wizard holds every previewed row to. The wizard knows no feature. The
+which the wizard holds every previewed row to, and `fileChoice` (field, label
+and placeholder keys, options): a value the owner picks once for the whole file
+when no column is mapped to that field, sent under the field's name (the
+catalog's item type). The preview and import RPC types come from the catalogue's
+names (`get…ImportPreview`, `import…`). The wizard knows no feature. The
 window reads the picked file, never the service: `src/lib/import-file.ts` reads
 CSV (UTF-8 with or without a byte-order mark, comma or semicolon, chosen from
 the header row) with papaparse and an `.xlsx` workbook's first sheet with fflate

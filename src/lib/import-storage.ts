@@ -3,16 +3,28 @@ import type { ZodTypeAny } from "zod";
 import type { ModuleId } from "@/lib/modules";
 import type { ImportField } from "@/shared/import-fields";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
+import type { RpcName } from "@/shared/rpc-catalogue";
 import { validationIssues } from "@/lib/validation";
 
-/** A file's rows below its header, the column (by position) each mapped field takes, and the file's name. */
+/**
+ * A file's rows below its header, the column (by position) each mapped field
+ * takes, the file's name and, under its field's name, the definition's
+ * `fileChoice` when no column says it.
+ */
 export type ImportRequest = {
   rows: string[][];
   mapping: Partial<Record<string, number>>;
   fileName?: string;
-  /** Catalog items: the type of every item, when no column says it. */
-  itemType?: "product" | "service";
-};
+} & Record<string, unknown>;
+
+/** A value the owner picks once for the whole file, sent as `field` when no column is mapped to it. Texts are translation keys. */
+export interface ImportFileChoice {
+  field: string;
+  label: string;
+  /** The empty select's text, and what the dialog asks for when it is left empty. */
+  placeholder: string;
+  options: () => ReadonlyArray<{ value: string; label: string }>;
+}
 
 /** A row the import can't take: its row number in the file (the header is row 1), the field and why. */
 export interface ImportRowError {
@@ -54,16 +66,12 @@ export interface ImportDefinition {
    * is refused here too.
    */
   form?: { schema: ZodTypeAny; defaults: Record<string, unknown> };
-  /** Catalog items: without a type column, the owner picks one of these types for the whole file. */
-  typeChoice?: () => ReadonlyArray<{ value: string; label: string }>;
+  fileChoice?: ImportFileChoice;
 }
 
-type ImportPreviewRpc =
-  | "customers.getImportPreview"
-  | "suppliers.getImportPreview"
-  | "inventory.getOpeningStockImportPreview"
-  | "catalog.getImportPreview";
-type ImportRunRpc = "customers.importCustomers" | "suppliers.importSuppliers" | "inventory.importOpeningStock" | "catalog.importCatalogItems";
+// Every import's two RPCs, by the catalogue's naming: a new import needs no list kept here.
+type ImportPreviewRpc = Extract<RpcName, `${string}.get${string}ImportPreview`>;
+type ImportRunRpc = Extract<RpcName, `${string}.import${string}`>;
 
 export const previewImport = (definition: ImportDefinition, request: ImportRequest): Promise<ImportPreview> =>
   rpcQuery(definition.preview, request);

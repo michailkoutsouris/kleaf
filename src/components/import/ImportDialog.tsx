@@ -53,20 +53,21 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [file, setFile] = useState<{ name: string; table: ImportTable } | null>(null);
   const [mapping, setMapping] = useState<ImportRequest["mapping"]>({});
-  const [itemType, setItemType] = useState<ImportRequest["itemType"]>();
+  const [chosen, setChosen] = useState<string>();
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [busy, setBusy] = useState(false);
   // A step is checked when it is left: what it still needs is then said under the field.
   const [checked, setChecked] = useState(false);
 
-  const askType = definition.typeChoice != null && mapping.itemType == null;
+  const choice = definition.fileChoice;
+  const askChoice = choice != null && mapping[choice.field] == null;
   const missingFields = definition.fields.filter(({ field, required }) => required && mapping[field] == null);
-  const missingType = askType && !itemType;
+  const missingChoice = askChoice && !chosen;
   const request = (): ImportRequest => ({
     rows: file!.table.rows,
     mapping,
     fileName: file!.name,
-    ...(askType ? { itemType } : {}),
+    ...(askChoice ? { [choice.field]: chosen } : {}),
   });
   const fieldLabel = (field: string | null) => {
     const known = definition.fields.find((f) => f.field === field);
@@ -81,7 +82,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
   const close = () => {
     setFile(null);
     setMapping({});
-    setItemType(undefined);
+    setChosen(undefined);
     setPreview(null);
     goTo(1);
     onClose();
@@ -109,9 +110,9 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
   };
 
   const showPreview = async () => {
-    if (missingFields.length > 0 || missingType) {
+    if (missingFields.length > 0 || missingChoice) {
       setChecked(true);
-      fields.focus(missingFields.length > 0 ? `import-${missingFields[0].field}` : "import-type-choice");
+      fields.focus(missingFields.length > 0 ? `import-${missingFields[0].field}` : "import-file-choice");
       return;
     }
     setBusy(true);
@@ -232,30 +233,30 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
                   </Field>
                 );
               })}
-              {askType ? (
-                <Field name="import-type-choice">
-                  <FieldLabel htmlFor={`${uid}-import-type-choice`} required>
-                    {t("Type of every item")}
+              {askChoice ? (
+                <Field name="import-file-choice">
+                  <FieldLabel htmlFor={`${uid}-import-file-choice`} required>
+                    {t(choice.label)}
                   </FieldLabel>
-                  <Select value={itemType ?? ""} onValueChange={(value) => setItemType(value as ImportRequest["itemType"])}>
+                  <Select value={chosen ?? ""} onValueChange={setChosen}>
                     <SelectTrigger
-                      id={`${uid}-import-type-choice`}
+                      id={`${uid}-import-file-choice`}
                       aria-required="true"
-                      aria-invalid={checked && missingType ? true : undefined}
-                      aria-describedby={checked && missingType ? `${uid}-import-type-choice-error` : undefined}
+                      aria-invalid={checked && missingChoice ? true : undefined}
+                      aria-describedby={checked && missingChoice ? `${uid}-import-file-choice-error` : undefined}
                     >
-                      <SelectValue placeholder={t("Choose product or service")} />
+                      <SelectValue placeholder={t(choice.placeholder)} />
                     </SelectTrigger>
                     <SelectContent>
-                      {definition.typeChoice?.().map(({ value, label }) => (
+                      {choice.options().map(({ value, label }) => (
                         <SelectItem key={value} value={value}>
                           {label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  {checked && missingType ? (
-                    <FieldError id={`${uid}-import-type-choice-error`}>{t("Choose product or service")}</FieldError>
+                  {checked && missingChoice ? (
+                    <FieldError id={`${uid}-import-file-choice-error`}>{t(choice.placeholder)}</FieldError>
                   ) : null}
                 </Field>
               ) : null}
