@@ -36,6 +36,7 @@ import {
   type PhosphorIcon,
 } from "@/components/ui/phosphor-icons";
 import { desktop } from "@/lib/desktop";
+import { AGENT_AREAS, type AgentArea } from "@/shared/agent-access";
 
 /** What the command palette matches a page or tab by. */
 type PaletteEntry = { description?: string; keywords: readonly string[] };
@@ -59,6 +60,8 @@ type ModuleDefinition = {
   palette?: PaletteEntry;
 };
 
+// The sidebar's groups: Home, then the areas an agent grant switches on or off
+// (AGENT_AREAS, src/shared/agent-access.ts), which name the groups and order them.
 const NAV_GROUP_LABELS = {
   home: undefined,
   sales: "Sales",
@@ -68,8 +71,11 @@ const NAV_GROUP_LABELS = {
   workshop: "Workshop",
   stays: "Stays",
   business: "Business",
-} as const;
+} as const satisfies Record<"home" | AgentArea, string | undefined>;
 type NavGroupId = keyof typeof NAV_GROUP_LABELS;
+
+/** An agent area's name: its sidebar group's label (a translation key). */
+export const agentAreaLabel = (area: AgentArea): string => NAV_GROUP_LABELS[area];
 
 // In sidebar order: groups and their items by how often a small business
 // reaches for them (selling first, setup-like records last).
@@ -311,7 +317,7 @@ export type NavGroup = { id: NavGroupId; label?: string; items: NavItem[] };
 
 const navItem = (id: ModuleId): NavItem => ({ id, path: MODULES[id].path, label: MODULES[id].label, icon: MODULES[id].icon });
 
-export const NAV_GROUPS: NavGroup[] = (Object.keys(NAV_GROUP_LABELS) as NavGroupId[]).map((group) => ({
+export const NAV_GROUPS: NavGroup[] = (["home", ...AGENT_AREAS] as const).map((group) => ({
   id: group,
   label: NAV_GROUP_LABELS[group],
   items: (Object.keys(MODULES) as ModuleId[]).filter((id) => definition(id).group === group).map(navItem),

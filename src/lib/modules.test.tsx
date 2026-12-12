@@ -17,7 +17,9 @@ import {
   useModuleTab,
   useQuickCreate,
   useRequestedFilters,
+  type ModuleId,
 } from "./modules";
+import { RPC_CATALOGUE, type RpcModule } from "@/shared/rpc-catalogue";
 
 describe("the module registry", () => {
   it("leaves the default tab out of the address", () => {
@@ -112,5 +114,33 @@ describe("what a page reads from its address", () => {
     rerender();
     expect(apply).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledWith([{ id: "status", value: ["unpaid"] }]);
+  });
+});
+
+describe("a page's agent area", () => {
+  // The RPC modules each page's records are read and written through.
+  const RPCS_OF: Partial<Record<ModuleId, RpcModule[]>> = {
+    sales: ["customerSales", "receivables"],
+    invoicing: ["invoices", "fiscalDocuments"],
+    quotes: ["quotes"],
+    customers: ["customers", "priceLists"],
+    crm: ["crm"],
+    "register-closure": ["registerClosures"],
+    "products-services": ["catalog", "productBundles", "productComponents", "productSuppliers"],
+    inventory: ["inventory", "tracking"],
+    "suppliers-orders": ["suppliers", "purchaseOrders", "recurringExpenses"],
+    calendar: ["calendar"],
+    appointments: ["serviceAppointments", "staffAvailability"],
+    vehicles: ["vehicles", "repairOrders", "rentalAgreements", "vehicleSalesListings", "checkInLog"],
+    accommodation: ["bookings"],
+    reports: ["reports"],
+    history: ["activity"],
+    personnel: ["personnel", "shifts"],
+    locations: ["locations"],
+  };
+
+  it.each(Object.entries(RPCS_OF))("is %s's sidebar group, for every RPC module it uses", (id, rpcModules) => {
+    const group = (MODULES[id as ModuleId] as { group?: string }).group;
+    for (const rpcModule of rpcModules) expect(`${rpcModule}: ${RPC_CATALOGUE[rpcModule].area}`).toBe(`${rpcModule}: ${group}`);
   });
 });

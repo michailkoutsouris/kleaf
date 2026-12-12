@@ -171,22 +171,22 @@ describe("Agent access settings", () => {
     expect(agent.queryByRole("combobox")).not.toBeInTheDocument();
     // The areas are folded away under Advanced until it is opened.
     expect(agent.getByText("The parts of the business this agent reaches: 1 of 7 are on.")).toBeInTheDocument();
-    expect(agent.queryByRole("switch", { name: "Claude Desktop: Catalog and stock" })).not.toBeInTheDocument();
+    expect(agent.queryByRole("switch", { name: "Claude Desktop: Stock" })).not.toBeInTheDocument();
     const advanced = agent.getByRole("button", { name: "Advanced settings for Claude Desktop" });
     expect(advanced).toHaveAttribute("aria-expanded", "false");
     await user.click(advanced);
     expect(advanced).toHaveAttribute("aria-expanded", "true");
-    expect(toggle("Claude Desktop: Catalog and stock")).toBeChecked();
-    expect(toggle("Claude Desktop: Sales and customers")).not.toBeChecked();
+    expect(toggle("Claude Desktop: Stock")).toBeChecked();
+    expect(toggle("Claude Desktop: Sales")).not.toBeChecked();
 
     await user.click(toggle("Claude Desktop may add and change records"));
     await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ canChange: true } }));
     await user.click(toggle("Claude Desktop is on"));
     await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ enabled: false } }));
     // An area is added to the ones already on, in the order the page lists them.
-    await user.click(toggle("Claude Desktop: Sales and customers"));
+    await user.click(toggle("Claude Desktop: Sales"));
     await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ areas: ["sales", "stock"] } }));
-    await user.click(toggle("Claude Desktop: Catalog and stock"));
+    await user.click(toggle("Claude Desktop: Stock"));
     await waitFor(() => expect(lastWrite("agentGrants.updateGrant")).toEqual({ id: "AGT-TEST0001", ...{ areas: [] } }));
   });
 

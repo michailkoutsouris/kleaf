@@ -24,7 +24,8 @@ import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, type AgentGrantSwitches } from "./agent-grants-storage";
-import { AGENT_AREAS, AGENT_NAME_MAX, type AgentArea } from "@/shared/agent-access";
+import { agentAreaLabel } from "@/lib/modules";
+import { AGENT_AREAS, AGENT_NAME_MAX } from "@/shared/agent-access";
 import { CONNECTOR_ENV } from "@/shared/connector";
 import { agentSetupPrompt } from "./agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
@@ -129,18 +130,6 @@ export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsC
   );
 });
 
-/** Each area's name and what it holds, as the person reads them. */
-const areaTitle = (area: AgentArea): string =>
-  ({
-    sales: t("Sales and customers"),
-    stock: t("Catalog and stock"),
-    purchasing: t("Suppliers and purchasing"),
-    schedule: t("Calendar and appointments"),
-    workshop: t("Vehicles and workshop"),
-    stays: t("Bookings"),
-    business: t("Business"),
-  })[area];
-
 /** One agent's grant: every switch saves at once, and the agent's next call follows it. */
 function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () => void }) {
   const [saving, setSaving] = useState(false);
@@ -233,7 +222,7 @@ function AgentGrantPanel({ grant, onRevoke }: { grant: AgentGrant; onRevoke: () 
           <CollapsibleRegion open={advanced}>
             <div id={areasId} className="border-b border-border">
               {AGENT_AREAS.map((area) => {
-                const title = areaTitle(area);
+                const title = t(agentAreaLabel(area));
                 return (
                   <SettingsRow key={area} title={title} className="relative border-b-0 bg-fill-sunken/60">
                     {/* Static, so the switch's own hit area (::before) spans the row. */}
