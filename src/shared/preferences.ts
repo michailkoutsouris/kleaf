@@ -97,60 +97,6 @@ export function writePreference<Name extends PreferenceName>(storage: Storage, n
   else storage.setItem(preferenceKey(name), JSON.stringify(value));
 }
 
-// Version 1 put every key under one scheme. A window from before it kept them
-// under four naming styles, each with its own encoding; they move over once.
-
-const VERSION_KEY = "kleaf:preferences-version";
-export const PREFERENCES_VERSION = 1;
-
-const LEGACY_CALENDAR_LAYOUT_PREFIX = "kleaf_operations_calendar_layout_v1:";
-
-export function migratePreferences(storage: Storage) {
-  if (Number(storage.getItem(VERSION_KEY)) >= PREFERENCES_VERSION) return;
-  const take = (key: string) => {
-    const value = storage.getItem(key);
-    storage.removeItem(key);
-    return value;
-  };
-  const json = (raw: string | null) => {
-    try {
-      return raw === null ? undefined : (JSON.parse(raw) as unknown);
-    } catch {
-      return undefined;
-    }
-  };
-  const moved: { [Name in PreferenceName]?: unknown } = {};
-  const visual = object<{ theme?: unknown; borderRadius?: unknown }>(json(take("kleaf:visual-preferences")));
-  moved.theme = visual?.theme;
-  moved.corners = visual?.borderRadius;
-  moved.language = take("language");
-  moved.formatLocale = take("formatLocale");
-  moved.discreet = take("discreetMode") === "on" || undefined;
-  moved.masterKey = take("kleaf_master_key");
-  const collapsed = take("kleaf_sidebar_collapsed");
-  moved.sidebarCollapsed = collapsed === null ? undefined : collapsed === "1";
-  const width = take("kleaf_sidebar_width");
-  moved.sidebarWidth = width === null ? undefined : Number(width);
-  moved.sidebarPins = json(take("kleaf_sidebar_pins"));
-  moved.navClosedGroups = json(take("kleaf_nav_closed_groups"));
-  moved.calendarView = take("kleaf_operations_calendar_view");
-  // The old per-day column sizes mean nothing to the calendar now: they go.
-  for (const key of Object.keys(storage)) if (key.startsWith(LEGACY_CALENDAR_LAYOUT_PREFIX)) take(key);
-  const schedule = object<AppointmentSchedulePreference & { dragLocked?: boolean }>(json(take("kleaf:appointments:schedule")));
-  if (schedule) {
-    // Before the interaction mode there was a drag lock: locked meant browsing.
-    const { dragLocked, ...rest } = schedule;
-    moved.appointmentSchedule = { ...rest, interactionMode: rest.interactionMode ?? (dragLocked === undefined ? undefined : dragLocked ? "locked" : "appointment") };
-  }
-  for (const name of PREFERENCE_NAMES) {
-    const value = moved[name];
-    if (value === undefined || value === null) continue;
-    const parsed = parsePreference(name, JSON.stringify(value));
-    writePreference(storage, name, parsed);
-  }
-  storage.setItem(VERSION_KEY, String(PREFERENCES_VERSION));
-}
-
 /** The theme as the window paints it: "system" follows the computer. */
 export const isDarkTheme = (theme: ThemePreference, computerIsDark: boolean) =>
   theme === "dark" || (theme === "system" && computerIsDark);
