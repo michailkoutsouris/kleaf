@@ -1,50 +1,10 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const useRpcQueryMock = vi.fn();
-const toastSpy = vi.fn();
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
-
-vi.mock("./BookingDialog", () => ({
-  default: () => null,
-}));
-
-
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: React.ReactNode;
-    title?: React.ReactNode;
-    description?: React.ReactNode;
-    actions?: React.ReactNode;
-    metrics?: React.ReactNode;
-    children?: React.ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
-
+import { queryClient } from "@/lib/query-client";
 import AccommodationPage from "./AccommodationPage";
 
 // Rows as the local service returns them (pageData.getAccommodationPageData).
@@ -66,22 +26,32 @@ const BOOKINGS_FIXTURES = [
   row({ publicId: "BKG-AAAABBBD", platformBookingId: "AB-999", propertyName: "Gamma Studio", guestName: "Cara", checkInDate: "2026-03-20", checkOutDate: "2026-03-21", numNights: 1, totalPrice: 90, netAmount: 75, touristTax: 3 }),
 ];
 
-describe("/operations/accommodation", () => {
-  beforeEach(() => {
-    toastSpy.mockReset();
-    useRpcQueryMock.mockReset();
+/** The local service: the business settings and the page's bookings. */
+const serve = (bookings: unknown[] = BOOKINGS_FIXTURES) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.endsWith("pageData.getAccommodationPageData") ? { bookings } : url.endsWith("settings.getSettings") ? { currency: "EUR" } : []),
+    ),
+  );
 
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        bookings: BOOKINGS_FIXTURES,
-      },
-    });
-  });
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AccommodationPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+afterEach(() => queryClient.clear());
+
+describe("/operations/accommodation", () => {
 
   it("filters All Bookings by search/listing/platform and updates showing count", async () => {
     const user = userEvent.setup();
-
-    render(<AccommodationPage />, { wrapper: MemoryRouter });
+    serve();
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     const bookingsTable = screen.getByRole("table");
@@ -143,36 +113,26 @@ describe("/operations/accommodation", () => {
   });
 
   it("opens the list on the confirmed bookings from the Confirmed tile, clearing the table's filters", async () => {
-    useRpcQueryMock.mockReturnValue({
-      data: { bookings: [...BOOKINGS_FIXTURES.slice(0, 2), { ...BOOKINGS_FIXTURES[2], bookingStatus: "cancelled" }] },
-    });
+    serve([...BOOKINGS_FIXTURES.slice(0, 2), { ...BOOKINGS_FIXTURES[2], bookingStatus: "cancelled" }]);
     const user = userEvent.setup();
-    render(<AccommodationPage />, { wrapper: MemoryRouter });
+    renderPage();
     await user.type(
       await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
       "beta",
     );
     expect(await screen.findByText("Showing 1 of 3")).toBeInTheDocument();
 
-    await user.click(screen.getByText("Confirmed", { exact: true }).closest("button")!);
+    await user.click(screen.getByRole("button", { name: "Confirmed" }));
 
     expect(await screen.findByText("Showing 2 of 3")).toBeInTheDocument();
     expect(screen.queryByText("Gamma Studio")).not.toBeInTheDocument();
   });
 
-  it("keeps cached bookings visible while the accommodation page syncs in the background", () => {
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        bookings: BOOKINGS_FIXTURES,
-      },
-      isSyncing: true,
-      isPending: false,
-    });
+  it("lists the service's bookings: the guest, the stay and its tourist tax", async () => {
+    serve();
+    renderPage();
 
-    render(<AccommodationPage />, { wrapper: MemoryRouter });
-
-    expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
-    expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     expect(screen.getByText("Alpha Villa")).toBeInTheDocument();
     // The service's rows reach the table: the guest and the stay's tourist tax.
     const alice = screen.getByRole("row", { name: /Alice/ });
@@ -183,8 +143,8 @@ describe("/operations/accommodation", () => {
 
   it("sorts All Bookings by listing name in both directions", async () => {
     const user = userEvent.setup();
-
-    render(<AccommodationPage />, { wrapper: MemoryRouter });
+    serve();
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 

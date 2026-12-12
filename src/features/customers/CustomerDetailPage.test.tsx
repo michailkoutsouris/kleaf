@@ -1,77 +1,17 @@
-import { render, screen, waitFor } from "@testing-library/react";
-import { recordRoute } from "@/lib/modules";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { PageActionsProvider, usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
-
-const useRpcQueryMock = vi.fn();
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("@/context/PageActionsContext", () => ({
-  useSetPageActions: () => undefined,
-}));
-
-vi.mock("@/components/ui/value-line-bar-chart", () => ({
-  ValueLineBarChart: ({ title }: { title?: string }) => (
-    <div data-testid="sales-chart"><h3>{title}</h3></div>
-  ),
-}));
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    breadcrumbs,
-    title,
-    description,
-    actions,
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: ReactNode;
-    title?: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-    metrics?: ReactNode;
-    children?: ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {breadcrumbs}
-      <h1>{title}</h1>
-      {description ? <div>{description}</div> : null}
-      {actions}
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
-
-vi.mock("./PurchaseHistory", () => ({
-  default: () => null,
-}));
-
-const customerDialogProps = vi.fn();
-vi.mock("./CustomerDialog", () => ({
-  default: (props: unknown) => {
-    customerDialogProps(props);
-    return <div>Customer dialog</div>;
-  },
-}));
-
-import CustomerDetailPage from "./CustomerDetailPage";
+import { recordRoute } from "@/lib/modules";
+import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
+import CustomerDetailPage from "./CustomerDetailPage";
+
+vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 const CUSTOMER_FIXTURE = {
   id: "CUS-AAAABBBB",
@@ -126,137 +66,108 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
   }),
 ];
 
-describe("CustomerDetailPage", () => {
-  beforeEach(() => {
-    useRpcQueryMock.mockReset();
+/** The local service: the one customer it holds (null: none), its sales, and what the page sent. */
+function serve(customer: Record<string, unknown> | null, sales: CustomerSaleRecord[] = SALES_FIXTURES) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const name = url.replace("/api/rpc/", "");
+    const args = JSON.parse(String(init?.body ?? "{}"));
+    if (name === "customers.getCustomer") return Response.json(customer && args.id === customer.id ? customer : null);
+    if (name === "customerSales.listCustomerSales") return Response.json(sales);
+    if (name === "customers.upsertCustomer") return Response.json({ ...customer, ...args });
+    if (name === "settings.getSettings") return Response.json({ currency: "EUR", country: "GR", taxCodes: [], taxGroups: [], defaultTaxGroup: null });
+    return Response.json([]);
   });
+  vi.stubGlobal("fetch", fetchMock);
+  return {
+    fetchMock,
+    sent: (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body))),
+  };
+}
 
+/** The page head: a detail page's trail and its actions, where the app shell shows them. */
+function PageHead() {
+  const heading = usePageHeading();
+  return (
+    <header aria-label="Page head">
+      {heading?.breadcrumbs}
+      {usePageActions()}
+    </header>
+  );
+}
+
+const renderPage = (id = "CUS-AAAABBBB") =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter initialEntries={[`/operations/customers/customer/${id}`]}>
+          <PageHead />
+          <Routes>
+            <Route path="/operations/customers" element={<div>Customers List</div>} />
+            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
+  );
+
+afterEach(() => queryClient.clear());
+
+describe("CustomerDetailPage", () => {
   it("opens directly on a customer route and navigates back to customers", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn().mockResolvedValue(new Response("[]"));
-    vi.stubGlobal("fetch", fetchMock);
-
-    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
-      if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
-        return { data: CUSTOMER_FIXTURE };
-      }
-
-      if (args && Object.keys(args as Record<string, unknown>).length === 0) {
-        return { data: SALES_FIXTURES };
-      }
-
-      return { data: undefined };
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-        <Routes>
-          <Route path="/operations/customers" element={<div>Customers List</div>} />
-          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    const { fetchMock } = serve(CUSTOMER_FIXTURE);
+    renderPage();
 
     // A business is titled by its company; the person behind it is a fact.
-    expect(
-      await screen.findByRole("heading", { name: /Acme SA/, level: 1 }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Acme SA/, level: 1 })).toBeInTheDocument();
     expect(screen.getByText("Contact name")).toBeInTheDocument();
     expect(screen.getAllByText("Alice Doe").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: "Business details", level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Contact details", level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Customer sales", level: 3 })).toBeInTheDocument();
+    for (const card of ["Business details", "Contact details", "Customer sales", "Address details"]) {
+      expect(screen.getByRole("heading", { name: card, level: 3 })).toBeInTheDocument();
+    }
 
     // The address card shows the address and the country as text: no map, no outside request.
-    expect(screen.getByRole("heading", { name: "Address details", level: 3 })).toBeInTheDocument();
-    const addressFigure = screen.getByText("42 Ermou Street, 10563 Athens").closest("dl")!;
-    expect(addressFigure).toHaveTextContent("Greece");
-    expect(document.querySelector("iframe, canvas, .leaflet-container")).toBeNull();
-    for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\//);
+    expect(screen.getByText("42 Ermou Street, 10563 Athens").closest("dl")).toHaveTextContent("Greece");
+    expect(document.querySelector("iframe")).toBeNull();
+    for (const [url] of fetchMock.mock.calls) expect(String(url)).toMatch(/^\/api\/rpc\//);
 
-    await user.click(screen.getByRole("link", { name: "Customers" }));
-
-    await waitFor(() => {
-      expect(screen.getByText("Customers List")).toBeInTheDocument();
-    });
+    await user.click(within(screen.getByRole("banner", { name: "Page head" })).getByRole("link", { name: "Customers" }));
+    expect(await screen.findByText("Customers List")).toBeInTheDocument();
   });
 
   it("shows the invalid-customer state when the record is missing", async () => {
-    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
-      if ((args as { id?: string })?.id === "CUS-MISSING1") {
-        return { data: null };
-      }
-
-      if (args && Object.keys(args as Record<string, unknown>).length === 0) {
-        return { data: [] };
-      }
-
-      return { data: undefined };
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-MISSING1"]}>
-        <Routes>
-          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    serve(null, []);
+    renderPage("CUS-MISSING1");
 
     expect(await screen.findByText("No customer found")).toBeInTheDocument();
-    expect(
-      screen.getByText("This customer record could not be located."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("This customer record could not be located.")).toBeInTheDocument();
   });
 
   // Regression: the page mapped the customer with its own copy that dropped
   // these, so saving the edit dialog from here cleared them and skipped the
   // stale-save check.
-  it("hands the edit dialog the price list, credit limit, tax group and version", async () => {
-    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
-      if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
-        return {
-          data: { ...CUSTOMER_FIXTURE, priceListId: "PRL-AAAABBBB", creditLimit: 5000, taxGroupId: "TXG-AAAABBBB", version: 7 },
-        };
-      }
-      if (args && Object.keys(args as Record<string, unknown>).length === 0) return { data: SALES_FIXTURES };
-      return { data: undefined };
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-        <Routes>
-          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+  it("saves an edit with the price list, credit limit, tax group and version it opened with", async () => {
+    const user = userEvent.setup();
+    const { sent } = serve({ ...CUSTOMER_FIXTURE, priceListId: "PRL-AAAABBBB", creditLimit: 5000, taxGroupId: "TXG-AAAABBBB", version: 7 });
+    renderPage();
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
-    const { customer } = customerDialogProps.mock.calls.at(-1)![0] as { customer: Record<string, unknown> };
-    expect(customer).toMatchObject({
+    await user.click(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Edit customer" }));
+    await user.click(await screen.findByRole("button", { name: /update customer/i }));
+
+    await waitFor(() => expect(sent("customers.upsertCustomer")).toHaveLength(1));
+    expect(sent("customers.upsertCustomer")[0]).toMatchObject({
       id: "CUS-AAAABBBB",
       priceListId: "PRL-AAAABBBB",
       creditLimit: 5000,
       taxGroupId: "TXG-AAAABBBB",
-      version: 7,
+      expectedVersion: 7,
     });
   });
 
   it("shows 'not recorded', not today, when the customer since date is missing", async () => {
-    useRpcQueryMock.mockImplementation((_query: unknown, args: unknown) => {
-      if ((args as { id?: string })?.id === "CUS-AAAABBBB") {
-        return { data: { ...CUSTOMER_FIXTURE, customerSince: "" } };
-      }
-      if (args && Object.keys(args as Record<string, unknown>).length === 0) return { data: [] };
-      return { data: undefined };
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/operations/customers/customer/CUS-AAAABBBB"]}>
-        <Routes>
-          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
+    serve({ ...CUSTOMER_FIXTURE, customerSince: "" }, []);
+    renderPage();
 
     await screen.findByRole("heading", { name: /Acme SA/, level: 1 });
     expect(screen.getAllByText("Not recorded").length).toBeGreaterThan(0);

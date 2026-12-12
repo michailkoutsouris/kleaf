@@ -1,48 +1,44 @@
-import type { ReactNode } from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { setFormatOverride } from "@/lib/formats";
-import { setLanguage } from "@/lib/i18n";
+import { queryClient, refreshAfterChange } from "@/lib/query-client";
 import type { CalendarPageData } from "./calendar-events";
 import { preferenceKey } from "@/shared/preferences";
 
-const useRpcQueryMock = vi.fn();
-const saveCalendarMock = vi.hoisted(() => vi.fn());
 const changeViewMock = vi.fn();
-const navigateMock = vi.fn();
 
+// FullCalendar draws nothing in jsdom: a stand-in lists its events and, like
+// the real one, reports the dates it shows through datesSet when it steps.
 vi.mock("@fullcalendar/react", async () => {
   const React = await import("react");
-
+  type Props = {
+    events?: Array<{ id?: string; title?: string }>;
+    initialView?: string;
+    firstDay?: number;
+    locale?: string;
+    datesSet?: (arg: unknown) => void;
+  };
   return {
-    default: React.forwardRef<
-      { getApi: () => Record<string, () => void> },
-      {
-        events?: Array<{ id?: string; title?: string }>;
-        initialView?: string;
-        firstDay?: number;
-        locale?: string;
-      }
-    >(({ events = [], initialView, firstDay, locale }, ref) => {
-      React.useImperativeHandle(ref, () => ({
-        getApi: () => ({
-          changeView: changeViewMock,
-          prev: navigateMock,
-          next: navigateMock,
-          today: navigateMock,
-          updateSize: () => undefined,
-        }),
-      }));
-
+    default: React.forwardRef<{ getApi: () => Record<string, unknown> }, Props>((props, ref) => {
+      const latest = React.useRef(props);
+      latest.current = props;
+      React.useImperativeHandle(ref, () => {
+        let shown = new Date();
+        const step = (months: number) => {
+          shown = new Date(shown.getFullYear(), shown.getMonth() + months, 1);
+          latest.current.datesSet?.({ start: shown, view: { type: latest.current.initialView, title: "", calendar: { getDate: () => shown } } });
+        };
+        return {
+          getApi: () => ({ changeView: changeViewMock, prev: () => step(-1), next: () => step(1), today: () => undefined, updateSize: () => undefined }),
+        };
+      });
+      const { events = [], initialView, firstDay, locale } = props;
       return (
-        <div
-          data-testid="full-calendar"
-          data-view={initialView}
-          data-first-day={firstDay}
-          data-locale={locale}
-        >
+        <div data-testid="full-calendar" data-view={initialView} data-first-day={firstDay} data-locale={locale}>
           {events.map((event) => (
             <div key={event.id}>{event.title}</div>
           ))}
@@ -52,54 +48,7 @@ vi.mock("@fullcalendar/react", async () => {
   };
 });
 
-// The page's actions go to the top bar; here the mocked shell shows them.
-const pageActions = vi.hoisted(() => ({ current: null as ReactNode }));
-vi.mock("@/context/PageActionsContext", () => ({
-  useSetPageActions: (actions: ReactNode) => {
-    pageActions.current = actions;
-  },
-}));
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("./calendar-storage", () => ({
-  saveCalendarEvent: vi.fn(),
-  deleteCalendarEvent: vi.fn(),
-  saveCalendar: (...args: unknown[]) => saveCalendarMock(...args),
-  deleteCalendar: vi.fn(),
-}));
-
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: ReactNode;
-    title?: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-    metrics?: ReactNode;
-    children?: ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {pageActions.current}
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
 
 import CalendarPage from "./CalendarPage";
 
@@ -169,87 +118,101 @@ const CALENDAR_DATA: CalendarPageData = {
   },
 };
 
+/**
+ * The local service: `answer` gives the calendar page's data for a range (a
+ * Response is a refusal). Returns what the page sent to an RPC.
+ */
+function serve(answer: (range: { from: string; to: string }) => CalendarPageData | Response = () => CALENDAR_DATA) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const args = JSON.parse(String(init?.body ?? "{}"));
+    if (url.endsWith("calendar.listCalendarPageData")) {
+      const data = answer(args);
+      return data instanceof Response ? data : Response.json(data);
+    }
+    if (url.endsWith("calendar.upsertCalendar")) return Response.json({ id: args.id, title: args.title });
+    return Response.json(url.endsWith("settings.getSettings") ? { currency: "EUR" } : []);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
+}
+
+const offline = () => Response.json({ code: "INTERNAL_ERROR", message: "offline" }, { status: 500 });
+
+/** The page head's actions, where the app shell shows them. */
+const PageHead = () => <header aria-label="Page head">{usePageActions()}</header>;
+
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <PageHead />
+        <CalendarPage />
+      </PageActionsProvider>
+    </QueryClientProvider>,
+  );
+
 describe("/operations/calendar", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    window.localStorage.removeItem(preferenceKey("calendarView"));
-    changeViewMock.mockReset();
-    navigateMock.mockReset();
-    useRpcQueryMock.mockReset();
-    useRpcQueryMock.mockReturnValue({
-      data: CALENDAR_DATA,
-      isPending: false,
-      hasResolvedOnce: true,
-    });
+  beforeEach(() => window.localStorage.removeItem(preferenceKey("calendarView")));
+  afterEach(() => {
+    queryClient.clear();
+    setFormatOverride(null);
   });
 
   it("counts the events shown and shows only default-visible calendars initially", async () => {
-    render(<CalendarPage />);
+    serve();
+    renderPage();
 
     // The server's upcoming count stays in view beside what is shown.
     expect(await screen.findByText("Showing 2 of 3 events · Upcoming: 2")).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
-      expect(screen.getByText("Team planning")).toBeInTheDocument();
-    });
+    expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
+    expect(screen.getByText("Team planning")).toBeInTheDocument();
     expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
   });
 
   it("filters rendered events from calendar checkboxes and search", async () => {
     const user = userEvent.setup();
-
-    render(<CalendarPage />);
-
-    await waitFor(() => {
-      expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
-    });
+    serve();
+    renderPage();
+    await screen.findByText("Sale: Anna");
 
     // Faceted "Calendars" filter — a popover of option rows, not a menu.
     // expanded:false picks the popover trigger over its own "Clear" reset.
-    await user.click(
-      screen.getByRole("button", { name: /Calendars/, expanded: false }),
-    );
+    await user.click(screen.getByRole("button", { name: /Calendars/, expanded: false }));
     await user.click(await screen.findByRole("option", { name: /Sales/ }));
     await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.queryByText("Sale: Anna")).not.toBeInTheDocument();
-      expect(screen.getByText("Team planning")).toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.queryByText("Sale: Anna")).not.toBeInTheDocument());
+    expect(screen.getByText("Team planning")).toBeInTheDocument();
 
     // Search is collapsed behind its button until opened.
     await user.click(screen.getByRole("button", { name: "Search" }));
     await user.type(screen.getByPlaceholderText("Search events"), "office");
 
-    await waitFor(() => {
-      expect(screen.getByText("Team planning")).toBeInTheDocument();
-      expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(screen.getByText("Team planning")).toBeInTheDocument());
+    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
   });
 
   it("starts the week on the format locale's first day and formats in that locale", async () => {
+    serve();
     setFormatOverride("en-US");
-    const { unmount } = render(<CalendarPage />);
+    const { unmount } = renderPage();
     const calendar = await screen.findByTestId("full-calendar");
     expect(calendar).toHaveAttribute("data-first-day", "0");
     expect(calendar).toHaveAttribute("data-locale", "en-US");
     unmount();
 
     setFormatOverride("de-DE");
-    render(<CalendarPage />);
+    renderPage();
     expect(await screen.findByTestId("full-calendar")).toHaveAttribute("data-first-day", "1");
-    setFormatOverride(null);
   });
 
   it("changes FullCalendar views from the shared view controls, with no staff timeline", async () => {
     const user = userEvent.setup();
+    serve();
+    renderPage();
+    await screen.findByTestId("full-calendar");
 
-    render(<CalendarPage />);
-
-    expect(
-      screen.getAllByRole("radio").map((radio) => radio.textContent),
-    ).toEqual(["Month", "Week", "Day", "Agenda"]);
+    expect(screen.getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Month", "Week", "Day", "Agenda"]);
     await user.click(screen.getByRole("radio", { name: "Month" }));
     expect(changeViewMock).toHaveBeenCalledWith("dayGridMonth");
 
@@ -258,76 +221,60 @@ describe("/operations/calendar", () => {
   });
 
   it("shows a newly added local calendar's events, as it shows by default", async () => {
-    const { rerender } = render(<CalendarPage />);
+    let data = CALENDAR_DATA;
+    serve(() => data);
+    renderPage();
     await screen.findByText("Team planning");
 
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        ...CALENDAR_DATA,
-        calendars: [
-          ...CALENDAR_DATA.calendars,
-          { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 1 },
-        ],
-        events: [
-          ...CALENDAR_DATA.events,
-          {
-            id: "custom:CAL-002",
-            calendarId: "CLS-1",
-            title: "Lift inspection",
-            start: "2026-05-04",
-            allDay: true,
-            editable: true,
-            source: "custom",
-            recordId: "CAL-002",
-          },
-        ],
-      },
-      isPending: false,
-      hasResolvedOnce: true,
-    });
-    rerender(<CalendarPage />);
+    data = {
+      ...CALENDAR_DATA,
+      calendars: [...CALENDAR_DATA.calendars, { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 1 }],
+      events: [
+        ...CALENDAR_DATA.events,
+        { id: "custom:CAL-002", calendarId: "CLS-1", title: "Lift inspection", start: "2026-05-04", allDay: true, editable: true, source: "custom", recordId: "CAL-002" },
+      ],
+    };
+    // The service announces the commit, as it does for every write.
+    act(() => refreshAfterChange("records"));
 
     expect(await screen.findByText("Lift inspection")).toBeInTheDocument();
     expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
   });
 
   it("keeps the last range's events under the stale-data notice when a new range fails", async () => {
-    const { rerender } = render(<CalendarPage />);
+    const user = userEvent.setup();
+    const first = { from: "", to: "" };
+    serve((range) => {
+      if (!first.from) Object.assign(first, range);
+      return range.from === first.from ? CALENDAR_DATA : offline();
+    });
+    renderPage();
     await screen.findByText("Team planning");
 
-    // A new range's failed query has no data: placeholderData only covers pending.
-    useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
-    rerender(<CalendarPage />);
+    await user.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
+    expect(await screen.findByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
     expect(screen.getByText("Team planning")).toBeInTheDocument();
     expect(screen.queryByText("Unable to load data. Please try again.")).not.toBeInTheDocument();
   });
 
-  it("shows the error state when the first load fails", () => {
-    useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
-    render(<CalendarPage />);
+  it("shows the error state when the first load fails", async () => {
+    serve(offline);
+    renderPage();
 
-    expect(screen.getByText("Unable to load data. Please try again.")).toBeInTheDocument();
+    expect(await screen.findByText("Unable to load data. Please try again.")).toBeInTheDocument();
   });
 
   it("lists only the local calendars and saves an edit to one with its version", async () => {
     const user = userEvent.setup();
-    saveCalendarMock.mockResolvedValue({ id: "CLS-1", title: "Garage" });
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        ...CALENDAR_DATA,
-        calendars: [
-          ...CALENDAR_DATA.calendars,
-          { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 3 },
-        ],
-      },
-      isPending: false,
-      hasResolvedOnce: true,
-    });
+    const sent = serve(() => ({
+      ...CALENDAR_DATA,
+      calendars: [...CALENDAR_DATA.calendars, { id: "CLS-1", title: "Workshop", color: "#0f766e", defaultVisible: true, version: 3 }],
+    }));
+    renderPage();
+    await screen.findByText("Team planning");
 
-    render(<CalendarPage />);
-    await user.click(screen.getByRole("button", { name: "Local calendars" }));
+    await user.click(within(screen.getByRole("banner", { name: "Page head" })).getByRole("button", { name: "Local calendars" }));
     const dialog = await screen.findByRole("dialog", { name: "Local calendars" });
     expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Workshop"]);
 
@@ -339,45 +286,30 @@ describe("/operations/calendar", () => {
     await user.click(within(form).getByRole("button", { name: /Save/ }));
 
     await waitFor(() =>
-      expect(saveCalendarMock).toHaveBeenCalledWith({
-        id: "CLS-1",
-        expectedVersion: 3,
-        title: "Garage",
-        color: "#0f766e",
-        defaultVisible: false,
-      }),
+      expect(sent("calendar.upsertCalendar")).toEqual([
+        { id: "CLS-1", expectedVersion: 3, title: "Garage", color: "#0f766e", defaultVisible: false, clientMutationId: expect.any(String) },
+      ]),
     );
   });
 
   it("restores and persists the cached calendar view", async () => {
     const user = userEvent.setup();
+    serve();
     window.localStorage.setItem(preferenceKey("calendarView"), JSON.stringify("dayGridMonth"));
+    renderPage();
 
-    render(<CalendarPage />);
-
-    expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
-      "data-view",
-      "dayGridMonth",
-    );
+    expect(await screen.findByTestId("full-calendar")).toHaveAttribute("data-view", "dayGridMonth");
 
     await user.click(screen.getByRole("radio", { name: "Day" }));
 
-    expect(window.localStorage.getItem(preferenceKey("calendarView"))).toBe(
-      JSON.stringify("timeGridDay"),
-    );
+    expect(window.localStorage.getItem(preferenceKey("calendarView"))).toBe(JSON.stringify("timeGridDay"));
   });
 
   it("opens on the week view when the cached view was the removed staff timeline", async () => {
-    window.localStorage.setItem(
-      preferenceKey("calendarView"),
-      JSON.stringify("resourceTimelineMonth"),
-    );
+    serve();
+    window.localStorage.setItem(preferenceKey("calendarView"), JSON.stringify("resourceTimelineMonth"));
+    renderPage();
 
-    render(<CalendarPage />);
-
-    expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
-      "data-view",
-      "timeGridWeek",
-    );
+    expect(await screen.findByTestId("full-calendar")).toHaveAttribute("data-view", "timeGridWeek");
   });
 });
