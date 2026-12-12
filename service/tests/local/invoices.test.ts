@@ -60,7 +60,7 @@ async function invoicingFile() {
     paymentMethod: "cash",
     items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 50 }],
   });
-  return file;
+  return { ...file, individual, consulting };
 }
 
 describe("invoicing a customer sale", () => {
@@ -91,6 +91,20 @@ describe("invoicing a customer sale", () => {
     // 200 tax-included under the 24% default group.
     expect(invoice.totals).toMatchObject({ netAmount: 161.29, vatAmount: 38.71, grossAmount: 200 });
     expect(invoice.lineItems).toEqual([expect.objectContaining({ vatRate: 24, netAmount: 161.29, vatAmount: 38.71, grossAmount: 200 })]);
+  });
+
+  it("copies each sale line's quantity as sold, half an hour included", async () => {
+    const { service, individual, consulting } = await invoicingFile();
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      id: "SAL-INV00003",
+      customerId: individual.publicId,
+      date: "2026-03-03",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: consulting.id, quantity: 0.5, unitPrice: 50 }],
+    });
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00003" });
+
+    expect(receipt.lineItems).toEqual([expect.objectContaining({ quantity: 0.5, grossAmount: 25 })]);
   });
 
   it("issues an individual's sale as a receipt in its own series", async () => {

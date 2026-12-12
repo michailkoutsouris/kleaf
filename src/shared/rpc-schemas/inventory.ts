@@ -1,17 +1,17 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
 import { amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, keyText, referenceText } from "./common";
-import { MONEY_MAX } from "../currency";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../field-limits";
 import { OPENING_STOCK_IMPORT_FIELDS } from "../import-fields";
+import { QUANTITY } from "../rounding";
 
 // Items and suppliers are active or inactive (their isActive column).
 export const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nullable();
 
 /** A stock threshold or quantity the owner types: none or more, within an amount's bound. */
-const stockLevel = z.number().min(0).max(MONEY_MAX);
+const stockLevel = z.number().min(0).max(QUANTITY.max);
 
 export const itemSupplierLink = z
   .object({

@@ -11,5 +11,14 @@ export function roundTo(value: number, decimals: number): number {
 /** An amount to the cent. */
 export const roundMoney = (value: number): number => roundTo(value, 2);
 
-/** A stock quantity to three places (grams, millilitres). */
-export const roundQuantity = (value: number): number => roundTo(value, 3);
+/**
+ * A quantity's one definition, for every line, stock level and count: three
+ * places (grams, millilitres), so the smallest is 0.001, up to `max`.
+ */
+export const QUANTITY = { decimals: 3, min: 0.001, max: 99_999_999 } as const;
+
+/** A quantity to its three places. */
+export const roundQuantity = (value: number): number => roundTo(value, QUANTITY.decimals);
+
+/** A quantity input's bounds and step; a field where none is a valid answer (a count) sets `min={0}` after it. */
+export const QUANTITY_INPUT = { min: QUANTITY.min, max: QUANTITY.max, step: QUANTITY.min } as const;

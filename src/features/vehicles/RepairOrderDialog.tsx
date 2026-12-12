@@ -53,7 +53,7 @@ import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
-import { roundMoney } from "@/shared/rounding";
+import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
@@ -623,8 +623,7 @@ const RepairOrderDialog = ({
                       <NumberInput
                         id={`${uid}-repair-line-quantity-${index}`}
                         inputMode="decimal"
-                        min="0"
-                        step="0.01"
+                        {...QUANTITY_INPUT}
                         value={line.quantity}
                         onChange={(event) => updateLine(index, { quantity: event.target.value })}
                       />

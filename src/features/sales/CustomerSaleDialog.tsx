@@ -47,9 +47,9 @@ import { customerSaleSchema } from "./form-schemas";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
-import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
@@ -440,9 +440,7 @@ const CustomerSaleDialog = ({
                         </FieldLabel>
                         <NumberInput
                           id={`${uid}-sale-line-quantity-${index}`}
-                          min="0.0001"
-                          max={MONEY_MAX}
-                          step="0.01"
+                          {...QUANTITY_INPUT}
                           value={row.quantity}
                           onChange={(e) => {
                             updateItemRow(index, { quantity: e.target.value });

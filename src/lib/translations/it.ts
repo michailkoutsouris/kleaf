@@ -1344,7 +1344,6 @@ export const it: Record<string, string> = {
   "Amount cannot be negative": "L'importo non può essere negativo",
   "Total sales must equal cash sales plus card sales": "Il totale delle vendite deve essere uguale alla somma delle vendite in contanti e con carta",
   "Quantity too large": "Quantità troppo elevata",
-  "Quantity must be greater than 0": "La quantità deve essere maggiore di 0",
   "First name is required": "Il nome è obbligatorio",
   "Last name is required": "Il cognome è obbligatorio",
   "VIN must be 17 characters": "Il VIN deve contenere 17 caratteri",

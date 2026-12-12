@@ -1343,7 +1343,6 @@ export const el: Record<string, string> = {
   "Amount cannot be negative": "Το ποσό δεν μπορεί να είναι αρνητικό",
   "Total sales must equal cash sales plus card sales": "Οι συνολικές πωλήσεις πρέπει να ισούνται με το άθροισμα των πωλήσεων μετρητών και κάρτας",
   "Quantity too large": "Η ποσότητα είναι πολύ μεγάλη",
-  "Quantity must be greater than 0": "Η ποσότητα πρέπει να είναι μεγαλύτερη από 0",
   "First name is required": "Το όνομα είναι υποχρεωτικό",
   "Last name is required": "Το επώνυμο είναι υποχρεωτικό",
   "VIN must be 17 characters": "Ο VIN πρέπει να είναι 17 χαρακτήρες",

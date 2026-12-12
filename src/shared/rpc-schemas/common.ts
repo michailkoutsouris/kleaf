@@ -9,6 +9,7 @@
 import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
+import { QUANTITY } from "../rounding";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE } from "../schedule";
@@ -81,6 +82,11 @@ export const amount = money.min(0, "Amount cannot be negative");
  * wider than one typed amount, since many lines add up past it.
  */
 export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
+/** A document line's quantity: at least the smallest unit (QUANTITY), so rounding never turns it into none. */
+export const lineQuantity = z
+  .number({ invalid_type_error: "Quantity must be greater than zero" })
+  .min(QUANTITY.min, "Quantity must be greater than zero")
+  .max(QUANTITY.max, "Quantity is too large");
 /** A percentage: a tax rate or a discount, 0 to 100. */
 export const percent = z.number().finite().min(0).max(100);
 

@@ -42,7 +42,7 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
-import { roundMoney } from "@/shared/rounding";
+import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { maxLengths } from "@/lib/validation";
 import { purchaseOrderSchema } from "./form-schemas";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -50,7 +50,6 @@ import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
-import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
 
@@ -471,9 +470,7 @@ const PurchaseOrderDialog = ({
                           <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
                           <NumberInput
                             id={`${uid}-po-line-qty-${lineId}`}
-                            min="1"
-                            max={MONEY_MAX}
-                            step="1"
+                            {...QUANTITY_INPUT}
                             value={item.quantityOrdered}
                             onChange={(e) => handleItemChange(lineId, "quantityOrdered", Number(e.target.value))}
                             disabled={isReadOnly}

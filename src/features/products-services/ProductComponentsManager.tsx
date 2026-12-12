@@ -32,6 +32,7 @@ import { Figure } from "@/components/ui/figure";
 import { componentCost } from "@/shared/margin";
 import { MarginFigure } from "./MarginFigure";
 import { errorToast } from "@/lib/errors";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -210,8 +211,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                   </TableCell>
                   <TableCell>
                     <NumberInput
-                      min="0.001"
-                      step="0.001"
+                      {...QUANTITY_INPUT}
                       value={component.quantityRequired}
                       onChange={(e) => {
                         const quantityRequired = Number(e.target.value);

@@ -53,12 +53,12 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
-import { MONEY_MAX } from "@/shared/currency";
 import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/features/products-services/MarginFigure";
 import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 import { type TrackingMode } from "@/shared/vocabularies";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -562,9 +562,8 @@ const InventoryItemDialog = ({
                 <FieldLabel htmlFor={`${uid}-currentStock`}>{t("Initial Stock")}</FieldLabel>
                 <NumberInput
                   id={`${uid}-currentStock`}
-                  min="0"
-                  max={MONEY_MAX}
-                  step="0.01"
+                  {...QUANTITY_INPUT}
+                  min={0}
                   value={currentStock}
                   onChange={(e) => setCurrentStock(e.target.value)}
                 />
@@ -575,9 +574,8 @@ const InventoryItemDialog = ({
               <FieldLabel htmlFor={`${uid}-minimumStock`}>{t("Minimum Stock")}</FieldLabel>
               <NumberInput
                 id={`${uid}-minimumStock`}
-                min="0"
-                max={MONEY_MAX}
-                step="0.01"
+                {...QUANTITY_INPUT}
+                min={0}
                 value={minimumStock}
                 onChange={(e) => setMinimumStock(e.target.value)}
               />
@@ -587,9 +585,8 @@ const InventoryItemDialog = ({
               <FieldLabel htmlFor={`${uid}-reorderQuantity`}>{t("Reorder Quantity")}</FieldLabel>
               <NumberInput
                 id={`${uid}-reorderQuantity`}
-                min="1"
-                max={MONEY_MAX}
-                step="1"
+                {...QUANTITY_INPUT}
+                min={0}
                 value={reorderQuantity}
                 onChange={(e) => setReorderQuantity(e.target.value)}
               />

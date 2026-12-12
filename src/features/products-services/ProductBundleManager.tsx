@@ -22,6 +22,7 @@ import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
 import { NOTES_MAX } from "@/shared/field-limits";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface ProductBundleManagerProps {
   product: StoreCatalogItem;
@@ -139,8 +140,7 @@ export default function ProductBundleManager({
                 <TableCell>{CATALOG_ITEM_TYPE.label(component.childProductType)}</TableCell>
                 <TableCell>
                   <NumberInput
-                    min="0.001"
-                    step="0.001"
+                    {...QUANTITY_INPUT}
                     value={component.quantityRequired}
                     onChange={(event) => {
                       const quantityRequired = Number(event.target.value);

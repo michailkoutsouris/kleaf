@@ -1878,6 +1878,12 @@ untouched.
   currency: `min` 0, `max` `MONEY_MAX`, `step` 0.01 and the business currency
   are its defaults, so a field passes only a real deviation (a part payment's
   `max`, a unit price's finer `min`).
+- **A quantity has one definition**, `QUANTITY` in `src/shared/rounding.ts`:
+  three places (`roundQuantity`), at least 0.001, at most `QUANTITY.max`. A
+  quantity field spreads `QUANTITY_INPUT` on its `NumberInput` (a count or a
+  stock level, where none is an answer, adds `min={0}`), a document line's
+  argument is `lineQuantity` (`rpc-schemas/common.ts`), and a document copies
+  the sale's quantity unchanged.
 - **A dialog with money says so.** `FormDialogShell` takes `showsMoney` on any
   dialog that holds a price field, an amount, a document, an export or raw
   figures from a file. While the mode is on such a dialog is never drawn: it

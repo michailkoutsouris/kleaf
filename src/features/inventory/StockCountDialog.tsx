@@ -13,6 +13,7 @@ import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
 import { CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -119,8 +120,8 @@ const StockCountDialog = ({
               <div className="flex items-center gap-2">
                 <NumberInput
                   id={`${uid}-countedQuantity`}
-                  min="0"
-                  step="0.01"
+                  {...QUANTITY_INPUT}
+                  min={0}
                   value={countedQuantity}
                   onChange={(event) => setCountedQuantity(event.target.value)}
                   aria-required="true"

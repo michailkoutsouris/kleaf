@@ -1,7 +1,6 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import { amount, calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
-import { MONEY_MAX } from "../currency";
+import { amount, calendarDate, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../field-limits";
@@ -18,9 +17,6 @@ const listPurchaseOrders = z
     to: calendarDate.optional().nullable(),
   })
   .passthrough();
-
-/** A quantity ordered or received: more than none, within an amount's bound. */
-const lineQuantity = z.number().min(0.0001).max(MONEY_MAX);
 
 export const orderLineItem = z
   .object({

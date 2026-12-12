@@ -26,6 +26,7 @@ import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, CheckIcon } from "@/com
 import { stockAdjustmentSchema } from "./form-schemas";
 import { errorToast } from "@/lib/errors";
 import { STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
+import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface StockAdjustmentDialogProps {
   open: boolean;
@@ -236,8 +237,8 @@ const StockAdjustmentDialog = ({
                 <div className="flex items-center gap-2">
                   <NumberInput
                     id={`${uid}-quantity`}
-                    min="0"
-                    step="0.01"
+                    {...QUANTITY_INPUT}
+                    min={0}
                     value={quantity}
                     onChange={(e) => {
                       setValue("quantity", e.target.value);

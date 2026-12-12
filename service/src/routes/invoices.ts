@@ -342,7 +342,7 @@ const saleLineDescription = (language: Language, item: CustomerSaleItem) =>
 export function saleDocumentLines(items: CustomerSaleItem[], language: Language): LineSnapshot[] {
   return items.map((item) => taxedLine({
     id: item.publicId, description: saleLineDescription(language, item),
-    quantity: Math.max(1, Number(item.quantity ?? 1)), unit: item.unitLabel ?? DEFAULT_UNIT,
+    quantity: Number(item.quantity), unit: item.unitLabel ?? DEFAULT_UNIT,
     unitPrice: moneyOrZero(Number(item.unitPrice ?? 0)), discountAmount: moneyOrZero(Number(item.discountAmount ?? 0)),
     notes: item.notes ?? undefined,
   }, item));
@@ -672,7 +672,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
     const lines: LineSnapshot[] = items.map((item) => ({
       id: item.publicId,
       description: saleLineDescription(language, item),
-      quantity: Math.max(1, Number(item.quantity ?? 1)),
+      quantity: Number(item.quantity),
       unit: item.unitLabel ?? DEFAULT_UNIT,
       unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],
     }));
