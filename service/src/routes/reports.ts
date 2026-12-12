@@ -309,8 +309,8 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
   return out;
 }
 
-/** Sanitized catalog for the builder UI (labels + kinds only, no SQL). */
-const getReportSchema = defineHandler("reports.getReportSchema", async () => {
+/** Sanitized catalog for the builder UI (labels + kinds only, no SQL); its labels are English keys the window words. */
+export function reportCatalog() {
   const sources = Object.entries(SOURCE_REGISTRY).map(([key, src]) => ({
     key,
     label: src.label,
@@ -332,7 +332,9 @@ const getReportSchema = defineHandler("reports.getReportSchema", async () => {
     hasDate: true,
   }));
   return { sources, chartTypes: REPORT_CHART_TYPES.values, countMetric: COUNT_METRIC };
-});
+}
+
+const getReportSchema = defineHandler("reports.getReportSchema", async () => reportCatalog());
 
 /** Distinct values for a filterable dimension, with resolved FK labels. */
 const getFilterOptions = defineHandler("reports.getFilterOptions", async ({ db, args }) => {

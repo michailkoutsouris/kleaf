@@ -22,11 +22,14 @@ type CalendarSourceRow = typeof calendarSources.$inferSelect;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
 type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
+/** What an operation event is, as an English key the window words (service/tests/blocker-labels.test.ts checks each is translated). */
+export const CALENDAR_EVENT_LABELS = ["Customer since", "Last purchase", "Sale", "Register closure", "Booking", "Appointment", "Rental", "Acquired", "Listed", "Sold"] as const;
+
 type CalendarEventProjection = {
   id: string; calendarId: CalendarId; title: string; start: string; end?: string; allDay: boolean;
   editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: CalendarRecordTable;
   /** An operation event's kind, an English key the window words before `title` (the record's name). */
-  label?: string;
+  label?: (typeof CALENDAR_EVENT_LABELS)[number];
   /** Where the event's record opens. */
   link?: Link;
   status?: string; description?: string; location?: string; color?: string;
