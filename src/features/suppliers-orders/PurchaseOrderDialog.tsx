@@ -83,7 +83,7 @@ const PurchaseOrderDialog = ({
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const form = useFormErrors<"supplierId" | "items">();
   const { fields, errors } = form;
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);
   // An order being edited shows its skeleton until its saved values are in the
@@ -149,13 +149,13 @@ const PurchaseOrderDialog = ({
   const isEditingExpense = order?.kind === "expense";
 
   // The form takes the order's saved values once they arrive; a new order starts blank.
-  useFormFill(open, [order, fullOrder, organizationCurrency], () => {
+  useFormFill(open, [order, fullOrder, businessCurrency], () => {
     form.reset();
     setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
     setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
     setExpectedDate(fullOrder?.expectedDate || "");
     setStatus(fullOrder?.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
-    setCurrency(fullOrder?.currency || organizationCurrency);
+    setCurrency(fullOrder?.currency || businessCurrency);
     setShippingCost(String(fullOrder?.shippingCost || 0));
     setDiscountAmount(String(fullOrder?.discountAmount || 0));
     setPaymentStatus(fullOrder?.paymentStatus || "unpaid");
@@ -169,7 +169,7 @@ const PurchaseOrderDialog = ({
   });
 
   // An order is in its supplier's currency, else the business currency.
-  const formatCurrency = (amount: number) => formatMoney(amount, currency || organizationCurrency);
+  const formatCurrency = (amount: number) => formatMoney(amount, currency || businessCurrency);
 
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(items.map((i) => i.itemId));
@@ -247,7 +247,7 @@ const PurchaseOrderDialog = ({
       expectedDate: expectedDate || undefined,
       shippingCost: Number(shippingCost) || 0,
       discountAmount: Number(discountAmount) || 0,
-      currency: (currency ?? "").trim() || organizationCurrency || "",
+      currency: (currency ?? "").trim() || businessCurrency || "",
       // An expense keeps its payment status; payment is managed on Expenses.
       paymentStatus,
       notes: notes.trim() || undefined,
@@ -379,7 +379,7 @@ const PurchaseOrderDialog = ({
   ];
 
   const itemsError = errors.items;
-  const currencyCode = currency || organizationCurrency;
+  const currencyCode = currency || businessCurrency;
 
   return (
     <FormDialogShell showsMoney fields={fields}
@@ -580,7 +580,7 @@ const PurchaseOrderDialog = ({
               shipping={Number(shippingCost)}
               tax={taxAmount}
               total={total}
-              currency={currency || organizationCurrency}
+              currency={currency || businessCurrency}
             />
           </FieldSection>
 

@@ -51,7 +51,7 @@ test("with pounds as the business currency, no screen shows a euro sign", async 
   await addCustomer(page, "Anna Pound");
 
   await setBusinessCurrency(page, "GBP");
-  await expect(page.locator("#organizationCurrency")).toContainText("GBP");
+  await expect(page.locator("#businessCurrency")).toContainText("GBP");
 
   // The business currency is kept in the business file, across a lock.
   await clickMenu(app, "lock");

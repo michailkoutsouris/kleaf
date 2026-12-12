@@ -51,7 +51,7 @@ const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 
 const SalesPage = () => {
   const { timeZone } = useBusiness();
-  const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useBusinessCurrency();
+  const { currencyCode: businessCurrency, formatAmount: formatVatAmount } = useBusinessCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
     sale?: CustomerSaleRecord;
@@ -302,7 +302,7 @@ const SalesPage = () => {
               loading={agingLoading}
               error={agingError && aging === undefined ? t("Please try again.") : undefined}
               onRetry={() => void reloadAging()}
-              currency={organizationCurrency}
+              currency={businessCurrency}
             />
           </TabsContent>
 

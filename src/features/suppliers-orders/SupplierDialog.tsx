@@ -54,7 +54,7 @@ const SupplierDialog = ({
   const uid = useId();
   const form = useFormErrors();
   const { fields } = form;
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [name, setName] = useState("");
@@ -119,7 +119,7 @@ const SupplierDialog = ({
         : SUPPLIER_DEFAULTS.paymentMethod,
     );
     setCreditLimit(supplier?.creditLimit?.toString() || "");
-    setCurrency(supplier?.currency || organizationCurrency);
+    setCurrency(supplier?.currency || businessCurrency);
     setBankName(supplier?.bankName || "");
     setBankIban(supplier?.bankIban || "");
   });
@@ -196,7 +196,7 @@ const SupplierDialog = ({
         paymentTerms,
         paymentMethod,
         creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
-        currency: (currency ?? "").trim() || organizationCurrency || undefined,
+        currency: (currency ?? "").trim() || businessCurrency || undefined,
         bankName: bankName.trim() || undefined,
         bankIban: bankIban.toUpperCase().trim() || undefined,
         contacts: contacts

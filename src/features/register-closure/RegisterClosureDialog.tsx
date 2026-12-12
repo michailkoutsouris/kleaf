@@ -100,7 +100,7 @@ const RegisterClosureDialog = ({
 }: RegisterClosureDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: organizationCurrency, formatAmount } = useBusinessCurrency();
+  const { currencyCode: businessCurrency, formatAmount } = useBusinessCurrency();
   const [loading, setLoading] = useState(false);
   // Optional shortcut: the day's measured income (Z total + unregistered
   // cash). Pure client math — autofills Closing Cash, nothing is stored.
@@ -347,7 +347,7 @@ const RegisterClosureDialog = ({
                   variance={
                     hasCash ? roundMoney(declaredCash - expectedDay.cashSales) : null
                   }
-                  currencyCode={organizationCurrency}
+                  currencyCode={businessCurrency}
                 />
               ) : null}
             </Field>
@@ -371,7 +371,7 @@ const RegisterClosureDialog = ({
                   variance={
                     hasCard ? roundMoney(declaredCard - expectedDay.cardSales) : null
                   }
-                  currencyCode={organizationCurrency}
+                  currencyCode={businessCurrency}
                 />
               ) : null}
             </Field>
@@ -395,7 +395,7 @@ const RegisterClosureDialog = ({
                   variance={
                     hasTotal ? roundMoney(declaredTotal - expectedDay.totalSales) : null
                   }
-                  currencyCode={organizationCurrency}
+                  currencyCode={businessCurrency}
                 />
               ) : null}
             </Field>
@@ -448,7 +448,7 @@ const RegisterClosureDialog = ({
               <ReconciliationHint
                 expected={expectedDrawer}
                 variance={drawerVariance}
-                currencyCode={organizationCurrency}
+                currencyCode={businessCurrency}
               />
               {hasClosing ? (
                 <div className="flex items-center gap-2">

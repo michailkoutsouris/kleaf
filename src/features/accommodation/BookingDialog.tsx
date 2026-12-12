@@ -70,10 +70,10 @@ const BookingDialog = ({
   const [netAmount, setNetAmount] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const touristTaxLabel = useTouristTaxLabel();
 
-  useFormFill(open, [booking?.id, organizationCurrency], () => {
+  useFormFill(open, [booking?.id, businessCurrency], () => {
     form.reset();
     if (booking) {
       setPropertyName(booking.propertyName || "");
@@ -92,7 +92,7 @@ const BookingDialog = ({
       setNumNights(booking.numNights?.toString() || "");
       setNumGuests(booking.numGuests?.toString() || "");
       setTotalPrice(booking.totalPrice?.toString() || "");
-      setCurrency(booking.currency || organizationCurrency);
+      setCurrency(booking.currency || businessCurrency);
       setTouristTax(booking.touristTax?.toString() || "");
       setGuestServiceFee(booking.guestServiceFee?.toString() || "");
       setHostServiceFee(booking.hostServiceFee?.toString() || "");
@@ -112,7 +112,7 @@ const BookingDialog = ({
       setNumNights("");
       setNumGuests("");
       setTotalPrice("");
-      setCurrency(organizationCurrency);
+      setCurrency(businessCurrency);
       setTouristTax("");
       setGuestServiceFee("");
       setHostServiceFee("");
@@ -144,7 +144,7 @@ const BookingDialog = ({
         numNights: numNights ? parseInt(numNights, 10) : 0,
         numGuests: numGuests ? parseInt(numGuests, 10) : 1,
         totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
-        currency: (currency ?? "").trim() || organizationCurrency,
+        currency: (currency ?? "").trim() || businessCurrency,
         touristTax: touristTax ? parseFloat(touristTax) : 0,
         guestServiceFee: guestServiceFee
           ? parseFloat(guestServiceFee)

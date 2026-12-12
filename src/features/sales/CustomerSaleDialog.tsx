@@ -101,7 +101,7 @@ const CustomerSaleDialog = ({
 }: CustomerSaleDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const { groupLabel } = useTaxSettings();
   /** "" for a sale to an unknown customer. */
   const [customerId, setCustomerId] = useState("");
@@ -130,10 +130,10 @@ const CustomerSaleDialog = ({
       catalogItems.map((item) => ({
         id: item.id,
         name: item.customName,
-        details: [item.categoryLabel, formatMoney(item.defaultPrice, organizationCurrency)],
+        details: [item.categoryLabel, formatMoney(item.defaultPrice, businessCurrency)],
         inactive: !item.isActive,
       })),
-    [catalogItems, organizationCurrency],
+    [catalogItems, businessCurrency],
   );
   const catalogMap = useMemo(() => {
     const map = new Map<string, StoreCatalogItem>();
@@ -482,7 +482,7 @@ const CustomerSaleDialog = ({
                           {...invalid(`${row.key}.discountAmount`)}
                         />
                       </Field>
-                      <LineItemTotal>{formatMoney(lineTotal, organizationCurrency)}</LineItemTotal>
+                      <LineItemTotal>{formatMoney(lineTotal, businessCurrency)}</LineItemTotal>
                       <LineItemActions>
                         <Button
                           type="button"
@@ -520,7 +520,7 @@ const CustomerSaleDialog = ({
                         {/* What the line is taxed with shows without opening it. */}
                         <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))} ·</span>
                         <span>{t("Tax")}</span>
-                        <Figure>{formatMoney(lineTax, organizationCurrency)}</Figure>
+                        <Figure>{formatMoney(lineTax, businessCurrency)}</Figure>
                       </span>
                     </div>
 
@@ -582,7 +582,7 @@ const CustomerSaleDialog = ({
 
           <LineItemsFooter onAdd={handleAddItem} addDisabled={!hasCatalogItems || catalogLoading}>
             {itemRows.length > 0 ? (
-              <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={organizationCurrency} />
+              <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={businessCurrency} />
             ) : null}
           </LineItemsFooter>
         </FieldSection>
@@ -617,8 +617,8 @@ const CustomerSaleDialog = ({
               {creditExceeded && creditStatus ? (
                 <FieldWarning id={`${uid}-sale-credit-warning`}>
                   {t("Credit limit warning: {{outstanding}} outstanding of a {{limit}} limit. This sale exceeds it.", {
-                    outstanding: formatMoney(creditStatus.outstanding, organizationCurrency),
-                    limit: formatMoney(creditStatus.creditLimit ?? 0, organizationCurrency),
+                    outstanding: formatMoney(creditStatus.outstanding, businessCurrency),
+                    limit: formatMoney(creditStatus.creditLimit ?? 0, businessCurrency),
                   })}
                 </FieldWarning>
               ) : null}

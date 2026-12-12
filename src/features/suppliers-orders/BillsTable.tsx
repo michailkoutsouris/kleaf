@@ -49,7 +49,7 @@ interface BillsTableProps {
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
 const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const remove = useRowDelete<Bill>(
     bills,
     (bill, options) => deleteBill(bill.id, options),
@@ -150,7 +150,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "amount",
         accessorKey: "amount",
         cell: ({ row }) => (
-          <DataTableAmountText>{formatMoney(row.original.amount, organizationCurrency)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.amount, businessCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Amount"), align: "right" },
       },
@@ -158,7 +158,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         id: "paidAmount",
         accessorKey: "paidAmount",
         cell: ({ row }) => (
-          <DataTableAmountText>{formatMoney(row.original.paidAmount, organizationCurrency)}</DataTableAmountText>
+          <DataTableAmountText>{formatMoney(row.original.paidAmount, businessCurrency)}</DataTableAmountText>
         ),
         meta: { label: t("Paid"), align: "right" },
       },
@@ -181,7 +181,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         accessorFn: (bill) => owed(bill.amount, bill.paidAmount, bill.status),
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatMoney(owed(row.original.amount, row.original.paidAmount, row.original.status), organizationCurrency)}
+            {formatMoney(owed(row.original.amount, row.original.paidAmount, row.original.status), businessCurrency)}
           </DataTableAmountText>
         ),
         meta: { label: t("Remaining"), align: "right" },
@@ -223,7 +223,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     [
       formatDateLabel,
       getSupplierName,
-      organizationCurrency,
+      businessCurrency,
       onEdit,
       askDelete,
       suppliers,

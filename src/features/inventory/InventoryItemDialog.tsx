@@ -81,7 +81,7 @@ const InventoryItemDialog = ({
   const uid = useId();
   const form = useFormErrors<"sku" | "name" | "costPrice">();
   const { fields, errors } = form;
-  const { currencyCode: organizationCurrency } = useBusinessCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: activeSuppliers } = useRpcQuery(
     api.suppliers.listSuppliers,
@@ -507,7 +507,7 @@ const InventoryItemDialog = ({
                   </LabelValue>
                   {" · "}
                   <LabelValue label={t("Profit per unit")}>
-                    <Figure>{formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), organizationCurrency)}</Figure>
+                    <Figure>{formatMoney(parseFloat(sellingPrice) - parseFloat(costPrice), businessCurrency)}</Figure>
                   </LabelValue>
                 </FieldHint>
               ) : null}

@@ -61,7 +61,7 @@ export function FinancialSettingsCard() {
           description={t("The one currency for every price, total and document in this business file")}
         >
           <CurrencyPicker
-            id="organizationCurrency"
+            id="businessCurrency"
             aria-label={t("Business currency")}
             value={currency ?? ""}
             onChange={setCurrency}

@@ -36,7 +36,7 @@ async function expectCenteredGate() {
 async function settingsShow(country: string, currency: string, pricesIncludeTax: boolean) {
   await goTo(page, "/settings/organization");
   await expect(page.getByRole("textbox", { name: "Business country" })).toHaveValue(country);
-  await expect(page.locator("#organizationCurrency")).toContainText(currency);
+  await expect(page.locator("#businessCurrency")).toContainText(currency);
   await page.getByRole("tab", { name: "Documents and taxes" }).click();
   const prices = page.getByRole("switch", { name: "Catalog prices include tax" });
   await (pricesIncludeTax ? expect(prices).toBeChecked() : expect(prices).not.toBeChecked());
