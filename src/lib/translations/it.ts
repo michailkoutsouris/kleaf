@@ -268,7 +268,6 @@ export const it: Record<string, string> = {
   "Enter listing name": "Inserire il nome dell'annuncio",
   "Enter booking ID": "Inserire l'ID prenotazione",
   "Enter guest name": "Inserire il nome dell'ospite",
-  "Enter number of nights": "Inserire il numero di notti",
   "Enter number of guests": "Inserire il numero di ospiti",
   "Enter total amount": "Inserire l'importo totale",
   "Enter guest service fee": "Inserire la commissione di servizio dell'ospite",

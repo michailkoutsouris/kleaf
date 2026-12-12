@@ -4,6 +4,7 @@
 import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { isNull } from "drizzle-orm";
 
+import { stayNights } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BOOKING_PLATFORM, DEFAULT_BOOKING_STATUS } from "../../../src/shared/vocabularies";
@@ -66,11 +67,12 @@ function buildPayload(args: RpcParsedArgs<"bookings.upsertBooking">, businessCou
     guestTaxId: toOptionalString(args.guestTaxId),
     checkInDate,
     checkOutDate,
-    numNights: args.numNights ?? 0,
-    numGuests: args.numGuests ?? 0,
+    numNights: stayNights(checkInDate, checkOutDate),
+    numGuests: args.numGuests ?? 1,
     totalPrice: args.totalPrice ?? 0,
     currency: normalizeCurrencyCode(args.currency),
-    netAmount: args.netAmount ?? undefined,
+    // With no host earnings given, the host earns the total.
+    netAmount: args.netAmount ?? args.totalPrice ?? 0,
     touristTax: args.touristTax ?? 0,
     guestServiceFee: args.guestServiceFee ?? undefined,
     hostServiceFee: args.hostServiceFee ?? undefined,

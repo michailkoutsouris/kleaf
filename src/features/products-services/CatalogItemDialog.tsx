@@ -213,7 +213,7 @@ const CatalogItemDialog = ({
       unitLabel: data.unitLabel,
       itemType,
       notes: data.notes,
-      isMadeInHouse,
+      isMadeInHouse: showProduction && isMadeInHouse,
       locationId: locationId || undefined,
     };
 

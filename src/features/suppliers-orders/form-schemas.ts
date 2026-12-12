@@ -97,13 +97,12 @@ export const inventorySupplierProfileSchema = supplierArgs
 export const billSchema = z.object({
   supplierId: required(purchaseOrderArgs.shape.supplierId, "Supplier is required"),
   date: requiredDate(purchaseOrderArgs.shape.orderDate.unwrap(), "Bill date is required"),
-  amount: numberString(
-    required(purchaseOrderArgs.shape.subtotal, "Amount is required").refine((value) => value == null || value >= 0.01, "Amount must be greater than 0"),
-  ),
+  amount: numberString(required(purchaseOrderArgs.shape.subtotal, "Amount is required")),
 });
 
-/** A recurring expense; the amount stays as MoneyInput gives it. */
+/** A recurring expense. */
 const recurringExpenseArgs = argsOf("recurringExpenses.upsertRecurringExpense");
 export const recurringExpenseSchema = recurringExpenseArgs.pick({ name: true }).extend({
+  amount: numberString(required(recurringExpenseArgs.shape.amount, "Amount is required")),
   nextDueDate: requiredDate(recurringExpenseArgs.shape.nextDueDate, "Next due date is required"),
 });

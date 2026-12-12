@@ -268,7 +268,6 @@ export const fr: Record<string, string> = {
   "Enter listing name": "Saisissez le nom de l'annonce",
   "Enter booking ID": "Saisissez l'ID de réservation",
   "Enter guest name": "Saisissez le nom du voyageur",
-  "Enter number of nights": "Saisissez le nombre de nuitées",
   "Enter number of guests": "Saisissez le nombre de voyageurs",
   "Enter total amount": "Saisissez le montant total",
   "Enter guest service fee": "Saisissez les frais de service voyageur",

@@ -435,7 +435,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     await write("bookings.upsertBooking", {
       platform: rng.pick(["airbnb", "booking", "direct"]), propertyName: "Διαμέρισμα Δείγμα", guestName: `${guest.first} ${guest.last}`,
       guestEmail: email(guest.last), guestCountry: rng.pick(["gr", "de", "it", "fr"]), guestPhone: phone(),
-      checkInDate: checkIn, checkOutDate: addDays(checkIn, nights), numNights: nights, numGuests: rng.int(1, 4),
+      checkInDate: checkIn, checkOutDate: addDays(checkIn, nights), numGuests: rng.int(1, 4),
       totalPrice: total, touristTax: nights * 2, bookingDate: addDays(checkIn, -rng.int(5, 40)),
     });
   }

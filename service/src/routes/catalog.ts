@@ -238,7 +238,8 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     isAppointmentTopic: args.isAppointmentTopic === undefined ? true : Boolean(args.isAppointmentTopic),
     // Only a service is booked for a length of time.
     appointmentDurationMinutes: itemType === "service" ? (args.appointmentDurationMinutes ?? null) : null,
-    isMadeInHouse: Boolean(args.isMadeInHouse),
+    // Only a product is made from inventory components.
+    isMadeInHouse: itemType === "product" && Boolean(args.isMadeInHouse),
     notes: toOptionalString(args.notes),
     categoryCode: template.categoryCode,
     categoryLabel: template.categoryLabel,

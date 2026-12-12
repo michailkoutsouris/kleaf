@@ -52,7 +52,7 @@ const MAX = maxLengths(recurringExpenseSchema);
 export default function RecurringExpensesPanel() {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const form = useFormErrors<"name" | "nextDueDate">();
+  const form = useFormErrors<"name" | "amount" | "nextDueDate">();
   const { fields, errors } = form;
   const dialog = useDialogTarget<RecurringExpenseRecord>();
   const editing = dialog.record;
@@ -105,7 +105,7 @@ export default function RecurringExpensesPanel() {
   };
 
   const handleSave = async () => {
-    const data = form.check(recurringExpenseSchema, { name, nextDueDate });
+    const data = form.check(recurringExpenseSchema, { name, amount, nextDueDate });
     if (!data) return;
     setSaving(true);
     try {
@@ -113,7 +113,7 @@ export default function RecurringExpensesPanel() {
         id: editing?.id,
         expectedVersion: editing?.version,
         name: data.name,
-        amount: Math.max(0, Number(amount) || 0),
+        amount: data.amount,
         cadence,
         nextDueDate: data.nextDueDate,
         supplierId: supplierId || null,
@@ -308,13 +308,22 @@ export default function RecurringExpensesPanel() {
             />
             {errors.name && <FieldError id={`${uid}-recurring-name-error`}>{errors.name}</FieldError>}
           </Field>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-recurring-amount`}>{t("Amount")}</FieldLabel>
+          <Field name="amount">
+            <FieldLabel htmlFor={`${uid}-recurring-amount`} required>
+              {t("Amount")}
+            </FieldLabel>
             <MoneyInput
               id={`${uid}-recurring-amount`}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                form.clear("amount");
+              }}
+              aria-required="true"
+              aria-invalid={errors.amount ? true : undefined}
+              aria-describedby={errors.amount ? `${uid}-recurring-amount-error` : undefined}
             />
+            {errors.amount && <FieldError id={`${uid}-recurring-amount-error`}>{errors.amount}</FieldError>}
           </Field>
           <Field>
             <FieldLabel htmlFor={`${uid}-recurring-cadence`}>{t("Cadence")}</FieldLabel>

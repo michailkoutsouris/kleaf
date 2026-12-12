@@ -14,7 +14,6 @@ export const bookingSchema = bookingArgs
     guestName: true,
     guestPhone: true,
     guestTaxId: true,
-    numNights: true,
     numGuests: true,
     totalPrice: true,
     touristTax: true,

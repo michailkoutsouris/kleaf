@@ -22,7 +22,7 @@ const upsertBooking = z
     checkInDate: calendarDate,
     checkOutDate: calendarDate,
     bookingDate: calendarDate.optional().nullable(),
-    numNights: z.number().int().min(1).max(3650).optional().nullable(),
+    // The nights follow from the dates (stayNights). Left out, the guests are one.
     numGuests: z.number().int().min(1).max(100).optional().nullable(),
     totalPrice: amount.optional().nullable(),
     currency: z.string().trim().max(CURRENCY_MAX).optional().nullable(),

@@ -1,4 +1,4 @@
-import { useEffect, useState, useId } from "react";
+import { useState, useId } from "react";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -18,7 +18,7 @@ import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "./bo
 import { DEFAULT_BOOKING_STATUS, type BookingPlatform, type BookingStatus } from "@/shared/vocabularies";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
-import { daysBetween } from "@/shared/business-dates";
+import { stayNights } from "@/shared/business-dates";
 import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -59,7 +59,6 @@ const BookingDialog = ({
   const [guestTaxId, setGuestTaxId] = useState("");
   const [checkInDate, setCheckInDate] = useState("");
   const [checkOutDate, setCheckOutDate] = useState("");
-  const [numNights, setNumNights] = useState("");
   const [numGuests, setNumGuests] = useState("");
   const [totalPrice, setTotalPrice] = useState("");
   const [currency, setCurrency] = useState<string | null>(null);
@@ -90,7 +89,6 @@ const BookingDialog = ({
       setCheckInDate(dateValueOf(booking.checkInDate));
       setCheckOutDate(dateValueOf(booking.checkOutDate));
 
-      setNumNights(booking.numNights?.toString() || "");
       setNumGuests(booking.numGuests?.toString() || "");
       setTotalPrice(booking.totalPrice?.toString() || "");
       setCurrency(booking.currency || businessCurrency);
@@ -111,7 +109,6 @@ const BookingDialog = ({
       setGuestTaxId("");
       setCheckInDate("");
       setCheckOutDate("");
-      setNumNights("");
       setNumGuests("");
       setTotalPrice("");
       setCurrency(businessCurrency);
@@ -123,12 +120,8 @@ const BookingDialog = ({
     }
   });
 
-  // The nights follow the dates as they change; typed nights stay until then.
-  useEffect(() => {
-    if (!parseDateValue(checkInDate) || !parseDateValue(checkOutDate)) return;
-    const nights = daysBetween(checkInDate, checkOutDate);
-    if (nights > 0) setNumNights(String(nights));
-  }, [checkInDate, checkOutDate]);
+  // The nights follow the dates, as the service counts them.
+  const nights = parseDateValue(checkInDate) && parseDateValue(checkOutDate) ? String(stayNights(checkInDate, checkOutDate)) : "";
 
   const handleSave = async () => {
     const data = form.check(bookingSchema, {
@@ -143,8 +136,7 @@ const BookingDialog = ({
         guestTaxId: guestTaxId.trim() || undefined,
         checkInDate: checkInDate,
         checkOutDate: checkOutDate,
-        numNights: numNights ? parseInt(numNights, 10) : 0,
-        numGuests: numGuests ? parseInt(numGuests, 10) : 1,
+        numGuests: numGuests ? parseInt(numGuests, 10) : undefined,
         totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
         currency: (currency ?? "").trim() || businessCurrency || "",
         touristTax: touristTax ? parseFloat(touristTax) : 0,
@@ -172,7 +164,6 @@ const BookingDialog = ({
         guestTaxId: data.guestTaxId,
         checkInDate: data.checkInDate,
         checkOutDate: data.checkOutDate,
-        numNights: data.numNights,
         numGuests: data.numGuests,
         totalPrice: data.totalPrice,
         currency: data.currency,
@@ -311,15 +302,7 @@ const BookingDialog = ({
             <FieldRow>
               <Field>
                 <FieldLabel htmlFor={`${uid}-numNights`}>{t("Nights")}</FieldLabel>
-                <NumberInput
-                  id={`${uid}-numNights`}
-                  min="1"
-                  max="3650"
-                  step="1"
-                  value={numNights}
-                  onChange={(e) => setNumNights(e.target.value)}
-                  placeholder={t("Enter number of nights")}
-                />
+                <NumberInput id={`${uid}-numNights`} value={nights} readOnly />
               </Field>
 
               <Field>

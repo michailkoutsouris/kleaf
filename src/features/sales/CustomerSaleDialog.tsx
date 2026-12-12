@@ -145,10 +145,10 @@ const CustomerSaleDialog = ({
     // The classification is optional: a line with none starts at its unit.
     const details = [catalog.categoryCode, catalog.categoryLabel, formatUnitLabel(catalog.unitLabel)].filter(Boolean);
     const components = catalog.componentCount || 0;
-    if (catalog.isMadeInHouse) {
+    if (catalog.compositionType === "inventory_components") {
       details.push(`${t("Made in house")} · ${t("{{count}} components", { count: components })}`);
     }
-    if (catalog.itemType === "bundle") {
+    if (catalog.compositionType === "bundle") {
       details.push(`${t("Bundle")} · ${t("{{count}} items", { count: components })}`);
     }
     const suppliers = catalog.supplierCount || 0;

@@ -206,6 +206,17 @@ async function seedStock(service: LocalService) {
 }
 
 describe("inventory components", () => {
+  it("make only a product made in house: a service sent with the flag keeps none", async () => {
+    const { service } = await catalogFile();
+    const service_ = await saveItem(service, {
+      customName: "Fitting",
+      itemType: "service",
+      isMadeInHouse: true,
+      manualTemplate: { templateName: "Fitting" },
+    });
+    expect(service_).toMatchObject({ isMadeInHouse: false, compositionType: "none" });
+  });
+
   it("cost their quantity with waste, keep one row per inventory item, and list where an item is used", async () => {
     const { service } = await catalogFile();
     await seedStock(service);

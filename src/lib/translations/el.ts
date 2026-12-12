@@ -267,7 +267,6 @@ export const el: Record<string, string> = {
   "Enter listing name": "Εισάγετε όνομα καταχώρησης",
   "Enter booking ID": "Εισάγετε κωδικό κράτησης",
   "Enter guest name": "Εισάγετε όνομα επισκέπτη",
-  "Enter number of nights": "Εισάγετε αριθμό διανυκτερεύσεων",
   "Enter number of guests": "Εισάγετε αριθμό επισκεπτών",
   "Enter total amount": "Εισάγετε συνολικό ποσό",
   "Enter guest service fee": "Εισάγετε προμήθεια επισκέπτη",

@@ -176,6 +176,9 @@ export function addDays(date: string, days: number): string {
 export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
+/** A stay's nights, check-in to check-out: at least one, so a same-day stay counts as a night. */
+export const stayNights = (checkIn: string, checkOut: string): number => Math.max(1, daysBetween(checkIn, checkOut));
+
 /**
  * The calendar week holding a date: its first day (the weekday `weekStartsOn`,
  * 0 Sunday to 6 Saturday, as Date.getDay counts) and the first day of the next.

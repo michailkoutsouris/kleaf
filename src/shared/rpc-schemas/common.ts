@@ -84,6 +84,8 @@ export const emailArg = z
 export const money = z.number().finite().min(-MONEY_MAX, "Amount too large").max(MONEY_MAX, "Amount too large");
 /** An amount that can't be negative (a price, a limit, a threshold). */
 export const amount = money.min(0, "Amount cannot be negative");
+/** An expense's amount (a bill's, a recurring expense's): at least a cent. */
+export const expenseAmount = money.min(0.01, "Amount must be greater than 0");
 /** A document line's unit price, on every kind of line: 0 or more (a refund is a credit note, never a negative line). */
 export const linePrice = z
   .number({ invalid_type_error: "Unit price must be valid" })

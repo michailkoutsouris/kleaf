@@ -1,6 +1,6 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import { amount, calendarDate, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, linePrice, z } from "./common";
+import { amount, calendarDate, expenseAmount, deleteArgs, idArg, lineQuantity, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, linePrice, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../field-limits";
@@ -39,7 +39,7 @@ const upsertPurchaseOrder = z
     // Read on create only: an order takes lines, an expense its amount as the subtotal.
     kind: z.enum(PURCHASE_ORDER_KINDS.values).optional(),
     items: z.array(orderLineItem).max(1000).optional().nullable(),
-    subtotal: money.optional().nullable(),
+    subtotal: expenseAmount.optional().nullable(),
     status,
     orderDate: calendarDate.optional().nullable(),
     expectedDate: calendarDate.optional().nullable(),

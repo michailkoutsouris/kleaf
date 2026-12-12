@@ -122,6 +122,14 @@ describe("recurring expenses", () => {
     ]);
   });
 
+  it("refuse an amount of nothing or less, like a bill's", async () => {
+    const { service } = await freshBusinessFile();
+    for (const amount of [0, -5])
+      await expect(mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, amount })).rejects.toMatchObject({
+        code: "VALIDATION_ERROR",
+      });
+  });
+
   it("refuse a next due date that is not a calendar date, by validation", async () => {
     const { service } = await freshBusinessFile();
     for (const nextDueDate of ["2026-02-30", "2026-13-01", "next month", "2026-12-01T00:00:00Z", ""]) {

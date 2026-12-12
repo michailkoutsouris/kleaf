@@ -13,7 +13,6 @@ const STAY = {
   guestPhone: "+30 694 123 4567",
   checkInDate: "2026-08-01",
   checkOutDate: "2026-08-05",
-  numNights: 4,
   numGuests: 2,
   totalPrice: 400,
   touristTax: 8,
@@ -32,8 +31,9 @@ describe("saving a booking", () => {
       guestPhone: "+306941234567",
       totalPrice: 400,
       touristTax: 8,
+      // From the dates.
       numNights: 4,
-      // With no net amount given, the window reads the total as the host's earnings.
+      // With no net amount given, the host earns the total.
       netAmount: 400,
       platformBookingId: "",
     });
