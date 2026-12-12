@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/tracking.ts (serial/lot registers).
 import { dateString, mediumText, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 

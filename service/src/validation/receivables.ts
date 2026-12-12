@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/receivables.ts.
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import { idArg, noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";

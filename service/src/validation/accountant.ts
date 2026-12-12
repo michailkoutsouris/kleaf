@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/accountant.ts.
 import { calendarDate, z } from "./common";
 import type { RpcTable } from "../routes/types";
 

@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/rentalAgreements.ts — derived from
-// every `args.*` read in the handlers. Types/bounds only; the handler keeps
-// its own errors (vehicle/customer lookup, rental-fleet guard, completed-state
-// guards) and status-value semantics.
+// Types and bounds only; the handler keeps its own errors (vehicle/customer
+// lookup, rental-fleet guard, completed-state guards) and status-value
+// semantics.
 import {
   idArg,
   notesText,

@@ -1,8 +1,6 @@
-// Argument schemas for service/src/routes/productCatalogLinks.ts — derived
-// from every `args.*` read in the handlers (productComponents / productBundles
-// / productSuppliers modules). Types/bounds only; the handler keeps its own
-// product/inventory/supplier lookup errors, bundle rules (no self/nested
-// bundles, quantity > 0), and single-primary supplier logic.
+// Types and bounds only; the handler keeps its own product/inventory/supplier
+// lookup errors, bundle rules (no self/nested bundles, quantity > 0), and
+// single-primary supplier logic.
 import {
   idArg,
   mediumText,
@@ -50,8 +48,7 @@ const upsertProductSupplier = z
     supplierId: idArg,
     supplierSku: shortText.optional().nullable(),
     costPrice: money.optional().nullable(),
-    // leadTimeDays / minimumOrderQty are double-precision columns written
-    // as-is (`?? null`), so number-typed with sane bounds is the fix here.
+    // Stored as given (`?? null`), so the schema bounds them.
     leadTimeDays: quantity.optional().nullable(),
     minimumOrderQty: quantity.optional().nullable(),
     isPrimary: z.boolean().optional().nullable(),

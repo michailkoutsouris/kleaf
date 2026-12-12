@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/registerClosures.ts — derived from
-// every `args.*` read in the handlers. Types/bounds only; the handler keeps
-// its own duplicate-date guard and money rounding (missing amounts default 0).
+// Types and bounds only; the handler keeps its own duplicate-date guard and
+// money rounding (missing amounts default 0).
 import {
   dateString,
   idArg,

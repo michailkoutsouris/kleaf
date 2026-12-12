@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/quotes.ts.
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {
   dateString,
@@ -40,7 +39,7 @@ export const quotesSchemas = {
       issueDate: dateString.optional().nullable(),
       validUntil: dateString.optional().nullable(),
       currency: z.string().max(16).optional().nullable(),
-      // The language the quote is written in; left out keeps it (Greek for a new one).
+      // The language the quote is written in; left out keeps it (the business document language for a new one).
       language: z.enum(LANGUAGE_CODES).optional().nullable(),
       notes: notesText.optional().nullable(),
       items: z.array(quoteLine).max(1000).optional().nullable(),

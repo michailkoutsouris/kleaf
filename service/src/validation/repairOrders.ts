@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/repairOrders.ts — derived from every
-// `args.*` (and line-item `item.*` / `m.*`) read in the handlers. Types/bounds
-// only; the handler keeps its own errors (vehicle/customer/product/inventory
-// lookup, invoiced-state guards, stock checks) and status-value semantics.
+// Types and bounds only; the handler keeps its own errors
+// (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
+// checks) and status-value semantics.
 import {
   idArg,
   lineText,

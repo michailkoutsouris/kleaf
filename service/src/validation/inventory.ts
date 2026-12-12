@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/inventory.ts — derived from every
-// `args.*` read in the handlers. Names and SKUs are required here; the
-// handlers keep their own errors for the counted quantity and the imports.
+// Names and SKUs are required here; the handlers keep their own errors for the
+// counted quantity and the imports.
 import {
   amount,
   idArg,
@@ -36,8 +35,6 @@ import {
 // Statuses/types are plain text columns and the handlers accept arbitrary
 // strings ("active" / "inactive" get special-cased) — bounded string, no enum.
 const boundedStatus = z.string().max(50).optional().nullable();
-
-// ── suppliers ───────────────────────────────────────────────────────────────
 
 const supplierContact = z
   .object({
@@ -98,8 +95,6 @@ const supplierImport = importSchemas({
   notes: importColumn.nullish(),
 });
 
-// ── items ───────────────────────────────────────────────────────────────────
-
 const itemSupplierLink = z
   .object({
     supplierId: idArg, // handler 404s on unknown suppliers
@@ -157,8 +152,6 @@ export const openingStockCells = z
   .partial()
   .passthrough();
 
-// ── stock movements / counts ────────────────────────────────────────────────
-
 const createStockMovement = z
   .object({
     ...mutationBase,
@@ -212,8 +205,6 @@ const reconcileStockCount = z
     items: z.array(stockCountItem).max(1000).optional().nullable(),
   })
   .passthrough();
-
-// ── list/query args ─────────────────────────────────────────────────────────
 
 const listSuppliers = z
   .object({

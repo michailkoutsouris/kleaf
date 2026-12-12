@@ -1,5 +1,3 @@
-// Argument schemas for service/src/routes/activity.ts — the activity log list
-// (any member) and reversal (owner/admin, gated in the handler).
 import { idArg, mutationBase, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
 

@@ -1,7 +1,6 @@
 // The mutation boundary on a business file. SQLite has one writer at a time
-// (the transaction wrapper's mutex), so there are no serializable retries,
-// advisory locks or row locks: idempotency receipts and version-conditional
-// writes are what keep a mutation exactly-once.
+// (the transaction wrapper's mutex), so idempotency receipts and
+// version-conditional writes are what keep a mutation exactly-once.
 import { and, eq, sql } from "drizzle-orm";
 
 import { canonicalRequestHash } from "../lib/request-hash";

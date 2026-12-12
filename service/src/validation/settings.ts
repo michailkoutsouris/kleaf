@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/settings.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// "must be a positive number" check and currency normalization.
+// Types and bounds only; the handler keeps its own "must be a positive number"
+// check and currency normalization.
 import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/business-documents";
 import { PAYMENT_ACCOUNT_MAX, TAX_WORDING_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";

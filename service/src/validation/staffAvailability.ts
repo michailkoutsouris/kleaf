@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/staffAvailability.ts.
 import { STAFF_AVAILABILITY_KINDS } from "../../../src/shared/vocabularies";
 import { calendarDate, clockTime, idArg, mutationBase, notesText, optionalIdArg, recurrenceArg, z } from "./common";
 import type { RpcTable } from "../routes/types";

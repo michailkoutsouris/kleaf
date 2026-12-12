@@ -22,8 +22,7 @@ export const optionalIdArg = idArg.optional().nullable();
 const clientMutationId = z.string().max(200).optional();
 const expectedVersion = z.number().int().positive().optional();
 
-/** Fields every mutation may carry. Extend module schemas with `.extend()`
- *  or spread `...mutationBase` into the object shape. */
+/** Fields every mutation may carry. */
 export const mutationBase = {
   clientMutationId,
   expectedVersion,

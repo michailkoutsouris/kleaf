@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/crm.ts (CRM-lite leads pipeline).
 import { calendarDate, dateString, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
 import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";

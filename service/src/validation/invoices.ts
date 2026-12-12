@@ -1,8 +1,6 @@
-// Argument schemas for service/src/routes/invoices.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; handlers keep their own
-// source lookups (sale/RO/listing/rental) and payment-method defaults;
-// paymentMethod is one of PAYMENT_METHODS; language is one the document wording
-// has (src/shared/document-wording.ts), and none means Greek, as before.
+// Types and bounds only; handlers keep their own source lookups
+// (sale/RO/listing/rental) and payment-method defaults. A document sent with no
+// language takes the business country's (documentLanguage, routes/invoices.ts).
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
 import {
   dateString,
@@ -99,8 +97,8 @@ export const invoicesSchemas = {
   "invoices.createCustomerSaleInvoice": z
     .object({ ...createBase, kind: z.enum(["invoice", "receipt"]).optional().nullable() })
     .passthrough(),
-  // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
   "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
   "invoices.createDeliveryNote": z
     .object({
       ...mutationBase,

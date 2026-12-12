@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/serviceAppointments.ts — derived from
-// every `args.*` read in the handlers. The scheduled start is required here;
-// the handler keeps its own errors (vehicle/customer lookup, RO conversion
-// linking) and status/appointment-type semantics.
+// The scheduled start is required here; the handler keeps its own errors
+// (vehicle/customer lookup, RO conversion linking) and status/appointment-type
+// semantics.
 import {
   calendarDate,
   idArg,

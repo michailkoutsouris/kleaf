@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/vehicleSalesListings.ts — derived
-// from every `args.*` read in the handlers. Types/bounds only; the handler
-// keeps its own errors (vehicle/customer lookup, dealer-stock guard, sold
-// state transitions) and status-value semantics.
+// Types and bounds only; the handler keeps its own errors (vehicle/customer
+// lookup, dealer-stock guard, sold state transitions) and status-value
+// semantics.
 import {
   idArg,
   mutationBase,

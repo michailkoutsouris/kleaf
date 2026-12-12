@@ -1,7 +1,5 @@
-// Argument schemas for service/src/routes/bookings.ts — derived from every
-// `args.*` read in the handlers (buildPayload + upsert/delete). The guest name
-// is required here; the handler keeps its own errors for the check-in/out
-// dates, country and phone.
+// The guest name is required here; the handler keeps its own errors for the
+// check-in/out dates, country and phone.
 import {
   dateString,
   idArg,

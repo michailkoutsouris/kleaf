@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/catalog.ts — derived from every
-// `args.*` read in the handlers. Types/bounds only; the handler keeps its own
-// template lookup/inactive errors, duplicate-template guard, and manual-template
-// dedup. The item type is the owner's choice; the classification code is optional.
+// Types and bounds only; the handler keeps its own template lookup/inactive
+// errors, duplicate-template guard, and manual-template dedup. The item type is
+// the owner's choice; the classification code is optional.
 import {
   idArg,
   importColumn,

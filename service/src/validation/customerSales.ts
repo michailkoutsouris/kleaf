@@ -1,7 +1,6 @@
-// Argument schemas for service/src/routes/customerSales.ts — derived from
-// every `args.*` read in the handlers. Types/bounds only; the handler keeps
-// its own catalog-item availability checks, price/discount/line-total
-// validation, quantity clamping, and stock-availability errors.
+// Types and bounds only; the handler keeps its own catalog-item availability
+// checks, price/discount/line-total validation, quantity clamping, and stock-
+// availability errors.
 import {
   dateString,
   idArg,

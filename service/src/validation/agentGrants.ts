@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/agentGrants.ts.
 import { AGENT_AREAS, AGENT_ICONS, AGENT_NAME_MAX } from "../../../src/shared/agent-access";
 import { idArg, mutationBase, noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";

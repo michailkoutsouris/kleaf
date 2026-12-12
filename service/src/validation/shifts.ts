@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/shifts.ts (personnel hours capture).
 import { clockTime, dateString, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";

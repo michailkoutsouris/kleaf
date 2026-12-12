@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/vehicles.ts — derived from every
-// `args.*` read in the handlers. The handler keeps customer resolution and
-// status-value semantics; it takes the fields that pass as given.
+// The handler keeps customer resolution and status-value semantics; it takes
+// the fields that pass as given.
 import {
   idArg,
   notesText,

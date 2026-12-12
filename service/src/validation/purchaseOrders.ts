@@ -1,6 +1,5 @@
-// Argument schemas for service/src/routes/purchaseOrders.ts — derived from
-// every `args.*` read in the handlers. Types/bounds only; the handlers keep
-// their own required-field errors (supplier, items/subtotal, order lookup).
+// Types and bounds only; the handlers keep their own required-field errors
+// (supplier, items/subtotal, order lookup).
 import {
   dateString,
   idArg,

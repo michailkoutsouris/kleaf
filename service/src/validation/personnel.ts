@@ -1,5 +1,3 @@
-// Argument schemas for service/src/routes/personnel.ts — derived from every
-// `args.*` read in the handlers. The handler takes what passes as given.
 import {
   clockTime,
   dateString,

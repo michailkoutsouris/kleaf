@@ -1,4 +1,3 @@
-// Argument schemas for service/src/routes/checkInLog.ts.
 import { idArg, mutationBase, notesText, optionalIdArg, pageSize, z } from "./common";
 import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
