@@ -67,7 +67,7 @@ function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] 
         defaultTaxGroup: "vat-24",
       });
     }
-    if (name === "inventory.listInventorySuppliers") return Response.json(suppliers);
+    if (name === "suppliers.listSuppliers") return Response.json(suppliers);
     if (name === "inventory.getInventoryItem") return Response.json(item);
     if (name === "inventory.upsertInventoryItem") return Response.json({ ...item, ...args });
     return Response.json([]);

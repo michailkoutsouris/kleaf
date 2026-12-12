@@ -51,7 +51,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   },
   {
     name: "a supplier",
-    rpc: "inventory.upsertInventorySupplier",
+    rpc: "suppliers.upsertSupplier",
     save: async (version) => (await import("@/features/suppliers-orders/suppliers-storage")).saveInventorySupplier({ id: "SUP-1", name: "Acme", version }),
   },
   {
@@ -225,7 +225,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   },
   {
     name: "a supplier's avatar",
-    rpc: "inventory.updateInventorySupplierAvatar",
+    rpc: "suppliers.updateSupplierAvatar",
     save: async (version) => (await import("@/features/suppliers-orders/suppliers-storage")).updateInventorySupplierAvatar("SUP-1", version, null),
   },
   {

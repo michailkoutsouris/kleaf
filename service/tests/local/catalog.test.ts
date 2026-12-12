@@ -204,8 +204,8 @@ async function seedStock(service: LocalService) {
   const mutate = (name: string, args: Record<string, unknown>) =>
     call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
   await mutate("inventory.upsertInventoryItem", { id: "ITM-BOLT0001", sku: "SK1", name: "Bolt", currentStock: 5, costPrice: 5 });
-  await mutate("inventory.upsertInventorySupplier", { id: "SUP-ACME0001", name: "Acme" });
-  await mutate("inventory.upsertInventorySupplier", { id: "SUP-BETA0001", name: "Beta" });
+  await mutate("suppliers.upsertSupplier", { id: "SUP-ACME0001", name: "Acme" });
+  await mutate("suppliers.upsertSupplier", { id: "SUP-BETA0001", name: "Beta" });
 }
 
 describe("inventory components", () => {

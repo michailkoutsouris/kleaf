@@ -50,7 +50,7 @@ describe("recurring expenses", () => {
   it("post a due one: one expense dated on its due date, and the next due date moved on by its cadence", async () => {
     const { service } = await freshBusinessFile();
     const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Landlord" });
     const monthly = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, supplierId: supplier.id });
 
     const posted = await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthly.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", monthly.id) });

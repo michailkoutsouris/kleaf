@@ -33,8 +33,8 @@ export const SUPPLIER_IMPORT: ImportDefinition = {
   imported: "Suppliers imported",
   added: "Suppliers added: {{count}}. You can undo the import from History.",
   failed: "Couldn't import suppliers",
-  preview: api.inventory.getSupplierImportPreview,
-  run: api.inventory.importSuppliers,
+  preview: api.suppliers.getImportPreview,
+  run: api.suppliers.importSuppliers,
   // Payment and currency take the supplier form's defaults on save.
   form: {
     schema: inventorySupplierProfileSchema,

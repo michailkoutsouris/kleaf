@@ -186,11 +186,11 @@ describe("deleting a customer", () => {
 });
 
 const createSupplier = async (service: LocalService, name: string) =>
-  (await call(service, "inventory.upsertInventorySupplier", { name, clientMutationId: crypto.randomUUID() }))
+  (await call(service, "suppliers.upsertSupplier", { name, clientMutationId: crypto.randomUUID() }))
     .id as string;
 
 const deleteSupplier = (service: LocalService, id: string, extra: Record<string, unknown> = {}) =>
-  call(service, "inventory.deleteInventorySupplier", { id, clientMutationId: crypto.randomUUID(), ...extra });
+  call(service, "suppliers.deleteSupplier", { id, clientMutationId: crypto.randomUUID(), ...extra });
 
 /** A linked item, a catalog product link, an open and a closed purchase order, seeded by raw SQL. */
 async function seedSupplierDependents(path: string, supplierId: string) {
@@ -230,8 +230,8 @@ describe("deleting a supplier", () => {
 
     expect(await deleteSupplier(service, id)).toEqual({ success: true });
 
-    expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
-    expect(await call(service, "inventory.listInventorySuppliers")).toEqual([]);
+    expect(await call(service, "suppliers.getSupplier", { id })).toBeNull();
+    expect(await call(service, "suppliers.listSuppliers")).toEqual([]);
     const db = await inspect(path);
     expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM inventory_suppliers")).toEqual([
       { version: 2, deleted: 1 },
@@ -292,11 +292,11 @@ describe("deleting a supplier", () => {
       message: "Cannot delete — still referenced by 1 inventory item, 1 catalog product link",
       details: analysis,
     });
-    expect(await call(service, "inventory.getInventorySupplier", { id })).toMatchObject({ itemCount: 1, productCount: 1 });
+    expect(await call(service, "suppliers.getSupplier", { id })).toMatchObject({ itemCount: 1, productCount: 1 });
 
     expect(await deleteSupplier(service, id, { cascade: true })).toEqual({ success: true });
 
-    expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
+    expect(await call(service, "suppliers.getSupplier", { id })).toBeNull();
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ primarySupplierId: undefined });
     expect(await call(service, "productSuppliers.listProductSuppliers", { productId: product.id })).toEqual([]);
     const db = await inspect(path);
@@ -329,7 +329,7 @@ describe("deleting a supplier", () => {
         details: analysis,
       });
 
-      expect(await call(service, "inventory.getInventorySupplier", { id })).toMatchObject({
+      expect(await call(service, "suppliers.getSupplier", { id })).toMatchObject({
         id,
         itemCount: 1,
         productCount: 1,
@@ -350,7 +350,7 @@ describe("deleting a supplier", () => {
 
       expect(await deleteSupplier(service, id, { cascade: true })).toEqual({ success: true });
 
-      expect(await call(service, "inventory.getInventorySupplier", { id })).toBeNull();
+      expect(await call(service, "suppliers.getSupplier", { id })).toBeNull();
       const db = await inspect(path);
       expect(db.all("SELECT primary_supplier_id, deleted_at FROM inventory_items")).toEqual([
         { primary_supplier_id: null, deleted_at: null },

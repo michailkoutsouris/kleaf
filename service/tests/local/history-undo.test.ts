@@ -213,12 +213,12 @@ describe("undoing a delete from History", () => {
   it("keeps an owner's active switch as it was: an inactive supplier comes back inactive", async () => {
     const { service } = await freshBusinessFile();
     const { call, history, undo } = client(service);
-    const supplier = await call("inventory.upsertInventorySupplier", { name: "Beta Parts", status: "inactive", clientMutationId: crypto.randomUUID() });
-    await call("inventory.deleteInventorySupplier", { id: supplier.id, clientMutationId: crypto.randomUUID() });
+    const supplier = await call("suppliers.upsertSupplier", { name: "Beta Parts", status: "inactive", clientMutationId: crypto.randomUUID() });
+    await call("suppliers.deleteSupplier", { id: supplier.id, clientMutationId: crypto.randomUUID() });
     const deleted = (await history()).find((entry) => entry.action === "delete" && entry.entityPublicId === supplier.id)!;
 
     expect(await undo(deleted.id)).toEqual({ reversed: true });
 
-    expect(await call("inventory.getInventorySupplier", { id: supplier.id })).toMatchObject({ name: "Beta Parts", status: "inactive" });
+    expect(await call("suppliers.getSupplier", { id: supplier.id })).toMatchObject({ name: "Beta Parts", status: "inactive" });
   });
 });

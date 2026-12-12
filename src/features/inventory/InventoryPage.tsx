@@ -95,7 +95,7 @@ const InventoryPage = () => {
     error: supplierServerError,
     refetch: reloadSuppliers,
   } = useRpcQuery(
-    api.inventory.listInventorySuppliers,
+    api.suppliers.listSuppliers,
     {},
   );
   const {

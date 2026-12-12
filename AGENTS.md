@@ -556,7 +556,7 @@ the rows and columns again, `importSchemas` in `src/validation/common.ts`); an
 Formulas are read as their text (`=…`) and never evaluated. The wizard sends
 `{ rows, mapping: { field: columnIndex }, fileName }` to a kind's preview (a
 read, writes nothing) and import: `customers.getImportPreview` /
-`importCustomers`, `inventory.getSupplierImportPreview` / `importSuppliers`,
+`importCustomers`, `suppliers.getImportPreview` / `importSuppliers`,
 `catalog.getImportPreview` / `importCatalogItems` and
 `inventory.getOpeningStockImportPreview` / `importOpeningStock`. Both share the
 kind's row check (`checkImportRows` and `runImport` in `src/local/imports.ts`):
@@ -635,7 +635,7 @@ its History entry carries them (`items`), so undoing an edit puts them back
 (`replacedChildren` on its ENTITY_REGISTRY entry, `src/lib/activity.ts`). Tests:
 `service/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
 
-Suppliers (`routes/suppliers.ts`, the `inventory.*Supplier*` RPCs) run on the
+Suppliers (`routes/suppliers.ts` + `validation/suppliers.ts`, the `suppliers.*` RPCs) run on the
 business file with their contacts (`inventory_supplier_contacts`): a save that
 sends `contacts` replaces them, and deleting a supplier deletes them. Their
 item, catalog product link and open purchase order counts read those modules'

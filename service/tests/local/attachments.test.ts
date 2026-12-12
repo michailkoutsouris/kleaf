@@ -101,18 +101,18 @@ describe("supplier avatars", () => {
   it("replace and remove the superseded file in the same transaction, leaving no orphaned file rows", async () => {
     const { service, path } = await freshBusinessFile();
     await service.dispatch(
-      "inventory.upsertInventorySupplier",
+      "suppliers.upsertSupplier",
       { id: "SUP-AVATAR01", name: "Avatar Supplies", clientMutationId: crypto.randomUUID() },
       "desktop",
     );
     const setAvatar = async (file: ReturnType<typeof upload> | null, extra = {}) =>
       service.dispatch(
-        "inventory.updateInventorySupplierAvatar",
+        "suppliers.updateSupplierAvatar",
         {
           id: "SUP-AVATAR01",
           file,
           clientMutationId: crypto.randomUUID(),
-          expectedVersion: await versionOf(service, "inventory.listInventorySuppliers", "SUP-AVATAR01"),
+          expectedVersion: await versionOf(service, "suppliers.listSuppliers", "SUP-AVATAR01"),
           ...extra,
         },
         "desktop",
@@ -129,8 +129,8 @@ describe("supplier avatars", () => {
     const db = await inspect(path);
     expect(db.all("SELECT id FROM files")).toEqual([{ id: second.avatarUrl!.split("/").pop() }]);
     for (const read of [
-      await service.dispatch("inventory.getInventorySupplier", { id: "SUP-AVATAR01" }, "desktop"),
-      ...((await service.dispatch("inventory.listInventorySuppliers", {}, "desktop")) as unknown[]),
+      await service.dispatch("suppliers.getSupplier", { id: "SUP-AVATAR01" }, "desktop"),
+      ...((await service.dispatch("suppliers.listSuppliers", {}, "desktop")) as unknown[]),
     ]) {
       expect(read).toMatchObject({ avatarUrl: second.avatarUrl });
     }

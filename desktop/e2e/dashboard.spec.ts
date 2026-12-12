@@ -50,7 +50,7 @@ async function seedAttention() {
     paymentStatus: "unpaid",
     items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }],
   });
-  const supplier = await mutate(page, "inventory.upsertInventorySupplier", { name: "Power Co" });
+  const supplier = await mutate(page, "suppliers.upsertSupplier", { name: "Power Co" });
   const bill = await mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
   await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
   await mutate(page, "serviceAppointments.upsertServiceAppointment", {

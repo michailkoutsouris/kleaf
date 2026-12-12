@@ -31,7 +31,7 @@ test("a report over seeded records renders its chart, is saved and exports as PD
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
   });
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
-  const supplier = await mutate(page, "inventory.upsertInventorySupplier", { name: "Utility Co" });
+  const supplier = await mutate(page, "suppliers.upsertSupplier", { name: "Utility Co" });
   const expense = (orderDate: string, subtotal: number, notes: string) =>
     mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal, orderDate, notes });
   await expense("2026-05-04", 120.4, "Electricity, May");

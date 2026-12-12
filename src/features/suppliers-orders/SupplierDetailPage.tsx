@@ -56,7 +56,7 @@ const SupplierDetailPage = () => {
   const parsedSupplierId = supplierId?.trim() ?? "";
   const hasValidSupplierId = parsedSupplierId.length > 0;
 
-  const supplierRead = useRpcQuery(api.inventory.getInventorySupplier, { id: parsedSupplierId }, { enabled: hasValidSupplierId });
+  const supplierRead = useRpcQuery(api.suppliers.getSupplier, { id: parsedSupplierId }, { enabled: hasValidSupplierId });
   const supplierQueryData = supplierRead.data;
 
   const { data: ordersQueryData } =

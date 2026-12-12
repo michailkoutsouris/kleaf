@@ -42,7 +42,7 @@ const FORM_RPCS: Array<{ form: keyof typeof forms; rpc: keyof typeof rpcSchemas;
   { form: "inventoryItemSchema", rpc: "inventory.upsertInventoryItem" },
   { form: "purchaseOrderSchema", rpc: "purchaseOrders.upsertPurchaseOrder" },
   { form: "purchaseOrderReceiptSchema", rpc: "purchaseOrders.receivePurchaseOrder", renamed: { receiptNotes: "notes" } },
-  { form: "inventorySupplierProfileSchema", rpc: "inventory.upsertInventorySupplier" },
+  { form: "inventorySupplierProfileSchema", rpc: "suppliers.upsertSupplier" },
   { form: "customerSaleSchema", rpc: "customerSales.upsertCustomerSale" },
   { form: "catalogItemSchema", rpc: "catalog.upsertCatalogItem" },
   {

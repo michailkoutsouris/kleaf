@@ -129,7 +129,7 @@ const SupplierDialog = ({
   // save waits; if they cannot be read it stays off, since a save writes them.
   const supplierId = supplier?.id;
   const detailsQuery = useRpcQuery(
-    api.inventory.getInventorySupplier,
+    api.suppliers.getSupplier,
     { id: supplierId ?? "" },
     { enabled: open && Boolean(supplierId) },
   );

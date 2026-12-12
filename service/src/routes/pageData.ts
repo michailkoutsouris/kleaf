@@ -19,7 +19,7 @@ import { listRegisterClosures } from "./registerClosures";
 import { listRentalAgreements } from "./rentalAgreements";
 import { listRepairOrders } from "./repairOrders";
 import { listServiceAppointments } from "./serviceAppointments";
-import { listInventorySuppliers } from "./suppliers";
+import { listSuppliers } from "./suppliers";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { calculateVehiclesMetrics, listVehicles } from "./vehicles";
 import { listVehicleSalesListings } from "./vehicleSalesListings";
@@ -129,7 +129,7 @@ const getReportsPageData = defineHandler("pageData.getReportsPageData", async (c
 
 const getProcurementPageData = defineHandler("pageData.getProcurementPageData", async (ctx) => {
   const [suppliers, orders, inventoryItems, settings] = await Promise.all([
-    all(listInventorySuppliers, ctx),
+    all(listSuppliers, ctx),
     all(listPurchaseOrders, ctx),
     ctx.args.includeInventoryItems === true ? all(listInventoryItems, ctx) : [],
     readSettings(ctx.db),
@@ -233,7 +233,7 @@ const searchRecords = defineHandler("pageData.searchRecords", async (ctx) => {
   const [customers, inventoryItems, suppliers, catalogItems, vehicles] = await Promise.all([
     all(listCustomers, ctx),
     all(listInventoryItems, ctx),
-    all(listInventorySuppliers, ctx),
+    all(listSuppliers, ctx),
     all(listCatalogItems, ctx),
     all(listVehicles, ctx),
   ]);

@@ -9,14 +9,14 @@ describe("the record search", () => {
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Ελένη Παππά", country: "GRC" });
     await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", email: "jane@example.test", country: "GBR" });
-    for (let i = 0; i < 7; i++) await mutate(service, "inventory.upsertInventorySupplier", { name: `Acme ${i}` });
+    for (let i = 0; i < 7; i++) await mutate(service, "suppliers.upsertSupplier", { name: `Acme ${i}` });
 
     const greek = await call(service, "pageData.searchRecords", { query: "ελένη" });
     expect(greek.customers.map((c: { fullName: string }) => c.fullName)).toEqual(["Ελένη Παππά"]);
     // Accents fold too, as typed without them.
     const unaccented = await call(service, "pageData.searchRecords", { query: "ελενη" });
     expect(unaccented.customers.map((c: { fullName: string }) => c.fullName)).toEqual(["Ελένη Παππά"]);
-    const supplier = await call(service, "inventory.listInventorySuppliers", { q: "ACME 3" });
+    const supplier = await call(service, "suppliers.listSuppliers", { q: "ACME 3" });
     expect(supplier.map((s: { name: string }) => s.name)).toEqual(["Acme 3"]);
 
     const byEmail = await call(service, "pageData.searchRecords", { query: "EXAMPLE.test" });

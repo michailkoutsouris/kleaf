@@ -174,7 +174,7 @@ describe("customer import wizard", () => {
 describe("supplier import wizard", () => {
   it("adds the supplier form's own checks to the rows the local service previewed", async () => {
     const user = userEvent.setup();
-    replies["inventory.getSupplierImportPreview"] = {
+    replies["suppliers.getImportPreview"] = {
       records: [
         { row: 2, name: "Acme Parts", email: "orders@acme.example", country: "GRC" },
         { row: 3, name: "A", email: "not-an-email" },
@@ -199,7 +199,7 @@ describe("supplier import wizard", () => {
     );
     expect(screen.getByText("Suppliers to import: 1")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
-    expect(sentTo("inventory.getSupplierImportPreview")).toEqual([
+    expect(sentTo("suppliers.getImportPreview")).toEqual([
       { rows: [["Acme Parts", "orders@acme.example", "GR"]], mapping: { name: 0, email: 1, country: 2 }, fileName: "suppliers.csv" },
     ]);
   });

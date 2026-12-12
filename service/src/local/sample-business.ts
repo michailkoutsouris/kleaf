@@ -172,7 +172,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   ] as const) {
     const contact = person();
     suppliers.push(
-      await write("inventory.upsertInventorySupplier", {
+      await write("suppliers.upsertSupplier", {
         name,
         legalName: name,
         taxId: fabricatedTaxId(rng),
@@ -186,7 +186,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
       }),
     );
   }
-  await write("inventory.updateInventorySupplierAvatar", { id: suppliers[0].id, file: PNG("40c080"), expectedVersion: suppliers[0].version });
+  await write("suppliers.updateSupplierAvatar", { id: suppliers[0].id, file: PNG("40c080"), expectedVersion: suppliers[0].version });
   const [partsSupplier, oilSupplier, power, paper, landlord] = suppliers;
 
   const parts = await write("inventory.upsertInventoryCategory", { name: "Ανταλλακτικά" });

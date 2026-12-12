@@ -31,7 +31,7 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
     }
   });
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
-  await mutate(page, "inventory.upsertInventorySupplier", { name: "Utility Co" });
+  await mutate(page, "suppliers.upsertSupplier", { name: "Utility Co" });
   const { timeZone } = (await rpc(page, "settings.getSettings")) as { timeZone: string };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });

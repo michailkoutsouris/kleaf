@@ -51,7 +51,7 @@ export default function ProductSuppliersManager({
   product,
 }: ProductSuppliersManagerProps) {
   const [isSaving, setIsSaving] = useState(false);
-  const suppliersQuery = useRpcQuery(api.inventory.listInventorySuppliers, { status: "active" });
+  const suppliersQuery = useRpcQuery(api.suppliers.listSuppliers, { status: "active" });
   const linksQuery = useRpcQuery(api.productSuppliers.listProductSuppliers, { productId: product.id });
   const suppliers = useMemo(() => suppliersQuery.data ?? [], [suppliersQuery.data]);
   // The saved links, edited in place; a link not saved yet stays when the list refreshes.

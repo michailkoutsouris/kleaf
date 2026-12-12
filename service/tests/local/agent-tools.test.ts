@@ -260,7 +260,7 @@ async function stockFile(options?: ServiceOptions) {
   const warehouse = await mutate(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
   const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const save = (args: Record<string, unknown>) => mutate(service, "inventory.upsertInventoryItem", { locationId: warehouse.publicId, ...args });
-  const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
   const bolt = await save({
     sku: "BLT-8",
     name: "Bolt M8",

@@ -39,7 +39,7 @@ const renderDialog = async (country: string, onClose = vi.fn()) => {
 };
 
 /** The supplier write, once it is sent. */
-const savedSupplier = () => waitFor(() => sent.find(({ url }) => url === "/api/rpc/inventory.upsertInventorySupplier")!.args);
+const savedSupplier = () => waitFor(() => sent.find(({ url }) => url === "/api/rpc/suppliers.upsertSupplier")!.args);
 
 describe("SupplierDialog", () => {
   it("starts a new supplier in the business country", async () => {
@@ -60,7 +60,7 @@ describe("SupplierDialog", () => {
 
     expect(await screen.findByText("Supplier name must be at least 2 characters")).toBeInTheDocument();
     expect(screen.getByLabelText(/supplier name/i)).toHaveAttribute("aria-invalid", "true");
-    expect(sent.map(({ url }) => url)).not.toContain("/api/rpc/inventory.upsertInventorySupplier");
+    expect(sent.map(({ url }) => url)).not.toContain("/api/rpc/suppliers.upsertSupplier");
   });
 
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {

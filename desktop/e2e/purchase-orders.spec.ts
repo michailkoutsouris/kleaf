@@ -46,7 +46,7 @@ test("the owner creates an order, approves it and receives it in part and then i
     }
   });
   await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  await mutate(page, "inventory.upsertInventorySupplier", { name: "Acme Parts" });
+  await mutate(page, "suppliers.upsertSupplier", { name: "Acme Parts" });
   const bolt = (await mutate(page, "inventory.upsertInventoryItem", { sku: "BOLT-8", name: "Bolt M8", currentStock: 10, costPrice: 10 })) as {
     id: string;
   };

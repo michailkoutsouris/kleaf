@@ -11,7 +11,7 @@ async function procurementFile() {
   const file = await freshBusinessFile();
   const { service } = file;
   const location = await mutate(service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", currentStock: 10 });
   return { ...file, location, supplier, item };
 }
@@ -362,8 +362,8 @@ describe("replenishment drafts", () => {
     // Two locations, so only an item's own location can say where its order is received.
     const warehouse = await mutate(service, "locations.upsertLocation", { name: "WH", type: "warehouse" });
     await mutate(service, "locations.upsertLocation", { name: "Store", type: "store" });
-    const supplierA = await mutate(service, "inventory.upsertInventorySupplier", { name: "Supplier A" });
-    const supplierB = await mutate(service, "inventory.upsertInventorySupplier", { name: "Supplier B" });
+    const supplierA = await mutate(service, "suppliers.upsertSupplier", { name: "Supplier A" });
+    const supplierB = await mutate(service, "suppliers.upsertSupplier", { name: "Supplier B" });
     const stocked = (sku: string, currentStock: number, minimumStock: number, reorderQuantity: number, supplierId?: string) =>
       mutate(service, "inventory.upsertInventoryItem", {
         sku,

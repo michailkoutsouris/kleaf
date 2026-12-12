@@ -57,7 +57,7 @@ async function moduleRows(service: LocalService) {
   // Wide enough for files placed around the generator's default date and around today.
   const calendar = await call(service, "calendar.listCalendarPageData", { from: addDays(SAMPLE_TODAY, -60), to: addDays(TODAY, 60) });
   const customers = await call(service, "customers.listCustomers");
-  const suppliers = await call(service, "inventory.listInventorySuppliers");
+  const suppliers = await call(service, "suppliers.listSuppliers");
   return {
     locations: await call(service, "locations.listLocations"),
     customers,
@@ -164,7 +164,7 @@ describe("the sample business file", () => {
     const service = await opened(path, { passphrase: SAMPLE_PASSPHRASE });
     const taxIds = [
       ...(await call(service, "customers.listCustomers")).map((c: any) => c.taxId),
-      ...(await call(service, "inventory.listInventorySuppliers")).map((s: any) => s.taxId),
+      ...(await call(service, "suppliers.listSuppliers")).map((s: any) => s.taxId),
       (await call(service, "businessProfile.getBusinessProfile")).taxId,
     ].filter(Boolean);
     expect(taxIds.length).toBeGreaterThan(3);

@@ -14,7 +14,7 @@ describe("the dashboard's page data", () => {
     // A purchase line's tax is its tax group's (#45).
     await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
     const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "WID", name: "Widget", currentStock: 10, costPrice: 5 });
     const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
@@ -71,7 +71,7 @@ describe("the dashboard's page data", () => {
     const { service } = await freshBusinessFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Landlord" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Landlord" });
     const expense = (subtotal: number, currency?: string) =>
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal, ...(currency ? { currency } : {}) });
     const rent = await expense(800);
@@ -100,7 +100,7 @@ describe("the dashboard's unpaid bills", () => {
   it("are totalled per currency, never added across currencies (SPE-19)", async () => {
     const { service } = await freshBusinessFile({}, { country: "GB" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
     const bill = (amount: number, currency?: string) =>
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", orderDate: "2026-11-04", subtotal: amount, paymentStatus: "unpaid", ...(currency ? { currency } : {}) });
     await bill(100);

@@ -29,7 +29,7 @@ async function attentionFile() {
 describe("Needs attention", () => {
   it("opens purchase orders with lines in the order book", async () => {
     const { service, oil } = await attentionFile();
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Parts supplier" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Parts supplier" });
     const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
       items: [{ itemId: oil.id, quantityOrdered: 1, unitPrice: 100 }],
@@ -63,7 +63,7 @@ describe("Needs attention", () => {
         ...args,
       });
     await sale({ paymentStatus: "unpaid", paidAmount: 0 });
-    const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Power Co" });
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Power Co" });
     const bill = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
       kind: "expense",

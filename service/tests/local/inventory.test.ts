@@ -10,7 +10,7 @@ import { call, mutate, stockOf, freshBusinessFile, inspect, versionOf } from "./
 async function inventoryFile() {
   const file = await freshBusinessFile();
   const location = await mutate(file.service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  const supplier = await mutate(file.service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  const supplier = await mutate(file.service, "suppliers.upsertSupplier", { name: "Acme" });
   return { ...file, location, supplier };
 }
 

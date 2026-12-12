@@ -84,7 +84,7 @@ const InventoryItemDialog = ({
   const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: activeSuppliers } = useRpcQuery(
-    api.inventory.listInventorySuppliers,
+    api.suppliers.listSuppliers,
     { status: "active" },
     { enabled: open && !providedSuppliers },
   );

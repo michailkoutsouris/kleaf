@@ -20,15 +20,15 @@ export interface InventorySupplierContact {
   notes?: string;
 }
 
-/** A supplier as inventory.listInventorySuppliers returns it. */
-export type InventorySupplier = RpcResult<"inventory.listInventorySuppliers">[number];
+/** A supplier as suppliers.listSuppliers returns it. */
+export type InventorySupplier = RpcResult<"suppliers.listSuppliers">[number];
 
 export const saveInventorySupplier = async (
   supplier: Partial<InventorySupplier> & { contacts?: InventorySupplierContact[] },
 ) => {
   const supplierId = supplier.id ?? publicIdWith("SUP");
   const saved = await rpcMutation(
-    api.inventory.upsertInventorySupplier,
+    api.suppliers.upsertSupplier,
     {
       id: supplierId,
       name: supplier.name || "",
@@ -70,12 +70,12 @@ export const saveInventorySupplier = async (
 };
 
 export const deleteInventorySupplier = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
-  await rpcMutation(api.inventory.deleteInventorySupplier, { id, ...options });
+  await rpcMutation(api.suppliers.deleteSupplier, { id, ...options });
 };
 
 /** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */
 export const updateInventorySupplierAvatar = async (id: string, version: number, image: Blob | null): Promise<void> => {
-  await rpcMutation(api.inventory.updateInventorySupplierAvatar, {
+  await rpcMutation(api.suppliers.updateSupplierAvatar, {
     id,
     expectedVersion: version,
     file: await avatarUpload(image),

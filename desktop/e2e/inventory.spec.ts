@@ -32,7 +32,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   });
   await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
   await mutate(page, "locations.upsertLocation", { name: "Downtown Store", type: "store" });
-  await mutate(page, "inventory.upsertInventorySupplier", { name: "Acme Parts" });
+  await mutate(page, "suppliers.upsertSupplier", { name: "Acme Parts" });
   await mutate(page, "inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50, minimumStock: 5 });
   await goTo(page, "/operations/inventory");
   await expect(row("Washer")).toBeVisible();

@@ -77,16 +77,16 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     expect(screen.getByText(WARNING)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
-    await waitFor(() => expect(sent("inventory.upsertInventorySupplier")).toHaveLength(1));
-    expect(sent("inventory.upsertInventorySupplier")[0]).toMatchObject({ name: "Typo Wholesale", taxId: "12345", country: "GRC" });
+    await waitFor(() => expect(sent("suppliers.upsertSupplier")).toHaveLength(1));
+    expect(sent("suppliers.upsertSupplier")[0]).toMatchObject({ name: "Typo Wholesale", taxId: "12345", country: "GRC" });
 
     await user.click(screen.getByRole("combobox", { name: /^country/i }));
     await user.click(screen.getByText("United States"));
     expect(screen.queryByText(/doesn't look like a valid/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
-    await waitFor(() => expect(sent("inventory.upsertInventorySupplier")).toHaveLength(2));
-    expect(sent("inventory.upsertInventorySupplier")[1]).toMatchObject({ taxId: "12345", country: "USA" });
+    await waitFor(() => expect(sent("suppliers.upsertSupplier")).toHaveLength(2));
+    expect(sent("suppliers.upsertSupplier")[1]).toMatchObject({ taxId: "12345", country: "USA" });
     expect(fetchMock.mock.calls.filter(([url]) => !url.startsWith("/api/rpc/"))).toEqual([]);
   });
 });

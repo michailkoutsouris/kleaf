@@ -11,9 +11,9 @@ function client(service: LocalService) {
   const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
   return {
     call,
-    preview: (args: Record<string, unknown>) => call("inventory.getSupplierImportPreview", args),
+    preview: (args: Record<string, unknown>) => call("suppliers.getImportPreview", args),
     importRows: (args: Record<string, unknown>) =>
-      call("inventory.importSuppliers", { clientMutationId: crypto.randomUUID(), ...args }),
+      call("suppliers.importSuppliers", { clientMutationId: crypto.randomUUID(), ...args }),
   };
 }
 
@@ -82,7 +82,7 @@ describe("supplier import", () => {
     const result = await importRows({ rows: ROWS, mapping: MAPPING, fileName: "suppliers.xlsx" });
 
     expect(result).toEqual({ imported: 3, publicIds: [expect.stringMatching(/^SUP-/), expect.any(String), expect.any(String)] });
-    const listed = await call("inventory.listInventorySuppliers");
+    const listed = await call("suppliers.listSuppliers");
     expect(listed.map((s: { name: string; country?: string; email?: string }) => [s.name, s.country, s.email]).sort()).toEqual([
       ["Acme Parts", "GRC", "orders@acme.example"],
       ["Bistro Supply", undefined, undefined],
@@ -153,7 +153,7 @@ describe("undoing a supplier import from History", () => {
   it("removes every supplier the import created and nothing else", async () => {
     const { service } = await freshBusinessFile();
     const { call, importRows } = client(service);
-    await call("inventory.upsertInventorySupplier", { name: "Kept Supplier", clientMutationId: crypto.randomUUID() });
+    await call("suppliers.upsertSupplier", { name: "Kept Supplier", clientMutationId: crypto.randomUUID() });
     await importRows({ rows: ROWS, mapping: MAPPING });
     const [importEntry] = (await call("activity.list")).entries;
     expect(importEntry).toMatchObject({ entityType: "supplier_import", reversible: true });
@@ -161,7 +161,7 @@ describe("undoing a supplier import from History", () => {
     expect(await call("activity.reverseAnalyze", { id: importEntry.id })).toMatchObject({ canReverse: true, blockers: [] });
     expect(await undo(service, importEntry.id)).toEqual({ reversed: true });
 
-    expect((await call("inventory.listInventorySuppliers")).map((s: { name: string }) => s.name)).toEqual(["Kept Supplier"]);
+    expect((await call("suppliers.listSuppliers")).map((s: { name: string }) => s.name)).toEqual(["Kept Supplier"]);
     expect(await undo(service, importEntry.id)).toEqual({ reversed: false, alreadyReversed: true });
   });
 
@@ -181,6 +181,6 @@ describe("undoing a supplier import from History", () => {
     const blockers = [{ label: "Inventory item", count: 1 }];
     expect(await call("activity.reverseAnalyze", { id: importEntry.id })).toMatchObject({ canReverse: false, blockers });
     expect(await undo(service, importEntry.id)).toEqual({ reversed: false, blockers, reason: "blocked" });
-    expect(await call("inventory.listInventorySuppliers")).toHaveLength(3);
+    expect(await call("suppliers.listSuppliers")).toHaveLength(3);
   });
 });

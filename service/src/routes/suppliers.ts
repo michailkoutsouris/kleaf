@@ -16,7 +16,7 @@ import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { inventorySchemas } from "../validation/inventory";
+import { upsertSupplier as upsertSupplierArgs } from "../validation/suppliers";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
@@ -117,7 +117,7 @@ async function liveSuppliers(db: LocalDb) {
     .where(and(isNull(inventorySuppliers.deletedAt)));
 }
 
-export const listInventorySuppliers = defineHandler("inventory.listInventorySuppliers", async ({ db, args }) => {
+export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ db, args }) => {
   const q = searchKey(String(args.q ?? ""));
   const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
@@ -166,12 +166,12 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
   };
 }
 
-const getInventorySupplier = defineHandler("inventory.getInventorySupplier", async ({ db, args }) => {
+const getSupplier = defineHandler("suppliers.getSupplier", async ({ db, args }) => {
   const s = await findLive(db, inventorySuppliers, String(args.id));
   return s ? mapSupplier(db, s) : null;
 });
 
-const upsertInventorySupplier = defineHandler("inventory.upsertInventorySupplier", async ({ pool, session, args }) => {
+const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, session, args }) => {
   const payload = supplierFields(args, session.businessCountry);
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -240,13 +240,13 @@ const upsertInventorySupplier = defineHandler("inventory.upsertInventorySupplier
   );
 });
 
-const deleteInventorySupplier = defineHandler("inventory.deleteInventorySupplier", async ({ pool, session, args }) =>
+const deleteSupplier = defineHandler("suppliers.deleteSupplier", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     await softDelete({ db: tx, session, args }, inventorySuppliers, { id: args.id, expectedVersion, what: "Supplier", entityType: "inventory_supplier" });
     return { result: { success: true } };
   }));
 
-const updateInventorySupplierAvatar = defineHandler("inventory.updateInventorySupplierAvatar", async ({ pool, args }) => {
+const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", async ({ pool, args }) => {
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -290,18 +290,18 @@ function importedSupplier(values: Record<string, string>, businessCountry: strin
 }
 
 const checkImportRows = (args: Record<string, any>, businessCountry: string) =>
-  checkRows(args as ImportRequest, IMPORT_FIELDS, inventorySchemas["inventory.upsertInventorySupplier"], (values) =>
+  checkRows(args as ImportRequest, IMPORT_FIELDS, upsertSupplierArgs, (values) =>
     importedSupplier(values, businessCountry),
   );
 
-/** inventory.getSupplierImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
-const getSupplierImportPreview = defineHandler("inventory.getSupplierImportPreview", async ({ session, args }) => {
+/** suppliers.getImportPreview: the rows as they would be imported, and why any can't be. Writes nothing. */
+const getImportPreview = defineHandler("suppliers.getImportPreview", async ({ session, args }) => {
   const { records, errors } = await checkImportRows(args, session.businessCountry);
   return { records: records.map(({ row, record }) => ({ row, ...record })), errors };
 });
 
-/** inventory.importSuppliers: every row as a supplier, each in History, in one write transaction, or none. */
-const importSuppliers = defineHandler("inventory.importSuppliers", async ({ pool, session, args }) => {
+/** suppliers.importSuppliers: every row as a supplier, each in History, in one write transaction, or none. */
+const importSuppliers = defineHandler("suppliers.importSuppliers", async ({ pool, session, args }) => {
   return await runImport(
     { pool, session, args },
     {
@@ -326,11 +326,11 @@ const importSuppliers = defineHandler("inventory.importSuppliers", async ({ pool
 });
 
 export const supplierHandlers = {
-  "inventory.listInventorySuppliers": listInventorySuppliers,
-  "inventory.getInventorySupplier": getInventorySupplier,
-  "inventory.upsertInventorySupplier": upsertInventorySupplier,
-  "inventory.deleteInventorySupplier": deleteInventorySupplier,
-  "inventory.updateInventorySupplierAvatar": updateInventorySupplierAvatar,
-  "inventory.getSupplierImportPreview": getSupplierImportPreview,
-  "inventory.importSuppliers": importSuppliers,
+  "suppliers.listSuppliers": listSuppliers,
+  "suppliers.getSupplier": getSupplier,
+  "suppliers.upsertSupplier": upsertSupplier,
+  "suppliers.deleteSupplier": deleteSupplier,
+  "suppliers.updateSupplierAvatar": updateSupplierAvatar,
+  "suppliers.getImportPreview": getImportPreview,
+  "suppliers.importSuppliers": importSuppliers,
 } satisfies RpcTable<LocalRpcHandler>;

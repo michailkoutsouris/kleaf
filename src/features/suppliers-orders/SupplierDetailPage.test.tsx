@@ -32,7 +32,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string) => {
       asked.push(url);
-      if (url.endsWith("/inventory.getInventorySupplier")) return Response.json(found);
+      if (url.endsWith("/suppliers.getSupplier")) return Response.json(found);
       if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
       return Response.json([]);
     }),
@@ -83,7 +83,7 @@ describe("SupplierDetailPage", () => {
 
     expect(await screen.findAllByText("No supplier found")).not.toHaveLength(0);
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    expect(asked).toContain("/api/rpc/inventory.getInventorySupplier");
+    expect(asked).toContain("/api/rpc/suppliers.getSupplier");
     expect(asked).not.toContain("/api/rpc/productSuppliers.listSupplierProducts");
   });
 });

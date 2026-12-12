@@ -41,7 +41,7 @@ async function taxedBusiness(pricesIncludeTax: boolean) {
   const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
   const dealer = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
   const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500" });
-  const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme Supply" });
+  const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme Supply" });
   const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "PART", name: "Part", currentStock: 10 });
   const service_ = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Service",

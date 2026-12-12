@@ -16,6 +16,7 @@ import { notificationsSchemas } from "./notifications";
 import { remindersSchemas } from "./reminders";
 import { deletesSchemas } from "./deletes";
 import { inventorySchemas } from "./inventory";
+import { suppliersSchemas } from "./suppliers";
 import { invoicesSchemas } from "./invoices";
 import { filesSchemas } from "./files";
 import { pageDataSchemas } from "./pageData";
@@ -56,6 +57,7 @@ export const rpcSchemas = {
   ...notificationsSchemas,
   ...deletesSchemas,
   ...inventorySchemas,
+  ...suppliersSchemas,
   ...invoicesSchemas,
   ...filesSchemas,
   ...pageDataSchemas,

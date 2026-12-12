@@ -21,7 +21,7 @@ type Supplier = {
 
 const save = (service: LocalService, args: Record<string, unknown>, source: "desktop" | `mcp:${string}` = "desktop") =>
   service.dispatch(
-    "inventory.upsertInventorySupplier",
+    "suppliers.upsertSupplier",
     { clientMutationId: crypto.randomUUID(), ...args },
     source,
   ) as Promise<Supplier>;
@@ -52,7 +52,7 @@ describe("supplier saves", () => {
       openOrderCount: 0,
     });
     expect(saved.id).toMatch(/^SUP-/);
-    expect(await call(service, "inventory.getInventorySupplier", { id: saved.id })).toEqual(saved);
+    expect(await call(service, "suppliers.getSupplier", { id: saved.id })).toEqual(saved);
   });
 
   it("take only active or inactive as a status, and read a missing one as active", async () => {
@@ -67,7 +67,7 @@ describe("supplier saves", () => {
     // Fabricated: a Greek ΑΦΜ with a wrong check digit, typed with its prefix and spaces.
     const saved = await save(service, { name: "Typo Wholesale", country: "GRC", taxId: "el 123 456 784" });
 
-    expect(await call(service, "inventory.getInventorySupplier", { id: saved.id })).toMatchObject({
+    expect(await call(service, "suppliers.getSupplier", { id: saved.id })).toMatchObject({
       taxId: "el 123 456 784",
     });
     const db = await inspect(path);
@@ -141,19 +141,19 @@ describe("supplier contacts", () => {
     // The form sends the contacts it shows: Bob edited, Alice removed, a blank row skipped.
     const edited = await save(service, {
       id: created.id,
-      expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id),
+      expectedVersion: await versionOf(service, "suppliers.getSupplier", created.id),
       name: "Acme",
       contacts: [{ name: "Bob", role: "Accounts", email: "bob@example.test" }, { name: "  " }],
     });
     expect(edited.contacts).toEqual([
       expect.objectContaining({ name: "Bob", role: "Accounts", email: "bob@example.test", isPrimary: false }),
     ]);
-    expect((await call(service, "inventory.getInventorySupplier", { id: created.id })).contacts).toEqual(edited.contacts);
+    expect((await call(service, "suppliers.getSupplier", { id: created.id })).contacts).toEqual(edited.contacts);
 
     // A save without a contacts list leaves them as they are.
-    expect((await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA" })).contacts).toEqual(edited.contacts);
+    expect((await save(service, { id: created.id, expectedVersion: await versionOf(service, "suppliers.getSupplier", created.id), name: "Acme SA" })).contacts).toEqual(edited.contacts);
 
-    await call(service, "inventory.deleteInventorySupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
+    await call(service, "suppliers.deleteSupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
     const db = await inspect(path);
     expect(db.all("SELECT count(*) AS n FROM inventory_supplier_contacts WHERE deleted_at IS NULL")).toEqual([{ n: 0 }]);
   });
@@ -165,7 +165,7 @@ describe("the supplier lists", () => {
     const beta = await save(service, { name: "Beta Parts", taxId: "EL094019245", status: "inactive", rating: 2 });
     const gamma = await save(service, { name: "Gamma Oils", supplierType: "manufacturer", rating: 5 });
     const gone = await save(service, { name: "Deleted Ltd" });
-    await call(service, "inventory.deleteInventorySupplier", { id: gone.id, clientMutationId: crypto.randomUUID() });
+    await call(service, "suppliers.deleteSupplier", { id: gone.id, clientMutationId: crypto.randomUUID() });
     return { acme, beta, gamma };
   }
   const names = (rows: Supplier[]) => rows.map((s) => s.name);
@@ -173,7 +173,7 @@ describe("the supplier lists", () => {
   it("list live suppliers by name, searched by id, name, tax id or e-mail and filtered by status", async () => {
     const { service } = await freshBusinessFile();
     const { beta } = await seedSuppliers(service);
-    const list = (args: Record<string, unknown> = {}) => call(service, "inventory.listInventorySuppliers", args);
+    const list = (args: Record<string, unknown> = {}) => call(service, "suppliers.listSuppliers", args);
 
     expect(names(await list())).toEqual(["Acme", "Beta Parts", "Gamma Oils"]);
     expect(names(await list({ q: "SALES@acme" }))).toEqual(["Acme"]);
@@ -193,13 +193,13 @@ describe("supplier changes in History", () => {
   const undo = (service: LocalService, id: string, source: "desktop" | `mcp:${string}` = "desktop") =>
     service.dispatch("activity.reverse", { id, clientMutationId: crypto.randomUUID() }, source);
   const get = (service: LocalService, id: string) =>
-    call(service, "inventory.getInventorySupplier", { id }) as Promise<Supplier | null>;
+    call(service, "suppliers.getSupplier", { id }) as Promise<Supplier | null>;
 
   it("show their change source", async () => {
     const { service } = await freshBusinessFile();
     const created = await save(service, { name: "Acme" });
-    await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA" }, "mcp:Test agent");
-    await call(service, "inventory.deleteInventorySupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
+    await save(service, { id: created.id, expectedVersion: await versionOf(service, "suppliers.getSupplier", created.id), name: "Acme SA" }, "mcp:Test agent");
+    await call(service, "suppliers.deleteSupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
 
     expect((await history(service)).map((e) => [e.action, e.entityType, e.entityLabel, e.changeSource])).toEqual([
       ["create", "inventory_supplier", "Acme", "desktop"],
@@ -211,7 +211,7 @@ describe("supplier changes in History", () => {
   it("undo an edit: the fields it changed go back", async () => {
     const { service } = await freshBusinessFile();
     const created = await save(service, { name: "Acme", city: "Athens", notes: "Pays on time" });
-    await save(service, { id: created.id, expectedVersion: await versionOf(service, "inventory.getInventorySupplier", created.id), name: "Acme SA", city: "Patras", notes: "Pays on time" });
+    await save(service, { id: created.id, expectedVersion: await versionOf(service, "suppliers.getSupplier", created.id), name: "Acme SA", city: "Patras", notes: "Pays on time" });
     const [, edit] = await history(service);
 
     expect(await undo(service, edit.id, "mcp:Test agent")).toEqual({ reversed: true });
@@ -223,7 +223,7 @@ describe("supplier changes in History", () => {
   it("undo a deletion: the supplier is back with the contacts deleted with it", async () => {
     const { service } = await freshBusinessFile();
     const created = await save(service, { name: "Acme", contacts: [{ name: "Bob", isPrimary: true }] });
-    await call(service, "inventory.deleteInventorySupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
+    await call(service, "suppliers.deleteSupplier", { id: created.id, clientMutationId: crypto.randomUUID() });
     const deletion = (await history(service)).find((e) => e.action === "delete")!;
 
     expect(await undo(service, deletion.id)).toEqual({ reversed: true });
@@ -241,7 +241,7 @@ describe("supplier changes in History", () => {
     expect(await undo(service, creation.id)).toEqual({ reversed: true });
 
     expect(await get(service, created.id)).toBeNull();
-    expect(await call(service, "inventory.listInventorySuppliers")).toEqual([]);
+    expect(await call(service, "suppliers.listSuppliers")).toEqual([]);
     const db = await inspect(path);
     expect(db.all("SELECT count(*) AS n FROM inventory_supplier_contacts WHERE deleted_at IS NULL")).toEqual([{ n: 0 }]);
   });

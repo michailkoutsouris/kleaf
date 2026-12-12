@@ -99,7 +99,7 @@ describe("over the sample business", () => {
   it("returns only the numbers listed here to an agent that cannot see prices", async () => {
     const item = await firstOf("inventory.listInventoryItems");
     const product = await firstOf("catalog.listCatalogItems");
-    const supplier = await firstOf("inventory.listInventorySuppliers");
+    const supplier = await firstOf("suppliers.listSuppliers");
     const lead = await firstOf("crm.listLeads");
     const location = await firstOf("locations.listLocations");
     // Reads that need more than an id.
@@ -157,9 +157,9 @@ describe("over the sample business", () => {
     "bookings.upsertBooking": "bookings.listBookings",
     "catalog.upsertCatalogItem": "catalog.listCatalogItems",
     "customers.upsertCustomer": "customers.listCustomers",
-    "inventory.upsertInventorySupplier": "inventory.listInventorySuppliers",
     "rentalAgreements.upsertRentalAgreement": "rentalAgreements.listRentalAgreements",
     "serviceAppointments.upsertServiceAppointment": "serviceAppointments.listServiceAppointments",
+    "suppliers.upsertSupplier": "suppliers.listSuppliers",
     "vehicleSalesListings.upsertVehicleSalesListing": "vehicleSalesListings.listVehicleSalesListings",
   };
   const getterOf = (operation: string) => `${operation.split(".")[0]}.${rpcEntry(operation)?.entry.getter}`;

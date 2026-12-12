@@ -12,7 +12,7 @@ async function expensesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
   await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
-  const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Utility Co" });
+  const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Utility Co" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BOLT", name: "Bolt", currentStock: 10 });
   return { ...file, supplier, item };
 }

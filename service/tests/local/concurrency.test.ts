@@ -264,7 +264,7 @@ describe.each([
   { record: "a price list", rpc: "priceLists.upsertPriceList", create: () => ({ name: "Trade", adjustmentPercent: -5, items: [] }) },
   { record: "a lead", rpc: "crm.upsertLead", create: () => ({ title: "Fleet contract", source: "referral" }) },
   { record: "a shift", rpc: "shifts.upsertShift", create: (ctx: Ctx) => ({ personnelId: ctx.personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00" }) },
-  { record: "a supplier", rpc: "inventory.upsertInventorySupplier", create: () => ({ name: "Acme Parts" }) },
+  { record: "a supplier", rpc: "suppliers.upsertSupplier", create: () => ({ name: "Acme Parts" }) },
   { record: "an inventory item", rpc: "inventory.upsertInventoryItem", create: () => ({ sku: "BOLT-1", name: "Bolt" }) },
 ])("two windows editing $record", ({ rpc, create }) => {
   it("refuse the edit made on the version the other window already changed", async () => {

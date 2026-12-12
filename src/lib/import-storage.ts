@@ -61,10 +61,10 @@ export interface ImportDefinition {
 
 type ImportPreviewRpc =
   | "customers.getImportPreview"
-  | "inventory.getSupplierImportPreview"
+  | "suppliers.getImportPreview"
   | "inventory.getOpeningStockImportPreview"
   | "catalog.getImportPreview";
-type ImportRunRpc = "customers.importCustomers" | "inventory.importSuppliers" | "inventory.importOpeningStock" | "catalog.importCatalogItems";
+type ImportRunRpc = "customers.importCustomers" | "suppliers.importSuppliers" | "inventory.importOpeningStock" | "catalog.importCatalogItems";
 
 export const previewImport = (definition: ImportDefinition, request: ImportRequest): Promise<ImportPreview> =>
   rpcQuery(definition.preview, request);
