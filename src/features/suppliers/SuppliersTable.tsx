@@ -22,6 +22,8 @@ import type { DataTableOption } from "@/components/ui/data-table/types";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { DataTableContactLink, DataTableNumericText, DataTablePlaceholder, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 interface SuppliersTableProps {
   suppliers: InventorySupplier[];
@@ -87,8 +89,8 @@ const SuppliersTable = ({
         meta: {
           label: t("Supplier"),
           variant: "text",
-          placeholder: t("Search suppliers (name, code, email, phone, tax ID)…"),
-          search: (supplier) => [supplier.name, supplier.id, supplier.legalName, supplier.email, supplier.taxId, supplier.phone],
+          placeholder: t(RECORD_WORDING.inventory_supplier.search),
+          search: SEARCH_FIELDS.supplier,
           searchPhones: (supplier) => [supplier.phone],
         },
       },

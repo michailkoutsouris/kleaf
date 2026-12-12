@@ -63,6 +63,7 @@ import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { checkInEntrySchema } from "./form-schemas";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const MAX = maxLengths(checkInEntrySchema);
 
@@ -156,7 +157,7 @@ export function CheckInLogTab({
         meta: {
           label: t("Plate"),
           variant: "text",
-          placeholder: t("Search by plate or record…"),
+          placeholder: t(RECORD_WORDING.vehicle_check_in.search),
           search: (entry) => [entry.vehiclePlate, entry.relatedId, entry.notes],
         },
         enableHiding: false,

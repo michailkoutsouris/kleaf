@@ -39,6 +39,7 @@ import { APPOINTMENT_MACHINE, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/voc
 import { useVehicleLookup, vehicleColumns, VEHICLE_COLUMNS } from "@/features/vehicles/vehicle-columns";
 import { useStatusChange } from "@/hooks/use-status-change";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 type Props = {
   appointments: ServiceAppointmentRecord[];
@@ -159,7 +160,11 @@ export default function AppointmentsTable({
         },
       },
       // The workshop searches from its Vehicle column; the schedule from Customer.
-      ...(workshop ? vehicleColumns<ServiceAppointmentRecord>(vehiclesByPublicId, search, searchPhones) : []),
+      ...(workshop ? vehicleColumns<ServiceAppointmentRecord>(vehiclesByPublicId, {
+            fields: search,
+            phones: searchPhones,
+            placeholder: t(RECORD_WORDING.service_appointment.search),
+          }) : []),
       {
         id: "customer",
         accessorFn: (appointment) => appointment.customerName ?? "",
@@ -173,7 +178,7 @@ export default function AppointmentsTable({
         },
         meta: workshop
           ? { label: t("Customer") }
-          : { label: t("Customer"), variant: "text", placeholder: t("Search appointments"), search, searchPhones },
+          : { label: t("Customer"), variant: "text", placeholder: t(RECORD_WORDING.service_appointment.search), search, searchPhones },
         enableHiding: workshop,
       },
       {

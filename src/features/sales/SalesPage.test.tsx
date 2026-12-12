@@ -212,9 +212,7 @@ describe("/operations/sales", () => {
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
-    const searchInput = screen.getByPlaceholderText(
-      /Search sales \(customer, company, amount, date, etc\.\)/i,
-    );
+    const searchInput = screen.getByPlaceholderText("Search sales");
     await user.type(searchInput, "acme");
 
     await waitFor(() => {

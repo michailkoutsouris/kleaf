@@ -33,6 +33,7 @@ import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { Figure } from "@/components/ui/figure";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** A day with sales and no closure yet, as registerClosures.listRegisterClosures suggests it. */
 export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures">["suggestions"][number];
@@ -226,7 +227,7 @@ const RegisterClosuresTable = ({
             closure.locationId ? locationNames?.[closure.locationId] : undefined,
             closure.notes,
           ],
-          placeholder: t("Search by date or notes…"),
+          placeholder: t(RECORD_WORDING.register_closure.search),
         },
       },
       {

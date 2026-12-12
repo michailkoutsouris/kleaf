@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { RpcResult } from "../routes/registry";
 import type { ChangeSource } from "../routes/types";
-import { searchKey } from "../../../src/shared/search";
+import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
   AGENT_AREAS,
@@ -227,10 +227,9 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     rpc: "catalog.listCatalogItems",
     // The catalog list comes active first, then by name.
     read: async (dispatch, query) => {
-      const key = searchKey(query);
       const items: RpcResult<"catalog.listCatalogItems"> = await dispatch("catalog.listCatalogItems");
       return items
-        .filter((item) => !key || searchKey([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(key))
+        .filter((item) => matchesFields(SEARCH_FIELDS.catalogItem(item), query))
         .map((item) => ({
           id: item.id,
           name: item.customName,
@@ -246,7 +245,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
     description:
       "List stock levels: each inventory item's id, SKU, name and unit, its location and the quantity on hand, " +
       "by name and then location. Cost and selling prices are not included.",
-    query: "Words in the item's name, SKU or barcode. Leave empty to list items.",
+    query: "Words in the item's name, SKU, barcode, description or id. Leave empty to list items.",
     rpc: "inventory.listInventoryItems",
     read: async (dispatch, query) => {
       const [items, places]: [RpcResult<"inventory.listInventoryItems">, RpcResult<"locations.listLocations">] = await Promise.all([

@@ -32,7 +32,7 @@ import { listSuppliers } from "./suppliers";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { listVehicles } from "./vehicles";
 import { listVehicleSalesListings } from "./vehicleSalesListings";
-import { searchKey } from "../../../src/shared/search";
+import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 
 /** A module's list read with no arguments (every list read takes its arguments as optional filters). */
 const all = <Args, T>(read: (ctx: LocalRpcCtx<Args>) => Promise<T>, ctx: LocalRpcCtx<object>) => read({ ...ctx, args: {} as Args });
@@ -321,7 +321,7 @@ const SEARCH_RESULT_LIMIT = 5;
 
 /** The first matches of each searchable kind: a case-insensitive substring of any listed field. */
 const searchRecords = defineHandler("pageData.searchRecords", async (ctx) => {
-  const query = searchKey(ctx.args.query);
+  const query = ctx.args.query;
   const [customers, inventoryItems, suppliers, catalogItems, vehicles] = await Promise.all([
     all(listCustomers, ctx),
     all(listInventoryItems, ctx),
@@ -331,13 +331,13 @@ const searchRecords = defineHandler("pageData.searchRecords", async (ctx) => {
   ]);
   // Folded in JS, not SQL LIKE: SQLite folds ASCII only, and names are often Greek.
   const pick = <T>(rows: T[], fields: (row: T) => Array<string | null | undefined>) =>
-    rows.filter((row) => fields(row).some((field) => searchKey(field ?? "").includes(query))).slice(0, SEARCH_RESULT_LIMIT);
+    rows.filter((row) => matchesFields(fields(row), query)).slice(0, SEARCH_RESULT_LIMIT);
   return {
-    customers: pick(customers, (row) => [row.fullName, row.companyName, row.id, row.phone, row.email]),
-    inventoryItems: pick(inventoryItems, (row) => [row.name, row.sku, row.id]),
-    suppliers: pick(suppliers, (row) => [row.name, row.taxId, row.id]),
-    catalogItems: pick(catalogItems, (row) => [row.customName, row.id]),
-    vehicles: pick(vehicles, (row) => [row.make, row.model, `${row.make} ${row.model}`, row.licensePlate, row.publicId]),
+    customers: pick(customers, SEARCH_FIELDS.customer),
+    inventoryItems: pick(inventoryItems, SEARCH_FIELDS.inventoryItem),
+    suppliers: pick(suppliers, SEARCH_FIELDS.supplier),
+    catalogItems: pick(catalogItems, SEARCH_FIELDS.catalogItem),
+    vehicles: pick(vehicles, SEARCH_FIELDS.vehicle),
   };
 });
 

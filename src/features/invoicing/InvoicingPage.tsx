@@ -49,6 +49,7 @@ import { documentKindTraits } from "@/shared/business-documents";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
   customer_sale: "Customer sale",
@@ -255,7 +256,7 @@ const InvoicingPage = () => {
             invoice.issuerSnapshot.name,
             SOURCE_LABELS[invoice.sourceType],
           ],
-          placeholder: t("Search invoices"),
+          placeholder: t(RECORD_WORDING.invoice.search),
         },
       },
       {

@@ -25,6 +25,7 @@ import { api } from "@/lib/rpc-api";
 import { recordNote, stockMovementSource } from "@/lib/record-source";
 import { STOCK_MOVEMENT_TYPE } from "./inventory-ui";
 import { STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 interface StockMovementsTableProps {
   itemId?: string;
@@ -84,7 +85,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
             movementNote(movement),
             movement.batchNumber,
           ],
-          placeholder: t("Search by notes or batch number…"),
+          placeholder: t(RECORD_WORDING.stock_movement.search),
         },
         enableSorting: false,
         enableHiding: false,

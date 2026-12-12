@@ -52,6 +52,7 @@ import { statusMove } from "@/shared/vocabulary";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -246,7 +247,7 @@ const PurchaseOrdersTable = ({
           label: t("Order #"),
           variant: "text",
           search: (order) => [order.id, order.supplierName, recordNote(order)],
-          placeholder: t("Search orders…"),
+          placeholder: t(RECORD_WORDING.purchase_order.search),
         },
         enableHiding: false,
       },

@@ -33,6 +33,8 @@ import { vehicleHeadline } from "@/shared/vehicle-label";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/features/customers/customers-storage";
 import { customerDisplayName } from "@/shared/customer-name";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 interface VehiclesTableProps {
   vehicles: VehicleRecord[];
@@ -79,15 +81,9 @@ const VehiclesTable = ({
         meta: {
           label: t("Vehicle"),
           variant: "text",
-          placeholder: t("Search"),
-          search: (vehicle) => [
-            vehicleHeadline(vehicle),
-            vehicle.licensePlate,
-            vehicle.vin,
-            vehicle.color,
-            vehicleColorLabel(vehicle.color),
-            vehicle.year,
-          ],
+          placeholder: t(RECORD_WORDING.vehicle.search),
+          // The colour's label too: the window words it, so the stored fields can't hold it.
+          search: (vehicle) => [...SEARCH_FIELDS.vehicle(vehicle), vehicleColorLabel(vehicle.color)],
         },
         enableHiding: false,
       },

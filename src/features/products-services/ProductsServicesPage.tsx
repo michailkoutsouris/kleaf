@@ -58,6 +58,8 @@ import { api } from "@/lib/rpc-api";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 const TabsContent = moduleTabPanel("products-services");
 
@@ -300,8 +302,8 @@ const ProductsServicesPage = () => {
           label: t("Name"),
           truncate: true,
           variant: "text",
-          placeholder: t("Search catalog (name, code, category, template)…"),
-          search: (item) => [item.id, item.customName, item.categoryLabel, item.categoryCode, item.templateName],
+          placeholder: t(RECORD_WORDING.product_service.search),
+          search: SEARCH_FIELDS.catalogItem,
         },
         enableHiding: false,
       },

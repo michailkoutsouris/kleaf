@@ -39,6 +39,7 @@ import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 
 interface CustomerSalesReportProps {
@@ -134,9 +135,7 @@ const CustomerSalesReport = ({
           variant: "text",
           search: (sale) => [sale.id, sale.customerName, sale.customerOtherName, sale.date ? formatDate(sale.date) : undefined],
           searchAmounts: (sale) => [sale.amount],
-          placeholder: t(
-            "Search sales (customer, company, amount, date, etc.)",
-          ),
+          placeholder: t(RECORD_WORDING.customer_sale.search),
         },
         enableHiding: false,
       },

@@ -24,6 +24,8 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { DataTableAmountText, DataTableContactLink, DataTableDateText, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 /** The filters a metric tile opens this table with (useTileFilters). */
 export const CUSTOMER_FILTERS = {
@@ -81,8 +83,8 @@ const CustomersTable = ({
         meta: {
           label: t("Customer"),
           variant: "text",
-          placeholder: t("Search customers (name, email, phone, tax ID)…"),
-          search: (customer) => [customer.fullName, customer.companyName, customer.email, customer.phone, customer.taxId],
+          placeholder: t(RECORD_WORDING.customer.search),
+          search: SEARCH_FIELDS.customer,
           searchPhones: (customer) => [customer.phone],
         },
       },

@@ -18,7 +18,7 @@ import { upsertSupplier as upsertSupplierArgs } from "../../../src/shared/rpc-sc
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { findForUpsert, findLive, replaceAvatar, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
-import { searchKey } from "../../../src/shared/search";
+import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
@@ -120,7 +120,7 @@ async function liveSuppliers(db: LocalDb) {
 }
 
 export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ db, args }) => {
-  const q = searchKey(args.q ?? "");
+  const q = args.q?.trim() ?? "";
   // A whole list: every live supplier unless the caller asks for fewer.
   const limit = args.limit;
   let suppliers = await liveSuppliers(db);
@@ -129,9 +129,7 @@ export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ d
     suppliers = suppliers.filter((s) => (s.isActive !== false) === wantActive);
   }
   if (q) {
-    suppliers = suppliers.filter((s) =>
-      searchKey([s.publicId, s.name, s.taxId, s.email].filter(Boolean).join(" ")).includes(q),
-    );
+    suppliers = suppliers.filter((s) => matchesFields(SEARCH_FIELDS.supplier({ ...s, id: s.publicId }), q));
   }
   const counts = dependentCounts(db);
   return suppliers

@@ -56,6 +56,7 @@ import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** The filters a metric tile opens the quotes table with (useTileFilters). */
 const QUOTE_FILTERS = {
@@ -201,7 +202,7 @@ const QuotesPage = () => {
           label: t("Quote"),
           variant: "text",
           search: (quote) => [quote.id, quote.documentNumber, quote.customerName, ...(quote.itemNames ?? [])],
-          placeholder: t("Search by number, customer or product…"),
+          placeholder: t(RECORD_WORDING.quote.search),
         },
       },
       {

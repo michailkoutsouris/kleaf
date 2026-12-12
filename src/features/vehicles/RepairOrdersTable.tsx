@@ -41,6 +41,7 @@ import { useVehicleLookup, vehicleColumns, vehicleSearchFields, VEHICLE_COLUMNS 
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useStatusChange } from "@/hooks/use-status-change";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const orderId = (order: RepairOrderRecord) => order.publicId;
 const orderStatus = (order: RepairOrderRecord) => order.status;
@@ -113,7 +114,7 @@ const RepairOrdersTable = ({
         meta: {
           label: t("Repair order"),
           variant: "text",
-          placeholder: t("Search"),
+          placeholder: t(RECORD_WORDING.repair_order.search),
           // The order, its notes and its vehicle.
           search: (order) => [
             order.publicId,

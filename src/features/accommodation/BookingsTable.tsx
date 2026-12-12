@@ -24,6 +24,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 
 /** The filters a metric tile opens this table with (useTileFilters). */
@@ -71,9 +72,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         meta: {
           label: t("Search"),
           variant: "text",
-          placeholder: t(
-            "Search bookings (guest, listing, booking ID, dates, etc.)",
-          ),
+          placeholder: t(RECORD_WORDING.booking.search),
           search: (booking) => [
             booking.propertyName,
             booking.id,

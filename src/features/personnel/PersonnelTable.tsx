@@ -20,6 +20,7 @@ import { t, useLanguage } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { useBusiness } from "@/context/BusinessContext";
 import { deletePersonnel, type Personnel } from "./personnel-storage";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** The filters a metric tile opens this table with (useTileFilters). */
 export const PERSONNEL_FILTERS = {
@@ -76,7 +77,7 @@ const PersonnelTable = ({
             person.officialTitleLabelEl,
           ],
           searchPhones: (person) => [person.phone],
-          placeholder: t("Search personnel"),
+          placeholder: t(RECORD_WORDING.personnel.search),
         },
         enableHiding: false,
       },

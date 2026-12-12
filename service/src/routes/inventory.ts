@@ -30,7 +30,7 @@ import {
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
-import { searchKey } from "../../../src/shared/search";
+import { matchesFields, SEARCH_FIELDS } from "../../../src/shared/search";
 import { dateInTimeZone, daysBetween } from "../../../src/shared/business-dates";
 
 type Category = typeof inventoryCategories.$inferSelect;
@@ -248,7 +248,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
 export const listInventoryItems = defineHandler("inventory.listInventoryItems", async ({ db, args }) => {
   // A whole list: every live item unless the caller asks for fewer.
   const limit = args.limit;
-  const q = searchKey(args.q ?? "");
+  const q = args.q?.trim() ?? "";
 
   const [allItems, cats, sups] = await Promise.all([
     liveItems(db),
@@ -267,7 +267,7 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
     items = items.filter(isLowStock);
   }
   if (q) {
-    items = items.filter((i) => searchKey([i.name, i.sku, i.barcode].filter(Boolean).join(" ")).includes(q));
+    items = items.filter((i) => matchesFields(SEARCH_FIELDS.inventoryItem({ ...i, id: i.publicId }), q));
   }
 
   const catById = new Map(cats.map((c) => [c.publicId, c]));

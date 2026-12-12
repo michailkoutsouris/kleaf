@@ -61,10 +61,10 @@ test("the owner creates, edits, searches and deletes products and services, seei
   await expect(tableRow(page, "Wiper blade")).toContainText(/12[.,]50/);
 
   await page.getByRole("button", { name: "Search", exact: true }).last().click();
-  await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("wiper");
+  await page.getByPlaceholder("Search catalog").fill("wiper");
   await expect(tableRow(page, "Window cleaning")).toHaveCount(0);
   await expect(tableRow(page, "Wiper blade")).toBeVisible();
-  await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("");
+  await page.getByPlaceholder("Search catalog").fill("");
 
   // Switching the interface language switches the unit names shown.
   await setLanguage("el");

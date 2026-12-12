@@ -19,6 +19,7 @@ import {
   deleteLocation,
   type LocationRecord,
 } from "./locations-storage";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** The filters a metric tile opens this table with (useTileFilters). */
 export const LOCATION_FILTERS = {
@@ -64,7 +65,7 @@ const LocationsTable = ({
         meta: {
           label: t("Name"),
           variant: "text",
-          placeholder: t("Search locations…"),
+          placeholder: t(RECORD_WORDING.location.search),
           // Everything the row shows, and the address.
           search: (location) => [
             location.name,

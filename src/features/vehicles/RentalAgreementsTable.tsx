@@ -36,6 +36,7 @@ import type { Customer } from "@/features/customers/customers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { customerDisplayName } from "@/shared/customer-name";
 import { useStatusChange } from "@/hooks/use-status-change";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const rentalId = (rental: RentalAgreementRecord) => rental.publicId;
 const rentalStatus = (rental: RentalAgreementRecord) => rental.agreementStatus;
@@ -88,10 +89,10 @@ const RentalAgreementsTable = ({
   const columns = useDisplayMemo<ColumnDef<RentalAgreementRecord>[]>(
     () => [
       // The toolbar's search reads the rental, its vehicle, plate and customer.
-      ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, (rental) => [
-        rental.publicId,
-        rental.customerId ? customerNames.get(rental.customerId) : undefined,
-      ]),
+      ...vehicleColumns<RentalAgreementRecord>(vehiclesByPublicId, {
+        fields: (rental) => [rental.publicId, rental.customerId ? customerNames.get(rental.customerId) : undefined],
+        placeholder: t(RECORD_WORDING.rental_agreement.search),
+      }),
       {
         id: "customer",
         accessorFn: (row) =>

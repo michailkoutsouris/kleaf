@@ -29,6 +29,7 @@ import { useVehicleLookup, vehicleColumns, VEHICLE_COLUMNS } from "./vehicle-col
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useStatusChange } from "@/hooks/use-status-change";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 const listingId = (listing: VehicleSalesListingRecord) => listing.publicId;
 const listingStatus = (listing: VehicleSalesListingRecord) => listing.listingStatus;
@@ -83,10 +84,10 @@ const VehicleSalesListingsTable = ({
   const columns = useDisplayMemo<ColumnDef<VehicleSalesListingRecord>[]>(
     () => [
       // The toolbar's search reads the listing, its description and its vehicle.
-      ...vehicleColumns<VehicleSalesListingRecord>(vehiclesByPublicId, (listing) => [
-        listing.publicId,
-        listing.description,
-      ]),
+      ...vehicleColumns<VehicleSalesListingRecord>(vehiclesByPublicId, {
+        fields: (listing) => [listing.publicId, listing.description],
+        placeholder: t(RECORD_WORDING.vehicle_sales_listing.search),
+      }),
       {
         id: "listedAt",
         accessorKey: "listedAt",

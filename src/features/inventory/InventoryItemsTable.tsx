@@ -25,6 +25,8 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { useBusinessCurrency } from "@/context/BusinessContext";
+import { RECORD_WORDING } from "@/lib/record-wording";
+import { SEARCH_FIELDS } from "@/shared/search";
 
 /** The filters a metric tile opens this table with (useTileFilters). */
 export const INVENTORY_ITEM_FILTERS = {
@@ -90,8 +92,8 @@ const InventoryItemsTable = ({
           label: t("Item"),
           truncate: true,
           variant: "text",
-          search: (item) => [item.name, item.sku, item.barcode, item.description],
-          placeholder: t("Search items (name, SKU, barcode, description)…"),
+          search: SEARCH_FIELDS.inventoryItem,
+          placeholder: t(RECORD_WORDING.inventory_item.search),
         },
         enableHiding: false,
       },

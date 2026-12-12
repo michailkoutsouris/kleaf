@@ -30,6 +30,7 @@ import { owed } from "@/shared/balances";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
 import { Figure } from "@/components/ui/figure";
+import { RECORD_WORDING } from "@/lib/record-wording";
 
 /** The Type filter: an expense entered by hand, or an order's bill. */
 const BILL_KIND = defineVocabulary(PURCHASE_ORDER_KINDS.entries, { order: ShoppingCartIcon, expense: ReceiptIcon });
@@ -106,7 +107,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         meta: {
           label: t("Name"),
           variant: "text",
-          placeholder: t("Search bills (name, supplier, date, amount, status)…"),
+          placeholder: t(RECORD_WORDING.bill.search),
           search: (bill) => [
             bill.name || bill.id,
             getSupplierName(bill.supplierId),

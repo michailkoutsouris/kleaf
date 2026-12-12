@@ -69,9 +69,7 @@ describe("/operations/accommodation", () => {
       within(tableToolbar).getByRole("button", { name: "Clear all" }),
     );
 
-    const searchInput = screen.getByPlaceholderText(
-      /Search bookings \(guest, listing, booking ID, dates, etc\.\)/i,
-    );
+    const searchInput = screen.getByPlaceholderText("Search bookings");
 
     await user.type(searchInput, "beta");
 
@@ -111,7 +109,7 @@ describe("/operations/accommodation", () => {
     const user = userEvent.setup();
     renderPage();
     await user.type(
-      await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
+      await screen.findByPlaceholderText("Search bookings"),
       "beta",
     );
     expect(await screen.findByText("Showing 1 of 3")).toBeInTheDocument();
