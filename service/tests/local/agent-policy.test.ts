@@ -12,7 +12,7 @@ import { runAgentTool } from "../../src/local/agent-tools";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { generateSampleBusiness } from "../../src/local/sample-business";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { rpcSchemas } from "../../src/validation";
+import { rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { AGENT_AREAS } from "../../../src/shared/agent-access";
 import { isWriteRpc, rpcEntry, RPC_CATALOGUE, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 

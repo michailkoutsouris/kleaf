@@ -1,0 +1,60 @@
+// The scheduled start is required here; the handler keeps its own errors
+// (vehicle/customer lookup, RO conversion linking) and status/appointment-type
+// semantics.
+import { calendarDate, dateTime, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z, keyText } from "./common";
+import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../vocabularies";
+import { APPOINTMENT_MINUTES } from "../schedule";
+import type { RpcTable } from "../rpc-catalogue";
+import { APPOINTMENT_MAX, CONTACT_MAX } from "../field-limits";
+
+const upsertServiceAppointment = z
+  .object({
+    ...mutationBase,
+    id: optionalIdArg,
+    locationId: optionalIdArg,
+    vehicleId: optionalIdArg,
+    customerId: optionalIdArg,
+    personnelId: optionalIdArg,
+    serviceId: optionalIdArg,
+    customerName: z.string().max(APPOINTMENT_MAX.customerName).optional().nullable(),
+    customerPhone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    customerEmail: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
+    totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
+    source: keyText.optional().nullable(),
+    scheduledStart: dateTime,
+    scheduledEnd: dateTime.optional().nullable(),
+    bayLabel: z.string().max(APPOINTMENT_MAX.bayLabel).optional().nullable(),
+    status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
+    appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
+    notes: notesText.optional().nullable(),
+  })
+  .passthrough();
+
+export const serviceAppointmentsSchemas = {
+  "serviceAppointments.listServiceAppointments": z
+    .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() })
+    .passthrough(),
+  "serviceAppointments.getServiceAppointment": z
+    .object({ id: optionalIdArg })
+    .passthrough(),
+  // A staff member's free slots on the internal schedule, from..to (business dates).
+  "serviceAppointments.getAvailableSlots": z
+    .object({
+      staffId: idArg,
+      serviceId: optionalIdArg,
+      durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
+      from: calendarDate.optional().nullable(),
+      to: calendarDate.optional().nullable(),
+      excludeAppointmentId: optionalIdArg,
+    })
+    .passthrough(),
+  "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
+  "serviceAppointments.deleteServiceAppointment": deleteArgs,
+  "serviceAppointments.updateServiceAppointmentStatus": z
+    .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) })
+    .passthrough(),
+  "serviceAppointments.convertAppointmentToRepairOrder": z
+    .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg })
+    .passthrough(),
+} satisfies RpcTable<z.ZodTypeAny>;

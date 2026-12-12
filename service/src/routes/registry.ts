@@ -43,7 +43,7 @@ import type { LocalRpcHandler } from "./types";
 // Every RPC's handler, keyed by its catalogue name (src/shared/rpc-catalogue.ts):
 // a name without a handler, or a handler without a name, does not compile. Only
 // the local service (src/local/service.ts) serves them, on the encrypted
-// business file (ADR-0002); src/validation holds each one's argument schema.
+// business file (ADR-0002); src/shared/rpc-schemas holds each one's argument schema.
 export const localRpcHandlers = {
   ...customerHandlers,
   ...deletesHandlers,

@@ -13,7 +13,7 @@ import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { RpcResult } from "../routes/registry";
 import type { ChangeSource } from "../routes/types";
 import { searchKey } from "../../../src/shared/search";
-import { rpcSchemas } from "../validation";
+import { rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
   AGENT_AREAS,

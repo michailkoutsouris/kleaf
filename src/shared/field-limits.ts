@@ -1,6 +1,6 @@
 // The longest text each field takes: one value per field, read by the window's
 // form schema (src/lib/validation.ts) and the service's argument schema
-// (service/src/validation), so the form never accepts what the service
+// (src/shared/rpc-schemas), so the form never accepts what the service
 // refuses. service/tests/field-limits.test.ts checks the two sides agree.
 
 /** A vehicle's odometer reading. */

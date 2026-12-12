@@ -7,7 +7,7 @@ import type { z } from "zod";
 
 import * as forms from "../../src/lib/validation";
 import { NOTES_MAX } from "../../src/shared/field-limits";
-import { rpcSchemas } from "../src/validation";
+import { rpcSchemas } from "../../src/shared/rpc-schemas";
 
 /** Every text field's longest length by its path ("items[].notes"); the two sides use different zod copies, so walk `_def`. */
 function textLimits(type: unknown, path = "", out: Record<string, number> = {}): Record<string, number> {
@@ -121,7 +121,7 @@ describe("field limits", () => {
 
   // A text bound typed as a number in an argument schema drifts from the form's; it is named in field-limits.ts or common.ts.
   it("names every text bound in the argument schemas", () => {
-    const folder = new URL("../src/validation/", import.meta.url);
+    const folder = new URL("../../src/shared/rpc-schemas/", import.meta.url);
     const typed = readdirSync(folder)
       .filter((file) => file.endsWith(".ts") && file !== "common.ts")
       .flatMap((file) =>

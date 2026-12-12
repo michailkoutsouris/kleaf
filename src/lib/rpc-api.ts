@@ -6,7 +6,7 @@ import { RPC_CATALOGUE, type RpcFunction, type RpcModule, type RpcName } from "@
 // Types only: what each handler returns is the RPC's response type, and what
 // each schema accepts is its argument type.
 import type { RpcResult } from "../../service/src/routes/registry";
-import type { RpcArgsOf } from "../../service/src/validation";
+import type { RpcArgsOf } from "../shared/rpc-schemas";
 
 export type { RpcName, RpcResult };
 

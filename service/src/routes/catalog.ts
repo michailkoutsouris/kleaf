@@ -14,7 +14,7 @@ import { checkImportRows as checkRows, FieldError, importAmount, runImport, type
 import { runMutation } from "../local/mutations";
 import { inventoryItems, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, productServiceTemplates, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { catalogImportCells } from "../validation/catalog";
+import { catalogImportCells } from "../../../src/shared/rpc-schemas/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "../local/stock";

@@ -15,7 +15,7 @@ import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { upsertSupplier as upsertSupplierArgs } from "../validation/suppliers";
+import { upsertSupplier as upsertSupplierArgs } from "../../../src/shared/rpc-schemas/suppliers";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";

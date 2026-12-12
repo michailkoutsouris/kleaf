@@ -16,7 +16,7 @@ import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeni
 import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
-import { openingStockCells } from "../validation/inventory";
+import { openingStockCells } from "../../../src/shared/rpc-schemas/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
 import { requireTaxGroup } from "../local/business-settings";
 import {

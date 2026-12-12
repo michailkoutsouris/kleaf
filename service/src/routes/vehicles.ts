@@ -2,7 +2,7 @@
 // vehicle alone: never a repair order, appointment, sale, rental or stock
 // movement.
 
-import type { RpcParsedArgs } from "../validation";
+import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { dueThisWeek } from "../../../src/shared/schedule";

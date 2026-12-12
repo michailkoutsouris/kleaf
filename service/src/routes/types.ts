@@ -2,7 +2,7 @@ import type { AgentActivity } from "../local/agents";
 import type { LocalDb, LocalPool } from "../local/database";
 import type { ChangeSource } from "../../../src/shared/agent-access";
 import type { RpcName } from "../../../src/shared/rpc-catalogue";
-import type { RpcParsedArgs } from "../validation";
+import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 
 export type { ChangeSource };
 
@@ -37,8 +37,7 @@ export interface LocalRpcCtx<Args = Record<string, any>> {
 // `any`: the registry holds handlers for every schema.
 export type LocalRpcHandler = (ctx: LocalRpcCtx<any>) => Promise<unknown>;
 
-/** A module's share of what each RPC is bound to (handler or argument schema): only catalogue names fit. */
-export type RpcTable<T> = { [Name in RpcName]?: T };
+export type { RpcTable } from "../../../src/shared/rpc-catalogue";
 
 /**
  * Declares the handler of the RPC `name`: its args are what that RPC's schema

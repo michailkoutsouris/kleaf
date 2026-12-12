@@ -1,7 +1,7 @@
 // Staff members on the business file: ordinary records of who works where,
 // when and on what (working hours, bookable services and their overrides). A
 // staff member grants nobody access. The official job title is optional.
-import type { RpcParsedArgs } from "../validation";
+import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";

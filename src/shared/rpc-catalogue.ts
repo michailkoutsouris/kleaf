@@ -460,6 +460,9 @@ export type RpcFunction<M extends RpcModule> = keyof Catalogue[M]["rpcs"] & stri
 /** Every RPC name, `<module>.<function>`. */
 export type RpcName = { [M in RpcModule]: `${M}.${RpcFunction<M>}` }[RpcModule];
 
+/** A module's share of what each RPC is bound to (handler or argument schema): only catalogue names fit. */
+export type RpcTable<T> = { [Name in RpcName]?: T };
+
 const MODULES: Record<string, RpcModuleEntry> = RPC_CATALOGUE;
 
 /** The catalogue entry and module of `name`, or null when no such RPC exists. */

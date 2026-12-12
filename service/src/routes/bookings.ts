@@ -1,7 +1,7 @@
 // Accommodation bookings (BKG-) on the business file (ADR-0002): the guest, the
 // stay and its amounts, including one per-stay tourist or city tax, plus the
 // accommodation page's read.
-import type { RpcParsedArgs } from "../validation";
+import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { isNull } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";

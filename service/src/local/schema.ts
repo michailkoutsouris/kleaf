@@ -27,7 +27,7 @@ import type {
 } from "../../../src/shared/business-documents";
 import type { Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
-import type { SavedReportConfig } from "../validation/reports";
+import type { SavedReportConfig } from "../../../src/shared/rpc-schemas/reports";
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
 import type {
