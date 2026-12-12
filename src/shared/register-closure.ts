@@ -39,6 +39,10 @@ export interface ClosureWarning {
   variance: number;
 }
 
+/** How far a closure's drawer was off: its cash total mismatches, as an absolute amount. */
+export const cashMismatch = (warnings: readonly ClosureWarning[]): number =>
+  warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
+
 /** The day's recorded sales for the whole business (what the service calls expected). */
 export interface ExpectedDaySales {
   totalSales: number;

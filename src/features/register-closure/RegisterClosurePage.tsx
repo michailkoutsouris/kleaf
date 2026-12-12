@@ -24,14 +24,11 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatMoney, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
+import { cashMismatch } from "@/shared/register-closure";
 import { api } from "@/lib/rpc-api";
 
 /** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
-const cashMismatch = (closure: RegisterClosureRecord) =>
-  closure.warnings.reduce(
-    (sum, warning) => (warning.type === "cash_total_mismatch" ? sum + Math.abs(warning.variance) : sum),
-    0,
-  );
+const closureMismatch = (closure: RegisterClosureRecord) => cashMismatch(closure.warnings);
 
 const RegisterClosurePage = () => {
   const { timeZone } = useBusiness();
@@ -134,7 +131,7 @@ const RegisterClosurePage = () => {
   }, [closures, timeZone]);
   // The closures whose cash did not add up, the latest first.
   const mismatchedClosures = closures
-    .filter((closure) => cashMismatch(closure) > 0)
+    .filter((closure) => closureMismatch(closure) > 0)
     .sort((left, right) => right.date.localeCompare(left.date));
   const series = useMemo(() => {
     const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
@@ -143,7 +140,7 @@ const RegisterClosurePage = () => {
       declared: byDay((closure) => closure.totalSales),
       card: byDay((closure) => closure.cardSales),
       cash: byDay((closure) => closure.cashSales),
-      mismatch: byDay(cashMismatch),
+      mismatch: byDay(closureMismatch),
     };
   }, [closures, timeZone, currency]);
   const cardSales = inBusiness(metrics.totalCardSales);
@@ -227,7 +224,7 @@ const RegisterClosurePage = () => {
                   items: mismatchedClosures.map((closure) => ({
                     key: closure.id,
                     label: formatDate(closure.date),
-                    detail: formatMoney(cashMismatch(closure), closure.currency),
+                    detail: formatMoney(closureMismatch(closure), closure.currency),
                   })),
                 },
                 series.mismatch,

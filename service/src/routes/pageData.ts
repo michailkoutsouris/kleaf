@@ -3,7 +3,7 @@
 // never import each other for a page; this is the one place that does.
 import { addDays, addMonths, dateInTimeZone, DATE_RE } from "../../../src/shared/business-dates";
 import { dueThisWeek } from "../../../src/shared/schedule";
-import type { ClosureWarning } from "../../../src/shared/register-closure";
+import { cashMismatch } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
 import {
   ACTIVE_PURCHASE_ORDER_STATUSES,
@@ -208,8 +208,6 @@ const getExpensesPageData = defineHandler("pageData.getExpensesPageData", async 
 
 const getRegisterClosurePageData = defineHandler("pageData.getRegisterClosurePageData", async (ctx) => {
   const [{ items, suggestions }, settings] = await Promise.all([all(listRegisterClosures, ctx), readSettings(ctx.db)]);
-  const cashMismatch = (warnings: ClosureWarning[]) =>
-    warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
   // Each closure counts in the currency it was made in.
   const total = (amount: (closure: (typeof items)[number]) => number) =>
     totalsByCurrency(items.map((c) => ({ currency: c.currency, amount: amount(c) })), settings.currency);
