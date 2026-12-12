@@ -2,7 +2,7 @@
 // read, composed from the entity modules' own list reads. The entity modules
 // never import each other for a page; this is the one place that does.
 import { addDays, addMonths, dateInTimeZone, DATE_RE } from "../../../src/shared/business-dates";
-import { dueThisWeek } from "../../../src/shared/schedule";
+import { CONTRACT_ENDING_DAYS, dueThisWeek } from "../../../src/shared/schedule";
 import { cashMismatch } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
 import {
@@ -297,17 +297,17 @@ const getPersonnelPageData = defineHandler("pageData.getPersonnelPageData", asyn
   // A contract's last day on the business calendar (a stored timestamp is read in the business time zone).
   const endDay = (endDate: string | null | undefined) =>
     !endDate ? "" : DATE_RE.test(endDate) ? endDate : dateInTimeZone(timeZone, Date.parse(endDate));
-  const inThirtyDays = addDays(today, 30);
+  const horizon = addDays(today, CONTRACT_ENDING_DAYS);
   return {
     personnel,
     metrics: {
       totalPersonnel: personnel.length,
       activePersonnel: personnel.filter((person) => person.employmentStatus === "active").length,
       onLeavePersonnel: personnel.filter((person) => person.employmentStatus === "on_leave").length,
-      /** The staff whose contract ends today or in the next 30 days, the soonest first. */
+      /** The staff whose contract ends today or within CONTRACT_ENDING_DAYS, the soonest first. */
       contractsEndingSoon: personnel
         .map((person) => ({ id: person.id, endDay: endDay(person.endDate) }))
-        .filter(({ endDay: day }) => day !== "" && day >= today && day <= inThirtyDays)
+        .filter(({ endDay: day }) => day !== "" && day >= today && day <= horizon)
         .sort((left, right) => left.endDay.localeCompare(right.endDay))
         .map(({ id }) => id),
     },

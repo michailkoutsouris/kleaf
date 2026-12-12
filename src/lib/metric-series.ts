@@ -23,6 +23,9 @@ export const DAY_PERIODS: readonly DayPeriod[] = ["today", "7d", "30d"];
 /** How many days a series holds: the longest period and the one before it. */
 const SERIES_DAYS = 60;
 
+/** How many days a running level (cumulativeSeries) covers by default; a tile's hint names the same number. */
+export const METRIC_SERIES_DAYS = 30;
+
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
 export function lastDayKeys(days: number, today: string): string[] {
   return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
@@ -86,7 +89,7 @@ export function periodFigures(series: readonly number[], period: DayPeriod) {
 export function cumulativeSeries<T>(
   rows: readonly T[],
   dateOf: (row: T) => DateLike,
-  { timeZone, value: valueOf = () => 1, days = 30, end = businessToday(timeZone) }: SeriesWindow<T>,
+  { timeZone, value: valueOf = () => 1, days = METRIC_SERIES_DAYS, end = businessToday(timeZone) }: SeriesWindow<T>,
 ): number[] {
   const first = lastDayKeys(days, end)[0];
   let level = 0;

@@ -14,7 +14,7 @@ import CustomerDialog from "./CustomerDialog";
 import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
-import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
+import { cumulativeSeries, dailySeries, METRIC_SERIES_DAYS, monthToDate } from "@/lib/metric-series";
 import { ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -29,7 +29,7 @@ type CustomerMetrics = {
   newThisMonth: number;
   vipCustomers: number;
   avgPurchaseValue: number;
-  /** Customers on the books at the end of each of the last 30 days. */
+  /** Customers on the books at the end of each of the last METRIC_SERIES_DAYS days. */
   customerLevel: number[];
   /** New customers per day this month. */
   newPerDay: number[];
@@ -99,7 +99,7 @@ const CustomersPage = () => {
             <MetricTile
               title={t("Total Customers")}
               value={formatNumber(metrics.totalCustomers)}
-              hint={t("Last 30 days")}
+              hint={t("Last {{count}} days", { count: METRIC_SERIES_DAYS })}
               chart={<Sparkline values={metrics.customerLevel} />}
               icon={UsersIcon}
               onSelect={() => tiles.show()}

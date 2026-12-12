@@ -20,6 +20,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "@/shared/official-job-titles";
+import { CONTRACT_ENDING_DAYS } from "@/shared/schedule";
 import type { Personnel } from "./personnel-storage";
 import { api } from "@/lib/rpc-api";
 
@@ -95,7 +96,7 @@ const PersonnelPage = () => {
               variant="attention"
               title={t("Ending Soon")}
               value={formatNumber(metrics.endingSoon.length)}
-              hint={t("Next 30 days")}
+              hint={t("Next {{count}} days", { count: CONTRACT_ENDING_DAYS })}
               items={metrics.endingSoon.map((person) => ({
                 key: person.id,
                 label: person.fullName,

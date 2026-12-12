@@ -13,6 +13,9 @@ import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type Appoi
 
 export { isoWeekday };
 
+/** How many days ahead the staff page looks for contracts that end (its tile and its hint). */
+export const CONTRACT_ENDING_DAYS = 30;
+
 /**
  * THE hours of one day, for the business's opening hours and a staff
  * member's working hours alike: open or not, from and to (HH:MM), and a break
