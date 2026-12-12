@@ -8,14 +8,16 @@ export interface DatePeriod {
   /** A translation key. */
   label: string;
   range: (today: string, weekStartsOn: number) => { from: string; to: string };
+  /** A period of whole days ending today: how many (the metric tiles count their series by it). */
+  days?: number;
 }
 
 const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
-const lastDays = (label: string, days: number): DatePeriod => ({ label, range: (today) => ({ from: addDays(today, 1 - days), to: today }) });
+const lastDays = (label: string, days: number): DatePeriod & { days: number } => ({ label, days, range: (today) => ({ from: addDays(today, 1 - days), to: today }) });
 const lastMonths = (label: string, months: number): DatePeriod => ({ label, range: (today) => ({ from: addMonths(today, -months), to: today }) });
 
 export const DATE_PERIODS = {
-  today: { label: "Today", range: (today) => ({ from: today, to: today }) },
+  today: { label: "Today", days: 1, range: (today) => ({ from: today, to: today }) },
   week: {
     label: "This week",
     range: (today, weekStartsOn) => {

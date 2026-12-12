@@ -4,6 +4,7 @@
 // where midnight falls, formats.ts), so a sale at 00:30 counts for the day the
 // business is in, not the computer's.
 
+import { DATE_PERIODS } from "@/lib/date-periods";
 import { businessDate, businessToday, weekStartsOn } from "@/lib/formats";
 import { addDays, calendarWeek, daysBetween } from "@/shared/business-dates";
 import { dueThisWeek } from "@/shared/schedule";
@@ -18,7 +19,6 @@ export const METRIC_PERIODS: readonly MetricPeriod[] = ["all", "today", "7d", "3
 
 export const DAY_PERIODS: readonly DayPeriod[] = ["today", "7d", "30d"];
 
-const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /** How many days a series holds: the longest period and the one before it. */
 const SERIES_DAYS = 60;
@@ -70,7 +70,7 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
  * so today's bar has days to stand against).
  */
 export function periodFigures(series: readonly number[], period: DayPeriod) {
-  const days = PERIOD_DAYS[period];
+  const days = DATE_PERIODS[period].days;
   return {
     current: sum(series.slice(-days)),
     previous: sum(series.slice(-2 * days, -days)),
