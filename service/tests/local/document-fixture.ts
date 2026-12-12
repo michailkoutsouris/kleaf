@@ -1,13 +1,6 @@
 // The business file the business document suites start from.
-import type { LocalService } from "../../src/local/service";
 import type { CountrySetup } from "../../src/local/business-settings";
-import { freshBusinessFile } from "./helpers";
-
-export const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-export const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { freshBusinessFile, mutate } from "./helpers";
 
 /**
  * One VAT 24% group, the business default, added on top of tax-excluded

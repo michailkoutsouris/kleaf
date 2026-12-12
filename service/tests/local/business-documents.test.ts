@@ -6,8 +6,8 @@
 // from the business file's country preset in the document's language.
 import { describe, expect, it } from "vitest";
 
-import { call, documentsFile, mutate, PROFILE } from "./document-fixture";
-import { inspect, changeSettings, versionOf } from "./helpers";
+import { documentsFile, PROFILE } from "./document-fixture";
+import { call, mutate, inspect, changeSettings, versionOf } from "./helpers";
 
 describe("a draft", () => {
   it("saves while the business profile is empty, and issuing it is refused naming the missing details", async () => {

@@ -21,6 +21,6 @@ describe("the record search", () => {
     expect(suppliers.suppliers).toHaveLength(5);
     expect(suppliers.customers).toEqual([]);
 
-    await expect(call(service, "pageData.searchRecords", { query: "a" })).rejects.toThrow();
+    await expect(call(service, "pageData.searchRecords", { query: "a" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 });

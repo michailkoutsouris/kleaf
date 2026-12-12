@@ -3,7 +3,8 @@
 // business year, with the quarter read from the sale's business date.
 import { describe, expect, it } from "vitest";
 
-import { call, documentsFile } from "./document-fixture";
+import { documentsFile } from "./document-fixture";
+import { call } from "./helpers";
 
 describe("the Sales page's tax by quarter", () => {
   it("adds up the saved lines of this business year's sales, one quarter each", async () => {

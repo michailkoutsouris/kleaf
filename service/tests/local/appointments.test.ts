@@ -126,7 +126,7 @@ describe("an edit that leaves the type out", () => {
 });
 
 describe("the slot engine on the internal schedule", () => {
-  it("offers the staff member's hours on the slot grid, minus booked time (the booking script's engine checks)", async () => {
+  it("offers the staff member's hours on the slot grid, minus booked time", async () => {
     const { service, staffId, serviceId } = await scheduleFile();
     await saveSchedule(service, { slotMinutes: 60 });
 

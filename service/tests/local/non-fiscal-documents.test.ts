@@ -7,8 +7,8 @@
 // issued with.
 import { describe, expect, it } from "vitest";
 
-import { call, documentsFile, mutate } from "./document-fixture";
-import { changeSettings, versionOf } from "./helpers";
+import { documentsFile } from "./document-fixture";
+import { call, mutate, changeSettings, versionOf } from "./helpers";
 
 const GREEK_NOTICE = { nonFiscal: true, text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" } };
 

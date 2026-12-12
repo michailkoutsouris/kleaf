@@ -191,7 +191,7 @@ describe("the payment reminder", () => {
     });
   });
 
-  it("writes nothing: no mutation record, no History entry and no external-effect record", async () => {
+  it("writes nothing: no mutation record and no History entry", async () => {
     const { service, path, acme } = await receivablesFile();
     const db = await inspect(path);
     const counts = () => db.all("SELECT (SELECT count(*) FROM mutation_receipts) AS receipts, (SELECT count(*) FROM activity_log) AS history");

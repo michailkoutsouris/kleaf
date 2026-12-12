@@ -63,7 +63,7 @@ describe("change events", () => {
     const seen: unknown[] = [];
     service.onChange((change) => seen.push(change));
 
-    await expect(service.dispatch("customers.upsertCustomer", saveCustomer("Committed"), "desktop")).rejects.toThrow();
+    await expect(service.dispatch("customers.upsertCustomer", saveCustomer("Committed"), "desktop")).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
 
     expect(seen).toEqual([
       {

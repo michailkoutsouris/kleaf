@@ -4,8 +4,8 @@
 // number allocated inside the write transaction that issues the document.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { call, documentsFile as seriesFile, mutate } from "./document-fixture";
-import { inspect, changeSettings } from "./helpers";
+import { documentsFile as seriesFile } from "./document-fixture";
+import { call, mutate, inspect, changeSettings } from "./helpers";
 
 afterEach(() => vi.useRealTimers());
 
