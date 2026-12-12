@@ -1,14 +1,10 @@
 // Receivables on the business file: aging over unpaid and partly paid customer
-// sales, by customer and age bucket, and the payment reminder. The reminder is
-// only prepared here (a read: it writes nothing); the owner opens it as an
-// email draft in their own mail app or prints it as a letter. Nothing is sent.
+// sales, by customer and age bucket, and the facts of a payment reminder (a
+// read: it writes nothing). The window words the letter; the owner opens it as
+// an email draft in their own mail app or prints it. Nothing is sent.
 import { and, eq } from "drizzle-orm";
 
-import { formatDocumentMoney } from "../../../src/shared/document-format";
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { documentWording } from "../../../src/shared/document-wording";
-import type { Language } from "../../../src/shared/i18n-core";
-
 import { customers, customerSales } from "../local/schema";
 import { roundMoney } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
@@ -104,9 +100,9 @@ const getAging = defineHandler("receivables.getAging", async ({ db, session }) =
 });
 
 /**
- * Prepares one customer's payment reminder in the document language: the
- * address on file (or none, for a letter), a subject and a body naming the
- * customer and what they owe now. A read: it writes nothing and sends nothing.
+ * The facts of one customer's payment reminder: their name, the address on
+ * file (or none, for a letter) and what they owe now, one amount per
+ * currency. The window words the letter (reminder-document.ts).
  */
 const getReminder = defineHandler("receivables.getReminder", async ({ db, args }) => {
   const customer = await findLive(db, customers, args.customerId);
@@ -123,19 +119,12 @@ const getReminder = defineHandler("receivables.getReminder", async ({ db, args }
   );
   if (owed.length === 0) throw new HttpError(409, "This customer has no outstanding balance");
 
-  const language = args.language as Language;
-  const wording = documentWording(language).reminder;
-  // One amount per currency: what is owed in two currencies is never added up.
-  const amount = owed.map((total) => formatDocumentMoney(total.amount, total.currency, settings.documentLocale)).join(" + ");
-  const name = customerDisplayName(customer);
+  // Facts only: the window words the letter in the language and format it is printed in.
   return {
     customerId: customer.publicId,
-    customerName: name,
+    customerName: customerDisplayName(customer),
     to: customer.email ?? "",
     owed,
-    language,
-    subject: wording.subject(amount),
-    body: wording.body(name, amount),
   };
 });
 

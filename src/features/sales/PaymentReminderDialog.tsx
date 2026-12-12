@@ -1,8 +1,8 @@
-// A payment reminder the owner hands the customer: the local service prepares
-// its text (receivables.getReminder, a read that writes nothing) in the chosen
-// document language, and the owner saves it as a letter, opens it as an email
-// draft in their own mail app or prints it (DocumentActions). The app sends nothing.
-import { useState } from "react";
+// A payment reminder the owner hands the customer: worded in the chosen
+// document language from what the customer owes (receivables.getReminder, a
+// read that writes nothing), and saved as a letter, opened as an email draft in
+// the owner's own mail app or printed (DocumentActions). The app sends nothing.
+import { useMemo, useState } from "react";
 
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
@@ -17,9 +17,10 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
 export function PaymentReminderDialog({ customer, onClose }: { customer: { id: string; name: string }; onClose: () => void }) {
-  const { documentLanguage } = useBusiness();
+  const { documentLanguage, documentLocale } = useBusiness();
   const [language, setLanguage] = useState<Language>(documentLanguage);
-  const { data: reminder } = useRpcQuery(api.receivables.getReminder, { customerId: customer.id, language });
+  const { data: owed } = useRpcQuery(api.receivables.getReminder, { customerId: customer.id });
+  const reminder = useMemo(() => (owed ? reminderDocument(owed, language, documentLocale) : undefined), [owed, language, documentLocale]);
 
   return (
     <FormDialogShell open onClose={onClose} showsMoney title={t("Payment reminder")} description={customer.name} allowDismiss>
@@ -39,7 +40,7 @@ export function PaymentReminderDialog({ customer, onClose }: { customer: { id: s
             <LinesSkeleton count={3} />
           )}
         </div>
-        {reminder ? <DocumentActions label={t("Payment reminder")} document={reminderDocument(reminder)} /> : null}
+        {reminder ? <DocumentActions label={t("Payment reminder")} document={reminder} /> : null}
       </div>
       <FormDialogFooter cancel="Close" />
     </FormDialogShell>

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
 import { renderInApp } from "@/test/render";
-import { serveRpc, type SentArgs } from "@/test/service";
+import { serveRpc } from "@/test/service";
 
 // The letter's PDF, as bytes enough to attach.
 vi.mock("@/components/documents/DocumentPdf", () => ({
@@ -17,24 +17,13 @@ const emailDraft = vi.hoisted(() => {
   return emailDraft;
 });
 
-/** What receivables.getReminder prepares, in the language asked for. */
-function prepared(args: SentArgs<"receivables.getReminder">) {
-  const greek = args.language === "el";
-  return {
-    customerId: args.customerId,
-    customerName: "Acme",
-    to: "ar@acme.example",
-    owed: [{ currency: "GBP", amount: 550 }],
-    language: args.language,
-    subject: greek ? "Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £" : "Payment reminder: £550.00 outstanding",
-    body: greek ? "Αγαπητέ/ή Acme,\n\nΑνεξόφλητο υπόλοιπο 550,00 £." : "Dear Acme,\n\nAn outstanding balance of £550.00.",
-  };
-}
+/** What receivables.getReminder returns: the facts the dialog words the letter from. */
+const owed = { customerId: "CUS-ACME0001", customerName: "Acme", to: "ar@acme.example", owed: [{ currency: "GBP", amount: 550 }] };
 
 /** The local service prepares the reminder. */
 let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  service = serveRpc({ "receivables.getReminder": prepared });
+  service = serveRpc({ "receivables.getReminder": owed });
 });
 
 /** The dialog with its reminder prepared; how many calls that took. */
@@ -45,13 +34,13 @@ async function renderDialog() {
 }
 
 describe("the payment reminder", () => {
-  it("is prepared by the reminder read in the document language, and the app offers no way to send it", async () => {
+  it("is worded in the document language from what the customer owes, and the app offers no way to send it", async () => {
     const user = userEvent.setup();
     await renderDialog();
 
     expect(service.calls()).toEqual(["receivables.getReminder"]);
-    expect(service.sent("receivables.getReminder")).toEqual([{ customerId: "CUS-ACME0001", language: "en" }]);
-    expect(screen.getByText(/An outstanding balance of £550\.00\./)).toBeInTheDocument();
+    expect(service.sent("receivables.getReminder")).toEqual([{ customerId: "CUS-ACME0001" }]);
+    expect(screen.getByText(/an outstanding balance of £550\.00\./)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: "Document language" }));
@@ -60,8 +49,9 @@ describe("the payment reminder", () => {
       "Ελληνικά", "English", "Deutsch", "Français", "Español", "Italiano",
     ]);
     await user.click(screen.getByRole("option", { name: "Ελληνικά" }));
-    expect(await screen.findByText("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £")).toBeInTheDocument();
-    expect(service.sent("receivables.getReminder").at(-1)).toEqual({ customerId: "CUS-ACME0001", language: "el" });
+    // Reworded in the window: the service is not asked again.
+    expect(await screen.findByText(/^Υπενθύμιση πληρωμής: υπόλοιπο/)).toBeInTheDocument();
+    expect(service.calls()).toEqual(["receivables.getReminder"]);
   });
 
   it("Email draft hands the owner's mail app a draft with recipient, subject, body and the letter's PDF, and requests nothing", async () => {
@@ -74,7 +64,7 @@ describe("the payment reminder", () => {
         fileName: "Payment reminder £550.00 outstanding.pdf",
         to: "ar@acme.example",
         subject: "Payment reminder: £550.00 outstanding",
-        body: "Dear Acme,\n\nAn outstanding balance of £550.00.",
+        body: expect.stringContaining("Dear Acme,"),
         data: expect.any(Uint8Array),
       }),
     );

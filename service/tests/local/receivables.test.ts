@@ -134,42 +134,24 @@ describe("the aging buckets", () => {
 });
 
 describe("the payment reminder", () => {
-  it.each([
-    ["de", /^Zahlungserinnerung/],
-    ["fr", /^Rappel de paiement/],
-    ["es", /^Recordatorio de pago/],
-    ["it", /^Sollecito di pagamento/],
-  ] as const)("is prepared in %s too (SPE-9)", async (language, subject) => {
+  it("returns the facts the window words the letter from: the customer, their address and what they owe", async () => {
     const { service, acme } = await receivablesFile();
-    expect(await call(service, "receivables.getReminder", { customerId: acme.publicId, language })).toMatchObject({
-      language,
-      subject: expect.stringMatching(subject),
-      body: expect.stringContaining("Acme"),
+    expect(await call(service, "receivables.getReminder", { customerId: acme.publicId })).toEqual({
+      customerId: acme.publicId,
+      customerName: "Acme",
+      to: "ar@acme.example",
+      owed: [{ currency: "GBP", amount: 550 }],
     });
-  });
-
-  it("is prepared in the chosen document language, naming the customer and the outstanding amount in the business format", async () => {
-    const { service, acme } = await receivablesFile();
-    const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
-    expect(english).toMatchObject({ customerId: acme.publicId, customerName: "Acme", to: "ar@acme.example", owed: [{ currency: "GBP", amount: 550 }], language: "en" });
-    expect(english.subject).toBe("Payment reminder: £550.00 outstanding");
-    expect(english.body).toContain("Dear Acme,");
-    expect(english.body).toContain("an outstanding balance of £550.00");
-
-    const greek = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "el" });
-    expect(greek).toMatchObject({ customerName: "Acme", owed: [{ currency: "GBP", amount: 550 }], language: "el" });
-    const spaced = (text: string) => text.replace(/\s/g, " "); // the amount's space is a no-break one
-    expect(spaced(greek.subject)).toBe("Υπενθύμιση πληρωμής: υπόλοιπο £550.00");
-    expect(greek.body).toContain("Αγαπητέ/ή Acme,");
-    expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο £550.00");
   });
 
   it("writes each currency's amount with its own decimals and never adds currencies up", async () => {
     const { service, acme, sale } = await receivablesFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
     await sale("SAL-RCV00006", acme.publicId, daysAgo(3), 1200, "unpaid", 0);
-    const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
-    expect(english.subject).toBe("Payment reminder: £550.00 + JP¥1,200 outstanding");
+    expect((await call(service, "receivables.getReminder", { customerId: acme.publicId })).owed).toEqual([
+      { currency: "GBP", amount: 550 },
+      { currency: "JPY", amount: 1200 },
+    ]);
 
     const aging = await call(service, "receivables.getAging");
     expect(aging.rows.filter((row: { customerId: string }) => row.customerId === acme.publicId)).toMatchObject([
@@ -184,7 +166,7 @@ describe("the payment reminder", () => {
 
   it("is prepared for a customer with no email too, for a printed letter", async () => {
     const { service, beta } = await receivablesFile();
-    expect(await call(service, "receivables.getReminder", { customerId: beta.publicId, language: "en" })).toMatchObject({
+    expect(await call(service, "receivables.getReminder", { customerId: beta.publicId })).toMatchObject({
       customerName: "Beta",
       to: "",
       owed: [{ currency: "GBP", amount: 80 }],
@@ -197,14 +179,14 @@ describe("the payment reminder", () => {
     const counts = () => db.all("SELECT (SELECT count(*) FROM mutation_receipts) AS receipts, (SELECT count(*) FROM activity_log) AS history");
     const before = counts();
 
-    await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
+    await call(service, "receivables.getReminder", { customerId: acme.publicId });
     expect(counts()).toEqual(before);
   });
 
   it("is refused for a customer who owes nothing", async () => {
     const { service } = await receivablesFile();
     const paidUp = await mutate(service, "customers.upsertCustomer", { fullName: "Paid Guy", email: "p@x.example", country: "GBR" });
-    await expect(call(service, "receivables.getReminder", { customerId: paidUp.publicId, language: "en" })).rejects.toMatchObject({
+    await expect(call(service, "receivables.getReminder", { customerId: paidUp.publicId })).rejects.toMatchObject({
       status: 409,
       message: "This customer has no outstanding balance",
     });

@@ -874,11 +874,12 @@ export and printed documents read the `taxes` snapshot. A payment is the sale's
 `paymentStatus` (paid, partial with `paidAmount`, or unpaid), and
 `receivables.getAging` groups what is open by customer, currency and age
 bucket on the business date, with one total per currency (amounts in two
-currencies are never added). `receivables.getReminder({ customerId, language })` is a read
-that prepares a payment reminder (the address on file, a subject and a body
-naming the customer and what they owe, one amount per currency, in the document language, one of the
-interface's six) and writes nothing; the window (`PaymentReminderDialog`) turns it
-into a letter (`reminderDocument`, `src/features/sales/reminder-document.ts`) and hands it
+currencies are never added). `receivables.getReminder({ customerId })` is a read
+that returns a payment reminder's facts (the customer's name, the address on
+file, what they owe, one amount per currency) and writes nothing; the window
+(`PaymentReminderDialog`) words the letter like every customer document
+(`reminderDocument`, `src/features/sales/reminder-document.ts`: `documentWording`
+in the chosen document language, amounts in `Business.documentLocale`) and hands it
 to `DocumentActions` like every printed document (see "Printed documents"
 below): Save PDF, Email draft (the letter as a PDF beside a `mailto:` draft)
 and Print. Nothing is sent. The
