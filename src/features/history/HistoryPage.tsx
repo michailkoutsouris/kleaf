@@ -262,7 +262,7 @@ const HistoryPage = () => {
       });
       setAnalysis(result);
     } catch (error) {
-      errorToast(t("Couldn't check this action"), error, "We couldn't load this action's details. Please try again.");
+      errorToast(t("Couldn't check this action"), error);
       setTarget(null);
     } finally {
       setAnalyzing(false);
@@ -300,7 +300,7 @@ const HistoryPage = () => {
         setTarget(null);
       }
     } catch (error) {
-      errorToast(t("Couldn't reverse this action"), error, "Something went wrong while reversing. Please try again.");
+      errorToast(t("Couldn't reverse this action"), error);
     } finally {
       setReversing(false);
     }

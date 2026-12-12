@@ -151,7 +151,7 @@ const RegisterClosuresTable = ({
         actions: [toastLinks.registerClosures()],
       });
     } catch (error) {
-      errorToast(t("Couldn't save"), error, "Failed to create register closure.");
+      errorToast(t("Couldn't save"), error);
     } finally {
       setAcceptingDate(null);
     }

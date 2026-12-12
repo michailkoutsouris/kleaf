@@ -93,7 +93,7 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       });
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to save bill. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSaving(false);
     }

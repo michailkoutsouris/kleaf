@@ -49,7 +49,7 @@ export function useRowDelete<T>(
     } catch (error) {
       setPendingRowIds(new Set());
       // A blocked delete names what still uses the row (errorText reads its DELETE_BLOCKED analysis).
-      errorToast(t("Couldn't delete"), error, "Failed to delete");
+      errorToast(t("Couldn't delete"), error);
     } finally {
       setDeleting(false);
     }

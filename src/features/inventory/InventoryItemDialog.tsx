@@ -310,7 +310,7 @@ const InventoryItemDialog = ({
       onSaved?.(savedItem);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, item ? "Failed to update item" : "Failed to add item");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

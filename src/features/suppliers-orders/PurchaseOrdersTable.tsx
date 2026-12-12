@@ -198,7 +198,7 @@ const PurchaseOrdersTable = ({
       });
     } catch (error) {
       setRemovingId(null);
-      errorToast(t("Couldn't delete"), error, "Failed to delete purchase order. Please try again.");
+      errorToast(t("Couldn't delete"), error);
     }
   };
 
@@ -240,7 +240,7 @@ const PurchaseOrdersTable = ({
         actions: [toastLinks.orders()],
       });
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update order status. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setBusyId(null);
     }

@@ -226,7 +226,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
       });
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save the quote"), error, "Please try again.");
+      errorToast(t("Couldn't save the quote"), error);
     } finally {
       setBusy(false);
     }

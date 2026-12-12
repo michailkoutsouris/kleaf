@@ -153,7 +153,7 @@ const QuotesPage = () => {
         actions: [toastLinks.quotes()],
       });
     } catch (error) {
-      errorToast(t("Something went wrong"), error, "Please try again.");
+      errorToast(t("Something went wrong"), error);
     } finally {
       setBusyId(null);
     }
@@ -170,7 +170,7 @@ const QuotesPage = () => {
       });
       return true;
     } catch (error) {
-      errorToast(t("Couldn't accept the quote"), error, "Please try again.");
+      errorToast(t("Couldn't accept the quote"), error);
       return false;
     } finally {
       setBusyId(null);

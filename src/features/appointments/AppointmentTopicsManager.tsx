@@ -60,7 +60,7 @@ const AppointmentTopicsManager = ({
           : t("This catalog item is no longer available as an appointment topic."),
       });
     } catch (error) {
-      errorToast(t("Unable to update appointment topic"), error, "Please try again.");
+      errorToast(t("Unable to update appointment topic"), error);
     } finally {
       setActingId(null);
     }

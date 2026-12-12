@@ -459,7 +459,7 @@ const RepairOrderDialog = ({
       });
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSubmitting(false);
     }

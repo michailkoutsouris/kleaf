@@ -110,7 +110,7 @@ const StockTransferDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't transfer stock"), error, "Please try again.");
+      errorToast(t("Couldn't transfer stock"), error);
     } finally {
       setBusy(false);
     }

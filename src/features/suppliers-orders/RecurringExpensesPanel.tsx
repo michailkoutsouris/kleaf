@@ -133,7 +133,7 @@ export default function RecurringExpensesPanel({
       });
       setDialogOpen(false);
     } catch (error) {
-      errorToast(t("Couldn't save"), error, "Please try again.");
+      errorToast(t("Couldn't save"), error);
     } finally {
       setSaving(false);
     }
@@ -149,7 +149,7 @@ export default function RecurringExpensesPanel({
         actions: [toastLinks.expenses()],
       });
     } catch (error) {
-      errorToast(t("Couldn't create bill"), error, "Please try again.");
+      errorToast(t("Couldn't create bill"), error);
     } finally {
       setBusyId(null);
     }

@@ -194,7 +194,7 @@ const InvoicingPage = () => {
         ...current,
         [invoice.publicId]: previousLanguage,
       }));
-      errorToast(t("Couldn't update invoice language"), error, "Failed to update invoice language.");
+      errorToast(t("Couldn't update invoice language"), error);
     } finally {
       setLanguageUpdatingId(null);
     }
@@ -212,7 +212,7 @@ const InvoicingPage = () => {
         actions: [toastLinks.invoice(invoice.publicId)],
       });
     } catch (error) {
-      errorToast(t("Couldn't update the delivery status"), error, "Please try again.");
+      errorToast(t("Couldn't update the delivery status"), error);
     }
   };
 

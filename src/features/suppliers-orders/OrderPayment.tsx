@@ -94,7 +94,7 @@ export function usePaymentActions(bill: PaymentTarget | null, onSaved?: OnPaymen
       onSaved?.({ status, paidAmount });
       return true;
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update payment status. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
       return false;
     } finally {
       setSaving(false);

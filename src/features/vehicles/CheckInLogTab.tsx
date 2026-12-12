@@ -87,7 +87,7 @@ export function CheckInLogTab({
         await closeCheckInEntry(entry.publicId, entry.version);
         toast({ title: t("Vehicle checked out"), actions: [toastLinks.vehicleTab("check-in-log")] });
       } catch (error) {
-        errorToast(t("Something went wrong"), error, "Please try again.");
+        errorToast(t("Something went wrong"), error);
       }
     },
     [],
@@ -110,7 +110,7 @@ export function CheckInLogTab({
       setNotes("");
       setEntryType("service");
     } catch (error) {
-      errorToast(t("Couldn't check the vehicle in"), error, "Please try again.");
+      errorToast(t("Couldn't check the vehicle in"), error);
     } finally {
       setBusy(false);
     }

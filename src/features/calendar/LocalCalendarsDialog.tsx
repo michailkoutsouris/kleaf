@@ -153,7 +153,7 @@ export function CalendarFormDialog({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save calendar"), error, "Please try again.");
+      errorToast(t("Couldn't save calendar"), error);
     } finally {
       setBusy(false);
     }

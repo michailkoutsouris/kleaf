@@ -102,7 +102,7 @@ const BarcodeScannerDialog = ({
           variant: "destructive",
         });
       } else {
-        errorToast(t("Couldn't start the camera"), error, "Please try again.");
+        errorToast(t("Couldn't start the camera"), error);
       }
       callbacks.current.onClose();
     };

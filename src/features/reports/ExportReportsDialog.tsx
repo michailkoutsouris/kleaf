@@ -113,7 +113,7 @@ export function ExportReportsDialog({
       }
       onClose();
     } catch (err) {
-      errorToast(t("Export reports"), err, "Please try again.");
+      errorToast(t("Export reports"), err);
     } finally {
       setBusy(false);
     }

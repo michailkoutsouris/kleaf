@@ -56,7 +56,7 @@ export default function ProductBundleManager({
           : [...current, saved],
       );
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to add bundle item.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSaving(false);
     }
@@ -70,7 +70,7 @@ export default function ProductBundleManager({
         current.filter((currentComponent) => currentComponent.id !== component.id),
       );
     } catch (error) {
-      errorToast(t("Couldn't delete"), error, "Failed to remove bundle item.");
+      errorToast(t("Couldn't delete"), error);
     } finally {
       setIsSaving(false);
     }

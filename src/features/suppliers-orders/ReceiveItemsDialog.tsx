@@ -218,7 +218,7 @@ const ReceiveItemsDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to receive items. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsLoading(false);
     }

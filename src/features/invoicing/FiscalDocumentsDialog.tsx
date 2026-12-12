@@ -94,7 +94,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       toast({ title: editing ? t("Fiscal document updated") : t("Fiscal document recorded"), description: fields.documentNumber, actions: [target?.invoiceId ? toastLinks.invoice(target.invoiceId) : toastLinks.sales()] });
       stopEdit();
     } catch (error) {
-      errorToast(t("Couldn't save the fiscal document"), error, "Please try again.");
+      errorToast(t("Couldn't save the fiscal document"), error);
     } finally {
       setBusy(false);
     }
@@ -109,7 +109,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       if (editing?.id === record.id) stopEdit();
       toast({ title: t("Fiscal document deleted"), description: record.documentNumber, actions: [toastLinks.history()] });
     } catch (error) {
-      errorToast(t("Couldn't delete the fiscal document"), error, "Please try again.");
+      errorToast(t("Couldn't delete the fiscal document"), error);
     } finally {
       setDeleting(false);
       setPendingDelete(null);

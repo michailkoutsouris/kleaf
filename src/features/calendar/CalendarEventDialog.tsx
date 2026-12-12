@@ -181,7 +181,7 @@ export function CalendarEventDialog({
       onSaved?.();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save event"), error, "Please try again.");
+      errorToast(t("Couldn't save event"), error);
     } finally {
       setIsSaving(false);
     }

@@ -179,7 +179,7 @@ const PersonnelDialog = ({
       }
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, personnel ? "Failed to update personnel record" : "Failed to add personnel record");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

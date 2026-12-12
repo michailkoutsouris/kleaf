@@ -223,7 +223,7 @@ const ProductsServicesPage = () => {
           actions: [toastLinks.catalog()],
       });
     } catch (error) {
-      errorToast(t("Unable to change status"), error, "Please try again.");
+      errorToast(t("Unable to change status"), error);
     } finally {
       setTogglingId(null);
     }

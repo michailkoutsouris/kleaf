@@ -232,7 +232,7 @@ const InventoryPage = () => {
         navigate(modulePath("suppliers-orders"));
       }
     } catch (error) {
-      errorToast(t("Couldn't create replenishment orders"), error, "Please try again.");
+      errorToast(t("Couldn't create replenishment orders"), error);
     } finally {
       setReplenishing(false);
     }

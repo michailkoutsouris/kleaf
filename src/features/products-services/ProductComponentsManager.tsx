@@ -82,7 +82,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
         description: t("Component added successfully"),
       });
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSaving(false);
     }
@@ -106,7 +106,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
       });
       setDeleteDialog({ open: false, component: null });
     } catch (error) {
-      errorToast(t("Couldn't delete"), error, "Failed to remove component. Please try again.");
+      errorToast(t("Couldn't delete"), error);
     } finally {
       setIsSaving(false);
     }
@@ -126,7 +126,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
     try {
       await addProductComponent(product.id, component);
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to add component. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
       reload();
     }
   };

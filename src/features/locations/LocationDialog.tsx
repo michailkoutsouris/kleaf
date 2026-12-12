@@ -137,7 +137,7 @@ export function LocationDialog({
       onSaved?.(saved);
       onClose();
     } catch (err) {
-      errorToast(t("Couldn't save the location"), err, "Please try again.");
+      errorToast(t("Couldn't save the location"), err);
     } finally {
       setBusy(false);
     }

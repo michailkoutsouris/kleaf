@@ -77,7 +77,7 @@ const CategoryDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, category ? "Failed to update category" : "Failed to add category");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSaving(false);
     }

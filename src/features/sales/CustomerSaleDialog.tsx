@@ -270,7 +270,7 @@ const CustomerSaleDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to save sale. Please try again.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setLoading(false);
     }

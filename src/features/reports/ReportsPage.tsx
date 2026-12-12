@@ -430,7 +430,7 @@ export default function ReportsPage() {
       setSaveOpen(false);
       toast({ title: t("Report saved"), description: t("Your report is available in the saved list."), actions: [toastLinks.reports()] });
     } catch (err) {
-      errorToast(t("Couldn't save the report"), err, "Please try again.");
+      errorToast(t("Couldn't save the report"), err);
     } finally {
       setSaving(false);
     }
@@ -442,7 +442,7 @@ export default function ReportsPage() {
       if (editingId === r.publicId) resetBuilder();
       toast({ title: t("Report deleted"), description: t("The saved report was removed.") });
     } catch (err) {
-      errorToast(t("Couldn't delete the report"), err, "Please try again.");
+      errorToast(t("Couldn't delete the report"), err);
     }
   };
 

@@ -188,7 +188,7 @@ const CustomerDialog = ({
       onSaved?.(savedCustomer);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, customer ? "Failed to update customer" : "Failed to add customer");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

@@ -115,7 +115,7 @@ export default function ProductSuppliersManager({
         ),
       );
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to link supplier.");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSaving(false);
     }
@@ -145,7 +145,7 @@ export default function ProductSuppliersManager({
         current.filter((currentLink) => currentLink.localId !== localId),
       );
     } catch (error) {
-      errorToast(t("Couldn't delete"), error, "Failed to remove supplier link.");
+      errorToast(t("Couldn't delete"), error);
     } finally {
       setIsSaving(false);
     }

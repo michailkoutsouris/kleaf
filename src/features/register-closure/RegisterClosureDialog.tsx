@@ -264,7 +264,7 @@ const RegisterClosureDialog = ({
 
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save"), error, "Failed to save register closure.");
+      errorToast(t("Couldn't save"), error);
     } finally {
       setLoading(false);
     }

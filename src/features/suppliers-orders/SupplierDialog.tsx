@@ -263,7 +263,7 @@ const SupplierDialog = ({
       onSaved?.(savedSupplier);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, supplier ? "Failed to update supplier" : "Failed to add supplier");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

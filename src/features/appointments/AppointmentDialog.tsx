@@ -279,7 +279,7 @@ export default function AppointmentDialog({ open, onClose, appointment, services
       onClose();
     } catch (error) {
       // A double booking or a staff member's time off comes back as one of the server's own sentences.
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSubmitting(false);
     }

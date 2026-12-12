@@ -67,7 +67,7 @@ export function CalendarEventDetailDialog({
       onDeleted();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't delete event"), error, "Please try again.");
+      errorToast(t("Couldn't delete event"), error);
     } finally {
       setIsDeleting(false);
     }

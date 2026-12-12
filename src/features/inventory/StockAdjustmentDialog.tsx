@@ -140,7 +140,7 @@ const StockAdjustmentDialog = ({
       onSaved?.();
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to adjust stock");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

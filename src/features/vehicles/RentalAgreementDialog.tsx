@@ -164,7 +164,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       onSaved?.(saved);
       onClose();
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setSubmitting(false);
     }

@@ -269,7 +269,7 @@ const CatalogItemDialog = ({
       onSaved?.(saved);
       onClose();
     } catch (submitError) {
-      errorToast(t("Couldn't save changes"), submitError, "Failed to save catalog item.");
+      errorToast(t("Couldn't save changes"), submitError);
     } finally {
       setIsSubmitting(false);
     }

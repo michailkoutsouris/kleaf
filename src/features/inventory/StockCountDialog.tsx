@@ -78,7 +78,7 @@ const StockCountDialog = ({
       onSaved?.();
       handleOpenChange(false);
     } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to reconcile stock count");
+      errorToast(t("Couldn't save changes"), error);
     } finally {
       setIsSubmitting(false);
     }

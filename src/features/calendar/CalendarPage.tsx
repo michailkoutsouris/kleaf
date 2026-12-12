@@ -281,7 +281,7 @@ const CalendarPage = () => {
       });
     } catch (error) {
       revert();
-      errorToast(t("Couldn't save event"), error, "Please try again.");
+      errorToast(t("Couldn't save event"), error);
     }
   };
 
