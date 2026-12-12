@@ -1,18 +1,14 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductComponentsManager from "./ProductComponentsManager";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
-
-const { toast } = vi.hoisted(() => ({
-  toast: vi.fn(),
-}));
+import { queryClient } from "@/lib/query-client";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 const inventoryItemsFixture: InventoryItem[] = [
   {
@@ -49,22 +45,27 @@ const inventoryItemsFixture: InventoryItem[] = [
   } as unknown as InventoryItem,
 ];
 
-vi.mock("./catalog-storage", async () => ({
-  ...(await vi.importActual<typeof import("./catalog-storage")>("./catalog-storage")),
-  addProductComponent: vi.fn(),
-  removeProductComponent: vi.fn(),
-}));
-
-// The manager reads its rows and the inventory over useRpcQuery; each test sets
-// what those reads answer (the same objects every render, as the cache keeps them).
-const reads: Record<string, unknown> = {};
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: string) => ({ data: reads[name], isPending: false, isError: false, refetch: vi.fn() }),
-}));
+/** The local service: the product's components are `components`; every component save is kept in `saves`. */
+let components: Array<Record<string, unknown>> = [];
+let saves: Array<Record<string, unknown>> = [];
 beforeEach(() => {
-  reads["productComponents.listProductComponents"] = { components: [], totalComponentCost: 0 };
-  reads["inventory.listInventoryItems"] = inventoryItemsFixture;
+  components = [];
+  saves = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      // The total the service sends; the page works out its own as quantities change.
+      if (rpc === "productComponents.listProductComponents") return Response.json({ components, totalComponentCost: 0 });
+      if (rpc === "inventory.listInventoryItems") return Response.json(inventoryItemsFixture);
+      if (rpc !== "productComponents.upsertProductComponent") return Response.json(null);
+      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
+      saves.push(args);
+      return Response.json(args);
+    }),
+  );
 });
+afterEach(() => queryClient.clear());
 
 const product: StoreCatalogItem = {
   id: "CAT-1",
@@ -75,7 +76,12 @@ const product: StoreCatalogItem = {
   updatedAt: "2026-05-01T00:00:00.000Z",
 } as unknown as StoreCatalogItem;
 
-const renderManager = () => render(<ProductComponentsManager product={product} />);
+const renderManager = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ProductComponentsManager product={product} />
+    </QueryClientProvider>,
+  );
 
 /** Opens the Add Component picker once the inventory has loaded. */
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
@@ -108,24 +114,16 @@ describe("ProductComponentsManager inventory item picker", () => {
   });
 
   it("adds the picked item as a component", async () => {
-    const { addProductComponent } = await import("./catalog-storage");
-    vi.mocked(addProductComponent).mockResolvedValue({ id: "PIC-1", inventoryItemId: "ITM-B", itemName: "Κάψουλες καφέ", quantityRequired: 1, unitCost: 3 } as never);
     const user = userEvent.setup();
     await openPicker(user);
     await user.click(screen.getByRole("option", { name: /Κάψουλες καφέ/ }));
-    expect(addProductComponent).toHaveBeenCalledWith("CAT-1", expect.objectContaining({ inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 }));
+    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ productId: "CAT-1", inventoryItemId: "ITM-B", quantityRequired: 1, unitCost: 3 })]));
   });
 });
 
 describe("ProductComponentsManager costs", () => {
   it("counts the waste in the total and saves a quantity once it is left, not per keystroke", async () => {
-    const storage = await import("./catalog-storage");
-    reads["productComponents.listProductComponents"] = {
-      // The total the service sent before the edit; the page works it out itself.
-      totalComponentCost: 0,
-      components: [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10 }],
-    };
-    vi.mocked(storage.addProductComponent).mockClear();
+    components = [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10 }];
     const user = userEvent.setup();
     renderManager();
 
@@ -135,9 +133,8 @@ describe("ProductComponentsManager costs", () => {
 
     await user.type(quantity, "0");
     expect(screen.getAllByText("£220.00").length).toBeGreaterThan(0);
-    expect(storage.addProductComponent).not.toHaveBeenCalled();
+    expect(saves).toEqual([]);
     await user.tab();
-    expect(storage.addProductComponent).toHaveBeenCalledTimes(1);
-    expect(storage.addProductComponent).toHaveBeenCalledWith("CAT-1", expect.objectContaining({ id: "PIC-1", quantityRequired: 20 }));
+    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ id: "PIC-1", productId: "CAT-1", quantityRequired: 20 })]));
   });
 });

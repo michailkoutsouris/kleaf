@@ -1,55 +1,51 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render as renderUi, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CatalogItemDialog from "./CatalogItemDialog";
 import type { ProductServiceTemplate, StoreCatalogItem } from "./catalog-storage";
+import { queryClient } from "@/lib/query-client";
 
-// The dialog saves through these; the tests check what it sends.
-const { createCatalogItem, updateCatalogItem } = vi.hoisted(() => ({ createCatalogItem: vi.fn(), updateCatalogItem: vi.fn() }));
-vi.mock("./catalog-storage", async () => ({
-  ...(await vi.importActual<typeof import("./catalog-storage")>("./catalog-storage")),
-  createCatalogItem,
-  updateCatalogItem,
-}));
+const code = (id: string, rate: number, label: string) => ({ id, label: { en: label }, rate, kind: "standard", note: {}, applyOnTop: false });
+/** A business file in euros, with the tax groups a Greek business file's setup seeded. */
+const SETTINGS = {
+  version: 1,
+  currency: "EUR",
+  taxCodes: [code("vat-24", 24, "VAT 24%"), code("vat-13", 13, "VAT 13%")],
+  taxGroups: [
+    { id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] },
+    { id: "vat-13", label: { en: "VAT 13%" }, codes: ["vat-13"] },
+  ],
+  defaultTaxGroup: "vat-24",
+};
 
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({
-    currencyCode: "EUR",
-  }),
-}));
-
-// The quick-add's inventory categories come over RPC; these tests load none.
-vi.mock("@/lib/rpc-hooks", async () => ({
-  ...(await vi.importActual<typeof import("@/lib/rpc-hooks")>("@/lib/rpc-hooks")),
-  useRpcQuery: () => ({ data: undefined }),
-}));
-
-vi.mock("./ProductComponentsManager", () => ({
-  default: () => <div data-testid="product-components-manager" />,
-}));
-
-vi.mock("./ProductSuppliersManager", () => ({
-  default: () => <div data-testid="product-suppliers-manager" />,
-}));
-
-vi.mock("./ProductBundleManager", () => ({
-  default: () => <div data-testid="product-bundle-manager" />,
-}));
-
-// The business file's tax groups, as a Greek business file's setup seeded them.
-vi.mock("@/hooks/use-tax-settings", () => {
-  const code = (id: string, rate: number, label: string) => ({ id, label: { en: label }, rate, kind: "standard", note: {}, applyOnTop: false });
-  const settings = {
-    taxCodes: [code("vat-24", 24, "VAT 24%"), code("vat-13", 13, "VAT 13%")],
-    taxGroups: [
-      { id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] },
-      { id: "vat-13", label: { en: "VAT 13%" }, codes: ["vat-13"] },
-    ],
-    defaultTaxGroup: "vat-24",
-  };
-  return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
+/** The local service: no lists of its own; a catalog save answers the fixture and is kept in `saves`. */
+let saves: Array<Record<string, unknown>> = [];
+beforeEach(() => {
+  saves = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc === "settings.getSettings") return Response.json(SETTINGS);
+      if (rpc === "catalog.upsertCatalogItem") {
+        saves.push(JSON.parse(String(init.body)));
+        return Response.json(catalogItemFixture);
+      }
+      return Response.json(rpc.includes(".list") ? [] : null);
+    }),
+  );
 });
+afterEach(() => queryClient.clear());
+
+const render = (ui: ReactElement) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+/** The one catalog save, once it is sent. */
+const saved = async () => {
+  await waitFor(() => expect(saves).toHaveLength(1));
+  return saves[0];
+};
 
 const templateFixture: ProductServiceTemplate = {
   id: "TPL-AAAABBBB",
@@ -79,11 +75,6 @@ const catalogItemFixture = {
   notes: null,
 } as StoreCatalogItem;
 
-beforeEach(() => {
-  createCatalogItem.mockReset().mockResolvedValue(catalogItemFixture);
-  updateCatalogItem.mockReset().mockResolvedValue(catalogItemFixture);
-});
-
 describe("CatalogItemDialog", () => {
   it("creates the item from its template, reports it and closes", async () => {
     const user = userEvent.setup();
@@ -102,18 +93,9 @@ describe("CatalogItemDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    await waitFor(() => {
-      expect(createCatalogItem).toHaveBeenCalledWith(
-        expect.objectContaining({
-          customName: "Zulu Template",
-          defaultPrice: 0,
-          templateId: templateFixture.id,
-          template: templateFixture,
-        }),
-      );
-      expect(onSaved).toHaveBeenCalledWith(catalogItemFixture);
-      expect(onClose).toHaveBeenCalled();
-    });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onSaved).toHaveBeenCalledWith(catalogItemFixture);
+    expect(await saved()).toMatchObject({ id: expect.stringMatching(/^PSV-/), customName: "Zulu Template", defaultPrice: 0, templateId: templateFixture.id });
   });
 
   it("updates the item it edits", async () => {
@@ -124,8 +106,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(catalogItemFixture));
-    expect(updateCatalogItem).toHaveBeenCalledWith(catalogItemFixture, expect.objectContaining({ customName: "Zulu Product" }));
-    expect(createCatalogItem).not.toHaveBeenCalled();
+    expect(await saved()).toMatchObject({ id: "PSV-AAAABBBB", templateId: "TPL-AAAABBBB", customName: "Zulu Product" });
   });
 
   it("shows template reference metadata without repeating prefilled title and description in the summary", () => {
@@ -196,9 +177,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: "Product" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    await waitFor(() =>
-      expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ itemType: "product", unitLabel: "service" })),
-    );
+    expect(await saved()).toMatchObject({ itemType: "product", unitLabel: "service" });
   });
 
   it("offers the business file's tax groups, starting from the business default, and saves the one picked", async () => {
@@ -207,17 +186,17 @@ describe("CatalogItemDialog", () => {
 
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
-    expect(taxGroup).toHaveTextContent("VAT 24%");
+    await waitFor(() => expect(taxGroup).toHaveTextContent("VAT 24%"));
     await user.click(taxGroup);
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["VAT 24%", "VAT 13%"]);
     await user.click(screen.getByRole("option", { name: "VAT 13%" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
     // vatRate follows the group for the catalog table; no document reads it.
-    await waitFor(() => expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ taxGroupId: "vat-13", vatRate: 13 })));
+    expect(await saved()).toMatchObject({ taxGroupId: "vat-13", vatRate: 13 });
   });
 
-  it("shows an item's own tax group when editing it", () => {
+  it("shows an item's own tax group when editing it", async () => {
     render(
       <CatalogItemDialog
         open
@@ -227,7 +206,7 @@ describe("CatalogItemDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("VAT 13%");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Tax group" })).toHaveTextContent("VAT 13%"));
   });
 
   it.each([
@@ -248,7 +227,7 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: itemType === "service" ? "Service" : "Product" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    await waitFor(() => expect(createCatalogItem).toHaveBeenCalledWith(expect.objectContaining({ itemType })));
+    expect(await saved()).toMatchObject({ itemType });
   });
 
   it("saves a manual item with no classification code", async () => {
@@ -260,19 +239,16 @@ describe("CatalogItemDialog", () => {
     await user.click(screen.getByRole("option", { name: "Service" }));
     await user.click(screen.getByRole("button", { name: "Add Catalog Item" }));
 
-    await waitFor(() =>
-      expect(createCatalogItem).toHaveBeenCalledWith(
-        expect.objectContaining({
-          customName: "Window cleaning",
-          itemType: "service",
-          manualTemplate: expect.objectContaining({ templateName: "Window cleaning", itemType: "service" }),
-        }),
-      ),
-    );
-    expect(createCatalogItem.mock.calls[0][0].manualTemplate.categoryCode).toBeUndefined();
+    const item = await saved();
+    expect(item).toMatchObject({
+      customName: "Window cleaning",
+      itemType: "service",
+      manualTemplate: expect.objectContaining({ templateName: "Window cleaning", itemType: "service" }),
+    });
+    expect(item.manualTemplate).not.toHaveProperty("categoryCode");
   });
 
-  it("shows a saved item's suppliers on the same page as its details, under the same footer", () => {
+  it("shows a saved item's suppliers on the same page as its details, under the same footer", async () => {
     render(
       <CatalogItemDialog
         open
@@ -284,7 +260,7 @@ describe("CatalogItemDialog", () => {
 
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.getByDisplayValue(catalogItemFixture.customName)).toBeInTheDocument();
-    expect(screen.getByTestId("product-suppliers-manager")).toBeInTheDocument();
+    expect(await screen.findByText("No suppliers available. Add suppliers first.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update Catalog Item" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
   });

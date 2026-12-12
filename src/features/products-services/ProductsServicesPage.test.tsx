@@ -1,67 +1,13 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import type { ProductServiceTemplate, StoreCatalogItem } from "./catalog-storage";
-
-const useRpcQueryMock = vi.fn();
-const toastSpy = vi.fn();
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
-
-vi.mock("./catalog-storage", async () => {
-  const actual = await vi.importActual<typeof import("./catalog-storage")>(
-    "./catalog-storage",
-  );
-
-  return {
-    ...actual,
-    createCatalogItem: vi.fn(),
-    updateCatalogItem: vi.fn(),
-    deleteCatalogItem: vi.fn(),
-  };
-});
-
-vi.mock("./CatalogItemDialog", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/DeleteConfirmDialog", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: React.ReactNode;
-    title?: React.ReactNode;
-    description?: React.ReactNode;
-    actions?: React.ReactNode;
-    metrics?: React.ReactNode;
-    children?: React.ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductsServicesPage from "./ProductsServicesPage";
+import type { ProductServiceTemplate, StoreCatalogItem } from "./catalog-storage";
+import { PageActionsProvider } from "@/context/PageActionsContext";
+import { queryClient } from "@/lib/query-client";
 
 const CATALOG_FIXTURES = [
   {
@@ -260,6 +206,7 @@ function getTemplateMatches(args?: {
   });
 }
 
+/** The local service's products page data for a template search. */
 function buildProductsPageData(args?: {
   query?: string;
   type?: string[];
@@ -281,82 +228,76 @@ function buildProductsPageData(args?: {
   };
 }
 
+/**
+ * The local service: the products page data for the template search it is
+ * asked, and the catalog (`catalog`: a promise that never settles is still
+ * loading, a Response is its answer as sent).
+ */
+let catalog: unknown = CATALOG_FIXTURES;
+let pageData: ((args: Parameters<typeof buildProductsPageData>[0]) => unknown) | Promise<never> = buildProductsPageData;
+beforeEach(() => {
+  catalog = CATALOG_FIXTURES;
+  pageData = buildProductsPageData;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const args = JSON.parse(String(init.body));
+      if (url.endsWith("/pageData.getProductsServicesPageData"))
+        return Response.json(typeof pageData === "function" ? pageData(args) : await pageData);
+      if (url.endsWith("/catalog.listCatalogItems")) {
+        const answer = await catalog;
+        return answer instanceof Response ? answer : Response.json(answer);
+      }
+      if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
+      return Response.json(url.includes(".list") ? [] : null);
+    }),
+  );
+});
+afterEach(() => queryClient.clear());
+
+const renderPage = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter initialEntries={["/operations/products-services"]}>
+          <ProductsServicesPage />
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
+  );
+
 describe("/operations/products-services", () => {
-  // useRpcQuery is dispatched by the dotted RPC name (first arg): the page-data
-  // query returns {templates,...}; the catalog list query returns the rows.
-  const setRpcResponses = (opts?: {
-    pageData?: unknown;
-    pageDataPending?: boolean;
-    catalog?: StoreCatalogItem[] | undefined;
-    catalogPending?: boolean;
-    catalogError?: unknown;
-  }) => {
-    // TanStack Query returns referentially stable data per query key; the
-    // mock must too, or the table's data identity churns every render.
-    const pageDataCache = new Map<string, unknown>();
-    useRpcQueryMock.mockImplementation((query: unknown, args?: unknown) => {
-      if (query === "catalog.listCatalogItems") {
-        return {
-          data: opts && "catalog" in opts ? opts.catalog : CATALOG_FIXTURES,
-          isPending: opts?.catalogPending ?? false,
-          error: opts?.catalogError ?? null,
-        };
-      }
-      let pageData: unknown;
-      if (opts && "pageData" in opts) {
-        pageData = opts.pageData;
-      } else {
-        const key = JSON.stringify(args ?? {});
-        if (!pageDataCache.has(key)) {
-          pageDataCache.set(
-            key,
-            buildProductsPageData(
-              args as { query?: string; type?: string[]; sector?: string[] },
-            ),
-          );
-        }
-        pageData = pageDataCache.get(key);
-      }
-      return {
-        data: pageData,
-        isPending: opts?.pageDataPending ?? false,
-        error: null,
-      };
-    });
-  };
+  it("keeps the catalog rows it has on screen while it reads them again", async () => {
+    renderPage();
+    await screen.findByText(/Showing 3 of 3/);
 
-  beforeEach(() => {
-    toastSpy.mockReset();
-    useRpcQueryMock.mockReset();
-    setRpcResponses();
-  });
+    catalog = new Promise<never>(() => {});
+    void queryClient.invalidateQueries();
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
 
-  it("keeps cached catalog rows visible while the page syncs in the background", async () => {
-    render(<ProductsServicesPage />);
-
-    expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
-    expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading…" })).not.toBeInTheDocument();
+    expect(screen.getByText("Apple Juice")).toBeInTheDocument();
   });
 
   it("keeps the rows it loaded last when a refresh fails, and says so", async () => {
-    setRpcResponses({ catalogError: new Error("The business file is locked.") });
-    render(<ProductsServicesPage />);
+    renderPage();
+    await screen.findByText(/Showing 3 of 3/);
 
-    expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
-    expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
+    catalog = Response.json({ code: "INTERNAL_ERROR", message: "The business file is locked." }, { status: 500 });
+    await queryClient.refetchQueries({ queryKey: ["rpc", "catalog", "listCatalogItems"] });
+
+    expect(await screen.findByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
+    expect(screen.getByText("Apple Juice")).toBeInTheDocument();
   });
 
-  it("shows the route skeleton instead of empty states before the first page-data result resolves", () => {
-    setRpcResponses({
-      pageData: undefined,
-      pageDataPending: true,
-      catalog: undefined,
-      catalogPending: true,
-    });
+  it("shows the route skeleton instead of empty states before the first page-data result resolves", async () => {
+    pageData = new Promise<never>(() => {});
+    catalog = new Promise<never>(() => {});
 
-    render(<ProductsServicesPage />);
+    renderPage();
 
-    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
     expect(screen.queryByText("Your catalog is empty")).not.toBeInTheDocument();
     expect(screen.queryByText("No templates available right now")).not.toBeInTheDocument();
   });
@@ -364,7 +305,7 @@ describe("/operations/products-services", () => {
   it("filters the store catalog, updates result counts, and resets cleanly", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServicesPage />);
+    renderPage();
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
@@ -424,7 +365,7 @@ describe("/operations/products-services", () => {
   it("sorts store catalog rows by price ascending and descending", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServicesPage />);
+    renderPage();
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
@@ -441,19 +382,14 @@ describe("/operations/products-services", () => {
   it("applies template type and sector filters and shows a zero-record state for unmatched search", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServicesPage />);
+    renderPage();
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
     expect(await screen.findByText(/Showing 12 of 12/)).toBeInTheDocument();
 
     // The search field unfolds above the control row, not inside it: scope via the toolbar root.
-    const templateSearch = screen.getByPlaceholderText(
-      /Search by name, category or code/i,
-    );
-    const templateToolbar = within(
-      templateSearch.closest("div.flex.w-full.flex-col") as HTMLElement,
-    ).getByRole("toolbar");
+    const templateToolbar = within(screen.getByRole("tabpanel", { name: "Template library" })).getByRole("toolbar");
 
     await user.click(within(templateToolbar).getByRole("button", { name: /^Type/ }));
     await user.click(
@@ -472,7 +408,7 @@ describe("/operations/products-services", () => {
       expect(screen.getByText("Stay Cleaning")).toBeInTheDocument();
     });
     // The Sector cell reads the filter's words for the section.
-    const stayRow = screen.getByText("Stay Cleaning").closest("tr")!;
+    const stayRow = screen.getByRole("row", { name: /Stay Cleaning/ });
     expect(within(stayRow).getByText("Section I — Accommodation and food service activities")).toBeInTheDocument();
     expect(within(stayRow).queryByText("Sector I")).toBeNull();
 
@@ -501,28 +437,24 @@ describe("/operations/products-services", () => {
   it("shows every template on one page and sorts the merged templates", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServicesPage />);
+    renderPage();
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
     // 12 templates fit the default page of 20.
     expect(await screen.findByText(/Showing 12 of 12/)).toBeInTheDocument();
-    const templateRow = screen.getByText("Zulu Template").closest("tr") as HTMLElement;
+    const templateRow = screen.getByRole("row", { name: /Zulu Template/ });
     expect(within(templateRow).getByText("CAT-Z")).toBeInTheDocument();
     expect(within(templateRow).getByText("Product")).toBeInTheDocument();
     expect(within(templateRow).getByText("Section A — Agriculture, forestry and fishing")).toBeInTheDocument();
     expect(within(templateRow).queryByText("Zeta")).not.toBeInTheDocument();
 
-    const templateTable = screen
-      .getByRole("button", { name: "Template" })
-      .closest("table") as HTMLElement;
+    const templatePanel = screen.getByRole("tabpanel", { name: "Template library" });
+    const templateTable = within(templatePanel).getByRole("table");
 
     // 12 data rows + 1 header row on one page, so no page controls.
     expect(within(templateTable).getAllByRole("row")).toHaveLength(13);
-    const templateTableWrapper = templateTable.closest(
-      "div.flex.w-full.flex-col",
-    ) as HTMLElement;
-    expect(within(templateTableWrapper).queryByText(/Page 1 of 1/)).toBeNull();
+    expect(within(templatePanel).queryByText(/Page 1 of 1/)).toBeNull();
     await user.click(
       within(templateTable).getByRole("button", { name: "Template" }),
     );
