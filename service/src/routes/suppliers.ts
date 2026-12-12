@@ -6,10 +6,9 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isActiveStatus, SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { descriptorFor } from "../local/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { logEntityActivity } from "../local/activity";
+import { descriptorFor, logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
@@ -19,7 +18,7 @@ import { HttpError } from "../lib/rpc-error";
 import { upsertSupplier as upsertSupplierArgs } from "../validation/suppliers";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
-import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
@@ -166,6 +165,21 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
   };
 }
 
+/**
+ * Creates a supplier with fields built by `supplierFields` (the save's rules)
+ * and logs it to History: a supplier save and an import row both create one
+ * this way. `publicId` is the id the caller proposed, if any.
+ */
+async function insertSupplier(ctx: HistoryCtx, fields: ReturnType<typeof supplierFields> & { currency: string }, publicId?: string) {
+  const [saved] = await ctx.db.insert(inventorySuppliers).values({
+    publicId: publicId ?? allocatePublicId(ctx.db, "inventorySuppliers"),
+    ...createStamp(Date.now()),
+    ...fields,
+  }).returning();
+  await logEntityActivity(ctx, { action: "create", entityType: "inventory_supplier", before: null, after: saved! });
+  return saved!;
+}
+
 const getSupplier = defineHandler("suppliers.getSupplier", async ({ db, args }) => {
   const s = await findLive(db, inventorySuppliers, String(args.id));
   return s ? mapSupplier(db, s) : null;
@@ -187,12 +201,7 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
       if (existing) {
         await updateVersioned(tx, inventorySuppliers, existing, expectedVersion, { ...payload, currency });
       } else {
-        await tx.insert(inventorySuppliers).values({
-          publicId,
-          ...createStamp(now),
-          ...payload,
-          currency,
-        });
+        await insertSupplier({ db: tx, session, args }, { ...payload, currency }, publicId);
       }
       // The contacts sent replace the supplier's contacts.
       if (Array.isArray(args.contacts)) {
@@ -227,12 +236,9 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
       }
       const supplier = await findLive(tx, inventorySuppliers, publicId);
       if (!supplier) throw new HttpError(500, "Supplier could not be saved");
-      await logEntityActivity(
-        { db: tx, session, args },
-        existing
-          ? { action: "update", entityType: "inventory_supplier", before: existing, after: supplier }
-          : { action: "create", entityType: "inventory_supplier", before: null, after: supplier },
-      );
+      if (existing) {
+        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_supplier", before: existing, after: supplier });
+      }
       return {
         result: await mapSupplier(tx, supplier),
       };
@@ -308,18 +314,9 @@ const importSuppliers = defineHandler("suppliers.importSuppliers", async ({ pool
       entityType: "supplier_import",
       check: () => checkImportRows(args, session.businessCountry),
       write: async (tx, record) => {
-        const publicId = allocatePublicId(tx, "inventorySuppliers");
-        const now = Date.now();
         const fields = supplierFields(record, session.businessCountry);
-        await tx.insert(inventorySuppliers).values({
-          publicId,
-          ...createStamp(now),
-          ...fields,
-          currency: fields.currency ?? ((await readSettings(tx)).currency),
-        });
-        const supplier = await findLive(tx, inventorySuppliers, publicId);
-        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "inventory_supplier", after: supplier });
-        return publicId;
+        const currency = fields.currency ?? (await readSettings(tx)).currency;
+        return (await insertSupplier({ db: tx, session, args }, { ...fields, currency })).publicId;
       },
     },
   );

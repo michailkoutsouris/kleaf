@@ -22,7 +22,7 @@ import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { defaultTaxRate, roundMoney } from "../../../src/shared/tax-engine";
-import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { searchKey } from "../../../src/shared/search";
 
@@ -307,6 +307,25 @@ const getCatalogItem = defineHandler("catalog.getCatalogItem", async ({ db, args
   return item ? mapProduct(db, item) : null;
 });
 
+/**
+ * Creates a catalog item with fields built by `catalogFields` (the save's
+ * rules) and logs it to History: a catalog save and an import row both create
+ * one this way. `publicId` is the id the caller proposed, if any.
+ */
+async function insertCatalogItem(
+  ctx: HistoryCtx,
+  fields: ReturnType<typeof catalogFields> & { locationId: string; taxGroupId?: string | null },
+  publicId?: string,
+): Promise<Product> {
+  const [saved] = await ctx.db.insert(productsServices).values({
+    publicId: publicId ?? allocatePublicId(ctx.db, "productsServices"),
+    ...createStamp(Date.now()),
+    ...fields,
+  }).returning();
+  await logEntityActivity(ctx, { action: "create", entityType: "product_service", before: null, after: saved! });
+  return saved!;
+}
+
 const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const manualTemplate = args.manualTemplate as Record<string, any> | undefined;
@@ -323,7 +342,6 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
     const existing = args.id ? await findForUpsert(tx, productsServices, args.id, expectedVersion) : null;
     // The owner's choice, else what the item or its template already says.
     const itemType = itemTypeOf(args.itemType ?? manualTemplate?.itemType ?? existing?.itemType ?? template.itemType);
-    const now = Date.now();
     const providedLocationId =
       await optionalLocation(tx, args.locationId);
     const payload = {
@@ -341,31 +359,17 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
     } else {
       if (await templateInCatalog(tx, template.publicId)) throw new HttpError(409, "Template already added to catalog");
 
-      const publicId = args.id
-        ? normalizePublicId(String(args.id))
-        : allocatePublicId(tx, "productsServices");
-      const inserted = await tx.insert(productsServices).values({
-        publicId,
-        locationId: providedLocationId ?? (await resolveLocation(tx, undefined)),
-        ...createStamp(now),
-        ...payload,
-      }).returning();
-      saved = inserted[0]!;
+      saved = await insertCatalogItem(
+        { db: tx, session, args },
+        { ...payload, locationId: providedLocationId ?? (await resolveLocation(tx, undefined)) },
+        args.id ? normalizePublicId(String(args.id)) : undefined,
+      );
     }
 
-    const result = await mapProduct(tx, saved);
-    await logEntityActivity(
-      { db: tx, session, args },
-      {
-        action: existing ? "update" : "create",
-        entityType: "product_service",
-        before: existing,
-        after: saved,
-      },
-    );
-    return {
-      result,
-    };
+    if (existing) {
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "product_service", before: existing, after: saved });
+    }
+    return { result: await mapProduct(tx, saved) };
   });
 });
 
@@ -434,16 +438,8 @@ const importCatalogItems = defineHandler("catalog.importCatalogItems", async ({ 
       check: (tx) => checkCatalogImport(tx, args),
       write: async (tx, { name, categoryCode, itemType, locationId, locationName: _shown, ...rest }) => {
         const template = await createManualTemplate(tx, { templateName: name, categoryCode, itemType, ...rest });
-        const publicId = allocatePublicId(tx, "productsServices");
-        const now = Date.now();
-        const [saved] = await tx.insert(productsServices).values({
-          publicId,
-          locationId,
-          ...createStamp(now),
-          ...catalogFields({ customName: name, ...rest }, template, itemType),
-        }).returning();
-        await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "product_service", after: saved });
-        return publicId;
+        const fields = catalogFields({ customName: name, ...rest }, template, itemType);
+        return (await insertCatalogItem({ db: tx, session, args }, { ...fields, locationId })).publicId;
       },
     },
   );

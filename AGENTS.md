@@ -502,6 +502,11 @@ later browser view are thin adapters over it. Its interface is
   (customers: a save, an import row, a converted lead), `createPurchaseOrder`
   (purchaseOrders: the order form, replenishment drafts and a posted
   recurring expense, which alone may have no supplier), `moveStock` (stock).
+- A record that can be both saved and imported is created by one
+  `insertX(ctx, fields)` beside its handlers (`insertCustomer`,
+  `insertSupplier`, `insertCatalogItem`, `insertInventoryItem`): the save's
+  create branch and the import's row write both call it, so a rule added to
+  the create (and the History entry) also covers imported rows.
 - Balances: what a save records as paid is `paidAmountFor`, and what a sale or
   bill still owes is `owed` / `saleBalance` / `billBalance` (`src/shared/balances.ts`,
   which the window's tables read too): nothing once paid, all of it while unpaid, the

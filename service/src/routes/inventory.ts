@@ -26,7 +26,7 @@ import {
   transferTracked,
 } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { searchKey } from "../../../src/shared/search";
 
@@ -333,6 +333,32 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
   };
 }
 
+/**
+ * Creates an inventory item with fields built by `itemFields` (the save's
+ * rules), records its opening stock movement when the caller passes one, and
+ * logs it to History: an item save and an opening-stock import row both create
+ * one this way. `publicId` is the id the caller proposed, if any.
+ */
+async function insertInventoryItem(
+  ctx: HistoryCtx,
+  fields: ReturnType<typeof itemFields> & { locationId: string; taxGroupId?: string | null },
+  opening: Parameters<typeof recordOpeningStock>[2] | null,
+  publicId?: string,
+): Promise<Item> {
+  // Tracked stock enters only through movements carrying serial or lot detail.
+  if (fields.trackingMode && fields.currentStock !== 0) {
+    throw new HttpError(400, "Tracked items start at 0 stock — receive units with serial/lot detail");
+  }
+  const [saved] = await ctx.db.insert(inventoryItems).values({
+    publicId: publicId ?? allocatePublicId(ctx.db, "inventoryItems"),
+    ...createStamp(Date.now()),
+    ...fields,
+  }).returning();
+  if (opening) await recordOpeningStock(ctx.db, saved!, opening);
+  await logEntityActivity(ctx, { action: "create", entityType: "inventory_item", before: null, after: saved! });
+  return saved!;
+}
+
 const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -353,10 +379,6 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
         taxGroupId:
           args.taxGroupId === undefined ? (existing?.taxGroupId ?? null) : await requireTaxGroup(tx, args.taxGroupId),
       };
-      // Tracked stock enters only through movements carrying serial or lot detail.
-      if (!existing && payload.trackingMode && payload.currentStock !== 0) {
-        throw new HttpError(400, "Tracked items start at 0 stock — receive units with serial/lot detail");
-      }
       if (existing) {
         const stock = Number(existing.currentStock ?? 0);
         if (payload.trackingMode !== itemTrackingMode(existing) && stock !== 0) {
@@ -377,12 +399,12 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           ...(locationId !== undefined ? { locationId } : {}),
         });
       } else {
-        await tx.insert(inventoryItems).values({
+        await insertInventoryItem(
+          { db: tx, session, args },
+          { ...payload, locationId: locationId ?? (await resolveLocation(tx, undefined)) },
+          payload.currentStock > 0 ? { movementType: "initial", unitCost: payload.costPrice, referenceType: "manual", referenceId: null } : null,
           publicId,
-          locationId: locationId ?? (await resolveLocation(tx, undefined)),
-          ...createStamp(now),
-          ...payload,
-        });
+        );
       }
       // The item suppliers sent replace the item's.
       if (Array.isArray(args.suppliers)) {
@@ -415,26 +437,12 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           });
         }
       }
-      if (!existing && payload.currentStock > 0) {
-        await recordOpeningStock(tx, { publicId, currentStock: payload.currentStock }, {
-          movementType: "initial",
-          unitCost: payload.costPrice,
-          referenceType: "manual",
-          referenceId: null,
-        });
-      }
       const item = await findLive(tx, inventoryItems, publicId);
       if (!item) throw new HttpError(500, "Item could not be saved");
-      const result = await mapInventoryItem(tx, item, { includeSuppliers: true, includeMovements: true });
-      await logEntityActivity(
-        { db: tx, session, args },
-        existing
-          ? { action: "update", entityType: "inventory_item", before: existing, after: item }
-          : { action: "create", entityType: "inventory_item", before: null, after: item },
-      );
-      return {
-        result,
-      };
+      if (existing) {
+        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_item", before: existing, after: item });
+      }
+      return { result: await mapInventoryItem(tx, item, { includeSuppliers: true, includeMovements: true }) };
     },
   );
 });
@@ -911,31 +919,16 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
       entityType: "opening_stock_import",
       check: (tx) => checkOpeningStock(tx, args),
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
-        const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
         const opening = { movementType: "initial" as const, unitCost: fields.costPrice, referenceType: "import" as const, referenceId: String(args.clientMutationId) };
-        let publicId: string;
-        if (existing) {
-          publicId = existing.publicId;
-          await moveStock(tx, existing, { ...opening, delta: quantity - Number(existing.currentStock ?? 0) });
-        } else {
-          const [created] = await tx.insert(inventoryItems).values({
-            publicId: allocatePublicId(tx, "inventoryItems"),
-            locationId,
-            ...createStamp(now),
-            ...itemFields({ ...fields, currentStock: quantity }, null),
-          }).returning();
-          publicId = created!.publicId;
-          await recordOpeningStock(tx, created!, opening);
+        if (!existing) {
+          const fieldsWithStock = itemFields({ ...fields, currentStock: quantity }, null);
+          return (await insertInventoryItem({ db: tx, session, args }, { ...fieldsWithStock, locationId }, opening)).publicId;
         }
-        const item = await findLive(tx, inventoryItems, publicId);
-        await logEntityActivity(
-          { db: tx, session, args },
-          existing
-            ? { action: "update", entityType: "inventory_item", before: existing, after: item }
-            : { action: "create", entityType: "inventory_item", after: item },
-        );
-        return publicId;
+        await moveStock(tx, existing, { ...opening, delta: quantity - Number(existing.currentStock ?? 0) });
+        const item = await findLive(tx, inventoryItems, existing.publicId);
+        await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "inventory_item", before: existing, after: item });
+        return existing.publicId;
       },
     },
   );
