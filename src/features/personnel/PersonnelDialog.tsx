@@ -25,7 +25,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job-titles";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
-import { taxIdLabel } from "@/lib/tax-id-warning";
+import { TaxIdField } from "@/components/ui/tax-id-fields";
 import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "./personnel-storage";
 import { maxLengths } from "@/lib/validation";
 import { personnelSchema } from "./form-schemas";
@@ -372,15 +372,7 @@ const PersonnelDialog = ({
 
         <FieldSection title={t("Compliance")}>
           <FieldRow>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-personnel-tax-id`}>{taxIdLabel(countryAlpha2)}</FieldLabel>
-              <Input
-                id={`${uid}-personnel-tax-id`}
-                value={taxId}
-                onChange={(event) => setTaxId(event.target.value)}
-                maxLength={MAX.taxId}
-              />
-            </Field>
+            <TaxIdField country={countryAlpha2} value={taxId} onChange={setTaxId} />
             <Field>
               <FieldLabel htmlFor={`${uid}-personnel-social-insurance`}>{t("Social Insurance Number")}</FieldLabel>
               <Input

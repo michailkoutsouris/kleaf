@@ -7,10 +7,39 @@ import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 import { TAX_IDENTITY_MAX } from "@/shared/field-limits";
 
 /**
- * A party's tax ID and tax office, as customers and suppliers have them.
- * The tax ID is saved as typed: a number that fails the country's check
- * only warns under the field.
+ * THE tax-ID field: the country preset's label, the limit every record shares,
+ * and a warning under it when the number fails the country's check. The tax ID
+ * is saved as typed; the warning never blocks a save.
  */
+export function TaxIdField({
+  country,
+  value,
+  onChange,
+}: {
+  /** The country (any country input) whose label and check the tax ID takes. */
+  country: string | null | undefined;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const uid = useId();
+  const warning = taxIdWarning(country, value);
+  return (
+    <Field>
+      <FieldLabel htmlFor={`${uid}-taxId`}>{taxIdLabel(country)}</FieldLabel>
+      <Input
+        id={`${uid}-taxId`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t("Enter tax ID")}
+        maxLength={TAX_IDENTITY_MAX.taxId}
+        aria-describedby={warning ? `${uid}-taxId-warning` : undefined}
+      />
+      {warning && <FieldWarning id={`${uid}-taxId-warning`}>{warning}</FieldWarning>}
+    </Field>
+  );
+}
+
+/** A party's tax ID and tax office, as customers and suppliers have them. */
 export function TaxIdFields({
   country,
   taxId,
@@ -24,22 +53,9 @@ export function TaxIdFields({
   onChange: (patch: { taxId?: string; taxOffice?: string }) => void;
 }) {
   const uid = useId();
-  const warning = taxIdWarning(country, taxId);
   return (
     <FieldRow>
-      <Field>
-        <FieldLabel htmlFor={`${uid}-taxId`}>{taxIdLabel(country)}</FieldLabel>
-        <Input
-          id={`${uid}-taxId`}
-          value={taxId}
-          onChange={(e) => onChange({ taxId: e.target.value })}
-          placeholder={t("Enter tax ID")}
-          maxLength={TAX_IDENTITY_MAX.taxId}
-          aria-describedby={warning ? `${uid}-taxId-warning` : undefined}
-        />
-        {warning && <FieldWarning id={`${uid}-taxId-warning`}>{warning}</FieldWarning>}
-      </Field>
-
+      <TaxIdField country={country} value={taxId} onChange={(value) => onChange({ taxId: value })} />
       <Field>
         <FieldLabel htmlFor={`${uid}-taxOffice`}>{t("Tax Office")}</FieldLabel>
         <Input

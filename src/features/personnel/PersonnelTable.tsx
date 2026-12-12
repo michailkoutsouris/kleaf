@@ -16,6 +16,8 @@ import { DataTableCodeText, DataTableContactLink, DataTableDateText, DataTablePl
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { formatDate } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
+import { taxIdLabel } from "@/lib/tax-id-warning";
+import { useBusiness } from "@/context/BusinessContext";
 import { deletePersonnel, type Personnel } from "./personnel-storage";
 
 interface PersonnelTableProps {
@@ -36,6 +38,7 @@ const PersonnelTable = ({
   });
   const askDelete = remove.ask;
   const language = useLanguage();
+  const { countryAlpha2 } = useBusiness();
 
   const columns = useMemo<ColumnDef<Personnel>[]>(() => {
     const titleOf = (person: Personnel) => staffDisplay(person, language).title;
@@ -77,7 +80,7 @@ const PersonnelTable = ({
           ) : (
             <DataTablePlaceholder />
           ),
-        meta: { label: t("Tax ID") },
+        meta: { label: taxIdLabel(countryAlpha2) },
       },
       {
         id: "officialTitle",
@@ -211,7 +214,7 @@ const PersonnelTable = ({
     ];
 
     return defs;
-  }, [language, onEdit, askDelete]);
+  }, [language, countryAlpha2, onEdit, askDelete]);
 
   const table = useDataTable({
     data: personnel,

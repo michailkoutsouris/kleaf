@@ -37,6 +37,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { taxIdLabel } from "@/lib/tax-id-warning";
 import { t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
@@ -268,7 +269,7 @@ const SupplierDetailPage = () => {
                   <FactList
                     items={[
                       { label: t("Legal Name"), value: supplier.legalName || supplier.name },
-                      { label: t("Tax ID"), value: supplier.taxId || <NotRecorded /> },
+                      { label: taxIdLabel(supplier.country), value: supplier.taxId || <NotRecorded /> },
                       { label: t("Tax Office"), value: supplier.taxOffice || <NotRecorded /> },
                     ]}
                   />

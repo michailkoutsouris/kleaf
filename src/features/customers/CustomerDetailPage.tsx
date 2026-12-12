@@ -24,6 +24,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
+import { taxIdLabel } from "@/lib/tax-id-warning";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
 import { DataTableContactLink } from "@/components/ui/data-table-content";
@@ -246,7 +247,7 @@ const CustomerDetailPage = () => {
                   <FactList
                     items={[
                       { label: t("Company"), value: customer.companyName || t("Independent account") },
-                      { label: t("Tax ID"), value: customer.taxId || <NotRecorded /> },
+                      { label: taxIdLabel(customer.country), value: customer.taxId || <NotRecorded /> },
                       { label: t("Tax Office"), value: customer.taxOffice || <NotRecorded /> },
                     ]}
                   />

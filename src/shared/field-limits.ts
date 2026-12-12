@@ -60,8 +60,8 @@ export const CONTACT_MAX = { email: 255, phone: 30 } as const;
 /** A party's address (AddressFields). */
 export const ADDRESS_MAX = { address: 255, city: 100, postalCode: 20, region: 100 } as const;
 
-/** A party's tax identity (TaxIdFields). */
-export const TAX_IDENTITY_MAX = { taxId: 30, taxOffice: 100 } as const;
+/** A tax identity, the one limit per field for parties, staff and the business profile (TaxIdField). */
+export const TAX_IDENTITY_MAX = { taxId: 32, taxOffice: 200 } as const;
 
 /** One line of an order or a document: its description and its notes. */
 export const LINE_MAX = { description: 500, notes: 500 } as const;
@@ -121,8 +121,7 @@ export const TEMPLATE_LIST_MAX = 2000;
 
 export const BUSINESS_PROFILE_MAX = {
   companyName: 200,
-  taxId: 30,
-  taxOffice: 200,
+  ...TAX_IDENTITY_MAX,
   gemiNumber: 50,
   gemiOffice: 200,
   businessProfession: 200,
@@ -161,7 +160,7 @@ export const PERSONNEL_MAX = {
   officialTitleLabelEl: 260,
   iscoCode: 16,
   iscoGroup: 240,
-  taxId: 32,
+  taxId: TAX_IDENTITY_MAX.taxId,
   socialInsuranceNumber: 64,
   emergencyContactName: 160,
 } as const;
