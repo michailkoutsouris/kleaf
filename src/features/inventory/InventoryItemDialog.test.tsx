@@ -42,7 +42,7 @@ const itemFixture = {
       id: "IAS-AAAA1111",
       supplierId: "SUP-AAAA1111",
       supplierName: "Acme Supplies",
-      isPreferred: true,
+      isPrimary: true,
     },
   ],
 } as InventoryItemDetail;

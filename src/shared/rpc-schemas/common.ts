@@ -11,7 +11,7 @@ import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
 import { QUANTITY } from "../rounding";
-import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, TAX_IDENTITY_MAX } from "../field-limits";
+import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE } from "../schedule";
 import { IMPORT_LIMITS } from "../import-limits";
@@ -198,3 +198,16 @@ export const recurrenceArg = z.object({
   count: z.number().int().min(RECURRENCE_LIMITS.count.min).max(RECURRENCE_LIMITS.count.max).optional().nullable(),
   weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional().nullable(),
 });
+
+/**
+ * One supplier an inventory item or a catalog entry is bought from: the same
+ * fields, bounds and flag name (`isPrimary`) for both (SupplierLinkCard).
+ */
+export const supplierLinkFields = {
+  supplierId: idArg, // handlers 404 on unknown suppliers
+  supplierSku: z.string().trim().max(SUPPLIER_LINK_MAX.supplierSku).optional().nullable(),
+  costPrice: amount.optional().nullable(),
+  leadTimeDays: z.number().int().min(0).max(3650).optional().nullable(),
+  minimumOrderQty: z.number().min(1).max(999_999).optional().nullable(),
+  isPrimary: z.boolean().optional().nullable(),
+};

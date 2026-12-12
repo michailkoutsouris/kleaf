@@ -79,9 +79,10 @@ export const INVENTORY_ITEM_MAX = {
   description: 2000,
   unit: 20,
   warehouseLocation: 255,
-  /** The supplier's own code for the item (SupplierLinkCard). */
-  supplierSku: 100,
 } as const;
+
+/** A supplier link's own code for what it sells, an inventory item's or a catalog entry's (SupplierLinkCard). */
+export const SUPPLIER_LINK_MAX = { supplierSku: 100 } as const;
 
 export const SUPPLIER_MAX = {
   name: 100,

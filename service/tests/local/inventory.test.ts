@@ -42,7 +42,7 @@ describe("categories and items", () => {
       currentStock: 10,
       minimumStock: 2,
       primarySupplierId: supplier.id,
-      suppliers: [{ supplierId: supplier.id, costPrice: 1.1, isPreferred: true }],
+      suppliers: [{ supplierId: supplier.id, costPrice: 1.1, isPrimary: true }],
     });
 
     expect(item.id).toMatch(/^ITM-/);
@@ -56,7 +56,7 @@ describe("categories and items", () => {
       categoryName: "Engine",
       primarySupplierId: supplier.id,
       primarySupplierName: "Acme",
-      suppliers: [{ supplierId: supplier.id, supplierName: "Acme", costPrice: 1.1, isPreferred: true }],
+      suppliers: [{ supplierId: supplier.id, supplierName: "Acme", costPrice: 1.1, isPrimary: true }],
     });
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toEqual(item);
     expect(await call(service, "inventory.listInventoryCategories")).toEqual([{ ...category, itemCount: 1 }]);
@@ -233,7 +233,7 @@ describe("deleting an inventory item", () => {
       sku: "SKU1",
       name: "Bolt",
       currentStock: 10,
-      suppliers: [{ supplierId: supplier.id, isPreferred: true }],
+      suppliers: [{ supplierId: supplier.id, isPrimary: true }],
     });
 
     expect(await mutate(service, "inventory.deleteInventoryItem", { id: item.id })).toEqual({ success: true });

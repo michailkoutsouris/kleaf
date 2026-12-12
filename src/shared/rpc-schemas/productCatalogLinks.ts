@@ -9,7 +9,7 @@ import {
   notesText,
   optionalIdArg,
   quantity,
-  shortText,
+  supplierLinkFields,
   z,
 } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
@@ -45,13 +45,7 @@ const upsertProductSupplier = z
     ...mutationBase,
     id: optionalIdArg,
     productId: idArg,
-    supplierId: idArg,
-    supplierSku: shortText.optional().nullable(),
-    costPrice: money.optional().nullable(),
-    // Stored as given (`?? null`), so the schema bounds them.
-    leadTimeDays: quantity.optional().nullable(),
-    minimumOrderQty: quantity.optional().nullable(),
-    isPrimary: z.boolean().optional().nullable(),
+    ...supplierLinkFields,
     notes: mediumText.optional().nullable(),
   })
   .passthrough();

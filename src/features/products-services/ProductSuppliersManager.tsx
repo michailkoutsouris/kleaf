@@ -71,10 +71,9 @@ export default function ProductSuppliersManager({
     });
   };
 
-  /** The card's fields as this link's: the flag is `isPrimary` here, and the supplier brings its name. */
-  const fromDraft = ({ preferred, ...patch }: Partial<SupplierLinkDraft>): Partial<EditableProductSupplierLink> => ({
+  /** The card's fields as this link's; the supplier brings its name. */
+  const fromDraft = (patch: Partial<SupplierLinkDraft>): Partial<EditableProductSupplierLink> => ({
     ...patch,
-    ...(preferred === undefined ? {} : { isPrimary: preferred }),
     ...(patch.supplierId === undefined ? {} : { supplierName: suppliers.find((row) => row.id === patch.supplierId)?.name ?? "" }),
   });
 
@@ -209,7 +208,7 @@ export default function ProductSuppliersManager({
           <SupplierLinkCard
             key={link.localId}
             index={index}
-            link={{ ...link, preferred: link.isPrimary }}
+            link={link}
             suppliers={suppliers}
             onChange={(patch) => updateLink(link.localId, fromDraft(patch))}
             onCommit={(patch) => void persistLink(link.localId, patch ? { ...link, ...fromDraft(patch) } : undefined)}

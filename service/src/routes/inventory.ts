@@ -211,7 +211,7 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
       costPrice: l.costPrice ?? undefined,
       leadTimeDays: l.leadTimeDays ?? undefined,
       minimumOrderQty: l.minimumOrderQty ?? undefined,
-      isPreferred: Boolean(l.isPrimary),
+      isPrimary: Boolean(l.isPrimary),
     }));
 }
 
@@ -423,7 +423,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
             leadTimeDays: supplierInput.leadTimeDays ?? null,
             minimumOrderQty:
               supplierInput.minimumOrderQty === undefined ? null : (supplierInput.minimumOrderQty ?? 1),
-            isPrimary: Boolean(supplierInput.isPreferred),
+            isPrimary: Boolean(supplierInput.isPrimary),
             ...createStamp(now),
           });
         }

@@ -30,7 +30,7 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure, Code } from "@/components/ui/figure";
 import { componentCost } from "@/shared/margin";
-import { MarginFigure } from "./MarginFigure";
+import { MarginFigure } from "@/components/ui/margin-figure";
 import { errorToast } from "@/lib/errors";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 

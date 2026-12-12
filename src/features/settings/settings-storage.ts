@@ -8,7 +8,6 @@
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcArgs, type RpcName } from "@/lib/rpc-api";
-import type { ScheduleSettings } from "@/features/appointments/appointment-scheduling";
 import type { DocumentSeries, DocumentValidity } from "@/shared/business-documents";
 import type { TaxCode, TaxGroup } from "@/shared/tax-engine";
 
@@ -67,7 +66,7 @@ export const saveProcurementSettings = (settings: { poApprovalThreshold: number 
   saveSettingsChange(api.settings.updateProcurementSettings, settings);
 
 /** The internal schedule's rules: only the fields given change. */
-export const saveScheduleSettings = (changes: Partial<ScheduleSettings>) =>
+export const saveScheduleSettings = (changes: RpcArgs<"settings.updateScheduleSettings">) =>
   saveSettingsChange(api.settings.updateScheduleSettings, changes);
 
 /** One document kind's prefix and yearly restart. */

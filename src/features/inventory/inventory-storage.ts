@@ -20,7 +20,7 @@ export type InventoryItemDetail = NonNullable<RpcResult<"inventory.getInventoryI
 
 /** A supplier link as the item form edits and saves it. */
 export type InventoryItemSupplierDraft = Pick<InventoryItemSupplier, "supplierId"> &
-  Partial<Pick<InventoryItemSupplier, "supplierSku" | "costPrice" | "leadTimeDays" | "minimumOrderQty" | "isPreferred">>;
+  Partial<Pick<InventoryItemSupplier, "supplierSku" | "costPrice" | "leadTimeDays" | "minimumOrderQty" | "isPrimary">>;
 type InventoryItemSavePayload = Partial<Omit<InventoryItemDetail, "suppliers">> & { suppliers?: InventoryItemSupplierDraft[] };
 
 export const saveInventoryCategory = async (
@@ -83,7 +83,7 @@ export const saveInventoryItem = async (
         costPrice: supplier.costPrice,
         leadTimeDays: supplier.leadTimeDays,
         minimumOrderQty: supplier.minimumOrderQty,
-        isPreferred: supplier.isPreferred,
+        isPrimary: supplier.isPrimary,
       })),
       ...(item.version != null ? { expectedVersion: item.version } : {}),
     },

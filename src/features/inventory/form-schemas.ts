@@ -2,10 +2,13 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, required, numberString } from "@/lib/validation";
+import { argsOf, formObject, required, numberString } from "@/lib/validation";
 import { MONEY_MAX } from "@/shared/currency";
 import { STOCK_ADJUSTMENT_REASONS } from "@/shared/vocabularies";
-import { inventoryItemSupplierSchema } from "@/features/suppliers-orders/form-schemas";
+import { itemSupplierLink } from "@/shared/rpc-schemas/inventory";
+
+/** One supplier link on the item form: the link fields both inventory items and catalog entries save. */
+const inventoryItemSupplierSchema = formObject(itemSupplierLink).pick({ supplierId: true, supplierSku: true, costPrice: true, leadTimeDays: true, minimumOrderQty: true, isPrimary: true });
 
 export const inventoryCategorySchema = argsOf("inventory.upsertInventoryCategory").pick({ name: true, description: true, parentId: true, sortOrder: true });
 

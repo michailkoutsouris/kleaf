@@ -270,7 +270,7 @@ async function stockFile(options?: ServiceOptions) {
     wholesalePrice: 2.83,
     currentStock: 40,
     primarySupplierId: supplier.id,
-    suppliers: [{ supplierId: supplier.id, costPrice: 1.29, isPreferred: true }],
+    suppliers: [{ supplierId: supplier.id, costPrice: 1.29, isPrimary: true }],
   });
   const oil = await save({ sku: "OIL-5", name: "Engine oil 5L", unit: "l", costPrice: 21.73, sellingPrice: 38.91, currentStock: 6, locationId: shop.publicId });
   return { ...file, warehouse, shop, bolt, oil };

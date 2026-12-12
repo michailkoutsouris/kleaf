@@ -11,21 +11,17 @@ import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { SUPPLIER_LINK_MAX } from "./form-schemas";
+import { SUPPLIER_LINK_MAX } from "@/shared/field-limits";
 import type { InventorySupplier } from "./suppliers-storage";
 
-/**
- * One supplier an item or catalog entry is bought from. The inventory item's
- * links call the flag `isPreferred` and the catalog's `isPrimary`; callers map
- * it to `preferred`.
- */
+/** One supplier an inventory item or a catalog entry is bought from, as both save it (supplierLinkFields). */
 export type SupplierLinkDraft = {
   supplierId: string;
   supplierSku?: string;
   costPrice?: number;
   leadTimeDays?: number;
   minimumOrderQty?: number;
-  preferred?: boolean;
+  isPrimary?: boolean;
 };
 
 // Lead time and minimum order are whole numbers.
@@ -72,7 +68,7 @@ export function SupplierLinkCard({
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-control font-medium text-foreground">
           {t("Supplier")} #{index + 1}
-          {link.preferred && (
+          {link.isPrimary && (
             <Badge icon={StarIcon} tone="info">
               {t("Preferred")}
             </Badge>
@@ -149,7 +145,7 @@ export function SupplierLinkCard({
       </FieldRow>
 
       <FieldToggle htmlFor={`${uid}-preferred`} label={t("Preferred Supplier")}>
-        <Switch id={`${uid}-preferred`} checked={link.preferred || false} onCheckedChange={(preferred) => pick({ preferred })} />
+        <Switch id={`${uid}-preferred`} checked={link.isPrimary || false} onCheckedChange={(isPrimary) => pick({ isPrimary })} />
       </FieldToggle>
     </div>
   );

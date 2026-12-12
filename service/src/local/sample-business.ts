@@ -195,7 +195,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
     write("inventory.upsertInventoryItem", { sku, name, unit: "pcs", locationId: warehouse.publicId, ...extra });
   const pads = await item("BRK-PAD", "Τακάκια φρένων", {
     categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 18, sellingPrice: 35, currentStock: 40, minimumStock: 10,
-    suppliers: [{ supplierId: partsSupplier.id, costPrice: 18, isPreferred: true }],
+    suppliers: [{ supplierId: partsSupplier.id, costPrice: 18, isPrimary: true }],
   });
   const filter = await item("OIL-FLT", "Φίλτρο λαδιού", { categoryId: parts.id, primarySupplierId: partsSupplier.id, costPrice: 6, sellingPrice: 14, currentStock: 4, minimumStock: 8 });
   const bulbs = await item("LMP-H7", "Λάμπα H7", { categoryId: parts.id, costPrice: 3, sellingPrice: 8, currentStock: 25, minimumStock: 5 });

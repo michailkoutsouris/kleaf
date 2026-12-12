@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { MarginFigure } from "./MarginFigure";
+import { MarginFigure } from "./margin-figure";
 import { setFormatOverride } from "@/lib/formats";
 
 beforeEach(() => setFormatOverride("en-US"));

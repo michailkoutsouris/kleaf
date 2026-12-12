@@ -3,13 +3,10 @@
 import * as z from "zod";
 
 import { argsOf, formObject, required, requiredDate, numberString, regionField, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
-import { itemSupplierLink } from "@/shared/rpc-schemas/inventory";
 import { orderLineItem, receiveItem } from "@/shared/rpc-schemas/purchaseOrders";
 import { supplierContact } from "@/shared/rpc-schemas/suppliers";
 import { SUPPLIER_MAX } from "@/shared/field-limits";
 
-export const inventoryItemSupplierSchema = formObject(itemSupplierLink).pick({ supplierId: true, supplierSku: true, costPrice: true, leadTimeDays: true, minimumOrderQty: true, isPreferred: true });
-export const SUPPLIER_LINK_MAX = maxLengths(inventoryItemSupplierSchema);
 
 const purchaseOrderArgs = argsOf("purchaseOrders.upsertPurchaseOrder");
 const orderLineForm = formObject(orderLineItem);

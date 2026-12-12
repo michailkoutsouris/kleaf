@@ -18,8 +18,8 @@ describe("SupplierLinkCard", () => {
     const onCommit = vi.fn();
     const onChange = card(onCommit);
     await user.click(screen.getByRole("switch", { name: "Preferred Supplier" }));
-    expect(onChange).toHaveBeenCalledWith({ preferred: true });
-    expect(onCommit).toHaveBeenCalledWith({ preferred: true });
+    expect(onChange).toHaveBeenCalledWith({ isPrimary: true });
+    expect(onCommit).toHaveBeenCalledWith({ isPrimary: true });
   });
 
   it("commits a typed field when it is left, and only changes it while typing", async () => {
@@ -37,6 +37,6 @@ describe("SupplierLinkCard", () => {
     const user = userEvent.setup();
     const onChange = card();
     await user.click(screen.getByRole("switch", { name: "Preferred Supplier" }));
-    expect(onChange).toHaveBeenCalledWith({ preferred: true });
+    expect(onChange).toHaveBeenCalledWith({ isPrimary: true });
   });
 });

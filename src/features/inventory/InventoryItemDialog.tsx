@@ -54,7 +54,7 @@ import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { Figure } from "@/components/ui/figure";
 import { profitMargin } from "@/shared/margin";
-import { MarginFigure } from "@/features/products-services/MarginFigure";
+import { MarginFigure } from "@/components/ui/margin-figure";
 import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 import { type TrackingMode } from "@/shared/vocabularies";
@@ -222,7 +222,7 @@ const InventoryItemDialog = ({
         costPrice: undefined,
         leadTimeDays: undefined,
         minimumOrderQty: undefined,
-        isPreferred: suppliers.length === 0,
+        isPrimary: suppliers.length === 0,
       },
     ]);
   };
@@ -258,7 +258,7 @@ const InventoryItemDialog = ({
             costPrice: s.costPrice,
             leadTimeDays: s.leadTimeDays,
             minimumOrderQty: s.minimumOrderQty,
-            isPreferred: s.isPreferred,
+            isPrimary: s.isPrimary,
           })),
       });
     if (!data) return;
@@ -297,7 +297,7 @@ const InventoryItemDialog = ({
           costPrice: supplierLink.costPrice,
           leadTimeDays: supplierLink.leadTimeDays,
           minimumOrderQty: supplierLink.minimumOrderQty,
-          isPreferred: supplierLink.isPreferred,
+          isPrimary: supplierLink.isPrimary,
         })),
       };
 
@@ -344,7 +344,7 @@ const InventoryItemDialog = ({
               costPrice: undefined,
               leadTimeDays: undefined,
               minimumOrderQty: undefined,
-              isPreferred: prev.length === 0,
+              isPrimary: prev.length === 0,
             },
           ],
     );
@@ -683,16 +683,16 @@ const InventoryItemDialog = ({
                 <SupplierLinkCard
                   key={index}
                   index={index}
-                  link={{ ...supplier, preferred: supplier.isPreferred }}
+                  link={supplier}
                   suppliers={availableSuppliers}
-                  onChange={({ preferred, ...patch }) =>
+                  onChange={(patch) =>
                     setSuppliers(
-                      preferred
-                        ? chooseOnly(suppliers, index, "isPreferred")
-                        : suppliers.map((row, i) => (i === index ? { ...row, ...patch, ...(preferred === false && { isPreferred: false }) } : row)),
+                      patch.isPrimary
+                        ? chooseOnly(suppliers, index, "isPrimary")
+                        : suppliers.map((row, i) => (i === index ? { ...row, ...patch } : row)),
                     )
                   }
-                  onRemove={() => setSuppliers(removeKeepingChoice(suppliers, index, "isPreferred"))}
+                  onRemove={() => setSuppliers(removeKeepingChoice(suppliers, index, "isPrimary"))}
                 />
               ))}
             </EditableCollectionSection>
