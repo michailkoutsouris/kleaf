@@ -10,9 +10,9 @@ export const mutate = (service: LocalService, name: string, args: Record<string,
   call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
 /**
- * The country settings the web-era fixtures assumed: one VAT 24% group, the
- * business default, added on top of tax-excluded catalog prices. Their totals
- * keep their numbers through the tax engine (`settings.updateCountrySettings`).
+ * One VAT 24% group, the business default, added on top of tax-excluded
+ * catalog prices (`settings.updateCountrySettings`): the settings the document
+ * suites' totals are written for.
  */
 export const VAT_24_ON_TOP = {
   pricesIncludeTax: false,

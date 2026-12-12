@@ -1,8 +1,6 @@
 // Vehicles and the appointment-to-repair-order conversion, through the local
 // service's dispatch (ticket "Vehicles, repair orders and the vehicle check-in
-// log on SQLite"). Parity fixture for the web-era scripts/vehicles-test.ts: its
-// organization is the fixed local owner and its raw SQL runs on the business
-// file; the appointment checks it shared live in appointments.test.ts.
+// log on SQLite"). The appointment checks live in appointments.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

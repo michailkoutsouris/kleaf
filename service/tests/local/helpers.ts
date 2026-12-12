@@ -40,10 +40,9 @@ export async function freshBusinessFile(options: ServiceOptions = {}, setup: Cou
 }
 
 /**
- * A second connection to a business file for raw SQL, like the old handler
- * scripts' own Postgres pool: read-only for assertions, or `writable` to seed
- * rows for modules whose handlers are not ported yet. It unwraps the data key
- * with the test passphrase, exactly as the service does.
+ * A second connection to a business file for raw SQL: read-only for
+ * assertions, or `writable` to seed rows directly or plant a failure. It
+ * unwraps the data key with the test passphrase, as the service does.
  */
 export async function inspect(path: string, { writable = false } = {}) {
   const envelope = parseEnvelope(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));

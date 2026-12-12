@@ -1,6 +1,6 @@
-// Parity fixture ported from scripts/stock-transfer-test.ts: stock moves between
-// locations on the business file. The source item gives up the quantity and
-// the same SKU at the destination receives it, in one write transaction.
+// Stock moves between locations on the business file. The source item gives up
+// the quantity and the same SKU at the destination receives it, in one write
+// transaction.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

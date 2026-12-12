@@ -1,10 +1,8 @@
-// Parity fixture ported from scripts/invoices-test.ts: invoices of customer
-// sales with their per-kind numbering series, the document language, credit
-// notes and delivery notes, on a fresh business file through the local
-// service's dispatch. The invoice-creators script's repair-order, vehicle-sale
-// and rental checks join the parity run with those modules. Since "Five
-// business document kinds with document series" the documents are the five
+// Invoices of customer sales with their per-kind numbering series, the document
+// language, credit notes and delivery notes, on a fresh business file through
+// the local service's dispatch. The documents are the five business document
 // kinds, numbered in their document series, titled from the Greek preset.
+// Repair-order, vehicle-sale and rental invoices are tested with those modules.
 import { describe, expect, it, vi } from "vitest";
 
 import presetFile from "../../../data/country-presets.json";

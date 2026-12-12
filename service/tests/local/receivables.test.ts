@@ -1,7 +1,6 @@
-// Parity fixture ported from scripts/receivables-test.ts: receivables aging
-// over unpaid and partly paid customer sales, payments, and the payment
-// reminder, which the app prepares for the owner's mail app or a printed
-// letter and never sends. On a fresh business file through dispatch.
+// Receivables aging over unpaid and partly paid customer sales, payments, and
+// the payment reminder, which the app prepares for the owner's mail app or a
+// printed letter and never sends. On a fresh business file through dispatch.
 import { describe, expect, it } from "vitest";
 
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";

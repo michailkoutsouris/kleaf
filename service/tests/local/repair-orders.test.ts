@@ -1,8 +1,5 @@
 // Repair orders through the local service's dispatch (ticket "Vehicles, repair
-// orders and the vehicle check-in log on SQLite"). Parity fixture for the
-// web-era scripts/repair-test.ts and the repair-order checks of
-// scripts/invoice-creators-test.ts: their organization is the fixed local
-// owner and their raw SQL runs on the business file. Completing an order takes
+// orders and the vehicle check-in log on SQLite"). Completing an order takes
 // its parts out of stock once; invoicing it takes nothing out again.
 import { describe, expect, it } from "vitest";
 
@@ -26,8 +23,8 @@ const refused = (promise: Promise<unknown>) =>
 
 /**
  * A garage with a business customer, a vehicle, 20 brake pads in stock and a
- * labour service, with 24% VAT on top: since #45 the business default tax
- * group on catalog prices that exclude tax, where a line used to carry its rate.
+ * labour service, with 24% VAT on top: the business default tax group (#45)
+ * on catalog prices that exclude tax.
  */
 async function workshop() {
   const file = await freshBusinessFile();
@@ -99,7 +96,7 @@ describe("repair orders on the business file", () => {
     expect(completed.items.find((item: any) => item.lineType === "part").consumedFromStock).toBe(true);
     expect(stock()).toBe(18);
     expect(db.all("SELECT movement_type, quantity, stock_before, stock_after, reference_type, reference_id FROM inventory_stock_movements WHERE movement_type <> 'initial'")).toEqual([
-      // Signed like every other movement (it used to store the out-going 2 as +2).
+      // Signed like every other movement (regression: the out-going 2 was once stored as +2).
       { movement_type: "out", quantity: -2, stock_before: 20, stock_after: 18, reference_type: "repair_order", reference_id: order.id },
     ]);
 
@@ -113,7 +110,7 @@ describe("repair orders on the business file", () => {
     expect(stock()).toBe(18);
     expect(partsTaken()).toBe(1);
     const [sale] = await call(service, "customerSales.listCustomerSales");
-    // Changed for #45: the sale has the order's total with its VAT. It used to record the net (70).
+    // The sale has the order's total with its VAT (#45).
     expect(sale).toMatchObject({ id: invoiced.customerSaleId, amount: 86.8, netAmount: 70, taxAmount: 16.8, sourceType: "repair_order", sourceId: order.id });
     // The service stores no words about the source: the window words it.
     expect(sale.notes).toBeUndefined();

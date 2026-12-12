@@ -1,6 +1,5 @@
-// Parity fixture ported from scripts/tracking-test.ts, on a fresh business
-// file: serial and lot registers with their strict rules, and customer sales
-// of tracked items (the script's last cases). Purchase-order receiving is in
+// Serial and lot registers with their strict rules, and customer sales of
+// tracked items, on a fresh business file. Purchase-order receiving is in
 // purchase-orders.test.ts, repair-order consumption in repair-orders.test.ts.
 import { describe, expect, it } from "vitest";
 

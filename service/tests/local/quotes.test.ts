@@ -1,6 +1,6 @@
-// Parity fixture ported from scripts/quotes-test.ts: quotes with their lines,
-// the draft → sent → accepted/declined lifecycle and conversion into a customer
-// sale, on a fresh business file through the local service's dispatch.
+// Quotes with their lines, the draft → sent → accepted/declined lifecycle and
+// conversion into a customer sale, on a fresh business file through the local
+// service's dispatch.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -15,8 +15,8 @@ const mutate = (service: LocalService, name: string, args: Record<string, unknow
 
 /**
  * A business file with a customer Acme and a Consulting service at 100 with
- * 24% VAT on top: since #45 its tax group, the business default, on catalog
- * prices that exclude tax, where a quote line used to carry its own rate.
+ * 24% VAT on top: its tax group (#45), the business default, on catalog
+ * prices that exclude tax.
  */
 async function quotesFile(setup?: { country: string }) {
   const file = await freshBusinessFile({}, setup);
@@ -81,7 +81,7 @@ describe("the quotes parity fixture", () => {
     expect(conversion).toEqual({ quoteId: quote.id, saleId: expect.stringMatching(/^SAL-/), status: "accepted" });
     const sales = await call(service, "customerSales.listCustomerSales");
     expect(sales).toEqual([
-      // Changed for #45: the sale has the quote's total. It used to back the 24% out of the quote's prices instead (240).
+      // The sale has the quote's total (#45).
       expect.objectContaining({ id: conversion.saleId, customerId: customer.publicId, amount: 297.6, paymentStatus: "unpaid", sourceType: "quote", sourceId: quote.id }),
     ]);
     // The sale keeps its source, never words about it: the window words that,

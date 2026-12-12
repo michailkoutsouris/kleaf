@@ -155,8 +155,7 @@ describe("business file settings", () => {
   });
 });
 
-// The settings case of scripts/reverse-strategies-test.ts: the settings row is a
-// singleton found by organization, so undoing an update restores its fields.
+// The settings row is a singleton, so undoing an update restores its fields.
 describe("undoing a settings change from History", () => {
   it("restores the previous values and records the undo with its change source", async () => {
     const { service, path } = await freshBusinessFile();

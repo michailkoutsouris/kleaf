@@ -166,7 +166,7 @@ describe("one price, quantity, tax group and pricing basis", () => {
   it("a catalog price of 10.00 costs 10.00 on a quote and a repair order too, as on a sale", async () => {
     const business = await taxedBusiness(true);
 
-    // Before, quotes and repair orders added 24% on top: 12.40.
+    // Regression: quotes and repair orders once added 24% on top (12.40).
     expect(await everyDocument(business, "vat-24")).toEqual(same({ net: 80.65, tax: 19.35, gross: 100 }));
   });
 });

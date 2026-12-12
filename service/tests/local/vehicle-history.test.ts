@@ -101,7 +101,7 @@ describe("repair orders in History", () => {
     expect(await undo(edited)).toEqual({ reversed: true });
     const restored = await call("repairOrders.getRepairOrder", { id: order.id });
     expect(restored.items.map(stripLine)).toEqual(order.items.map(stripLine));
-    // Changed for #45: Greek catalog prices include VAT 24% on repair orders too, as on sales (it was 70 + 16.8).
+    // Greek catalog prices include VAT 24% on repair orders too, as on sales (#45).
     expect(restored).toMatchObject({ subtotalAmount: 56.45, vatAmount: 13.55, totalAmount: 70 });
 
     expect(await call("checkInLog.listEntries")).toHaveLength(1);

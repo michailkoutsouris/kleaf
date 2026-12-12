@@ -1,7 +1,6 @@
-// Parity fixture ported from scripts/accountant-export-test.ts: the accountant
-// export (sales journal, expenses journal, tax summary and staff hours) for a
-// period, read from a fresh business file through the local service's
-// dispatch. The script's raw SQL seeds the documents and purchases here too.
+// The accountant export (sales journal, expenses journal, tax summary and
+// staff hours) for a period, read from a fresh business file through the local
+// service's dispatch. Raw SQL seeds the documents and purchases.
 // The window writes the CSV files from these rows (src/features/invoicing/accountant-export.ts).
 import { describe, expect, it } from "vitest";
 
@@ -18,7 +17,7 @@ const JUNE = { from: "2026-06-01", to: "2026-06-30" };
 
 type Line = { rate: number; net: number; vat: number };
 
-/** Raw SQL, like the script: issued documents, a supplier and purchase orders the export reads. */
+/** Raw SQL: issued documents, a supplier and purchase orders the export reads. */
 async function seeder(path: string) {
   const db = await inspect(path, { writable: true });
   const now = Date.now();
@@ -58,7 +57,7 @@ async function seeder(path: string) {
   };
 }
 
-/** The script's June: an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice, a draft; one supplier's orders. */
+/** A June with an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice, a draft; one supplier's orders. */
 async function scriptPeriod() {
   const file = await freshBusinessFile();
   await changeSettings(file.service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });

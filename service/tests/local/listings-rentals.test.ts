@@ -1,8 +1,5 @@
 // Vehicle sales listings and rental agreements through the local service's
-// dispatch (ticket "Rentals and vehicle sales listings on SQLite"). Parity
-// fixture for the web-era scripts/listings-rentals-test.ts and the rental
-// checks of scripts/client-registry-test.ts: the organization is the fixed
-// local owner and their raw SQL runs on the business file.
+// dispatch (ticket "Rentals and vehicle sales listings on SQLite").
 import { describe, expect, it } from "vitest";
 
 import { dayCount } from "../../src/routes/rentalAgreements";
@@ -25,10 +22,10 @@ const refused = (promise: Promise<unknown>) =>
     (error: any) => error,
   );
 
-/** A business file with a lot (the default location), a buyer, a dealer-stock car and a plated rental-fleet car. */
 /** A business file that can record a sale through its document: a currency, and no taxes or automatic check-in entries. */
 const SELLS: CountrySetup = { country: "OTHER", currency: "EUR" };
 
+/** A business file with a lot (the default location), a buyer, a dealer-stock car and a plated rental-fleet car. */
 async function dealership(setup?: CountrySetup) {
   const file = await freshBusinessFile({}, setup);
   const { service } = file;
@@ -292,7 +289,7 @@ describe("vehicle sale and rental invoices", () => {
     // The line's VIN is labelled in the document's language, as its source details are.
     expect(invoice.lineItems[0].notes).toBe("FIN: WAU123");
     expect(invoice.totals.grossAmount).toBe(14000);
-    // Changed for #45: the listing's tax group (here the Greek default, VAT 24% included) instead of a forced 0%.
+    // The listing's tax group (#45), here the Greek default, VAT 24% included.
     expect(invoice.lineItems).toMatchObject([{ quantity: 1, grossAmount: 14000, netAmount: 11290.32, vatAmount: 2709.68, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).listingStatus).toBe("sold");
     expect((await call(service, "vehicles.getVehicle", { id: dealerId })).ownership).toBe("customer");
@@ -325,7 +322,7 @@ describe("vehicle sale and rental invoices", () => {
     const invoice = await call(service, "invoices.createVehicleRentalInvoice", args);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourcePublicId: rental.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(300);
-    // Changed for #45: the rental's tax group (here the Greek default, VAT 24% included) instead of a forced 0%.
+    // The rental's tax group (#45), here the Greek default, VAT 24% included.
     expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("completed");
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(9000);

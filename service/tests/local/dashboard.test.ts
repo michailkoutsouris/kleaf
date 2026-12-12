@@ -1,6 +1,6 @@
-// Seam 1: the dashboard's page data on a fresh business file, through the
-// local service's dispatch. The dashboard checks of scripts/pagedata-test.ts,
-// ported: its bills, the register closures' takings and what is still unpaid.
+// Seam 1: the dashboard's page data on a fresh business file, through the local
+// service's dispatch: its bills, the register closures' takings and what is
+// still unpaid.
 import { describe, expect, it } from "vitest";
 
 import { dateInTimeZone } from "../../../src/shared/business-dates";
@@ -18,7 +18,7 @@ describe("the dashboard's page data", () => {
   it("adds up the bills, the register closures' takings and what is unpaid, from the business file", async () => {
     const { service } = await freshBusinessFile();
     await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
-    // A purchase line's tax is its tax group's (#45), no longer a rate it carries.
+    // A purchase line's tax is its tax group's (#45).
     await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
     const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });

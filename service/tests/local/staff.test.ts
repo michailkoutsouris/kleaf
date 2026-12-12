@@ -1,6 +1,6 @@
 // Staff members on the business file, through the local service's dispatch
-// (ticket "Staff, shifts and optional job titles on SQLite"). One deliberate
-// change from the web app: the official job title is optional.
+// (ticket "Staff, shifts and optional job titles on SQLite"). The official
+// job title is optional.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

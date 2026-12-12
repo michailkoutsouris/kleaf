@@ -1,9 +1,7 @@
-// Parity fixture ported from scripts/delete-guard-test.ts and
-// scripts/delete-guard-rpc-test.ts, for customers, suppliers, inventory items
-// and inventory categories: the delete guard runs inside the delete's write
-// transaction on the business file, reports cascade and manual dependents in
-// the DeleteAnalysis shape DeleteConfirmDialog renders, and refuses before
-// anything is removed.
+// Deleting customers, suppliers, inventory items and inventory categories: the
+// delete guard runs inside the delete's write transaction on the business file,
+// reports cascade and manual dependents in the DeleteAnalysis shape
+// DeleteConfirmDialog renders, and refuses before anything is removed.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -22,10 +20,7 @@ const createCustomer = async (service: LocalService, fullName: string) =>
 const deleteCustomer = (service: LocalService, id: string, extra: Record<string, unknown> = {}) =>
   call(service, "customers.deleteCustomer", { id, clientMutationId: crypto.randomUUID(), ...extra });
 
-/**
- * Rows that depend on a customer, seeded by raw SQL as the old scripts did:
- * their modules' handlers are not on the business file yet.
- */
+/** Rows that depend on a customer, seeded by raw SQL. */
 async function seedDependents(path: string, customerId: string, which: { cascade?: boolean; manual?: boolean }) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
@@ -202,7 +197,7 @@ const createSupplier = async (service: LocalService, name: string) =>
 const deleteSupplier = (service: LocalService, id: string, extra: Record<string, unknown> = {}) =>
   call(service, "inventory.deleteInventorySupplier", { id, clientMutationId: crypto.randomUUID(), ...extra });
 
-/** A linked item, a catalog product link, an open and a closed purchase order, seeded by raw SQL as the old scripts did. */
+/** A linked item, a catalog product link, an open and a closed purchase order, seeded by raw SQL. */
 async function seedSupplierDependents(path: string, supplierId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {

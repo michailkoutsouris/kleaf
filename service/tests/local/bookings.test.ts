@@ -1,8 +1,6 @@
-// Parity fixture ported from scripts/bookings-test.ts and the accommodation
-// checks of scripts/pagedata-test.ts: accommodation bookings (BKG-) on a fresh
-// business file through the local service's dispatch. The Greek climate fee is
-// a per-stay tourist tax (`touristTax`), one amount per booking. The myDATA
-// submission flags and their delete guard went with the tax-submission tables.
+// Accommodation bookings (BKG-) on a fresh business file through the local
+// service's dispatch. The Greek climate fee is a per-stay tourist tax
+// (`touristTax`), one amount per booking.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

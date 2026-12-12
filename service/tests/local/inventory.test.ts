@@ -1,7 +1,6 @@
-// Parity fixture ported from the inventory section of the web-era
-// scripts/handler-test.ts, on a fresh business file: categories, items with
-// their item suppliers and mandatory location, stock movements and the
-// low-stock list. Its stock-count cases are in stock-counts.test.ts.
+// Inventory on a fresh business file: categories, items with their item
+// suppliers and mandatory location, stock movements and the low-stock list.
+// Stock counts are in stock-counts.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -255,7 +254,6 @@ describe("deleting an inventory item", () => {
   });
 });
 
-// Ported from the inventory_item case of scripts/reverse-strategies-test.ts.
 describe("inventory changes in History", () => {
   type Entry = { id: string; action: string; entityType: string; changeSource: string; reversible: boolean };
   const history = async (service: LocalService) =>

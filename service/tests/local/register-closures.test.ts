@@ -1,7 +1,6 @@
-// Parity fixture ported from scripts/register-closures-test.ts and the
-// register-closure checks of scripts/sales-test.ts: daily register closures on
-// a fresh business file through the local service's dispatch. One live closure
-// per date per location; the day's recorded sales reconcile against them.
+// Daily register closures on a fresh business file through the local service's
+// dispatch. One live closure per date per location; the day's recorded sales
+// reconcile against them.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -72,7 +71,7 @@ describe("one closure per date per location", () => {
     await expect(
       saveClosure(service, { date: D1, locationId: storeA.publicId, cashSales: 1, cardSales: 0, totalSales: 1, closingCash: 1 }),
     ).rejects.toMatchObject({ status: 409, message: "A register closure already exists for this date and location" });
-    // The default location is the same register, so a closure naming none conflicts too (scripts/sales-test.ts).
+    // The default location is the same register, so a closure naming none conflicts too.
     await expect(saveClosure(service, { date: D1, cashSales: 0, cardSales: 0, totalSales: 0, closingCash: 0 })).rejects.toMatchObject({
       status: 409,
     });

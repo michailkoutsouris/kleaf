@@ -1,5 +1,6 @@
 // A field's bound lives in its argument schema alone: the handler takes what
-// passes as given, so what it used to clamp or re-check is refused at dispatch.
+// passes as given, so a value out of bounds is refused at dispatch, never
+// clamped.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

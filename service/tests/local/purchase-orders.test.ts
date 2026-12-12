@@ -1,5 +1,5 @@
-// Parity fixture ported from scripts/po-test.ts: purchase orders, their items
-// and receipts on a fresh business file. Only receiving changes stock.
+// Purchase orders, their items and receipts on a fresh business file. Only
+// receiving changes stock.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -28,7 +28,7 @@ const stockOf = async (service: LocalService, id: string) =>
 describe("purchase orders (scripts/po-test.ts)", () => {
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {
     const { service, location, supplier, item } = await procurementFile();
-    // A line's tax comes from its tax group (#45), here the business default, no longer a rate it carries.
+    // A line's tax comes from its tax group (#45), here the business default.
     await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
 
     // One line: 5 at 10 with 24% tax -> base 50, tax 12, total 62.
@@ -240,8 +240,8 @@ describe("receiving", () => {
   });
 });
 
-// Ported from scripts/po-approval-test.ts. Its role-denial cases (an editor may
-// not set the threshold or approve) are retired: a business file has no roles.
+// No role-denial cases (an editor setting the threshold or approving): a
+// business file has no roles.
 describe("approval (scripts/po-approval-test.ts)", () => {
   it("holds an order at or over the threshold until it is approved, with no role check", async () => {
     const { service, path, location, supplier, item } = await procurementFile();
@@ -367,7 +367,6 @@ describe("approval (scripts/po-approval-test.ts)", () => {
   });
 });
 
-// Ported from scripts/replenishment-test.ts.
 describe("replenishment drafts (scripts/replenishment-test.ts)", () => {
   it("drafts one order per preferred supplier from low-stock items, and changes no stock", async () => {
     const { service, path } = await freshBusinessFile();
@@ -544,7 +543,6 @@ describe("delete guards that waited for purchase orders", () => {
   });
 });
 
-// Ported from the purchase_order case of scripts/reverse-strategies-test.ts.
 describe("purchase orders in History", () => {
   type Entry = { id: string; action: string; entityType: string; entityPublicId: string };
   const entriesFor = async (service: LocalService, id: string) =>
@@ -563,7 +561,7 @@ describe("purchase orders in History", () => {
     expect(created).toMatchObject({ action: "create", entityType: "purchase_order" });
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({ canReverse: true, blockers: [] });
 
-    // As the script did, the order is marked received behind the handlers' back.
+    // The order is marked received behind the handlers' back.
     const db = await inspect(path, { writable: true });
     db.run("UPDATE purchase_orders SET status = 'received' WHERE public_id = ?", po.id);
     expect(await call(service, "activity.reverseAnalyze", { id: created.id })).toMatchObject({
@@ -602,7 +600,6 @@ describe("purchase orders in History", () => {
 describe("tracked items", () => {
   it("are received only with their serial or lot detail, which the registers take in", async () => {
     const { service, path, supplier, location } = await procurementFile();
-    // Seeded as the scripts did.
     const db = await inspect(path, { writable: true });
     const tracked = (publicId: string, mode: string) =>
       db.run(

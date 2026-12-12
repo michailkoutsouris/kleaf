@@ -1,5 +1,5 @@
 // The local service tells every surface when records changed, so each open
-// window can refresh what it shows (this replaces the hosted realtime hub).
+// window can refresh what it shows.
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { localRpcHandlers } from "../../src/routes/registry";

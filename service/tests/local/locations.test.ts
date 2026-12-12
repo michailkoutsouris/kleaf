@@ -1,8 +1,6 @@
-// Parity fixture ported from scripts/locations-test.ts: locations on the
-// business file, through the local service's dispatch. One deliberate change:
-// a business file keeps exactly one default location (the first one, until the
-// owner picks another), and a record created without a location takes it, where
-// the web app had a default only while there was a single location.
+// Locations on the business file, through the local service's dispatch. A
+// business file keeps exactly one default location (the first one, until the
+// owner picks another), and a record created without a location takes it.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -108,7 +106,9 @@ describe("the location of a new record", () => {
       await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status: 400, message });
       if (id) await expect(resolveLocation(db, id)).rejects.toMatchObject({ status: 400, message });
     }
-    // Organization-scoped, like every lookup.
+    // shortcut: left from the hosted organization check; requireLocation takes no organization,
+    // so "another-organization" is read as the id and this repeats the invalid-id case. Drop it
+    // with the next change to this test.
     await expect(requireLocation(db, "another-organization", first.publicId)).rejects.toMatchObject({ status: 400 });
   });
 
@@ -160,7 +160,7 @@ describe("the location of a new record", () => {
   });
 });
 
-/** Rows that carry a location, seeded by raw SQL: their modules' handlers are not on the business file yet. */
+/** Rows that carry a location, seeded by raw SQL. */
 async function seedReferences(path: string, locationId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {

@@ -1,5 +1,4 @@
-// The calendar on a business file: the parity fixture ported from
-// scripts/calendar-test.ts, run through the local service's dispatch.
+// The calendar on a business file, through the local service's dispatch.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -70,7 +69,7 @@ describe("the projection of other modules", () => {
     const customer = (await write(service, "customers.upsertCustomer", { fullName: "Jane Doe", country: "GR" })) as {
       publicId: string;
     };
-    // Customer sales keep these dates; until they are on the business file, set one directly.
+    // Customer sales keep this date; here it is set directly.
     (await inspect(path, { writable: true })).run("UPDATE customers SET customer_since = '2026-05-02'");
 
     const data = await page(service);

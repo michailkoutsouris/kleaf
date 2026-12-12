@@ -1,6 +1,5 @@
-// Parity fixture ported from the supplier section of scripts/handler-test.ts,
-// on a fresh business file: supplier saves with their contacts, idempotency,
-// version conflicts, the list reads and History.
+// Suppliers on a fresh business file: supplier saves with their contacts,
+// idempotency, version conflicts, the list reads and History.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

@@ -1,8 +1,7 @@
-// Parity fixture ported from scripts/catalog-test.ts: the catalog of products
-// and services on the business file, through the local service's dispatch.
-// One deliberate change: the owner decides whether an item is a product, a
-// service or a bundle, and the classification code is optional and never
-// overrides that choice (the old AADE classifier assertions are rewritten).
+// The catalog of products and services on the business file, through the
+// local service's dispatch. The owner decides whether an item is a product, a
+// service or a bundle; the classification code is optional and never overrides
+// that choice.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -150,8 +149,6 @@ describe("the Greek starter catalog", () => {
   });
 });
 
-// Ported from scripts/links-test.ts. A bundle is now made through the catalog
-// (the owner picks the type), where the script had to set the type by SQL.
 describe("bundles", () => {
   const bundleFile = async () => {
     const file = await catalogFile();
@@ -210,7 +207,7 @@ describe("bundles", () => {
   });
 });
 
-/** An inventory item and two suppliers, through their own handlers, as scripts/links-test.ts made them. */
+/** An inventory item and two suppliers, through their own handlers. */
 async function seedStock(service: LocalService) {
   const mutate = (name: string, args: Record<string, unknown>) =>
     call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
@@ -219,7 +216,6 @@ async function seedStock(service: LocalService) {
   await mutate("inventory.upsertInventorySupplier", { id: "SUP-BETA0001", name: "Beta" });
 }
 
-// The rest of scripts/links-test.ts.
 describe("inventory components", () => {
   it("cost their quantity with waste, keep one row per inventory item, and list where an item is used", async () => {
     const { service } = await catalogFile();
@@ -362,8 +358,6 @@ describe("the item type", () => {
   });
 });
 
-// Ported from scripts/delete-guard-test.ts and scripts/delete-guard-rpc-test.ts:
-// the catalog cases.
 describe("deleting a catalog item", () => {
   const SUPPLIER_LINK = { key: "supplier_links", label: "Supplier link", kind: "cascade", count: 1 };
   const BUNDLE_LINK = { key: "bundle_links", label: "Bundle link", kind: "cascade", count: 1 };

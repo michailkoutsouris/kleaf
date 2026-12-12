@@ -38,12 +38,7 @@ const listCustomers = (service: Service) =>
 
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-/**
- * Every row of every table, so a restore can be compared with its source.
- * shortcut: attachments are not stored in the business file yet (#10), so
- * tests add their own BLOB table; the real attachments table is then covered
- * by this same dump.
- */
+/** Every row of every table, so a restore can be compared with its source. */
 async function dump(path: string) {
   const db = await inspect(path);
   const tables = db.all("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").map((t) => t.name);

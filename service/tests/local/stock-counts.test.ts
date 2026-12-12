@@ -1,6 +1,4 @@
-// Parity fixture ported from the stock-count cases of the web-era
-// scripts/handler-test.ts (the inventory handler script), on a fresh business
-// file: reconciling stock counts and the count-due list.
+// Reconciling stock counts and the count-due list, on a fresh business file.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

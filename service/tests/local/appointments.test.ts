@@ -1,10 +1,5 @@
 // Appointments on the internal schedule, through the local service's dispatch
 // (ticket "Appointments on an internal schedule; public booking removed").
-// Parity fixture for the handler and slot-engine checks of the web-era
-// scripts/booking-test.ts and the appointment-flow checks of
-// scripts/booking-authenticated-test.ts: their sign-in and organization
-// fixtures are the fixed local owner, their raw SQL runs on the business file,
-// and their public booking page checks are gone with the page.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -510,9 +505,6 @@ describe("appointments in History", () => {
   });
 });
 
-// The authenticated appointment-flow checks (scripts/booking-authenticated-test.ts),
-// on the fixed local owner: its two organizations, their tenant isolation and
-// the public page it raced against are gone with sign-in and the public page.
 describe("the appointment flow on the internal schedule", () => {
   it("blocks time with a closure, frees it when the closure moves, and books with the staff member's own duration", async () => {
     const { service, staffId, serviceId, locationId } = await scheduleFile();

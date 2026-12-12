@@ -1,7 +1,6 @@
-// CRM leads on a business file: the parity fixture ported from
-// scripts/crm-test.ts, run through the local service's dispatch. The script's
-// follow-up email checks went with the email digests; due follow-ups are in
-// the dashboard's Needs attention list (needs-attention.test.ts).
+// CRM leads on a business file, through the local service's dispatch. Due
+// follow-ups are in the dashboard's Needs attention list
+// (needs-attention.test.ts).
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

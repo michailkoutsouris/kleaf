@@ -1,8 +1,6 @@
 // The vehicle check-in log through the local service's dispatch (ticket
-// "Vehicles, repair orders and the vehicle check-in log on SQLite"). Parity
-// fixture for the web-era scripts/client-registry-test.ts: the registry became
-// a generic log that never transmits, so its submission checks are gone, and
-// its rental checks move with "Rentals and vehicle sales listings on SQLite".
+// "Vehicles, repair orders and the vehicle check-in log on SQLite"). It is a
+// generic log that never transmits; its rental entries are tested with rentals.
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 

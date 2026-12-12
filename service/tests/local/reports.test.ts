@@ -1,9 +1,7 @@
-// Parity fixture ported from scripts/reports-test.ts: the report builder's
-// whitelisted aggregation engine and saved-report CRUD on a fresh business file
-// through the local service's dispatch. Rows are seeded with raw SQL, as the
-// script seeded its Postgres org. The source registry is the whitelist and the
-// injection boundary: every selection is checked against it and only values
-// are bound.
+// The report builder's whitelisted aggregation engine and saved-report CRUD on
+// a fresh business file through the local service's dispatch. Rows are seeded
+// with raw SQL. The source registry is the whitelist and the injection
+// boundary: every selection is checked against it and only values are bound.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
@@ -20,7 +18,7 @@ const report = (service: LocalService, args: Record<string, unknown>) => call(se
 const values = (result: { rows: Array<{ key: string; value: number }> }) =>
   Object.fromEntries(result.rows.map((r) => [r.key, r.value]));
 
-/** The script's seed: two suppliers and four purchase orders, one of them soft-deleted. */
+/** Two suppliers and four purchase orders, one of them soft-deleted. */
 async function purchaseOrdersFile() {
   const file = await freshBusinessFile();
   const db = await inspect(file.path, { writable: true });

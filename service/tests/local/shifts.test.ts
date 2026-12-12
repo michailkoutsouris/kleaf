@@ -1,6 +1,4 @@
-// Parity fixture ported from scripts/shifts-test.ts: worked shifts on the
-// business file, through the local service's dispatch. Shift hours come out as
-// they did on Postgres.
+// Worked shifts on the business file, through the local service's dispatch.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

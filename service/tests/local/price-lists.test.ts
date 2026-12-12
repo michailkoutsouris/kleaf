@@ -1,7 +1,6 @@
-// Parity fixture ported from scripts/price-lists-test.ts: price lists with
-// quantity tiers and a percentage adjustment, their assignment to customers,
-// customer credit limits and the price oracle, on a fresh business file
-// through the local service's dispatch.
+// Price lists with quantity tiers and a percentage adjustment, their assignment
+// to customers, customer credit limits and the price oracle, on a fresh
+// business file through the local service's dispatch.
 import { describe, expect, it } from "vitest";
 
 import { resolveUnitPrice } from "../../src/routes/priceLists";

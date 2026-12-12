@@ -1,7 +1,6 @@
-// Parity fixture ported from scripts/activity-instrumentation-test.ts: drives
-// the REAL customer handlers through the local service and asserts History is
-// written correctly (create/update) and idempotently (no double-log on retry).
-// The raw SQL that read activity_log from Postgres now reads the business file.
+// Drives the real customer handlers through the local service and checks
+// History is written correctly (create, update) and once (no second entry on a
+// retry).
 import { describe, expect, it } from "vitest";
 
 import { freshBusinessFile, inspect, versionOf } from "./helpers";
@@ -16,7 +15,6 @@ describe("customer handlers write History (parity)", () => {
         .all("SELECT * FROM activity_log WHERE action = ? ORDER BY created_at", action)
         .map((row) => ({ ...row, before: JSON.parse(row.before), after: JSON.parse(row.after) }));
 
-    // create
     const created = await call("customers.upsertCustomer", {
       customerType: "individual",
       fullName: "Nikos Test",
@@ -31,7 +29,7 @@ describe("customer handlers write History (parity)", () => {
     expect(createRows[0].after.full_name).toBe("Nikos Test"); // snapshot is snake_case
     expect(createRows[0].before).toBeNull();
 
-    // retry create with the SAME clientMutationId: the receipt short-circuits, no new log
+    // A retry with the same clientMutationId replays its receipt: no new entry.
     await call("customers.upsertCustomer", {
       customerType: "individual",
       fullName: "Nikos Test",
@@ -41,7 +39,6 @@ describe("customer handlers write History (parity)", () => {
     createRows = acts("create");
     expect(createRows).toHaveLength(1);
 
-    // update
     await call("customers.upsertCustomer", {
       id: pub,
       expectedVersion: await versionOf(service, "customers.getCustomer", pub),
@@ -55,7 +52,7 @@ describe("customer handlers write History (parity)", () => {
     expect(updateRows[0].before.full_name).toBe("Nikos Test");
     expect(updateRows[0].after.full_name).toBe("Nikos Renamed");
 
-    // list (the role-free part of scripts/roles-e2e-test.ts): every saved customer, by name
+    // Every saved customer, by name.
     await call("customers.upsertCustomer", { fullName: "Anna Alpha", country: "GR", clientMutationId: "cmid-3" });
     const listed = await call("customers.listCustomers", {});
     expect(listed.map((c: any) => c.fullName)).toEqual(["Anna Alpha", "Nikos Renamed"]);
