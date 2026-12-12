@@ -6,7 +6,7 @@
 // closures are their fallback. A staff member's time off and one-day hours are
 // the availability entries for them (staffAvailability.*: theirs, shared or
 // everyone's), read through staffDay below, here and in the window.
-import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
+import { calendarWeek } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
 import { defineEnum, isEnumValue, type EnumValue } from "./vocabulary";
 import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus, type STAFF_AVAILABILITY_KINDS } from "./vocabularies";
@@ -131,6 +131,9 @@ export function dueThisWeek<T extends { scheduledStart?: string | null; status?:
   });
 }
 
+/** The minutes in a day: an hour-of-day range ends here. */
+export const DAY_MINUTES = 24 * 60;
+
 export const toMin = (hhmm: string): number => {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
@@ -149,81 +152,58 @@ export function clashes(start: number, end: number, other: { start: number; end:
   return start < other.end + buffer && end > other.start - buffer;
 }
 
-export interface ExistingAppointment {
-  /** "YYYY-MM-DDTHH:MM…" wall-clock time in the business time zone (how appointments are stored). */
-  scheduledStart: string;
-  scheduledEnd: string | null;
+/** A booking on a staff member's day, in minutes of the day; a freeing status (cancelled, no-show) frees it. */
+export interface Booking {
+  start: number;
+  end: number;
+  status?: string | null;
 }
 
-/** Free slot starts (HH:MM) for one day: generated from the day's opening
- *  hours every slotMinutes, minus slots where overlapping appointments reach
- *  capacity, minus anything starting before `notBeforeMs` in `timeZone`. */
-export function computeDaySlots(args: {
-  date: string;
-  day: DayHours;
-  slotMinutes: number;
-  capacity: number;
-  appointments: ExistingAppointment[];
-  /** epoch-ms floor: slots starting before this are gone. */
-  notBeforeMs: number;
-  /** The business time zone the wall-clock slots are in. */
-  timeZone: string;
-  durationMinutes?: number;
-  bufferMinutes?: number;
-  anchorMode?: "clock" | "open";
-  backToBack?: "off" | "on" | "only";
-}): string[] {
-  if (!args.day.open) return [];
-  const openMin = toMin(args.day.from);
-  const closeMin = toMin(args.day.to);
-  if (!(closeMin > openMin)) return [];
-
-  // Existing appointments on this date as [startMin, endMin) intervals.
-  const durationMinutes = Math.max(5, args.durationMinutes ?? args.slotMinutes);
-  const bufferMinutes = Math.max(0, args.bufferMinutes ?? 0);
-  const busy: Array<{ start: number; end: number }> = [];
-  for (const appt of args.appointments) {
-    if (!appt.scheduledStart.startsWith(args.date)) continue;
-    const startHHMM = appt.scheduledStart.slice(11, 16);
-    if (!/^\d{2}:\d{2}$/.test(startHHMM)) continue;
-    const start = toMin(startHHMM);
-    let end = start + args.slotMinutes;
-    if (appt.scheduledEnd && appt.scheduledEnd.startsWith(args.date)) {
-      const endHHMM = appt.scheduledEnd.slice(11, 16);
-      if (/^\d{2}:\d{2}$/.test(endHHMM) && toMin(endHHMM) > start) end = toMin(endHHMM);
-    }
-    busy.push({ start, end });
-  }
-
-  const slots: string[] = [];
-  const firstStart =
-    args.anchorMode === "clock" ? Math.ceil(openMin / args.slotMinutes) * args.slotMinutes : openMin;
+/**
+ * THE booking start times on one staff member's day, for the agent slot
+ * finder (serviceAppointments.getAvailableSlots) and the schedule grid's drag
+ * and quick-create alike: every slot interval from the anchor (the clock, or
+ * the start of their hours), plus, back-to-back on or only, the moment another
+ * booking and the buffer end; inside their hours and clear of their break and
+ * time off (`blocked`, kept no buffer apart: they are not bookings). With
+ * "only", once the day has a booking a start must touch one, the buffer apart.
+ * Whether a start clashes with a booking is left to `clashes`, so the grid can
+ * say why a drop fails.
+ */
+export function slotStarts(args: {
+  hours: { open: boolean; from: number; to: number };
+  durationMinutes: number;
+  schedule: Pick<ScheduleSettings, "slotMinutes" | "bufferMinutes" | "anchorMode" | "backToBack">;
+  bookings: readonly Booking[];
+  blocked: readonly { from: number; to: number }[];
+}): number[] {
+  const { hours, durationMinutes, schedule } = args;
+  if (!hours.open || !(hours.to > hours.from)) return [];
+  const slot = normalizeSlotMinutes(schedule.slotMinutes);
+  const buffer = Math.max(0, schedule.bufferMinutes);
+  const live = args.bookings.filter((booking) => !booking.status || !FREEING_APPOINTMENT_STATUSES.includes(booking.status));
   const starts: number[] = [];
-  for (let start = firstStart; start + durationMinutes <= closeMin; start += args.slotMinutes) starts.push(start);
-  // Back-to-back on (or only): a booking may also start the moment another one (and its buffer) ends, off the grid.
-  if (args.backToBack !== "off") {
-    for (const { end } of busy) {
-      const free = end + bufferMinutes;
-      if (free >= openMin && free + durationMinutes <= closeMin) starts.push(free);
-    }
+  for (let start = schedule.anchorMode === "open" ? hours.from : Math.ceil(hours.from / slot) * slot; start < hours.to; start += slot) {
+    starts.push(start);
   }
-  for (const start of [...new Set(starts)].sort((a, b) => a - b)) {
-    const end = start + durationMinutes;
-    const slotStartMs = zonedDateTimeToUtc(`${args.date}T${toHHMM(start)}`, args.timeZone)?.getTime() ?? Number.NaN;
-    if (!(slotStartMs >= args.notBeforeMs)) continue;
-    const overlapping = busy.filter((other) => clashes(start, end, other, bufferMinutes)).length;
-    if (overlapping >= args.capacity) continue;
-    if (
-      args.backToBack === "only" &&
-      busy.length > 0 &&
-      !busy.some((other) => other.start - bufferMinutes === end || other.end + bufferMinutes === start)
-    ) {
-      continue;
-    }
-    slots.push(toHHMM(start));
-  }
-  return slots;
+  if (schedule.backToBack !== "off") for (const booking of live) starts.push(booking.end + buffer);
+  return [...new Set(starts)]
+    .filter((start) => {
+      const end = start + durationMinutes;
+      if (start < hours.from || end > hours.to) return false;
+      if (args.blocked.some((time) => time.from < end && time.to > start)) return false;
+      return (
+        schedule.backToBack !== "only" ||
+        live.length === 0 ||
+        live.some((booking) => booking.end + buffer === start || booking.start - buffer === end)
+      );
+    })
+    .sort((a, b) => a - b);
 }
+
+/** Whether a booking from `start` to `end` is clear of every other booking, the buffer apart. */
+export const slotIsFree = (start: number, end: number, bookings: readonly Booking[], bufferMinutes: number): boolean =>
+  !bookings.some((booking) => clashes(start, end, booking, Math.max(0, bufferMinutes)));
 
 /** A staff member's hours for one day (their weekly hours or a dated override), on the business's hours as fallback. */
 function staffDayHours(raw: unknown, fallback: DayHours): DayHours {
@@ -299,7 +279,6 @@ export interface StaffAvailability {
   notes?: string | null;
 }
 
-const DAY_MINUTES = 24 * 60;
 
 /** Whether an entry is for a staff member: everyone's, or theirs among others. */
 export const availabilityFor = (entry: Pick<StaffAvailability, "personnelIds" | "everyone">, personnelId: string): boolean =>

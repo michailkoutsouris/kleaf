@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -161,7 +161,10 @@ describe("AppointmentSchedule platform toggles", () => {
       }),
     });
 
-    fireEvent.pointerMove(column!, { clientX: 200, clientY: 48 });
+    // jsdom has no PointerEvent, so the pointer's position is set on the event by hand: 18 minutes into the 09:00 row.
+    const move = createEvent.pointerMove(column!);
+    Object.defineProperties(move, { clientX: { value: 200 }, clientY: { value: 48 } });
+    fireEvent(column!, move);
 
     const quickCreate = screen.getByRole("button", {
       name: "New appointment 09:00",

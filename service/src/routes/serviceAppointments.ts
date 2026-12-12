@@ -12,20 +12,21 @@ import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { HttpError, RpcError } from "../lib/rpc-error";
 import {
   closedBetween,
-  computeDaySlots,
-  APPOINTMENT_MINUTES,
-  staffOffersTopic,
   DEFAULT_APPOINTMENT_MINUTES,
+  DAY_MINUTES,
+  slotIsFree,
+  slotStarts,
+  staffOffersTopic,
   roundedServiceDuration,
-  staffServiceDuration,
   staffDay,
   toHHMM,
   toMin,
+  topicForStaff,
   TIME_RE,
-  type ExistingAppointment,
+  type Booking,
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
-import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS } from "../../../src/shared/business-dates";
+import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
@@ -128,17 +129,13 @@ const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots",
     ) {
       return { durationMinutes: null, days: [] };
     }
-    duration ??= staffServiceDuration(
-      topic.publicId,
-      Math.max(APPOINTMENT_MINUTES.min, topic.appointmentDurationMinutes ?? DEFAULT_APPOINTMENT_MINUTES),
-      staff.bookableServiceOverrides ?? undefined,
-    );
+    duration ??= topicForStaff({ id: topic.publicId, appointmentDurationMinutes: topic.appointmentDurationMinutes }, staff).durationMinutes;
   }
   const durationMinutes = roundedServiceDuration(duration ?? schedule.slotMinutes, schedule);
   const from = typeof args.from === "string" ? args.from : session.today;
   const to = typeof args.to === "string" && args.to >= from ? args.to : addDays(from, 13);
   const last = to < addDays(from, 92) ? to : addDays(from, 92); // at most a quarter at once
-  const existing: ExistingAppointment[] = (await staffAppointments(db, staff.publicId)).filter(
+  const existing = (await staffAppointments(db, staff.publicId)).filter(
     (appointment) =>
       appointment.publicId !== args.excludeAppointmentId &&
       appointment.scheduledStart >= from &&
@@ -149,23 +146,24 @@ const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots",
   const days: Array<{ date: string; slots: string[] }> = [];
   for (let date = from; date <= last; date = addDays(date, 1)) {
     const day = staffDay({ date, schedule, weekly: staff.workingHours, entries });
-    const busy: ExistingAppointment[] = [...existing];
-    for (const time of [...day.closed, ...(day.breakTime ? [day.breakTime] : [])]) {
-      busy.push({ scheduledStart: `${date}T${toHHMM(time.from)}`, scheduledEnd: `${date}T${toHHMM(time.to)}` });
-    }
-    const slots = computeDaySlots({
-      date,
-      day: day.hours,
-      slotMinutes: schedule.slotMinutes,
-      durationMinutes,
-      bufferMinutes: schedule.bufferMinutes,
-      capacity: 1,
-      appointments: busy,
-      notBeforeMs,
-      timeZone: session.timeZone,
-      anchorMode: schedule.anchorMode,
-      backToBack: schedule.backToBack,
+    const bookings: Booking[] = existing.flatMap((appointment) => {
+      const startTime = appointment.scheduledStart.slice(11, 16);
+      if (!appointment.scheduledStart.startsWith(date) || !TIME_RE.test(startTime)) return [];
+      const start = toMin(startTime);
+      const endTime = appointment.scheduledEnd?.startsWith(date) ? appointment.scheduledEnd.slice(11, 16) : "";
+      // An appointment running past midnight holds the rest of its start day.
+      return [{ start, end: TIME_RE.test(endTime) && toMin(endTime) > start ? toMin(endTime) : DAY_MINUTES }];
     });
+    const slots = slotStarts({
+      hours: { open: day.hours.open, from: toMin(day.hours.from), to: toMin(day.hours.to) },
+      durationMinutes,
+      schedule,
+      bookings,
+      blocked: [...day.closed, ...(day.breakTime ? [day.breakTime] : [])],
+    })
+      .filter((start) => slotIsFree(start, start + durationMinutes, bookings, schedule.bufferMinutes))
+      .map(toHHMM)
+      .filter((time) => (zonedDateTimeToUtc(`${date}T${time}`, session.timeZone)?.getTime() ?? Number.NaN) >= notBeforeMs);
     if (slots.length > 0) days.push({ date, slots });
   }
   return { durationMinutes, days };

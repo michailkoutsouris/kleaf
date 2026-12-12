@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appointmentMinutes, availabilityOn, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
+import { appointmentMinutes, availabilityOn, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, slotIsFree, slotStarts, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
 import { nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
@@ -35,6 +35,25 @@ describe("the shared schedule rules", () => {
 
   it("has the service's defaults for a business that saved none", () => {
     expect(readScheduleSettings(null)).toMatchObject({ slotMinutes: 30, bufferMinutes: 0, backToBack: "on", durationMode: "exact", anchorMode: "clock" });
+  });
+});
+
+describe("booking start times", () => {
+  const hours = { open: true, from: 540, to: 720 }; // 09:00-12:00
+  const policy = { slotMinutes: 60, bufferMinutes: 15, anchorMode: "clock" as const, backToBack: "on" as const };
+  const booking = { start: 540, end: 570 }; // 09:00-09:30
+
+  it("starts on the grid and right after a booking and its buffer, clear of the break", () => {
+    const starts = slotStarts({ hours, durationMinutes: 30, schedule: policy, bookings: [booking], blocked: [{ from: 660, to: 690 }] });
+    // 11:00 is in the break, and the break's end is no booking to start after.
+    expect(starts).toEqual([540, 585, 600]);
+    expect(starts.filter((start) => slotIsFree(start, start + 30, [booking], policy.bufferMinutes))).toEqual([585, 600]);
+  });
+
+  it("with back-to-back only, offers just the starts touching a booking the buffer apart; a cancelled one frees its time", () => {
+    const only = { ...policy, backToBack: "only" as const };
+    expect(slotStarts({ hours, durationMinutes: 30, schedule: only, bookings: [{ start: 600, end: 630 }], blocked: [] })).toEqual([645]);
+    expect(slotStarts({ hours, durationMinutes: 60, schedule: only, bookings: [{ ...booking, status: "cancelled" }], blocked: [] })).toEqual([540, 600, 660]);
   });
 });
 

@@ -32,15 +32,16 @@ import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { cn } from "@/lib/utils";
 import {
   availabilityFor,
-  clashes,
-  closedBetween,
   DEFAULT_APPOINTMENT_MINUTES,
   isBookableTopic,
+  slotIsFree,
+  slotStarts,
   staffDay,
   staffOffersTopic,
   toHHMM,
   toMin,
   topicForStaff,
+  type Booking,
   type ClosedTime,
   type ScheduleSettings,
 } from "@/shared/schedule";
@@ -139,6 +140,24 @@ function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
+/** A date's day at a minute of the day. */
+function atMinute(date: Date, minute: number): Date {
+  const at = new Date(date);
+  at.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+  return at;
+}
+
+// The grid's one geometry: a minute of the day is GRID_TOP_GAP + (minute - first shown minute) px * PIXELS_PER_MINUTE down a column.
+const minuteTop = (minute: number, rangeStart: number): number => GRID_TOP_GAP + (minute - rangeStart) * PIXELS_PER_MINUTE;
+/** An event's box from one minute to another: at least MIN_EVENT_HEIGHT tall, a gap above and below. */
+const eventBox = (from: number, to: number, rangeStart: number) => ({
+  top: minuteTop(from, rangeStart),
+  height: Math.max(MIN_EVENT_HEIGHT, (to - from) * PIXELS_PER_MINUTE - EVENT_GAP * 2),
+});
+/** The minute of the day under a pointer in a column (unrounded). */
+const minuteAt = (clientY: number, bounds: DOMRect, rangeStart: number): number =>
+  rangeStart + (clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE;
+
 /** A staff member's day in minutes, as staffDay (src/shared/schedule.ts) reads it for the server too. */
 type DaySchedule = {
   enabled: boolean;
@@ -184,21 +203,30 @@ function appointmentFitsStaff(
   return !appointment.serviceId || staffOffersTopic(person, appointment.serviceId);
 }
 
-function overlaps(
-  startMinute: number,
-  endMinute: number,
-  candidate: ServiceAppointmentRecord,
-  bufferMinutes: number,
-): boolean {
-  const other = { start: minutesOfDay(new Date(candidate.scheduledStart)), end: minutesOfDay(appointmentEnd(candidate)), status: candidate.status };
-  return clashes(startMinute, endMinute, other, bufferMinutes);
-}
+/** Appointments as bookings of the day, for the shared slot rules. */
+const asBookings = (appointments: readonly ServiceAppointmentRecord[]): Booking[] =>
+  appointments.map((appointment) => ({
+    start: minutesOfDay(new Date(appointment.scheduledStart)),
+    end: minutesOfDay(appointmentEnd(appointment)),
+    status: appointment.status,
+  }));
+
+/** The stretches of a staff member's day that take no booking: their break and time off. */
+const blockedTimes = (schedule: DaySchedule) => [...schedule.closed, ...(schedule.breakTime ? [schedule.breakTime] : [])];
+
+/** A day's booking start times for a duration (slotStarts, src/shared/schedule.ts), around `others`. */
+const startsFor = (schedule: DaySchedule, policy: ScheduleSettings, duration: number, others: readonly ServiceAppointmentRecord[]) =>
+  slotStarts({
+    hours: { open: schedule.enabled, from: schedule.start, to: schedule.end },
+    durationMinutes: duration,
+    schedule: policy,
+    bookings: asBookings(others),
+    blocked: blockedTimes(schedule),
+  });
 
 /** Whether a stretch of the day runs into the break or time off. */
-function blockedBy(schedule: DaySchedule, startMinute: number, endMinute: number): boolean {
-  const { breakTime } = schedule;
-  return Boolean(breakTime && startMinute < breakTime.to && endMinute > breakTime.from) || Boolean(closedBetween(schedule.closed, startMinute, endMinute));
-}
+const blockedBy = (schedule: DaySchedule, startMinute: number, endMinute: number): boolean =>
+  blockedTimes(schedule).some((time) => time.from < endMinute && time.to > startMinute);
 
 function isSameDay(left: Date, right: Date): boolean {
   return toDateValue(left) === toDateValue(right);
@@ -233,12 +261,7 @@ function AppointmentCard({
   const start = new Date(appointment.scheduledStart);
   const end = appointmentEnd(appointment);
   const duration = appointmentDuration(appointment);
-  const top =
-    GRID_TOP_GAP + (minutesOfDay(start) - rangeStart) * PIXELS_PER_MINUTE;
-  const height = Math.max(
-    MIN_EVENT_HEIGHT,
-    duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
-  );
+  const { top, height } = eventBox(minutesOfDay(start), minutesOfDay(start) + duration, rangeStart);
   const color = staffDisplay(person, currentLanguage()).color;
   const { formatAmount } = useBusinessCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
@@ -394,18 +417,14 @@ function ScheduleGrid({
     }
     return result;
   }, [range.end, range.start]);
-  const bodyHeight =
-    GRID_TOP_GAP +
-    (range.end - range.start) * PIXELS_PER_MINUTE +
-    GRID_BOTTOM_GAP;
+  const bodyHeight = minuteTop(range.end, range.start) + GRID_BOTTOM_GAP;
 
   const pointerMinute = (
     clientY: number,
     bounds: DOMRect,
     options: { allowEnd?: boolean } = {},
   ) => {
-    const raw =
-      range.start + (clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE;
+    const raw = minuteAt(clientY, bounds, range.start);
     return Math.max(
       range.start,
       Math.min(
@@ -432,52 +451,13 @@ function ScheduleGrid({
     column: (typeof columnsWithEvents)[number],
     appointment: ServiceAppointmentRecord,
     duration: number,
-  ) => {
-    const { schedule } = column;
-    if (!schedule.enabled) return [];
-    const scheduleStart = schedule.start;
-    const scheduleEnd = schedule.end;
-    const slotMinutes = normalizeSlotMinutes(bookingPolicy.slotMinutes);
-    const first =
-      bookingPolicy.anchorMode === "open"
-        ? scheduleStart
-        : Math.ceil(scheduleStart / slotMinutes) * slotMinutes;
-    const busyAppointments = column.events.filter(
-      (candidate) => candidate.publicId !== appointment.publicId,
+  ) =>
+    startsFor(
+      column.schedule,
+      bookingPolicy,
+      duration,
+      column.events.filter((candidate) => candidate.publicId !== appointment.publicId),
     );
-    const candidates: number[] = [];
-    for (
-      let minute = first;
-      minute + duration <= scheduleEnd;
-      minute += slotMinutes
-    ) {
-      candidates.push(minute);
-    }
-    if (bookingPolicy.backToBack !== "off") {
-      busyAppointments.forEach((candidate) => {
-        const minute = minutesOfDay(appointmentEnd(candidate));
-        if (minute >= scheduleStart && minute + duration <= scheduleEnd) {
-          candidates.push(minute);
-        }
-      });
-    }
-    const unique = [...new Set(candidates)]
-      .filter((minute) => !closedBetween(schedule.closed, minute, minute + duration))
-      .sort((left, right) => left - right);
-    if (bookingPolicy.backToBack !== "only" || busyAppointments.length === 0) {
-      return unique;
-    }
-    return unique.filter((minute) => {
-      const endMinute = minute + duration;
-      return busyAppointments.some((candidate) => {
-        const candidateStart = minutesOfDay(
-          new Date(candidate.scheduledStart),
-        );
-        const candidateEnd = minutesOfDay(appointmentEnd(candidate));
-        return candidateEnd === minute || candidateStart === endMinute;
-      });
-    });
-  };
 
   const targetForPointer = (
     state: ScheduleDragState,
@@ -490,10 +470,7 @@ function ScheduleGrid({
     if (!node) return null;
     const bounds = node.getBoundingClientRect();
     const duration = appointmentDuration(state.appointment);
-    const rawMinute =
-      range.start +
-      (clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE -
-      state.grabOffsetMinutes;
+    const rawMinute = minuteAt(clientY, bounds, range.start) - state.grabOffsetMinutes;
     const validColumn = state.validColumnKeys.has(column.key);
     const candidates = startCandidates(column, state.appointment, duration);
     const startMinute =
@@ -523,23 +500,9 @@ function ScheduleGrid({
     if (!reason && !candidates.includes(startMinute)) {
       reason = "slot-unavailable";
     }
-    const start = new Date(column.date);
-    start.setHours(
-      Math.floor(startMinute / 60),
-      startMinute % 60,
-      0,
-      0,
-    );
-    if (!reason && start.getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) reason = "past";
-    const bufferMinutes = Math.max(0, bookingPolicy.bufferMinutes);
-    if (
-      !reason &&
-      column.events.some(
-        (candidate) =>
-          candidate.publicId !== state.appointment.publicId &&
-          overlaps(startMinute, endMinute, candidate, bufferMinutes),
-      )
-    ) {
+    if (!reason && atMinute(column.date, startMinute).getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) reason = "past";
+    const others = column.events.filter((candidate) => candidate.publicId !== state.appointment.publicId);
+    if (!reason && !slotIsFree(startMinute, endMinute, asBookings(others), bookingPolicy.bufferMinutes)) {
       reason = "conflict";
     }
     return {
@@ -559,13 +522,7 @@ function ScheduleGrid({
       (candidate) => candidate.key === target.columnKey,
     );
     if (!column || !target.valid) return;
-    const start = new Date(column.date);
-    start.setHours(
-      Math.floor(target.startMinute / 60),
-      target.startMinute % 60,
-      0,
-      0,
-    );
+    const start = atMinute(column.date, target.startMinute);
     const end = new Date(start.getTime() + appointmentDuration(appointment) * MINUTE_MS);
     setSavingId(appointment.publicId);
     try {
@@ -640,10 +597,7 @@ function ScheduleGrid({
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      grabOffsetMinutes: Math.max(
-        0,
-        (event.clientY - bounds.top) / PIXELS_PER_MINUTE,
-      ),
+      grabOffsetMinutes: Math.max(0, (event.clientY - bounds.top) / PIXELS_PER_MINUTE),
       validColumnKeys,
       dragging: false,
       target: null,
@@ -713,92 +667,27 @@ function ScheduleGrid({
       setQuickCreateTarget(null);
       return;
     }
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const rawMinute =
-      range.start +
-      (event.clientY - bounds.top - GRID_TOP_GAP) / PIXELS_PER_MINUTE;
-    const slotMinutes = normalizeSlotMinutes(bookingPolicy.slotMinutes);
+    // The slot under the pointer, not the nearest rounded minute: a long slot is picked anywhere inside it.
+    const rawMinute = minuteAt(event.clientY, event.currentTarget.getBoundingClientRect(), range.start);
+    if (rawMinute < schedule.start || rawMinute >= schedule.end) {
+      setQuickCreateTarget(null);
+      return;
+    }
     // The shortest topic this person performs sizes the target.
     const bookableDurations = services
       .filter((service) => isBookableTopic(service) && staffOffersTopic(column.person, service.id))
       .map((service) => topicForStaff(service, column.person).durationMinutes);
-    const targetDuration = bookableDurations.length
-      ? Math.min(...bookableDurations)
-      : slotMinutes;
-    const scheduleStart = schedule.start;
-    const scheduleEnd = schedule.end;
-    if (rawMinute < scheduleStart || rawMinute >= scheduleEnd) {
-      setQuickCreateTarget(null);
-      return;
-    }
-    const first =
-      bookingPolicy.anchorMode === "open"
-        ? scheduleStart
-        : Math.ceil(scheduleStart / slotMinutes) * slotMinutes;
-    const starts: number[] = [];
-    for (
-      let minute = first;
-      minute + targetDuration <= scheduleEnd;
-      minute += slotMinutes
-    ) {
-      starts.push(minute);
-    }
-    const busyAppointments = column.events;
-    if (bookingPolicy.backToBack !== "off") {
-      busyAppointments.forEach((appointment) => {
-        const minute = minutesOfDay(appointmentEnd(appointment));
-        if (minute >= scheduleStart && minute + targetDuration <= scheduleEnd) {
-          starts.push(minute);
-        }
-      });
-    }
-    const candidates = [...new Set(starts)]
-      .filter((minute) => {
-        const endMinute = minute + targetDuration;
-        if (
-          rawMinute < minute ||
-          rawMinute >= endMinute ||
-          blockedBy(schedule, minute, endMinute)
-        ) {
-          return false;
-        }
-        if (
-          bookingPolicy.backToBack === "only" &&
-          busyAppointments.length > 0 &&
-          !busyAppointments.some((appointment) => {
-            const start = minutesOfDay(new Date(appointment.scheduledStart));
-            const end = minutesOfDay(appointmentEnd(appointment));
-            return end === minute || start === endMinute;
-          })
-        ) {
-          return false;
-        }
-        return !column.events.some((appointment) =>
-          overlaps(
-            minute,
-            endMinute,
-            appointment,
-            Math.max(0, bookingPolicy.bufferMinutes),
-          ),
-        );
-      })
-      .sort(
-        (left, right) =>
-          Math.abs(left - rawMinute) - Math.abs(right - rawMinute),
-      );
-    const startMinute = candidates[0];
-    if (startMinute == null) {
-      setQuickCreateTarget(null);
-      return;
-    }
-    const start = new Date(column.date);
-    start.setHours(
-      Math.floor(startMinute / 60),
-      startMinute % 60,
-      0,
-      0,
-    );
-    if (start.getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) {
+    const targetDuration = bookableDurations.length ? Math.min(...bookableDurations) : step;
+    const bookings = asBookings(column.events);
+    const startMinute = startsFor(schedule, bookingPolicy, targetDuration, column.events)
+      .filter(
+        (minute) =>
+          rawMinute >= minute &&
+          rawMinute < minute + targetDuration &&
+          slotIsFree(minute, minute + targetDuration, bookings, bookingPolicy.bufferMinutes),
+      )
+      .sort((left, right) => Math.abs(left - rawMinute) - Math.abs(right - rawMinute))[0];
+    if (startMinute == null || atMinute(column.date, startMinute).getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) {
       setQuickCreateTarget(null);
       return;
     }
@@ -876,11 +765,7 @@ function ScheduleGrid({
             {marks.map((minute) => (
               <span
                 key={minute}
-                style={{
-                  top:
-                    GRID_TOP_GAP +
-                    (minute - range.start) * PIXELS_PER_MINUTE,
-                }}
+                style={{ top: minuteTop(minute, range.start) }}
               >
                 {toHHMM(minute)}
               </span>
@@ -977,16 +862,7 @@ function ScheduleGrid({
                     range.end,
                     last === first ? first + step : last,
                   );
-                  const start = new Date(column.date);
-                  start.setHours(Math.floor(first / 60), first % 60, 0, 0);
-                  const end = new Date(column.date);
-                  end.setHours(
-                    Math.floor(endMinute / 60),
-                    endMinute % 60,
-                    0,
-                    0,
-                  );
-                  onCreateClosure(start, end, column.person.id);
+                  onCreateClosure(atMinute(column.date, first), atMinute(column.date, endMinute), column.person.id);
                 }}
                 onPointerCancel={() => {
                   setClosureDraft(null);
@@ -1003,11 +879,7 @@ function ScheduleGrid({
                     key={minute}
                     className="kleaf-schedule-grid-line"
                     data-half={minute % 60 !== 0 || undefined}
-                    style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (minute - range.start) * PIXELS_PER_MINUTE,
-                    }}
+                    style={{ top: minuteTop(minute, range.start) }}
                     aria-hidden="true"
                   />
                 ))}
@@ -1016,13 +888,8 @@ function ScheduleGrid({
                     key={`${region.start}-${region.end}-${index}`}
                     className="kleaf-schedule-off-hours"
                     style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (region.start - range.start) * PIXELS_PER_MINUTE,
-                      height: Math.max(
-                        1,
-                        (region.end - region.start) * PIXELS_PER_MINUTE,
-                      ),
+                      top: minuteTop(region.start, range.start),
+                      height: Math.max(1, (region.end - region.start) * PIXELS_PER_MINUTE),
                     }}
                     aria-hidden="true"
                   />
@@ -1030,11 +897,7 @@ function ScheduleGrid({
                 {showNow ? (
                   <span
                     className="kleaf-schedule-now-line"
-                    style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (nowMinute - range.start) * PIXELS_PER_MINUTE,
-                    }}
+                    style={{ top: minuteTop(nowMinute, range.start) }}
                     aria-hidden="true"
                   />
                 ) : null}
@@ -1046,19 +909,7 @@ function ScheduleGrid({
                       "kleaf-schedule-drag-preview",
                       !dragState.target.valid && "is-invalid",
                     )}
-                    style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (dragState.target.startMinute - range.start) *
-                          PIXELS_PER_MINUTE,
-                      height: Math.max(
-                        MIN_EVENT_HEIGHT,
-                        (dragState.target.endMinute -
-                          dragState.target.startMinute) *
-                          PIXELS_PER_MINUTE -
-                          EVENT_GAP * 2,
-                      ),
-                    }}
+                    style={eventBox(dragState.target.startMinute, dragState.target.endMinute, range.start)}
                     aria-hidden="true"
                   >
                     {toHHMM(dragState.target.startMinute)}–
@@ -1071,41 +922,15 @@ function ScheduleGrid({
                   <button
                     type="button"
                     className="kleaf-schedule-quick-create"
-                    style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (quickCreateTarget.startMinute - range.start) *
-                          PIXELS_PER_MINUTE,
-                      height: Math.max(
-                        MIN_EVENT_HEIGHT,
-                        (quickCreateTarget.endMinute -
-                          quickCreateTarget.startMinute) *
-                          PIXELS_PER_MINUTE -
-                          EVENT_GAP * 2,
-                      ),
-                    }}
+                    style={eventBox(quickCreateTarget.startMinute, quickCreateTarget.endMinute, range.start)}
                     onPointerDown={(event) => event.stopPropagation()}
                     onPointerMove={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.stopPropagation();
-                      const start = new Date(column.date);
-                      start.setHours(
-                        Math.floor(quickCreateTarget.startMinute / 60),
-                        quickCreateTarget.startMinute % 60,
-                        0,
-                        0,
-                      );
-                      const end = new Date(column.date);
-                      end.setHours(
-                        Math.floor(quickCreateTarget.endMinute / 60),
-                        quickCreateTarget.endMinute % 60,
-                        0,
-                        0,
-                      );
                       setQuickCreateTarget(null);
                       onCreate(
-                        start,
-                        end,
+                        atMinute(column.date, quickCreateTarget.startMinute),
+                        atMinute(column.date, quickCreateTarget.endMinute),
                         column.person.id,
                         column.locationId,
                       );
@@ -1123,14 +948,7 @@ function ScheduleGrid({
                   <span
                     className="kleaf-schedule-closure-draft"
                     style={{
-                      top:
-                        GRID_TOP_GAP +
-                        (Math.min(
-                          closureDraft.startMinute,
-                          closureDraft.endMinute,
-                        ) -
-                          range.start) *
-                          PIXELS_PER_MINUTE,
+                      top: minuteTop(Math.min(closureDraft.startMinute, closureDraft.endMinute), range.start),
                       height: Math.max(
                         2,
                         Math.abs(
@@ -1160,14 +978,15 @@ function ScheduleGrid({
                   const top = Math.max(from, range.start);
                   const bottom = Math.min(to, range.end);
                   if (bottom <= top) return null;
+                  const box = eventBox(top, bottom, range.start);
                   return (
                     <button
                       key={`${entry.id}-${from}`}
                       type="button"
                       className="kleaf-schedule-event is-closure"
                       style={{
-                        "--event-top": `${GRID_TOP_GAP + (top - range.start) * PIXELS_PER_MINUTE}px`,
-                        "--event-height": `${Math.max(MIN_EVENT_HEIGHT, (bottom - top) * PIXELS_PER_MINUTE - EVENT_GAP * 2)}px`,
+                        "--event-top": `${box.top}px`,
+                        "--event-height": `${box.height}px`,
                       } as React.CSSProperties}
                       data-compact={(bottom - top) * PIXELS_PER_MINUTE < COMPACT_EVENT_HEIGHT || undefined}
                       onPointerDown={(event) => event.stopPropagation()}

@@ -1295,7 +1295,12 @@ limits in `RECURRENCE_LIMITS`). Weekly hours stay on the staff member
 (`src/shared/schedule.ts`) is THE reading of a staff member's day: the slot
 engine, the `STAFF_CLOSED` refusal (an appointment inside time off) and the
 schedule grid all go through it; never read hours, breaks or time off another
-way, and never block time with a fake appointment. Appointments create no
+way, and never block time with a fake appointment. `slotStarts` (same file) is
+THE list of booking start times (the slot grid from the anchor, plus starts
+right after a booking and the buffer when back-to-back allows), used by
+`getAvailableSlots` and by the grid's drag and quick-create; `slotIsFree` /
+`clashes` then decide a clash. A break or time off is not a booking: it keeps
+no buffer and gives no back-to-back start. Appointments create no
 repair order, stock movement, sale or invoice; only
 `serviceAppointments.convertAppointmentToRepairOrder` makes one: a draft order
 for the appointment's vehicle and customer, at its location (else the
