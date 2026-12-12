@@ -5,6 +5,7 @@
 // links and History all read it, so a page is added or moved here once.
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 
 import {
   ArrowCounterClockwiseIcon,
@@ -338,6 +339,30 @@ export function useQuickCreate(handlers: Partial<Record<QuickCreateId, () => voi
   useEffect(() => {
     if (!requested) return;
     latest.current[requested]?.();
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [requested, navigate, location.pathname, location.search, location.key]);
+}
+
+/**
+ * A module tab opened with its table's column filters set, as Link props:
+ * `<Link {...moduleFilters("suppliers-orders", "expenses", [...])}>`. The page
+ * applies them through its filterRequest with useRequestedFilters.
+ */
+export const moduleFilters = <Id extends TabbedModuleId>(id: Id, tab: ModuleTabId<Id>, filters: ColumnFiltersState) => ({
+  to: modulePath(id, tab as Id extends TabbedModuleId ? ModuleTabId<Id> : never),
+  state: { filters },
+});
+
+/** Hands the filters a moduleFilters link carried to the page once, then drops them from the history entry. */
+export function useRequestedFilters(apply: (filters: ColumnFiltersState) => void) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const requested = (location.state as { filters?: ColumnFiltersState } | null)?.filters;
+  const latest = useRef(apply);
+  latest.current = apply;
+  useEffect(() => {
+    if (!requested) return;
+    latest.current(requested);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [requested, navigate, location.pathname, location.search, location.key]);
 }

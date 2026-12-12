@@ -10,7 +10,8 @@ import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
-import { modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
+import { OWING_PAYMENT_STATUSES } from "@/shared/vocabularies";
+import { moduleFilters, modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import {
@@ -245,7 +246,7 @@ const DashboardPage = () => {
   }, [sales, revenueTimeframe, timeZone]);
 
   const hasAnyData = sales.length > 0 || bills.length > 0;
-  const unpaidBills = bills.filter((bill) => bill.status !== "paid").length;
+  const unpaidBills = bills.filter((bill) => OWING_PAYMENT_STATUSES.includes(bill.status)).length;
   const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
     if (metrics) {
     sellingPeriods.today = {
@@ -351,7 +352,7 @@ const DashboardPage = () => {
                     />
                   }
                   icon={CoinsIcon}
-                  to={`${modulePath("suppliers-orders", "expenses")}&status=unpaid,partial`}
+                  {...moduleFilters("suppliers-orders", "expenses", [{ id: "status", value: [...OWING_PAYMENT_STATUSES] }])}
                 />
                 <MetricTile
                   title={t("All time income")}

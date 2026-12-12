@@ -105,6 +105,6 @@ describe("the dashboard's outstanding payments", () => {
   it("open the bills still owed, filtered to them", async () => {
     serve(metrics({ unpaidAmounts: [{ currency: "GBP", amount: 10 }] }), [bill("POR-1", 10, null)]);
     renderDashboard();
-    await expect(tile("Outstanding payments")).resolves.toHaveAttribute("href", "/operations/suppliers-orders?tab=expenses&status=unpaid,partial");
+    await expect(tile("Outstanding payments")).resolves.toHaveAttribute("href", "/operations/suppliers-orders?tab=expenses");
   });
 });

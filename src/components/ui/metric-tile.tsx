@@ -59,6 +59,8 @@ type MetricTileBase = {
   loading?: boolean;
   /** The list behind the figure, on another page: the whole tile becomes one link. */
   to?: To;
+  /** The link's history state, e.g. the filters from `moduleFilters`. */
+  state?: unknown;
   /** The list behind the figure, on this page (a tab, a filter): the whole tile becomes one button. */
   onSelect?: () => void;
   className?: string;
@@ -113,7 +115,7 @@ function MetricChange({ current, previous, id }: { current: number; previous: nu
  * control of its own.
  */
 const MetricTile = (props: MetricTileProps) => {
-  const { title, icon: Icon, loading = false, to, onSelect, className, variant = "standard", tone = "warning" } = props;
+  const { title, icon: Icon, loading = false, to, state, onSelect, className, variant = "standard", tone = "warning" } = props;
   const id = React.useId();
   const available = props.periods
     ? METRIC_PERIODS.filter((period) => props.periods?.[period])
@@ -144,6 +146,7 @@ const MetricTile = (props: MetricTileProps) => {
   const label = to ? (
     <Link
       to={to}
+      state={state}
       className="kleaf-metric-hit"
       aria-describedby={loading ? undefined : describedBy}
     >

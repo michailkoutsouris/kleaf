@@ -1883,7 +1883,7 @@ and `recordPath(id, recordId)`. A page reads its tab with `useModuleTab(id)` and
 honours a record link with `useLinkedRecord(id, rows, idOf, open)`; a record
 page reads `useParams().id`. The records the dashboard and the palette start
 are `QUICK_CREATE`: `navigate` with `quickCreate(id)` (router state, never a
-window event), and the target page opens the form with `useQuickCreate({ id: open })`. Procurement is **Suppliers & Orders**
+window event), and the target page opens the form with `useQuickCreate({ id: open })`. A link that opens a tab with its table filtered is `moduleFilters(id, tab, filters)` (router state too); the page hands them to its `filterRequest` with `useRequestedFilters`. Never append a page-specific query parameter. Procurement is **Suppliers & Orders**
 (`/operations/suppliers-orders`), whose **Expenses** tab holds every purchase
 order as a bill, expenses (`kind` `expense`) by their title. Do not reintroduce a `/core` page or older labels.
 

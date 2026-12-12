@@ -1,6 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
-import { MODULES, useModuleTab, useQuickCreate } from "@/lib/modules";
+import { useState, useMemo } from "react";
+import { MODULES, useModuleTab, useQuickCreate, useRequestedFilters } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,7 +35,6 @@ import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
 const SuppliersOrdersPage = () => {
   const { timeZone } = useBusiness();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, handleTabChange] = useModuleTab("suppliers-orders");
 
   const {
@@ -191,19 +189,8 @@ const SuppliersOrdersPage = () => {
     handleTabChange(tab);
     setFilterRequest({ tab, filters });
   };
-  // The dashboard's Outstanding payments tile names the bill statuses it counted.
-  const requestedBillStatus = searchParams.get("status");
-  useEffect(() => {
-    if (!requestedBillStatus) return;
-    setFilterRequest({ tab: "expenses", filters: [{ id: "status", value: requestedBillStatus.split(",") }] });
-    setSearchParams(
-      (params) => {
-        params.delete("status");
-        return params;
-      },
-      { replace: true },
-    );
-  }, [requestedBillStatus, setSearchParams]);
+  // A link from another page (the dashboard's Outstanding payments) opens its tab filtered.
+  useRequestedFilters((filters) => setFilterRequest({ tab: activeTab, filters }));
 
   // The page's first load is the procurement read: the suppliers every tab names,
   // the orders and their counts. The expenses load inside their own table.

@@ -210,6 +210,8 @@ export const PAYMENT_STATUSES = defineEnum({
   paid: { label: "Paid", tone: "success" },
 });
 export type PaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
+/** The payment statuses that still owe money. */
+export const OWING_PAYMENT_STATUSES: readonly PaymentStatus[] = ["unpaid", "partial"];
 
 export const SUPPLIER_TYPES = defineEnum({
   manufacturer: { label: "Manufacturer" },

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   MODULES,
+  moduleFilters,
   moduleForPath,
   modulePath,
   NAV_MODULES,
@@ -15,6 +16,7 @@ import {
   useLinkedRecord,
   useModuleTab,
   useQuickCreate,
+  useRequestedFilters,
 } from "./modules";
 
 describe("the module registry", () => {
@@ -92,5 +94,17 @@ describe("what a page reads from its address", () => {
     });
     rerender();
     expect(bill).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands a filtered link's filters to the page once, even when the tab is not the default", () => {
+    const link = moduleFilters("suppliers-orders", "expenses", [{ id: "status", value: ["unpaid"] }]);
+    expect(link.to).toBe("/operations/suppliers-orders?tab=expenses");
+    const apply = vi.fn();
+    const { rerender } = renderHook(() => useRequestedFilters(apply), {
+      wrapper: at({ pathname: "/operations/suppliers-orders", state: link.state }),
+    });
+    rerender();
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith([{ id: "status", value: ["unpaid"] }]);
   });
 });
