@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { SignOutIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CarIcon, DotsThreeIcon, KeyIcon, PlusIcon, SignOutIcon, SparkleIcon, TrashIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -40,7 +40,7 @@ import { checkInEntrySchema } from "./form-schemas";
 const MAX = maxLengths(checkInEntrySchema);
 
 
-const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries);
+const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries, { service: WrenchIcon, rental: KeyIcon, wash: SparkleIcon, parking: CarIcon, other: DotsThreeIcon });
 
 const formatWhen = (ms?: number | null) =>
   ms ? formatDate(ms, RECORD_DATE_TIME) : null;

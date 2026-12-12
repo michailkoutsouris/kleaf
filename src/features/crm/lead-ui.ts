@@ -1,4 +1,5 @@
 import type { LeadRecord, LeadStage } from "./crm-storage";
+import { ArrowsLeftRightIcon, EnvelopeIcon, NotePencilIcon, PhoneIcon, UsersIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, RECORD_DATE } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_SOURCES, LEAD_STAGES } from "@/shared/vocabularies";
@@ -8,7 +9,7 @@ export const LEAD_STAGE = defineVocabulary(LEAD_STAGES.entries);
 
 export const LEAD_SOURCE = defineVocabulary(LEAD_SOURCES.entries);
 
-export const LEAD_ACTIVITY = defineVocabulary(LEAD_ACTIVITY_KINDS.entries);
+export const LEAD_ACTIVITY = defineVocabulary(LEAD_ACTIVITY_KINDS.entries, { note: NotePencilIcon, call: PhoneIcon, email: EnvelopeIcon, meeting: UsersIcon, stage_change: ArrowsLeftRightIcon });
 
 export const isClosedStage = (stage: LeadStage) => CLOSED_LEAD_STAGES.includes(stage);
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, ReceiptIcon, ShoppingCartIcon, TrashIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "./BillDetailDialog";
 import { BillStatusBadge, PaymentMenu } from "./OrderPayment";
@@ -32,7 +32,7 @@ import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
 import { Figure } from "@/components/ui/figure";
 
 /** The Type filter: an expense entered by hand, or an order's bill. */
-const BILL_KIND = defineVocabulary(PURCHASE_ORDER_KINDS.entries);
+const BILL_KIND = defineVocabulary(PURCHASE_ORDER_KINDS.entries, { order: ShoppingCartIcon, expense: ReceiptIcon });
 
 interface BillsTableProps {
   bills: Bill[];
