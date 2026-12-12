@@ -34,7 +34,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* TOOLS_LIST, SERVER_INFO, LOCKED_MESSAGE and OTHER_SESSION_MESSAGE, as JSON, from the app's tool registry. */
+/* TOOLS_LIST, SERVER_INFO, LOCKED_MESSAGE and OTHER_SESSION_MESSAGE, as JSON, from the app's tool registry; the connector's names. */
 #include "kleaf-mcp-generated.h"
 
 #define MAX_LINE (8 * 1024 * 1024)
@@ -308,7 +308,7 @@ static int from_client(const char *data, size_t got) {
 
 /* A token is base64url: anything else is sent as no token, which the app refuses. */
 static void set_hello(void) {
-  const char *token = getenv("KLEAF_GRANT");
+  const char *token = getenv(GRANT_ENV);
   if (!token || strlen(token) > 200 || strspn(token, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") != strlen(token))
     token = "";
   snprintf(hello, sizeof hello, "{\"token\":\"%s\"}\n", token);
@@ -370,7 +370,7 @@ static void connect_app(void) {
 }
 
 static void set_paths(void) {
-  const char *dir = getenv("KLEAF_CONNECTOR_DIR");
+  const char *dir = getenv(CONNECTOR_DIR_ENV);
   char home_dir[sizeof socket_path];
   if (!dir || !*dir) {
     struct passwd *user = getpwuid(getuid());
@@ -378,10 +378,10 @@ static void set_paths(void) {
       fprintf(stderr, "kleaf-mcp: this user account has no home folder\n");
       exit(1);
     }
-    snprintf(home_dir, sizeof home_dir, "%s/.kleaf", user->pw_dir);
+    snprintf(home_dir, sizeof home_dir, "%s/" CONNECTOR_FOLDER, user->pw_dir);
     dir = home_dir;
   }
-  if ((size_t)snprintf(socket_path, sizeof socket_path, "%s/agent.sock", dir) >= sizeof socket_path) {
+  if ((size_t)snprintf(socket_path, sizeof socket_path, "%s/" CONNECTOR_SOCKET, dir) >= sizeof socket_path) {
     fprintf(stderr, "kleaf-mcp: the connector folder's path is too long\n");
     exit(1);
   }

@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
 import { SHELL_ENV } from "../env";
-import { APP_NAME } from "../layout.mjs";
+import { APP_NAME, BUILD, CONNECTOR, bridgeFile } from "../layout.mjs";
+import { CONNECTOR_ENV } from "../../src/shared/connector";
 import packageJson from "../../package.json";
 
 let space: Awaited<ReturnType<typeof workspace>>;
@@ -31,9 +32,9 @@ test.afterEach(async () => {
 
 /** The bridge: the package's, or the one desktop/build.mjs built for running from source. */
 async function bridgePath(app: ElectronApplication) {
-  const bridge = WINDOWS ? "kleaf-mcp.exe" : "kleaf-mcp";
+  const bridge = bridgeFile(process.platform);
   if (PACKAGED) return join(await app.evaluate(() => process.resourcesPath), bridge);
-  return fileURLToPath(new URL(`../../service/build/native/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
+  return fileURLToPath(new URL(`../../${BUILD.native}/${process.platform}-${process.arch}/${bridge}`, import.meta.url));
 }
 
 /** Starts the bridge as an agent's MCP client does and sends it JSON-RPC requests, one per line. */
@@ -65,7 +66,7 @@ function agent(bridge: string, env: Record<string, string>) {
 
 test("the local connector is off until turned on, and a grant made in Settings lets the bridge do what its switches allow until the business file locks", async () => {
   const connectorDir = join(space.dir, "connector");
-  const socket = join(connectorDir, "agent.sock");
+  const socket = join(connectorDir, CONNECTOR.socket);
   ({ app, page } = await launch(space.userData, { [SHELL_ENV.connectorDir]: connectorDir }));
   await createBusinessFile(app, page, join(space.dir, "Agents.kleaf"));
   // macOS and Linux listen on a socket in a folder of this user's; Windows on a named pipe, which is no file.
@@ -84,8 +85,8 @@ test("the local connector is off until turned on, and a grant made in Settings l
   await dialog.getByLabel("Agent name").fill("Claude Desktop");
   await dialog.getByRole("button", { name: "Create grant" }).click();
   const config = JSON.parse(await dialog.locator("pre").innerText()).mcpServers["kleaf"];
-  expect(config.env.KLEAF_GRANT).toMatch(/^kleaf_/);
-  expect(config.env[SHELL_ENV.connectorDir]).toBe(connectorDir);
+  expect(config.env[CONNECTOR_ENV.grant]).toMatch(/^kleaf_/);
+  expect(config.env[CONNECTOR_ENV.dir]).toBe(connectorDir);
   expect(config.command).toBe(await bridgePath(app));
   if (!WINDOWS) {
     expect(statSync(socket).isSocket()).toBe(true);

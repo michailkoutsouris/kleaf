@@ -18,13 +18,15 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { createConnector } from "../../src/local/connector";
 import { LOCKED_MESSAGE, OTHER_SESSION_MESSAGE } from "../../src/local/agent-tools";
 import { BRIDGE, nativeTarget } from "../../native/build";
+import { CONNECTOR, peerCheckFile } from "../../../desktop/layout.mjs";
+import { CONNECTOR_ENV } from "../../../src/shared/connector";
 import { freshBusinessFile } from "./helpers";
 
 const ACCOUNT = process.env.KLEAF_SECOND_ACCOUNT;
 const SECOND_ACCOUNT = Boolean(ACCOUNT && process.env.KLEAF_SECOND_ACCOUNT_PASSWORD);
 
 /** The pipe's name for a connector folder, as win-pipe.h writes it. */
-const pipeFor = (dir: string) => `\\\\.\\pipe\\kleaf-agent.${dir.replace(/[\\/:]/g, "_")}`;
+const pipeFor = (dir: string) => `\\\\.\\pipe\\${CONNECTOR.pipePrefix}${dir.replace(/[\\/:]/g, "_")}`;
 
 async function connectorFolder() {
   const parent = await mkdtemp(join(tmpdir(), "kleaf-"));
@@ -33,7 +35,7 @@ async function connectorFolder() {
 }
 
 /** The app with its connector on, served by the shipped pipe program or the tests' open one. */
-async function listening(program = "agent-pipe.exe") {
+async function listening(program = peerCheckFile("win32")) {
   const { service } = await freshBusinessFile();
   const dir = await connectorFolder();
   const connector = createConnector(service, { dir, pipeServer: join(nativeTarget(), program) });
@@ -96,7 +98,7 @@ async function squat(dir: string, who: "self" | "second account" | "self, closed
 
 /** One tool call through the shipped bridge, as an agent's client makes it: the error the agent is shown. */
 async function bridgeCall(dir: string, token: string) {
-  const child = spawn(join(nativeTarget(), BRIDGE), [], { env: { ...process.env, KLEAF_CONNECTOR_DIR: dir, KLEAF_GRANT: token }, stdio: ["pipe", "pipe", "inherit"] });
+  const child = spawn(join(nativeTarget(), BRIDGE), [], { env: { ...process.env, [CONNECTOR_ENV.dir]: dir, [CONNECTOR_ENV.grant]: token }, stdio: ["pipe", "pipe", "inherit"] });
   onTestFinished(() => void child.kill());
   const line = linesOf(child);
   const request = async (id: number, method: string, params: Record<string, unknown>) => {
@@ -119,7 +121,7 @@ describe.runIf(process.platform === "win32")("the local connector's named pipe",
     expect(await reach(pipe)).toBe("ENOENT");
   });
 
-  it.each(["agent-pipe.exe", "agent-pipe-open.exe"])("refuses a client that comes over the network (%s)", async (program) => {
+  it.each([peerCheckFile("win32"), "agent-pipe-open.exe"])("refuses a client that comes over the network (%s)", async (program) => {
     // A pipe Node makes is reached that way, so the network path works on this computer.
     const control = createServer().listen(`\\\\.\\pipe\\kleaf-test-${crypto.randomUUID()}`);
     onTestFinished(() => void control.close());
@@ -139,7 +141,7 @@ describe.runIf(process.platform === "win32")("the local connector's named pipe",
     const squatter = createServer().listen(pipeFor(dir));
     onTestFinished(() => void squatter.close());
     await once(squatter, "listening");
-    const connector = createConnector(service, { dir, pipeServer: join(nativeTarget(), "agent-pipe.exe") });
+    const connector = createConnector(service, { dir, pipeServer: join(nativeTarget(), peerCheckFile("win32")) });
 
     await expect(connector.start()).rejects.toMatchObject({
       code: "CONNECTOR_PIPE_REFUSED",

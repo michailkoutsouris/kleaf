@@ -1266,7 +1266,12 @@ anything in the product itself:
   client can reach, checks each client's user, and passes the clients' lines
   over its standard input and output; if the pipe can't be made that way the
   connector refuses to start. It serves MCP with the official TypeScript SDK
-  v2 in both protocol eras.
+  v2 in both protocol eras. Its names are declared once: the folder, socket,
+  pipe prefix and native file names in `desktop/layout.mjs` (`CONNECTOR`,
+  `bridgeFile`, `peerCheckFile`), the environment variables in
+  `src/shared/connector.ts` (`CONNECTOR_ENV`). `native/build.ts` writes them
+  into `kleaf-mcp-generated.h`, so the C, the service, the shell, the window
+  and the tests spell none of them.
 - *The bridge* `kleaf-mcp` (`service/native/kleaf-mcp.c`) is what an agent's
   client starts, with the token as `KLEAF_GRANT`. It relays to the connector and
   never starts the app. With no app to reach, it lists the tools and answers

@@ -11,6 +11,9 @@
 #include <stdio.h>
 #include <wchar.h>
 
+/* CONNECTOR_DIR_ENV_W and PIPE_PREFIX_W, written by build.ts. */
+#include "kleaf-mcp-generated.h"
+
 #define PIPE_NAME_MAX 256 /* Windows' limit for a pipe's whole name */
 
 /*
@@ -19,12 +22,12 @@
  */
 static int pipe_name(wchar_t *out, const wchar_t *user_sid) {
   wchar_t dir[PIPE_NAME_MAX];
-  DWORD length = GetEnvironmentVariableW(L"KLEAF_CONNECTOR_DIR", dir, PIPE_NAME_MAX);
+  DWORD length = GetEnvironmentVariableW(CONNECTOR_DIR_ENV_W, dir, PIPE_NAME_MAX);
   if (length >= PIPE_NAME_MAX) return 0;
-  if (length == 0) return swprintf(out, PIPE_NAME_MAX, L"\\\\.\\pipe\\kleaf-agent.%ls", user_sid) > 0;
+  if (length == 0) return swprintf(out, PIPE_NAME_MAX, PIPE_PREFIX_W L"%ls", user_sid) > 0;
   for (wchar_t *c = dir; *c; c++)
     if (*c == L'\\' || *c == L'/' || *c == L':') *c = L'_';
-  return swprintf(out, PIPE_NAME_MAX, L"\\\\.\\pipe\\kleaf-agent.%ls", dir) > 0;
+  return swprintf(out, PIPE_NAME_MAX, PIPE_PREFIX_W L"%ls", dir) > 0;
 }
 
 typedef union {

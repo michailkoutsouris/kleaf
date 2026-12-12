@@ -38,6 +38,18 @@ export const bridgeFile = (platform) => (platform === "win32" ? "kleaf-mcp.exe" 
 /** What checks a connecting peer's user for the service: an addon, or on Windows a program. */
 export const peerCheckFile = (platform) => (platform === "win32" ? "agent-pipe.exe" : "peer-user.node");
 
+/**
+ * Where the local connector listens (ADR-0005), as the service, the bridge (whose C reads
+ * them from the header service/native/build.ts writes) and the tests name it: the folder
+ * under the user's home holding the socket on macOS and Linux, and the Windows pipe's
+ * prefix. Its environment variables are in src/shared/connector.ts, which the window reads.
+ */
+export const CONNECTOR = {
+  folder: `.${APP_NAME}`,
+  socket: "agent.sock",
+  pipePrefix: `${APP_NAME}-agent.`,
+};
+
 /** The packaged executable for `platform` in an unpacked package's folder: the .app bundle on macOS. */
 export const packagedApp = (platform) => ({ darwin: `${APP_NAME}.app`, win32: `${APP_NAME}.exe` })[platform] ?? APP_NAME;
 

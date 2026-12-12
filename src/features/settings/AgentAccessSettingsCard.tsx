@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import { createAgentGrant, revokeAgentGrant, updateAgentGrant, type AgentGrant, type AgentGrantSwitches } from "./agent-grants-storage";
 import { AGENT_AREAS, AGENT_NAME_MAX, type AgentArea } from "@/shared/agent-access";
+import { CONNECTOR_ENV } from "@/shared/connector";
 import { agentSetupPrompt } from "./agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
 import { errorText, errorToast } from "@/lib/errors";
@@ -421,7 +422,7 @@ function ConnectSections({
 }) {
   const [method, setMethod] = useState<"config" | "prompt">("config");
   const [client, setClient] = useState(suggested);
-  const env = { KLEAF_GRANT: token, ...(connectorDir ? { KLEAF_CONNECTOR_DIR: connectorDir } : {}) };
+  const env = { [CONNECTOR_ENV.grant]: token, ...(connectorDir ? { [CONNECTOR_ENV.dir]: connectorDir } : {}) };
   const entry = { command, env };
   const snippet = clientSnippet(client, entry);
   const prompt = agentSetupPrompt({ config: clientSnippet("other", entry), skill: agentSkill });

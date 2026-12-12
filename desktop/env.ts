@@ -1,15 +1,16 @@
 // Every KLEAF_* variable the shell reads, and which of them only a test build
 // honours; then the ones only the e2e harness and the CI spike read. The
 // harness and the spike set and read them by these names. No Electron import:
-// the harness imports the names. (The service's own, KLEAF_CONNECTOR_DIR and
-// KLEAF_GRANT among them, are read in service/src/local/connector.ts and the
-// MCP bridge.)
+// the harness imports the names. (The connector's, KLEAF_CONNECTOR_DIR and
+// KLEAF_GRANT, are named in src/shared/connector.ts.)
+
+import { CONNECTOR_ENV } from "../src/shared/connector";
 
 export const SHELL_ENV = {
   /** The user-data folder (the CI spike's installed packages and the e2e runs each get their own). */
   userDataDir: "KLEAF_USER_DATA_DIR",
   /** The local connector's folder, which the service and the MCP bridge read too (service/src/local/connector.ts). */
-  connectorDir: "KLEAF_CONNECTOR_DIR",
+  connectorDir: CONNECTOR_ENV.dir,
   /** Test only: a fake release feed on this computer's loopback (desktop/e2e/updates.spec.ts). */
   updateFeed: "KLEAF_UPDATE_FEED",
   /** Test only: "custom" draws the app's own window buttons on macOS too. */

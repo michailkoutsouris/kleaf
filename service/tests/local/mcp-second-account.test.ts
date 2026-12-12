@@ -12,7 +12,9 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createConnector, nativePeerUid } from "../../src/local/connector";
-import { nativeTarget } from "../../native/build";
+import { BRIDGE, nativeTarget } from "../../native/build";
+import { CONNECTOR } from "../../../desktop/layout.mjs";
+import { CONNECTOR_ENV } from "../../../src/shared/connector";
 import { freshBusinessFile } from "./helpers";
 
 const ACCOUNT = process.env.KLEAF_SECOND_ACCOUNT;
@@ -40,8 +42,8 @@ async function runningApp() {
   const parent = await mkdtemp("/tmp/kleaf-");
   onTestFinished(() => rm(parent, { recursive: true, force: true }));
   await chmod(parent, 0o711);
-  await copyFile(join(nativeTarget(), "kleaf-mcp"), join(parent, "kleaf-mcp"));
-  await chmod(join(parent, "kleaf-mcp"), 0o755);
+  await copyFile(join(nativeTarget(), BRIDGE), join(parent, BRIDGE));
+  await chmod(join(parent, BRIDGE), 0o755);
   const dir = join(parent, "connector");
   const connector = createConnector(service, { dir, peerUid: nativePeerUid(nativeTarget()) });
   await connector.start();
@@ -60,7 +62,7 @@ async function otherAccountsAgent(dir: string, token: string) {
   await client.connect(
     new StdioClientTransport({
       command: "sudo",
-      args: ["-n", "-u", ACCOUNT!, "env", `KLEAF_CONNECTOR_DIR=${dir}`, `KLEAF_GRANT=${token}`, join(dir, "..", "kleaf-mcp")],
+      args: ["-n", "-u", ACCOUNT!, "env", `${CONNECTOR_ENV.dir}=${dir}`, `${CONNECTOR_ENV.grant}=${token}`, join(dir, "..", BRIDGE)],
       stderr: "pipe",
     }),
   );
@@ -82,7 +84,7 @@ describe.runIf(usable)("an agent's client running as another OS account", () => 
   it("is refused by the peer check when the socket is reachable", async () => {
     const { dir, token } = await runningApp();
     await chmod(dir, 0o711);
-    await chmod(join(dir, "agent.sock"), 0o666);
+    await chmod(join(dir, CONNECTOR.socket), 0o666);
 
     expect(await otherAccountsAgent(dir, token)).toEqual({ isError: true, text: expect.stringMatching(/another user account/) });
   });

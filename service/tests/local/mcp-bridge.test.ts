@@ -16,6 +16,8 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createConnector, nativeParts, nativePeerUid } from "../../src/local/connector";
 import { BRIDGE as BRIDGE_NAME, nativeTarget } from "../../native/build";
+import { CONNECTOR } from "../../../desktop/layout.mjs";
+import { CONNECTOR_ENV } from "../../../src/shared/connector";
 import { mutate, freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
@@ -82,7 +84,7 @@ async function runningApp(options: { peerUid?: (fd: number) => number; service?:
 async function agent(dir: string, token: string | undefined, era: Era = "legacy") {
   const transport = new StdioClientTransport({
     command: BRIDGE,
-    env: { KLEAF_CONNECTOR_DIR: dir, ...(token === undefined ? {} : { KLEAF_GRANT: token }) },
+    env: { [CONNECTOR_ENV.dir]: dir, ...(token === undefined ? {} : { [CONNECTOR_ENV.grant]: token }) },
     stderr: "pipe",
   });
   const client = new Client(
@@ -266,7 +268,7 @@ describe("the bridge with no app to reach", () => {
     expect(await search({ query: "coffee" })).toEqual({ error: expect.stringMatching(LOCKED) });
     expect(await search()).toEqual({ error: expect.stringMatching(LOCKED) });
     // Nothing was started: no socket appeared where the app would listen.
-    if (!WINDOWS) await expect(stat(join(dir, "agent.sock"))).rejects.toMatchObject({ code: "ENOENT" });
+    if (!WINDOWS) await expect(stat(join(dir, CONNECTOR.socket))).rejects.toMatchObject({ code: "ENOENT" });
     expect(await readFile(join(__dirname, "../../native/kleaf-mcp.c"), "utf8")).not.toMatch(
       /\b(exec\w*|posix_spawn\w*|fork|system|popen|CreateProcess\w*|ShellExecute\w*|WinExec|_w?spawn\w*)\s*\(/,
     );
@@ -318,9 +320,9 @@ describe("the local connector", () => {
   it.skipIf(WINDOWS)("listens only on a Unix socket in a folder only this OS user can open", async () => {
     const { dir, connector } = await runningApp();
 
-    expect(connector.address()).toBe(join(dir, "agent.sock"));
+    expect(connector.address()).toBe(join(dir, CONNECTOR.socket));
     expect((await stat(dir)).mode & 0o777).toBe(0o700);
-    expect((await stat(join(dir, "agent.sock"))).isSocket()).toBe(true);
+    expect((await stat(join(dir, CONNECTOR.socket))).isSocket()).toBe(true);
   });
 
   it.skipIf(WINDOWS)("refuses a connection from another OS user", async () => {
@@ -333,7 +335,7 @@ describe("the local connector", () => {
   it.skipIf(WINDOWS)("checks the peer's OS user through its native code", async () => {
     const { dir } = await runningApp();
     const peerUid = nativePeerUid(NATIVE);
-    const socket = connect(join(dir, "agent.sock"));
+    const socket = connect(join(dir, CONNECTOR.socket));
     onTestFinished(() => void socket.destroy());
     await new Promise((resolve) => socket.once("connect", resolve));
 

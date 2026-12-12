@@ -24,12 +24,12 @@ import { isRpcError, RpcError } from "../lib/rpc-error";
 import { serialQueue } from "../lib/serial-queue";
 import { AGENT_TOOLS, LOCKED_MESSAGE, MCP_SERVER_INFO, OTHER_USER_MESSAGE, runAgentTool } from "./agent-tools";
 import type { LocalService } from "./service";
-
-const CONNECTOR_SOCKET = "agent.sock";
+import { CONNECTOR, peerCheckFile } from "../../../desktop/layout.mjs";
+import { CONNECTOR_ENV } from "../../../src/shared/connector";
 
 /** The connector's folder: <home>/.kleaf, as the bridge computes it (KLEAF_CONNECTOR_DIR overrides both). */
 const connectorDir = (env: NodeJS.ProcessEnv = process.env) =>
-  env.KLEAF_CONNECTOR_DIR || join(userInfo().homedir, ".kleaf");
+  env[CONNECTOR_ENV.dir] || join(userInfo().homedir, CONNECTOR.folder);
 
 /** The peer check's native addon, built by native/build.ts into `nativeDir` and loaded at the first connection. */
 export function nativePeerUid(nativeDir: string): (fd: number) => number {
@@ -37,7 +37,7 @@ export function nativePeerUid(nativeDir: string): (fd: number) => number {
   return (fd) => {
     if (!peerUid) {
       const addon = { exports: {} as { peerUid: (fd: number) => number } };
-      process.dlopen(addon, join(nativeDir, "peer-user.node"));
+      process.dlopen(addon, join(nativeDir, peerCheckFile(process.platform)));
       peerUid = addon.exports.peerUid;
     }
     return peerUid(fd);
@@ -46,7 +46,7 @@ export function nativePeerUid(nativeDir: string): (fd: number) => number {
 
 /** The connector's native part on this OS, from the folder native/build.ts builds into. */
 export const nativeParts = (nativeDir: string) =>
-  process.platform === "win32" ? { pipeServer: join(nativeDir, "agent-pipe.exe") } : { peerUid: nativePeerUid(nativeDir) };
+  process.platform === "win32" ? { pipeServer: join(nativeDir, peerCheckFile("win32")) } : { peerUid: nativePeerUid(nativeDir) };
 
 const MAX_HELLO = 1024;
 const READY_TIMEOUT_MS = 10_000;
@@ -71,7 +71,7 @@ interface Listening {
  */
 function listenOnPipe(exe: string, dir: string | undefined, serve: (stream: Duplex) => void, gone: () => void) {
   return new Promise<Listening>((resolve, reject) => {
-    const child = spawn(exe, [], { env: dir ? { ...process.env, KLEAF_CONNECTOR_DIR: dir } : process.env, windowsHide: true });
+    const child = spawn(exe, [], { env: dir ? { ...process.env, [CONNECTOR_ENV.dir]: dir } : process.env, windowsHide: true });
     const clients = new Map<string, Duplex>();
     const exited = new Promise<void>((done) => child.once("close", () => done()));
     let address = "";
@@ -246,7 +246,7 @@ export function createConnector(
 
   async function listenOnSocket(): Promise<Listening> {
     const dir = options.dir ?? connectorDir();
-    const path = join(dir, CONNECTOR_SOCKET);
+    const path = join(dir, CONNECTOR.socket);
     await mkdir(dir, { recursive: true, mode: 0o700 });
     const folder = await lstat(dir);
     if (!folder.isDirectory() || folder.uid !== process.getuid!()) {
