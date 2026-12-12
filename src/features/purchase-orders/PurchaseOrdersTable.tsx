@@ -37,7 +37,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import {
   approvePurchaseOrder,
   deletePurchaseOrder,
-  savePurchaseOrder,
+  updatePurchaseOrderStatus,
   type PurchaseOrder,
 } from "./purchase-orders-storage";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
@@ -186,8 +186,8 @@ const PurchaseOrdersTable = ({
     if (newStatus === order.status) return;
     setBusyId(order.id);
     try {
-      // No items: the status-only path, which the service checks against the order's machine.
-      await savePurchaseOrder({ id: order.id, status: newStatus, items: [], version: order.version });
+      // The service checks the move against the order's machine.
+      await updatePurchaseOrderStatus(order, newStatus);
       recordSavedToast("purchase_order", { isNew: false, name: order.id });
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);

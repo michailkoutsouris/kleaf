@@ -66,7 +66,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a purchase order's status",
     rpc: "purchaseOrders.updatePurchaseOrderStatus",
-    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).updatePurchaseOrderStatus({ id: "POR-1", version }, "approved"),
   },
   {
     name: "a bill",

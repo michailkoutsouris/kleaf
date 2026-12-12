@@ -79,21 +79,6 @@ export const savePurchaseOrder = async (
 ): Promise<PurchaseOrder> => {
   const orderId = order.id ? String(order.id) : undefined;
   const isUpdate = orderId !== undefined;
-  const hasItems = Boolean(order.items && order.items.length > 0);
-
-  // Status-only patch keeps its dedicated server path (no item replacement).
-  if (isUpdate && !hasItems && typeof order.status === "string") {
-    const saved = await rpcMutation(
-      api.purchaseOrders.updatePurchaseOrderStatus,
-      { id: orderId, status: order.status, ...(order.version != null ? { expectedVersion: order.version } : {}) },
-    );
-    return saved;
-  }
-
-  const normalizedItems = (order.items ?? []).map((item) => ({
-    ...item,
-    id: item.id ? String(item.id) : undefined,
-  }));
   const saved = await rpcMutation(
     api.purchaseOrders.upsertPurchaseOrder,
     {
@@ -116,26 +101,25 @@ export const savePurchaseOrder = async (
       notes: order.notes,
       internalNotes: order.internalNotes,
       locationId: order.locationId ?? undefined,
-      // Sparse update (no items array) leaves existing line items untouched
-      // server-side; sending items replaces them.
-      items: hasItems
-        ? normalizedItems.map((item) => ({
-            id: item.id,
-            itemId: item.itemId,
-            description: item.description,
-            quantityOrdered: item.quantityOrdered,
-            unitPrice: item.unitPrice,
-            discountPercent: item.discountPercent,
-            taxGroupId: item.taxGroupId ?? undefined,
-            notes: item.notes,
-          }))
-        : isUpdate
-          ? undefined
-          : [],
+      // The form's lines replace the order's.
+      items: order.items.map((item) => ({
+        id: item.id ? String(item.id) : undefined,
+        itemId: item.itemId,
+        description: item.description,
+        quantityOrdered: item.quantityOrdered,
+        unitPrice: item.unitPrice,
+        discountPercent: item.discountPercent,
+        taxGroupId: item.taxGroupId ?? undefined,
+        notes: item.notes,
+      })),
     },
   );
   return saved;
 };
+
+/** Moves an order to `status` through the service's status path (no line replacement). */
+export const updatePurchaseOrderStatus = (order: Pick<PurchaseOrder, "id" | "version">, status: PurchaseOrderStatus): Promise<PurchaseOrder> =>
+  rpcMutation(api.purchaseOrders.updatePurchaseOrderStatus, { id: order.id, status, expectedVersion: order.version });
 
 /** Create draft POs from low-stock items, grouped by preferred supplier. */
 export const createReplenishmentDraft = async (
