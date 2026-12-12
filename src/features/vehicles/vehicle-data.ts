@@ -1,5 +1,6 @@
 import { defineVocabulary } from "@/lib/vocabulary";
 import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
+import { MODEL_YEAR } from "@/shared/field-limits";
 
 // Curated automotive reference data for Vehicle dialog dropdowns.
 //
@@ -431,9 +432,9 @@ export const vehicleColorHex = (color?: string | null) => {
   return VEHICLE_COLORS.find((candidate) => candidate.value.toLowerCase() === name)?.hex;
 };
 
-const NOW_YEAR = new Date().getFullYear();
-export const VEHICLE_YEAR_OPTIONS: number[] = (() => {
-  const years: number[] = [];
-  for (let y = NOW_YEAR + 1; y >= 1980; y -= 1) years.push(y);
-  return years;
-})();
+/** The Year picker's years, newest first, with a `stored` year outside the offered range kept so it can be saved again. */
+export function vehicleYearOptions(stored?: string): string[] {
+  const years: string[] = [];
+  for (let year = MODEL_YEAR.max; year >= MODEL_YEAR.offeredFrom; year -= 1) years.push(String(year));
+  return stored && !years.includes(stored) ? [...years, stored].sort((left, right) => Number(right) - Number(left)) : years;
+}

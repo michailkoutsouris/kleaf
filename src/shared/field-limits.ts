@@ -6,6 +6,13 @@
 /** A vehicle's odometer reading. */
 export const MILEAGE_MAX = 99_999_999;
 
+/**
+ * A vehicle's model year: from `min` to two years ahead of the calendar (`max`,
+ * fixed when the module loads). The Year picker lists `max` down to
+ * `offeredFrom` (open question: offer older years?), plus a stored year outside that.
+ */
+export const MODEL_YEAR = { min: 1900, max: new Date().getUTCFullYear() + 2, offeredFrom: 1980 } as const;
+
 /** The bank account documents print (Settings → Bank account). */
 export const PAYMENT_ACCOUNT_MAX = { iban: 40, beneficiary: 70, bic: 11 } as const;
 

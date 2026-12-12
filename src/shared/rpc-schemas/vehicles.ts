@@ -1,13 +1,11 @@
 // The handler keeps customer resolution and status-value semantics; it takes
 // the fields that pass as given.
 import { calendarDate, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
-import { MILEAGE_MAX, VEHICLE_MAX } from "../field-limits";
+import { MILEAGE_MAX, MODEL_YEAR, VEHICLE_MAX } from "../field-limits";
 import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 
 const mileage = z.number().min(0, "Mileage cannot be negative").max(MILEAGE_MAX, "Mileage is too large");
-// A model year runs at most two years ahead of the calendar.
-const LATEST_MODEL_YEAR = new Date().getUTCFullYear() + 2;
 
 const upsertVehicle = z
   .object({
@@ -29,8 +27,8 @@ const upsertVehicle = z
     year: z
       .number()
       .int("Year must be a whole number")
-      .min(1900, "Year must be 1900 or later")
-      .max(LATEST_MODEL_YEAR, "Year is too far in the future")
+      .min(MODEL_YEAR.min, "Year must be 1900 or later")
+      .max(MODEL_YEAR.max, "Year is too far in the future")
       .optional()
       .nullable(),
     trim: z.string().trim().max(VEHICLE_MAX.trim).optional().nullable(),

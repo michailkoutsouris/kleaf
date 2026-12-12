@@ -38,8 +38,8 @@ import {
   VEHICLE_COLORS,
   VEHICLE_DRIVE_TYPE,
   VEHICLE_MAKES,
-  VEHICLE_YEAR_OPTIONS,
   getModelsForMake,
+  vehicleYearOptions,
 } from "./vehicle-data";
 import {
   VEHICLE_FUEL,
@@ -355,7 +355,7 @@ const VehicleDialog = ({
                 `${uid}-vehicle-year`,
                 year,
                 setYear,
-                VEHICLE_YEAR_OPTIONS.map((option) => ({ value: String(option), label: String(option) })),
+                vehicleYearOptions(year).map((option) => ({ value: option, label: option })),
               )}
             </Field>
             <EntityPicker
