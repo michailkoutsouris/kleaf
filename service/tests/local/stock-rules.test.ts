@@ -24,5 +24,7 @@ describe("stock rules", () => {
     expect(isLowStock({ currentStock: 6, minimumStock: 5 })).toBe(false);
     expect(isLowStock({ currentStock: 0, minimumStock: 5, isActive: false })).toBe(false);
     expect(isLowStock({ currentStock: 0, minimumStock: 5, trackStock: false })).toBe(false);
+    // No reorder point, no low stock: an empty item is out of stock, not low.
+    expect(isLowStock({ currentStock: 0, minimumStock: 0 })).toBe(false);
   });
 });

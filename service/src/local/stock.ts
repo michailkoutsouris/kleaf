@@ -60,9 +60,16 @@ export function assertStockAvailable(item: StockItem, stockAfter: number, messag
   if (stockAfter < 0 && !mayGoNegative(item)) throw new HttpError(409, message, { item: item.name ?? "" });
 }
 
-/** An active, stock-tracked item at or below its reorder point. */
-export const isLowStock = (item: StockItem) =>
-  item.isActive !== false && item.trackStock !== false && Number(item.currentStock ?? 0) <= Number(item.minimumStock ?? 0);
+/**
+ * An active, stock-tracked item with a reorder point (a minimum above 0) whose
+ * stock is at or below it: the one low-stock rule for reminders, the window's
+ * tile, badge, filter and export, and replenishment drafts. An item with no
+ * minimum is never low (the window still shows it out of stock at 0).
+ */
+export const isLowStock = (item: StockItem) => {
+  const minimum = Number(item.minimumStock ?? 0);
+  return item.isActive !== false && item.trackStock !== false && minimum > 0 && Number(item.currentStock ?? 0) <= minimum;
+};
 
 type InventoryItem = typeof inventoryItems.$inferSelect;
 

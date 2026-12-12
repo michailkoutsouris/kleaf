@@ -535,8 +535,8 @@ later browser view are thin adapters over it. Its interface is
   and invert):
   `movementDelta` signs a movement by its type, `assertStockAvailable` refuses
   stock below zero unless the item does not track stock or allows negative
-  stock, and `isLowStock` is the one low-stock rule (active, tracked, at or
-  below its reorder point) for the item flag, the list filter, replenishment
+  stock, and `isLowStock` is the one low-stock rule (active, tracked, with a
+  minimum above 0 and stock at or below it) for the item flag, the list filter, replenishment
   and the low-stock reminder. `moveStock(tx, item, …)` is the one writer of a
   stock change with its movement (manual movements, purchase order receipts,
   repair order parts, sales, transfers, stock counts, opening stock): it

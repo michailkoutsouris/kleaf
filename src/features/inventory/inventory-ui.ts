@@ -22,8 +22,8 @@ export const SERIAL_STATUS = defineVocabulary(SERIAL_STATUSES.entries);
 // what is a loss (damaged, expired); the rest are neutral.
 export const STOCK_MOVEMENT_TYPE = defineVocabulary(STOCK_MOVEMENT_TYPES.entries, { in: StackPlusIcon, out: StackMinusIcon, adjustment: ArrowClockwiseIcon, transfer_out: ArrowClockwiseIcon, transfer_in: ArrowClockwiseIcon, sale: StackMinusIcon, return: ArrowCounterClockwiseIcon, damaged: WarningIcon, expired: WarningIcon, initial: StackPlusIcon });
 
-// How much of an item is left: out at zero or below, low at or under its
-// minimum (the service's lowStock flag), in otherwise. Badge, filter, export
+// How much of an item is left: out at zero or below, low at or under a
+// minimum above 0 (the service's lowStock flag), in otherwise. Badge, filter, export
 // and the page's tiles all read this one rule.
 export const STOCK_LEVEL = defineVocabulary(
   {
