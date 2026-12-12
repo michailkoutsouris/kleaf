@@ -18,7 +18,7 @@ import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { followUpState, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
@@ -86,12 +86,7 @@ export async function listDueFollowUps(db: Db, onOrBefore: string) {
     .from(leads)
     .where(and(isNull(leads.deletedAt)));
   return rows
-    .filter(
-      (l) =>
-        !CLOSED_LEAD_STAGES.includes(l.stage as LeadStage) &&
-        l.nextFollowUpAt != null &&
-        l.nextFollowUpAt <= onOrBefore,
-    )
+    .filter((l) => followUpState({ ...l, stage: l.stage as LeadStage }, onOrBefore) === "due")
     .sort((a, b) => (a.nextFollowUpAt ?? "").localeCompare(b.nextFollowUpAt ?? ""))
     .map(leadResponse);
 }

@@ -390,6 +390,11 @@ export type LeadStage = EnumValue<typeof LEAD_STAGES>;
 /** A lead that is decided: no follow-up is due on it. */
 export const CLOSED_LEAD_STAGES: readonly LeadStage[] = ["won", "lost"];
 
+/** Where a lead's follow-up stands: none on a closed lead, else unscheduled, due (on or before `today`, a business date) or upcoming. */
+export type FollowUpState = "closed" | "unscheduled" | "due" | "upcoming";
+export const followUpState = (lead: { stage: LeadStage; nextFollowUpAt?: string | null }, today: string): FollowUpState =>
+  CLOSED_LEAD_STAGES.includes(lead.stage) ? "closed" : !lead.nextFollowUpAt ? "unscheduled" : lead.nextFollowUpAt <= today ? "due" : "upcoming";
+
 export const LEAD_ACTIVITY_KINDS = defineEnum({
   note: { label: "Note" },
   call: { label: "Call" },

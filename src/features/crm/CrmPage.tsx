@@ -3,6 +3,7 @@ import { LeadActivityDialog, LeadTimelineDialog } from "./LeadActivityDialog";
 import { LeadBoard } from "./LeadBoard";
 import { LeadDialog } from "./LeadDialog";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
+import { followUpState } from "@/shared/vocabularies";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -62,7 +63,7 @@ export default function CrmPage() {
       won: serverLeads.filter((lead) => lead.stage === "won").length,
       // The open leads whose follow-up is today or past, the longest waiting first.
       dueToday: open
-        .filter((lead) => lead.nextFollowUpAt && lead.nextFollowUpAt <= today)
+        .filter((lead) => followUpState(lead, today) === "due")
         .sort((left, right) => left.nextFollowUpAt!.localeCompare(right.nextFollowUpAt!)),
     };
   }, [serverLeads, today]);
@@ -99,14 +100,7 @@ export default function CrmPage() {
         return false;
       }
       if (selectedFollowUps.length > 0) {
-        const followUpState = isClosedStage(lead.stage)
-          ? "closed"
-          : !lead.nextFollowUpAt
-            ? "unscheduled"
-            : lead.nextFollowUpAt <= today
-              ? "due"
-              : "upcoming";
-        if (!selectedFollowUps.includes(followUpState)) return false;
+        if (!selectedFollowUps.includes(followUpState(lead, today))) return false;
       }
       return true;
     });

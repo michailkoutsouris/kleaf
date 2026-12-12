@@ -15,6 +15,8 @@ import {
   REPAIR_ORDER_MACHINE,
   REPAIR_ORDER_STATUSES,
   agingBucketOf,
+  followUpState,
+  type LeadStage,
 } from "./vocabularies";
 
 describe("actionStatuses", () => {
@@ -89,5 +91,18 @@ describe("agingBucketOf", () => {
       "d90",
       "d90",
     ]);
+  });
+});
+
+describe("a lead's follow-up state", () => {
+  const lead = (stage: LeadStage, nextFollowUpAt: string | null) => ({ stage, nextFollowUpAt });
+  it.each([
+    [lead("won", "2026-12-01"), "closed"],
+    [lead("new", null), "unscheduled"],
+    [lead("new", "2026-12-12"), "due"],
+    [lead("offer", "2026-12-01"), "due"],
+    [lead("new", "2026-12-13"), "upcoming"],
+  ] as const)("%o on 12 December is %s", (value, state) => {
+    expect(followUpState(value, "2026-12-12")).toBe(state);
   });
 });

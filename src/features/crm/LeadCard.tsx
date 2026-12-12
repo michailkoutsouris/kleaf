@@ -8,7 +8,8 @@ import { BuildingsIcon, CalendarBlankIcon, DotsSixVerticalIcon, EnvelopeIcon, No
 import type { LeadRecord } from "./crm-storage";
 import { labelValue, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
+import { formatFollowUp, LEAD_SOURCE } from "./lead-ui";
+import { followUpState } from "@/shared/vocabularies";
 
 /** One line of who the lead is and how to reach them; an email or phone is a link, as in every table. */
 const contactLine = (Icon: typeof UserIcon, text: string, link?: "email" | "phone") => (
@@ -45,7 +46,7 @@ export function LeadCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const overdue = lead.nextFollowUpAt && !isClosedStage(lead.stage) && lead.nextFollowUpAt <= today;
+  const overdue = followUpState(lead, today) === "due";
   const hasContactIdentity = Boolean(lead.companyName || lead.contactName);
   const sourceLabel = lead.source ? LEAD_SOURCE.label(lead.source) : null;
   const followUpLabel = lead.nextFollowUpAt ? formatFollowUp(lead) : null;
