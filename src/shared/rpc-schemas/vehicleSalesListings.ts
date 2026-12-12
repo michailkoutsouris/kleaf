@@ -23,19 +23,15 @@ const upsertVehicleSalesListing = z
     listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable(),
     description: z.string().trim().max(LISTING_MAX.description).optional().nullable(),
     featurePoints: z.array(z.string().trim().min(1).max(LISTING_MAX.featurePoint)).max(50).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const vehicleSalesListingsSchemas = {
   "vehicleSalesListings.listVehicleSalesListings": z
-    .object({ listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable() })
-    .passthrough(),
+    .object({ listingStatus: z.enum(LISTING_STATUSES.values).optional().nullable() }),
   "vehicleSalesListings.getVehicleSalesListing": z
-    .object({ id: optionalIdArg })
-    .passthrough(),
+    .object({ id: optionalIdArg }),
   "vehicleSalesListings.upsertVehicleSalesListing": upsertVehicleSalesListing,
   "vehicleSalesListings.deleteVehicleSalesListing": deleteArgs,
   "vehicleSalesListings.updateVehicleSalesListingStatus": z
-    .object({ ...mutationBase, id: idArg, listingStatus: z.enum(LISTING_STATUSES.values) })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, listingStatus: z.enum(LISTING_STATUSES.values) }),
 } satisfies RpcTable<z.ZodTypeAny>;

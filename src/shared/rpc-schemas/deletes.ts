@@ -4,5 +4,5 @@ import { idArg, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 
 export const deletesSchemas = {
-  "entities.deleteAnalyze": z.object({ id: idArg }).passthrough(),
+  "entities.deleteAnalyze": z.object({ id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

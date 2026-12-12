@@ -33,8 +33,7 @@ const reportQuery = z
       .optional(),
     sort: keyText.optional(),
     limit: pageSize(LIST_MAX.reportRows),
-  })
-  .passthrough();
+  });
 
 
 /** A saved report's definition: the query plus how it is drawn. */
@@ -44,18 +43,16 @@ export type SavedReportConfig = z.infer<typeof savedReportConfig>;
 export const reportsSchemas = {
   "reports.getReportSchema": noArgs,
   "reports.getFilterOptions": z
-    .object({ source: keyText, field: keyText })
-    .passthrough(),
+    .object({ source: keyText, field: keyText }),
   "reports.getReportData": reportQuery,
   "reports.listReports": noArgs,
-  "reports.getReport": z.object({ id: optionalIdArg }).passthrough(),
+  "reports.getReport": z.object({ id: optionalIdArg }),
   "reports.saveReport": z
     .object({
       ...mutationBase,
       id: optionalIdArg,
       name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
       config: savedReportConfig,
-    })
-    .passthrough(),
+    }),
   "reports.deleteReport": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

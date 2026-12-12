@@ -32,20 +32,16 @@ const upsertRentalAgreement = z
     damageNotes: notesText.optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  .passthrough()
   // The window asks for a return after the pickup (validation.ts); the service takes one at the same moment.
   .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup"));
 
 export const rentalAgreementsSchemas = {
   "rentalAgreements.listRentalAgreements": z
-    .object({ agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable() })
-    .passthrough(),
+    .object({ agreementStatus: z.enum(RENTAL_STATUSES.values).optional().nullable() }),
   "rentalAgreements.getRentalAgreement": z
-    .object({ id: optionalIdArg })
-    .passthrough(),
+    .object({ id: optionalIdArg }),
   "rentalAgreements.upsertRentalAgreement": upsertRentalAgreement,
   "rentalAgreements.deleteRentalAgreement": deleteArgs,
   "rentalAgreements.updateRentalAgreementStatus": z
-    .object({ ...mutationBase, id: idArg, agreementStatus: z.enum(RENTAL_STATUSES.values) })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, agreementStatus: z.enum(RENTAL_STATUSES.values) }),
 } satisfies RpcTable<z.ZodTypeAny>;

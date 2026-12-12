@@ -14,8 +14,7 @@ const permissions = {
 export const agentGrantsSchemas = {
   "agentGrants.listGrants": noArgs,
   "agentGrants.createGrant": z
-    .object({ ...mutationBase, ...permissions, agentName: z.string().trim().min(1).max(AGENT_NAME_MAX), icon: z.enum(AGENT_ICONS).nullable().optional() })
-    .passthrough(),
-  "agentGrants.updateGrant": z.object({ ...mutationBase, ...permissions, id: idArg }).passthrough(),
-  "agentGrants.revokeGrant": z.object({ ...mutationBase, id: idArg }).passthrough(),
+    .object({ ...mutationBase, ...permissions, agentName: z.string().trim().min(1).max(AGENT_NAME_MAX), icon: z.enum(AGENT_ICONS).nullable().optional() }),
+  "agentGrants.updateGrant": z.object({ ...mutationBase, ...permissions, id: idArg }),
+  "agentGrants.revokeGrant": z.object({ ...mutationBase, id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

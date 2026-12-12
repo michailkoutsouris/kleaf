@@ -6,8 +6,7 @@ const hhmm = clockTime;
 
 export const shiftsSchemas = {
   "shifts.listShifts": z
-    .object({ from: calendarDate, to: calendarDate, personnelId: optionalIdArg })
-    .passthrough(),
+    .object({ from: calendarDate, to: calendarDate, personnelId: optionalIdArg }),
   "shifts.upsertShift": z
     .object({
       ...mutationBase,
@@ -18,7 +17,6 @@ export const shiftsSchemas = {
       endTime: hhmm,
       breakMinutes: z.number().int().min(0).max(SHIFT_BREAK_MINUTES.max).optional().nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "shifts.deleteShift": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

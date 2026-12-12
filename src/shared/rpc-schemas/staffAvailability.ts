@@ -18,8 +18,8 @@ const entry = {
 };
 
 export const staffAvailabilitySchemas = {
-  "staffAvailability.listStaffAvailability": z.object({ personnelId: optionalIdArg }).passthrough(),
-  "staffAvailability.upsertStaffAvailability": z.object({ ...mutationBase, id: optionalIdArg, ...entry }).passthrough(),
+  "staffAvailability.listStaffAvailability": z.object({ personnelId: optionalIdArg }),
+  "staffAvailability.upsertStaffAvailability": z.object({ ...mutationBase, id: optionalIdArg, ...entry }),
   "staffAvailability.deleteStaffAvailability": deleteArgs,
-  "staffAvailability.listOverlappingAppointments": z.object(entry).passthrough(),
+  "staffAvailability.listOverlappingAppointments": z.object(entry),
 } satisfies RpcTable<z.ZodTypeAny>;

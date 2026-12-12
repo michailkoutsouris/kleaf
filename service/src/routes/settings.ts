@@ -207,7 +207,9 @@ const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", 
  */
 const updateCountrySettings = defineHandler("settings.updateCountrySettings", async (ctx) => {
   const change = Object.fromEntries(
-    COUNTRY_SETTINGS.filter((key) => key !== "country" && ctx.args[key] !== undefined).map((key) => [key, ctx.args[key]]),
+    COUNTRY_SETTINGS.filter((key) => key !== "country")
+      .filter((key) => ctx.args[key] !== undefined)
+      .map((key) => [key, ctx.args[key]]),
   );
   return runMutation(ctx,
     writeSettings(

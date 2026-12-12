@@ -46,17 +46,14 @@ const upsertVehicle = z
     motDueDate: calendarDate.optional().nullable(),
     insuranceExpiryDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const vehiclesSchemas = {
   "vehicles.listVehicles": z
-    .object({ ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable() })
-    .passthrough(),
-  "vehicles.getVehicle": z.object({ id: optionalIdArg }).passthrough(),
+    .object({ ownership: z.enum(VEHICLE_OWNERSHIPS.values).optional().nullable() }),
+  "vehicles.getVehicle": z.object({ id: optionalIdArg }),
   "vehicles.upsertVehicle": upsertVehicle,
   "vehicles.deleteVehicle": deleteArgs,
   "vehicles.updateVehicleMileage": z
-    .object({ ...mutationBase, id: idArg, mileage })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, mileage }),
 } satisfies RpcTable<z.ZodTypeAny>;

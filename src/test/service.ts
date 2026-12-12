@@ -12,7 +12,7 @@ import type { ErrorBody, ErrorCode } from "@/shared/errors";
 /** A test's stand-in for what an RPC returns: any part of it. */
 type Fixture<T> = T extends readonly (infer Item)[] ? Fixture<Item>[] : T extends object ? { [K in keyof T]?: Fixture<T[K]> } : T;
 
-/** What the window sent: the RPC's arguments, its clientMutationId on a write, and anything a passthrough schema lets by. */
+/** What the window sent: the RPC's arguments, and its clientMutationId on a write. */
 export type SentArgs<N extends RpcName> = RpcArgs<N> & { clientMutationId?: string } & Record<string, unknown>;
 
 /** Any part of what the RPC `name` returns, for a test that keeps its answer in a variable. */

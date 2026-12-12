@@ -38,7 +38,6 @@ export const repairOrderLineItem = z
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
   })
-  .passthrough()
   .refine(...discountWithinLine)
   .refine(...repairLineNamed[0])
   .refine(...repairLineNamed[1]);
@@ -62,31 +61,26 @@ const upsertRepairOrder = z
     notes: notesText.optional().nullable(),
     discountAmount: z.number().min(0, "Discount cannot be negative").max(MONEY_MAX, "Discount is too large").optional().nullable(),
     items: z.array(repairOrderLineItem).max(REPAIR_ORDER_LINES_MAX).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const stockMovementRef = z
   .object({
     repairOrderItemId: idArg,
     movementId: idArg,
-  })
-  .passthrough();
+  });
 
 export const repairOrdersSchemas = {
   "repairOrders.listRepairOrders": z
-    .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() })
-    .passthrough(),
-  "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }).passthrough(),
+    .object({ status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable() }),
+  "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }),
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
   "repairOrders.deleteRepairOrder": deleteArgs,
   "repairOrders.updateRepairOrderStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) }),
   "repairOrders.completeRepairOrder": z
     .object({
       ...mutationBase,
       id: idArg,
       stockMovements: z.array(stockMovementRef).max(1000).optional().nullable(),
-    })
-    .passthrough(),
+    }),
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -20,5 +20,5 @@ export const avatarUpload = z
   .nullable();
 
 export const filesSchemas = {
-  "files.getFile": z.object({ id: idArg }).passthrough(),
+  "files.getFile": z.object({ id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

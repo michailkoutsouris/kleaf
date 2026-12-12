@@ -5,8 +5,7 @@ import { MOVEMENT_PLATE_MAX, LIST_MAX } from "../field-limits";
 
 export const checkInLogSchemas = {
   "checkInLog.listEntries": z
-    .object({ limit: pageSize(LIST_MAX.checkInLog) })
-    .passthrough(),
+    .object({ limit: pageSize(LIST_MAX.checkInLog) }),
   "checkInLog.addEntry": z
     .object({
       ...mutationBase,
@@ -15,8 +14,7 @@ export const checkInLogSchemas = {
       entryType: z.enum(CHECK_IN_ENTRY_TYPES.values),
       checkedInAt: z.number().int().positive().optional().nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
-  "checkInLog.closeEntry": z.object({ ...mutationBase, id: idArg }).passthrough(),
+    }),
+  "checkInLog.closeEntry": z.object({ ...mutationBase, id: idArg }),
   "checkInLog.deleteEntry": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

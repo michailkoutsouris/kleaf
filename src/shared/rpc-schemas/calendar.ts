@@ -21,16 +21,14 @@ const upsertCalendarEvent = z
     recurrence: recurrenceArg.optional().nullable(),
     newCalendarTitle: z.string().trim().max(CALENDAR_MAX.title).optional().nullable(),
     newCalendarColor: keyText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const calendarSchemas = {
   "calendar.listCalendarPageData": z
     .object({
       from: dateTime.optional().nullable(),
       to: dateTime.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
   "calendar.deleteCalendarEvent": deleteArgs,
   "calendar.upsertCalendar": z
@@ -40,7 +38,6 @@ export const calendarSchemas = {
       title: z.string().trim().min(1, "Calendar name is required.").max(CALENDAR_MAX.title),
       color: keyText.optional().nullable(),
       defaultVisible: z.boolean().optional(),
-    })
-    .passthrough(),
+    }),
   "calendar.deleteCalendar": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

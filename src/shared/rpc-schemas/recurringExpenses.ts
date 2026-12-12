@@ -14,14 +14,12 @@ const upsert = z
     nextDueDate: calendarDate,
     isActive: z.boolean().optional(),
     notes: longText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const recurringExpensesSchemas = {
   "recurringExpenses.listRecurringExpenses": noArgs,
   "recurringExpenses.upsertRecurringExpense": upsert,
   "recurringExpenses.deleteRecurringExpense": deleteArgs,
   "recurringExpenses.generateRecurringExpenseBill": z
-    .object({ ...mutationBase, id: idArg, billId: shortText.optional() })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, billId: shortText.optional() }),
 } satisfies RpcTable<z.ZodTypeAny>;

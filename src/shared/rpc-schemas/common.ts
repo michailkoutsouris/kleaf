@@ -3,7 +3,7 @@
 // Philosophy: the schema is the one home of a field's type, bounds, enum,
 // trimming and "is required" (with its message); the handler takes what passes
 // as given. Business formats the window alone checks (email shape, phone
-// format, country spelling) stay out. Every object schema uses .passthrough() so a
+// format, country spelling) stay out. Every object schema uses  so a
 // field a schema missed is never silently stripped (handlers read explicit
 // fields and never spread raw args into the DB, so extra keys are inert).
 import { isEmailAddress } from "../mailto";
@@ -40,8 +40,7 @@ export const mutationBase = {
  * record with no guard ignores it).
  */
 export const deleteArgs = z
-  .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
-  .passthrough();
+  .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() });
 
 /** A key, code, colour, time or zone name the window takes from a list or a picker; never typed prose. */
 export const keyText = z.string().max(100);
@@ -165,8 +164,8 @@ export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
 /** A list's page size, at most `max`; the handler takes it as given and fills in its own default when left out. */
 export const pageSize = (max: number) => z.number().int().min(1).max(max).optional();
 
-/** An args object with no expected fields (still passthrough for safety). */
-export const noArgs = z.object({}).passthrough();
+/** An args object with no expected fields; anything sent is dropped. */
+export const noArgs = z.object({});
 
 // A file the import wizard read: its rows (the header row left out) as text
 // cells, and the column each field takes. The wizard refuses files over the
@@ -183,8 +182,8 @@ export function importSchemas(fields: readonly ImportField[], extra: z.ZodRawSha
     ...extra,
   };
   return {
-    preview: z.object(request).passthrough(),
-    import: z.object({ ...mutationBase, ...request }).passthrough(),
+    preview: z.object(request),
+    import: z.object({ ...mutationBase, ...request }),
   };
 }
 

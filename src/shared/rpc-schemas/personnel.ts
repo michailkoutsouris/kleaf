@@ -78,7 +78,6 @@ const upsertPersonnel = z
     emergencyContactPhone: phoneArg,
     notes: notesText.optional().nullable(),
   })
-  .passthrough()
   .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
 
 export const personnelSchemas = {

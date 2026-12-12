@@ -27,8 +27,7 @@ const upsertCustomer = z
     creditLimit: amount.optional().nullable(),
     // A tax group from settings that overrides the items' groups (an exempt one marks the customer exempt).
     taxGroupId,
-  })
-  .passthrough();
+  });
 
 const customerImport = importSchemas(CUSTOMER_IMPORT_FIELDS);
 
@@ -36,8 +35,8 @@ export const customersSchemas = {
   "customers.getImportPreview": customerImport.preview,
   "customers.importCustomers": customerImport.import,
   "customers.listCustomers": noArgs,
-  "customers.getCustomer": z.object({ id: optionalIdArg }).passthrough(),
-  "customers.getCreditStatus": z.object({ customerId: idArg }).passthrough(),
+  "customers.getCustomer": z.object({ id: optionalIdArg }),
+  "customers.getCreditStatus": z.object({ customerId: idArg }),
   "customers.upsertCustomer": upsertCustomer,
   "customers.deleteCustomer": deleteArgs,
   "customers.updateCustomerAvatar": z
@@ -45,6 +44,5 @@ export const customersSchemas = {
       ...mutationBase,
       id: idArg,
       file: avatarUpload,
-    })
-    .passthrough(),
+    }),
 } satisfies RpcTable<z.ZodTypeAny>;

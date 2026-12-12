@@ -33,7 +33,6 @@ const upsertRegisterClosure = z
     openingCash: amount.optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  .passthrough()
   .refine(...salesAddUp);
 
 export const registerClosuresSchemas = {

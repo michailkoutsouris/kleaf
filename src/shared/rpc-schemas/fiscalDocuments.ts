@@ -16,11 +16,10 @@ const upsert = z
     saleId: optionalIdArg,
     invoiceId: optionalIdArg,
   })
-  .passthrough()
   .refine((args) => !(args.saleId && args.invoiceId), { message: "A fiscal document covers a sale or a business document, not both" });
 
 export const fiscalDocumentsSchemas = {
-  "fiscalDocuments.listFiscalDocuments": z.object({ saleId: optionalIdArg, invoiceId: optionalIdArg }).passthrough(),
+  "fiscalDocuments.listFiscalDocuments": z.object({ saleId: optionalIdArg, invoiceId: optionalIdArg }),
   "fiscalDocuments.upsertFiscalDocument": upsert,
   "fiscalDocuments.deleteFiscalDocument": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

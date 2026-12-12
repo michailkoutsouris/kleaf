@@ -5,5 +5,5 @@ import type { RpcTable } from "../rpc-catalogue";
 export const receivablesSchemas = {
   "receivables.getAging": noArgs,
   // The document language the reminder is written in.
-  "receivables.getReminder": z.object({ customerId: idArg, language: z.enum(LANGUAGE_CODES) }).passthrough(),
+  "receivables.getReminder": z.object({ customerId: idArg, language: z.enum(LANGUAGE_CODES) }),
 } satisfies RpcTable<z.ZodTypeAny>;

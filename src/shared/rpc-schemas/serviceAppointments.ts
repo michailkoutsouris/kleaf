@@ -29,16 +29,13 @@ const upsertServiceAppointment = z
     appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  .passthrough()
   .refine(...inOrder("scheduledStart", "scheduledEnd", "End time must be after start time"));
 
 export const serviceAppointmentsSchemas = {
   "serviceAppointments.listServiceAppointments": z
-    .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() })
-    .passthrough(),
+    .object({ status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable() }),
   "serviceAppointments.getServiceAppointment": z
-    .object({ id: optionalIdArg })
-    .passthrough(),
+    .object({ id: optionalIdArg }),
   // A staff member's free slots on the internal schedule, from..to (business dates).
   "serviceAppointments.getAvailableSlots": z
     .object({
@@ -48,14 +45,11 @@ export const serviceAppointmentsSchemas = {
       from: calendarDate.optional().nullable(),
       to: calendarDate.optional().nullable(),
       excludeAppointmentId: optionalIdArg,
-    })
-    .passthrough(),
+    }),
   "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
   "serviceAppointments.deleteServiceAppointment": deleteArgs,
   "serviceAppointments.updateServiceAppointmentStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) }),
   "serviceAppointments.convertAppointmentToRepairOrder": z
-    .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, repairOrderId: optionalIdArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -27,7 +27,7 @@ export const saleItem = z
     // The serials or lots the line takes of the one tracked item it sells.
     serials: z.array(z.string().max(TRACKING_CODE_MAX)).max(2000).optional().nullable(),
     lots: z
-      .array(z.object({ lotNumber: z.string().min(1).max(TRACKING_CODE_MAX), quantity: z.number() }).passthrough())
+      .array(z.object({ lotNumber: z.string().min(1).max(TRACKING_CODE_MAX), quantity: z.number() }))
       .max(500)
       .optional()
       .nullable(),
@@ -36,7 +36,6 @@ export const saleItem = z
     stockMovementId: optionalIdArg,
     stockReversalMovementId: optionalIdArg,
   })
-  .passthrough()
   .refine(...discountWithinLine);
 
 const upsertCustomerSale = z
@@ -52,8 +51,7 @@ const upsertCustomerSale = z
     paidAmount: money.optional(),
     notes: notesText.optional().nullable(),
     items: z.array(saleItem).min(1, "Add at least one product or service").max(1000),
-  })
-  .passthrough();
+  });
 
 export const customerSalesSchemas = {
   "customerSales.listCustomerSales": noArgs,

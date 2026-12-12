@@ -14,12 +14,11 @@ export const quoteLine = z
     discountAmount: money.optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const quotesSchemas = {
   "quotes.listQuotes": noArgs,
-  "quotes.getQuote": z.object({ id: optionalIdArg }).passthrough(),
+  "quotes.getQuote": z.object({ id: optionalIdArg }),
   "quotes.upsertQuote": z
     .object({
       ...mutationBase,
@@ -32,11 +31,9 @@ export const quotesSchemas = {
       language: z.enum(LANGUAGE_CODES).optional().nullable(),
       notes: notesText.optional().nullable(),
       items: z.array(quoteLine).max(1000).optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "quotes.updateQuoteStatus": z
-    .object({ ...mutationBase, id: idArg, status: z.enum(QUOTE_STATUSES.values) })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg, status: z.enum(QUOTE_STATUSES.values) }),
   "quotes.deleteQuote": deleteArgs,
   "quotes.convertToSale": z
     .object({
@@ -44,6 +41,5 @@ export const quotesSchemas = {
       id: idArg,
       saleDate: calendarDate.optional().nullable(),
       paymentMethod: z.enum(PAYMENT_METHODS.values).optional().nullable(),
-    })
-    .passthrough(),
+    }),
 } satisfies RpcTable<z.ZodTypeAny>;

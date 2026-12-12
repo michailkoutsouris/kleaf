@@ -22,8 +22,7 @@ export const settingsSchemas = {
         .refine((code) => normalizeCurrencyCode(code) !== null, "must be an ISO 4217 currency code")
         .optional()
         .nullable(),
-    })
-    .passthrough(),
+    }),
   // The internal schedule's rules (settings.data.schedule).
   "settings.updateScheduleSettings": z
     .object({
@@ -53,28 +52,24 @@ export const settingsSchemas = {
             open: z.boolean().optional(),
             from: keyText.optional(),
             to: keyText.optional(),
-          }).passthrough(),
+          }),
         )
         .optional()
         .nullable(),
-    })
-    .passthrough(),
+    }),
   "settings.updateProcurementSettings": z
     .object({
       ...mutationBase,
       poApprovalThreshold: amount.nullable().optional(),
-    })
-    .passthrough(),
+    }),
   "settings.updateTimeZone": z
     .object({
       ...mutationBase,
       timeZone: keyText.refine(isTimeZone, "Unknown time zone"),
-    })
-    .passthrough(),
+    }),
   // Any of the settings the country preset seeded; each one given replaces it.
   "settings.updateCountrySettings": z
-    .object({ ...mutationBase, ...countrySettingsSchema.omit({ country: true }).partial().shape })
-    .passthrough(),
+    .object({ ...mutationBase, ...countrySettingsSchema.omit({ country: true }).partial().shape }),
   // One kind's document series: its prefix (letters, digits and - / . _; empty for none) and yearly restart.
   "settings.saveDocumentSeries": z
     .object({
@@ -82,17 +77,15 @@ export const settingsSchemas = {
       kind: z.enum(DOCUMENT_KINDS),
       prefix: z.string().trim().max(DOCUMENT_PREFIX_MAX).regex(/^[\p{L}\p{N}/._-]*$/u, "Use letters, digits and - / . _ only"),
       yearlyReset: z.boolean(),
-    })
-    .passthrough(),
+    }),
   // One tax code or group, added or replacing the one with its id.
-  "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCodeSettings.shape }).passthrough(),
-  "settings.saveTaxGroup": z.object({ ...mutationBase, ...taxGroupSettings.shape, isDefault: z.boolean().optional() }).passthrough(),
+  "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCodeSettings.shape }),
+  "settings.saveTaxGroup": z.object({ ...mutationBase, ...taxGroupSettings.shape, isDefault: z.boolean().optional() }),
   "settings.updatePaymentSettings": z
     .object({
       ...mutationBase,
       iban: ibanField.optional().nullable(),
       beneficiary: z.string().max(PAYMENT_ACCOUNT_MAX.beneficiary).optional().nullable(),
       bic: z.string().max(PAYMENT_ACCOUNT_MAX.bic).optional().nullable(),
-    })
-    .passthrough(),
+    }),
 } satisfies RpcTable<z.ZodTypeAny>;

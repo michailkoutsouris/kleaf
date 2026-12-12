@@ -14,7 +14,7 @@ import {
 } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 
-const productIdArgs = z.object({ productId: idArg }).passthrough();
+const productIdArgs = z.object({ productId: idArg });
 
 const upsertProductComponent = z
   .object({
@@ -26,8 +26,7 @@ const upsertProductComponent = z
     unitCost: money.optional().nullable(),
     wastePercent: quantity.optional().nullable(),
     notes: mediumText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const upsertBundleComponent = z
   .object({
@@ -37,8 +36,7 @@ const upsertBundleComponent = z
     childProductId: idArg,
     quantityRequired: quantity.optional().nullable(),
     notes: notesText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const upsertProductSupplier = z
   .object({
@@ -47,26 +45,21 @@ const upsertProductSupplier = z
     productId: idArg,
     ...supplierLinkFields,
     notes: mediumText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const productCatalogLinksSchemas = {
   "productComponents.listProductComponents": productIdArgs,
   "productComponents.upsertProductComponent": upsertProductComponent,
   "productComponents.deleteProductComponent": z
-    .object({ ...mutationBase, productId: idArg, componentId: idArg })
-    .passthrough(),
+    .object({ ...mutationBase, productId: idArg, componentId: idArg }),
   "productBundles.listBundleComponents": productIdArgs,
   "productBundles.upsertBundleComponent": upsertBundleComponent,
   "productBundles.deleteBundleComponent": z
-    .object({ ...mutationBase, productId: idArg, componentId: idArg })
-    .passthrough(),
+    .object({ ...mutationBase, productId: idArg, componentId: idArg }),
   "productSuppliers.listProductSuppliers": productIdArgs,
   "productSuppliers.listSupplierProducts": z
-    .object({ supplierId: idArg })
-    .passthrough(),
+    .object({ supplierId: idArg }),
   "productSuppliers.upsertProductSupplier": upsertProductSupplier,
   "productSuppliers.deleteProductSupplier": z
-    .object({ ...mutationBase, productId: idArg, linkId: idArg })
-    .passthrough(),
+    .object({ ...mutationBase, productId: idArg, linkId: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

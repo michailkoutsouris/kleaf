@@ -4,11 +4,10 @@ import type { RpcTable } from "../rpc-catalogue";
 import { LEAD_MAX, NOTES_MAX } from "../field-limits";
 
 export const crmSchemas = {
-  "crm.listLeads": z.object({ stage: z.enum(LEAD_STAGES.values).optional().nullable() }).passthrough(),
-  "crm.listActivities": z.object({ leadId: idArg }).passthrough(),
+  "crm.listLeads": z.object({ stage: z.enum(LEAD_STAGES.values).optional().nullable() }),
+  "crm.listActivities": z.object({ leadId: idArg }),
   "crm.listDueFollowUps": z
-    .object({ onOrBefore: calendarDate })
-    .passthrough(),
+    .object({ onOrBefore: calendarDate }),
   "crm.upsertLead": z
     .object({
       ...mutationBase,
@@ -23,16 +22,14 @@ export const crmSchemas = {
       valueEstimate: money.optional().nullable(),
       nextFollowUpAt: calendarDate.optional().nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "crm.updateLeadStage": z
     .object({
       ...mutationBase,
       id: idArg,
       stage: z.enum(LEAD_STAGES.values),
       lostReason: shortText.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "crm.addActivity": z
     .object({
       ...mutationBase,
@@ -40,8 +37,7 @@ export const crmSchemas = {
       kind: z.enum(LOGGED_LEAD_ACTIVITY_KINDS),
       body: z.string().trim().min(1, "Say what happened.").max(NOTES_MAX),
       happenedAt: z.number().optional().nullable(),
-    })
-    .passthrough(),
-  "crm.convertLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
+    }),
+  "crm.convertLead": z.object({ ...mutationBase, id: idArg }),
   "crm.deleteLead": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

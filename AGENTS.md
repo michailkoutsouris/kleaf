@@ -1508,6 +1508,9 @@ the app, and the dashboard and module pages show it).
    area/`agent: false`/`money`/`getter`), then spread the module's handler
    table (`satisfies RpcTable<RpcHandler>`) into `localRpcHandlers` in
    `routes/registry.ts` and its schema table into `src/shared/rpc-schemas/index.ts`.
+   An args schema is a plain `z.object` (never `.passthrough()`): a field it
+   does not declare is dropped before the handler runs, so a handler reads
+   only what its schema names, and the window's `RpcArgs` is exactly that.
 4. Test it in `service/tests/local/*.test.ts`, each on a fresh business file
    (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
    `{ writable: true }` seeds rows directly). Take `call`/`mutate` (or

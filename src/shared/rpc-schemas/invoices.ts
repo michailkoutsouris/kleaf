@@ -36,18 +36,17 @@ const createRepairOrderInvoice = z
     // Idempotency id-mapping hints; normalizePublicId would throw on a
     // missing member field, so both are required inside each entry.
     customerSaleItems: z
-      .array(z.object({ repairOrderItemId: idArg, itemId: idArg }).passthrough())
+      .array(z.object({ repairOrderItemId: idArg, itemId: idArg }))
       .max(1000)
       .optional()
       .nullable(),
     stockMovements: z
-      .array(z.object({ repairOrderItemId: idArg, movementId: idArg }).passthrough())
+      .array(z.object({ repairOrderItemId: idArg, movementId: idArg }))
       .max(1000)
       .optional()
       .nullable(),
     invoiceId: optionalIdArg,
-  })
-  .passthrough();
+  });
 
 const createVehicleSaleInvoice = z
   .object({
@@ -65,8 +64,7 @@ const createVehicleSaleInvoice = z
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
     invoiceId: optionalIdArg,
-  })
-  .passthrough();
+  });
 
 const createVehicleRentalInvoice = z
   .object({
@@ -79,18 +77,16 @@ const createVehicleRentalInvoice = z
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
     invoiceId: optionalIdArg,
-  })
-  .passthrough();
+  });
 
 export const invoicesSchemas = {
   "invoices.listInvoices": noArgs,
-  "invoices.getInvoice": z.object({ id: optionalIdArg }).passthrough(),
+  "invoices.getInvoice": z.object({ id: optionalIdArg }),
   "invoices.deleteInvoice": deleteArgs,
   "invoices.updateInvoiceLanguage": z
-    .object({ ...mutationBase, id: idArg, language: z.enum(LANGUAGE_CODES) })
-    .passthrough(),
-  "invoices.createCustomerSaleInvoice": z.object(createBase).passthrough(),
-  "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
+    .object({ ...mutationBase, id: idArg, language: z.enum(LANGUAGE_CODES) }),
+  "invoices.createCustomerSaleInvoice": z.object(createBase),
+  "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
   "invoices.createDeliveryNote": z
     .object({
@@ -106,15 +102,13 @@ export const invoicesSchemas = {
       dispatchDate: calendarDate.optional().nullable(),
       dispatchTime: keyText.optional().nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "invoices.updateDeliveryStatus": z
     .object({
       ...mutationBase,
       id: idArg,
       status: z.enum(DELIVERY_STATUSES.values),
-    })
-    .passthrough(),
+    }),
   // Credit note: id = the credited invoice's publicId; everything else is
   // copied from the original (lines, totals, customer snapshot).
   "invoices.createCreditNote": z
@@ -125,8 +119,7 @@ export const invoicesSchemas = {
       language,
       issueDate: calendarDate.optional().nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "invoices.createRepairOrderInvoice": createRepairOrderInvoice,
   "invoices.createVehicleSaleInvoice": createVehicleSaleInvoice,
   "invoices.createVehicleRentalInvoice": createVehicleRentalInvoice,

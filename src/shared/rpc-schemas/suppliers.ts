@@ -19,8 +19,7 @@ export const supplierContact = z
     mobile: phoneArg,
     isPrimary: z.boolean().optional(),
     notes: z.string().trim().max(LINE_MAX.notes).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const upsertSupplier = z
   .object({
@@ -46,8 +45,7 @@ export const upsertSupplier = z
     notes: notesText.optional().nullable(),
     status: activeStatus,
     contacts: z.array(supplierContact).max(1000).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const supplierImport = importSchemas(SUPPLIER_IMPORT_FIELDS);
 
@@ -56,20 +54,18 @@ const listSuppliers = z
     q: shortText.optional().nullable(),
     limit: pageSize(LIST_MAX.suppliers),
     status: activeStatus,
-  })
-  .passthrough();
+  });
 
 export const suppliersSchemas = {
   "suppliers.listSuppliers": listSuppliers,
-  "suppliers.getSupplier": z.object({ id: optionalIdArg }).passthrough(),
+  "suppliers.getSupplier": z.object({ id: optionalIdArg }),
   "suppliers.upsertSupplier": upsertSupplier,
   "suppliers.updateSupplierAvatar": z
     .object({
       ...mutationBase,
       id: idArg,
       file: avatarUpload,
-    })
-    .passthrough(),
+    }),
   "suppliers.getImportPreview": supplierImport.preview,
   "suppliers.importSuppliers": supplierImport.import,
   "suppliers.deleteSupplier": deleteArgs,

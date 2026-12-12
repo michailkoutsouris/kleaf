@@ -3,9 +3,8 @@ import { idArg, mutationBase, pageSize, z } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 
 export const activitySchemas = {
-  "activity.list": z.object({ limit: pageSize(LIST_MAX.activity), entityId: idArg.optional() }).passthrough(),
-  "activity.reverseAnalyze": z.object({ id: idArg }).passthrough(),
+  "activity.list": z.object({ limit: pageSize(LIST_MAX.activity), entityId: idArg.optional() }),
+  "activity.reverseAnalyze": z.object({ id: idArg }),
   "activity.reverse": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+    .object({ ...mutationBase, id: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

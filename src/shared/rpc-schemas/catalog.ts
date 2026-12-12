@@ -33,8 +33,7 @@ export const manualTemplate = z
     vatRate: percent.optional().nullable(),
     unitLabel: unitLabel.optional().nullable(),
     description: z.string().trim().max(CATALOG_ITEM_MAX.templateDescription).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const upsertCatalogItem = z
   .object({
@@ -60,8 +59,7 @@ const upsertCatalogItem = z
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
     notes: notesText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const catalogImport = importSchemas(
   CATALOG_IMPORT_FIELDS,
@@ -77,13 +75,12 @@ export const catalogImportCells = z
     unit: z.string().max(CATALOG_ITEM_MAX.unitLabel),
     notes: notesText,
   })
-  .partial()
-  .passthrough();
+  .partial();
 
 export const catalogSchemas = {
-  "catalog.listTemplates": z.object(templateSearch).passthrough(),
+  "catalog.listTemplates": z.object(templateSearch),
   "catalog.listCatalogItems": noArgs,
-  "catalog.getCatalogItem": z.object({ id: optionalIdArg }).passthrough(),
+  "catalog.getCatalogItem": z.object({ id: optionalIdArg }),
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.getImportPreview": catalogImport.preview,
   "catalog.importCatalogItems": catalogImport.import,

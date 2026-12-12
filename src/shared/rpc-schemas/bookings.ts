@@ -34,12 +34,11 @@ const upsertBooking = z
     grossRevenue: amount.optional().nullable(),
     bookingStatus: z.enum(BOOKING_STATUSES.values).optional().nullable(),
   })
-  .passthrough()
   .refine(...inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date"));
 
 export const bookingsSchemas = {
   "bookings.listBookings": noArgs,
-  "bookings.getBooking": z.object({ id: optionalIdArg }).passthrough(),
+  "bookings.getBooking": z.object({ id: optionalIdArg }),
   "bookings.upsertBooking": upsertBooking,
   "bookings.deleteBooking": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

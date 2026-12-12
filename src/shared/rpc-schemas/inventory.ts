@@ -13,7 +13,7 @@ export const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nu
 /** A stock threshold or quantity the owner types: none or more, within an amount's bound. */
 const stockLevel = z.number().min(0).max(QUANTITY.max);
 
-export const itemSupplierLink = z.object(supplierLinkFields).passthrough();
+export const itemSupplierLink = z.object(supplierLinkFields);
 
 const upsertInventoryItem = z
   .object({
@@ -45,20 +45,20 @@ const upsertInventoryItem = z
     notes: notesText.optional().nullable(),
     status: activeStatus,
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const openingStockImport = importSchemas(OPENING_STOCK_IMPORT_FIELDS);
 
 /** An opening stock row's text cells, bounded as an inventory item save bounds them. */
 export const openingStockCells = z
   .object({ sku: z.string().max(INVENTORY_ITEM_MAX.sku), name: z.string().max(INVENTORY_ITEM_MAX.name), unit: z.string().max(INVENTORY_ITEM_MAX.unit) })
-  .partial()
-  .passthrough();
+  .partial();
 
 const createStockMovement = z
   .object({
     ...mutationBase,
+    // The movement's own id, so a resend of the same movement is not booked twice.
+    id: optionalIdArg,
     itemId: idArg,
     movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
     quantity: quantity.optional().nullable(),
@@ -74,14 +74,13 @@ const createStockMovement = z
           lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
-        }).passthrough(),
+        }),
       )
       .max(500)
       .optional()
       .nullable(),
     notes: notesText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const stockCountItem = z
   .object({
@@ -92,8 +91,7 @@ const stockCountItem = z
     countItemId: idArg, // used verbatim as the count-item publicId
     movementId: optionalIdArg,
     notes: notesText.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const reconcileStockCount = z
   .object({
@@ -107,8 +105,7 @@ const reconcileStockCount = z
     notes: notesText.optional().nullable(),
     // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const listItems = z
   .object({
@@ -118,8 +115,7 @@ const listItems = z
     supplierId: optionalIdArg,
     status: activeStatus,
     lowStock: z.boolean().optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const inventorySchemas = {
   "inventory.listInventoryCategories": noArgs,
@@ -137,18 +133,16 @@ export const inventorySchemas = {
         .max(999_999, "Sort order is too large")
         .optional()
         .nullable(),
-    })
-    .passthrough(),
+    }),
   "inventory.deleteInventoryCategory": deleteArgs,
   "inventory.listInventoryItems": listItems,
-  "inventory.getInventoryItem": z.object({ id: optionalIdArg }).passthrough(),
+  "inventory.getInventoryItem": z.object({ id: optionalIdArg }),
   "inventory.upsertInventoryItem": upsertInventoryItem,
   "inventory.getOpeningStockImportPreview": openingStockImport.preview,
   "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": deleteArgs,
   "inventory.listStockMovements": z
-    .object({ itemId: optionalIdArg, limit: pageSize(LIST_MAX.stockMovements) })
-    .passthrough(),
+    .object({ itemId: optionalIdArg, limit: pageSize(LIST_MAX.stockMovements) }),
   "inventory.createStockMovement": createStockMovement,
   // Inter-location transfer: source item + destination location + quantity.
   "inventory.transferStock": z
@@ -164,18 +158,16 @@ export const inventorySchemas = {
           lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
-        }).passthrough(),
+        }),
       )
       .max(500)
       .optional()
       .nullable(),
       notes: notesText.optional().nullable(),
-    })
-    .passthrough(),
-  "inventory.listStockCounts": z.object({ limit: pageSize(LIST_MAX.stockCounts) }).passthrough(),
+    }),
+  "inventory.listStockCounts": z.object({ limit: pageSize(LIST_MAX.stockCounts) }),
   "inventory.listCountDueItems": z
-    .object({ days: z.number().int().min(1).max(365).optional() })
-    .passthrough(),
+    .object({ days: z.number().int().min(1).max(365).optional() }),
   "inventory.reconcileStockCount": reconcileStockCount,
   "inventory.listLowStockItems": noArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

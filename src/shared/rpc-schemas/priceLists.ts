@@ -10,8 +10,7 @@ const tier = z
     catalogItemId: idArg,
     minQuantity: quantity.optional(),
     unitPrice: linePrice,
-  })
-  .passthrough();
+  });
 
 export const priceListsSchemas = {
   "priceLists.listPriceLists": noArgs,
@@ -19,10 +18,9 @@ export const priceListsSchemas = {
     .object({
       customerId: optionalIdArg,
       lines: z
-        .array(z.object({ catalogItemId: optionalIdArg, quantity: z.number().optional() }).passthrough())
+        .array(z.object({ catalogItemId: optionalIdArg, quantity: z.number().optional() }))
         .max(1000),
-    })
-    .passthrough(),
+    }),
   "priceLists.upsertPriceList": z
     .object({
       ...mutationBase,
@@ -33,7 +31,6 @@ export const priceListsSchemas = {
       pricesIncludeTax: z.boolean().optional(),
       notes: notesText.optional().nullable(),
       items: z.array(tier).max(2000).optional().nullable(),
-    })
-    .passthrough(),
+    }),
   "priceLists.deletePriceList": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

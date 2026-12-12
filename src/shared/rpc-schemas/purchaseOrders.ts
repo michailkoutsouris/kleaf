@@ -15,8 +15,7 @@ const listPurchaseOrders = z
     status,
     from: calendarDate.optional().nullable(),
     to: calendarDate.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const orderLineItem = z
   .object({
@@ -28,8 +27,7 @@ export const orderLineItem = z
     discountPercent: percent.optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const upsertPurchaseOrder = z
   .object({
@@ -55,8 +53,7 @@ const upsertPurchaseOrder = z
     discountAmount: amount.optional().nullable(),
     paidAmount: money.optional().nullable(),
     currency: z.string().trim().max(CURRENCY_MAX).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const receiveItem = z
   .object({
@@ -71,14 +68,13 @@ export const receiveItem = z
           lotNumber: z.string().min(1).max(TRACKING_CODE_MAX),
           quantity: z.number(),
           expiryDate: calendarDate.optional().nullable(),
-        }).passthrough(),
+        }),
       )
       .max(500)
       .optional()
       .nullable(),
     notes: lineText.notes.optional().nullable(),
-  })
-  .passthrough();
+  });
 
 const receivePurchaseOrder = z
   .object({
@@ -87,12 +83,11 @@ const receivePurchaseOrder = z
     receiptId: optionalIdArg,
     notes: notesText.optional().nullable(),
     items: z.array(receiveItem).max(1000).optional().nullable(),
-  })
-  .passthrough();
+  });
 
 export const purchaseOrdersSchemas = {
   "purchaseOrders.listPurchaseOrders": listPurchaseOrders,
-  "purchaseOrders.getPurchaseOrder": z.object({ id: optionalIdArg }).passthrough(),
+  "purchaseOrders.getPurchaseOrder": z.object({ id: optionalIdArg }),
   "purchaseOrders.upsertPurchaseOrder": upsertPurchaseOrder,
   "purchaseOrders.updatePurchaseOrderStatus": z
     .object({
@@ -100,9 +95,8 @@ export const purchaseOrdersSchemas = {
       id: idArg,
       // Written verbatim via String(args.status) — require a real value.
       status: z.enum(PURCHASE_ORDER_STATUSES.values),
-    })
-    .passthrough(),
-  "purchaseOrders.approvePurchaseOrder": z.object({ ...mutationBase, id: idArg }).passthrough(),
+    }),
+  "purchaseOrders.approvePurchaseOrder": z.object({ ...mutationBase, id: idArg }),
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
   "purchaseOrders.deletePurchaseOrder": deleteArgs,
   // Replenishment: optional item scope + location; server finds low-stock.
@@ -112,6 +106,5 @@ export const purchaseOrdersSchemas = {
       itemIds: z.array(idArg).max(1000).optional().nullable(),
       locationId: optionalIdArg,
       currency: z.string().max(CURRENCY_MAX).optional().nullable(),
-    })
-    .passthrough(),
+    }),
 } satisfies RpcTable<z.ZodTypeAny>;

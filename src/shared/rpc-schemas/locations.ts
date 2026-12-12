@@ -22,12 +22,11 @@ const upsertLocation = z
     notes: notesText.optional().nullable(),
     // true makes this the default location; the default is never unset directly.
     isDefault: z.boolean().optional(),
-  })
-  .passthrough();
+  });
 
 export const locationsSchemas = {
   "locations.listLocations": noArgs,
-  "locations.getLocation": z.object({ id: idArg }).passthrough(),
+  "locations.getLocation": z.object({ id: idArg }),
   "locations.upsertLocation": upsertLocation,
   "locations.deleteLocation": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

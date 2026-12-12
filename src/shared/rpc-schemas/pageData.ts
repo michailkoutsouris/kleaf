@@ -9,8 +9,7 @@ import type { RpcTable } from "../rpc-catalogue";
 
 // The 'This week' tiles count the calendar week from the window's first weekday (0 Sunday … 6 Saturday).
 const weekArgs = z
-  .object({ weekStartsOn: z.number().int().min(0).max(6).default(DEFAULT_WEEK_STARTS_ON) })
-  .passthrough();
+  .object({ weekStartsOn: z.number().int().min(0).max(6).default(DEFAULT_WEEK_STARTS_ON) });
 
 export const pageDataSchemas = {
   "pageData.getExpensesPageData": noArgs,
@@ -20,7 +19,7 @@ export const pageDataSchemas = {
   "pageData.getProcurementPageData": noArgs,
   "pageData.getAppointmentsPageData": weekArgs,
   "pageData.getVehiclesPageData": weekArgs,
-  "pageData.getVehicleDetailPageData": z.object({ id: idArg }).passthrough(),
+  "pageData.getVehicleDetailPageData": z.object({ id: idArg }),
   "pageData.getPersonnelPageData": noArgs,
   "pageData.getAccommodationPageData": noArgs,
   "pageData.searchRecords": z.object({ query: z.string().trim().min(SEARCH_QUERY_LIMITS.min).max(SEARCH_QUERY_LIMITS.max) }),

@@ -11,5 +11,5 @@ const issuerFields = Object.fromEntries(
 
 export const businessProfileSchemas = {
   "businessProfile.getBusinessProfile": noArgs,
-  "businessProfile.saveBusinessProfile": z.object({ ...mutationBase, ...issuerFields }).passthrough(),
+  "businessProfile.saveBusinessProfile": z.object({ ...mutationBase, ...issuerFields }),
 } satisfies RpcTable<z.ZodTypeAny>;
