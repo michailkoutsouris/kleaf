@@ -1578,6 +1578,12 @@ it from source. The service bundle goes to `service/build/desktop/` so its
 migrations folder and packages (the SQLite addon is never bundled) resolve as
 from `service/src/local`. `bun run test:desktop` runs the Playwright Electron
 suite in `desktop/e2e/` (English UI; `KLEAF_USER_DATA_DIR` isolates a run).
+The harness lives in `desktop/e2e/app.ts` and specs never copy it: `rpc` /
+`mutate` (typed by the RPC catalogue), `watchApiFailures`, `tableRow`,
+`moveStatus`, `pickOption`, `pickDate`, `rowAction`, `ISSUER_PROFILE` (a
+complete business profile for issuing documents), `makeSampleBusiness` and
+`SAMPLE_PASSPHRASE` (from `service/src/local/sample-passphrase.ts`, which
+the sample generator imports too).
 
 **Packaging** (`bun run desktop:package`, add `--x64` or `--arm64`): `node
 desktop/build.mjs desktop/build/app` stages the app with the repository's

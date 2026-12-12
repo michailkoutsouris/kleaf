@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -23,13 +23,7 @@ type Expense = { id: string; name: string; amount: number; date: string };
 test("the owner lists, creates and edits expenses, sees the due recurring expense and posts it with one click", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Expenses Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   await mutate(page, "suppliers.upsertSupplier", { name: "Utility Co" });
   const { timeZone } = (await rpc(page, "settings.getSettings")) as { timeZone: string };

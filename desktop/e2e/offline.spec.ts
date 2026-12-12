@@ -7,12 +7,10 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { holdToConfirm, addCustomer, callDesktop, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, workspace } from "./app";
+import { addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, callDesktop, clickMenu, createBusinessFile, goTo, holdToConfirm, internetSockets, ISSUER_PROFILE, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, watchApiFailures, workspace } from "./app";
 import { APP_ORIGIN } from "../layout.mjs";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
-
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 let page: Page;
@@ -405,13 +403,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 test("a sale recorded in the window takes stock, and its payment reminder is a letter saved for an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
-    // Any failed API call is a fault.
-    const failures: string[] = [];
-    page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400) {
-        failures.push(`${response.status()} ${response.url()}`);
-      }
-    });
+    const failures = watchApiFailures(page);
     await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
     const steel = await mutate(page, "inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100 });
     const widget = await mutate(page, "catalog.upsertCatalogItem", {
@@ -581,15 +573,9 @@ const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟ�
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Invoice Test.kleaf"));
-    // Any failed API call is a fault.
-    const failures: string[] = [];
-    page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400) {
-        failures.push(`${response.status()} ${response.url()}`);
-      }
-    });
+    const failures = watchApiFailures(page);
     await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
-    await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+    await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
     const customer = await mutate(page, "customers.upsertCustomer", { customerType: "business", fullName: "Иван Петров", email: "ivan@example.test", country: "BGR" });
     const lines = ["Widget repair", "Συντήρηση λέβητα", "Ремонт двигателя"];
     const items = [];
@@ -688,7 +674,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Documents Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
-    await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+    await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
     const item = await mutate(page, "catalog.upsertCatalogItem", { customName: "Επισκευή λέβητα", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Επισκευή λέβητα" } });
     await mutate(page, "customerSales.upsertCustomerSale", {

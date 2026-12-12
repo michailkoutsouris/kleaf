@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, pickDate, rowAction, rpc, workspace } from "./app";
+import { choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, pickDate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -19,24 +19,16 @@ test.afterEach(async () => {
 });
 
 /** The row of the table that shows `text`. */
-const row = (text: string) => page.getByRole("row").filter({ hasText: text });
-
 test("the owner records stock into a lot with an expiry date, looks up a serial and reconciles a due stock count", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Tracking Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
   await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
   await mutate(page, "inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50 });
   const camera = await mutate(page, "inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
   await mutate(page, "inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 2, serials: ["SN-1001", "SN-1002"] });
   await goTo(page, "/operations/inventory");
-  await expect(row("Washer")).toBeVisible();
+  await expect(tableRow(page, "Washer")).toBeVisible();
 
   // A lot-tracked item, made in the item dialog.
   await page.getByRole("button", { name: "Add item" }).first().click();
@@ -48,7 +40,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(add).toBeHidden();
 
   // 12 litres into lot L-2401, expiring 15 September 2027.
-  await row("Engine oil").getByRole("button", { name: "Adjust Stock" }).click();
+  await tableRow(page, "Engine oil").getByRole("button", { name: "Adjust Stock" }).click();
   const adjust = page.getByRole("dialog", { name: "Adjust Stock" });
   // Field ids carry a per-dialog prefix (useId); the adjustment's own quantity is the first.
   await adjust.locator('input[id$="-quantity"]').first().fill("12");
@@ -58,10 +50,10 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await pickDate(adjust.getByRole("button", { name: "Expiry date" }), "2027-09-15");
   await adjust.getByRole("button", { name: /Adjust Stock|Save/ }).last().click();
   await expect(adjust).toBeHidden();
-  await expect(row("Engine oil").getByRole("cell").filter({ hasText: /^12/ })).not.toHaveCount(0);
+  await expect(tableRow(page, "Engine oil").getByRole("cell").filter({ hasText: /^12/ })).not.toHaveCount(0);
 
   // The lot register keeps the lot with its expiry date.
-  await rowAction(page, row("Engine oil"), "Lot register");
+  await rowAction(page, tableRow(page, "Engine oil"), "Lot register");
   const lots = page.getByRole("dialog", { name: "Lot register" });
   const lot = lots.getByRole("row").filter({ hasText: "L-2401" });
   await expect(lot.getByRole("cell", { name: "12", exact: true })).toHaveCount(2); // remaining and received
@@ -70,7 +62,7 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(lots).toBeHidden();
 
   // Look up a serial: which item it is and whether it is in stock.
-  await rowAction(page, row("Camera"), "Serial register");
+  await rowAction(page, tableRow(page, "Camera"), "Serial register");
   const serials = page.getByRole("dialog", { name: "Serial register" });
   await serials.getByPlaceholder("Look up any serial number (warranty check)").fill("SN-1002");
   await serials.getByRole("button", { name: "Look up" }).click();
@@ -80,12 +72,12 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
 
   // The count-due list holds the never-counted untracked items, never the tracked ones.
   await page.getByRole("tab", { name: "Counts due" }).click();
-  await expect(row("Washer")).toContainText("Never counted");
-  await expect(row("Camera")).toHaveCount(0);
-  await expect(row("Engine oil")).toHaveCount(0);
+  await expect(tableRow(page, "Washer")).toContainText("Never counted");
+  await expect(tableRow(page, "Camera")).toHaveCount(0);
+  await expect(tableRow(page, "Engine oil")).toHaveCount(0);
 
   // Count the washers: 47 on the shelf.
-  await row("Washer").getByRole("button", { name: "Count Stock" }).click();
+  await tableRow(page, "Washer").getByRole("button", { name: "Count Stock" }).click();
   const count = page.getByRole("dialog", { name: "Stock count" });
   await count.getByLabel(/Counted Quantity/).fill("47");
   await count.getByRole("button", { name: "Reconcile Count" }).click();
@@ -103,10 +95,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   test.setTimeout(120_000);
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Tracked Sales Test.kleaf"));
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
-  });
+  const failures = watchApiFailures(page);
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   const camera = await mutate(page, "inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
   await mutate(page, "inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 3, serials: ["SN-1", "SN-2", "SN-3"] });

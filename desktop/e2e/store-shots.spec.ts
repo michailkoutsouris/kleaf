@@ -2,17 +2,14 @@
 // from this build and the sample business. Skipped unless STORE_SHOTS names the folder to write to:
 //   bun run desktop:build && STORE_SHOTS=~/Downloads/kleaf-store/screenshots \
 //     npx playwright test --config desktop/e2e/playwright.config.ts store-shots
-import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { spawnSync } from "node:child_process";
+import { test, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { LANGUAGE_CODES } from "../../src/shared/i18n-core";
-import { goTo, launch, storedPreference, storePreference, workspace } from "./app";
+import { goTo, launch, makeSampleBusiness, SAMPLE_PASSPHRASE, storedPreference, storePreference, workspace } from "./app";
 
 const OUT = process.env.STORE_SHOTS;
-const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 const PAGES: [string, string][] = [
   ["1-dashboard", "/dashboard"],
   ["2-sales", "/operations/sales"],
@@ -31,8 +28,7 @@ test("store shots", async () => {
   try {
     const file = join(space.dir, "Sample.kleaf");
     const today = new Date().toISOString().slice(0, 10);
-    const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", "--date", today], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
-    expect(made.status, made.stderr).toBe(0);
+    makeSampleBusiness(file, "--date", today);
     for (const language of LANGUAGE_CODES) {
       mkdirSync(join(OUT!, language), { recursive: true });
       let page: Page;
@@ -47,7 +43,7 @@ test("store shots", async () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       const passphrase = page.locator('input[type="password"]').first();
       await passphrase.waitFor();
-      await passphrase.fill("sample business only");
+      await passphrase.fill(SAMPLE_PASSPHRASE);
       await passphrase.press("Enter");
       await page.waitForURL(/dashboard/);
       const shot = (name: string) => page.screenshot({ path: join(OUT!, language, `${name}.png`) });

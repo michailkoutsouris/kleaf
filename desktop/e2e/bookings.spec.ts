@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, createBusinessFile, goTo, launch, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, launch, pickDate, rpc, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -18,32 +18,20 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** Picks a day of the month the date picker opens on. */
-async function pickDay(page: Page, trigger: string, day: string) {
-  await page.getByRole("dialog").getByRole("button", { name: trigger }).first().click();
-  await page.getByRole("grid").getByText(day, { exact: true }).click();
-  await expect(page.getByRole("grid")).toBeHidden();
-}
-
 test("the owner books a stay with its climate resilience fee, edits it, deletes it and undoes the deletion from History", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Stays Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
 
   await goTo(page, "/operations/accommodation");
   await expect(page.getByText("No bookings available")).toBeVisible();
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Booking" });
   await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
-  await pickDay(page, "Check-in", "10");
-  await pickDay(page, "Check-out", "14");
+  const year = new Date().getFullYear();
+  await pickDate(dialog.getByRole("button", { name: "Check-in" }).first(), `${year}-03-10`);
+  await pickDate(dialog.getByRole("button", { name: "Check-out" }).first(), `${year}-03-14`);
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
   await dialog.getByLabel("Total Paid by Guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.

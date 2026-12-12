@@ -3,15 +3,10 @@
 // the dashboard and the module pages showing its records. With KLEAF_APP set
 // this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { goTo, launch, rpc, unlock, workspace } from "./app";
+import { goTo, launch, makeSampleBusiness, rpc, SAMPLE_PASSPHRASE, unlock, workspace } from "./app";
 
-// The sample-only passphrase documented in CONTRIBUTING.md.
-const SAMPLE_PASSPHRASE = "sample business only";
-const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -28,8 +23,7 @@ test.afterEach(async () => {
 
 test("the sample business file opens and unlocks, and the dashboard and module pages show its records", async () => {
   const file = join(space.dir, "Sample.kleaf");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
-  expect(made.status, made.stderr).toBe(0);
+  const made = makeSampleBusiness(file);
   expect(made.stdout).toContain(`Passphrase:   ${SAMPLE_PASSPHRASE}`);
 
   ({ app, page } = await launch(space.userData, {}, [file]));

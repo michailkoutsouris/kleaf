@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, holdToConfirm, launch, rpc, tableRow, unlock, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -17,8 +17,6 @@ test.afterEach(async () => {
 });
 
 /** The suppliers table's row for `name`. */
-const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
-
 async function addSupplier(page: Page, supplier: { name: string; type?: string; email?: string; address?: string; contact?: string }) {
   await page.getByRole("button", { name: "Add Supplier" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Supplier" });
@@ -43,13 +41,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Suppliers Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
   await goTo(page, "/operations/suppliers-orders");
   await expect(page.getByText("No suppliers available yet").first()).toBeVisible();
 
@@ -61,36 +53,36 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
     contact: "Bob Papas",
   });
   await addSupplier(page, { name: "Beta Oils" });
-  await expect(row(page, "Acme Parts")).toBeVisible();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
 
   // Search, then filter by type.
   const directory = page.getByRole("tabpanel", { name: "Suppliers" }).getByRole("toolbar");
   await directory.getByRole("button", { name: "Search" }).click();
   await page.getByPlaceholder("Search suppliers (name, code, email, phone, tax ID)…").fill("sales@acme");
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
   await directory.getByRole("button", { name: "Type" }).click();
   await page.getByRole("group", { name: "Type" }).getByRole("option", { name: "Manufacturer" }).click();
   await page.keyboard.press("Escape");
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await directory.getByRole("button", { name: "Clear all" }).click();
-  await expect(row(page, "Beta Oils")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toBeVisible();
 
   // Edit: the contacts load into the form and stay with the supplier.
-  await row(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
+  await tableRow(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
   const edit = page.getByRole("dialog", { name: "Edit supplier" });
   await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
   await edit.getByRole("button", { name: "Update Supplier" }).click();
   await expect(edit).toBeHidden();
-  await expect(row(page, "Beta Lubricants")).toBeVisible();
-  await expect(row(page, "Beta Oils")).toHaveCount(0);
+  await expect(tableRow(page, "Beta Lubricants")).toBeVisible();
+  await expect(tableRow(page, "Beta Oils")).toHaveCount(0);
 
   // Open: the detail page shows the hand-typed address and the contact.
-  await row(page, "Acme Parts").getByText("Acme Parts").first().click();
+  await tableRow(page, "Acme Parts").getByText("Acme Parts").first().click();
   await expect(page.getByRole("heading", { name: /Acme Parts/ }).first()).toBeVisible();
   await expect(page.getByText("Odos Ermou 12").first()).toBeVisible();
   await expect(page.getByText("Bob Papas").first()).toBeVisible();
@@ -98,10 +90,10 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   await goTo(page, "/operations/suppliers-orders");
   const suppliers = await rpc(page, "suppliers.listSuppliers");
   const deletedId = suppliers.find((s) => s.name === "Beta Lubricants")!.id;
-  await row(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
+  await tableRow(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
-  await expect(row(page, "Beta Lubricants")).toHaveCount(0);
-  await expect(row(page, "Acme Parts")).toBeVisible();
+  await expect(tableRow(page, "Beta Lubricants")).toHaveCount(0);
+  await expect(tableRow(page, "Acme Parts")).toBeVisible();
   await goTo(page, `/operations/suppliers-orders/supplier/${deletedId}`);
   await expect(page.getByText("No supplier found").first()).toBeVisible();
   expect(failures).toEqual([]);

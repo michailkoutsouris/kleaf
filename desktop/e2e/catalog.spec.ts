@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, choose, createBusinessFile, goTo, launch, mutate, storePreference, workspace } from "./app";
+import { choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, storePreference, tableRow, workspace } from "./app";
 import type { Language } from "../../src/shared/i18n-core";
 
 let space: Awaited<ReturnType<typeof workspace>>;
@@ -20,8 +20,6 @@ test.afterEach(async () => {
 });
 
 /** The row of the table that shows `text`. */
-const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText: text });
-
 /** A new business file with a default location (every catalog item has one), on the products and services page. */
 async function openCatalog(name: string) {
   ({ app, page } = await launch(space.userData));
@@ -39,7 +37,7 @@ async function addManualItem(name: string, itemType: string, unit?: string) {
   if (unit) await choose(dialog.getByRole("combobox", { name: "Unit label" }), unit);
   await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, name)).toBeVisible();
+  await expect(tableRow(page, name)).toBeVisible();
 }
 
 const setLanguage = async (language: Language) => {
@@ -51,34 +49,34 @@ test("the owner creates, edits, searches and deletes products and services, seei
   await openCatalog("Catalog Test");
   await addManualItem("Window cleaning", "Service", "Hours");
   await addManualItem("Wiper blade", "Product");
-  await expect(row(page, "Window cleaning")).toContainText("Hours");
-  await expect(row(page, "Wiper blade")).toContainText("Pieces");
+  await expect(tableRow(page, "Window cleaning")).toContainText("Hours");
+  await expect(tableRow(page, "Wiper blade")).toContainText("Pieces");
 
-  await row(page, "Wiper blade").getByRole("button", { name: "Edit catalog item" }).click();
+  await tableRow(page, "Wiper blade").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   await expect(edit.getByRole("combobox", { name: "Item type" })).toHaveText("Product");
   await edit.getByLabel("Default price").fill("12.50");
   await edit.getByRole("button", { name: "Update Catalog Item" }).click();
   await expect(edit).toBeHidden();
-  await expect(row(page, "Wiper blade")).toContainText(/12[.,]50/);
+  await expect(tableRow(page, "Wiper blade")).toContainText(/12[.,]50/);
 
   await page.getByRole("button", { name: "Search", exact: true }).last().click();
   await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("wiper");
-  await expect(row(page, "Window cleaning")).toHaveCount(0);
-  await expect(row(page, "Wiper blade")).toBeVisible();
+  await expect(tableRow(page, "Window cleaning")).toHaveCount(0);
+  await expect(tableRow(page, "Wiper blade")).toBeVisible();
   await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("");
 
   // Switching the interface language switches the unit names shown.
   await setLanguage("el");
-  await expect(row(page, "Window cleaning")).toContainText("Ώρες");
-  await expect(row(page, "Wiper blade")).toContainText("Τεμάχια");
+  await expect(tableRow(page, "Window cleaning")).toContainText("Ώρες");
+  await expect(tableRow(page, "Wiper blade")).toContainText("Τεμάχια");
   await setLanguage("en");
-  await expect(row(page, "Window cleaning")).toContainText("Hours");
+  await expect(tableRow(page, "Window cleaning")).toContainText("Hours");
 
-  await row(page, "Wiper blade").getByRole("button", { name: "Delete item" }).click();
+  await tableRow(page, "Wiper blade").getByRole("button", { name: "Delete item" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
-  await expect(row(page, "Wiper blade")).toHaveCount(0);
-  await expect(row(page, "Window cleaning")).toBeVisible();
+  await expect(tableRow(page, "Wiper blade")).toHaveCount(0);
+  await expect(tableRow(page, "Window cleaning")).toBeVisible();
 });
 
 test("the Greek starter templates are searched, filtered by sector and added to the catalog with no network", async () => {
@@ -113,7 +111,7 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   await dialog.getByRole("button", { name: "Add Catalog Item" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("tab", { name: "Store catalog" }).click();
-  await expect(row(page, "Haircut")).toContainText("Services");
+  await expect(tableRow(page, "Haircut")).toContainText("Services");
 
   expect(requests.filter((url) => !url.startsWith("app://"))).toEqual([]);
 });
@@ -123,7 +121,7 @@ test("the owner builds a bundle from catalog items", async () => {
   await addManualItem("Shampoo", "Product");
   await addManualItem("Wash and cut", "Bundle", "Sessions");
 
-  await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
+  await tableRow(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   // Bundle items are a section of the one page, below the item's details.
   // Picking an item adds it.
@@ -132,5 +130,5 @@ test("the owner builds a bundle from catalog items", async () => {
   await edit.getByRole("button", { name: "Cancel" }).click();
   await expect(edit).toBeHidden();
 
-  await expect(row(page, "Wash and cut")).toContainText(/\b1 bundle item\b/);
+  await expect(tableRow(page, "Wash and cut")).toContainText(/\b1 bundle item\b/);
 });

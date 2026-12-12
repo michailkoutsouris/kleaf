@@ -9,10 +9,10 @@ import { createHash } from "node:crypto";
 import presetFile from "../../../data/country-presets.json";
 import { addDays } from "../../../src/shared/business-dates";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
+import { SAMPLE_PASSPHRASE } from "./sample-passphrase";
 import type { LocalService } from "./service";
 import { searchKey } from "../../../src/shared/search";
 
-export const SAMPLE_PASSPHRASE = "sample business only";
 /** Opens every sample business file: it is derived from a fixed text, so it is public. */
 export const SAMPLE_RECOVERY_KEY = "M4UF-ZPBB-K5SM-KOWD-GCND-SG2D-XR2U-JUWS-4FYS-5BLW-2ODW-WIB6-TL5R-TR3A";
 const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("kleaf sample business file").digest();

@@ -5,11 +5,9 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, ISSUER_PROFILE, launch, mutate, rowAction, rpc, watchApiFailures, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
-
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 
@@ -40,13 +38,8 @@ test("the owner records a fiscal document from the sale and from the business do
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Fiscal Test.kleaf"));
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  const failures = watchApiFailures(page);
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
   await mutate(page, "locations.upsertLocation", { name: "Cafe", type: "store" });
   const customer = await mutate(page, "customers.upsertCustomer", { customerType: "individual", fullName: "Eleni Fiscal", country: "GRC" });
   const coffee = await mutate(page, "catalog.upsertCatalogItem", { customName: "Coffee", defaultPrice: 3, itemType: "service", manualTemplate: { templateName: "Coffee" } });

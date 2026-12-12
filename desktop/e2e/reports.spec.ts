@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, workspace } from "./app";
+import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -26,10 +26,7 @@ test.afterEach(async () => {
 test("a report over seeded records renders its chart, is saved and exports as PDF and CSV where the owner chooses", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Reports Test.kleaf"));
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
-  });
+  const failures = watchApiFailures(page);
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   const supplier = await mutate(page, "suppliers.upsertSupplier", { name: "Utility Co" });
   const expense = (orderDate: string, subtotal: number, notes: string) =>

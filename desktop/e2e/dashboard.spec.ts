@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, mutate, rpc, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, launch, mutate, rpc, unlock, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -80,12 +80,7 @@ async function recordNotifications(electronApp: ElectronApplication) {
 test("the dashboard loads from the business file, and Needs attention lists the seeded records and opens each lot and lead", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Dashboard Test.kleaf"));
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (/\/api\/rpc\/(pageData\.getDashboardPageData|reminders\.listReminders)$/.test(response.url()) && !response.ok()) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page, /\/api\/rpc\/(pageData\.getDashboardPageData|reminders\.listReminders)$/);
   const { bill } = await seedAttention();
 
   await goTo(page, "/dashboard");

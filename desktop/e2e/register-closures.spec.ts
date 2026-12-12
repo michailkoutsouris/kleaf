@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, launch, mutate, rpc, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -25,13 +25,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Closures Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
 
   // Today's sales, in the business time zone: 30 in cash and 50 by card.
   const { timeZone } = await rpc(page, "settings.getSettings");

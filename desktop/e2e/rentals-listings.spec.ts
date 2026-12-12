@@ -5,11 +5,9 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, moveStatus, mutate, pickOption, rpc, watchApiFailures, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Kleaf Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
-
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 
@@ -22,18 +20,6 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** Moves the record in `row` to `status` through the row's status select. */
-async function moveTo(page: Page, row: ReturnType<Page["getByRole"]>, status: string) {
-  await row.getByRole("combobox", { name: "Status" }).click();
-  await page.getByRole("option", { name: status, exact: true }).click();
-}
-
-/** Picks `option` in the dialog's picker that shows `combobox` (its placeholder or current value). */
-async function pick(page: Page, scope: ReturnType<Page["getByRole"]>, combobox: string, option: RegExp | string) {
-  await scope.getByRole("combobox").filter({ hasText: combobox }).first().click();
-  await page.getByRole("option", { name: option }).first().click();
-}
-
 /** The number input in the dialog's field labelled `label`. */
 const numberField = (dialog: ReturnType<Page["getByRole"]>, label: string) =>
   dialog.getByRole("group").filter({ hasText: label }).getByRole("spinbutton").first();
@@ -44,14 +30,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   ({ app, page } = await launch(space.userData));
   // Greece: a new rental opens its check-in entry on its own.
   await createBusinessFile(app, page, join(space.dir, "Rentals Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  const failures = watchApiFailures(page);
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
   await mutate(page, "locations.upsertLocation", { name: "Lot", type: "site" });
   const customer = await mutate(page, "customers.upsertCustomer", { customerType: "business", fullName: "Acme Ltd", companyName: "Acme Ltd", country: "GRC" });
   const fleet = await mutate(page, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
@@ -62,8 +42,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await goTo(page, "/operations/vehicles?tab=rentals");
   await page.getByRole("button", { name: "Add Rental" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Rental" });
-  await pick(page, dialog, "Pick a vehicle", /Fiat 500/);
-  await pick(page, dialog, "Pick a customer", /Acme Ltd/);
+  await pickOption(page, dialog, "Pick a vehicle", /Fiat 500/);
+  await pickOption(page, dialog, "Pick a customer", /Acme Ltd/);
   await numberField(dialog, "Daily rate").fill("40");
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
@@ -73,7 +53,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
-  await moveTo(page, rentalRow, "Active");
+  await moveStatus(page, rentalRow, "Active");
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id }))?.agreementStatus).toBe("active");
   await rentalRow.getByRole("button", { name: "Close rental" }).click();
   dialog = page.getByRole("dialog", { name: "Close rental" });
@@ -89,7 +69,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await page.getByRole("tab", { name: "Sales Listings" }).click();
   await page.getByRole("button", { name: "Add Listing" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Listing" });
-  await pick(page, dialog, "Pick a vehicle", /Audi A4/);
+  await pickOption(page, dialog, "Pick a vehicle", /Audi A4/);
   await numberField(dialog, "Asking Price").fill("15000");
   await dialog.getByRole("button", { name: "Add Listing" }).click();
   await expect(dialog).toBeHidden();
@@ -104,7 +84,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
 
   await listingRow.getByRole("button", { name: "Mark as sold" }).click();
   dialog = page.getByRole("dialog", { name: "Mark as sold" });
-  await pick(page, dialog, "Pick a customer", /Acme Ltd/);
+  await pickOption(page, dialog, "Pick a customer", /Acme Ltd/);
   await numberField(dialog, "Sold Price").fill("14000");
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
@@ -121,7 +101,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   // A listing for the Skoda, deleted from its row.
   await page.getByRole("button", { name: "Add Listing" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Listing" });
-  await pick(page, dialog, "Pick a vehicle", /Skoda Octavia/);
+  await pickOption(page, dialog, "Pick a vehicle", /Skoda Octavia/);
   await dialog.getByRole("button", { name: "Add Listing" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("row").filter({ hasText: "Skoda Octavia" }).getByRole("button", { name: "Delete" }).click();

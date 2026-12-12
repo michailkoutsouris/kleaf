@@ -4,14 +4,10 @@
 // it survives a lock and a restart; each Needs attention item is recorded once.
 // With KLEAF_APP set this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-import { holdToConfirm, addCustomer, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
+import { addCustomer, clickMenu, createBusinessFile, goTo, holdToConfirm, launch, makeSampleBusiness, rpc, SAMPLE_PASSPHRASE, unlock, workspace } from "./app";
 
-const SAMPLE_PASSPHRASE = "sample business only";
-const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -127,8 +123,7 @@ test("a toast that lands under a pointer at rest still leaves on time, and one t
 
 test("the sample business's overdue sale is recorded once, silently, and not again after another unlock", async () => {
   const file = join(space.dir, "Sample.kleaf");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
-  expect(made.status, made.stderr).toBe(0);
+  makeSampleBusiness(file);
 
   ({ app, page } = await launch(space.userData, {}, [file]));
   await unlock(page, SAMPLE_PASSPHRASE);

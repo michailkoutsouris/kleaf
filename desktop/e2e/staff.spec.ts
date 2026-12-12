@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, workspace } from "./app";
+import { createBusinessFile, goTo, launch, tableRow, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -18,8 +18,6 @@ test.afterEach(async () => {
 });
 
 /** The staff table's row for `name`. */
-const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
-
 test("the owner records a staff member without a job title, adds one later and logs a shift", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
@@ -43,11 +41,11 @@ test("the owner records a staff member without a job title, adds one later and l
   await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
   await dialog.getByRole("button", { name: "Add Personnel" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, "Nikos Mastoras")).toBeVisible();
-  await expect(row(page, "Nikos Mastoras").getByText("ESCO")).toHaveCount(0);
+  await expect(tableRow(page, "Nikos Mastoras")).toBeVisible();
+  await expect(tableRow(page, "Nikos Mastoras").getByText("ESCO")).toHaveCount(0);
 
   // The job-title picker is still there to fill one in.
-  await row(page, "Nikos Mastoras").getByRole("button", { name: /Edit/ }).first().click();
+  await tableRow(page, "Nikos Mastoras").getByRole("button", { name: /Edit/ }).first().click();
   dialog = page.getByRole("dialog", { name: "Edit Personnel" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
   await page.getByPlaceholder("Search ESCO title, code, or ISCO group").fill("vehicle technician");
@@ -57,8 +55,8 @@ test("the owner records a staff member without a job title, adds one later and l
   await technician.click();
   await dialog.getByRole("button", { name: "Update Personnel" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, "Nikos Mastoras").getByText("vehicle technician", { exact: true })).toBeVisible();
-  await expect(row(page, "Nikos Mastoras").getByText("ESCO 7231.10 · ISCO-08 7231")).toBeVisible();
+  await expect(tableRow(page, "Nikos Mastoras").getByText("vehicle technician", { exact: true })).toBeVisible();
+  await expect(tableRow(page, "Nikos Mastoras").getByText("ESCO 7231.10 · ISCO-08 7231")).toBeVisible();
 
   // A shift for this week, with its hours computed on the business file.
   await page.getByRole("tab", { name: "Shifts" }).click();

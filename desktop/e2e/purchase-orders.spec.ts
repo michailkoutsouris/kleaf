@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, tableRow, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -19,12 +19,10 @@ test.afterEach(async () => {
 });
 
 /** The row of the table that shows `text`. */
-const row = (text: string) => page.getByRole("row").filter({ hasText: text });
-
 const stock = async (id: string) => ((await rpc(page, "inventory.getInventoryItem", { id })) as { currentStock: number }).currentStock;
 
 /** Picks `action` in the order's More actions menu. */
-const orderAction = (action: string) => rowAction(page, row("Acme Parts"), new RegExp(action));
+const orderAction = (action: string) => rowAction(page, tableRow(page, "Acme Parts"), new RegExp(action));
 
 /** Receives `quantity` bolts in the Receive Items dialog. */
 async function receive(quantity: string) {
@@ -38,13 +36,7 @@ async function receive(quantity: string) {
 test("the owner creates an order, approves it and receives it in part and then in full, stock rising once per receipt", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Purchase Orders Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
   await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
   await mutate(page, "suppliers.upsertSupplier", { name: "Acme Parts" });
   const bolt = (await mutate(page, "inventory.upsertInventoryItem", { sku: "BOLT-8", name: "Bolt M8", currentStock: 10, costPrice: 10 })) as {
@@ -64,19 +56,19 @@ test("the owner creates an order, approves it and receives it in part and then i
   await dialog.getByRole("listitem").filter({ hasText: "Bolt M8" }).getByRole("spinbutton").first().fill("5");
   await dialog.getByRole("button", { name: "Add Purchase Order" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row("Acme Parts")).toContainText("Needs approval");
+  await expect(tableRow(page, "Acme Parts")).toContainText("Needs approval");
   expect(await stock(bolt.id)).toBe(10);
 
   await orderAction("Approve order");
-  await expect(row("Acme Parts")).toContainText("Approved");
-  await expect(row("Acme Parts")).not.toContainText("Needs approval");
+  await expect(tableRow(page, "Acme Parts")).toContainText("Approved");
+  await expect(tableRow(page, "Acme Parts")).not.toContainText("Needs approval");
 
   await receive("2");
-  await expect(row("Acme Parts")).toContainText("Partial");
+  await expect(tableRow(page, "Acme Parts")).toContainText("Partial");
   expect(await stock(bolt.id)).toBe(12);
 
   await receive("3");
-  await expect(row("Acme Parts")).toContainText("Received");
+  await expect(tableRow(page, "Acme Parts")).toContainText("Received");
   expect(await stock(bolt.id)).toBe(15);
 
   const movements = (await rpc(page, "inventory.listStockMovements", { itemId: bolt.id })) as Array<{ movementType: string; quantity: number }>;

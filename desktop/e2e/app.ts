@@ -15,7 +15,10 @@ import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
 
+export { SAMPLE_PASSPHRASE } from "../../service/src/local/sample-passphrase";
+
 /** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
+const SERVICE_DIR = fileURLToPath(new URL("../../service", import.meta.url));
 const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
@@ -370,6 +373,19 @@ export function callDesktop<K extends DesktopCall>(page: Page, name: K, ...args:
   ) as Promise<DesktopCalls[K][1]>;
 }
 
+/**
+ * Collects every failed API answer `page` gets (status 400 and up) whose URL
+ * matches `urls`, as "<status> <url>": a spec ends with
+ * `expect(failures).toEqual([])`, since any failed call is a fault.
+ */
+export function watchApiFailures(page: Page, urls: RegExp = /\/api\//): string[] {
+  const failures: string[] = [];
+  page.on("response", (response) => {
+    if (urls.test(response.url()) && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
+  });
+  return failures;
+}
+
 const callRpc = (page: Page, name: string, args: object) =>
   page.evaluate(
     async ({ name, args }) => {
@@ -443,6 +459,31 @@ export async function pickDate(trigger: Locator, date: string) {
   await calendar.getByRole("combobox", { name: "Choose the Year" }).selectOption(String(year));
   await calendar.getByRole("combobox", { name: "Choose the Month" }).selectOption(String(month - 1));
   await calendar.getByRole("grid").getByRole("button").filter({ hasText: new RegExp(`^${day}$`) }).click();
+}
+
+/** The table row (or rows) in `scope` that show `text`. */
+export const tableRow = (scope: Page | Locator, text: string) => scope.getByRole("row").filter({ hasText: text });
+
+/** Moves the record in `row` to `status` through the row's status select. */
+export async function moveStatus(page: Page, row: Locator, status: string) {
+  await row.getByRole("combobox", { name: "Status" }).click();
+  await page.getByRole("option", { name: status, exact: true }).click();
+}
+
+/** Picks `option` in the picker in `scope` that shows `combobox` (its placeholder or current value). */
+export async function pickOption(page: Page, scope: Locator, combobox: string, option: RegExp | string) {
+  await scope.getByRole("combobox").filter({ hasText: combobox }).first().click();
+  await page.getByRole("option", { name: option }).first().click();
+}
+
+/** A complete Greek business profile, so documents can be issued (the checksum-valid demo tax ID). */
+export const ISSUER_PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+
+/** Makes the sample business file at `file` with `bun run sample` (seed 1); fails the test if it cannot. */
+export function makeSampleBusiness(file: string, ...args: string[]) {
+  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1", ...args], { cwd: SERVICE_DIR, encoding: "utf8", timeout: 120_000 });
+  expect(made.status, made.stderr).toBe(0);
+  return made;
 }
 
 /** One of a table row's rarer actions: picked from its More actions menu. */

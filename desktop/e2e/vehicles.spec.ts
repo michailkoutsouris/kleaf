@@ -5,11 +5,9 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { createBusinessFile, goTo, holdToConfirm, ISSUER_PROFILE, launch, moveStatus, mutate, pickOption, rpc, watchApiFailures, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
-
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
 
@@ -22,32 +20,14 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** Moves the record in `row` to `status` through the row's status select. */
-async function moveTo(page: Page, row: ReturnType<Page["getByRole"]>, status: string) {
-  await row.getByRole("combobox", { name: "Status" }).click();
-  await page.getByRole("option", { name: status, exact: true }).click();
-}
-
-/** Picks `option` in the dialog's picker that shows `combobox` (its placeholder or current value). */
-async function pick(page: Page, scope: ReturnType<Page["getByRole"]>, combobox: string, option: RegExp | string) {
-  await scope.getByRole("combobox").filter({ hasText: combobox }).first().click();
-  await page.getByRole("option", { name: option }).first().click();
-}
-
 test("the owner adds a vehicle, completes and invoices its repair order, and keeps the check-in log", async () => {
   test.setTimeout(180_000);
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Greece: a new repair order opens its check-in entry on its own.
   await createBusinessFile(app, page, join(space.dir, "Workshop Test.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
-  await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
+  const failures = watchApiFailures(page);
+  await mutate(page, "businessProfile.saveBusinessProfile", ISSUER_PROFILE);
   await mutate(page, "locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
   const part = await mutate(page, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
@@ -58,10 +38,10 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await goTo(page, "/operations/vehicles");
   await page.getByRole("button", { name: "Add Vehicle" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Vehicle" });
-  await pick(page, dialog, "Pick a make", "Toyota");
-  await pick(page, dialog, "Pick a model", "Corolla");
+  await pickOption(page, dialog, "Pick a make", "Toyota");
+  await pickOption(page, dialog, "Pick a model", "Corolla");
   await dialog.getByPlaceholder("ABC-1234").fill("ABX-1234");
-  await pick(page, dialog, "Pick a customer", /Nikos Papadopoulos/);
+  await pickOption(page, dialog, "Pick a customer", /Nikos Papadopoulos/);
   await dialog.getByRole("button", { name: "Add Vehicle" }).click();
   await expect(dialog).toBeHidden();
   const [vehicle] = await rpc(page, "vehicles.listVehicles");
@@ -71,12 +51,12 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await page.getByRole("tab", { name: /^Repair orders/ }).click();
   await page.getByRole("button", { name: "Add Repair Order" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Repair Order" });
-  await pick(page, dialog, "Pick a vehicle", /Toyota Corolla/);
-  await pick(page, dialog, "Pick a service", /Brake service/);
+  await pickOption(page, dialog, "Pick a vehicle", /Toyota Corolla/);
+  await pickOption(page, dialog, "Pick a service", /Brake service/);
   await dialog.getByRole("button", { name: "Add line" }).first().click();
   await dialog.getByRole("combobox").filter({ hasText: /^Labor$/ }).nth(1).click();
   await page.getByRole("option", { name: "Part", exact: true }).click();
-  await pick(page, dialog, "Pick a part", /Brake Pad/);
+  await pickOption(page, dialog, "Pick a part", /Brake Pad/);
   await dialog.getByRole("button", { name: "Add Repair Order" }).click();
   await expect(dialog).toBeHidden();
   let [order] = await rpc(page, "repairOrders.listRepairOrders");
@@ -87,10 +67,10 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
 
   // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
   const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
-  await moveTo(page, orderRow, "Completed");
+  await moveStatus(page, orderRow, "Completed");
   await expect.poll(stock).toBe(19);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
-  await moveTo(page, orderRow, "Invoiced");
+  await moveStatus(page, orderRow, "Invoiced");
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();

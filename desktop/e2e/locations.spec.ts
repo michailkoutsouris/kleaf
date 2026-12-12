@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, holdToConfirm, launch, tableRow, unlock, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -18,8 +18,6 @@ test.afterEach(async () => {
 });
 
 /** The locations table's row for `name`. */
-const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
-
 async function addLocation(page: Page, name: string, type?: string) {
   await page.getByRole("button", { name: "New location" }).first().click();
   const dialog = page.getByRole("dialog", { name: "New location" });
@@ -30,7 +28,7 @@ async function addLocation(page: Page, name: string, type?: string) {
   }
   await dialog.getByRole("button", { name: "Create location" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, name)).toBeVisible();
+  await expect(tableRow(page, name)).toBeVisible();
 }
 
 test("the owner adds, edits and deletes locations and changes the default", async () => {
@@ -41,30 +39,30 @@ test("the owner adds, edits and deletes locations and changes the default", asyn
   await expect(page.getByText("No locations yet").first()).toBeVisible();
 
   await addLocation(page, "Central Warehouse");
-  await expect(row(page, "Central Warehouse").getByText("Default")).toBeVisible();
+  await expect(tableRow(page, "Central Warehouse").getByText("Default")).toBeVisible();
   await addLocation(page, "Downtown Store", "Store");
-  await expect(row(page, "Downtown Store").getByText("Default")).toHaveCount(0);
+  await expect(tableRow(page, "Downtown Store").getByText("Default")).toHaveCount(0);
 
   // Choosing another location as the default moves the mark.
-  await row(page, "Downtown Store").getByRole("button", { name: "Edit location" }).click();
+  await tableRow(page, "Downtown Store").getByRole("button", { name: "Edit location" }).click();
   let dialog = page.getByRole("dialog", { name: "Edit location" });
   await dialog.getByRole("switch", { name: "Default location" }).click();
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, "Downtown Store").getByText("Default")).toBeVisible();
-  await expect(row(page, "Central Warehouse").getByText("Default")).toHaveCount(0);
+  await expect(tableRow(page, "Downtown Store").getByText("Default")).toBeVisible();
+  await expect(tableRow(page, "Central Warehouse").getByText("Default")).toHaveCount(0);
 
-  await row(page, "Central Warehouse").getByRole("button", { name: "Edit location" }).click();
+  await tableRow(page, "Central Warehouse").getByRole("button", { name: "Edit location" }).click();
   dialog = page.getByRole("dialog", { name: "Edit location" });
   await dialog.getByRole("textbox", { name: /name/i }).fill("Harbour Warehouse");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog).toBeHidden();
-  await expect(row(page, "Harbour Warehouse")).toBeVisible();
+  await expect(tableRow(page, "Harbour Warehouse")).toBeVisible();
 
-  await row(page, "Harbour Warehouse").getByRole("button", { name: "Delete location" }).click();
+  await tableRow(page, "Harbour Warehouse").getByRole("button", { name: "Delete location" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
-  await expect(row(page, "Harbour Warehouse")).toHaveCount(0);
-  await expect(row(page, "Downtown Store").getByText("Default")).toBeVisible();
+  await expect(tableRow(page, "Harbour Warehouse")).toHaveCount(0);
+  await expect(tableRow(page, "Downtown Store").getByText("Default")).toBeVisible();
 });
 
 test("the location picker pre-selects the default and quick-adds a new location", async () => {
@@ -74,7 +72,7 @@ test("the location picker pre-selects the default and quick-adds a new location"
   await goTo(page, "/operations/locations");
   await addLocation(page, "Central Warehouse");
   await addLocation(page, "Downtown Store", "Store");
-  await row(page, "Downtown Store").getByRole("button", { name: "Edit location" }).click();
+  await tableRow(page, "Downtown Store").getByRole("button", { name: "Edit location" }).click();
   const edit = page.getByRole("dialog", { name: "Edit location" });
   await edit.getByRole("switch", { name: "Default location" }).click();
   await edit.getByRole("button", { name: "Save changes" }).click();
@@ -98,13 +96,7 @@ test("with the business profile left empty, every page on the business file work
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Empty Profile.kleaf"));
-  // Any failed API call is a fault.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) {
-      failures.push(`${response.status()} ${response.url()}`);
-    }
-  });
+  const failures = watchApiFailures(page);
 
   for (const [path, heading] of [
     ["/operations/customers", "Customers"],

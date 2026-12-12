@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, rpc, workspace } from "./app";
+import { addCustomer, choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, rpc, watchApiFailures, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -34,10 +34,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
     await mutate(page, "catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } });
   }
   // Every call these pages make runs on the business file.
-  const failures: string[] = [];
-  page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
-  });
+  const failures = watchApiFailures(page);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Buyer SA");
 

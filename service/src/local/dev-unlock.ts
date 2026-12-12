@@ -2,7 +2,7 @@
 // adapter may serve. It has no sign-in or pairing, so only files whose
 // passphrase is public, and so hold no real records, are opened for it.
 import { isRpcError } from "../lib/rpc-error";
-import { SAMPLE_PASSPHRASE } from "./sample-business";
+import { SAMPLE_PASSPHRASE } from "./sample-passphrase";
 import type { LocalService } from "./service";
 
 /** The development business file's passphrase: public, like the sample's. */
