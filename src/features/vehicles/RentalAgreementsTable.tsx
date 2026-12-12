@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { formatDate, formatMoney, RECORD_DATE_TIME, useDisplayMemo } from "@/lib/formats";
-import { RENTAL_MACHINE } from "@/shared/vocabularies";
+import { CLOSED_RENTAL_STATUSES, RENTAL_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -163,7 +163,7 @@ const RentalAgreementsTable = ({
       },
       rowActionsColumn<RentalAgreementRecord>(
         (rental) => {
-          const closed = rental.agreementStatus === "completed" || rental.agreementStatus === "cancelled";
+          const closed = CLOSED_RENTAL_STATUSES.includes(rental.agreementStatus);
           return (
             <>
               {!closed ? (

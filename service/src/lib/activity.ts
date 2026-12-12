@@ -25,9 +25,10 @@ import { sql, type SQL } from "drizzle-orm";
 import { toSnakeCase } from "drizzle-orm/casing";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
-import { APPOINTMENT_UPCOMING, PO_OPEN, RENTAL_OPEN, RO_OPEN, type BlockerRule } from "./deleteGuard";
+import { APPOINTMENT_UPCOMING, LISTING_UNSOLD, PO_OPEN, RENTAL_OPEN, RO_OPEN, type BlockerRule } from "./deleteGuard";
 
-import type { ActivityAction } from "../../../src/shared/vocabularies";
+import { LISTING_MACHINE, PURCHASE_ORDER_MACHINE, RENTAL_MACHINE, REPAIR_ORDER_MACHINE, type ActivityAction } from "../../../src/shared/vocabularies";
+import { actionStatuses } from "../../../src/shared/vocabulary";
 
 export type { ActivityAction };
 
@@ -64,7 +65,8 @@ export interface EntityDescriptor {
   /** Block reversal when the entity's own column holds one of these values
    *  (e.g. a received PO, an invoiced RO). For update entries it only blocks
    *  when the entry itself changed that column into/out of a blocked value. */
-  selfBlock?: { column: string; blockedValues: string[]; label: string };
+  /** The record's own status that History can't undo past: the statuses a dedicated action reached (its machine's actionStatuses). */
+  selfBlock?: { column: string; blockedValues: readonly string[]; label: string };
   /** Dependents that block deleting the entity, cascade or manual (./deleteGuard.ts). */
   deleteBlockers?: BlockerRule[];
   /**
@@ -210,7 +212,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
           label: "Vehicle sales listing",
           kind: "manual",
           table: "vehicle_sales_listings",
-          where: "vehicle_id = $1 AND deleted_at IS NULL AND listing_status <> 'sold'",
+          where: `vehicle_id = $1 AND deleted_at IS NULL AND ${LISTING_UNSOLD}`,
         },
     ],
   },
@@ -471,7 +473,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
-    selfBlock: { column: "listing_status", blockedValues: ["sold"], label: "Sold vehicle sales listing" },
+    selfBlock: { column: "listing_status", blockedValues: actionStatuses(LISTING_MACHINE), label: "Sold vehicle sales listing" },
   },
   rental_agreement: {
     type: "rental_agreement",
@@ -482,7 +484,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id", undoOnly: true }],
-    selfBlock: { column: "agreement_status", blockedValues: ["completed"], label: "Completed rental agreement" },
+    selfBlock: { column: "agreement_status", blockedValues: actionStatuses(RENTAL_MACHINE), label: "Completed rental agreement" },
   },
   booking: {
     type: "booking",
@@ -601,7 +603,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "purchase_order_receipts", column: "purchase_order_id", label: "Receipt" },
     ],
     cascadeRefs: [{ table: "purchase_order_items", column: "purchase_order_id" }],
-    selfBlock: { column: "status", blockedValues: ["received", "partial"], label: "Received stock" },
+    selfBlock: { column: "status", blockedValues: actionStatuses(PURCHASE_ORDER_MACHINE), label: "Received stock" },
   },
   repair_order: {
     type: "repair_order",
@@ -624,7 +626,7 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
       { table: "repair_order_items", column: "repair_order_id" },
       { table: "vehicle_check_ins", column: "related_public_id", undoOnly: true },
     ],
-    selfBlock: { column: "status", blockedValues: ["completed", "invoiced"], label: "Completed or invoiced repair order" },
+    selfBlock: { column: "status", blockedValues: actionStatuses(REPAIR_ORDER_MACHINE), label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
     snapshotLines: {
       table: "repair_order_items",

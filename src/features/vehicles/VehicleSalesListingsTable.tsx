@@ -1,5 +1,5 @@
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
-import { LISTING_MACHINE } from "@/shared/vocabularies";
+import { CLOSED_LISTING_STATUSES, LISTING_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -139,7 +139,7 @@ const VehicleSalesListingsTable = ({
       },
       rowActionsColumn<VehicleSalesListingRecord>(
         (listing) => {
-          const closed = listing.listingStatus === "sold" || listing.listingStatus === "withdrawn";
+          const closed = CLOSED_LISTING_STATUSES.includes(listing.listingStatus);
           return (
             <>
               {!closed ? (

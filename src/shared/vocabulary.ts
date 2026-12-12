@@ -50,6 +50,9 @@ export interface StatusMachine<S extends string> {
   actions: Readonly<Partial<Record<S, string>>>;
 }
 
+/** The statuses only a dedicated action reaches: the ones that did more than set the status (stock taken, a sale made). */
+export const actionStatuses = <S extends string>(machine: StatusMachine<S>): S[] => Object.keys(machine.actions) as S[];
+
 /**
  * What moving a record from `from` (null for a new record) to `to` takes:
  * nothing ("same"), a plain status change ("move"), the dedicated action that

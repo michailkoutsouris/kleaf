@@ -14,11 +14,13 @@
 import { sql, type SQL } from "drizzle-orm";
 
 import {
+  LISTING_MACHINE,
   OPEN_PURCHASE_ORDER_STATUSES,
   OPEN_RENTAL_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
 } from "../../../src/shared/vocabularies";
+import { actionStatuses } from "../../../src/shared/vocabulary";
 
 type BlockerKind = "cascade" | "manual";
 type CascadeOp =
@@ -43,6 +45,8 @@ export const PO_OPEN = `status IN ${inList(OPEN_PURCHASE_ORDER_STATUSES)}`;
 export const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
 export const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
 export const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
+/** A listing not yet sold: a sold one is the buyer's history and never blocks its vehicle. */
+export const LISTING_UNSOLD = `listing_status NOT IN ${inList(actionStatuses(LISTING_MACHINE))}`;
 
 
 export interface DeleteBlocker {

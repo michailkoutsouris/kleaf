@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
-import { REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
+import { CLOSED_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -171,7 +171,7 @@ const RepairOrdersTable = ({
       rowActionsColumn<RepairOrderRecord>(
         (order) => {
           const acting = actingId === order.publicId;
-          const closed = order.status === "invoiced" || order.status === "cancelled";
+          const closed = CLOSED_REPAIR_ORDER_STATUSES.includes(order.status);
           return (
             <>
               {!closed && onSendForInvoicing ? (

@@ -40,6 +40,8 @@ export const REPAIR_ORDER_MACHINE: StatusMachine<RepairOrderStatus> = {
   },
   actions: { completed: "complete", invoiced: "invoice" },
 };
+/** A repair order the tables no longer edit or delete: invoiced (final) or cancelled. */
+export const CLOSED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["invoiced", "cancelled"];
 /** A repair order still being worked on. */
 export const OPEN_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
 
@@ -82,6 +84,8 @@ export const LISTING_MACHINE: StatusMachine<ListingStatus> = {
   moves: { draft: LISTING_PLAIN, available: LISTING_PLAIN, reserved: LISTING_PLAIN, withdrawn: LISTING_PLAIN, sold: [] },
   actions: { sold: "sell" },
 };
+/** A listing the tables no longer edit or delete: sold (final) or withdrawn. */
+export const CLOSED_LISTING_STATUSES: readonly ListingStatus[] = ["sold", "withdrawn"];
 
 export const RENTAL_STATUSES = defineEnum({
   reserved: { label: "Reserved", tone: "neutral" },
@@ -99,6 +103,8 @@ export const RENTAL_MACHINE: StatusMachine<RentalStatus> = {
   moves: { reserved: RENTAL_PLAIN, active: RENTAL_PLAIN, cancelled: RENTAL_PLAIN, overdue: RENTAL_PLAIN, completed: [] },
   actions: { completed: "return" },
 };
+/** A rental the tables no longer edit or delete: completed (final) or cancelled. */
+export const CLOSED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed", "cancelled"];
 /** A rental that holds its vehicle: it blocks deleting the vehicle or the customer. */
 export const OPEN_RENTAL_STATUSES: readonly RentalStatus[] = ["reserved", "active", "overdue"];
 /** A rental whose vehicle is out now. */

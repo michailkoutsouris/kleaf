@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { statusMove, statusesOutOfReach } from "./vocabulary";
+import { actionStatuses, statusMove, statusesOutOfReach } from "./vocabulary";
 import {
   PURCHASE_ORDER_MACHINE,
   PURCHASE_ORDER_STATUSES,
@@ -8,6 +8,13 @@ import {
   REPAIR_ORDER_STATUSES,
   agingBucketOf,
 } from "./vocabularies";
+
+describe("actionStatuses", () => {
+  it("names the statuses only a dedicated action reaches", () => {
+    expect(actionStatuses(REPAIR_ORDER_MACHINE)).toEqual(["completed", "invoiced"]);
+    expect(actionStatuses(PURCHASE_ORDER_MACHINE)).toEqual(["partial", "received"]);
+  });
+});
 
 describe("statusMove", () => {
   it("tells a plain move from an action, a final status and a bad start", () => {
