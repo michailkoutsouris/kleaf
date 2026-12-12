@@ -6,14 +6,14 @@ import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableExpandButton, DataTableExpandedPanel, DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTableHeader } from "@/components/ui/data-table/data-table-expansion";
+import { DataTableExpandButton, DataTableExpandedPanel } from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTableNumericText, DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
+import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTableNumericText, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { PurchaseOrderActionsMenu, type PurchaseOrderActionOptions } from "./PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "./PurchaseOrderDetailDialog";
+import { OrderLines } from "./order-detail";
 import { PO_STATUS, PurchaseOrderStatusBadge } from "./purchase-order-ui";
 import { PackageIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -76,64 +76,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
       ) : items.length === 0 ? (
         <EmptyState density="compact" title={t("No items on this order.")} />
       ) : (
-        <DataTableExpandedTable>
-          <DataTableExpandedTableHeader>
-            <DataTableExpandedTableHead>
-              {t("Product")}
-            </DataTableExpandedTableHead>
-            <DataTableExpandedTableHead align="right">{t("Ordered")}</DataTableExpandedTableHead>
-            <DataTableExpandedTableHead align="right">{t("Received")}</DataTableExpandedTableHead>
-            <DataTableExpandedTableHead align="right">{t("Remaining")}</DataTableExpandedTableHead>
-            <DataTableExpandedTableHead align="right">{t("Unit cost")}</DataTableExpandedTableHead>
-            <DataTableExpandedTableHead align="right">{t("Line total")}</DataTableExpandedTableHead>
-          </DataTableExpandedTableHeader>
-          <TableBody>
-            {items.map((item, index) => {
-              const received = Number(item.quantityReceived ?? 0);
-              const remaining = Math.max(
-                0,
-                Number(item.quantityOrdered) - received,
-              );
-              const lineTotal = item.lineTotal;
-
-              return (
-                <TableRow key={item.id ?? `${item.itemId}-${index}`}>
-                  <TableCell>
-                    <div className="min-w-48">
-                      <DataTablePrimaryText>
-                        {item.itemName || item.description || t("Product")}
-                      </DataTablePrimaryText>
-                      <DataTableSecondaryText>
-                        {item.sku || item.itemId}
-                      </DataTableSecondaryText>
-                    </div>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableNumericText>
-                      {item.quantityOrdered}
-                    </DataTableNumericText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableNumericText>{received}</DataTableNumericText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableNumericText>{remaining}</DataTableNumericText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {formatMoney(item.unitPrice, order.currency)}
-                    </DataTableAmountText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {formatMoney(lineTotal, order.currency)}
-                    </DataTableAmountText>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </DataTableExpandedTable>
+        <OrderLines items={items} money={(value) => formatMoney(value, order.currency)} received expanded />
       )}
     </DataTableExpandedPanel>
   );

@@ -4,6 +4,8 @@ import { useMemo, useRef, type ReactNode } from "react";
 
 import { FieldSection } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
+import { DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTableHeader } from "@/components/ui/data-table/data-table-expansion";
+import { DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -78,30 +80,62 @@ export function OrderHistory({ title, changes, label }: { title: string; changes
   );
 }
 
-/** An order's lines, read-only; `received` adds what has come in so far. */
-export function OrderLines({ items, money, received = false }: { items: PurchaseOrderItem[]; money: (value: number) => string; received?: boolean }) {
+/**
+ * An order's lines, read-only: THE line list of a purchase order or expense,
+ * in its detail dialogs and its expanded table row (`expanded`: the list-table
+ * look inside a DataTableExpandedPanel). `received` adds what has come in and
+ * what is still to come.
+ */
+export function OrderLines({
+  items,
+  money,
+  received = false,
+  expanded = false,
+}: {
+  items: PurchaseOrderItem[];
+  money: (value: number) => string;
+  received?: boolean;
+  expanded?: boolean;
+}) {
+  const Frame = expanded ? DataTableExpandedTable : Table;
+  const Head = expanded ? DataTableExpandedTableHead : TableHead;
+  const heads = (
+    <>
+      <Head>{t("Item")}</Head>
+      <Head align="right">{t("Ordered")}</Head>
+      {received ? <Head align="right">{t("Received")}</Head> : null}
+      {received ? <Head align="right">{t("Remaining")}</Head> : null}
+      <Head align="right">{t("Unit cost")}</Head>
+      <Head align="right">{t("Line total")}</Head>
+    </>
+  );
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("Item")}</TableHead>
-          <TableHead align="right">{t("Ordered")}</TableHead>
-          {received ? <TableHead align="right">{t("Received")}</TableHead> : null}
-          <TableHead align="right">{t("Unit cost")}</TableHead>
-          <TableHead align="right">{t("Line total")}</TableHead>
-        </TableRow>
-      </TableHeader>
+    <Frame>
+      {expanded ? (
+        <DataTableExpandedTableHeader>{heads}</DataTableExpandedTableHeader>
+      ) : (
+        <TableHeader>
+          <TableRow>{heads}</TableRow>
+        </TableHeader>
+      )}
       <TableBody>
-        {items.map((item, index) => (
-          <TableRow key={item.id ?? index}>
-            <TableCell className="font-medium">{item.itemName || item.description || t("Item")}</TableCell>
-            <TableCell numeric>{item.quantityOrdered}</TableCell>
-            {received ? <TableCell numeric>{item.quantityReceived ?? 0}</TableCell> : null}
-            <TableCell numeric>{money(item.unitPrice)}</TableCell>
-            <TableCell numeric>{money(item.lineTotal)}</TableCell>
-          </TableRow>
-        ))}
+        {items.map((item, index) => {
+          const receivedQuantity = item.quantityReceived ?? 0;
+          return (
+            <TableRow key={item.id ?? `${item.itemId}-${index}`}>
+              <TableCell>
+                <DataTablePrimaryText>{item.itemName || item.description || t("Item")}</DataTablePrimaryText>
+                {item.sku ? <DataTableSecondaryText>{item.sku}</DataTableSecondaryText> : null}
+              </TableCell>
+              <TableCell numeric>{item.quantityOrdered}</TableCell>
+              {received ? <TableCell numeric>{receivedQuantity}</TableCell> : null}
+              {received ? <TableCell numeric>{Math.max(0, item.quantityOrdered - receivedQuantity)}</TableCell> : null}
+              <TableCell numeric>{money(item.unitPrice)}</TableCell>
+              <TableCell numeric>{money(item.lineTotal)}</TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
-    </Table>
+    </Frame>
   );
 }

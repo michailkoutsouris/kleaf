@@ -66,10 +66,11 @@ describe("PurchaseOrdersTable expandable order items", () => {
     await user.click(expandButton);
 
     expect(await screen.findByText("Cabin air filter")).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Product" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Item" })).toBeInTheDocument();
     expect(screen.getByText("FLT-001")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "6" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "2" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "4" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Remaining" })).toBeInTheDocument();
   });
 });
