@@ -226,9 +226,12 @@ export function registerIpc(deps: {
     ipcMain.handle(desktopChannel("call", name), (event, ...args) => handler(fromApp(event), event, ...args));
   }
 
-  // Values the preload reads once, synchronously; neither is a secret.
+  // Values the preload reads once, synchronously; none is a secret.
   ipcMain.on(desktopChannel("value", "systemLocale"), (event) => {
     event.returnValue = app.getSystemLocale();
+  });
+  ipcMain.on(desktopChannel("value", "systemLanguages"), (event) => {
+    event.returnValue = app.getPreferredSystemLanguages();
   });
   ipcMain.on(desktopChannel("value", "windowChrome"), (event) => {
     event.returnValue = deps.windowChrome;

@@ -1744,6 +1744,13 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   own `t()` (`desktop/messages.ts`, the window's translation files), in the
   interface language each page reports (`kleafDesktop.setLanguage`, also kept
   in `desktop-settings.json` for dialogs shown before a window opens).
+  With no language chosen, both sides pick from the same list of computer
+  languages: the main process reads `app.getPreferredSystemLanguages()` and
+  hands it to the window as `kleafDesktop.systemLanguages`
+  (`computerLanguages()` in `src/shared/desktop-contract.ts`; the dev web
+  build falls back to `navigator.languages`). The `<html>` marks come from
+  `documentMarks` over `DOCUMENT_PREFERENCES` (`src/shared/preferences.ts`),
+  the one derivation boot.ts and the window's store both call.
   `desktop/messages.test.ts` fails for a string there with no English key.
   The menu's labels are translated, the File and View headers included
   (`buildMenu` in `desktop/windows.ts`).

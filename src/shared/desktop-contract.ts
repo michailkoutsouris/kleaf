@@ -219,10 +219,12 @@ export const DESKTOP_SUBSCRIPTIONS = {
 export type DesktopValues = {
   /** The computer's locale for formats (Electron's app.getSystemLocale()), e.g. "de-DE". */
   systemLocale: string;
+  /** The computer's languages, most preferred first (app.getPreferredSystemLanguages()): the list the shell's menus pick from too. */
+  systemLanguages: string[];
   /** Who draws the window buttons. */
   windowChrome: WindowChrome;
 };
-export const DESKTOP_VALUES = ["systemLocale", "windowChrome"] as const satisfies readonly (keyof DesktopValues)[];
+export const DESKTOP_VALUES = ["systemLocale", "systemLanguages", "windowChrome"] as const satisfies readonly (keyof DesktopValues)[];
 
 /** Messages the window sends without an answer. */
 export type DesktopNotes = {
@@ -243,3 +245,16 @@ type Subscriptions = {
 /** The preload API, as the window sees it. */
 export type KleafDesktop = { [K in DesktopCall]: (...args: DesktopCalls[K][0]) => Promise<DesktopCalls[K][1]> } & Subscriptions &
   DesktopValues & { [K in keyof DesktopNotes]: (...args: DesktopNotes[K]) => void };
+
+/** The preload's API in this window, or undefined outside the desktop app (the dev web build, tests). */
+export const desktopApi = (): KleafDesktop | undefined => (globalThis as Record<string, unknown>)[DESKTOP_GLOBAL] as KleafDesktop | undefined;
+
+/**
+ * The computer's languages, most preferred first: the shell's list (the one its
+ * menus and dialogs pick from), else the browser's in the dev web build.
+ */
+export const computerLanguages = (): readonly string[] =>
+  desktopApi()?.systemLanguages ?? (typeof navigator === "undefined" ? undefined : navigator.languages) ?? NO_LANGUAGES;
+
+// One empty list, so a caller that keeps a result while its inputs are the same sees the same value (Node has no navigator.languages).
+const NO_LANGUAGES: readonly string[] = [];

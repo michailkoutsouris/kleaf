@@ -2,10 +2,10 @@
 // runs in the Electron window; the dev web build has none. Its calls, events
 // and types are declared once in src/shared/desktop-contract.ts.
 import { currentLanguage, subscribePreference } from "@/lib/preferences";
-import { DESKTOP_GLOBAL, type KleafDesktop } from "@/shared/desktop-contract";
+import { desktopApi } from "@/shared/desktop-contract";
 
 // The preload builds this object from the same contract (desktop/preload.ts).
-export const desktop = (globalThis as Record<string, unknown>)[DESKTOP_GLOBAL] as KleafDesktop | undefined;
+export const desktop = desktopApi();
 
 // The shell's own dialogs, menu and notifications follow the interface language (desktop/messages.ts).
 if (desktop) {

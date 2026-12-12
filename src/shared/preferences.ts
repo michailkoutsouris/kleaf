@@ -110,8 +110,28 @@ export const isDarkTheme = (theme: ThemePreference, computerIsDark: boolean) =>
 export const interfaceLanguage = (chosen: Language | null, computerLanguages: readonly string[]): Language =>
   pickLanguage([chosen, ...computerLanguages]);
 
+/** The preferences `<html>` carries a mark for: a change of any of them re-applies the marks. */
+export const DOCUMENT_PREFERENCES = ["theme", "corners", "language", "discreet"] as const satisfies readonly PreferenceName[];
+
+type DocumentMarks = { dark: boolean; sharp: boolean; language: Language; discreet: boolean };
+
+/**
+ * The marks `<html>` carries, from the preferences (`read`) and the computer:
+ * whether it is in dark mode and its languages, most preferred first (the
+ * desktop shell's list, else the browser's in the dev web build).
+ */
+export const documentMarks = (
+  read: <Name extends PreferenceName>(name: Name) => PreferenceValue<Name>,
+  computer: { dark: boolean; languages: readonly string[] },
+): DocumentMarks => ({
+  dark: isDarkTheme(read("theme"), computer.dark),
+  sharp: read("corners") === "sharp",
+  language: interfaceLanguage(read("language"), computer.languages),
+  discreet: read("discreet"),
+});
+
 /** The one writer of the preference marks on `<html>`: the theme, the corners, the language and discreet mode. */
-export function applyPreferencesToDocument(root: HTMLElement, marks: { dark: boolean; sharp: boolean; language: Language; discreet: boolean }) {
+export function applyPreferencesToDocument(root: HTMLElement, marks: DocumentMarks) {
   root.classList.toggle("dark", marks.dark);
   root.classList.toggle("sharp", marks.sharp);
   root.lang = marks.language;

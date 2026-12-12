@@ -7,6 +7,8 @@ import { useSyncExternalStore } from "react";
 
 import {
   applyPreferencesToDocument,
+  DOCUMENT_PREFERENCES,
+  documentMarks,
   interfaceLanguage,
   isDarkTheme,
   parsePreference,
@@ -17,6 +19,7 @@ import {
   type PreferenceValue,
   type ThemePreference,
 } from "@/shared/preferences";
+import { computerLanguages } from "@/shared/desktop-contract";
 import type { Language } from "@/shared/i18n-core";
 import { triggerThemeTransition } from "@/lib/theme-transition";
 
@@ -60,15 +63,13 @@ export const usePreference = <Name extends PreferenceName>(name: Name): Preferen
     () => getPreference(name),
   );
 
-const NO_LANGUAGES: readonly string[] = [];
 let language: { chosen: Language | null; computer: readonly string[]; value: Language } | undefined;
 
 /** The interface language: the chosen one, else the computer's first that ships, else English. */
 export function currentLanguage(): Language {
   // Every t() call asks, so the answer is kept while its inputs are the same.
   const chosen = getPreference("language");
-  // Node (the PDF tests) has a navigator without languages.
-  const computer = (typeof navigator === "undefined" ? undefined : navigator.languages) ?? NO_LANGUAGES;
+  const computer = computerLanguages();
   if (language?.chosen !== chosen || language.computer !== computer) {
     language = { chosen, computer, value: interfaceLanguage(chosen, computer) };
   }
@@ -109,16 +110,14 @@ export function setTheme(theme: ThemePreference, origin?: { x: number; y: number
 
 const applyDocument = () => {
   if (typeof document === "undefined") return;
-  applyPreferencesToDocument(document.documentElement, {
-    dark: isDark(),
-    sharp: getPreference("corners") === "sharp",
-    language: currentLanguage(),
-    discreet: getPreference("discreet"),
-  });
+  applyPreferencesToDocument(
+    document.documentElement,
+    documentMarks(getPreference, { dark: darkScheme?.matches ?? false, languages: computerLanguages() }),
+  );
 };
 
 applyDocument();
-for (const name of ["theme", "corners", "language", "discreet"] as const) subscribePreference(name, applyDocument);
+for (const name of DOCUMENT_PREFERENCES) subscribePreference(name, applyDocument);
 darkScheme?.addEventListener("change", applyDocument);
 
 // Another window of the app changed a preference.

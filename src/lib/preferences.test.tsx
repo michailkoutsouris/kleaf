@@ -1,9 +1,10 @@
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setLanguage, t, useLanguage } from "@/lib/i18n";
 import { getPreference, setPreference, setTheme, usePreference } from "@/lib/preferences";
-import { preferenceKey } from "@/shared/preferences";
+import { computerLanguages } from "@/shared/desktop-contract";
+import { documentMarks, parsePreference, preferenceKey } from "@/shared/preferences";
 
 afterEach(() => {
   localStorage.clear();
@@ -56,5 +57,18 @@ describe("the preferences store", () => {
     });
     expect(screen.getByText("system Ρυθμίσεις")).toBeInTheDocument();
     expect(mounts).toBe(1);
+  });
+});
+
+describe("the marks on <html>", () => {
+  it("follow the desktop shell's languages, the list its menus use, before the browser's", () => {
+    vi.stubGlobal("kleafDesktop", { systemLanguages: ["de-DE", "en-US"] });
+    try {
+      expect(computerLanguages()).toEqual(["de-DE", "en-US"]);
+      const marks = documentMarks((name) => parsePreference(name, null), { dark: true, languages: computerLanguages() });
+      expect(marks).toMatchObject({ sharp: false, language: "de", discreet: false });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
