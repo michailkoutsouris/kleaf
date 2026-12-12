@@ -1,62 +1,49 @@
 // The customer and supplier dialogs warn about a tax ID that fails its country's
 // preset check and still send the save RPC with the tax ID as typed (#49).
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/features/customers/CustomerDialog";
 import SupplierDialog from "@/features/suppliers-orders/SupplierDialog";
-// The business country the component sees; a test sets it.
-const business = vi.hoisted(() => ({ country: null as string | null }));
-// The dialog reads the price lists to offer; none here.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined, isPending: false }) }));
-vi.mock("@/context/BusinessContext", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
-  return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
-});
-import { setLanguage } from "@/lib/i18n";
-
-const rpcMutationMock = vi.hoisted(() => vi.fn());
-const rpcQueryMock = vi.hoisted(() => vi.fn());
-
-vi.mock("@/lib/rpc-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rpc-client")>()),
-  rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
-  rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
-}));
-
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-// The customer dialog shows every group of fields at once, the tax group among them.
-vi.mock("@/hooks/use-tax-settings", () => ({
-  useTaxSettings: () => ({ settings: { taxCodes: [], taxGroups: [], defaultTaxGroup: null }, loaded: true, language: "en", wording: () => "" }),
-}));
+import { queryClient } from "@/lib/query-client";
+import { inBusiness } from "@/test/business";
 
 // Fabricated Greek ΑΦΜ numbers: 123456783 passes the checksum, 123456784 does not.
 const WARNING = /doesn't look like a valid Tax ID \(AFM\)/;
 
-const mutationCalls = (rpc: string) =>
-  rpcMutationMock.mock.calls.filter(([name]) => name === rpc).map(([, args]) => args);
+/** The local service: the settings, empty lists, and a save that echoes what it was sent. */
+function stubService() {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const args = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    if (url.endsWith("settings.getSettings")) return Response.json({ currency: "EUR", taxCodes: [], taxGroups: [], defaultTaxGroup: null, version: 1 });
+    if (/\.upsert\w+$/.test(url)) return Response.json({ ...args, id: args.id ?? "X-1", publicId: args.id ?? "X-1", version: 1, createdAt: 1, updatedAt: 1 });
+    return Response.json([]);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const sent = (rpc: string) =>
+    fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
+  return { fetchMock, sent };
+}
+
+// A Greek business: new records start in its country.
+const renderInGreece = (ui: ReactElement) =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{inBusiness(ui, { country: "GR" })}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+afterEach(() => queryClient.clear());
 
 describe("tax-ID warnings in the customer and supplier dialogs", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    business.country = "GR"; // new records start in the business country
-    rpcQueryMock.mockResolvedValue([]);
-    rpcMutationMock.mockImplementation(async (_rpc: string, args: Record<string, unknown>) => ({
-      ...args,
-      publicId: args.id,
-      createdAt: 1,
-      updatedAt: 1,
-    }));
-  });
-
   it("customer: warns about a mistyped ΑΦΜ, then saves it as typed with a fresh client mutation id", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
+    const { fetchMock, sent } = stubService();
+    renderInGreece(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/full name/i), "Typo Ltd");
     const taxId = screen.getByLabelText(/tax id/i);
@@ -71,45 +58,35 @@ describe("tax-ID warnings in the customer and supplier dialogs", () => {
     await user.click(screen.getByRole("button", { name: /add customer/i }));
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
-    await waitFor(() => expect(mutationCalls("customers.upsertCustomer")).toHaveLength(2));
-    const [first, second] = mutationCalls("customers.upsertCustomer");
+    await waitFor(() => expect(sent("customers.upsertCustomer")).toHaveLength(2));
+    const [first, second] = sent("customers.upsertCustomer");
     expect(first).toMatchObject({ fullName: "Typo Ltd", taxId: "el 123 456 784", country: "GRC" });
     expect(second).toMatchObject({ taxId: "el 123 456 784" });
-    // The check ran on this computer: nothing was looked up online.
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(second.clientMutationId).not.toBe(first.clientMutationId);
+    // The check ran on this computer: nothing went anywhere but the local service.
+    expect(fetchMock.mock.calls.filter(([url]) => !url.startsWith("/api/rpc/"))).toEqual([]);
   });
 
   it("supplier: warns for Greece, not for a country without a preset, and saves the tax ID as typed", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    // The supplier dialog is one page of sections; its currency picker reads the route.
-    render(
-      <MemoryRouter>
-        <SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} />
-      </MemoryRouter>,
-    );
+    const { fetchMock, sent } = stubService();
+    renderInGreece(<SupplierDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await user.type(screen.getByLabelText(/supplier name/i), "Typo Wholesale");
     await user.type(screen.getByLabelText(/tax id/i), "12345");
     expect(screen.getByText(WARNING)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
-    await waitFor(() => expect(mutationCalls("inventory.upsertInventorySupplier")).toHaveLength(1));
-    expect(mutationCalls("inventory.upsertInventorySupplier")[0]).toMatchObject({
-      name: "Typo Wholesale",
-      taxId: "12345",
-      country: "GRC",
-    });
+    await waitFor(() => expect(sent("inventory.upsertInventorySupplier")).toHaveLength(1));
+    expect(sent("inventory.upsertInventorySupplier")[0]).toMatchObject({ name: "Typo Wholesale", taxId: "12345", country: "GRC" });
 
     await user.click(screen.getByRole("combobox", { name: /^country/i }));
     await user.click(screen.getByText("United States"));
     expect(screen.queryByText(/doesn't look like a valid/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
-    await waitFor(() => expect(mutationCalls("inventory.upsertInventorySupplier")).toHaveLength(2));
-    const [, second] = mutationCalls("inventory.upsertInventorySupplier");
-    expect(second).toMatchObject({ taxId: "12345", country: "USA" });
-    expect(fetchMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(sent("inventory.upsertInventorySupplier")).toHaveLength(2));
+    expect(sent("inventory.upsertInventorySupplier")[1]).toMatchObject({ taxId: "12345", country: "USA" });
+    expect(fetchMock.mock.calls.filter(([url]) => !url.startsWith("/api/rpc/"))).toEqual([]);
   });
 });

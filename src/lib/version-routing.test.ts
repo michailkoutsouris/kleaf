@@ -11,7 +11,6 @@ const rpcMutationMock = vi.hoisted(() => vi.fn());
 const rpcQueryMock = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/rpc-client", () => ({
-  createClientMutationId: () => "cmid-test",
   rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
   rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
 }));

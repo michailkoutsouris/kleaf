@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { onVersionConflict, RpcError, rpcMutation, rpcQuery, type VersionConflict } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 
@@ -8,17 +8,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
-function jsonResponse(body: unknown, status = 200) {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as Response;
-}
+const jsonResponse = (body: unknown, status = 200) => Response.json(body, { status });
 
 describe("rpc-client transport", () => {
   it("api yields dotted RPC names", () => {
@@ -70,7 +61,7 @@ describe("rpc-client transport", () => {
   });
 
   it("reads a body that is not a coded error as an internal error", async () => {
-    fetchMock.mockResolvedValueOnce({ ok: false, status: 502, json: async () => JSON.parse("<html>") } as Response);
+    fetchMock.mockResolvedValueOnce(new Response("<html>", { status: 502 }));
     await expect(rpcQuery(api.customers.listCustomers)).rejects.toMatchObject({ code: "INTERNAL_ERROR", status: 502 });
   });
 

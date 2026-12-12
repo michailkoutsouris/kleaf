@@ -1,27 +1,40 @@
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useAgentActivityToasts, useAttentionSync } from "@/hooks/use-notification-sources";
+import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import type { AgentActivity, KleafDesktop } from "@/shared/desktop-contract";
 
-const reminders = vi.hoisted(() => ({ data: undefined as unknown }));
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: reminders.data }) }));
-const storage = vi.hoisted(() => ({ syncAttentionNotifications: vi.fn(async () => ({ recorded: 0 })) }));
-vi.mock("@/lib/notifications-storage", () => storage);
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
+const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+
+afterEach(() => queryClient.clear());
+
 describe("the attention sync", () => {
-  it("records Needs attention once the reminders load and again only when they change", () => {
-    const { rerender } = renderHook(() => useAttentionSync());
-    expect(storage.syncAttentionNotifications).not.toHaveBeenCalled();
-    reminders.data = { reminders: [] };
-    rerender();
-    rerender();
-    expect(storage.syncAttentionNotifications).toHaveBeenCalledTimes(1);
-    reminders.data = { reminders: [{ id: "x" }] };
-    rerender();
-    expect(storage.syncAttentionNotifications).toHaveBeenCalledTimes(2);
+  it("records Needs attention once the reminders load and again only when they change", async () => {
+    const reminders = { current: [] as unknown[] };
+    const fetchMock = vi.fn(async (url: string) =>
+      Response.json(url.endsWith("reminders.listReminders") ? { reminders: reminders.current } : { recorded: 0 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).length;
+    const refetch = () => act(() => queryClient.refetchQueries({ queryKey: rpcQueryKey("reminders.listReminders") }));
+
+    renderHook(() => useAttentionSync(), { wrapper });
+    await waitFor(() => expect(calls("notifications.syncAttention")).toBe(1));
+
+    // Read again with nothing changed: the same data, no new sync.
+    await refetch();
+    expect(calls("reminders.listReminders")).toBe(2);
+    expect(calls("notifications.syncAttention")).toBe(1);
+
+    reminders.current = [{ id: "x" }];
+    await refetch();
+    await waitFor(() => expect(calls("notifications.syncAttention")).toBe(2));
   });
 });
 
