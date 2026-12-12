@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   buildCalendarExportFiles,
@@ -102,8 +102,6 @@ describe("calendar export file names", () => {
 });
 
 describe("calendar export wording", () => {
-  afterEach(() => setLanguage("en"));
-
   it("words the calendar name, status and record in the interface language", () => {
     setLanguage("de");
     const appointment: CalendarEventRecord = {

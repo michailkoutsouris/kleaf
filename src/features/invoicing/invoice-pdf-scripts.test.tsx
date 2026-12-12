@@ -9,6 +9,7 @@ import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
 import { invoiceDocument } from "./invoice-document";
 import type { InvoiceRecord } from "./invoices-storage";
 import { pdfText } from "@/test/pdf-text";
+import { documentWording } from "@/shared/document-wording";
 
 const renderInvoicePdf = (invoice: InvoiceRecord) => renderDocumentPdf(invoiceDocument(invoice));
 
@@ -27,36 +28,8 @@ const line = (id: string, description: string, grossAmount: number) => ({
   taxes: [],
 });
 
-const LABELS = {
-  invoiceNumber: "Document No.",
-  issueDate: "Issue date",
-  dueDate: "Due date",
-  issuer: "Issuer",
-  customer: "Customer",
-  contactName: "Contact",
-  taxId: "VAT / Tax ID",
-  taxOffice: "Tax office",
-  registryNumber: "Registry",
-  profession: "Profession",
-  address: "Address",
-  description: "Description",
-  quantity: "Qty",
-  unit: "Unit",
-  unitPrice: "Unit price",
-  discount: "Discount",
-  vatRate: "VAT",
-  net: "Net",
-  vat: "VAT amount",
-  gross: "Total",
-  subtotal: "Net subtotal",
-  totalVat: "VAT total",
-  grandTotal: "Amount due",
-  paymentMethod: "Payment method",
-  notes: "Notes",
-  sourceMetadata: "Source details",
-  currency: "Currency",
-  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
-};
+// The labels the service snapshots on an English document as it is issued.
+const { labels: LABELS, paymentMethods } = documentWording("en");
 
 const invoice = (language: "el" | "en") =>
   ({
@@ -74,7 +47,7 @@ const invoice = (language: "el" | "en") =>
     customerSnapshot: { name: "Иван Петров", address: "Οδός Ερμού 1" },
     lineItems: [line("SLI-1", "Widget repair", 10), line("SLI-2", "Συντήρηση λέβητα", 20), line("SLI-3", "Ремонт двигателя", 30)],
     totals: { netAmount: 60, vatAmount: 0, discountAmount: 0, grossAmount: 60, payableAmount: 60, currency: "GBP" },
-    labels: { ...LABELS, title: language === "el" ? "Σημείωμα χρέωσης" : "Statement of charges" },
+    labels: { ...LABELS, paymentMethods, title: language === "el" ? "Σημείωμα χρέωσης" : "Statement of charges" },
     createdAt: 1_764_028_800_000,
   }) as unknown as InvoiceRecord;
 
@@ -95,7 +68,7 @@ describe("the invoice PDF", { timeout: 20_000 }, () => {
       ...invoice("el"),
       documentNumber: "INV-00001",
       issuerSnapshot: { name: "Κήπος ΑΕ", taxId: "094014201", address: "Ερμού 1", city: "Αθήνα", postalCode: "10563" },
-      labels: { ...LABELS, title: "Σημείωμα χρέωσης" },
+      labels: { ...LABELS, paymentMethods, title: "Σημείωμα χρέωσης" },
     } as InvoiceRecord;
     const { text } = pdfText(Buffer.from(await (await renderInvoicePdf(issued)).arrayBuffer()));
 

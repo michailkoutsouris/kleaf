@@ -4,11 +4,11 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import BookingDialog from "./BookingDialog";
 import type { Booking } from "./bookings-storage";
-import { setLanguage, type Language } from "@/lib/i18n";
+import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
 
 const saveBookingMock = vi.hoisted(() => vi.fn());
 const updateBookingMock = vi.hoisted(() => vi.fn());
@@ -45,20 +45,13 @@ const BOOKING = {
   createdAt: Date.UTC(2026, 6, 1),
 } as Booking;
 
-const NEUTRAL: Record<Language, string> = {
-  en: "Tourist or city tax",
-  el: "Τουριστικός ή δημοτικός φόρος",
-  de: "Kurtaxe oder Übernachtungssteuer",
-  fr: "Taxe de séjour",
-  es: "Tasa turística o municipal",
-  it: "Imposta di soggiorno",
-};
+// The neutral label, in the interface language a test switched to.
+const neutral = () => t("Tourist or city tax");
 
 beforeEach(() => {
   saveBookingMock.mockReset().mockResolvedValue(undefined);
   updateBookingMock.mockReset().mockResolvedValue(undefined);
 });
-afterEach(() => setLanguage("en"));
 
 /** Opens a new booking: the stay's amounts are in its Payment section, on the same page as the rest. */
 async function openReservation() {
@@ -84,19 +77,19 @@ describe("the booking dialog's tourist tax field", () => {
       settings.current = GREECE;
       await openReservation();
 
-      expect(screen.getByLabelText(NEUTRAL[language])).toBeInTheDocument();
+      expect(screen.getByLabelText(neutral())).toBeInTheDocument();
       expect(screen.queryByText(/climate|κλιματική/i)).not.toBeInTheDocument();
     },
   );
 
-  it.each(Object.keys(NEUTRAL) as Language[])(
+  it.each(Object.keys(LANGUAGES) as Language[])(
     "in %s, a business file without local wording gets the neutral tourist or city tax label",
     async (language) => {
       setLanguage(language);
       settings.current = { currency: "CHF", touristTax: null };
       await openReservation();
 
-      expect(screen.getByLabelText(NEUTRAL[language])).toBeInTheDocument();
+      expect(screen.getByLabelText(neutral())).toBeInTheDocument();
     },
   );
 

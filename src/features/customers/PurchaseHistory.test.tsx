@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setLanguage } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
 
 const useRpcQueryMock = vi.fn();
@@ -31,7 +30,6 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
 
 describe("PurchaseHistory", () => {
   beforeEach(() => {
-    setLanguage("en");
     useRpcQueryMock.mockReset();
     useRpcQueryMock.mockReturnValue({ data: SALES_FIXTURES, isPending: false });
   });

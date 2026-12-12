@@ -1,11 +1,10 @@
 // The accountant export's CSV files, written by the window from the rows the
 // local service returns (accountant.getExport).
 import Papa from "papaparse";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { accountantCsvFiles } from "./accountant-export";
 import type { AccountantExport } from "./accountant-storage";
-import { setLanguage } from "@/lib/i18n";
 
 const PERIOD = { from: "2026-06-01", to: "2026-06-30" };
 const ENTERED = "(entered by you, not verified)";
@@ -85,8 +84,6 @@ const file = (name: string, format = comma, input = data) => {
 };
 
 describe("the accountant export's CSV files", () => {
-  beforeEach(() => setLanguage("en"));
-
   it("are the sales journal, the expenses journal, the tax summary and the staff hours", () => {
     expect(accountantCsvFiles(data, PERIOD, comma).map((f) => f.filename)).toEqual([
       "sales-2026-06-01_2026-06-30.csv",

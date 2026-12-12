@@ -60,10 +60,7 @@ const renderCard = () =>
     </MemoryRouter>,
   );
 
-afterEach(() => {
-  setLanguage("en");
-  setFormatOverride(null);
-});
+afterEach(() => setFormatOverride(null));
 
 describe("the Needs attention card", () => {
   it("names an expiring lot and a due follow-up by their own category", () => {

@@ -1,33 +1,19 @@
+// @vitest-environment node
 // A business document shows its amounts in its own currency, the business
 // currency it was issued in: on screen and in the saved PDF, never in euros.
-import { render } from "@testing-library/react";
-import type { ReactElement, ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 
+import "@/test/pdf-fonts";
 import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { documentWording } from "@/shared/document-wording";
+import { pdfText } from "@/test/pdf-text";
 import { invoiceDocument } from "./invoice-document";
 import type { InvoiceRecord } from "./invoices-storage";
 
-// The PDF's own primitives as plain elements, so the document the PDF is drawn
-// from can be read as text.
-const drawn = vi.hoisted(() => ({ document: null as ReactElement | null }));
-vi.mock("@react-pdf/renderer", () => {
-  const block = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
-  return {
-    Document: block,
-    Page: block,
-    View: block,
-    Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-    Image: () => null,
-    Font: { register: () => undefined },
-    StyleSheet: { create: <T,>(styles: T) => styles },
-    pdf: (document: ReactElement) => {
-      drawn.document = document;
-      return { toBlob: async () => ({ arrayBuffer: async () => new ArrayBuffer(0) }) };
-    },
-  };
-});
+// The labels the service snapshots on an English document as it is issued.
+const ENGLISH = documentWording("en");
 
 const POUNDS_INVOICE = {
   id: "INV-AAAABBBB",
@@ -54,55 +40,27 @@ const POUNDS_INVOICE = {
     },
   ],
   totals: { netAmount: 1033.75, vatAmount: 206.75, discountAmount: 0, grossAmount: 1240.5, payableAmount: 1240.5, currency: "GBP" },
-  labels: {
-    title: "Invoice",
-    invoiceNumber: "Document No.",
-    issueDate: "Issue date",
-    dueDate: "Due date",
-    issuer: "Issuer",
-    customer: "Customer",
-    contactName: "Contact",
-    taxId: "VAT / Tax ID",
-    taxOffice: "Tax office",
-    gemi: "Registry",
-    profession: "Profession",
-    address: "Address",
-    description: "Description",
-    quantity: "Qty",
-    unit: "Unit",
-    unitPrice: "Unit price",
-    discount: "Discount",
-    vatRate: "VAT",
-    net: "Net",
-    vat: "VAT amount",
-    gross: "Total",
-    subtotal: "Net subtotal",
-    totalVat: "VAT total",
-    grandTotal: "Amount due",
-    paymentMethod: "Payment method",
-    notes: "Notes",
-    sourceMetadata: "Source details",
-    currency: "Currency",
-    paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
-  },
+  labels: { title: "Invoice", ...ENGLISH.labels, paymentMethods: ENGLISH.paymentMethods },
   sourceMetadata: [],
   createdAt: 1_764_028_800_000,
 } as unknown as InvoiceRecord;
 
-describe("a business document in pounds sterling", () => {
+// Rendering with embedded fonts has passed 5 s when the full suite shares the CPU.
+describe("a business document in pounds sterling", { timeout: 20_000 }, () => {
   it("shows every amount in pounds on screen", () => {
-    const { container } = render(<DocumentSheet document={invoiceDocument(POUNDS_INVOICE)} />);
+    const sheet = renderToStaticMarkup(<DocumentSheet document={invoiceDocument(POUNDS_INVOICE)} />);
 
-    expect(container.textContent).toContain("£1,240.50");
-    expect(container.textContent).not.toMatch(/€|EUR|euro/i);
+    expect(sheet).toContain("£1,240.50");
+    expect(sheet).not.toMatch(/€|EUR|euro/i);
   });
 
   it("writes every amount, and the total in words, in pounds into the PDF", async () => {
-    await renderDocumentPdf(invoiceDocument(POUNDS_INVOICE));
-    const { container } = render(drawn.document!);
+    const pdf = await renderDocumentPdf(invoiceDocument(POUNDS_INVOICE));
+    const { text } = pdfText(Buffer.from(await pdf.arrayBuffer()));
 
-    expect(container.textContent).toContain("£1,240.50");
-    expect(container.textContent).toContain("one thousand two hundred forty British pounds and fifty cents");
-    expect(container.textContent).not.toMatch(/€|EUR|euro/i);
+    expect(text).toContain("£1,240.50");
+    // The font draws "fi" as one ligature glyph, which reads back as nothing.
+    expect(text).toMatch(/one thousand two hundred forty British pounds and (fi)?fty cents/);
+    expect(text).not.toMatch(/€|EUR|euro/i);
   });
 });

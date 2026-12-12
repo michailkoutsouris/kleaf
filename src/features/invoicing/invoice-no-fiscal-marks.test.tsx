@@ -22,6 +22,10 @@ import { quoteDocument } from "@/features/quotes/quote-document";
 import type { QuoteRecord } from "@/features/quotes/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
 import { pdfText } from "@/test/pdf-text";
+import { documentWording } from "@/shared/document-wording";
+
+// The labels the service snapshots on an English document as it is issued.
+const ENGLISH = documentWording("en");
 
 /** What the Invoicing page saves and prints: the PDF and the print sheet of one view model. */
 const pdfOf = async (document: PrintedDocument) => Buffer.from(await (await renderDocumentPdf(document)).arrayBuffer());
@@ -81,13 +85,8 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     totals: { netAmount: 4.84, vatAmount: 1.16, discountAmount: 0, grossAmount: 6, payableAmount: 6, currency: "GBP" },
     labels: {
       title: language === "el" ? "Απόδειξη Λιανικής" : "Retail Receipt",
-      invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer",
-      contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", registryNumber: "Registry", profession: "Profession",
-      address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price",
-      discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal",
-      totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes",
-      sourceMetadata: "Source details", currency: "Currency",
-      paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
+      ...ENGLISH.labels,
+      paymentMethods: ENGLISH.paymentMethods,
     },
     createdAt: 1_764_028_800_000,
   }) as unknown as InvoiceRecord;

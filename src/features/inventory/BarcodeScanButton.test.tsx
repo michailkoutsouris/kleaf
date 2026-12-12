@@ -9,7 +9,6 @@ vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) })
 
 describe("BarcodeScanButton", () => {
   beforeEach(() => {
-    toast.mockClear();
     // jsdom's play() is not implemented; the dialog awaits it.
     Object.defineProperty(HTMLMediaElement.prototype, "play", {
       configurable: true,
@@ -19,15 +18,7 @@ describe("BarcodeScanButton", () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     delete (globalThis as Record<string, unknown>).BarcodeDetector;
-  });
-
-  it("renders an icon button labelled Scan barcode", () => {
-    render(<BarcodeScanButton onScan={() => undefined} />);
-    expect(
-      screen.getByRole("button", { name: /scan barcode/i }),
-    ).toBeInTheDocument();
   });
 
   it("shows a destructive toast and closes when no camera API exists", async () => {

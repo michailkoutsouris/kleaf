@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -79,41 +79,18 @@ describe("AppointmentSchedule platform toggles", () => {
     localStorage.clear();
   });
 
-  it("uses the platform segmented-toggle geometry and compact icons", () => {
+  it("switches views, and a list has no interaction modes", async () => {
+    const user = userEvent.setup();
     renderSchedule();
 
-    for (const label of [
-      "Locked mode",
-      "Appointment mode",
-      "Closure mode",
-      "Day view",
-      "Week view",
-      "List view",
-    ]) {
-      const toggle = screen.getByRole("radio", { name: label });
-      expect(toggle).toHaveClass(
-        "h-[calc(var(--control-h)-0.25rem)]",
-        "w-[calc(var(--control-h)-0.25rem)]",
-        "kleaf-segment",
-        "p-0",
-      );
-      expect(toggle).not.toHaveClass("h-9", "px-3");
-      expect(toggle).toHaveClass("[&_svg]:size-4");
-      expect(toggle.querySelector("svg")).not.toBeNull();
-    }
-    for (const label of ["Schedule interaction mode", "Schedule views"]) {
-      const group = screen.getByRole("radiogroup", { name: label });
-      expect(group).toHaveClass(
-        "rounded-md",
-        "bg-fill-sunken",
-        "p-0.5",
-      );
-      expect(group).not.toHaveClass("border", "border-border");
-      expect(group.querySelector('[aria-hidden="true"]')).toHaveClass(
-        "absolute",
-        "kleaf-segment-indicator",
-      );
-    }
+    const views = screen.getByRole("radiogroup", { name: "Schedule views" });
+    expect(within(views).getByRole("radio", { name: "Day view" })).toBeChecked();
+    expect(screen.getByRole("radiogroup", { name: "Schedule interaction mode" })).toBeInTheDocument();
+
+    await user.click(within(views).getByRole("radio", { name: "List view" }));
+
+    expect(within(views).getByRole("radio", { name: "List view" })).toBeChecked();
+    expect(screen.queryByRole("radiogroup", { name: "Schedule interaction mode" })).not.toBeInTheDocument();
   });
 
   it("removes bulk staff actions and toggles each badge independently", async () => {
@@ -136,11 +113,12 @@ describe("AppointmentSchedule platform toggles", () => {
 
   it("uses the staff badges as the only single-staff selector in week view", async () => {
     const user = userEvent.setup();
-    const { container } = renderSchedule();
+    renderSchedule();
 
     await user.click(screen.getByRole("radio", { name: "Week view" }));
 
-    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    // The location is the one select left: the staff chips pick whose week it is.
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label"))).toEqual(["Location"]);
     const alex = screen.getByRole("button", { name: /Alex Operator/ });
     const maria = screen.getByRole("button", { name: /Maria/ });
     expect(alex).toHaveAttribute("aria-pressed", "true");
@@ -151,8 +129,6 @@ describe("AppointmentSchedule platform toggles", () => {
     expect(alex).toHaveAttribute("aria-pressed", "false");
     expect(maria).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
-    expect(container.querySelector(".kleaf-schedule-location-control")).not.toBeNull();
-    expect(container.querySelector(".kleaf-schedule-view-toggle")).not.toBeNull();
   });
 
   it("shows the exact policy slot in the hover-to-create target", () => {

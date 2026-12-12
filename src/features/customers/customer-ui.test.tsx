@@ -1,8 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CustomerSegmentBadge } from "./customer-ui";
-import { setLanguage } from "@/lib/i18n";
 import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
@@ -13,10 +12,6 @@ import { formatMoney } from "@/lib/formats";
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 describe("CustomerSegmentBadge", () => {
-  beforeEach(() => {
-    setLanguage("en");
-  });
-
   const tipOf = (label: string) => screen.getByText(label).closest("[data-tip]")?.getAttribute("data-tip") ?? "";
 
   it("gives the VIP badge its criteria as a tip, in the business currency", () => {
