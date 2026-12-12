@@ -1,12 +1,18 @@
 import countries from "i18n-iso-countries";
+import deLocale from "i18n-iso-countries/langs/de.json" with { type: "json" };
 import elLocale from "i18n-iso-countries/langs/el.json" with { type: "json" };
 import enLocale from "i18n-iso-countries/langs/en.json" with { type: "json" };
+import esLocale from "i18n-iso-countries/langs/es.json" with { type: "json" };
+import frLocale from "i18n-iso-countries/langs/fr.json" with { type: "json" };
+import itLocale from "i18n-iso-countries/langs/it.json" with { type: "json" };
 
-countries.registerLocale(enLocale);
-countries.registerLocale(elLocale);
+import { LANGUAGE_CODES, type Language } from "./i18n-core";
 
-// Bundled names only to read typed input; displayed names come from the platform.
-const COUNTRY_LOOKUP_LANGUAGES = ["en", "el"] as const;
+// Bundled names only to read typed input (an import's "Deutschland"), in every
+// language the app ships; displayed names come from the platform.
+const LOCALES: Record<Language, countries.LocaleData> = { de: deLocale, el: elLocale, en: enLocale, es: esLocale, fr: frLocale, it: itLocale };
+for (const language of LANGUAGE_CODES) countries.registerLocale(LOCALES[language]);
+const COUNTRY_LOOKUP_LANGUAGES = LANGUAGE_CODES;
 
 const MANUAL_COUNTRY_ALIASES: Record<string, string> = {
   "czech republic": "CZ",

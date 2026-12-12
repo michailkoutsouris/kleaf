@@ -73,6 +73,15 @@ describe("resolveCountryInput", () => {
     });
   });
 
+  it("reads a country typed in any shipped language", () => {
+    expect(normalizeCountryToAlpha3("Deutschland")).toBe("DEU");
+    expect(normalizeCountryToAlpha3("Allemagne")).toBe("DEU");
+    expect(normalizeCountryToAlpha3("Alemania")).toBe("DEU");
+    expect(normalizeCountryToAlpha3("Germania")).toBe("DEU");
+    expect(normalizeCountryToAlpha3("Grecia")).toBe("GRC");
+    expect(normalizeCountryToAlpha3("Griechenland")).toBe("GRC");
+  });
+
   it("returns unresolved for an unknown country", () => {
     const result = resolveCountryInput("Atlantis");
 
@@ -97,7 +106,7 @@ describe("resolveCountryInput", () => {
     expect(formatCountryDisplayName("DEU", "es")).toBe("Alemania");
   });
 
-  it("returns search aliases for both locales and ISO codes", () => {
+  it("returns search aliases for every shipped language and the ISO codes", () => {
     const aliases = getCountrySearchAliases("GR");
 
     expect(aliases).toContain("GR");
@@ -105,5 +114,6 @@ describe("resolveCountryInput", () => {
     expect(aliases).toContain("300");
     expect(aliases).toContain("Greece");
     expect(aliases).toContain("Ελλάδα");
+    expect(aliases).toContain("Griechenland");
   });
 });
