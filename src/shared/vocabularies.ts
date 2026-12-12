@@ -539,9 +539,12 @@ export const AGING_BUCKETS = [
   { id: "current", from: 0, label: "Current" },
   { id: "d30", from: 31, label: "31–60 days" },
   { id: "d60", from: 61, label: "61–90 days" },
-  { id: "d90", from: 91, label: "90+ days" },
+  // highlight: the bucket the Receivables page calls out in red (open question: every bucket from 31 days?).
+  { id: "d90", from: 91, label: "90+ days", highlight: true },
 ] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
+/** The age bucket the Receivables page highlights as overdue. */
+export const OVERDUE_AGING_BUCKET = AGING_BUCKETS.find((bucket) => "highlight" in bucket)!;
 
 /** The bucket a sale `days` past its date falls in. */
 export const agingBucketOf = (days: number): AgingBucket =>

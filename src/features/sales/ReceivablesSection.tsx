@@ -19,7 +19,7 @@ import { t } from "@/lib/i18n";
 import { formatMoney, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
-import { AGING_BUCKETS } from "@/shared/vocabularies";
+import { AGING_BUCKETS, OVERDUE_AGING_BUCKET } from "@/shared/vocabularies";
 import type { RpcResult } from "@/lib/rpc-api";
 
 /** receivables.getAging's answer: open sales bucketed by age, per customer. */
@@ -59,7 +59,7 @@ export function ReceivablesSection({
     [aging],
   );
   const totals = aging?.totals ?? [];
-  const overdue = totals.filter((total) => total.d90 > 0);
+  const overdue = totals.filter((total) => total[OVERDUE_AGING_BUCKET.id] > 0);
 
   /** An age bucket: its amount, or a dash when nothing is owed in it. */
   const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
@@ -104,7 +104,7 @@ export function ReceivablesSection({
       enableSorting: false,
       meta: { label: t("Oldest (days)"), align: "right" },
     },
-    ...AGING_BUCKETS.map(({ id, label }) => bucket(id, t(label), (row) => row[id], id === "d90")),
+    ...AGING_BUCKETS.map(({ id, label }) => bucket(id, t(label), (row) => row[id], id === OVERDUE_AGING_BUCKET.id)),
     {
       id: "outstanding",
       accessorKey: "outstanding",
@@ -144,8 +144,6 @@ export function ReceivablesSection({
   });
 
   const nothingOwed = aging !== undefined && rows.length === 0;
-  // Split around the slot so the amount keeps its figure style wherever the language puts it.
-  const overNinety = t("{{amount}} over 90 days").split("{{amount}}");
 
   return (
     <>
@@ -163,9 +161,9 @@ export function ReceivablesSection({
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    {overNinety[0]}
-                    <Figure>{overdue.map((total) => money(total.d90, total.currency)).join(" + ")}</Figure>
-                    {overNinety[1]}
+                    <LabelValue label={t(OVERDUE_AGING_BUCKET.label)}>
+                      <Figure>{overdue.map((total) => money(total[OVERDUE_AGING_BUCKET.id], total.currency)).join(" + ")}</Figure>
+                    </LabelValue>
                   </span>
                 </>
               ) : null}

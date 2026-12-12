@@ -2705,7 +2705,6 @@ export const de: Record<string, string> = {
   "{{count}} tiers|one": "{{count}} Staffel",
   "{{count}} purchases|one": "{{count}} Kauf",
   "Owes {{amount}}": "Schuldet {{amount}}",
-  "{{amount}} over 90 days": "{{amount}} über 90 Tage",
   "Already converted to sale {{sale}}.": "Bereits in den Verkauf {{sale}} umgewandelt.",
   "Expected {{amount}}": "Erwartet {{amount}}",
   "Edit {{name}}": "{{name}} bearbeiten",

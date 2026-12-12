@@ -2705,7 +2705,6 @@ export const en: Record<string, string> = {
   "{{count}} tiers|one": "{{count}} tier",
   "{{count}} purchases|one": "{{count}} purchase",
   "Owes {{amount}}": "Owes {{amount}}",
-  "{{amount}} over 90 days": "{{amount}} over 90 days",
   "Already converted to sale {{sale}}.": "Already converted to sale {{sale}}.",
   "Expected {{amount}}": "Expected {{amount}}",
   "Edit {{name}}": "Edit {{name}}",
