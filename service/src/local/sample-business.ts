@@ -6,7 +6,7 @@
 // is the command; the sample-only passphrase and recovery key are in CONTRIBUTING.md.
 import { createHash } from "node:crypto";
 
-import presetFile from "../../../data/country-presets.json";
+import { COUNTRY_PRESETS } from "../../../src/shared/country-presets";
 import { addDays } from "../../../src/shared/business-dates";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import { SAMPLE_PASSPHRASE } from "./sample-passphrase";
@@ -18,7 +18,8 @@ export const SAMPLE_RECOVERY_KEY = "M4UF-ZPBB-K5SM-KOWD-GCND-SG2D-XR2U-JUWS-4FYS
 const SAMPLE_RECOVERY_SECRET = createHash("sha256").update("kleaf sample business file").digest();
 
 /** The sample is a Greek business: its time zone is the Greek preset's. */
-export const SAMPLE_TIME_ZONE = presetFile.presets.GR.locale.timeZone;
+// The GR preset names its time zone.
+export const SAMPLE_TIME_ZONE = COUNTRY_PRESETS.GR.locale.timeZone!;
 /** The business date the records are placed around unless one is given: fixed, so a seed always gives the same file. */
 export const SAMPLE_TODAY = "2026-11-02";
 

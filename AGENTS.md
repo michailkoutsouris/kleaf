@@ -2060,7 +2060,12 @@ guessed country. A phone never refuses its record.
 `data/country-presets.json` is the one reviewed data file of country presets
 (EU-27, UK, Other); `src/shared/country-presets.ts` validates it and checks tax
 IDs. Adding a country means adding data with sources, never a country-specific
-code path. See `data/README.md`.
+code path. See `data/README.md`. Code reads the presets only through
+`COUNTRY_PRESETS` there (parsed by the preset schema), never by importing the
+JSON; the settings a preset seeds have one schema, `countrySettingsSchema`,
+from which `CountrySettings`, `DocumentValidity`, the key list
+`COUNTRY_SETTINGS` and `settings.updateCountrySettings`'s arguments (its
+`.partial()`) all come.
 
 - Setup's first step lists every preset by its name in the interface language,
   Other last (`src/lib/business-countries.ts`), and asks for the business

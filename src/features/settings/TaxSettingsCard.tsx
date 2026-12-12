@@ -15,12 +15,14 @@ import { formatTaxRate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { publicIdWith } from "@/shared/public-ids";
 import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "./settings-storage";
-import { pickWording, TAX_KIND_LABELS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
+import { pickWording, TAX_KINDS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
 import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths, taxCodeSchema, taxGroupSchema } from "@/lib/validation";
 
+const TAX_KIND = defineVocabulary(TAX_KINDS.entries);
 const CODE_MAX = maxLengths(taxCodeSchema);
 const GROUP_MAX = maxLengths(taxGroupSchema);
 
@@ -100,7 +102,7 @@ export function TaxSettingsCard() {
                 title={<WordingText wording={entry.label} fallback={entry.id} />}
                 description={joined([
                   formatTaxRate(entry.rate),
-                  t(TAX_KIND_LABELS[entry.kind]),
+                  TAX_KIND.label(entry.kind),
                   entry.applyOnTop && t("On top of earlier taxes"),
                   wording(entry.note) && <WordingText wording={entry.note} />,
                 ])}
@@ -250,9 +252,9 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {(Object.keys(TAX_KIND_LABELS) as TaxKind[]).map((kind) => (
-                <SelectItem key={kind} value={kind}>
-                  {t(TAX_KIND_LABELS[kind])}
+              {TAX_KIND.options().map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -1,11 +1,8 @@
 // The business countries setup offers: one per country preset in
 // data/country-presets.json. Only the data decides what each one seeds.
-import presetFile from "../../data/country-presets.json";
-
 import { countryName } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-
-const PRESETS: Record<string, { name: string; currency: string | null }> = presetFile.presets;
+import { COUNTRY_PRESETS as PRESETS } from "@/shared/country-presets";
 
 /** A business country's name in the interface language; a preset that is no country (Other) goes by its own name. */
 export const businessCountryName = (code: string): string =>

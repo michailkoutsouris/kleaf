@@ -4,17 +4,14 @@
 // field labels come from the business file's settings (copied from its preset
 // at setup) and are worded here the same way.
 import { resolveCountryInput } from "@/shared/country";
-import { checkTaxId, type CountryPreset } from "@/shared/country-presets";
+import { checkTaxId, COUNTRY_PRESETS, type CountryPreset } from "@/shared/country-presets";
 
-import presetFile from "../../data/country-presets.json";
 import { getLanguage, t } from "./i18n";
-
-const presets = presetFile.presets as Record<string, CountryPreset>;
 
 /** The preset of `country` (any country input), or null. */
 function presetOf(country: string | null | undefined): CountryPreset | null {
   const resolved = resolveCountryInput(country);
-  return resolved.status === "resolved" ? (presets[resolved.alpha2] ?? null) : null;
+  return resolved.status === "resolved" ? (COUNTRY_PRESETS[resolved.alpha2] ?? null) : null;
 }
 
 /** The tax-ID rule of `country`'s preset, or null. */

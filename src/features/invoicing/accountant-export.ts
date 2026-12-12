@@ -4,7 +4,7 @@
 // by the owner and not verified), the expenses journal, the tax summary (one
 // block per currency, never a total across two) and, when there are any, the
 // staff hours. The dialog saves each one through a native save dialog.
-import { pickWording, TAX_KIND_LABELS } from "@/shared/tax-engine";
+import { pickWording, TAX_KINDS } from "@/shared/tax-engine";
 
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
@@ -28,7 +28,7 @@ const joined = (values: string[]) => values.join(" | ");
 function taxColumnName({ label, rate, kind }: TaxColumn): string {
   const name = (label && pickWording(label, getLanguage())) || `${rate}%`;
   if (kind === "zero" || kind === "exempt" || kind === "reverse-charge") {
-    const kindName = t(TAX_KIND_LABELS[kind]);
+    const kindName = t(TAX_KINDS.entries[kind].label);
     return name === kindName ? name : `${name} (${kindName})`;
   }
   return name.includes(`${rate}%`) ? name : `${name} ${rate}%`;

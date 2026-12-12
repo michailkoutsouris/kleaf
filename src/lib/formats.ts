@@ -1,9 +1,9 @@
 // The one place the UI formats dates, times, numbers, percentages and amounts.
 // Formats follow the computer's locale, which the desktop shell hands over,
 // never the interface language. ESLint keeps every other formatter out of src/.
+import { COUNTRY_PRESETS } from "@/shared/country-presets";
 import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 
-import presetFile from "../../data/country-presets.json";
 
 import { desktop } from "@/lib/desktop";
 import { currentLanguage as getLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
@@ -31,7 +31,7 @@ const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
 export const FORMAT_LOCALES: readonly string[] = [
   ...new Set([
-    ...Object.values(presetFile.presets)
+    ...Object.values(COUNTRY_PRESETS)
       .map((preset) => preset.locale.locale)
       .filter((locale) => locale.includes("-")),
     "en-US",

@@ -2,30 +2,63 @@
 // that shape: it holds no country-specific rules.
 import * as z from "zod";
 
+import presetFile from "../../data/country-presets.json";
 import { dateInTimeZone } from "./business-dates";
 
 import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents";
 import { normalizeCurrencyCode } from "./currency";
+import { TAX_WORDING_MAX } from "./field-limits";
+import { TAX_KINDS } from "./tax-engine";
 
-const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
+const compiles = (pattern: string) => {
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// The parts a preset and the settings it seeds share, with the bounds an edit of those settings keeps to.
+/** Wording keyed by language code, each text at most `max` long. */
+const wordingOf = (max: number) => z.record(z.string().max(16), z.string().max(max));
+const text = wordingOf(2_000);
+const taxCodeId = z.string().min(1).max(64);
+const percent = z.number().finite().min(0).max(100);
+/** One tax code as the settings keep it (settings.saveTaxCode takes one). */
+export const taxCodeSettings = z.object({
+  id: taxCodeId,
+  label: wordingOf(TAX_WORDING_MAX.name),
+  rate: percent,
+  kind: z.enum(TAX_KINDS.values),
+  note: wordingOf(TAX_WORDING_MAX.note),
+  applyOnTop: z.boolean(),
+});
+/** One tax group as the settings keep it. */
+export const taxGroupSettings = z.object({ id: taxCodeId, label: wordingOf(TAX_WORDING_MAX.name), codes: z.array(taxCodeId).max(20) });
+const checksum = z.object({
+  algorithm: z.literal("weighted-mod"),
+  weights: z.array(z.number().int()).min(1).max(30),
+  modulus: z.number().int().min(2),
+});
+const taxIdRule = z.object({
+  label: text,
+  prefix: z.string().max(8),
+  format: z.string().max(500).refine(compiles, "must be a regular expression"),
+  checksum: checksum.nullable(),
+});
+const documentTitle = z.string().min(1).max(200);
+const titles = z.object(
+  Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, documentTitle])) as Record<BusinessDocumentKind, typeof documentTitle>,
+);
+const documentTitles = z.record(z.string().max(16), titles);
+const labelled = z.object({ label: text });
+const businessRegistry = z.object({ number: labelled, office: labelled });
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
 const sources = z
   .array(z.object({ title: z.string().min(1), url: z.string().url(), accessed: isoDate, note: z.string().optional() }))
   .min(1, "needs at least one source");
-/** Wording keyed by language code; must cover the preset's languages. */
-const text = z.record(z.string(), z.string());
-const rate = z
-  .number()
-  .min(0)
-  .max(100)
-  .refine((value) => Number(value.toFixed(4)) === value, "must have at most 4 decimals");
-const checksum = z.object({
-  algorithm: z.literal("weighted-mod"),
-  weights: z.array(z.number().int()).min(1),
-  modulus: z.number().int().min(2),
-});
-const titles = z.object(Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, z.string().min(1)])) as Record<BusinessDocumentKind, z.ZodString>);
 
 const presetSchema = z.object({
   name: z.string().min(1),
@@ -38,48 +71,65 @@ const presetSchema = z.object({
     timeZone: z.string().nullable(),
   }),
   taxCodes: z.array(
-    z.object({
-      id: z.string().min(1),
-      label: text,
-      rate,
-      kind: z.enum(TAX_KINDS),
-      note: text,
-      applyOnTop: z.boolean(),
-    }),
+    taxCodeSettings.extend({ rate: percent.refine((value) => Number(value.toFixed(4)) === value, "must have at most 4 decimals") }),
   ),
-  taxGroups: z.array(z.object({ id: z.string().min(1), label: text, codes: z.array(z.string()) })).min(1),
+  taxGroups: z.array(taxGroupSettings).min(1),
   defaultTaxGroup: z.string(),
   taxSources: sources,
-  taxId: z
-    .object({ label: text, prefix: z.string(), format: z.string(), checksum: checksum.nullable(), sources })
-    .nullable(),
+  taxId: taxIdRule.extend({ sources }).nullable(),
   documentValidity: z.object({
     requiresCertifiedChannel: z.boolean().nullable(),
     notice: z.object({ text, canTurnOff: z.boolean() }).nullable(),
     note: z.string(),
     sources,
   }),
-  documentTitles: z.record(z.string(), titles),
+  documentTitles,
   /** The business registry the business profile asks for (GR: the GEMI number and office); left out where there is none to ask for. */
-  businessRegistry: z.object({ number: z.object({ label: text }), office: z.object({ label: text }) }).optional(),
+  businessRegistry: businessRegistry.optional(),
   modules: z.object({
-    touristTax: z.object({ label: text }),
-    vehicleCheckInLog: z.object({ label: text, autoEntries: z.boolean() }),
+    touristTax: labelled,
+    vehicleCheckInLog: labelled.extend({ autoEntries: z.boolean() }),
   }),
 });
 
+/**
+ * The settings a country preset seeds into a new business file, as
+ * getSettings returns them; settings.updateCountrySettings takes any of them
+ * but the country.
+ */
+export const countrySettingsSchema = z.object({
+  country: z.string(),
+  pricesIncludeTax: z.boolean(),
+  taxCodes: z.array(taxCodeSettings).max(200),
+  taxGroups: z.array(taxGroupSettings).max(200),
+  defaultTaxGroup: taxCodeId,
+  /** Null where the preset has no tax-ID rule (Other). */
+  taxId: taxIdRule.nullable(),
+  documentValidity: z
+    .object({
+      requiresCertifiedChannel: z.boolean().nullable(),
+      notice: z.object({ text, canTurnOff: z.boolean(), on: z.boolean() }).nullable(),
+    })
+    // Documents carry the notice unless self-issued ones are valid, so it needs wording.
+    .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }),
+  documentTitles,
+  /** Whether a new repair order opens a vehicle check-in log entry on its own. */
+  vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
+  /** What the per-stay tourist or city tax is called locally (bookings). */
+  touristTax: labelled,
+  /** What the business registry's number and office are called; null where the preset has no registry. */
+  businessRegistry: businessRegistry.nullable(),
+});
+export type CountrySettings = z.infer<typeof countrySettingsSchema>;
+/** The settings keys a country preset seeds. */
+export const COUNTRY_SETTINGS = countrySettingsSchema.keyof().options;
+
 export type CountryPreset = z.infer<typeof presetSchema>;
+
+/** Every country preset by key (data/country-presets.json), read through the preset schema. */
+export const COUNTRY_PRESETS: Readonly<Record<string, CountryPreset>> = z.record(z.string(), presetSchema).parse(presetFile.presets);
 type TaxIdChecksum = z.infer<typeof checksum>;
 export type TaxIdDefinition = Pick<NonNullable<CountryPreset["taxId"]>, "prefix" | "format" | "checksum">;
-
-function compiles(pattern: string) {
-  try {
-    new RegExp(pattern);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function crossCheck(preset: CountryPreset): string[] {
   const problems: string[] = [];

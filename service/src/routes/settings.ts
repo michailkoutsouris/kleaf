@@ -6,8 +6,8 @@
 import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings } from "../../../src/shared/schedule";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { logEntityActivity } from "../local/activity";
+import { COUNTRY_SETTINGS } from "../../../src/shared/country-presets";
 import {
-  COUNTRY_SETTINGS,
   findSettingsRow,
   readCountrySettings,
   readPaymentSettings,

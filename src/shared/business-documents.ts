@@ -2,6 +2,7 @@
 // the local service and the window. Today's eight Greek document kinds map
 // onto these five: every kind of invoice is an invoice, a retail or service
 // receipt is a receipt.
+import type { CountrySettings } from "./country-presets";
 import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
 import type { LineTax } from "./tax-engine";
@@ -134,10 +135,7 @@ export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefi
 }
 
 /** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
-export type DocumentValidity = {
-  requiresCertifiedChannel: boolean | null;
-  notice: { text: Wording; canTurnOff: boolean; on: boolean } | null;
-};
+export type DocumentValidity = CountrySettings["documentValidity"];
 
 /** What a document carries about its validity: marked non-fiscal with its notice, a neutral notice, or nothing (null). */
 export type DocumentNotice = { nonFiscal: boolean; text: Wording } | null;

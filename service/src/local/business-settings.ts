@@ -2,11 +2,10 @@
 // door to it for the rest of the service (the settings handlers write it).
 // The row also holds the country preset's tax setup, so a document's tax line
 // (`taxLine`, `requireTaxGroup`) is worked out here too.
-import presetFile from "../../../data/country-presets.json";
-import { readDocumentSeries, type DocumentTitles, type DocumentValidity } from "../../../src/shared/business-documents";
+import { readDocumentSeries } from "../../../src/shared/business-documents";
 import { computerTimeZone } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import type { CountryPreset } from "../../../src/shared/country-presets";
+import { COUNTRY_PRESETS, COUNTRY_SETTINGS, type CountrySettings } from "../../../src/shared/country-presets";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 import { readScheduleSettings } from "../../../src/shared/schedule";
@@ -26,41 +25,6 @@ export async function findSettingsRow(db: Db): Promise<Settings> {
 
 /** The business time zone: written with the business file, and checked on every change. */
 export const readTimeZone = (row: Settings): string => (row.data as { timeZone: string }).timeZone;
-
-/** The settings a country preset seeds, as getSettings returns them: every business file is created from one. */
-export const COUNTRY_SETTINGS = [
-  "country",
-  "pricesIncludeTax",
-  "taxCodes",
-  "taxGroups",
-  "defaultTaxGroup",
-  "taxId",
-  "documentValidity",
-  "documentTitles",
-  // Whether a new repair order opens a vehicle check-in log entry on its own.
-  "vehicleCheckInLog",
-  "touristTax",
-  // What the business registry's number and office are called; null where the preset has no registry.
-  "businessRegistry",
-] as const;
-
-type CountrySettings = {
-  country: string;
-  pricesIncludeTax: boolean;
-  taxCodes: TaxSettings["taxCodes"];
-  taxGroups: TaxSettings["taxGroups"];
-  defaultTaxGroup: string | null;
-  /** Null where the preset has no tax-ID rule (Other). */
-  taxId: { label?: string; prefix?: string; format?: string; checksum?: string } | null;
-  documentValidity: DocumentValidity;
-  documentTitles: DocumentTitles;
-  vehicleCheckInLog: { autoEntries: boolean };
-  touristTax: CountryPreset["modules"]["touristTax"] | null;
-  businessRegistry: BusinessRegistry | null;
-};
-
-type Wording = Record<string, string>;
-type BusinessRegistry = { number: { label: Wording }; office: { label: Wording } };
 
 export const readCountrySettings = (row: Row): CountrySettings => {
   const data = (row.data ?? {}) as Record<string, unknown>;
@@ -139,8 +103,6 @@ export async function requireTaxGroup(db: Db, id: unknown): Promise<string | nul
   if (!group) throw new HttpError(400, `The tax group does not exist: ${String(id)}`);
   return group.id;
 }
-
-const COUNTRY_PRESETS = presetFile.presets as Record<string, CountryPreset>;
 
 /** Setup's answer: a country preset's key, and the business currency when that preset has none (Other). */
 export type CountrySetup = { country: string; currency?: string | null };
