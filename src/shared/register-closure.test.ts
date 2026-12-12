@@ -141,3 +141,18 @@ describe("computeClosureWarnings — multiple closures on the date", () => {
     });
   });
 });
+
+describe("computeClosureWarnings — several locations", () => {
+  const missesSales: DeclaredClosure = { ...balanced, totalSales: 70, cardSales: 10, closingCash: 111 };
+
+  it("checks only the drawer until every location has closed the day", () => {
+    expect(computeClosureWarnings(missesSales, day, [], 2)).toEqual([
+      { type: "cash_total_mismatch", declared: 111, expected: 110, variance: 1 },
+    ]);
+  });
+
+  it("reconciles the day against its sales once the last location closes", () => {
+    const types = computeClosureWarnings(missesSales, day, [{ totalSales: 0, cardSales: 0 }], 2).map((w) => w.type);
+    expect(types).toEqual(expect.arrayContaining(["sales_total_mismatch", "card_sales_mismatch"]));
+  });
+});

@@ -1,12 +1,12 @@
 // Daily register closures (RCL-) on the business file: one live closure per
 // location per day, reconciled against the day's recorded customer sales.
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { closureDateTaken, logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { customerSales, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
+import { customerSales, locations, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
@@ -41,6 +41,7 @@ type SaleLike = {
 function buildRegisterClosureViews(
   closures: ClosureLike[],
   sales: SaleLike[],
+  locationCount: number,
 ) {
   const active = closures.filter((c) => c.deletedAt == null);
 
@@ -76,7 +77,7 @@ function buildRegisterClosureViews(
     const others = active
       .filter((other) => other.date === closure.date && other !== closure)
       .map((other) => ({ totalSales: Number(other.totalSales ?? 0), cardSales: Number(other.cardSales ?? 0) }));
-    const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others);
+    const warnings = computeClosureWarnings({ openingCash, cashSales, cardSales, totalSales, closingCash }, recorded, others, locationCount);
 
     return {
       id: closure.publicId,
@@ -103,11 +104,12 @@ function buildRegisterClosureViews(
 }
 
 export const listRegisterClosures = defineHandler("registerClosures.listRegisterClosures", async ({ db }) => {
-  const [closures, sales] = await Promise.all([
+  const [closures, sales, liveLocations] = await Promise.all([
     db.select().from(registerClosures),
     db.select().from(customerSales),
+    db.select({ id: locations.publicId }).from(locations).where(isNull(locations.deletedAt)),
   ]);
-  return buildRegisterClosureViews(closures, sales);
+  return buildRegisterClosureViews(closures, sales, liveLocations.length);
 });
 
 const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClosure", async ({ pool, session, args }) => {

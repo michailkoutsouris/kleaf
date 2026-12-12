@@ -6,8 +6,21 @@
 // - a date with MULTIPLE closures reconciles the DAY (aggregate declared
 //   totals vs the day's expected sales) while each drawer is checked against
 //   its OWN arithmetic (closing vs opening + its DECLARED cash), as sales
-//   carry no location and the whole business's expected cash would flag every register.
+//   carry no location and the whole business's expected cash would flag every register;
+// - in a business with several locations a day reconciles against its sales
+//   only once every location has closed (sales are the whole business's, not
+//   one store's); until then each drawer is checked against its own
+//   arithmetic only (reconcilesBusinessWide).
 import { roundMoney } from "./rounding";
+
+/**
+ * Whether a day's closures are checked against the day's recorded sales. Sales
+ * carry no location, so with several locations the check waits until every
+ * location has closed that day; before that the dialog hides the expected
+ * figures and the warnings cover each drawer's own arithmetic only.
+ */
+export const reconcilesBusinessWide = (locationCount: number, closuresOnDate: number): boolean =>
+  closuresOnDate >= locationCount;
 
 export const RECONCILIATION_EPSILON = 0.01;
 
@@ -47,11 +60,18 @@ export function computeClosureWarnings(
   /** Other live closures already recorded on the same date (excluding the one
    *  being edited). Their presence switches the day into multi-closure mode. */
   otherClosuresOnDate: Array<{ totalSales: number; cardSales: number }> = [],
+  /** The business's live locations (reconcilesBusinessWide). */
+  locationCount = 1,
 ): ClosureWarning[] {
   const expectedTotalSales = roundMoney(expected.totalSales);
   const expectedCashSales = roundMoney(expected.cashSales);
   const expectedCardSales = roundMoney(expectedTotalSales - expectedCashSales);
   const warnings: ClosureWarning[] = [];
+
+  if (!reconcilesBusinessWide(locationCount, otherClosuresOnDate.length + 1)) {
+    const drawer = drawerWarning(declared);
+    return drawer ? [drawer] : [];
+  }
 
   if (otherClosuresOnDate.length > 0) {
     const aggTotal = roundMoney(
@@ -76,19 +96,8 @@ export function computeClosureWarnings(
         variance: roundMoney(aggCard - expectedCardSales),
       });
     }
-    // Drawer arithmetic against the register's OWN declared cash.
-    const expectedClosingCash = roundMoney(declared.openingCash + declared.cashSales);
-    if (
-      Math.abs(declared.closingCash - expectedClosingCash) >=
-      RECONCILIATION_EPSILON
-    ) {
-      warnings.push({
-        type: "cash_total_mismatch",
-        declared: declared.closingCash,
-        expected: expectedClosingCash,
-        variance: roundMoney(declared.closingCash - expectedClosingCash),
-      });
-    }
+    const drawer = drawerWarning(declared);
+    if (drawer) warnings.push(drawer);
   } else {
     const expectedClosingCash = roundMoney(declared.openingCash + expectedCashSales);
     if (
@@ -126,4 +135,16 @@ export function computeClosureWarnings(
   }
 
   return warnings;
+}
+
+/** Drawer arithmetic against the register's OWN declared cash: closing vs opening + declared cash sales. */
+function drawerWarning(declared: DeclaredClosure): ClosureWarning | null {
+  const expectedClosingCash = roundMoney(declared.openingCash + declared.cashSales);
+  if (Math.abs(declared.closingCash - expectedClosingCash) < RECONCILIATION_EPSILON) return null;
+  return {
+    type: "cash_total_mismatch",
+    declared: declared.closingCash,
+    expected: expectedClosingCash,
+    variance: roundMoney(declared.closingCash - expectedClosingCash),
+  };
 }

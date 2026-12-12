@@ -1018,7 +1018,12 @@ the page's read (`pageData.getRegisterClosurePageData`, with the opening float,
 business currency and totals) reconcile against the day's customer sales: a
 date with one closure checks it against the day's totals and expected cash, a
 date with several checks the day's declared totals and each drawer's own
-arithmetic; suggestions are the dates with sales and no closure at all.
+arithmetic. Sales carry no location, so with several live locations a day
+reconciles against its sales only once every location has closed it; before
+that each drawer is checked against its own arithmetic, and the closure dialog
+hides the expected figures (`reconcilesBusinessWide` in
+`src/shared/register-closure.ts`, used by the service and the dialog).
+Suggestions are the dates with sales and no closure at all.
 Closures are on the Register Closure calendar and are the dashboard's daily
 takings. Tests:
 `service/tests/local/register-closures.test.ts`, the closure case in

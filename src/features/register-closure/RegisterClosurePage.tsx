@@ -290,7 +290,6 @@ const RegisterClosurePage = () => {
         closure={closureDialog.closure}
         baseRegisterAmount={pageData?.baseRegisterAmount}
         reconciliation={reconciliation}
-        isMultiLocation={(locations?.length ?? 0) > 1}
       />
     </>
   );

@@ -163,8 +163,10 @@ describe("reconciling against the day's sales", () => {
     }
   });
 
-  it("on a date with one closure, checks it against the day's sales and expected cash", async () => {
-    const { service } = await reconciledFile();
+  it("on a date only one of two stores has closed, checks that drawer's own arithmetic only", async () => {
+    const { service, sale } = await reconciledFile();
+    // The day's sales are the whole business's, so a card sale Store A did not declare is no mismatch yet.
+    await sale(D2, 20, "card");
     const closure = (await listed(service)).find((c: any) => c.date === D2);
 
     expect(warningsOf(closure)).toEqual([["cash_total_mismatch", 131, 130]]);

@@ -24,6 +24,7 @@ import { WarningIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "./register-closures-storage";
 import {
   computeClosureWarnings,
+  reconcilesBusinessWide,
   type ExpectedDaySales,
 } from "@/shared/register-closure";
 import { registerClosureSchema } from "./form-schemas";
@@ -52,11 +53,6 @@ interface RegisterClosureDialogProps {
   closure?: RegisterClosureRecord;
   baseRegisterAmount?: number;
   reconciliation?: RegisterClosureReconciliationData;
-  /** Recorded sales carry no location, so "expected" is business-wide per day.
-   *  With several locations that comparison is misleading beside one
-   *  register's declaration — the host page sets this to hide it (drawer
-   *  arithmetic stays, it is per-register). */
-  isMultiLocation?: boolean;
 }
 
 // Form state is all strings: MoneyInput feeds strings, the schema's
@@ -95,7 +91,6 @@ const RegisterClosureDialog = ({
   closure,
   baseRegisterAmount,
   reconciliation,
-  isMultiLocation = false,
 }: RegisterClosureDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
@@ -110,6 +105,7 @@ const RegisterClosureDialog = ({
   const setValue = (name: keyof FormShape, value: string) => setValues((current) => ({ ...current, [name]: value }));
   const { date, locationId, openingCash, cashSales, cardSales, totalSales, closingCash, notes } = values;
   const location = useLocationPicker({ value: locationId, onChange: (id) => change("locationId", id) });
+  const locationCount = location.records.length;
 
   const isEdit = Boolean(closure);
 
@@ -207,7 +203,6 @@ const RegisterClosureDialog = ({
   const toBank = roundMoney(declaredClosing - declaredOpening);
 
   const liveWarnings = useMemo(() => {
-    if (isMultiLocation) return [];
     if (!hasCash || !hasCard || !hasClosing) return [];
     return computeClosureWarnings(
       {
@@ -219,9 +214,10 @@ const RegisterClosureDialog = ({
       },
       expectedDay,
       otherClosuresOnDate,
+      locationCount,
     );
   }, [
-    isMultiLocation,
+    locationCount,
     hasCash,
     hasCard,
     hasClosing,
@@ -288,7 +284,9 @@ const RegisterClosureDialog = ({
   const reason = (name: keyof FormShape) =>
     reasonFor(name) ? <FieldError id={`${uid}-register-closure-${name}-error`}>{reasonFor(name)}</FieldError> : null;
 
-  const showExpectedSales = !isMultiLocation;
+  // The day's expected sales are the whole business's: shown only once this
+  // closure completes the day (always, with one location).
+  const showExpectedSales = reconcilesBusinessWide(locationCount, otherClosuresOnDate.length + 1);
 
   const sidecarActions: SidecarAction[] = [
     location.quickAdd,

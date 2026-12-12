@@ -205,7 +205,13 @@ describe("RegisterClosureDialog", () => {
   });
 
   it("hides the org-wide sales comparison and warning prediction in multi-location orgs", async () => {
-    renderDialog({ isMultiLocation: true });
+    locations = [
+      { publicId: "LOC-1", name: "Main store", code: null, isDefault: true },
+      { publicId: "LOC-2", name: "Harbour kiosk", code: null, isDefault: false },
+    ];
+    renderDialog();
+    // Once the dialog has read the business's locations.
+    await pickLocation();
 
     // Expected sales values for today are NOT shown beside the inputs.
     expect(screen.queryByText("\u20ac100.00")).not.toBeInTheDocument();
