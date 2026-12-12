@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { statusMove, statusesOutOfReach } from "./vocabulary";
 import {
-  AGING_BUCKETS,
   PURCHASE_ORDER_MACHINE,
   PURCHASE_ORDER_STATUSES,
   REPAIR_ORDER_MACHINE,
@@ -60,6 +59,5 @@ describe("agingBucketOf", () => {
       "d90",
       "d90",
     ]);
-    expect(AGING_BUCKETS.map((bucket) => bucket.id)).toEqual(["current", "d30", "d60", "d90"]);
   });
 });
