@@ -50,7 +50,7 @@ describe("a quote's sale", () => {
 });
 
 describe("a quoted catalog item", () => {
-  it("cannot be deleted while a quote not yet accepted lists it", async () => {
+  it("cannot be deleted while an open quote lists it", async () => {
     const { service, customer, consulting } = await quotesFile();
     await mutate(service, "quotes.upsertQuote", {
       customerId: customer.publicId,
@@ -59,6 +59,17 @@ describe("a quoted catalog item", () => {
     const analysis = await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: consulting.id });
     expect(analysis).toMatchObject({ manual: [{ key: "quote_lines", label: "Quote", kind: "manual", count: 1 }], canDelete: false, canCascade: false });
     await expect(mutate(service, "catalog.deleteCatalogItem", { id: consulting.id })).rejects.toMatchObject({ status: 409, code: "DELETE_BLOCKED" });
+  });
+
+  it("can be deleted once the quote that lists it is declined", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    const quote = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }],
+    });
+    await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "declined" });
+    const analysis = await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: consulting.id });
+    expect(analysis).toMatchObject({ manual: [], canDelete: true });
   });
 });
 

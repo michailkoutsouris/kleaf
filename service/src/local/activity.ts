@@ -73,8 +73,8 @@ const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}
 const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 /** A listing not yet sold: a sold one is the buyer's history and never blocks its vehicle. */
 const LISTING_UNSOLD = `listing_status NOT IN ${inList(actionStatuses(LISTING_MACHINE))}`;
-/** A quote not yet accepted: even a declined one may be reopened and converted, so its lines still matter. */
-const QUOTE_UNACCEPTED = `status NOT IN ${inList(actionStatuses(QUOTE_MACHINE))}`;
+/** A quote still open (draft or sent): an accepted one has its sale and a declined one is closed, so neither keeps its items. */
+const QUOTE_OPEN = `status NOT IN ${inList(QUOTE_MACHINE.closed ?? [])}`;
 
 export type { ActivityAction };
 
@@ -528,13 +528,13 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           where: "catalog_item_id = $1 AND deleted_at IS NULL",
           cascade: { op: "delete" },
         },
-        // A quote converts its lines into a sale, so they keep their item until it is accepted.
+        // An open quote converts its lines into a sale, so they keep their item; a closed one does not hold it.
         {
           key: "quote_lines",
           label: "Quote",
           kind: "manual",
           table: "quote_items",
-          where: `catalog_item_id = $1 AND deleted_at IS NULL AND quote_id IN (SELECT public_id FROM quotes WHERE deleted_at IS NULL AND ${QUOTE_UNACCEPTED})`,
+          where: `catalog_item_id = $1 AND deleted_at IS NULL AND quote_id IN (SELECT public_id FROM quotes WHERE deleted_at IS NULL AND ${QUOTE_OPEN})`,
         },
     ],
   },
