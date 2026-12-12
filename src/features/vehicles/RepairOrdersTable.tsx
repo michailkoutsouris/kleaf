@@ -1,7 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
-import { statusesOutOfReach } from "@/shared/vocabulary";
-import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
+import { REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -19,7 +18,6 @@ import {
   DataTablePlaceholder,
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
@@ -30,7 +28,6 @@ import {
   deleteRepairOrder,
   updateRepairOrderStatus,
   type RepairOrderRecord,
-  type RepairOrderStatus,
   type VehicleRecord,
 } from "./vehicles-storage";
 import {
@@ -39,8 +36,10 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { errorToast } from "@/lib/errors";
-import { useEventCallback } from "@/hooks/use-event-callback";
+import { useStatusChange } from "@/hooks/use-status-change";
+
+const orderId = (order: RepairOrderRecord) => order.publicId;
+const orderStatus = (order: RepairOrderRecord) => order.status;
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
@@ -66,7 +65,6 @@ const RepairOrdersTable = ({
 }: RepairOrdersTableProps) => {
   const language = useLanguage();
   const { currencyCode } = useBusinessCurrency();
-  const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RepairOrderRecord>(
     repairOrders,
     (order, options) => deleteRepairOrder(order.publicId, options),
@@ -80,42 +78,23 @@ const RepairOrdersTable = ({
     return (order: RepairOrderRecord) => (order.technicianId ? names.get(order.technicianId) : undefined);
   }, [staff, language]);
 
-  // Invoicing is its own dialog: without it (a vehicle's page) the status can't be picked here.
-  const actionsHere = useMemo(() => (onSendForInvoicing ? ["complete", "invoice"] : ["complete"]), [onSendForInvoicing]);
-  const optionsFor = useCallback(
-    (from: RepairOrderStatus) =>
-      REPAIR_ORDER_STATUS.options(statusesOutOfReach(REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES.values, from, actionsHere)),
-    [actionsHere],
-  );
-
-  const runStatusChange = useEventCallback(async (
-    order: RepairOrderRecord,
-    next: RepairOrderStatus,
-  ) => {
-    if (next === order.status) return;
-    setActingId(order.publicId);
-    try {
-      if (next === "completed") {
-        await completeRepairOrder(order.publicId, order.version);
-      } else if (next === "invoiced") {
-        onSendForInvoicing?.(order);
-        return;
-      } else {
-        await updateRepairOrderStatus(
-          order,
-          next as Exclude<RepairOrderStatus, "completed" | "invoiced">,
-        );
-      }
-      toast({
-        title: t("Changes saved"),
-        description: t("Your updates have been saved."),
-        actions: [toastLinks.vehicleTab("repair-orders")],
-      });
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
-    } finally {
-      setActingId(null);
-    }
+  // Completing takes the parts from stock here; invoicing is its own dialog, so
+  // without it (a vehicle's page) Invoiced can't be picked here.
+  const { actingId, options: optionsFor, change: runStatusChange } = useStatusChange({
+    rowId: orderId,
+    status: orderStatus,
+    vocabulary: REPAIR_ORDER_STATUS,
+    machine: REPAIR_ORDER_MACHINE,
+    save: (order, next) => updateRepairOrderStatus(order, next),
+    actions: {
+      complete: (order) => completeRepairOrder(order.publicId, order.version),
+      ...(onSendForInvoicing && { invoice: onSendForInvoicing }),
+    },
+    saved: () => ({
+      title: t("Changes saved"),
+      description: t("Your updates have been saved."),
+      actions: [toastLinks.vehicleTab("repair-orders")],
+    }),
   });
 
   const columns = useDisplayMemo<ColumnDef<RepairOrderRecord>[]>(
@@ -155,7 +134,7 @@ const RepairOrdersTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.status}
-            options={optionsFor(row.original.status)}
+            options={optionsFor(row.original)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />

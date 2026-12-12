@@ -222,7 +222,7 @@ export async function deleteRepairOrder(id: string, options: { cascade?: boolean
 
 export async function updateRepairOrderStatus(
   record: { publicId: string; version?: number },
-  status: Exclude<RepairOrderStatus, "completed" | "invoiced">,
+  status: RepairOrderStatus,
 ) {
   const saved = await rpcMutation(
     api.repairOrders.updateRepairOrderStatus,
@@ -315,7 +315,7 @@ export async function deleteVehicleSalesListing(id: string, options: { cascade?:
 
 export async function updateVehicleSalesListingStatus(
   record: { publicId: string; version?: number },
-  listingStatus: Exclude<VehicleSalesListingStatus, "sold">,
+  listingStatus: VehicleSalesListingStatus,
 ) {
   const saved = await rpcMutation(
     api.vehicleSalesListings.updateVehicleSalesListingStatus,
@@ -383,7 +383,7 @@ export async function deleteRentalAgreement(id: string, options: { cascade?: boo
 
 export async function updateRentalAgreementStatus(
   record: { publicId: string; version?: number },
-  agreementStatus: Exclude<RentalAgreementStatus, "completed">,
+  agreementStatus: RentalAgreementStatus,
 ) {
   const saved = await rpcMutation(
     api.rentalAgreements.updateRentalAgreementStatus,

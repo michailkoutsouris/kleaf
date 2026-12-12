@@ -1,7 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatDate, formatMoney, RECORD_DATE_TIME, useDisplayMemo } from "@/lib/formats";
-import { statusesOutOfReach } from "@/shared/vocabulary";
-import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
+import { RENTAL_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -18,14 +17,12 @@ import {
   DataTablePlaceholder,
 } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   deleteRentalAgreement,
   updateRentalAgreementStatus,
   type RentalAgreementRecord,
-  type RentalAgreementStatus,
   type VehicleRecord,
 } from "./vehicles-storage";
 import {
@@ -37,12 +34,10 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import type { Customer } from "@/features/customers/customers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { customerDisplayName } from "@/shared/customer-name";
-import { errorToast } from "@/lib/errors";
-import { useEventCallback } from "@/hooks/use-event-callback";
+import { useStatusChange } from "@/hooks/use-status-change";
 
-// Completing a rental takes the return mileage and the final amount: only its own dialog reaches it.
-const optionsFor = (from: RentalAgreementStatus) =>
-  RENTAL_STATUS.options(statusesOutOfReach(RENTAL_MACHINE, RENTAL_STATUSES.values, from));
+const rentalId = (rental: RentalAgreementRecord) => rental.publicId;
+const rentalStatus = (rental: RentalAgreementRecord) => rental.agreementStatus;
 
 interface RentalAgreementsTableProps {
   rentals: RentalAgreementRecord[];
@@ -66,7 +61,6 @@ const RentalAgreementsTable = ({
   emptyLabel,
 }: RentalAgreementsTableProps) => {
   const { currencyCode } = useBusinessCurrency();
-  const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RentalAgreementRecord>(
     rentals,
     (rental, options) => deleteRentalAgreement(rental.publicId, options),
@@ -80,21 +74,14 @@ const RentalAgreementsTable = ({
   );
 
 
-  const runStatusChange = useEventCallback(async (rental: RentalAgreementRecord, next: RentalAgreementStatus) => {
-    if (next === rental.agreementStatus) return;
-    if (next === "completed") {
-      onClose(rental);
-      return;
-    }
-    setActingId(rental.publicId);
-    try {
-      await updateRentalAgreementStatus(rental, next);
-      toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] });
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
-    } finally {
-      setActingId(null);
-    }
+  // Completing a rental takes the return mileage and the final amount: only its own dialog (the row's Close) reaches it.
+  const { actingId, options: optionsFor, change: runStatusChange } = useStatusChange({
+    rowId: rentalId,
+    status: rentalStatus,
+    vocabulary: RENTAL_STATUS,
+    machine: RENTAL_MACHINE,
+    save: updateRentalAgreementStatus,
+    saved: () => ({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("rentals")] }),
   });
 
   const columns = useDisplayMemo<ColumnDef<RentalAgreementRecord>[]>(
@@ -137,7 +124,7 @@ const RentalAgreementsTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.agreementStatus}
-            options={optionsFor(row.original.agreementStatus)}
+            options={optionsFor(row.original)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />
@@ -201,7 +188,7 @@ const RentalAgreementsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, runStatusChange, askDelete],
+    [vehiclesByPublicId, customerNames, actingId, onEdit, onClose, currencyCode, optionsFor, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related, { paymentStatus: false });

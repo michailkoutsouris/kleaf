@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -19,7 +19,6 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { ArrowCircleRightIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { StatusSelect } from "@/components/ui/status-select";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { formatDate } from "@/lib/formats";
@@ -32,13 +31,12 @@ import {
   deleteServiceAppointment,
   updateServiceAppointmentStatus,
   type ServiceAppointmentRecord,
-  type ServiceAppointmentStatus,
 } from "./appointments-storage";
 import type { VehicleRecord } from "@/features/vehicles/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit, startsInDateRange } from "./appointment-ui";
 import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/features/vehicles/vehicle-columns";
-import { errorToast } from "@/lib/errors";
+import { useStatusChange } from "@/hooks/use-status-change";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
 type Props = {
@@ -60,6 +58,8 @@ type Props = {
 };
 
 const NONE: never[] = [];
+const appointmentId = (appointment: ServiceAppointmentRecord) => appointment.publicId;
+const appointmentStatus = (appointment: ServiceAppointmentRecord) => appointment.status;
 
 /** A vehicle's upcoming visit that is not yet a repair order. */
 const canConvert = (appointment: ServiceAppointmentRecord) =>
@@ -80,7 +80,6 @@ export default function AppointmentsTable({
 }: Props) {
   const language = useLanguage();
   const { timeZone } = useBusiness();
-  const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
     appointments,
     (appointment, options) => deleteServiceAppointment(appointment.publicId, { ...options, expectedVersion: appointment.version }),
@@ -92,38 +91,26 @@ export default function AppointmentsTable({
   const servicesById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const workshop = view === "workshop";
 
-  const act = async (
-    appointment: ServiceAppointmentRecord,
-    run: () => Promise<unknown>,
-    done: { title: string; description: string },
-    actions = [isWorkshopVisit(appointment) ? toastLinks.vehicleTab("appointments") : toastLinks.appointments()],
-  ) => {
-    setActingId(appointment.publicId);
-    try {
-      await run();
-      toast({ ...done, actions });
-    } catch (error) {
-      errorToast(t("Couldn't update appointment"), error);
-    } finally {
-      setActingId(null);
-    }
-  };
-
-  const changeStatus = useEventCallback((appointment: ServiceAppointmentRecord, next: ServiceAppointmentStatus) => {
-    if (appointment.status === next) return;
-    void act(appointment, () => updateServiceAppointmentStatus(appointment.publicId, appointment.version, next), {
+  // Any status is a plain change: appointments have no dedicated status actions.
+  const { actingId, options: statusOptions, change: changeStatus, act } = useStatusChange({
+    rowId: appointmentId,
+    status: appointmentStatus,
+    vocabulary: APPOINTMENT_STATUS,
+    save: (appointment, next) => updateServiceAppointmentStatus(appointment.publicId, appointment.version, next),
+    saved: (appointment) => ({
       title: t("Appointment updated"),
       description: t("The appointment status was updated."),
-    });
+      actions: [isWorkshopVisit(appointment) ? toastLinks.vehicleTab("appointments") : toastLinks.appointments()],
+    }),
+    failed: "Couldn't update appointment",
   });
 
   const convert = useEventCallback((appointment: ServiceAppointmentRecord) =>
-    void act(
-      appointment,
-      () => convertAppointmentToRepairOrder(appointment.publicId, appointment.version),
-      { title: t("Converted to Repair Order"), description: t("The appointment is now a repair order.") },
-      [toastLinks.vehicleTab("repair-orders")],
-    ));
+    void act(appointment, () => convertAppointmentToRepairOrder(appointment.publicId, appointment.version), {
+      title: t("Converted to Repair Order"),
+      description: t("The appointment is now a repair order."),
+      actions: [toastLinks.vehicleTab("repair-orders")],
+    }));
 
   const anyConvertible = appointments.some(canConvert);
 
@@ -230,9 +217,9 @@ export default function AppointmentsTable({
             <StatusSelect
               label={t("Status")}
               value={appointment.status}
-              options={APPOINTMENT_STATUS.options()}
+              options={statusOptions(appointment)}
               disabled={actingId === appointment.publicId}
-              onChange={(next) => changeStatus(appointment, next)}
+              onChange={(next) => void changeStatus(appointment, next)}
             />
           );
         },
@@ -265,7 +252,7 @@ export default function AppointmentsTable({
         { buttons: anyConvertible ? 3 : 2 },
       ),
     ];
-  }, [actingId, anyConvertible, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, changeStatus, convert, askDelete]);
+  }, [actingId, anyConvertible, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, statusOptions, changeStatus, convert, askDelete]);
 
   const preset = vehicleListPreset(
     related,

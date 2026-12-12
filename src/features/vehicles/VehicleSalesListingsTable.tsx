@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
-import { statusesOutOfReach } from "@/shared/vocabulary";
-import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
+import { LISTING_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -14,7 +12,6 @@ import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableAmountText, DataTableDateText, DataTablePlaceholder } from "@/components/ui/data-table-content";
 import { StatusSelect } from "@/components/ui/status-select";
-import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
@@ -22,7 +19,6 @@ import {
   updateVehicleSalesListingStatus,
   type VehicleRecord,
   type VehicleSalesListingRecord,
-  type VehicleSalesListingStatus,
 } from "./vehicles-storage";
 import {
   LISTING_STATUS,
@@ -30,12 +26,10 @@ import {
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { errorToast } from "@/lib/errors";
-import { useEventCallback } from "@/hooks/use-event-callback";
+import { useStatusChange } from "@/hooks/use-status-change";
 
-// A sale takes the buyer, the price and the payment: only its own dialog reaches "Sold".
-const optionsFor = (from: VehicleSalesListingStatus) =>
-  LISTING_STATUS.options(statusesOutOfReach(LISTING_MACHINE, LISTING_STATUSES.values, from));
+const listingId = (listing: VehicleSalesListingRecord) => listing.publicId;
+const listingStatus = (listing: VehicleSalesListingRecord) => listing.listingStatus;
 
 interface VehicleSalesListingsTableProps {
   listings: VehicleSalesListingRecord[];
@@ -60,7 +54,6 @@ const VehicleSalesListingsTable = ({
   filterRequest,
 }: VehicleSalesListingsTableProps) => {
   const { currencyCode } = useBusinessCurrency();
-  const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
     listings,
     (listing, options) => deleteVehicleSalesListing(listing.publicId, options),
@@ -70,21 +63,14 @@ const VehicleSalesListingsTable = ({
   const vehiclesByPublicId = useVehicleLookup(vehicles);
 
 
-  const runStatusChange = useEventCallback(async (listing: VehicleSalesListingRecord, next: VehicleSalesListingStatus) => {
-    if (next === listing.listingStatus) return;
-    if (next === "sold") {
-      onMarkSold(listing);
-      return;
-    }
-    setActingId(listing.publicId);
-    try {
-      await updateVehicleSalesListingStatus(listing, next);
-      toast({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("listings")] });
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error, "Failed to update item");
-    } finally {
-      setActingId(null);
-    }
+  // A sale takes the buyer, the price and the payment: only its own dialog (the row's Mark sold) reaches "Sold".
+  const { actingId, options: optionsFor, change: runStatusChange } = useStatusChange({
+    rowId: listingId,
+    status: listingStatus,
+    vocabulary: LISTING_STATUS,
+    machine: LISTING_MACHINE,
+    save: updateVehicleSalesListingStatus,
+    saved: () => ({ title: t("Changes saved"), description: t("Your updates have been saved."), actions: [toastLinks.vehicleTab("listings")] }),
   });
 
   const columns = useDisplayMemo<ColumnDef<VehicleSalesListingRecord>[]>(
@@ -113,7 +99,7 @@ const VehicleSalesListingsTable = ({
           <StatusSelect
             label={t("Status")}
             value={row.original.listingStatus}
-            options={optionsFor(row.original.listingStatus)}
+            options={optionsFor(row.original)}
             disabled={actingId === row.original.publicId}
             onChange={(next) => void runStatusChange(row.original, next)}
           />
@@ -178,7 +164,7 @@ const VehicleSalesListingsTable = ({
         { buttons: 3 },
       ),
     ],
-    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, runStatusChange, askDelete],
+    [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, optionsFor, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related, { acquisitionCost: false });
