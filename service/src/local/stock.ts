@@ -1,13 +1,38 @@
-// The stock rules every writer of an item's stock shares: which way a movement
-// moves stock, when stock may go below zero, and when an item counts as low.
-import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType, type StockReferenceType } from "../../../src/shared/vocabularies";
+// The stock engine every writer of an item's stock shares: which way a movement
+// moves stock, when stock may go below zero, when an item counts as low, the
+// movement writer, and the serial/lot registers below.
+//
+// Unit tracking on the business file (ADR-0002): per-unit SERIALS (with
+// warranty) and LOT/batch registers (with expiry + FEFO) for inventory items
+// flagged with trackingMode = 'serial' | 'lot'.
+//
+// Enforcement model (strict, chosen explicitly):
+//  - trackingMode is settable only while the item's stock is 0 — tracked
+//    stock can only ENTER through movements that carry detail.
+//  - DIRECT stock operations (manual movements, PO receiving, transfers)
+//    REQUIRE explicit serial/lot detail — they are refused without it.
+//  - INDIRECT consumption (customer-sale stock impacts, repair orders) takes
+//    the units a sale line chose, else auto-picks deterministically — FIFO
+//    for serials (oldest received), FEFO for lots (earliest expiry, then
+//    oldest) — so the counter flow is never blocked while the registers stay
+//    exact. Every movement records the allocation it carried
+//    (inventory_stock_movements.tracking_detail), and reversals invert
+//    exactly that recorded detail.
+//  - Stock counts cannot adjust tracked items — the register is the truth.
+//
+// The register helpers are synchronous (better-sqlite3), so History undo
+// (./reverse.ts) runs them inside its own synchronous inverse.
+import { and, eq, isNull } from "drizzle-orm";
+
+import { addMonths } from "../../../src/shared/business-dates";
+import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType, type StockReferenceType, type TrackingMode } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
-import type { TrackingDetail } from "../routes/tracking";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { updateVersioned } from "./entity-store";
-import { inventoryItems, inventoryStockMovements, roundTo, createStamp } from "./schema";
+import { NEXT_VERSION } from "./mutations";
+import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, roundTo, createStamp, type InventoryLot, type InventorySerial } from "./schema";
 
 type StockItem = {
   itemName?: string | null;
@@ -96,3 +121,395 @@ export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & 
  */
 export const recordOpeningStock = (tx: LocalDb, item: Pick<InventoryItem, "publicId" | "currentStock">, m: Movement) =>
   insertMovement(tx, item.publicId, 0, Number(item.currentStock ?? 0), m);
+
+export type { TrackingMode };
+
+/** Serial/lot allocation carried by one stock movement (stored verbatim on
+ *  inventory_stock_movements.tracking_detail so reversals can invert it). */
+export interface TrackingDetail {
+  serials?: string[];
+  lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
+}
+
+interface TrackedItem {
+  publicId: string;
+  itemName: string;
+  trackingMode?: string | null;
+  warrantyMonths?: number | null;
+}
+
+const qty3 = (v: number) => roundTo(v, 3);
+
+export function itemTrackingMode(item: { trackingMode?: string | null }): TrackingMode | null {
+  return item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null;
+}
+
+/** The detail a request carried, if any (`serials` / `lots` arguments). */
+export function requestedDetail(args: Record<string, any>): TrackingDetail | undefined {
+  return args.serials || args.lots ? { serials: args.serials ?? undefined, lots: args.lots ?? undefined } : undefined;
+}
+
+/** One detail for several allocations of the same item: their serials, and their lots summed by lot number. */
+export function mergeTrackingDetails(details: Array<TrackingDetail | null | undefined>): TrackingDetail {
+  const serials = details.flatMap((d) => d?.serials ?? []);
+  const lots = new Map<string, { lotNumber: string; quantity: number; expiryDate?: string | null }>();
+  for (const lot of details.flatMap((d) => d?.lots ?? [])) {
+    const seen = lots.get(lot.lotNumber);
+    lots.set(lot.lotNumber, seen ? { ...seen, quantity: qty3(seen.quantity + lot.quantity) } : { ...lot });
+  }
+  return { ...(serials.length ? { serials } : {}), ...(lots.size ? { lots: [...lots.values()] } : {}) };
+}
+
+export function cleanSerials(raw: unknown): string[] {
+  const list = (Array.isArray(raw) ? raw : []).map((s) => String(s ?? "").trim()).filter(Boolean);
+  const unique = [...new Set(list)];
+  if (unique.length !== list.length) throw new HttpError(400, "Duplicate serial numbers in the request");
+  for (const s of unique) {
+    if (s.length > 120) throw new HttpError(400, "Serial numbers must be at most 120 characters");
+  }
+  return unique;
+}
+
+export function cleanLots(raw: unknown): Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }> {
+  const list = (Array.isArray(raw) ? raw : []).map((l: any) => ({
+    lotNumber: String(l?.lotNumber ?? "").trim(),
+    quantity: qty3(Math.abs(Number(l?.quantity ?? 0))),
+    expiryDate: typeof l?.expiryDate === "string" && l.expiryDate ? l.expiryDate.slice(0, 10) : null,
+  }));
+  const seen = new Set<string>();
+  for (const l of list) {
+    if (!l.lotNumber) throw new HttpError(400, "Every lot allocation needs a lot number");
+    if (!(l.quantity > 0)) throw new HttpError(400, "Every lot allocation needs a positive quantity");
+    if (seen.has(l.lotNumber)) throw new HttpError(400, `Duplicate lot in the request: ${l.lotNumber}`);
+    seen.add(l.lotNumber);
+  }
+  return list;
+}
+
+/** FEFO order: earliest expiry first (null expiry last), then oldest receipt. */
+export function fefoSort<T extends { expiryDate: string | null; receivedAt: number }>(lots: T[]): T[] {
+  return [...lots].sort((a, b) => {
+    if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate) || a.receivedAt - b.receivedAt;
+    if (a.expiryDate) return -1;
+    if (b.expiryDate) return 1;
+    return a.receivedAt - b.receivedAt;
+  });
+}
+
+export const activeSerials = (db: LocalDb, itemPublicId: string) =>
+  db
+    .select()
+    .from(inventorySerials)
+    .where(
+      and(
+        eq(inventorySerials.inventoryItemId, itemPublicId),
+        isNull(inventorySerials.deletedAt),
+      ),
+    )
+    .all();
+
+export const activeLots = (db: LocalDb, itemPublicId: string) =>
+  db
+    .select()
+    .from(inventoryLots)
+    .where(
+      and(
+        eq(inventoryLots.inventoryItemId, itemPublicId),
+        isNull(inventoryLots.deletedAt),
+      ),
+    )
+    .all();
+
+/** Strict intake for a tracked item: the caller must supply detail matching
+ *  the quantity exactly. Returns the normalized detail to store on the
+ *  movement. `sourceType` labels where the units came from. */
+export function applyTrackedIncrease(
+  db: LocalDb,
+  args: {
+    item: TrackedItem;
+    quantity: number;
+    detail: TrackingDetail | undefined;
+    sourceType: StockReferenceType;
+    sourceId?: string | null;
+  },
+): TrackingDetail {
+  const mode = itemTrackingMode(args.item);
+  if (!mode) return {};
+  const now = Date.now();
+  const quantity = qty3(Math.abs(args.quantity));
+
+  if (mode === "serial") {
+    if (!Number.isInteger(quantity)) {
+      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — quantities must be whole units`);
+    }
+    const serials = cleanSerials(args.detail?.serials);
+    if (serials.length !== quantity) {
+      throw new HttpError(
+        400,
+        `"${args.item.itemName}" is serial-tracked — provide exactly ${quantity} serial number(s) (got ${serials.length})`,
+      );
+    }
+    const byNumber = new Map(activeSerials(db, args.item.publicId).map((s) => [s.serialNumber, s]));
+    for (const serialNumber of serials) {
+      const prior = byNumber.get(serialNumber);
+      if (prior && prior.status === "in_stock") {
+        throw new HttpError(409, `Serial ${serialNumber} is already in stock`);
+      }
+      if (prior) {
+        // Re-entry (e.g. a return or a reversed sale): back to in_stock.
+        db.update(inventorySerials)
+          .set({
+            status: "in_stock",
+            soldAt: null,
+            soldRefType: null,
+            soldRefId: null,
+            warrantyUntil: null,
+            version: NEXT_VERSION, updatedAt: now,
+          })
+          .where(eq(inventorySerials.id, prior.id))
+          .run();
+      } else {
+        db.insert(inventorySerials)
+          .values({
+            publicId: allocatePublicId(db, "inventorySerials"),
+            inventoryItemId: args.item.publicId,
+            serialNumber,
+            status: "in_stock",
+            receivedAt: now,
+            sourceType: args.sourceType,
+            sourceId: args.sourceId ?? null,
+            warrantyMonths: args.item.warrantyMonths ?? null,
+            ...createStamp(now),
+          })
+          .run();
+      }
+    }
+    return { serials };
+  }
+
+  const lots = cleanLots(args.detail?.lots);
+  const total = qty3(lots.reduce((s, l) => s + l.quantity, 0));
+  if (lots.length === 0 || total !== quantity) {
+    throw new HttpError(
+      400,
+      `"${args.item.itemName}" is lot-tracked — provide lot allocations totalling ${quantity} (got ${total})`,
+    );
+  }
+  const byNumber = new Map(activeLots(db, args.item.publicId).map((l) => [l.lotNumber, l]));
+  for (const alloc of lots) {
+    const prior = byNumber.get(alloc.lotNumber);
+    if (prior) {
+      db.update(inventoryLots)
+        .set({
+          quantityReceived: qty3(prior.quantityReceived + alloc.quantity),
+          quantityRemaining: qty3(prior.quantityRemaining + alloc.quantity),
+          ...(alloc.expiryDate ? { expiryDate: alloc.expiryDate } : {}),
+          version: NEXT_VERSION, updatedAt: now,
+        })
+        .where(eq(inventoryLots.id, prior.id))
+        .run();
+    } else {
+      db.insert(inventoryLots)
+        .values({
+          publicId: allocatePublicId(db, "inventoryLots"),
+          inventoryItemId: args.item.publicId,
+          lotNumber: alloc.lotNumber,
+          expiryDate: alloc.expiryDate ?? null,
+          quantityReceived: alloc.quantity,
+          quantityRemaining: alloc.quantity,
+          receivedAt: now,
+          sourceType: args.sourceType,
+          sourceId: args.sourceId ?? null,
+          ...createStamp(now),
+        })
+        .run();
+    }
+  }
+  return { lots };
+}
+
+/** Consume units of a tracked item. Explicit detail is validated against the
+ *  register; with `autoPick` the server picks FIFO serials / FEFO lots. The
+ *  returned detail is what the movement must store. */
+export function applyTrackedDecrease(
+  db: LocalDb,
+  args: {
+    item: TrackedItem;
+    quantity: number;
+    detail: TrackingDetail | undefined;
+    autoPick: boolean;
+    consumeStatus: "sold" | "consumed" | "removed";
+    refType?: string | null;
+    refId?: string | null;
+    /** The business date a sale's warranty runs from (needed for "sold" only). */
+    today?: string;
+  },
+): TrackingDetail {
+  const mode = itemTrackingMode(args.item);
+  if (!mode) return {};
+  const now = Date.now();
+  const quantity = qty3(Math.abs(args.quantity));
+
+  if (mode === "serial") {
+    if (!Number.isInteger(quantity)) {
+      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — quantities must be whole units`);
+    }
+    const inStock = activeSerials(db, args.item.publicId)
+      .filter((s) => s.status === "in_stock")
+      .sort((a, b) => a.receivedAt - b.receivedAt);
+    let picked: InventorySerial[];
+    const requested = cleanSerials(args.detail?.serials);
+    if (requested.length > 0) {
+      if (requested.length !== quantity) {
+        throw new HttpError(400, `Provide exactly ${quantity} serial number(s) (got ${requested.length})`);
+      }
+      const byNumber = new Map(inStock.map((s) => [s.serialNumber, s]));
+      picked = requested.map((serialNumber) => {
+        const row = byNumber.get(serialNumber);
+        if (!row) throw new HttpError(409, `Serial ${serialNumber} is not in stock`);
+        return row;
+      });
+    } else if (args.autoPick) {
+      if (inStock.length < quantity) {
+        throw new HttpError(409, `Only ${inStock.length} serial(s) of "${args.item.itemName}" are in stock`);
+      }
+      picked = inStock.slice(0, quantity); // FIFO
+    } else {
+      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — pick ${quantity} serial number(s)`);
+    }
+    for (const row of picked) {
+      const months = row.warrantyMonths ?? args.item.warrantyMonths ?? null;
+      db.update(inventorySerials)
+        .set({
+          status: args.consumeStatus,
+          soldAt: now,
+          soldRefType: args.refType ?? null,
+          soldRefId: args.refId ?? null,
+          warrantyUntil: args.consumeStatus === "sold" && months && args.today ? addMonths(args.today, months) : null,
+          version: NEXT_VERSION, updatedAt: now,
+        })
+        .where(eq(inventorySerials.id, row.id))
+        .run();
+    }
+    return { serials: picked.map((s) => s.serialNumber) };
+  }
+
+  const lots = activeLots(db, args.item.publicId).filter((l) => l.quantityRemaining > 0);
+  let allocations: Array<{ row: InventoryLot; quantity: number }>;
+  const requested = cleanLots(args.detail?.lots);
+  if (requested.length > 0) {
+    const total = qty3(requested.reduce((s, l) => s + l.quantity, 0));
+    if (total !== quantity) {
+      throw new HttpError(400, `Lot allocations must total ${quantity} (got ${total})`);
+    }
+    const byNumber = new Map(lots.map((l) => [l.lotNumber, l]));
+    allocations = requested.map((alloc) => {
+      const row = byNumber.get(alloc.lotNumber);
+      if (!row) throw new HttpError(409, `Lot ${alloc.lotNumber} has no remaining stock`);
+      if (row.quantityRemaining < alloc.quantity) {
+        throw new HttpError(409, `Lot ${alloc.lotNumber} has only ${row.quantityRemaining} remaining`);
+      }
+      return { row, quantity: alloc.quantity };
+    });
+  } else if (args.autoPick) {
+    const available = qty3(lots.reduce((s, l) => s + l.quantityRemaining, 0));
+    if (available < quantity) {
+      throw new HttpError(409, `Only ${available} of "${args.item.itemName}" remains across lots`);
+    }
+    allocations = [];
+    let left = quantity;
+    for (const row of fefoSort(lots)) {
+      if (left <= 0) break;
+      const take = qty3(Math.min(left, row.quantityRemaining));
+      allocations.push({ row, quantity: take });
+      left = qty3(left - take);
+    }
+  } else {
+    throw new HttpError(400, `"${args.item.itemName}" is lot-tracked — allocate ${quantity} across lots`);
+  }
+  for (const alloc of allocations) {
+    db.update(inventoryLots)
+      .set({
+        quantityRemaining: qty3(alloc.row.quantityRemaining - alloc.quantity),
+        version: NEXT_VERSION, updatedAt: now,
+      })
+      .where(eq(inventoryLots.id, alloc.row.id))
+      .run();
+  }
+  return {
+    lots: allocations.map((a) => ({ lotNumber: a.row.lotNumber, quantity: a.quantity, expiryDate: a.row.expiryDate })),
+  };
+}
+
+/** Invert a previously recorded allocation (reversals): consumed detail goes
+ *  back into stock, or intake detail is taken back out. */
+export function invertTrackedDetail(
+  db: LocalDb,
+  args: {
+    item: TrackedItem;
+    detail: TrackingDetail;
+    direction: "restock" | "unreceive";
+    refType?: string | null;
+    refId?: string | null;
+  },
+): void {
+  const mode = itemTrackingMode(args.item);
+  if (!mode) return;
+  const quantity =
+    mode === "serial"
+      ? (args.detail.serials ?? []).length
+      : qty3((args.detail.lots ?? []).reduce((s, l) => s + l.quantity, 0));
+  if (quantity <= 0) return;
+  if (args.direction === "restock") {
+    applyTrackedIncrease(db, {
+      item: args.item,
+      quantity,
+      detail: args.detail,
+      sourceType: "reversal",
+      sourceId: args.refId ?? null,
+    });
+  } else {
+    applyTrackedDecrease(db, {
+      item: args.item,
+      quantity,
+      detail: args.detail,
+      autoPick: false,
+      consumeStatus: "removed",
+      refType: args.refType ?? "reversal",
+      refId: args.refId ?? null,
+    });
+  }
+}
+
+/** Move register entries to a sibling item (inter-location transfers). */
+export function transferTracked(
+  db: LocalDb,
+  args: {
+    sourceItem: TrackedItem;
+    destItem: TrackedItem;
+    quantity: number;
+    detail: TrackingDetail | undefined;
+    refId?: string | null;
+  },
+): TrackingDetail {
+  if (!itemTrackingMode(args.sourceItem)) return {};
+  // Consume at the source with the explicit detail (strict), then register the
+  // exact same units at the destination.
+  const consumed = applyTrackedDecrease(db, {
+    item: args.sourceItem,
+    quantity: args.quantity,
+    detail: args.detail,
+    autoPick: false,
+    consumeStatus: "removed",
+    refType: "transfer",
+    refId: args.refId ?? null,
+  });
+  applyTrackedIncrease(db, {
+    item: args.destItem,
+    quantity: args.quantity,
+    detail: consumed,
+    sourceType: "transfer",
+    sourceId: args.refId ?? null,
+  });
+  return consumed;
+}

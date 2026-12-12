@@ -1,5 +1,5 @@
 // Customer sales on the business file (ADR-0002): a sale with its lines, what
-// each line takes out of stock (../local/customerSaleStock.ts) and its payment
+// each line takes out of stock (./customerSaleStock.ts) and its payment
 // (paid, partial or unpaid). Saving, editing and deleting a sale move stock and
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
@@ -18,7 +18,7 @@ import {
   loadCustomerSaleStockImpacts,
   persistCustomerSaleStockImpacts,
   resolveCustomerSaleStockImpacts,
-} from "../local/customerSaleStock";
+} from "./customerSaleStock";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 
@@ -26,7 +26,7 @@ import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSal
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
-import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
+import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";

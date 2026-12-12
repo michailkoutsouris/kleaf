@@ -13,7 +13,7 @@ import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type
 import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
-import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
+import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "./stock";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";

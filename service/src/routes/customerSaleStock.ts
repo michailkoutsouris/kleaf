@@ -9,19 +9,19 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId } from "../lib/publicIds";
-import { NEXT_VERSION } from "./mutations";
+import { NEXT_VERSION } from "../local/mutations";
 import {
   applyTrackedDecrease,
   invertTrackedDetail,
   itemTrackingMode,
   mergeTrackingDetails,
   type TrackingDetail,
-} from "../routes/tracking";
+} from "../local/stock";
 import { HttpError } from "../lib/rpc-error";
-import type { LocalDb as Db } from "./database";
-import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, roundTo, type CustomerSaleItemStockImpact, createStamp } from "./schema";
-import { findLive } from "./entity-store";
-import { assertStockAvailable, mayGoNegative, moveStock } from "./stock";
+import type { LocalDb as Db } from "../local/database";
+import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, roundTo, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
+import { findLive } from "../local/entity-store";
+import { assertStockAvailable, mayGoNegative, moveStock } from "../local/stock";
 
 type Product = typeof productsServices.$inferSelect;
 

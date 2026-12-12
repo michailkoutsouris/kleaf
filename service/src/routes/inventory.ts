@@ -24,7 +24,7 @@ import {
   itemTrackingMode,
   requestedDetail,
   transferTracked,
-} from "./tracking";
+} from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";

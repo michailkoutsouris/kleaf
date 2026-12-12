@@ -17,7 +17,7 @@ import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
 import { readSettings, requireTaxGroup } from "../local/business-settings";
-import { itemTrackingMode, type TrackingMode } from "./tracking";
+import { itemTrackingMode, type TrackingMode } from "../local/stock";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";

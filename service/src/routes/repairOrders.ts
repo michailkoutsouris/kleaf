@@ -20,7 +20,7 @@ import { HttpError } from "../lib/rpc-error";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
-import { applyTrackedDecrease, itemTrackingMode } from "./tracking";
+import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId } from "../local/entity-store";

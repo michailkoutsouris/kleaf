@@ -32,7 +32,7 @@ import { inventoryItems, inventorySuppliers, purchaseOrderItems, purchaseOrderRe
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
-import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
+import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";

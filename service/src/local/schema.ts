@@ -834,7 +834,7 @@ export const inventoryStockMovements = sqliteTable(
     batchNumber: text(),
     expiryDate: text(),
     // Serial/lot allocations the movement carried, for tracked items, so
-    // reversing it inverts exactly them (routes/tracking.ts TrackingDetail).
+    // reversing it inverts exactly them (local/stock.ts TrackingDetail).
     trackingDetail: text({ mode: "json" }).$type<{
       serials?: string[];
       lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;

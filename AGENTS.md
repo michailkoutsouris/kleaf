@@ -476,7 +476,9 @@ later browser view are thin adapters over it. Its interface is
   composes the entity modules' exported list reads (`listCustomers`,
   `listVehicles`, ...) and adds the page's metrics. An entity module never
   imports another module's handler table for a page.
-- Stock: every writer of an item's stock uses `src/local/stock.ts`:
+- Stock: every writer of an item's stock uses `src/local/stock.ts`, the one
+  stock engine (with the serial/lot registers' increase, decrease, transfer
+  and invert):
   `movementDelta` signs a movement by its type, `assertStockAvailable` refuses
   stock below zero unless the item does not track stock or allows negative
   stock, and `isLowStock` is the one low-stock rule (active, tracked, at or
@@ -668,7 +670,8 @@ one write transaction. Tests: `service/tests/local/inventory.test.ts`,
 `stock-transfer.test.ts`, the inventory cases in `concurrency.test.ts` and
 `deletes.test.ts`, and `desktop/e2e/inventory.spec.ts`.
 
-Unit tracking (`routes/tracking.ts`, spec story 90) runs on the business file:
+Unit tracking (spec story 90; the register engine in `src/local/stock.ts`, the
+RPCs in `routes/tracking.ts`) runs on the business file:
 serials (SER-, with warranty) and lots (LTN-, with expiry dates, listed
 earliest expiry first) of items whose `trackingMode` is `serial` or `lot`.
 The strict rules: the mode changes only while the item's stock is 0 (a new
@@ -679,7 +682,7 @@ for serials and FEFO for lots. A customer sale line takes the serials or lots
 it names (`serials` / `lots`, for the one tracked item the line takes; the
 sale dialog asks for them) and auto-picks the same way otherwise; an unknown
 serial or a short lot is refused, the impact keeps its allocation
-(`tracking_detail`, `src/local/customerSaleStock.ts`), and an edit, a delete
+(`tracking_detail`, `src/routes/customerSaleStock.ts`), and an edit, a delete
 or a History undo gives back exactly those units. Every movement
 stores the allocation it carried (`tracking_detail`), and undoing it in
 History inverts exactly that allocation (found through the movement's
@@ -734,7 +737,7 @@ and `desktop/e2e/expenses.spec.ts`.
 business file. A line keeps the catalog item as sold; what it takes out of
 stock (the item's linked inventory item, a made-in-house product's components
 with wastage, or a bundle's children) is a stock impact
-(`src/local/customerSaleStock.ts`) with one `sale` movement per inventory
+(`src/routes/customerSaleStock.ts`) with one `sale` movement per inventory
 item. Saving, editing (the old lines' stock comes back, the new lines' goes
 out) and deleting a sale move stock and the customer's totals in one write
 transaction; a sale short of stock is refused (409). Prices come from the sale
