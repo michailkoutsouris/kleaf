@@ -96,7 +96,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   await expect(page.getByText("Bob Papas").first()).toBeVisible();
 
   await goTo(page, "/operations/suppliers-orders");
-  const suppliers = await rpc<Array<{ id: string; name: string }>>(page, "suppliers.listSuppliers");
+  const suppliers = await rpc(page, "suppliers.listSuppliers");
   const deletedId = suppliers.find((s) => s.name === "Beta Lubricants")!.id;
   await row(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
@@ -113,7 +113,7 @@ test("a supplier's avatar is set from a local file and survives lock and restart
   await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.kleaf"));
   await goTo(page, "/operations/suppliers-orders");
   await addSupplier(page, { name: "Avatar Supplies" });
-  const [{ id }] = await rpc<Array<{ id: string }>>(page, "suppliers.listSuppliers");
+  const [{ id }] = await rpc(page, "suppliers.listSuppliers");
   const detail = `/operations/suppliers-orders/supplier/${id}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Supplies" }).first();

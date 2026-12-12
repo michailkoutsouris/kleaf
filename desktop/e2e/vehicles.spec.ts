@@ -52,7 +52,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
   const part = await mutate(page, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
   await mutate(page, "catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
-  const stock = async () => (await rpc(page, "inventory.getInventoryItem", { id: part.id })).currentStock;
+  const stock = async () => (await rpc(page, "inventory.getInventoryItem", { id: part.id }))?.currentStock;
 
   // A customer's vehicle, through its dialog.
   await goTo(page, "/operations/vehicles");

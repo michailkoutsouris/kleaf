@@ -77,7 +77,7 @@ test("the owner records a fiscal document from the sale and from the business do
   await goTo(page, "/operations/invoicing");
   await rowAction(page, page.getByRole("row").filter({ hasText: "Eleni Fiscal" }), "Recorded fiscal documents");
   dialog = page.getByRole("dialog", { name: "Recorded fiscal documents" });
-  await expect(dialog.getByText(invoice.documentNumber)).toBeVisible();
+  await expect(dialog.getByText(invoice.documentNumber!)).toBeVisible();
   await expect(dialog.getByText("No fiscal documents recorded yet.")).toBeVisible();
   dialog = await record(page, "Fiscal device", "Z-0007/118", "400001234567891");
 
@@ -87,8 +87,8 @@ test("the owner records a fiscal document from the sale and from the business do
   expect(await rpc(page, "fiscalDocuments.listFiscalDocuments", { invoiceId: invoice.id })).toEqual([
     expect.objectContaining({ channel: "fiscal_device", documentNumber: "Z-0007/118", authorityMark: "400001234567891", invoiceId: invoice.id }),
   ]);
-  const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "fiscal_document");
-  expect(history.map((e: { action: string; changeSource: string; reversible: boolean }) => [e.action, e.changeSource, e.reversible])).toEqual([
+  const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "fiscal_document");
+  expect(history.map((e) => [e.action, e.changeSource, e.reversible])).toEqual([
     ["create", "desktop", true],
     ["create", "desktop", true],
   ]);

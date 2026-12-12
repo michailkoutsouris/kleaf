@@ -123,7 +123,7 @@ test("after a forced exit during writes, a copy of representative data reopens i
   ({ app, page } = await launch(userData));
   await unlock(page);
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeHidden();
-  const customers = await rpc<Array<{ publicId: string; fullName: string }>>(page, "customers.listCustomers");
+  const customers = await rpc(page, "customers.listCustomers");
   const ids = new Set(customers.map((c) => c.publicId));
   expect(committed.filter((id) => !ids.has(id))).toEqual([]); // no committed change lost
   expect(customers.filter((c) => c.fullName.startsWith("Representative "))).toHaveLength(rows.length);
@@ -131,7 +131,7 @@ test("after a forced exit during writes, a copy of representative data reopens i
   expect([0, IMPORTED]).toContain(imported); // the import is all there or not at all
   // Each save is one transaction with its History entry: none shows without the other.
   for (const saved of customers.filter((c) => c.fullName.startsWith("Crash save "))) {
-    const { entries } = await rpc<{ entries: unknown[] }>(page, "activity.list", { entityPublicId: saved.publicId });
+    const { entries } = await rpc(page, "activity.list", { entityPublicId: saved.publicId });
     expect(entries, saved.fullName).toEqual([expect.objectContaining({ action: "create", entityPublicId: saved.publicId })]);
   }
   expect(sha256(Buffer.from(await storedAvatar(page, avatarOwner), "base64"))).toBe(checksum);

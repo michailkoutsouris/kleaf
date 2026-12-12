@@ -125,8 +125,8 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
     await expect(reverse).toBeHidden();
   }
   const data = await rpc(page, "calendar.listCalendarPageData");
-  const garage = data.calendars.find((c: { title: string }) => c.title === "Garage");
-  expect(data.events.map((e: { title: string; calendarId: string }) => [e.title, e.calendarId])).toEqual([["Team sync", garage?.id]]);
+  const garage = data.calendars.find((c) => c.title === "Garage");
+  expect(data.events.map((e) => [e.title, e.calendarId])).toEqual([["Team sync", garage?.id]]);
 });
 
 test("the owner works a lead through the pipeline to a customer", async () => {
@@ -162,7 +162,7 @@ test("the owner works a lead through the pipeline to a customer", async () => {
   await expect(page.getByText("Lead won!").first()).toBeVisible();
   await expect(stage("Won").locator("[data-lead-id]")).toHaveCount(1);
   const customers = await rpc(page, "customers.listCustomers");
-  expect(customers.map((c: { fullName: string; companyName: string }) => [c.fullName, c.companyName])).toEqual([
+  expect(customers.map((c) => [c.fullName, c.companyName])).toEqual([
     ["Kostas P.", "TransHellas"],
   ]);
 

@@ -75,7 +75,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await assignPriceList("Trade");
   const customer = (await rpc(page, "customers.listCustomers"))[0];
   expect(customer.priceListId).toBeTruthy();
-  const widget = (await rpc(page, "catalog.listCatalogItems")).find((item: { customName: string }) => item.customName === "Widget");
+  const widget = (await rpc(page, "catalog.listCatalogItems")).find((item) => item.customName === "Widget")!;
   const resolved = await rpc(page, "priceLists.getResolvedPrices", {
     customerId: customer.publicId,
     lines: [
@@ -135,7 +135,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
   const lists = page.getByRole("dialog", { name: "Price lists" });
   await expect(lists.getByText("No adjustment · Tax excluded · 1 tier (Widget)")).toBeVisible();
   await lists.getByRole("button", { name: "Close", exact: true }).click();
-  for (const list of await rpc<Array<{ id: string; name: string }>>(page, "priceLists.listPriceLists")) {
+  for (const list of await rpc(page, "priceLists.listPriceLists")) {
     await mutate(page, "customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id });
   }
 
@@ -159,7 +159,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await expect(dialog).toBeHidden();
   }
 
-  const sales = await rpc<Array<Record<string, unknown>>>(page, "customerSales.listCustomerSales");
+  const sales = await rpc(page, "customerSales.listCustomerSales");
   expect(sales.map(({ customerName, amount, netAmount, taxAmount }) => ({ customerName, amount, netAmount, taxAmount }))).toEqual(
     expect.arrayContaining([
       { customerName: "Retail buyer", amount: 10, netAmount: 8.06, taxAmount: 1.94 },

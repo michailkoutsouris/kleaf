@@ -6,8 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { RpcResult } from "../../service/src/routes/registry";
+import type { RpcArgsOf } from "../../service/src/validation";
 import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
 import { preferenceKey, type PreferenceName, type PreferenceValue } from "../../src/shared/preferences";
+import type { RpcName } from "../../src/shared/rpc-catalogue";
 import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
@@ -294,7 +297,7 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
 
 /** The id of the one customer named `fullName`, from the service. */
 export async function customerId(page: Page, fullName: string): Promise<string> {
-  const customers = await rpc<Array<{ publicId: string; fullName: string }>>(page, "customers.listCustomers");
+  const customers = await rpc(page, "customers.listCustomers");
   return customers.find((c) => c.fullName === fullName)!.publicId;
 }
 
@@ -321,8 +324,8 @@ export async function addAvatar(page: Page, publicId: string) {
 
 /** The stored bytes of the customer's avatar, as the app serves them (base64). */
 export async function storedAvatar(page: Page, publicId: string): Promise<string> {
-  const customer = await rpc<{ avatarUrl?: string | null }>(page, "customers.getCustomer", { id: publicId });
-  if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+  const customer = await rpc(page, "customers.getCustomer", { id: publicId });
+  if (!customer?.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
   return page.evaluate(async (url) => {
     const bytes = new Uint8Array((await fetch(url).then((r) => r.arrayBuffer())) as ArrayBuffer);
     let binary = "";
@@ -367,8 +370,7 @@ export function callDesktop<K extends DesktopCall>(page: Page, name: K, ...args:
   ) as Promise<DesktopCalls[K][1]>;
 }
 
-/** Calls an RPC from the window, as the app's own client does. */
-export const rpc = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
+const callRpc = (page: Page, name: string, args: object) =>
   page.evaluate(
     async ({ name, args }) => {
       const response = await fetch(`/api/rpc/${name}`, { method: "POST", body: JSON.stringify(args) });
@@ -376,11 +378,21 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
       return response.json();
     },
     { name, args },
-  ) as Promise<T>;
+  );
+
+/** The arguments an RPC takes, optional when it needs none. */
+type ArgsOf<A> = Record<string, never> extends A ? [args?: A] : [args: A];
+
+/**
+ * Calls an RPC from the window, as the app's own client does, typed by the
+ * catalogue: a renamed RPC or a changed argument fails the desktop typecheck.
+ */
+export const rpc = <N extends RpcName>(page: Page, name: N, ...[args]: ArgsOf<RpcArgsOf<N>>) =>
+  callRpc(page, name, args ?? {}) as Promise<RpcResult<N>>;
 
 /** Calls a mutating RPC from the window with a fresh clientMutationId, as every submit does. */
-export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
-  rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
+export const mutate = <N extends RpcName>(page: Page, name: N, ...[args]: ArgsOf<Omit<RpcArgsOf<N>, "clientMutationId">>) =>
+  callRpc(page, name, { ...args, clientMutationId: crypto.randomUUID() }) as Promise<RpcResult<N>>;
 
 /**
  * Waits for every animation and transition running now that ends (a dialog or a menu opening or

@@ -93,8 +93,8 @@ test("the owner closes the register against the day's sales, edits the closure, 
     suggestions: [{ date: today, cashSales: 30, cardSales: 50, totalSales: 80 }],
   });
 
-  const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "register_closure");
-  expect(history.map((e: { action: string; changeSource: string; reversible: boolean }) => [e.action, e.changeSource, e.reversible])).toEqual([
+  const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "register_closure");
+  expect(history.map((e) => [e.action, e.changeSource, e.reversible])).toEqual([
     ["delete", "desktop", true],
     ["update", "desktop", true],
     ["create", "desktop", true],

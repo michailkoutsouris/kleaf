@@ -441,9 +441,9 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     await dialog.getByRole("spinbutton").first().fill("3");
     await dialog.getByRole("button", { name: "Add Sale" }).click();
     await expect(dialog).toBeHidden();
-    expect((await rpc(page, "inventory.getInventoryItem", { id: steel.id })).currentStock).toBe(94);
-    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "customer_sale");
-    expect(history.map((e: { action: string; changeSource: string }) => [e.action, e.changeSource])).toEqual([["create", "desktop"]]);
+    expect((await rpc(page, "inventory.getInventoryItem", { id: steel.id }))?.currentStock).toBe(94);
+    const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "customer_sale");
+    expect(history.map((e) => [e.action, e.changeSource])).toEqual([["create", "desktop"]]);
 
     // The receivables row, and its payment reminder.
     await app.evaluate(({ shell }) => {
@@ -517,7 +517,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     expect(quote.documentNumber).toBe("QUO-00001");
     await goTo(page, "/operations/quotes");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByText(quote.documentNumber).click(); // the row opens the quote
+    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByText(quote.documentNumber!).click(); // the row opens the quote
     const forCustomer = page.getByRole("dialog").getByRole("group", { name: "For the customer" });
 
     // Save PDF: a download, written where the native save dialog says.
@@ -560,8 +560,8 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     await expect(page.getByText("Quote accepted")).toBeVisible();
     const [sale] = await rpc(page, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ customerId: customer.publicId, amount: 200, paymentStatus: "unpaid" });
-    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => ["quote", "customer_sale"].includes(e.entityType));
-    const entries = history.map((e: { entityType: string; action: string; changeSource: string }) => [e.entityType, e.action, e.changeSource]);
+    const history = (await rpc(page, "activity.list")).entries.filter((e) => ["quote", "customer_sale"].includes(e.entityType));
+    const entries = history.map((e) => [e.entityType, e.action, e.changeSource]);
     expect(entries).toHaveLength(3);
     expect(entries).toEqual(
       expect.arrayContaining([
@@ -673,8 +673,8 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     await rowAction(page, row, "Issue credit note");
     await holdToConfirm(page.getByRole("alertdialog", { name: "Issue credit note?" }).getByRole("button", { name: "Hold to issue credit note" }));
     await expect(page.getByText("Credit note issued")).toBeVisible();
-    const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "invoice");
-    expect(history.map((e: { action: string; entityLabel: string; changeSource: string }) => [e.action, e.entityLabel, e.changeSource])).toEqual([
+    const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "invoice");
+    expect(history.map((e) => [e.action, e.entityLabel, e.changeSource])).toEqual([
       ["create", "CRN-00001", "desktop"],
       ["create", "INV-00001", "desktop"],
     ]);

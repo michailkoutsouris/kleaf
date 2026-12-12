@@ -134,12 +134,12 @@ test("the sample business's overdue sale is recorded once, silently, and not aga
   await unlock(page, SAMPLE_PASSPHRASE);
   await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
-  const { reminders } = await rpc<{ reminders: Array<{ id: string; category: string; title: string }> }>(page, "reminders.listReminders");
+  const { reminders } = await rpc(page, "reminders.listReminders");
   const overdue = reminders.find((reminder) => reminder.category === "receivable");
   expect(overdue, "the sample business has an overdue sale").toBeTruthy();
   const key = `attention:${overdue!.id}:overdue`;
   const recorded = async () =>
-    (await rpc<Array<{ dedupeKey: string | null }>>(page, "notifications.list")).filter((row) => row.dedupeKey === key).length;
+    (await rpc(page, "notifications.list")).filter((row) => row.dedupeKey === key).length;
   await expect.poll(recorded).toBe(1);
   // Recorded silently: the bell counts it, no toast says so.
   await expect(bell()).toHaveAccessibleName(/^Notifications, \d+ unread$/);

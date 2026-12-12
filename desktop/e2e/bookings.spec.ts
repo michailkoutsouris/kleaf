@@ -76,8 +76,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   await expect(page.getByText("No bookings available")).toBeVisible();
   expect(await rpc(page, "bookings.listBookings")).toEqual([]);
 
-  const history = (await rpc(page, "activity.list")).entries.filter((e: { entityType: string }) => e.entityType === "booking");
-  expect(history.map((e: { action: string; changeSource: string; reversible: boolean }) => [e.action, e.changeSource, e.reversible])).toEqual([
+  const history = (await rpc(page, "activity.list")).entries.filter((e) => e.entityType === "booking");
+  expect(history.map((e) => [e.action, e.changeSource, e.reversible])).toEqual([
     ["delete", "desktop", true],
     ["update", "desktop", true],
     ["create", "desktop", true],

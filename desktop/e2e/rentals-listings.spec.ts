@@ -67,23 +67,22 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await numberField(dialog, "Daily rate").fill("40");
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
-  let [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
+  const [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
   expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedPublicId: rental.id, checkedOutAt: null }]);
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
   await moveTo(page, rentalRow, "Active");
-  await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
+  await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id }))?.agreementStatus).toBe("active");
   await rentalRow.getByRole("button", { name: "Close rental" }).click();
   dialog = page.getByRole("dialog", { name: "Close rental" });
   await numberField(dialog, "Return Mileage").fill("12345");
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
-  rental = await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id });
-  expect(rental).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 120 });
-  expect((await rpc(page, "vehicles.getVehicle", { id: fleet.id })).mileage).toBe(12345);
+  expect(await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed", paymentStatus: "paid", totalAmount: 120 });
+  expect((await rpc(page, "vehicles.getVehicle", { id: fleet.id }))?.mileage).toBe(12345);
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
 
   // The Audi listed, its asking price edited, then sold and invoiced.
@@ -100,7 +99,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await numberField(dialog, "Asking Price").fill("14500");
   await dialog.getByRole("button", { name: "Update Listing" }).click();
   await expect(dialog).toBeHidden();
-  let [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
+  const [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
   expect(listing).toMatchObject({ vehicleId: stock.id, askingPrice: 14500, listingStatus: "draft" });
 
   await listingRow.getByRole("button", { name: "Mark as sold" }).click();
@@ -110,8 +109,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
-  listing = await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
-  expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customer.publicId });
+  expect(await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customer.publicId });
   expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerId: customer.publicId });
   const invoices = await rpc(page, "invoices.listInvoices");
   expect(invoices.map((invoice: { sourceType: string; sourcePublicId: string; documentKind: string }) => [invoice.sourceType, invoice.sourcePublicId, invoice.documentKind]).sort()).toEqual([

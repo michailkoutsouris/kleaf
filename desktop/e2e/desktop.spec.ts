@@ -463,7 +463,7 @@ test("a customer's avatar is added, shown in the list and the detail view, and s
   await createBusinessFile(app, page, join(space.dir, "Avatar Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Avatar Customer");
-  const [{ publicId }] = await rpc<Array<{ publicId: string }>>(page, "customers.listCustomers");
+  const [{ publicId }] = await rpc(page, "customers.listCustomers");
   const detail = `/operations/customers/customer/${publicId}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Customer" }).first();
