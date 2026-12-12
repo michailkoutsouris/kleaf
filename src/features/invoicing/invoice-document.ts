@@ -102,7 +102,8 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
     notice: noticeText(invoice.notice, language),
     stamp: isCancelledInvoice(invoice) ? template.cancelled : undefined,
     facts: [
-      [template.serialNumber, invoice.publicId.match(/(\d+)$/)?.[1] || invoice.publicId],
+      // The number its series allocated when it was issued; a draft has none yet.
+      ...(invoice.sequenceNumber != null ? [[template.serialNumber, String(invoice.sequenceNumber)] as DocumentRow] : []),
       [labels.issueDate, formatDocumentDate(invoice.issueDate, language)],
       [labels.currency, currency],
     ],

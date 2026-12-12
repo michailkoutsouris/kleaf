@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+
+import { documentWording } from "@/shared/document-wording";
+
+import { invoiceDocument } from "./invoice-document";
+import type { InvoiceRecord } from "./invoices-storage";
+
+const ENGLISH = documentWording("en");
+
+const invoice = (numbering: { documentNumber: string | null; sequenceNumber: number | null }) =>
+  ({
+    publicId: "INV-7Q3K9X2M",
+    ...numbering,
+    documentKind: "invoice",
+    language: "en",
+    issueDate: "2026-11-25",
+    currency: "EUR",
+    issuerSnapshot: { name: "Example Workshop Ltd" },
+    customerSnapshot: { name: "Example Customer Ltd" },
+    lineItems: [],
+    totals: { netAmount: 0, vatAmount: 0, discountAmount: 0, grossAmount: 0, payableAmount: 0, currency: "EUR" },
+    labels: { title: "Invoice", ...ENGLISH.labels, paymentMethods: ENGLISH.paymentMethods },
+    sourceMetadata: [],
+  }) as unknown as InvoiceRecord;
+
+describe("an invoice's serial number", () => {
+  it("is the number its series allocated, never digits cut from the random public id", () => {
+    const facts = invoiceDocument(invoice({ documentNumber: "INV-2026-00042", sequenceNumber: 42 })).facts;
+    expect(facts).toContainEqual([ENGLISH.template.serialNumber, "42"]);
+    expect(facts.flat()).not.toContain("2");
+  });
+
+  it("is not printed on a draft, which has no number yet", () => {
+    const facts = invoiceDocument(invoice({ documentNumber: null, sequenceNumber: null })).facts;
+    expect(facts.map(([label]) => label)).not.toContain(ENGLISH.template.serialNumber);
+  });
+});
