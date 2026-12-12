@@ -26,7 +26,7 @@ import {
   computeClosureWarnings,
   type ExpectedDaySales,
 } from "@/shared/register-closure";
-import { registerClosureSchema } from "@/lib/validation";
+import { registerClosureSchema } from "./form-schemas";
 import { Figure } from "@/components/ui/figure";
 import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";

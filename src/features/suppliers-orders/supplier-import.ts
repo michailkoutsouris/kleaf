@@ -1,6 +1,6 @@
 import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
-import { inventorySupplierProfileSchema } from "@/lib/validation";
+import { inventorySupplierProfileSchema } from "./form-schemas";
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { SUPPLIER_IMPORT_FIELDS } from "@/shared/import-fields";
 

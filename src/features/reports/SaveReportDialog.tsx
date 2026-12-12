@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { FactList } from "@/components/ui/page-header";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { t } from "@/lib/i18n";
-import { maxLengths, savedReportSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { savedReportSchema } from "./form-schemas";
 
 const MAX = maxLengths(savedReportSchema);
 

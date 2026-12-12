@@ -1,5 +1,5 @@
 // The window's forms pick their fields from the argument schemas
-// (src/lib/validation.ts), so a form and its RPC share each limit by
+// (src/features/*/form-schemas.ts), so a form and its RPC share each limit by
 // construction. What is left to guard: the notes boxes that have no form
 // schema, and a text bound typed as a bare number instead of a named limit.
 import { readdirSync, readFileSync } from "node:fs";

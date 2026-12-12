@@ -33,7 +33,8 @@ import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
-import { closureSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { closureSchema } from "./form-schemas";
 
 type Props = {
   open: boolean;

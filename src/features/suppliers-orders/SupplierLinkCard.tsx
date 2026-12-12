@@ -11,7 +11,7 @@ import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { SUPPLIER_LINK_MAX } from "@/lib/validation";
+import { SUPPLIER_LINK_MAX } from "./form-schemas";
 import type { InventorySupplier } from "./suppliers-storage";
 
 /**

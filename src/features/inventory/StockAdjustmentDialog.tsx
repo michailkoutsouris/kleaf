@@ -23,7 +23,7 @@ import { parseSerials } from "./tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "./LotRows";
 import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, CheckIcon } from "@/components/ui/phosphor-icons";
-import { stockAdjustmentSchema } from "@/lib/validation";
+import { stockAdjustmentSchema } from "./form-schemas";
 import { errorToast } from "@/lib/errors";
 import { STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
 

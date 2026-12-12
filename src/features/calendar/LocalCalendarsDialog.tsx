@@ -24,7 +24,8 @@ import { t } from "@/lib/i18n";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { calendarSourceSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { calendarSourceSchema } from "./form-schemas";
 
 const MAX = maxLengths(calendarSourceSchema);
 

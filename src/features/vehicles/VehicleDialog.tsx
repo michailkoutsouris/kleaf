@@ -22,7 +22,8 @@ import {
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { maxLengths, vehicleSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { vehicleSchema } from "./form-schemas";
 import {
   saveVehicle,
   type VehicleFuelType,

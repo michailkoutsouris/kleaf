@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import type { ProductServiceItemType } from "./catalog-storage";
-import { catalogManualTemplateSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { catalogManualTemplateSchema } from "./form-schemas";
 
 const MAX = maxLengths(catalogManualTemplateSchema);
 

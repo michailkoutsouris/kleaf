@@ -28,7 +28,8 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { fiscalDocumentSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { fiscalDocumentSchema } from "./form-schemas";
 
 const MAX = maxLengths(fiscalDocumentSchema);
 

@@ -20,7 +20,8 @@ import { defineVocabulary } from "@/lib/vocabulary";
 import { InsetList, CheckboxRow } from "@/components/ui/list";
 import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { maxLengths, taxCodeSchema, taxGroupSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { taxCodeSchema, taxGroupSchema } from "./form-schemas";
 
 const TAX_KIND = defineVocabulary(TAX_KINDS.entries);
 const CODE_MAX = maxLengths(taxCodeSchema);

@@ -18,7 +18,8 @@ import { formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDi
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import { maxLengths, serviceAppointmentSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { serviceAppointmentSchema } from "./form-schemas";
 import {
   saveServiceAppointment,
   type ServiceAppointmentRecord,

@@ -1,7 +1,6 @@
 import { useMemo, useState, useId } from "react";
 
 import { Badge, VocabularyBadge } from "@/components/ui/badge";
-import { defineVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -21,12 +20,8 @@ import {
   type SerialLookupMatch,
 } from "./tracking-storage";
 import { errorToast } from "@/lib/errors";
-import { itemTitle } from "./inventory-ui";
+import { itemTitle, SERIAL_STATUS } from "./inventory-ui";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
-import { SERIAL_STATUSES } from "@/shared/vocabularies";
-
-/** A serial unit's status. */
-const SERIAL_STATUS = defineVocabulary(SERIAL_STATUSES.entries);
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
 

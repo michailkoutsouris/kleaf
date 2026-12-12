@@ -14,7 +14,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/features/invoicing/invoices-storage";
-import { vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
+import { vehicleSalesListingMarkSoldSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { VehicleSalesListingRecord } from "./vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";

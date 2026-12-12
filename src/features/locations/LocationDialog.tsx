@@ -23,7 +23,8 @@ import {
 } from "./locations-storage";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { locationSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { locationSchema } from "./form-schemas";
 
 const MAX = maxLengths(locationSchema);
 

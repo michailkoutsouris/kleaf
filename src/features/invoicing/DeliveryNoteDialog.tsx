@@ -26,7 +26,8 @@ import { invoiceDisplayNumber } from "./invoice-document";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { DELIVERY_PURPOSE } from "./invoice-format";
-import { deliveryNoteSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { deliveryNoteSchema } from "./form-schemas";
 
 const MAX = maxLengths(deliveryNoteSchema);
 

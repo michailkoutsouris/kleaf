@@ -1,14 +1,13 @@
 // The one place the UI formats dates, times, numbers, percentages and amounts.
 // Formats follow the computer's locale, which the desktop shell hands over,
 // never the interface language. ESLint keeps every other formatter out of src/.
-import { COUNTRY_PRESETS } from "@/shared/country-presets";
 import { useMemo, useSyncExternalStore, type DependencyList } from "react";
-
 
 import { desktop } from "@/lib/desktop";
 import { currentLanguage as getLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
+import { COUNTRY_PRESETS } from "@/shared/country-presets";
 import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**

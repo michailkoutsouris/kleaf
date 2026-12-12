@@ -24,7 +24,8 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "./purchase-orders-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { maxLengths, purchaseOrderReceiptSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { purchaseOrderReceiptSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";

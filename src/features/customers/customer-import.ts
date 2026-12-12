@@ -1,6 +1,6 @@
 import type { ImportDefinition } from "@/lib/import-storage";
 import { api } from "@/lib/rpc-api";
-import { customerSchema } from "@/lib/validation";
+import { customerSchema } from "./form-schemas";
 import { CUSTOMER_DEFAULTS } from "@/shared/vocabularies";
 import { CUSTOMER_IMPORT_FIELDS } from "@/shared/import-fields";
 

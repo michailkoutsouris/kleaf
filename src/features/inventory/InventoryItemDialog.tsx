@@ -38,7 +38,8 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard } from "@/features/suppliers-orders/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { inventoryItemSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { inventoryItemSchema } from "./form-schemas";
 import { formatMoney } from "@/lib/formats";
 import {
   getInventoryUnitOptions,

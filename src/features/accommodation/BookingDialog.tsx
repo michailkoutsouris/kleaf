@@ -24,7 +24,8 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
-import { bookingSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { bookingSchema } from "./form-schemas";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
 

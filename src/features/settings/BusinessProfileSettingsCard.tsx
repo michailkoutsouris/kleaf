@@ -12,7 +12,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { saveBusinessProfile, type BusinessProfile } from "./settings-storage";
 import { businessRegistryLabels, taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { businessProfileSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { businessProfileSchema } from "./form-schemas";
 
 const MAX = maxLengths(businessProfileSchema);
 

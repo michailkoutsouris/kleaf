@@ -17,7 +17,8 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { LEAD_ACTIVITY, LEAD_STAGE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { leadActivitySchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { leadActivitySchema } from "./form-schemas";
 import { LOGGED_LEAD_ACTIVITY_KINDS, type LoggedLeadActivityKind } from "@/shared/vocabularies";
 
 const MAX = maxLengths(leadActivitySchema);

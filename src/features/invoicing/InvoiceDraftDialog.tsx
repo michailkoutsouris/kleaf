@@ -3,7 +3,7 @@
 // method and notes, issued or saved as a draft, then the document as it
 // prints. A source with questions of its own (the rental's return, the
 // vehicle's buyer and price) asks them in `children`, above the document's.
-import { DOCUMENT_ISSUE_KINDS, type DocumentIssueKind } from "@/shared/vocabularies";
+import type { DocumentIssueKind } from "@/shared/vocabularies";
 import { recordPath } from "@/lib/modules";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -18,12 +18,13 @@ import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill, type FieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { CheckIcon, EyeIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { getLanguage, t } from "@/lib/i18n";
 import { invoiceDocument, isDraftInvoice } from "./invoice-document";
+import { DOCUMENT_ISSUE_KIND } from "./invoice-format";
 import type { InvoiceRecord } from "./invoices-storage";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import type { Language } from "@/shared/i18n-core";
@@ -182,9 +183,7 @@ const InvoiceDraftDialog = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {DOCUMENT_ISSUE_KINDS.values.map((value) => (
-                        <SelectItem key={value} value={value}>{t(DOCUMENT_ISSUE_KINDS.entries[value].label)}</SelectItem>
-                      ))}
+                      <SelectOptions options={DOCUMENT_ISSUE_KIND.options()} />
                     </SelectContent>
                   </Select>
                 </Field>

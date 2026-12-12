@@ -13,7 +13,8 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
-import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { rentalAgreementSchema } from "./form-schemas";
 import {
   saveRentalAgreement,
   type RentalAgreementRecord,

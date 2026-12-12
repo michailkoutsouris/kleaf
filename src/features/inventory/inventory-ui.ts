@@ -6,7 +6,7 @@ import {
   WarningIcon,
 } from "@/components/ui/phosphor-icons";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
+import { INVENTORY_ITEM_STATUSES, SERIAL_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
 import type { InventoryCategory } from "./inventory-storage";
 
 // The common status is neutral: the accent is not spent on every row.
@@ -15,6 +15,8 @@ export const INVENTORY_ITEM_STATUS = defineVocabulary(INVENTORY_ITEM_STATUSES.en
 /** How an item tracks its units. */
 export const TRACKING_MODE = defineVocabulary(TRACKING_MODES.entries);
 
+/** A serial unit's status. */
+export const SERIAL_STATUS = defineVocabulary(SERIAL_STATUSES.entries);
 
 // One chip per movement: its own glyph says the kind. Colour is kept for
 // what is a loss (damaged, expired); the rest are neutral.

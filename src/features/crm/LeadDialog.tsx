@@ -21,7 +21,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { LEAD_SOURCE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { leadSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { leadSchema } from "./form-schemas";
 
 const MAX = maxLengths(leadSchema);
 

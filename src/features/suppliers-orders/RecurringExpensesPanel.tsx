@@ -36,7 +36,8 @@ import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpe
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
-import { maxLengths, recurringExpenseSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { recurringExpenseSchema } from "./form-schemas";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
 

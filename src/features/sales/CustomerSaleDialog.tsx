@@ -41,7 +41,8 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
-import { customerSaleSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { customerSaleSchema } from "./form-schemas";
 
 import { ProductPicker } from "@/components/ui/product-picker";
 import { formatUnitLabel } from "@/lib/unit-options";

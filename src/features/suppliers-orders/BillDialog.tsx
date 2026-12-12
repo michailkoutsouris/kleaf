@@ -16,7 +16,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { saveBill, type Bill } from "./purchase-orders-storage";
-import { billSchema } from "@/lib/validation";
+import { billSchema } from "./form-schemas";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";

@@ -43,7 +43,8 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { roundMoney } from "@/shared/rounding";
-import { maxLengths, purchaseOrderSchema } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { purchaseOrderSchema } from "./form-schemas";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";

@@ -34,7 +34,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
-import { quoteLineSchema } from "@/lib/validation";
+import { quoteLineSchema } from "./form-schemas";
 
 type CatalogOption = {
   id: string;

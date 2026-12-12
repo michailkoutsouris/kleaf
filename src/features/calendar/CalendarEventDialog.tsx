@@ -39,7 +39,8 @@ import { saveCalendarEvent } from "./calendar-storage";
 import { t } from "@/lib/i18n";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
-import { calendarEventSchema, maxLengths } from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { calendarEventSchema } from "./form-schemas";
 import { DEFAULT_EVENT_MS, DEFAULT_EVENT_START } from "@/shared/calendar";
 
 function getFormValues(

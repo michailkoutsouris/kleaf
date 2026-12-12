@@ -37,11 +37,8 @@ import { computeLineTaxes } from "@/shared/tax-engine";
 import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
 import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
 import { MODULES } from "@/lib/modules";
-import {
-  catalogItemSchema,
-  catalogManualTemplateSchema,
-  maxLengths,
-} from "@/lib/validation";
+import { maxLengths } from "@/lib/validation";
+import { catalogItemSchema, catalogManualTemplateSchema } from "./form-schemas";
 
 import {
   getCatalogUnitOptions,

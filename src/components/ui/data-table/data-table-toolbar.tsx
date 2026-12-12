@@ -549,7 +549,6 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
   };
 
   return (
-    // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen}>
       <FilterTrigger title={title} active={active} onClear={() => clear()}>
         <Badge tone="neutral" icon={null}>
@@ -635,7 +634,6 @@ function FacetedFilterControl({
   };
 
   return (
-    // modal: opening the filter freezes page scroll behind it.
     <Popover open={open} onOpenChange={setOpen}>
       <FilterTrigger title={title} active={selected.size > 0} onClear={() => handleReset()}>
         <div className="flex items-center gap-1">
