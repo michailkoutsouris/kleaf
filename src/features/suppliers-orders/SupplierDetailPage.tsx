@@ -32,8 +32,10 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { PageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
+import { useBusiness } from "@/context/BusinessContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplierContact } from "./suppliers-storage";
@@ -100,29 +102,16 @@ const SupplierDetailPage = () => {
     return sorted[0] ?? null;
   }, [orders]);
 
-  const chartData = useDisplayMemo(() => {
-    const byDate = new Map<string, { label: string; value: number }>();
-
-    orders.forEach((order) => {
-      if (!order.orderDate || order.status === "cancelled") return;
-
-      const date = new Date(order.orderDate);
-      if (Number.isNaN(date.getTime())) return;
-
-      const key = order.orderDate.slice(0, 10);
-      const existing = byDate.get(key) ?? {
-        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
-        value: 0,
-      };
-
-      existing.value += Number(order.total ?? 0);
-      byDate.set(key, existing);
-    });
-
-    return [...byDate.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([, value]) => value);
-  }, [orders]);
+  const { timeZone } = useBusiness();
+  const chartData = useDisplayMemo(
+    () =>
+      dayTotals(
+        orders.filter((order) => order.status !== "cancelled"),
+        (order) => order.orderDate,
+        { timeZone, value: (order) => Number(order.total ?? 0) },
+      ).map(({ day, total }) => ({ label: formatDate(day, CHART_DAY), value: total })),
+    [orders, timeZone],
+  );
 
   const supplierCurrency = supplier?.currency;
 

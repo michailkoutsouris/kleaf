@@ -25,12 +25,12 @@ import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/s
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
-import { hourInTimeZone } from "@/shared/business-dates";
+import { businessToday, businessTodayDate, CHART_DAY, CHART_MONTH, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
+import { addMonths, daysBetween, hourInTimeZone } from "@/shared/business-dates";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { dailySeries, monthlySeries } from "@/lib/metric-series";
+import { dailySeries, lastDayKeys, monthlySeries } from "@/lib/metric-series";
 import { buildSeasonalWeekdaySeries, SEASON_MONTHS, type SeasonTimeframe } from "./sales-trend";
 import type { DailySale } from "@/features/register-closure/register-closures-storage";
 
@@ -73,102 +73,30 @@ const currentSeason = (timeZone: string): SeasonTimeframe => {
 const QUICK_ACTIONS: QuickCreateId[] = ["sale", "closure", "order", "bill"];
 const REGISTER_CLOSURE_PATH = modulePath("register-closure");
 
-const pad = (value: number) => String(value).padStart(2, "0");
-
-const toDateKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-const toMonthKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
-
-const parseDateKey = (value: string) => {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, (month || 1) - 1, day || 1);
-};
-
 const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
+const saleDate = (sale: DailySale) => sale.date;
+const saleTotal = (sale: DailySale) => clampMoney(sale.totalSales);
 
-const buildMonthlyRevenueSeries = (
-  sales: DailySale[],
-  months: number,
-  timeZone: string,
-  onlyWithData = false,
-): RevenueDatum[] => {
-  const monthlyTotals: Record<string, number> = {};
+/** The first day of the month `months` months before today's. */
+const monthStart = (today: string, monthsBack: number) => addMonths(`${today.slice(0, 7)}-01`, -monthsBack);
 
-  if (onlyWithData) {
-    sales.forEach((sale) => {
-      const monthKey = sale.date.slice(0, 7);
-      monthlyTotals[monthKey] =
-        (monthlyTotals[monthKey] || 0) + clampMoney(sale.totalSales);
-    });
-  } else {
-    const now = businessTodayDate(timeZone);
-    now.setDate(1);
-
-    for (let offset = months - 1; offset >= 0; offset -= 1) {
-      const monthDate = new Date(now.getFullYear(), now.getMonth() - offset, 1);
-      monthlyTotals[toMonthKey(monthDate)] = 0;
-    }
-
-    sales.forEach((sale) => {
-      const monthKey = sale.date.slice(0, 7);
-      if (monthKey in monthlyTotals) {
-        monthlyTotals[monthKey] += clampMoney(sale.totalSales);
-      }
-    });
-  }
-
-  const entries = Object.entries(monthlyTotals).sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
-  return entries.map(([monthKey, total]) => ({
-    label: formatDate(parseDateKey(`${monthKey}-01`), {
-      month: "short",
-      year: "2-digit",
-    }),
-    value: total,
-  }));
+/** Each day's takings, from the first of the month `months - 1` months back to today. */
+const dailyRevenue = (sales: DailySale[], months: number, timeZone: string): RevenueDatum[] => {
+  const today = businessToday(timeZone);
+  const days = daysBetween(monthStart(today, months - 1), today) + 1;
+  const totals = dailySeries(sales, saleDate, { timeZone, value: saleTotal, days, end: today });
+  return lastDayKeys(days, today).map((day, index) => ({ label: formatDate(day, CHART_DAY), value: totals[index] }));
 };
 
-const buildDailyRevenueSeries = (
-  sales: DailySale[],
-  months: number,
-  timeZone: string,
-): RevenueDatum[] => {
-  const today = businessTodayDate(timeZone);
-
-  const startDate = new Date(
-    today.getFullYear(),
-    today.getMonth() - (months - 1),
-    1,
-  );
-  startDate.setHours(0, 0, 0, 0);
-
-  const dayTotals: Record<string, number> = {};
-
-  for (
-    const cursor = new Date(startDate);
-    cursor <= today;
-    cursor.setDate(cursor.getDate() + 1)
-  ) {
-    dayTotals[toDateKey(cursor)] = 0;
-  }
-
-  sales.forEach((sale) => {
-    if (sale.date in dayTotals) {
-      dayTotals[sale.date] += clampMoney(sale.totalSales);
-    }
+/** Each month's takings: the last `months` months, or every month since the first sale. */
+const monthlyRevenue = (sales: DailySale[], timeZone: string, months?: number): RevenueDatum[] => {
+  const today = businessToday(timeZone);
+  const totals = monthlySeries(sales, saleDate, { timeZone, value: saleTotal });
+  const count = months ?? totals.length;
+  return Array.from({ length: count }, (_, index) => {
+    const monthsBack = count - 1 - index;
+    return { label: formatDate(monthStart(today, monthsBack), CHART_MONTH), value: totals[totals.length - 1 - monthsBack] ?? 0 };
   });
-
-  const entries = Object.entries(dayTotals);
-  return entries.map(([dateKey, total]) => ({
-    label: formatDate(parseDateKey(dateKey), {
-      month: "short",
-      day: "numeric",
-    }),
-    value: total,
-  }));
 };
 
 /** The dashboard while its first read runs: the shape of what follows. */
@@ -213,11 +141,11 @@ const DashboardPage = () => {
 
   // The tiles' pictures: the days' takings, and every month's since the first sale.
   const salesSeries = useMemo(
-    () => dailySeries(sales, (sale) => sale.date, { timeZone, value: (sale) => clampMoney(sale.totalSales) }),
+    () => dailySeries(sales, saleDate, { timeZone, value: saleTotal }),
     [sales, timeZone],
   );
   const monthlyIncome = useMemo(
-    () => monthlySeries(sales, (sale) => sale.date, { timeZone, value: (sale) => clampMoney(sale.totalSales) }),
+    () => monthlySeries(sales, saleDate, { timeZone, value: saleTotal }),
     [sales, timeZone],
   );
 
@@ -229,19 +157,8 @@ const DashboardPage = () => {
   );
 
   const revenueData = useDisplayMemo(() => {
-    if (revenueTimeframe === "1") {
-      return buildDailyRevenueSeries(sales, 1, timeZone);
-    }
-
-    if (revenueTimeframe === "3") {
-      return buildDailyRevenueSeries(sales, 3, timeZone);
-    }
-
-    if (revenueTimeframe === "all") {
-      return buildMonthlyRevenueSeries(sales, 120, timeZone, true);
-    }
-
-    return buildMonthlyRevenueSeries(sales, Number(revenueTimeframe), timeZone);
+    if (revenueTimeframe === "1" || revenueTimeframe === "3") return dailyRevenue(sales, Number(revenueTimeframe), timeZone);
+    return monthlyRevenue(sales, timeZone, revenueTimeframe === "all" ? undefined : Number(revenueTimeframe));
   }, [sales, revenueTimeframe, timeZone]);
 
   const hasAnyData = sales.length > 0 || bills.length > 0;

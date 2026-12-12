@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  dayTotals,
   cumulativeSeries,
   dailySeries,
   lastDayKeys,
@@ -93,6 +94,21 @@ describe("monthlySeries and monthToDate", () => {
 
   it("keeps this month's days of a daily series", () => {
     expect(monthToDate([1, 2, 3, 4, 5], "2026-11-03")).toEqual([3, 4, 5]);
+  });
+});
+
+describe("dayTotals", () => {
+  it("adds each business day's rows, oldest first, and leaves empty days out", () => {
+    const rows = [
+      { at: "2026-03-02T23:30:00Z", amount: 5 }, // 3 March in Athens
+      { at: "2026-03-01", amount: 2 },
+      { at: "2026-03-03T08:00:00Z", amount: 1 },
+      { at: null, amount: 9 },
+    ];
+    expect(dayTotals(rows, (row) => row.at, { timeZone: "Europe/Athens", value: (row) => row.amount })).toEqual([
+      { day: "2026-03-01", total: 2 },
+      { day: "2026-03-03", total: 6 },
+    ]);
   });
 });
 

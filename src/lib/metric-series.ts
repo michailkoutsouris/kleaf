@@ -134,6 +134,26 @@ export function monthlySeries<T>(
 }
 
 /**
+ * One total per business day that has rows, oldest first: a chart's points
+ * over a record's whole history, where empty days are left out.
+ */
+export function dayTotals<T>(
+  rows: readonly T[],
+  dateOf: (row: T) => DateLike,
+  { timeZone, value: valueOf = () => 1 }: Pick<SeriesWindow<T>, "timeZone" | "value">,
+): { day: string; total: number }[] {
+  const totals = new Map<string, number>();
+  for (const row of rows) {
+    const date = dateOf(row);
+    if (date === null || date === undefined || date === "") continue;
+    const day = businessDate(date, timeZone);
+    const value = valueOf(row);
+    if (day && Number.isFinite(value)) totals.set(day, (totals.get(day) ?? 0) + value);
+  }
+  return [...totals].sort(([left], [right]) => left.localeCompare(right)).map(([day, total]) => ({ day, total }));
+}
+
+/**
  * The bars of a 'This week' tile: one per day of the calendar week holding
  * today (from the window's first weekday), counting the appointments the
  * service counts for the tile (dueThisWeek), and today's index.

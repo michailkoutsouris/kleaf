@@ -197,6 +197,10 @@ const toDate = (value: Date | string | number | null | undefined) =>
 /** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
 export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
 
+/** A chart axis's day and month: "25 Nov 26", "Nov 26". */
+export const CHART_DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "2-digit" };
+export const CHART_MONTH: Intl.DateTimeFormatOptions = { month: "short", year: "2-digit" };
+
 /** A record's date on a page or in a table: "25 Nov 2026" in the locale's words. */
 export const RECORD_DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
 

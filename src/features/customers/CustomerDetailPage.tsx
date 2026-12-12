@@ -21,8 +21,9 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { CHART_DAY, formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { dayTotals } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
 import { DataTableContactLink } from "@/components/ui/data-table-content";
@@ -47,29 +48,15 @@ const CustomerDetailPage = () => {
   const sales = useMemo(() => salesData ?? [], [salesData]);
   const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
 
-  const chartData = useDisplayMemo(() => {
-    const byDate = new Map<string, { label: string; revenue: number }>();
-
-    sales.forEach((sale) => {
-      if (!sale.date) return;
-
-      const date = new Date(sale.date);
-      if (Number.isNaN(date.getTime())) return;
-
-      const key = sale.date.slice(0, 10); // YYYY-MM-DD
-      const existing = byDate.get(key) ?? {
-        label: formatDate(date, { day: "numeric", month: "short", year: "2-digit" }),
-        revenue: 0,
-      };
-
-      existing.revenue += Number(sale.amount ?? 0);
-      byDate.set(key, existing);
-    });
-
-    return [...byDate.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([, value]) => value);
-  }, [sales]);
+  const { timeZone } = useBusiness();
+  const chartData = useDisplayMemo(
+    () =>
+      dayTotals(sales, (sale) => sale.date, { timeZone, value: (sale) => Number(sale.amount ?? 0) }).map(({ day, total }) => ({
+        label: formatDate(day, CHART_DAY),
+        revenue: total,
+      })),
+    [sales, timeZone],
+  );
 
   const breadcrumb = (
     <Breadcrumbs
