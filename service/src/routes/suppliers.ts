@@ -6,7 +6,7 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isActiveStatus, SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { descriptorFor } from "../lib/activity";
+import { descriptorFor } from "../local/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";

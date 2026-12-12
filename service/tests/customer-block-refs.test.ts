@@ -3,7 +3,7 @@
 import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
-import { ENTITY_REGISTRY } from "../src/lib/activity";
+import { ENTITY_REGISTRY } from "../src/local/activity";
 import * as schema from "../src/local/schema";
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);

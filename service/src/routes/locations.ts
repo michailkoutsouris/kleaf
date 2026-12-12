@@ -1,6 +1,6 @@
 // Locations on the business file: warehouses, stores, offices, garages and
 // sites, with one default. A location is mandatory on its dependents, so every
-// reference to one is a MANUAL delete blocker (ENTITY_REGISTRY, ../lib/activity.ts).
+// reference to one is a MANUAL delete blocker (ENTITY_REGISTRY, ../local/activity.ts).
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";

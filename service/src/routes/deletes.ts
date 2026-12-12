@@ -6,7 +6,7 @@
 // ask; a record without a guard has no dependents.
 import { getTableName, type Table } from "drizzle-orm";
 
-import { ENTITY_REGISTRY } from "../lib/activity";
+import { ENTITY_REGISTRY } from "../local/activity";
 import { PUBLIC_ID_PREFIXES } from "../lib/publicIds";
 import { analyzeDelete } from "../local/deleteGuard";
 import * as schema from "../local/schema";

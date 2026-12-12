@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { translationTable } from "../../src/lib/translations";
-import { ENTITY_REGISTRY } from "../src/lib/activity";
+import { ENTITY_REGISTRY } from "../src/local/activity";
 
 const labels = [
   ...new Set(

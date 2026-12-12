@@ -1,7 +1,7 @@
 // History undo on a business file. Undoing a create is blocked while other rows
 // still reference the entity; an update restores the changed fields; a delete
 // brings the row back. Allow-lists keep it injection-safe:
-// tables come only from ENTITY_REGISTRY (../lib/activity.ts) and columns only
+// tables come only from ENTITY_REGISTRY (./activity.ts) and columns only
 // from the table's own schema (pragma_table_info), so a snapshot key becomes an
 // identifier only when it names a real column, and user input never does.
 // Values are bound: booleans as 0/1 and objects as JSON text, as SQLite stores them.
@@ -10,7 +10,7 @@
 import { eq, sql, type SQL } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType } from "../../../src/shared/entity-types";
-import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "../lib/activity";
+import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";

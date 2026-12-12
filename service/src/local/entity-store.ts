@@ -18,7 +18,7 @@ import type { EntityType } from "../../../src/shared/entity-types";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
-import { descriptorFor, ownedBy } from "../lib/activity";
+import { descriptorFor, ownedBy } from "./activity";
 import { RpcError } from "../lib/rpc-error";
 import { safeNormalizePublicId } from "../lib/publicIds";
 import type { LocalSession } from "../routes/types";

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalRequestHash,
   canonicalRequestJson,
-} from "../src/lib/request-hash";
+} from "../src/local/mutations";
 
 describe("canonical mutation request hashing", () => {
   it("is stable across object key order", async () => {

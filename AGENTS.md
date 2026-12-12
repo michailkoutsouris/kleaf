@@ -363,6 +363,11 @@ later browser view are thin adapters over it. Its interface is
   never a hand-written converter. `toOptionalString` and `iso`
   (`lib/normalize.ts`) and `withId` (`local/entity-store.ts`, a row with its
   public id as `id`) are the shared one-liners; routes don't redefine them.
+  `service/src/lib/` holds only such helpers, which every layer uses; a
+  concern of the business file lives whole in one `local/` module: History
+  (registry, labels and writer) in `local/activity.ts`, the delete guard
+  (rules runner and messages) in `local/deleteGuard.ts`, receipts and the
+  request hash in `local/mutations.ts`.
 - "Remember on this computer" (Linux): `addKeyringSlot(passphrase)` adds a
   keyring slot (HKDF over a random 256-bit secret) in place of any earlier
   one and returns its `keyringSecret` for the desktop keyring to keep;
@@ -514,7 +519,7 @@ later browser view are thin adapters over it. Its interface is
   `logEntityActivity`, `ENTITY_REGISTRY`, the undo maps and the window's
   History words are all keyed by its `EntityType`, so a new kind that is not
   declared there does not compile. Each entity with rows of its own is declared
-  once, in `ENTITY_REGISTRY` (`lib/activity.ts`): its History label, what
+  once, in `ENTITY_REGISTRY` (`src/local/activity.ts`): its History label, what
   blocks undoing its creation (`blockRefs`, `selfBlock`), the owned rows that
   go and come back with it (`cascadeRefs`, `replacedChildren`,
   `snapshotLines`) and its delete guard (`deleteBlockers`, run by
@@ -637,7 +642,7 @@ The customer sale save takes each line's basis from the same oracle
 customers to their list, by public id under foreign keys. A list customers
 use refuses deletion, saying how many. A save replaces the list's tiers, and
 its History entry carries them (`items`), so undoing an edit puts them back
-(`replacedChildren` on its ENTITY_REGISTRY entry, `src/lib/activity.ts`). Tests:
+(`replacedChildren` on its ENTITY_REGISTRY entry, `src/local/activity.ts`). Tests:
 `service/tests/local/price-lists.test.ts`, `desktop/e2e/price-lists.spec.ts`.
 
 Suppliers (`routes/suppliers.ts` + `validation/suppliers.ts`, the `suppliers.*` RPCs) run on the
@@ -1171,7 +1176,7 @@ converted appointments included, or rental agreement opens one entry, and
 completing the order or closing the rental closes it; walk-ins are added, closed and deleted by hand
 (`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
 order's edit puts its lines back (`snapshotLines` on its ENTITY_REGISTRY entry,
-`src/lib/activity.ts`); undoing its creation takes its automatic check-in entry
+`src/local/activity.ts`); undoing its creation takes its automatic check-in entry
 with it, while deleting the order keeps the entry (the log is a register); a completed
 or invoiced order is not undone. Tests: `service/tests/local/vehicles.test.ts`,
 `repair-orders.test.ts`, `check-in-log.test.ts`, `vehicle-history.test.ts`
