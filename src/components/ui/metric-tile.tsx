@@ -68,11 +68,10 @@ type MetricTileBase = {
 
 type MetricTileProps = MetricTileBase &
   (
-    | (MetricView & { periods?: undefined; defaultPeriod?: undefined })
+    | (MetricView & { periods?: undefined })
     | {
         /** A view per period: a switch in the corner cycles them (All time, Today, 7 days, 30 days). Only for a figure that depends on time. */
         periods: Partial<Record<MetricPeriod, MetricView>>;
-        defaultPeriod?: MetricPeriod;
         value?: undefined;
         unit?: undefined;
         hint?: undefined;
@@ -120,9 +119,7 @@ const MetricTile = (props: MetricTileProps) => {
   const available = props.periods
     ? METRIC_PERIODS.filter((period) => props.periods?.[period])
     : [];
-  const [period, setPeriod] = React.useState<MetricPeriod | undefined>(
-    props.defaultPeriod ?? available[0],
-  );
+  const [period, setPeriod] = React.useState<MetricPeriod | undefined>(available[0]);
   const current = period && available.includes(period) ? period : available[0];
   const view: MetricView = props.periods
     ? (props.periods[current!] as MetricView)

@@ -119,7 +119,7 @@ describe("Layout keyboard macro (master modifier)", () => {
     renderLayout(
       "/operations/inventory",
       <Tabs defaultValue="items">
-        <TabsList macroKeys>
+        <TabsList>
           <TabsTrigger value="items">Items</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
         </TabsList>
@@ -143,7 +143,7 @@ describe("Layout keyboard macro (master modifier)", () => {
     renderLayout(
       "/operations/inventory",
       <Tabs defaultValue="items">
-        <TabsList macroKeys>
+        <TabsList>
           <TabsTrigger value="items">Items</TabsTrigger>
           <TabsTrigger value="categories">Categories</TabsTrigger>
         </TabsList>

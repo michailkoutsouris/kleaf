@@ -1,8 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
-import { useDeferredSearch } from "@/hooks/useDeferredSearch";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { TEMPLATE_LIST_MAX } from "@/shared/field-limits";
 import { isEnumValue } from "@/shared/vocabulary";
@@ -80,7 +79,8 @@ type ProductsPageMetrics = {
 
 const ProductsServicesPage = () => {
 
-  const { value: templateQuery, setValue: setTemplateQuery, deferredValue: deferredQuery } = useDeferredSearch();
+  const [templateQuery, setTemplateQuery] = useState("");
+  const deferredQuery = useDeferredValue(templateQuery);
   const [templateFilters, setTemplateFilters] = useState<FilterValues>({
     type: [],
     sector: [],

@@ -39,20 +39,16 @@ const Tabs = React.forwardRef<
 Tabs.displayName = TabsPrimitive.Root.displayName;
 
 /**
- * Opt-in `macroKeys` registers this list as the page's tab bar with the
- * keyboard layer (lib/keyboard-macros.ts): master + a letter of the top row
- * picks its tab. Dialog and nested tab bars omit it.
+ * The list registers itself as the page's tab bar with the keyboard layer
+ * (lib/keyboard-macros.ts): master + a letter of the top row picks its tab.
+ * Only a page's ModuleTabs renders one.
  */
-type TabsListProps = React.ComponentPropsWithoutRef<
-  typeof TabsPrimitive.List
-> & {
-  macroKeys?: boolean;
-};
+type TabsListProps = React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>;
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, children, macroKeys, ...props }, ref) => {
+>(({ className, children, ...props }, ref) => {
   const { orientation, select } = React.useContext(TabsContext);
   const vertical = orientation === "vertical";
   const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List> | null>(null);
@@ -81,7 +77,6 @@ const TabsList = React.forwardRef<
   const tabsRef = React.useRef(tabs);
   tabsRef.current = tabs;
   React.useEffect(() => {
-    if (!macroKeys) return;
     return registerTabBar({
       element: () => listRef.current,
       select: (index) => {
@@ -91,7 +86,7 @@ const TabsList = React.forwardRef<
         return true;
       },
     });
-  }, [macroKeys, select]);
+  }, [select]);
 
   const box = useActiveBox(listRef, {
     active: '[role="tab"][data-state="active"]',

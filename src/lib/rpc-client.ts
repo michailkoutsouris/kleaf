@@ -113,10 +113,9 @@ export async function rpcQuery<N extends RpcName>(
 export async function rpcMutation<N extends RpcName>(
   name: N,
   args: RpcArgs<N> = {} as RpcArgs<N>,
-  options: RpcRequestOptions = {},
 ): Promise<RpcResult<N>> {
   try {
-    return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, options, true);
+    return await rpcCall(name, { ...args, clientMutationId: createClientMutationId() }, {}, true);
   } finally {
     if (!desktop) refreshAfterChange(changeKindOf(name));
   }

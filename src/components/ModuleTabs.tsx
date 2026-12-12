@@ -28,7 +28,7 @@ export function ModuleTabs<Id extends TabbedModuleId>({
   const vertical = props.orientation === "vertical";
   return (
     <Tabs value={tab} onValueChange={(next) => setTab(next as ModuleTabId<Id>)} {...props}>
-      <TabsList macroKeys aria-label={label}>
+      <TabsList aria-label={label}>
         {tabs.map(({ id, label: tabLabel }) => (
           <TabsTrigger key={id} value={id} count={counts?.[id]} title={vertical ? t(tabLabel) : undefined}>
             {t(tabLabel)}

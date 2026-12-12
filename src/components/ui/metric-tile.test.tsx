@@ -63,12 +63,6 @@ describe("MetricTile", () => {
     expect(figure("Revenue")).toHaveTextContent("€900.00");
   });
 
-  it("opens on the period it is given", () => {
-    render(<MetricTile title="Sales" periods={{ today: { value: "1" }, "7d": { value: "7" } }} defaultPeriod="7d" />);
-    expect(screen.getByRole("button", { name: /^7 days\./ })).toBeInTheDocument();
-    expect(figure("Sales")).toHaveTextContent("7");
-  });
-
   it("is one link to the list behind it, described by its figure, and the switch does not follow it", async () => {
     const user = userEvent.setup();
     render(

@@ -9,7 +9,7 @@ import {
   normalizeCurrencyCode,
 } from "@/shared/currency";
 
-type CurrencyPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder" | "emptyLabel" | "renderValue">;
+type CurrencyPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder" | "emptyLabel">;
 
 /** Picks a currency: its value is the ISO code; each row reads code, symbol and name. */
 export function CurrencyPicker({ value, placeholder, ...props }: CurrencyPickerProps) {

@@ -8,10 +8,10 @@ const press = (init: KeyboardEventInit) =>
   act(() => {
     window.dispatchEvent(new KeyboardEvent("keydown", init));
   });
-const renderTabs = (macroKeys: boolean, onValueChange?: (value: string) => void) =>
+const renderTabs = (onValueChange?: (value: string) => void) =>
   render(
     <Tabs defaultValue="a" onValueChange={onValueChange}>
-      <TabsList macroKeys={macroKeys || undefined}>
+      <TabsList>
         <TabsTrigger value="a">Alpha</TabsTrigger>
         <TabsTrigger value="b">Beta</TabsTrigger>
         <TabsTrigger value="c" disabled>Gamma</TabsTrigger>
@@ -40,7 +40,7 @@ describe("TabsList keyboard macro", () => {
 
   it("picks a page tab on master + its letter, as a click would, and skips a disabled one", () => {
     const picked: string[] = [];
-    renderTabs(true, (value) => picked.push(value));
+    renderTabs((value) => picked.push(value));
 
     press({ key: "w", code: "KeyW", altKey: true });
     expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("data-state", "active");
@@ -48,11 +48,5 @@ describe("TabsList keyboard macro", () => {
 
     press({ key: "e", code: "KeyE", altKey: true });
     expect(screen.getByRole("tab", { name: "Beta" })).toHaveAttribute("data-state", "active");
-  });
-
-  it("leaves tab bars without the macroKeys opt-in alone", () => {
-    renderTabs(false);
-    press({ key: "w", code: "KeyW", altKey: true });
-    expect(screen.getByRole("tab", { name: "Alpha" })).toHaveAttribute("data-state", "active");
   });
 });

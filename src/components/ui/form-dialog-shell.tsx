@@ -40,7 +40,6 @@ interface FormDialogShellProps {
   description?: ReactNode;
   children: ReactNode;
   size?: DialogSize;
-  headerClassName?: string;
   bodyClassName?: string;
   scrollBody?: boolean;
   /** Allow closing by clicking outside. Add/edit forms keep this false so a
@@ -96,7 +95,6 @@ const Shell = (props: ShellProps) => {
     description,
     children,
     size = "lg",
-    headerClassName,
     bodyClassName,
     scrollBody = true,
     allowDismiss = false,
@@ -132,7 +130,7 @@ const Shell = (props: ShellProps) => {
         <FieldRegistryContext.Provider value={fields ?? null}>
           {title ? (
             <>
-              <DialogHeader className={headerClassName}>
+              <DialogHeader>
                 <DialogTitle>{title}</DialogTitle>
                 {description ? <DialogDescription>{description}</DialogDescription> : null}
               </DialogHeader>

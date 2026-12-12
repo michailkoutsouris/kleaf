@@ -21,7 +21,6 @@ export function useTaxSettings() {
     settings,
     // As the business country's preset seeded it (false only until the settings load).
     pricesIncludeTax: data?.pricesIncludeTax === true,
-    loaded: data !== undefined,
     language,
     wording,
     /** A tax group's name in the interface language, or "No tax" for none. */

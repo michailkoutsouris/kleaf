@@ -167,8 +167,6 @@ interface EntityPickerBaseProps extends PickerFieldProps {
   /** Names the picker where no label sits above it (a row of a list). */
   "aria-label"?: string;
   "aria-describedby"?: string;
-  /** The trigger's text for the picked option, when it differs from the list's label. */
-  renderValue?: (option: EntityPickerOption) => React.ReactNode;
   /** Classes for the field around the picker (with a label). */
   className?: string;
 }
@@ -210,7 +208,6 @@ export function EntityPicker(props: EntityPickerProps | MultiEntityPickerProps) 
     error,
     name,
     className,
-    renderValue,
     "aria-label": ariaLabel,
     "aria-describedby": describedBy,
   } = props;
@@ -249,9 +246,7 @@ export function EntityPicker(props: EntityPickerProps | MultiEntityPickerProps) 
               <span className="truncate">
                 {selected.length === 0
                   ? (placeholder ?? t("Select"))
-                  : shown && renderValue
-                    ? renderValue(shown)
-                    : selected.map((option) => option.label).join(", ")}
+                  : selected.map((option) => option.label).join(", ")}
               </span>
             </span>
           </FieldTrigger>
