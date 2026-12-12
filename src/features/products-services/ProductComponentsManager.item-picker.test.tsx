@@ -7,6 +7,7 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc, type RpcFixture } from "@/test/service";
+import { holdToConfirm } from "@/test/hold-to-confirm";
 
 const inventoryItemsFixture: InventoryItem[] = [
   {
@@ -112,7 +113,7 @@ describe("ProductComponentsManager costs", () => {
     const user = userEvent.setup();
     renderManager();
 
-    const quantity = await screen.findByRole("spinbutton", { name: /Qty: Kettle/ });
+    const quantity = await screen.findByRole("spinbutton", { name: /Quantity: Kettle/ });
     // 2 × 10 with 10% waste.
     expect(screen.getAllByText("£22.00").length).toBeGreaterThan(0);
 
@@ -121,5 +122,15 @@ describe("ProductComponentsManager costs", () => {
     expect(saves()).toEqual([]);
     await user.tab();
     await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ id: "PIC-1", productId: "CAT-1", quantityRequired: 20 })]));
+  });
+
+  it("removes a component by holding its button, as a bundle's items are removed", async () => {
+    components = [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10, totalCost: 22 }];
+    renderManager();
+
+    await holdToConfirm(await screen.findByRole("button", { name: /Hold to remove/ }));
+
+    await waitFor(() => expect(service.sent("productComponents.deleteProductComponent")).toEqual([expect.objectContaining({ productId: "CAT-1", componentId: "PIC-1" })]));
+    expect(await screen.findByText("No components added yet.")).toBeInTheDocument();
   });
 });

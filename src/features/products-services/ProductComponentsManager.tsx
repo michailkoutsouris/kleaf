@@ -1,38 +1,26 @@
 import { LIST_MAX } from "@/shared/field-limits";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { LabelValue } from "@/components/ui/label-value";
 import { NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { Badge } from "@/components/ui/badge";
-import { IconActionButton } from "@/components/ui/icon-action-button";
-import { FieldHint, useFormFill } from "@/components/ui/field";
+import { FieldHint } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
-import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState, ErrorState } from "@/components/ui/state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { TrashIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { EmptyState } from "@/components/ui/state";
+import { SubListEditor } from "@/components/ui/sub-list-editor";
+import { ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { useSubList } from "@/hooks/use-sub-list";
 import { labelValue, t } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "./catalog-storage";
-import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure, Code } from "@/components/ui/figure";
 import { componentCost } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
-import { errorToast } from "@/lib/errors";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 
 interface ProductComponentsManagerProps {
@@ -43,270 +31,146 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
   const componentsQuery = useRpcQuery(api.productComponents.listProductComponents, { productId: product.id });
   const itemsQuery = useRpcQuery(api.inventory.listInventoryItems, { status: "active", limit: LIST_MAX.inventoryItems });
   const inventoryItems = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
-  const isLoading = componentsQuery.isPending || itemsQuery.isPending;
-  const loadFailed = componentsQuery.isError || itemsQuery.isError;
   const reload = () => {
     void componentsQuery.refetch();
     void itemsQuery.refetch();
   };
-  // The rows as saved, edited in place until a field is left (which saves it).
-  const [components, setComponents] = useState<ProductInventoryComponent[]>([]);
-  useFormFill(true, [componentsQuery.data], () =>
-    setComponents(componentsQuery.data?.components ?? []),
-  );
-  const [isSaving, setIsSaving] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState<{
-    open: boolean;
-    component: ProductInventoryComponent | null;
-  }>({ open: false, component: null });
-
-
+  const list = useSubList<ProductInventoryComponent>({
+    saved: componentsQuery.data?.components,
+    save: (row) => addProductComponent(product.id, row),
+    remove: (row) => removeProductComponent(product.id, row.id),
+    reload,
+    // The service's totalCost per row; a row being edited shows its own recomputed.
+    recompute: (row) => ({ ...row, totalCost: componentCost(row) }),
+  });
   const { formatAmount: formatCurrency, currencyCode } = useBusinessCurrency();
 
   const availableItems = useMemo(() => {
-    const addedItemIds = new Set(components.map((c) => c.inventoryItemId));
+    const addedItemIds = new Set(list.rows.map((c) => c.inventoryItemId));
     return inventoryItems.filter((item) => !addedItemIds.has(item.id));
-  }, [inventoryItems, components]);
+  }, [inventoryItems, list.rows]);
 
-  const handleAddComponent = async (inventoryItem: InventoryItem) => {
-    setIsSaving(true);
-    try {
-      const newComponent = await addProductComponent(product.id, {
-        inventoryItemId: inventoryItem.id,
-        quantityRequired: 1,
-        unitCost: inventoryItem.costPrice || 0,
-        wastePercent: 0,
-      });
-
-      setComponents([...components, newComponent]);
-
-      toast({
-        title: t("Changes saved"),
-        description: t("Component added successfully"),
-      });
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleRemoveComponent = async () => {
-    if (!deleteDialog.component?.id) return;
-
-    setIsSaving(true);
-    try {
-      await removeProductComponent(product.id, deleteDialog.component.id);
-
-      const updatedComponents = components.filter(
-        (c) => c.id !== deleteDialog.component?.id
-      );
-      setComponents(updatedComponents);
-
-      toast({
-        title: t("Changes saved"),
-        description: t("Component removed successfully"),
-      });
-      setDeleteDialog({ open: false, component: null });
-    } catch (error) {
-      errorToast(t("Couldn't delete"), error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // The service's totalCost per row; a row being edited has its own recomputed in editComponent.
-  const totalComponentCost = useMemo(() => components.reduce((sum, component) => sum + (component.totalCost ?? 0), 0), [components]);
-
-  /** Typing changes the row; leaving the field saves it (one write, not one per keystroke). */
-  const editComponent = (component: ProductInventoryComponent, patch: Partial<ProductInventoryComponent>) =>
-    setComponents((current) =>
-      current.map((row) => (row.id === component.id ? { ...row, ...patch, totalCost: componentCost({ ...row, ...patch }) } : row)),
-    );
-
-  const saveComponent = async (component: ProductInventoryComponent) => {
-    if (!component.id) return;
-    try {
-      await addProductComponent(product.id, component);
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-      reload();
-    }
-  };
-
-  if (loadFailed && componentsQuery.data === undefined) return <ErrorState onRetry={reload} />;
-  if (isLoading) {
-    return (
-      <LinesSkeleton controls count={2} />
-    );
-  }
-
+  const totalComponentCost = useMemo(() => list.rows.reduce((sum, component) => sum + (component.totalCost ?? 0), 0), [list.rows]);
   const grossProfit = product.defaultPrice - totalComponentCost;
 
   return (
-    // The fields here save on their own: a handled Enter tells the dialog's keys to leave Save alone.
-    <div
-      className="space-y-4"
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
-      }}
-    >
-      <div className="grid gap-1.5">
-        <ProductPicker
-          label={t("Add Component")}
-          items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currencyCode))}
-          onChange={(id) => {
-            const item = availableItems.find((candidate) => candidate.id === id);
-            if (item) void handleAddComponent(item);
-          }}
-          disabled={isSaving || availableItems.length === 0}
-        />
-        {inventoryItems.length === 0 ? (
-          <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
-        ) : null}
-      </div>
-
-      {components.length === 0 ? (
-        <EmptyState
-          density="compact"
-          title={t("No components added yet.")}
-          description={t("Search and add inventory items as components above.")}
-        />
-      ) : (
-        <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Item")}</TableHead>
-                <TableHead className="w-24">{t("Qty")}</TableHead>
-                <TableHead className="w-20">{t("Waste %")}</TableHead>
-                <TableHead align="right" className="w-24">{t("Total")}</TableHead>
-                <TableHead className="w-10">
-                  <span className="sr-only">{t("Actions")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {components.map((component) => (
-                <TableRow key={component.id || component.inventoryItemId}>
-                  <TableCell>
-                    {/* Code and unit cost under the name, so the row fits the dialog. */}
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate font-medium">{component.itemName}</span>
-                      {component.currentStock !== undefined &&
-                        component.currentStock < component.quantityRequired && (
-                          <Badge tone="warning">{t("Low stock")}</Badge>
-                        )}
-                    </div>
-                    <div className="truncate text-xs text-muted-foreground">
-                      {component.sku ? <><Code>{component.sku}</Code> · </> : null}
-                      <LabelValue label={t("Unit cost")}>
-                        <Figure>{formatCurrency(component.unitCost)}</Figure>
-                      </LabelValue>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <NumberInput
-                      {...QUANTITY_INPUT}
-                      value={component.quantityRequired}
-                      onChange={(e) => {
-                        const quantityRequired = Number(e.target.value);
-                        if (quantityRequired > 0) editComponent(component, { quantityRequired });
-                      }}
-                      onBlur={() => void saveComponent(component)}
-                      className="w-20"
-                      disabled={isSaving}
-                      aria-label={labelValue(t("Qty"), `${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`)}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <NumberInput
-                      min="0"
-                      max="100"
-                      step="1"
-                      value={component.wastePercent || 0}
-                      onChange={(e) => {
-                        const wastePercent = Number(e.target.value);
-                        if (wastePercent >= 0 && wastePercent <= 100) editComponent(component, { wastePercent });
-                      }}
-                      onBlur={() => void saveComponent(component)}
-                      className="w-16"
-                      disabled={isSaving}
-                      aria-label={labelValue(t("Waste %"), component.itemName ?? "")}
-                    />
-                  </TableCell>
-                  <TableCell numeric className="text-xs font-medium">
-                    {formatCurrency(component.totalCost ?? 0)}
-                  </TableCell>
-                  <TableCell>
-                    <IconActionButton
-                      type="button"
-                      tone="danger"
-                      onClick={() => setDeleteDialog({ open: true, component })}
-                      disabled={isSaving}
-                      aria-label={t("Remove component")}
-                    >
-                      <TrashIcon />
-                    </IconActionButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-
-          <div className="space-y-2">
-            <p className="text-control font-medium text-foreground">{t("Cost Summary")}</p>
-            <FactList
-              items={[
-                {
-                  label: t("Component Cost"),
-                  value: <Figure>{formatCurrency(totalComponentCost)}</Figure>,
-                },
-                {
-                  label: t("Selling Price"),
-                  value: <Figure>{formatCurrency(product.defaultPrice)}</Figure>,
-                },
-                {
-                  label: t("Gross Profit"),
-                  value: (
-                    <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure>
-                  ),
-                },
-                {
-                  label: t("Profit Margin"),
-                  value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} />,
-                },
-              ]}
+    <>
+      <SubListEditor
+        failed={(componentsQuery.isError || itemsQuery.isError) && componentsQuery.data === undefined}
+        loading={componentsQuery.isPending || itemsQuery.isPending}
+        onRetry={reload}
+        busy={list.busy}
+        picker={
+          <div className="grid gap-1.5">
+            <ProductPicker
+              label={t("Add Component")}
+              items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currencyCode))}
+              onChange={(id) => {
+                const item = availableItems.find((candidate) => candidate.id === id);
+                if (item) void list.add({ inventoryItemId: item.id, quantityRequired: 1, unitCost: item.costPrice || 0, wastePercent: 0 });
+              }}
+              disabled={list.busy || availableItems.length === 0}
             />
+            {inventoryItems.length === 0 ? (
+              <FieldHint>{t("No inventory items available. Add an inventory item first.")}</FieldHint>
+            ) : null}
           </div>
-        </>
-      )}
+        }
+        empty={
+          <EmptyState density="compact" title={t("No components added yet.")} description={t("Search and add inventory items as components above.")} />
+        }
+        rows={list.rows}
+        rowKey={(component) => component.id || component.inventoryItemId}
+        removeLabel={t("Remove component")}
+        holdLabel={t("Hold to remove")}
+        onRemove={(component) => void list.remove(component)}
+        columns={[
+          {
+            header: t("Item"),
+            cell: (component) => (
+              <>
+                {/* Code and unit cost under the name, so the row fits the dialog. */}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-medium">{component.itemName}</span>
+                  {component.currentStock !== undefined && component.currentStock < component.quantityRequired && (
+                    <Badge tone="warning">{t("Low stock")}</Badge>
+                  )}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {component.sku ? <><Code>{component.sku}</Code> · </> : null}
+                  <LabelValue label={t("Unit cost")}>
+                    <Figure>{formatCurrency(component.unitCost)}</Figure>
+                  </LabelValue>
+                </div>
+              </>
+            ),
+          },
+          {
+            header: t("Quantity"),
+            className: "w-24",
+            cell: (component) => (
+              <NumberInput
+                {...QUANTITY_INPUT}
+                value={component.quantityRequired}
+                onChange={(e) => {
+                  const quantityRequired = Number(e.target.value);
+                  if (quantityRequired > 0) list.edit(component, { quantityRequired });
+                }}
+                onBlur={() => void list.commit(component)}
+                className="w-20"
+                disabled={list.busy}
+                aria-label={labelValue(t("Quantity"), `${component.itemName}${component.unit ? ` (${formatUnitLabel(component.unit)})` : ""}`)}
+              />
+            ),
+          },
+          {
+            header: t("Waste %"),
+            className: "w-20",
+            cell: (component) => (
+              <NumberInput
+                min="0"
+                max="100"
+                step="1"
+                value={component.wastePercent || 0}
+                onChange={(e) => {
+                  const wastePercent = Number(e.target.value);
+                  if (wastePercent >= 0 && wastePercent <= 100) list.edit(component, { wastePercent });
+                }}
+                onBlur={() => void list.commit(component)}
+                className="w-16"
+                disabled={list.busy}
+                aria-label={labelValue(t("Waste %"), component.itemName ?? "")}
+              />
+            ),
+          },
+          {
+            header: t("Total"),
+            align: "right",
+            className: "w-24",
+            cell: (component) => <Figure className="text-xs font-medium">{formatCurrency(component.totalCost ?? 0)}</Figure>,
+          },
+        ]}
+      >
+        <div className="space-y-2">
+          <p className="text-control font-medium text-foreground">{t("Cost Summary")}</p>
+          <FactList
+            items={[
+              { label: t("Component Cost"), value: <Figure>{formatCurrency(totalComponentCost)}</Figure> },
+              { label: t("Selling Price"), value: <Figure>{formatCurrency(product.defaultPrice)}</Figure> },
+              { label: t("Gross Profit"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
+              { label: t("Profit Margin"), value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} /> },
+            ]}
+          />
+        </div>
+      </SubListEditor>
 
       <div className="flex justify-end">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={reload}
-          disabled={isSaving}
-        >
+        <Button type="button" variant="ghost" size="sm" onClick={reload} disabled={list.busy}>
           <ArrowClockwiseIcon />
           {t("Refresh")}
         </Button>
       </div>
-
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onClose={() => setDeleteDialog({ open: false, component: null })}
-        title={t("Remove Component?")}
-        description={t("This will remove the component from this product. This action cannot be undone.")}
-        destructive
-        confirmLabel={t("Hold to remove")}
-        confirmIcon={<TrashIcon />}
-        onConfirm={handleRemoveComponent}
-        loading={isSaving}
-      />
-    </div>
+    </>
   );
 };
 

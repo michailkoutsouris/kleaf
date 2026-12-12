@@ -1,28 +1,16 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { catalogPickerItem } from "./catalog-picker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { useFormFill } from "@/components/ui/field";
-import { TrashIcon } from "@/components/ui/phosphor-icons";
-
-import { IconActionButton } from "@/components/ui/icon-action-button";
-import { EmptyState, ErrorState } from "@/components/ui/state";
-import { LinesSkeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/state";
 import { Input, NumberInput } from "@/components/ui/input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { SubListEditor } from "@/components/ui/sub-list-editor";
+import { useSubList } from "@/hooks/use-sub-list";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { labelValue, t } from "@/lib/i18n";
 import { removeBundleComponent, saveBundleComponent, type ProductBundleComponent, type StoreCatalogItem } from "./catalog-storage";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
-import { errorToast } from "@/lib/errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 
@@ -30,159 +18,97 @@ interface ProductBundleManagerProps {
   product: StoreCatalogItem;
 }
 
-export default function ProductBundleManager({
-  product,
-}: ProductBundleManagerProps) {
+type BundleDraft = Pick<ProductBundleComponent, "childProductId" | "quantityRequired">;
+
+export default function ProductBundleManager({ product }: ProductBundleManagerProps) {
   const bundleQuery = useRpcQuery(api.productBundles.listBundleComponents, { productId: product.id });
   const catalogQuery = useRpcQuery(api.catalog.listCatalogItems);
   const { currencyCode } = useBusinessCurrency();
   const catalogItems = useMemo(() => catalogQuery.data ?? [], [catalogQuery.data]);
-  // The rows as saved, edited in place until a field is left (which saves it).
-  const [components, setComponents] = useState<ProductBundleComponent[]>([]);
-  useFormFill(true, [bundleQuery.data], () => setComponents(bundleQuery.data ?? []));
-  const [isSaving, setIsSaving] = useState(false);
+  const reload = () => {
+    void bundleQuery.refetch();
+    void catalogQuery.refetch();
+  };
+  const list = useSubList<ProductBundleComponent, BundleDraft>({
+    saved: bundleQuery.data,
+    save: (row) =>
+      saveBundleComponent(product.id, {
+        id: "id" in row ? row.id : undefined,
+        childProductId: row.childProductId,
+        quantityRequired: row.quantityRequired,
+        notes: "notes" in row ? (row.notes ?? undefined) : undefined,
+      }),
+    remove: (row) => removeBundleComponent(product.id, row.id),
+    reload,
+  });
 
   const availableChildren = useMemo(() => {
-    const existingIds = new Set(components.map((component) => component.childProductId));
+    const existingIds = new Set(list.rows.map((component) => component.childProductId));
     return catalogItems.filter(
       (item) => item.id !== product.id && item.itemType !== "bundle" && !existingIds.has(item.id),
     );
-  }, [catalogItems, components, product.id]);
-
-  /** Picking an item adds it with a quantity of one, as a component is added; the quantity and note are edited in its row. */
-  const save = async (component: Pick<ProductBundleComponent, "childProductId" | "quantityRequired"> & { id?: string; notes?: string }) => {
-    setIsSaving(true);
-    try {
-      const saved = await saveBundleComponent(product.id, component);
-      setComponents((current) =>
-        current.some((row) => row.id === saved.id)
-          ? current.map((row) => (row.id === saved.id ? saved : row))
-          : [...current, saved],
-      );
-    } catch (error) {
-      errorToast(t("Couldn't save changes"), error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleRemove = async (component: ProductBundleComponent) => {
-    setIsSaving(true);
-    try {
-      await removeBundleComponent(product.id, component.id);
-      setComponents((current) =>
-        current.filter((currentComponent) => currentComponent.id !== component.id),
-      );
-    } catch (error) {
-      errorToast(t("Couldn't delete"), error);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  if ((bundleQuery.isError && !bundleQuery.data) || (catalogQuery.isError && !catalogQuery.data)) {
-    return (
-      <ErrorState
-        onRetry={() => {
-          void bundleQuery.refetch();
-          void catalogQuery.refetch();
-        }}
-      />
-    );
-  }
-  if (bundleQuery.isPending || catalogQuery.isPending) {
-    return (
-      <LinesSkeleton controls count={2} />
-    );
-  }
+  }, [catalogItems, list.rows, product.id]);
 
   return (
-    // The quantities and notes save as they are left: a handled Enter tells the dialog's keys to leave Save alone.
-    <div
-      className="space-y-4"
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
-      }}
-    >
-      <ProductPicker
-        label={t("Add bundle item")}
-        items={availableChildren.map((item) => catalogPickerItem(item, currencyCode))}
-        onChange={(childProductId) => {
-          if (childProductId) void save({ childProductId, quantityRequired: 1 });
-        }}
-        disabled={isSaving || availableChildren.length === 0}
-      />
-
-      {components.length === 0 ? (
-        <EmptyState
-          density="compact"
-          title={t("No bundle items yet")}
-          description={t("Add direct child catalog items to this bundle.")}
+    <SubListEditor
+      failed={(bundleQuery.isError && !bundleQuery.data) || (catalogQuery.isError && !catalogQuery.data)}
+      loading={bundleQuery.isPending || catalogQuery.isPending}
+      onRetry={reload}
+      busy={list.busy}
+      picker={
+        // Picking an item adds it with a quantity of one; the quantity and note are edited in its row.
+        <ProductPicker
+          label={t("Add bundle item")}
+          items={availableChildren.map((item) => catalogPickerItem(item, currencyCode))}
+          onChange={(childProductId) => {
+            if (childProductId) void list.add({ childProductId, quantityRequired: 1 });
+          }}
+          disabled={list.busy || availableChildren.length === 0}
         />
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("Item")}</TableHead>
-              <TableHead>{t("Type")}</TableHead>
-              <TableHead align="right">{t("Quantity")}</TableHead>
-              <TableHead>{t("Notes")}</TableHead>
-              <TableHead className="w-10">
-                <span className="sr-only">{t("Actions")}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {components.map((component) => (
-              <TableRow key={component.id}>
-                <TableCell className="font-medium">{component.childProductName}</TableCell>
-                <TableCell>{CATALOG_ITEM_TYPE.label(component.childProductType)}</TableCell>
-                <TableCell>
-                  <NumberInput
-                    {...QUANTITY_INPUT}
-                    value={component.quantityRequired}
-                    onChange={(event) => {
-                      const quantityRequired = Number(event.target.value);
-                      if (quantityRequired > 0)
-                        setComponents((current) => current.map((row) => (row.id === component.id ? { ...row, quantityRequired } : row)));
-                    }}
-                    onBlur={() => void save(component)}
-                    className="ml-auto w-20"
-                    disabled={isSaving}
-                    aria-label={labelValue(t("Quantity"), component.childProductName)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Input
-                    value={component.notes ?? ""}
-                    onChange={(event) => {
-                      const notes = event.target.value;
-                      setComponents((current) => current.map((row) => (row.id === component.id ? { ...row, notes } : row)));
-                    }}
-                    onBlur={() => void save(component)}
-                    disabled={isSaving}
-                    maxLength={NOTES_MAX}
-                    aria-label={labelValue(t("Notes"), component.childProductName)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <IconActionButton
-                    type="button"
-                    tone="danger"
-                    holdToConfirm
-                    holdLabel={t("Hold to remove bundle item")}
-                    onClick={() => handleRemove(component)}
-                    disabled={isSaving}
-                    aria-label={t("Remove bundle item")}
-                  >
-                    <TrashIcon />
-                  </IconActionButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+      }
+      empty={
+        <EmptyState density="compact" title={t("No bundle items yet")} description={t("Add direct child catalog items to this bundle.")} />
+      }
+      rows={list.rows}
+      rowKey={(component) => component.id}
+      removeLabel={t("Remove bundle item")}
+      holdLabel={t("Hold to remove bundle item")}
+      onRemove={(component) => void list.remove(component)}
+      columns={[
+        { header: t("Item"), cell: (component) => <span className="font-medium">{component.childProductName}</span> },
+        { header: t("Type"), cell: (component) => CATALOG_ITEM_TYPE.label(component.childProductType) },
+        {
+          header: t("Quantity"),
+          align: "right",
+          cell: (component) => (
+            <NumberInput
+              {...QUANTITY_INPUT}
+              value={component.quantityRequired}
+              onChange={(event) => {
+                const quantityRequired = Number(event.target.value);
+                if (quantityRequired > 0) list.edit(component, { quantityRequired });
+              }}
+              onBlur={() => void list.commit(component)}
+              className="ml-auto w-20"
+              disabled={list.busy}
+              aria-label={labelValue(t("Quantity"), component.childProductName)}
+            />
+          ),
+        },
+        {
+          header: t("Notes"),
+          cell: (component) => (
+            <Input
+              value={component.notes ?? ""}
+              onChange={(event) => list.edit(component, { notes: event.target.value })}
+              onBlur={() => void list.commit(component)}
+              disabled={list.busy}
+              maxLength={NOTES_MAX}
+              aria-label={labelValue(t("Notes"), component.childProductName)}
+            />
+          ),
+        },
+      ]}
+    />
   );
 }
