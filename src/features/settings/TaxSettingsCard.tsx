@@ -11,7 +11,7 @@ import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/set
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { formatNumber } from "@/lib/formats";
+import { formatTaxRate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { publicIdWith } from "@/shared/public-ids";
 import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "./settings-storage";
@@ -23,8 +23,6 @@ import { maxLengths, taxCodeSchema, taxGroupSchema } from "@/lib/validation";
 
 const CODE_MAX = maxLengths(taxCodeSchema);
 const GROUP_MAX = maxLengths(taxGroupSchema);
-
-const formatTaxRate = (rate: number) => formatNumber(rate / 100, { style: "percent", maximumFractionDigits: 4 });
 
 /** `wording` with `text` in `language`; the other languages keep theirs. */
 const withWording = (wording: Wording | undefined, language: string, text: string): Wording => {

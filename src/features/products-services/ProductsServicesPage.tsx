@@ -46,7 +46,7 @@ import {
 import { MODULES, useModuleTab } from "@/lib/modules";
 import { type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
 import { NACE_SECTOR } from "./naceSectors";
-import { formatNumber, useDisplayMemo } from "@/lib/formats";
+import { formatNumber, formatTaxRate, useDisplayMemo } from "@/lib/formats";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, ProhibitIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -282,7 +282,7 @@ const ProductsServicesPage = () => {
         id: "vat",
         accessorKey: "vatRate",
         cell: ({ row }) => (
-          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
+          <DataTableNumericText>{formatTaxRate(row.original.vatRate)}</DataTableNumericText>
         ),
         enableSorting: false,
         meta: { label: t("VAT"), align: "right" },
@@ -387,7 +387,7 @@ const ProductsServicesPage = () => {
         id: "vat",
         accessorKey: "vatRate",
         cell: ({ row }) => (
-          <DataTableNumericText>{row.original.vatRate}%</DataTableNumericText>
+          <DataTableNumericText>{formatTaxRate(row.original.vatRate)}</DataTableNumericText>
         ),
         meta: { label: t("VAT"), align: "right" },
       },

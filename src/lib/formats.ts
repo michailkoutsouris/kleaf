@@ -171,6 +171,10 @@ export function formatNumber(
   return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
 }
 
+/** A tax rate stored as a percentage (24, 13.5) in the format locale: "24%", "24 %", "13,5 %". */
+export const formatTaxRate = (rate: number | null | undefined): string =>
+  formatNumber(Number.isFinite(rate) ? Number(rate) / 100 : 0, { style: "percent", maximumFractionDigits: 4 });
+
 /** A typed number field's value; blank or not a number is undefined. */
 export function numberOrUndefined(value: string): number | undefined {
   if (!value.trim()) return undefined;

@@ -20,10 +20,11 @@ afterEach(() => {
 
 describe("formats follow the computer's locale", () => {
   it("formats numbers and dates the German way on a de-DE computer", async () => {
-    const { formatNumber, formatDate } = await formatsOn("de-DE");
+    const { formatNumber, formatDate, formatTaxRate } = await formatsOn("de-DE");
 
     expect(formatNumber(1234.56, { minimumFractionDigits: 2 })).toBe("1.234,56");
     expect(formatDate(NOV_25)).toBe("25.11.2026");
+    expect(formatTaxRate(13.5)).toBe("13,5\u00a0%");
   });
 
   it("formats numbers and dates the US way on an en-US computer", async () => {
