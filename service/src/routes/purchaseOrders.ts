@@ -12,7 +12,6 @@ import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   CLOSED_PURCHASE_ORDER_STATUSES,
-  DEFAULT_BILL_PAYMENT_STATUS,
   DEFAULT_PURCHASE_ORDER_STATUS,
   PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
@@ -23,7 +22,8 @@ import {
   type OrderSourceType,
 } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
-import { iso, toOptionalString } from "../lib/normalize";
+import { toOptionalString } from "../lib/normalize";
+import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 
 import { logEntityActivity } from "../local/activity";
@@ -43,7 +43,27 @@ type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
 type Receipt = typeof purchaseOrderReceipts.$inferSelect;
 
-const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
+type BusinessSettings = Awaited<ReturnType<typeof readSettings>>;
+
+/** The business day a moment fell on: a record's date when it names none. */
+const businessDay = (ms: number, settings: Pick<BusinessSettings, "timeZone">) => dateInTimeZone(settings.timeZone, ms);
+
+/**
+ * What every read of a purchase order or expense says about it (the order's
+ * own response and the Expenses tab's rows): its date (the order date, else
+ * the business day it was made), its currency (its own, else the business's),
+ * and its payment status and paid amount, normalized.
+ */
+export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "timeZone" | "currency">) {
+  const total = order.totalAmount ?? 0;
+  const paymentStatus = paymentStatusOf(order.paymentStatus);
+  return {
+    date: order.orderDate ?? businessDay(order.createdAt, settings),
+    currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
+    paymentStatus,
+    paidAmount: paidAmountFor(paymentStatus, total, order.paidAmount ?? undefined, paymentStatus === "paid" ? total : 0),
+  };
+}
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
 const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
@@ -75,16 +95,16 @@ async function mapOrderItem(db: Db, item: OrderItem) {
   };
 }
 
-async function mapReceipt(db: Db, receipt: Receipt) {
+async function mapReceipt(db: Db, receipt: Receipt, settings: BusinessSettings) {
   const items = (
     await db.select().from(purchaseOrderReceiptItems)
       .where(eq(purchaseOrderReceiptItems.receiptId, receipt.publicId))
   ).filter((r) => r.deletedAt == null);
   return {
     id: receipt.publicId,
-    receivedDate: receipt.receiptDate ?? isoDate(receipt.receivedAt ?? receipt.createdAt),
+    receivedDate: receipt.receiptDate ?? businessDay(receipt.receivedAt ?? receipt.createdAt, settings),
     notes: receipt.notes ?? undefined,
-    createdAt: iso(receipt.createdAt),
+    createdAt: receipt.createdAt,
     items: items.map((ri) => ({
       itemId: ri.inventoryItemId, // already a publicId (FK convention)
       quantityReceived: ri.quantityReceived ?? 0,
@@ -96,10 +116,10 @@ async function mapReceipt(db: Db, receipt: Receipt) {
 async function mapPurchaseOrder(
   db: Db,
   order: Order,
-  opts?: { includeItems?: boolean; includeReceipts?: boolean; approvalThreshold?: number | null },
+  opts?: { includeItems?: boolean; includeReceipts?: boolean; settings?: BusinessSettings },
 ) {
-  const approvalThreshold =
-    opts?.approvalThreshold !== undefined ? opts.approvalThreshold : (await readSettings(db)).procurement.poApprovalThreshold;
+  const settings = opts?.settings ?? (await readSettings(db));
+  const read = orderReadModel(order, settings);
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
   const allItems = (
     await db.select().from(purchaseOrderItems)
@@ -122,7 +142,7 @@ async function mapPurchaseOrder(
         )
           .filter((r) => r.deletedAt == null)
           .sort((l, r) => (r.receivedAt ?? r.createdAt) - (l.receivedAt ?? l.createdAt))
-          .map((r) => mapReceipt(db, r)),
+          .map((r) => mapReceipt(db, r, settings)),
       )
     : undefined;
 
@@ -135,7 +155,7 @@ async function mapPurchaseOrder(
     supplierEmail: supplier?.email ?? undefined,
     supplierPhone: supplier?.phone ?? undefined,
     status: order.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
-    orderDate: order.orderDate ?? isoDate(order.createdAt),
+    orderDate: read.date,
     expectedDate: order.expectedDeliveryDate ?? undefined,
     receivedDate: order.receivedDate ?? undefined,
     subtotal: order.subtotal ?? 0,
@@ -143,20 +163,20 @@ async function mapPurchaseOrder(
     shippingCost: order.shippingCost ?? 0,
     discountAmount: order.discountAmount ?? 0,
     total: order.totalAmount ?? 0,
-    paidAmount: order.paidAmount ?? 0,
-    currency: normalizeCurrencyCode(order.currency),
-    paymentStatus: order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS,
+    paidAmount: read.paidAmount,
+    currency: read.currency,
+    paymentStatus: read.paymentStatus,
     paymentMethod: order.paymentMethod ?? undefined,
     paymentReference: order.paymentReference ?? undefined,
     shippingAddress: order.shippingAddress ?? undefined,
     notes: order.notes ?? undefined,
     internalNotes: order.internalNotes ?? undefined,
     sourceType: order.sourceType ?? undefined,
-    approvedAt: order.approvedAt ? iso(order.approvedAt) : undefined,
-    needsApproval: orderNeedsApproval(order, approvalThreshold),
+    approvedAt: order.approvedAt ?? undefined,
+    needsApproval: orderNeedsApproval(order, settings.procurement.poApprovalThreshold),
     version: order.version,
-    createdAt: iso(order.createdAt),
-    updatedAt: iso(order.updatedAt),
+    createdAt: order.createdAt,
+    updatedAt: order.updatedAt,
     itemCount: allItems.length,
     items,
     receipts,
@@ -268,7 +288,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
       searchKey([o.publicId, sups.get(o.supplierId ?? "")?.name].filter(Boolean).join(" ")).includes(q),
     );
   }
-  const approvalThreshold = (await readSettings(db)).procurement.poApprovalThreshold;
+  const settings = await readSettings(db);
   return Promise.all(
     orders
       .sort((l, r) =>
@@ -277,7 +297,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
         r.publicId.localeCompare(l.publicId),
       )
       .slice(0, limit)
-      .map((o) => mapPurchaseOrder(db, o, { approvalThreshold })),
+      .map((o) => mapPurchaseOrder(db, o, { settings })),
   );
 });
 

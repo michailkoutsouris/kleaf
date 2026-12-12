@@ -13,9 +13,7 @@ import {
   OPEN_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
 } from "../../../src/shared/vocabularies";
-import { currencyOf, inCurrency, owed, paidAmountFor, totalsByCurrency } from "../../../src/shared/balances";
-import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { iso } from "../lib/normalize";
+import { currencyOf, inCurrency, owed, totalsByCurrency } from "../../../src/shared/balances";
 import type { LocalDb } from "../local/database";
 import { inventorySuppliers, purchaseOrders } from "../local/schema";
 import { readSettings } from "../local/business-settings";
@@ -25,7 +23,7 @@ import { listCustomers } from "./customers";
 import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
 import { listPersonnel } from "./personnel";
-import { listPurchaseOrders, paymentStatusOf } from "./purchaseOrders";
+import { listPurchaseOrders, orderReadModel } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { listRentalAgreements } from "./rentalAgreements";
 import { listRepairOrders } from "./repairOrders";
@@ -39,37 +37,34 @@ import { searchKey } from "../../../src/shared/search";
 /** A module's list read with no arguments (every list read takes its arguments as optional filters). */
 const all = <Args, T>(read: (ctx: LocalRpcCtx<Args>) => Promise<T>, ctx: LocalRpcCtx<object>) => read({ ...ctx, args: {} as Args });
 
-const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
 
 /** Every live expense and order as the Expenses tab and the dashboard list them (not an RPC of its own). */
 const listExpenses = async ({ db }: { db: LocalDb }) => {
-  const [orders, suppliers, defaultCurrency] = await Promise.all([
+  const [orders, suppliers, settings] = await Promise.all([
     db.select().from(purchaseOrders),
     db.select().from(inventorySuppliers),
-    readSettings(db).then((s) => s.currency),
+    readSettings(db),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
   const visible = orders.filter((o) => o.deletedAt == null && isLiveExpense(o));
   return visible
-      .sort((l, r) =>
-        (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||
+      .map((o) => ({ o, read: orderReadModel(o, settings) }))
+      .sort(({ o: l, read: lr }, { o: r, read: rr }) =>
+        rr.date.localeCompare(lr.date) ||
         r.updatedAt - l.updatedAt ||
         r.publicId.localeCompare(l.publicId),
       )
-      .map((o) => {
-        const amount = o.totalAmount ?? 0;
-        const ps = paymentStatusOf(o.paymentStatus);
+      .map(({ o, read }) => {
         return {
           id: o.publicId,
           supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
           // An expense's title is its notes; an order has none.
           name: o.kind === "expense" ? o.notes || null : null,
-          amount,
-          // An expense that names no currency is in the business currency (as in the accountant export).
-          currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
-          paidAmount: paidAmountFor(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
-          status: ps,
-          date: o.orderDate ?? isoDate(o.createdAt),
+          amount: o.totalAmount ?? 0,
+          currency: read.currency,
+          paidAmount: read.paidAmount,
+          status: read.paymentStatus,
+          date: read.date,
           createdAt: o.createdAt,
           updatedAt: o.updatedAt,
           version: o.version ?? 1,

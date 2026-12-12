@@ -5,7 +5,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { ACTIVE_PURCHASE_ORDER_STATUSES, isActiveStatus, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
-import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
+import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { descriptorFor, logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
@@ -62,8 +62,8 @@ function supplierBase(s: Supplier) {
     rating: s.rating ?? undefined,
     notes: s.notes ?? undefined,
     avatarUrl: fileUrl(s.avatarKey),
-    createdAt: iso(s.createdAt),
-    updatedAt: iso(s.updatedAt),
+    createdAt: s.createdAt,
+    updatedAt: s.updatedAt,
     version: s.version,
   };
 }

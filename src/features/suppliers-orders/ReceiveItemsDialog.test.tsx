@@ -31,7 +31,7 @@ const purchaseOrderFixture = {
   total: 20,
   currency: "EUR",
   paymentStatus: "unpaid",
-  createdAt: "2026-05-06T00:00:00.000Z",
+  createdAt: Date.parse("2026-05-06T00:00:00.000Z"),
   version: 2,
   items: [
     {

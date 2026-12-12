@@ -300,7 +300,7 @@ describe("approval", () => {
     expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: po.id })).toMatchObject({ needsApproval: true });
     const approve = { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), clientMutationId: "ap-1" };
     const approved = await call(service, "purchaseOrders.approvePurchaseOrder", approve);
-    expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(String), needsApproval: false });
+    expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(Number), needsApproval: false });
     expect(await call(service, "purchaseOrders.approvePurchaseOrder", approve)).toEqual(approved);
 
     expect(

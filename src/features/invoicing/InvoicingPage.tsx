@@ -62,7 +62,7 @@ const SOURCE_LABELS: Record<InvoiceSourceType, string> = {
 /** Oldest first by issue date, then by when it was made (the table sorts it newest first). */
 const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
   (left.issueDate ?? "").localeCompare(right.issueDate ?? "") ||
-  Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
+  left.createdAt - right.createdAt;
 
 const InvoicingPage = () => {
   const { currencyCode: businessCurrency } = useBusinessCurrency();

@@ -16,7 +16,7 @@ const MOVEMENT_FIXTURES = [
     stockAfter: 12,
     batchNumber: "LOT-101",
     notes: "Batch received from Athens supplier.",
-    createdAt: "2026-03-01T10:30:00.000Z",
+    createdAt: Date.parse("2026-03-01T10:30:00.000Z"),
   },
 ] as InventoryStockMovement[];
 

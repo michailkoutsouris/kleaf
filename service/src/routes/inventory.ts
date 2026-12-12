@@ -6,7 +6,7 @@ import { RECENT_LIST_DEFAULT } from "../../../src/shared/field-limits";
 import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
-import { iso, toOptionalString } from "../lib/normalize";
+import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 
 import { logEntityActivity } from "../local/activity";
@@ -143,7 +143,7 @@ function mapMovement(m: Movement, itemPublicId?: string) {
     batchNumber: m.batchNumber ?? undefined,
     expiryDate: m.expiryDate ?? undefined,
     notes: m.notes ?? undefined,
-    createdAt: iso(m.createdAt),
+    createdAt: m.createdAt,
   };
 }
 
@@ -184,8 +184,8 @@ function itemBase(
     warrantyMonths: item.warrantyMonths ?? null,
     taxGroupId: item.taxGroupId ?? null,
     notes: item.notes ?? undefined,
-    createdAt: iso(item.createdAt),
-    updatedAt: iso(item.updatedAt),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
     version: item.version,
     lowStock: isLowStock(item),
   };
@@ -656,10 +656,10 @@ async function mapStockCount(db: Db, count: Count) {
     id: count.publicId,
     countNumber: count.countNumber ?? undefined,
     locationId: count.locationId ?? undefined,
-    completedAt: count.completedAt ? iso(count.completedAt) : undefined,
+    completedAt: count.completedAt ?? undefined,
     notes: count.notes ?? undefined,
-    createdAt: iso(count.createdAt),
-    updatedAt: iso(count.updatedAt),
+    createdAt: count.createdAt,
+    updatedAt: count.updatedAt,
     items: items.map((i) => mapStockCountItem(i, count.publicId)),
   };
 }

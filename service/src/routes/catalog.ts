@@ -7,7 +7,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import starterCatalog from "../../../data/greek-starter-catalog.json";
 import { naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
-import { iso, toOptionalString } from "../lib/normalize";
+import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -130,8 +130,8 @@ function productResponse(item: Product, links: ProductLinks) {
     locationId: item.locationId ?? null,
     notes: item.notes ?? null,
     version: item.version,
-    createdAt: iso(item.createdAt),
-    updatedAt: iso(item.updatedAt),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
     categoryCode: item.categoryCode ?? "",
     categoryLabel: item.categoryLabel ?? "",
     templateName: item.templateName ?? "",

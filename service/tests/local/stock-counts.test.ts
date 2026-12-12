@@ -31,7 +31,7 @@ describe("reconciling a stock count", () => {
     expect(result.stockCount).toMatchObject({
       id: "CNT-AAAA1111",
       countNumber: "Count 1",
-      completedAt: expect.any(String),
+      completedAt: expect.any(Number),
       items: [
         expect.objectContaining({ id: "CTI-AAAA1111", itemId: bolt.id, expectedQuantity: 15, countedQuantity: 20, varianceQuantity: 5 }),
         expect.objectContaining({ id: "CTI-BBBB2222", itemId: nut.id, expectedQuantity: 5, countedQuantity: 5, varianceQuantity: 0 }),
