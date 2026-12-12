@@ -1147,7 +1147,9 @@ accountant export lists the period's shifts. Tests:
 (`CAL-`, with recurrence expanded into occurrences by `listCalendarPageData`;
 a recurring master is not editable) sit on a built-in calendar (one per module
 the projection shows, plus Custom Events: `BUILT_IN_CALENDARS` in
-`src/shared/calendar.ts`; add one only with the records it shows) or a local
+`src/shared/calendar.ts`, with its colour; its id is the module's id, so the
+window titles it with that module's label; add one only with the records it
+shows, and a new record source to `CALENDAR_RECORD_TABLES`) or a local
 calendar (`CLS-`: title, colour, shown by default). `calendar.upsertCalendar`
 and `calendar.deleteCalendar` edit local calendars, and an event saved with
 `newCalendarTitle` creates one (the app instead creates a calendar first, from
