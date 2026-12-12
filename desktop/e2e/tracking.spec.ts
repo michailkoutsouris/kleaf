@@ -128,7 +128,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Camera (retail)");
   await dialog.getByRole("spinbutton").first().fill("2");
   await dialog.getByRole("textbox", { name: "Serial numbers" }).fill("SN-3\nSN-1");
-  await dialog.getByRole("button", { name: "Add item" }).click();
+  await dialog.getByRole("button", { name: "Add line" }).click();
   await choose(dialog.getByRole("combobox", { name: "Catalog item *" }).nth(1), /^Oil \(retail\)/);
   await dialog.getByRole("spinbutton").nth(3).fill("3");
   await dialog.getByRole("button", { name: "Add lot" }).click();

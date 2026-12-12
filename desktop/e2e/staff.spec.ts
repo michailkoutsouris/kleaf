@@ -39,6 +39,17 @@ test("the owner records a staff member without a job title, adds one later and l
   await expect(dialog.getByLabel(/^First Name\s*\*$/)).toBeVisible();
   await dialog.getByRole("textbox", { name: /First Name/ }).fill("Nikos");
   await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
+  // Beside a related dialog wider than the window, a sideways wheel moves between the two.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1300, 800));
+  await dialog.getByRole("button", { name: "New location" }).click();
+  await expect(page.getByRole("heading", { name: "New location" })).toBeVisible();
+  const overlay = page.locator(".kleaf-overlay").filter({ has: dialog });
+  await expect.poll(() => overlay.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  await dialog.hover();
+  await page.mouse.wheel(400, 0);
+  await expect.poll(() => overlay.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "New location" })).toBeHidden();
   await dialog.getByRole("button", { name: "Add Personnel" }).click();
   await expect(dialog).toBeHidden();
   await expect(tableRow(page, "Nikos Mastoras")).toBeVisible();
@@ -48,6 +59,11 @@ test("the owner records a staff member without a job title, adds one later and l
   await tableRow(page, "Nikos Mastoras").getByRole("button", { name: /Edit/ }).first().click();
   dialog = page.getByRole("dialog", { name: "Edit Personnel" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
+  // The wheel scrolls a picker's list that opens over a dialog.
+  const titles = page.getByRole("listbox", { name: "Official Title" });
+  await titles.hover();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => titles.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
   await page.getByPlaceholder("Search ESCO title, code, or ISCO group").fill("vehicle technician");
   // A row is named by its title; its codes describe it.
   const technician = page.getByRole("option", { name: "vehicle technician", exact: true }).filter({ hasText: "7231.10" });
@@ -64,9 +80,17 @@ test("the owner records a staff member without a job title, adds one later and l
   const shift = page.getByRole("dialog", { name: "Add shift" });
   // The end time comes from the shared time picker's hour column.
   await shift.getByRole("button", { name: "End" }).click();
+  // The wheel turns the hour column too.
+  const hours = page.getByRole("listbox", { name: "Hour" });
+  await expect.poll(() => hours.evaluate((column) => column.scrollTop)).toBeGreaterThan(0);
+  const before = await hours.evaluate((column) => column.scrollTop);
+  await hours.hover();
+  await page.mouse.wheel(0, 96);
+  await expect.poll(() => hours.evaluate((column) => column.scrollTop)).not.toBe(before);
   await page.getByRole("listbox", { name: "Hour" }).getByRole("option", { name: "18", exact: true }).click();
-  await expect(shift.getByRole("button", { name: "End" })).toHaveText(/18:00|6:00\sPM/);
+  // The open picker is modal: the dialog behind it shows the time once it closes.
   await page.keyboard.press("Escape");
+  await expect(shift.getByRole("button", { name: "End" })).toHaveText(/18:00|6:00\sPM/);
   await shift.getByRole("button", { name: "Add shift" }).click();
   await expect(shift).toBeHidden();
   const logged = page.getByRole("listitem").filter({ hasText: "Nikos Mastoras" });

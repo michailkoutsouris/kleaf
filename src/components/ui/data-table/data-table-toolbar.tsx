@@ -449,7 +449,7 @@ export function DataTableDisplayPanel({
 }: DataTableDisplayPanelProps) {
   const text = label ?? t("Display");
   return (
-    <Popover modal>
+    <Popover>
       <PopoverTrigger asChild>
         <Button variant="outline" className="gap-2" aria-label={text}>
           <Icon />
@@ -550,7 +550,7 @@ function RangeFilterControl<TData>({ column }: { column: Column<TData> }) {
 
   return (
     // modal: opening the filter freezes page scroll behind it.
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={setOpen}>
       <FilterTrigger title={title} active={active} onClear={() => clear()}>
         <Badge tone="neutral" icon={null}>
           {formatValue(value[0])} — {formatValue(value[1])}
@@ -636,7 +636,7 @@ function FacetedFilterControl({
 
   return (
     // modal: opening the filter freezes page scroll behind it.
-    <Popover open={open} onOpenChange={setOpen} modal>
+    <Popover open={open} onOpenChange={setOpen}>
       <FilterTrigger title={title} active={selected.size > 0} onClear={() => handleReset()}>
         <div className="flex items-center gap-1">
           {selected.size > 2 ? (

@@ -95,11 +95,9 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
     return () => ro?.disconnect();
   }, [open, baseCopy, n, centerAbsIndex, fallback]);
 
-  // Seamless wrap + manual wheel. The picker lives in a portalled Popover inside
-  // a Radix Dialog whose `react-remove-scroll` lock swallows native wheel events
-  // on the portalled content — so we drive the scroll ourselves on `wheel` and
-  // keep the position inside the safe middle band (jumping by one cycle at the
-  // edges, which is invisible since every copy is identical → endless loop).
+  // Seamless wrap: the scroll position stays inside the safe middle band,
+  // jumping by one cycle at the edges, which is invisible since every copy is
+  // identical (an endless loop).
   React.useEffect(() => {
     const vp = viewportRef.current;
     if (!vp) return;
@@ -117,18 +115,9 @@ function TimeColumn({ label, values, selected, onSelect, open, fallback = 0 }: T
         normalize();
       });
     };
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const delta =
-        event.deltaMode === 1 ? event.deltaY * ITEM_H : event.deltaY;
-      vp.scrollTop += delta;
-      normalize();
-    };
     vp.addEventListener("scroll", onScroll, { passive: true });
-    vp.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       vp.removeEventListener("scroll", onScroll);
-      vp.removeEventListener("wheel", onWheel);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [cycle, total]);

@@ -15,7 +15,6 @@ import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useContainedWheelScroll } from "@/hooks/use-contained-wheel-scroll";
 import { t } from "@/lib/i18n";
 import { searchKey } from "@/shared/search";
 
@@ -76,7 +75,6 @@ export function PickerList({
   noneLabel,
   "aria-label": ariaLabel,
 }: PickerListProps) {
-  const { scrollRef, handleWheel } = useContainedWheelScroll<HTMLDivElement>();
   const rowId = React.useId();
   return (
     <Command
@@ -88,11 +86,9 @@ export function PickerList({
     >
       {search ? <CommandInput placeholder={searchPlaceholder ?? t("Search")} /> : null}
       <CommandList
-        ref={scrollRef}
         // cmdk names the listbox "Suggestions" unless told; the list and its group take the picker's name.
         label={ariaLabel}
         className="kleaf-scrollbar-hidden overscroll-contain"
-        onWheelCapture={handleWheel}
       >
         <CommandEmpty>{emptyLabel ?? t("No matches")}</CommandEmpty>
         {/* The heading is for screen readers only: it names the options' group. */}
@@ -236,7 +232,7 @@ export function EntityPicker(props: EntityPickerProps | MultiEntityPickerProps) 
 
   return (
     <PickerFrame label={label} required={required} error={error} name={name} id={id} disabled={disabled} className={className}>
-      <Popover open={open} onOpenChange={setOpen} modal>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <FieldTrigger
             role="combobox"

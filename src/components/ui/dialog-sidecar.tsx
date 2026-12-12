@@ -165,10 +165,9 @@ export function DialogSidecarHost({
   }, [open]);
 
   // When the host + a second pane are wider than the viewport, edge arrows (not
-  // a scrollbar) navigate between them. The overlay sits OUTSIDE Radix's
-  // react-remove-scroll lock, so wheel/`scroll` events on it are swallowed — we
-  // drive the scroll programmatically (which works) and refresh the arrows
-  // directly instead of relying on the (unreliable) `scroll` event.
+  // a scrollbar) navigate between them; the wheel and the trackpad scroll the
+  // overlay too (it is the dialog's scroll-lock node). The arrows refresh on
+  // `scroll` and after a programmatic scroll.
   const overlayElRef = React.useRef<HTMLDivElement | null>(null);
   const contentElRef = React.useRef<HTMLDivElement | null>(null);
   const [edges, setEdges] = React.useState({ left: false, right: false });
@@ -215,18 +214,7 @@ export function DialogSidecarHost({
     if (!open || !el) return;
     updateEdges();
     const raf = requestAnimationFrame(updateEdges);
-    // Horizontal wheel/trackpad → scroll the overlay ourselves (react-remove-
-    // scroll would otherwise swallow it); vertical wheel passes through to the
-    // pane's own scroll body.
-    const onWheel = (event: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth + 4) return;
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
-      event.preventDefault();
-      el.scrollLeft += event.deltaX;
-      updateEdges();
-    };
     el.addEventListener("scroll", updateEdges, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: false });
     // A second pane opening widens the scrollable content — observe it (a
     // ResizeObserver on the fixed-size overlay alone would miss that).
     const observer =
@@ -238,7 +226,6 @@ export function DialogSidecarHost({
     return () => {
       cancelAnimationFrame(raf);
       el.removeEventListener("scroll", updateEdges);
-      el.removeEventListener("wheel", onWheel);
       observer?.disconnect();
     };
   }, [open, secondaryOpen, updateEdges]);

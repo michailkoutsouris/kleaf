@@ -3,7 +3,14 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 
 import { cn } from "@/lib/utils";
 
-const Popover = PopoverPrimitive.Root;
+/**
+ * Every popover is modal: it holds its own scroll lock, so the wheel scrolls
+ * its lists even when it opens over a dialog (the dialog's lock would swallow
+ * the wheel on content portalled outside it), and the page behind stays put.
+ */
+const Popover = ({ modal = true, ...props }: React.ComponentProps<typeof PopoverPrimitive.Root>) => (
+  <PopoverPrimitive.Root modal={modal} {...props} />
+);
 
 const PopoverTrigger = PopoverPrimitive.Trigger;
 
