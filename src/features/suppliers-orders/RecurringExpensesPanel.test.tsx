@@ -1,30 +1,22 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import RecurringExpensesPanel from "./RecurringExpensesPanel";
-import { queryClient } from "@/lib/query-client";
-
-afterEach(() => queryClient.clear());
+import { renderInApp } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 
 describe("RecurringExpensesPanel", () => {
   it("says the list failed to load and offers a retry instead of loading forever", async () => {
     // The local service fails the first read of the list and answers the retry.
     let listReads = 0;
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) => {
-        if (!url.endsWith("/recurringExpenses.listRecurringExpenses")) return Response.json(null);
+    serveRpc({
+      "recurringExpenses.listRecurringExpenses": () => {
         listReads += 1;
-        return listReads === 1 ? Response.json({ code: "INTERNAL_ERROR", message: "offline" }, { status: 500 }) : Response.json([]);
-      }),
-    );
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RecurringExpensesPanel />
-      </QueryClientProvider>,
-    );
+        return listReads === 1 ? refusal("INTERNAL_ERROR", "offline", 500) : [];
+      },
+    });
+    renderInApp(<RecurringExpensesPanel />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load data. Please try again.");
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));

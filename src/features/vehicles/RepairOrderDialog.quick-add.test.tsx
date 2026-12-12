@@ -1,10 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrderDialog from "./RepairOrderDialog";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 // The quick-add's own dialog has its own tests; here it only hands back the item it made.
 vi.mock("@/features/inventory/InventoryItemDialog", () => ({
@@ -15,27 +15,15 @@ vi.mock("@/features/inventory/InventoryItemDialog", () => ({
   ),
 }));
 
-/** The local service: a business file in euros, and empty lists for everything else it reads. */
+// The local service answers every list the dialog reads with nothing yet.
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "settings.getSettings") return Response.json({ version: 1, currency: "EUR" });
-      return Response.json(rpc.includes(".list") ? [] : null);
-    }),
-  );
+  serveRpc();
 });
-afterEach(() => queryClient.clear());
 
 describe("RepairOrderDialog quick-add", () => {
   it("puts a part made from the side button on the order's first blank line", async () => {
     const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <RepairOrderDialog open onClose={() => {}} />
-      </QueryClientProvider>,
-    );
+    renderInApp(<RepairOrderDialog open onClose={() => {}} />, { business: { currency: "EUR" } });
 
     await user.click(screen.getByRole("button", { name: "New inventory item" }));
     await user.click(await screen.findByRole("button", { name: "Make the item" }));

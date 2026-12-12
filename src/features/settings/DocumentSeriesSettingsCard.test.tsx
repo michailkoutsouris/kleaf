@@ -1,12 +1,12 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { DocumentSeriesSettingsCard } from "./DocumentSeriesSettingsCard";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const settings = {
+const settings: RpcFixture<"settings.getSettings"> = {
   version: 7,
   documentSeries: [
     { kind: "invoice", prefix: "INV", yearlyReset: false },
@@ -18,27 +18,15 @@ const settings = {
 };
 
 /** The local service at settings version 7: each series save answers the version after the one it names. */
-let saves: Array<Record<string, unknown>> = [];
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  saves = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const args = JSON.parse(String(init.body));
-      if (url.endsWith("/settings.getSettings")) return Response.json(settings);
-      saves.push(args);
-      return Response.json({ version: args.expectedVersion + 1 });
-    }),
-  );
+  service = serveRpc({
+    "settings.getSettings": settings,
+    "settings.saveDocumentSeries": ({ expectedVersion }) => ({ version: (expectedVersion ?? 0) + 1 }),
+  });
 });
-afterEach(() => queryClient.clear());
 
-const renderCard = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <DocumentSeriesSettingsCard />
-    </QueryClientProvider>,
-  );
+const renderCard = () => renderInApp(<DocumentSeriesSettingsCard />);
 
 describe("Document series settings", () => {
   it("lists every kind's series with its prefix and yearly restart", async () => {
@@ -70,7 +58,7 @@ describe("Document series settings", () => {
 
     // The second save does not wait for the settings read to catch up with the first.
     await waitFor(() =>
-      expect(saves).toEqual([
+      expect(service.sent("settings.saveDocumentSeries")).toEqual([
         expect.objectContaining({ kind: "invoice", prefix: "A/26", yearlyReset: false, expectedVersion: 7 }),
         expect.objectContaining({ kind: "quote", prefix: "QUO", yearlyReset: true, expectedVersion: 8 }),
       ]),

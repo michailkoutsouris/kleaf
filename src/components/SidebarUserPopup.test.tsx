@@ -9,6 +9,7 @@ import { getLanguage, LANGUAGES } from "@/lib/i18n";
 import { setPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
 import { APP_VERSION } from "@/lib/version";
+import { serveRpc } from "@/test/service";
 
 function renderSettings() {
   return render(
@@ -50,7 +51,7 @@ describe("Settings controls", () => {
 
   it("reports an issue with the app version and displays the release address", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const service = serveRpc();
     await openSettings();
     const about = screen.getByRole("region", { name: "About kleaf" });
     expect(within(about).getByRole("img", { name: "kleaf" })).toHaveAttribute("src", "/logo-light.svg");
@@ -62,7 +63,7 @@ describe("Settings controls", () => {
     expect(`${url.origin}${url.pathname}`).toBe("https://github.com/michailkoutsouris/kleaf/issues/new");
     expect(url.searchParams.get("body")).toContain(`kleaf version: ${APP_VERSION}`);
     // The report opens in the browser; the app itself sends nothing.
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(service.calls()).toEqual([]);
   });
 
   it("lists languages by their own names, shows beta status and changes the interface", async () => {

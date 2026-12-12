@@ -1,13 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import SupplierDetailPage from "./SupplierDetailPage";
 import type { InventorySupplier } from "./suppliers-storage";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { recordRoute } from "@/lib/modules";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 const SUPPLIER = {
   id: "SUP-AAAABBBB",
@@ -23,34 +24,23 @@ const SUPPLIER = {
   currency: "EUR",
 } as InventorySupplier;
 
-/** The local service: it finds `found` (null: not there, e.g. deleted); every request's URL is kept in `asked`. */
+/** The local service: it finds `found` (null: not there, e.g. deleted). */
 let found: InventorySupplier | null = null;
-let asked: string[] = [];
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  asked = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      asked.push(url);
-      if (url.endsWith("/suppliers.getSupplier")) return Response.json(found);
-      if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
-      return Response.json([]);
-    }),
-  );
+  service = serveRpc({ "suppliers.getSupplier": () => found as never });
 });
-afterEach(() => queryClient.clear());
 
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={["/operations/suppliers-orders/supplier/SUP-AAAABBBB"]}>
-          <Routes>
-            <Route path={recordRoute("suppliers-orders")} element={<SupplierDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={["/operations/suppliers-orders/supplier/SUP-AAAABBBB"]}>
+        <Routes>
+          <Route path={recordRoute("suppliers-orders")} element={<SupplierDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </PageActionsProvider>,
+    { business: { currency: "EUR" } },
   );
 
 describe("SupplierDetailPage", () => {
@@ -63,7 +53,7 @@ describe("SupplierDetailPage", () => {
     const addressFigure = screen.getByText("Industrial Area, Block 7, 570 22 Thessaloniki").closest("dl")!;
     expect(addressFigure).toHaveTextContent("Greece");
     expect(document.querySelector("iframe, canvas, .leaflet-container")).toBeNull();
-    expect(asked.every((url) => url.startsWith("/api/rpc/"))).toBe(true);
+    expect(service.fetch.mock.calls.every(([url]) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
   it("links the supplier's email and phone to the mail and phone apps", async () => {
@@ -83,7 +73,7 @@ describe("SupplierDetailPage", () => {
 
     expect(await screen.findAllByText("No supplier found")).not.toHaveLength(0);
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    expect(asked).toContain("/api/rpc/suppliers.getSupplier");
-    expect(asked).not.toContain("/api/rpc/productSuppliers.listSupplierProducts");
+    expect(service.calls()).toContain("suppliers.getSupplier");
+    expect(service.calls()).not.toContain("productSuppliers.listSupplierProducts");
   });
 });

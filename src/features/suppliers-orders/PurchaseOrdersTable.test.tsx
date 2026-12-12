@@ -1,23 +1,17 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
 import type { InventorySupplier } from "./suppliers-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 /** The local service: an order reads back with its lines; nothing else is saved. */
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(url.endsWith("/purchaseOrders.getPurchaseOrder") ? FULL_ORDER : url.endsWith("/settings.getSettings") ? { currency: "EUR", version: 1 } : null),
-    ),
-  );
+  serveRpc({ "purchaseOrders.getPurchaseOrder": () => FULL_ORDER });
 });
-afterEach(() => queryClient.clear());
 
 const SUPPLIER = {
   id: "SUP-AAAABBBB",
@@ -64,11 +58,7 @@ describe("PurchaseOrdersTable expandable order items", () => {
   it("loads and reveals ordered, received, and remaining stock quantities", async () => {
     const user = userEvent.setup();
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <PurchaseOrdersTable orders={[ORDER]} suppliers={[SUPPLIER]} onEdit={vi.fn()} onReceive={vi.fn()} />
-      </QueryClientProvider>,
-    );
+    renderInApp(<PurchaseOrdersTable orders={[ORDER]} suppliers={[SUPPLIER]} onEdit={vi.fn()} onReceive={vi.fn()} />, { business: { currency: "EUR" } });
 
     const expandButton = screen.getByRole("button", { name: "Show details" });
     expect(expandButton.closest("td")).not.toHaveAttribute("data-dt-pinned");

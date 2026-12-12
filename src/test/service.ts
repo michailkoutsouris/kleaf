@@ -14,7 +14,10 @@ type Fixture<T> = T extends readonly (infer Item)[] ? Fixture<Item>[] : T extend
 /** What the window sent: the RPC's arguments, its clientMutationId on a write, and anything a passthrough schema lets by. */
 export type SentArgs<N extends RpcName> = RpcArgs<N> & { clientMutationId?: string } & Record<string, unknown>;
 
-type Answer<N extends RpcName> = Fixture<RpcResult<N>> | Response;
+/** Any part of what the RPC `name` returns, for a test that keeps its answer in a variable. */
+export type RpcFixture<N extends RpcName> = Fixture<RpcResult<N>>;
+
+type Answer<N extends RpcName> = RpcFixture<N> | Response;
 /** An RPC's answer: a fixed value, or one worked out from the call (a Response for a refusal). */
 type RpcAnswer<N extends RpcName> = Answer<N> | ((args: SentArgs<N>) => Answer<N> | Promise<Answer<N>>);
 export type RpcAnswers = { [N in RpcName]?: RpcAnswer<N> };

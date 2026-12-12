@@ -1,12 +1,13 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { TaxSettingsCard } from "./TaxSettingsCard";
-import { queryClient } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const settings = {
+const settings: RpcFixture<"settings.getSettings"> = {
   version: 1,
   taxCodes: [
     { id: "gst", label: { en: "GST" }, rate: 5, kind: "standard", note: {}, applyOnTop: false },
@@ -21,34 +22,31 @@ const settings = {
   pricesIncludeTax: true,
 };
 
-/** The local service: settings.getSettings answers `settings`; every write is kept in `sent`. */
-let sent: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: settings.getSettings answers `settings`; each settings write answers the next version. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "settings.getSettings") return Response.json(settings);
-      sent.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json({ version: 2 });
-    }),
-  );
+  const saved = { version: 2 };
+  service = serveRpc({
+    "settings.getSettings": settings,
+    "settings.updateCountrySettings": saved,
+    "settings.saveTaxCode": saved,
+    "settings.saveTaxGroup": saved,
+  });
 });
-afterEach(() => queryClient.clear());
 
 /** The card once the settings have loaded. */
 const renderCard = async () => {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <TaxSettingsCard />
-    </QueryClientProvider>,
-  );
+  renderInApp(<TaxSettingsCard />);
   await screen.findByText("GST only");
 };
 
-/** The one write sent to `rpc`, once it has been sent. */
-const written = (rpc: string) => waitFor(() => sent.find((call) => call.rpc === rpc)!.args);
+/** The first write sent to `rpc`, once it has been sent. */
+const written = <N extends RpcName>(rpc: N) =>
+  waitFor(() => {
+    const [args] = service.sent(rpc);
+    if (!args) throw new Error(`${rpc} not sent yet`);
+    return args;
+  });
 
 describe("Whether catalog prices include tax", () => {
   it("shows the business default and saves a change", async () => {
@@ -108,7 +106,7 @@ describe("Tax codes and groups settings", () => {
     await user.type(screen.getByLabelText(/^Rate/), "150");
     await user.click(screen.getByRole("button", { name: "Add tax code" }));
 
-    expect(sent).toEqual([]);
+    expect(service.calls().filter((rpc) => rpc !== "settings.getSettings")).toEqual([]);
     expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required");
     expect(screen.getByLabelText(/^Name/)).toHaveFocus();
     expect(screen.getByLabelText(/^Rate/)).toHaveAccessibleDescription("Rate must be between 0 and 100");

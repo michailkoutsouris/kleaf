@@ -1,29 +1,20 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ReceiveItemsDialog from "./ReceiveItemsDialog";
 import type { PurchaseOrder } from "./purchase-orders-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
-/** The local service: it reads back the order and keeps every write in `writes`. */
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: it reads back the order and takes the receipt. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "purchaseOrders.getPurchaseOrder") return Response.json(purchaseOrderFixture);
-      if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
-      if (rpc.includes(".list")) return Response.json([]);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json({ receiptId: "RCT-LOCAL111", orderStatus: "received" });
-    }),
-  );
+  service = serveRpc({
+    "purchaseOrders.getPurchaseOrder": () => purchaseOrderFixture,
+    "purchaseOrders.receivePurchaseOrder": { receiptId: "RCT-LOCAL111", orderStatus: "received" },
+  });
 });
-afterEach(() => queryClient.clear());
 
 const purchaseOrderFixture = {
   id: "POR-LOCAL111",
@@ -63,11 +54,7 @@ describe("ReceiveItemsDialog", () => {
     const onClose = vi.fn();
     const onSaved = vi.fn();
 
-    render(
-      <QueryClientProvider client={queryClient}>
-        <ReceiveItemsDialog open order={purchaseOrderFixture} onClose={onClose} onSaved={onSaved} />
-      </QueryClientProvider>,
-    );
+    renderInApp(<ReceiveItemsDialog open order={purchaseOrderFixture} onClose={onClose} onSaved={onSaved} />, { business: { currency: "EUR" } });
 
     await screen.findByText("Local Bolt");
 
@@ -75,15 +62,12 @@ describe("ReceiveItemsDialog", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalled();
-    expect(writes).toEqual([
-      {
-        rpc: "purchaseOrders.receivePurchaseOrder",
-        args: expect.objectContaining({
-          id: "POR-LOCAL111",
-          expectedVersion: 2,
-          items: [expect.objectContaining({ orderItemId: "POI-LOCAL111", quantityReceived: 2 })],
-        }),
-      },
+    expect(service.sent("purchaseOrders.receivePurchaseOrder")).toEqual([
+      expect.objectContaining({
+        id: "POR-LOCAL111",
+        expectedVersion: 2,
+        items: [expect.objectContaining({ orderItemId: "POI-LOCAL111", quantityReceived: 2 })],
+      }),
     ]);
   });
 });

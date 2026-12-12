@@ -1,33 +1,20 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { DocumentNoticeSettingsCard } from "./DocumentNoticeSettingsCard";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-/** The local service: settings.getSettings answers `settings`; every request is kept in `sent`. */
-let settings: Record<string, unknown> = {};
-let sent: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: settings.getSettings answers `settings`. */
+let settings: RpcFixture<"settings.getSettings"> = {};
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      sent.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json(rpc === "settings.getSettings" ? settings : { version: 2 });
-    }),
-  );
+  service = serveRpc({ "settings.getSettings": () => settings, "settings.updateCountrySettings": { version: 2 } });
 });
-afterEach(() => queryClient.clear());
 
-const renderCard = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <DocumentNoticeSettingsCard />
-    </QueryClientProvider>,
-  );
+const renderCard = () => renderInApp(<DocumentNoticeSettingsCard />);
 
 const NEUTRAL = { en: "This document has not been registered with or checked by any tax authority." };
 
@@ -41,7 +28,7 @@ describe("Notice on documents", () => {
     await userEvent.setup().click(screen.getByRole("switch", { name: "Print the notice on documents" }));
 
     await waitFor(() =>
-      expect(sent.find(({ rpc }) => rpc === "settings.updateCountrySettings")?.args).toMatchObject({
+      expect(service.sent("settings.updateCountrySettings")[0]).toMatchObject({
         expectedVersion: 1,
         documentValidity: { ...validity, notice: { ...validity.notice, on: false } },
       }),
@@ -70,7 +57,7 @@ describe("Notice on documents", () => {
     settings = { version: 1, documentValidity: { requiresCertifiedChannel: false, notice: null } };
     renderCard();
 
-    await waitFor(() => expect(sent.map(({ rpc }) => rpc)).toContain("settings.getSettings"));
+    await waitFor(() => expect(service.calls()).toContain("settings.getSettings"));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(screen.queryByRole("region", { name: "Notice on documents" })).toBeNull();
   });

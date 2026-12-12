@@ -1,15 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render as renderUi, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { AgentAccessSettingsCard } from "./AgentAccessSettingsCard";
-import { queryClient } from "@/lib/query-client";
 import type { KleafDesktop } from "@/shared/desktop-contract";
+import { renderInApp as render } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const grants = [
+const grants: RpcFixture<"agentGrants.listGrants"> = [
   {
     id: "AGT-TEST0001",
     agentName: "Claude Desktop",
@@ -26,28 +25,19 @@ const grants = [
   },
 ];
 
-/** The local service: it lists `grants`, answers a new grant with `created`, and keeps every write in `writes`. */
-let created: Record<string, unknown> | null = null;
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: it lists `grants` and answers a new grant with `created`. */
+let created: RpcFixture<"agentGrants.createGrant"> | null = null;
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
   created = null;
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "agentGrants.listGrants") return Response.json(grants);
-      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
-      writes.push({ rpc, args });
-      return Response.json(rpc === "agentGrants.createGrant" ? created : null);
-    }),
-  );
+  service = serveRpc({ "agentGrants.listGrants": grants, "agentGrants.createGrant": () => created! });
 });
-afterEach(() => queryClient.clear());
 
-const render = (ui: ReactNode) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
-/** The arguments of the last write sent to `rpc`. */
-const lastWrite = (rpc: string) => writes.filter((write) => write.rpc === rpc).at(-1)?.args;
+/** The arguments of the last write sent to `rpc`, without its clientMutationId. */
+const lastWrite = (rpc: "agentGrants.createGrant" | "agentGrants.updateGrant" | "agentGrants.revokeGrant") => {
+  const { clientMutationId: _, ...args } = service.sent(rpc).at(-1) ?? {};
+  return args;
+};
 
 /** The preload API (desktop/preload.ts) with the local connector as given. */
 function fakeDesktop(state: { on: boolean; bridgePath?: string } = { on: false }) {
@@ -209,7 +199,7 @@ describe("Agent access settings", () => {
     await user.click(screen.getByRole("button", { name: "Claude Desktop" }));
     await user.click(screen.getByRole("button", { name: "Revoke Claude Desktop" }));
     // Revoking is confirmed first.
-    expect(writes).toEqual([]);
+    expect(service.calls().filter((rpc) => rpc !== "agentGrants.listGrants")).toEqual([]);
     await holdToConfirm(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Hold to revoke" }));
 
     await waitFor(() => expect(lastWrite("agentGrants.revokeGrant")).toEqual({ id: "AGT-TEST0001" }));
