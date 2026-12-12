@@ -40,7 +40,7 @@ const toEditableLink = (
   costPrice: link?.costPrice,
   leadTimeDays: link?.leadTimeDays,
   minimumOrderQty: link?.minimumOrderQty,
-  isPrimary: link?.isPrimary,
+  isPrimary: link?.isPrimary ?? false,
   notes: link?.notes,
 });
 

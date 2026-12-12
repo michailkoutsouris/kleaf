@@ -2,7 +2,7 @@ import type { EnumValue } from "@/shared/vocabulary";
 import type { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { rpcMutation } from "@/lib/rpc-client";
 import { publicIdWith } from "@/shared/public-ids";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type ProductServiceItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 
@@ -50,46 +50,14 @@ type CatalogItemUpdatePayload = Partial<CatalogItemFormValues> & {
   appointmentDurationMinutes?: number | null;
 };
 
-export interface ProductSupplierLink {
-  id: string;
-  productId: string;
-  productName: string;
-  itemType: ProductServiceItemType;
-  supplierId: string;
-  supplierName: string;
-  supplierSku?: string;
-  costPrice?: number;
-  leadTimeDays?: number;
-  minimumOrderQty?: number;
-  isPrimary?: boolean;
-  notes?: string;
-}
+/** A product's supplier link, as productSuppliers.listProductSuppliers returns it. */
+export type ProductSupplierLink = RpcResult<"productSuppliers.listProductSuppliers">[number];
 
-export interface ProductBundleComponent {
-  id: string;
-  childProductId: string;
-  childProductName: string;
-  childProductType: ProductServiceItemType;
-  childManagedFromInventory?: boolean;
-  childIsMadeInHouse?: boolean;
-  quantityRequired: number;
-  notes?: string;
-}
+/** A bundle's component, as productBundles.listBundleComponents returns it. */
+export type ProductBundleComponent = RpcResult<"productBundles.listBundleComponents">[number];
 
-export interface ProductInventoryComponent {
-  id?: string;
-  inventoryItemId: string;
-  sku?: string;
-  itemName?: string;
-  unit?: string;
-  currentStock?: number;
-  itemCostPrice?: number;
-  quantityRequired: number;
-  unitCost: number;
-  wastePercent?: number;
-  notes?: string;
-  totalCost?: number;
-}
+/** A made-in-house product's stock component, as productComponents.listProductComponents returns it. */
+export type ProductInventoryComponent = RpcResult<"productComponents.listProductComponents">["components"][number];
 
 /** The fields a catalog save sends. */
 type CatalogItemFields = Pick<
@@ -263,29 +231,14 @@ export const removeProductComponent = async (
 
 export const saveProductSupplier = async (
   productId: string,
-  payload: Omit<ProductSupplierLink, "id" | "productId" | "productName" | "itemType" | "supplierName"> & {
-    id?: string;
-  },
-): Promise<ProductSupplierLink> => {
-  const linkId = payload.id
-    ? String(payload.id)
-    : publicIdWith("PSS");
-  const saved = await rpcMutation(
-    api.productSuppliers.upsertProductSupplier,
-    {
-      id: linkId,
-      productId,
-      supplierId: payload.supplierId,
-      supplierSku: payload.supplierSku,
-      costPrice: payload.costPrice,
-      leadTimeDays: payload.leadTimeDays,
-      minimumOrderQty: payload.minimumOrderQty,
-      isPrimary: payload.isPrimary,
-      notes: payload.notes || undefined,
-    },
-  );
-  return saved;
-};
+  payload: Omit<RpcArgs<"productSuppliers.upsertProductSupplier">, "productId">,
+): Promise<ProductSupplierLink> =>
+  rpcMutation(api.productSuppliers.upsertProductSupplier, {
+    ...payload,
+    id: payload.id || publicIdWith("PSS"),
+    productId,
+    notes: payload.notes || undefined,
+  });
 
 export const removeProductSupplier = async (
   productId: string,
@@ -299,25 +252,14 @@ export const removeProductSupplier = async (
 
 export const saveBundleComponent = async (
   productId: string,
-  payload: Omit<ProductBundleComponent, "id" | "childProductName" | "childProductType"> & {
-    id?: string;
-  },
-): Promise<ProductBundleComponent> => {
-  const componentId = payload.id
-    ? String(payload.id)
-    : publicIdWith("PBC");
-  const saved = await rpcMutation(
-    api.productBundles.upsertBundleComponent,
-    {
-      id: componentId,
-      productId,
-      childProductId: payload.childProductId,
-      quantityRequired: payload.quantityRequired,
-      notes: payload.notes || undefined,
-    },
-  );
-  return saved;
-};
+  payload: Omit<RpcArgs<"productBundles.upsertBundleComponent">, "productId">,
+): Promise<ProductBundleComponent> =>
+  rpcMutation(api.productBundles.upsertBundleComponent, {
+    ...payload,
+    id: payload.id || publicIdWith("PBC"),
+    productId,
+    notes: payload.notes || undefined,
+  });
 
 export const removeBundleComponent = async (
   productId: string,

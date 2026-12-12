@@ -430,7 +430,7 @@ const RepairOrderDialog = ({
     try {
       const validatedItems = (data.items ?? []).map((item, index) => ({
         ...item,
-        publicId: items[index]?.publicId,
+        id: items[index]?.publicId,
       }));
       await saveRepairOrder(
         {

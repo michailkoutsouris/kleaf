@@ -46,7 +46,7 @@ export default function ProductBundleManager({
   }, [catalogItems, components, product.id]);
 
   /** Picking an item adds it with a quantity of one, as a component is added; the quantity and note are edited in its row. */
-  const save = async (component: Pick<ProductBundleComponent, "childProductId" | "quantityRequired" | "notes"> & { id?: string }) => {
+  const save = async (component: Pick<ProductBundleComponent, "childProductId" | "quantityRequired"> & { id?: string; notes?: string }) => {
     setIsSaving(true);
     try {
       const saved = await saveBundleComponent(product.id, component);

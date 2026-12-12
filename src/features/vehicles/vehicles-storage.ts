@@ -2,7 +2,7 @@ import { publicIdWith } from "@/shared/public-ids";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, RepairOrderLineType, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type { RepairOrderLineType };
 
@@ -26,79 +26,19 @@ export type VehicleSalesListingRecord = RpcResult<"vehicleSalesListings.listVehi
 
 export type RentalAgreementRecord = RpcResult<"rentalAgreements.listRentalAgreements">[number];
 
-function stripUndefined<T extends Record<string, unknown>>(value: T): T {
-  const result: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (entry === undefined) continue;
-    result[key] = entry;
-  }
-  return result as T;
-}
-
-type VehicleSavePayload = {
-  ownership: VehicleOwnership;
-  customerId?: string | null;
-  vin?: string;
-  licensePlate?: string;
-  make: string;
-  model: string;
-  year?: number;
-  trim?: string;
-  bodyType?: string;
-  fuelType?: VehicleFuelType;
-  transmission?: VehicleTransmission;
-  color?: string;
-  engineSizeCc?: number;
-  enginePowerKw?: number;
-  driveType?: string;
-  mileage?: number;
-  firstRegistrationDate?: string;
-  nextServiceDueDate?: string;
-  nextServiceDueMileage?: number;
-  motDueDate?: string;
-  insuranceExpiryDate?: string;
-  notes?: string;
-  locationId?: string | null;
-};
+/** What a vehicle form saves; the id and version come from `editing`. */
+type VehicleSavePayload = RpcArgs<"vehicles.upsertVehicle">;
 
 export async function saveVehicle(
   payload: VehicleSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
 ) {
-  const publicId = editing?.publicId ?? publicIdWith("VEH");
-  const args = stripUndefined({
-    id: publicId,
-    ownership: payload.ownership,
-    customerId: payload.customerId ?? undefined,
-    vin: payload.vin,
-    licensePlate: payload.licensePlate,
-    make: payload.make,
-    model: payload.model,
-    year: payload.year,
-    trim: payload.trim,
-    bodyType: payload.bodyType,
-    fuelType: payload.fuelType,
-    transmission: payload.transmission,
-    color: payload.color,
-    engineSizeCc: payload.engineSizeCc,
-    enginePowerKw: payload.enginePowerKw,
-    driveType: payload.driveType,
-    mileage: payload.mileage,
-    firstRegistrationDate: payload.firstRegistrationDate,
-    nextServiceDueDate: payload.nextServiceDueDate,
-    nextServiceDueMileage: payload.nextServiceDueMileage,
-    motDueDate: payload.motDueDate,
-    insuranceExpiryDate: payload.insuranceExpiryDate,
-    notes: payload.notes,
-    locationId: payload.locationId ?? undefined,
-  });
-
-  const saved = await rpcMutation(api.vehicles.upsertVehicle, {
-    ...args,
+  return rpcMutation(api.vehicles.upsertVehicle, {
+    ...payload,
+    id: editing?.publicId ?? publicIdWith("VEH"),
     expectedVersion: editing?.version,
   });
-  return saved;
 }
 
 export async function deleteVehicle(id: string, options: { cascade?: boolean } = {}) {
@@ -109,107 +49,31 @@ export async function deleteVehicle(id: string, options: { cascade?: boolean } =
   return saved;
 }
 
-type RepairOrderSavePayload = {
-  vehicleId: string;
-  customerId?: string | null;
-  status: RepairOrderStatus;
-  openedAt?: string;
-  mileageAtService?: number;
-  complaint?: string;
-  diagnosis?: string;
-  recommendation?: string;
-  technicianId?: string;
-  serialNumber?: string;
-  isWarrantyWork?: boolean;
-  discountAmount?: number;
-  notes?: string;
-  locationId?: string | null;
-  items: Array<{
-    id?: string;
-    publicId?: string;
-    lineType: RepairOrderLineType;
-    productServiceId?: string;
-    inventoryItemId?: string;
-    description?: string;
-    quantity: number;
-    unitPrice: number;
-    discountAmount?: number;
-    /** The line's own tax group; none takes the customer's, the item's or the business default. */
-    taxGroupId?: string;
-    notes?: string;
-  }>;
-};
+type RepairOrderLine = NonNullable<RpcArgs<"repairOrders.upsertRepairOrder">["items"]>[number];
 
-function buildRepairOrderItems(payload: RepairOrderSavePayload) {
-  const usedPublicIds = new Set<string>();
-  return payload.items.map((item) => {
-    const candidatePublicId = item.publicId ?? item.id;
-    const publicId =
-      candidatePublicId && !usedPublicIds.has(candidatePublicId)
-        ? candidatePublicId
-        : publicIdWith("ROI");
-    usedPublicIds.add(publicId);
-    return {
-      id: publicId,
-      publicId,
-      lineType: item.lineType,
-      productServiceId: item.productServiceId,
-      inventoryItemId: item.inventoryItemId,
-      description: item.description,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-      discountAmount: item.discountAmount ?? 0,
-      taxGroupId: item.taxGroupId,
-      consumedFromStock: false,
-      notes: item.notes,
-    };
-  });
-}
+type RepairOrderSavePayload = RpcArgs<"repairOrders.upsertRepairOrder"> & {
+  /** A line keeps its `id` unless an earlier line took it; a new line gets a fresh ROI- id. */
+  items: RepairOrderLine[];
+};
 
 export async function saveRepairOrder(
   payload: RepairOrderSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
 ) {
-  const publicId = editing?.publicId ?? publicIdWith("ROR");
-  const items = buildRepairOrderItems(payload);
-  const args = stripUndefined({
-    id: publicId,
-    vehicleId: payload.vehicleId,
-    customerId: payload.customerId ?? undefined,
-    status: payload.status,
-    openedAt: payload.openedAt,
-    mileageAtService: payload.mileageAtService,
-    complaint: payload.complaint,
-    diagnosis: payload.diagnosis,
-    recommendation: payload.recommendation,
-    technicianId: payload.technicianId,
-    serialNumber: payload.serialNumber,
-    isWarrantyWork: payload.isWarrantyWork,
-    discountAmount: payload.discountAmount,
-    notes: payload.notes,
-    locationId: payload.locationId ?? undefined,
-    items: items.map((item) =>
-      stripUndefined({
-        id: item.publicId,
-        lineType: item.lineType,
-        productServiceId: item.productServiceId,
-        inventoryItemId: item.inventoryItemId,
-        description: item.description,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        discountAmount: item.discountAmount,
-        taxGroupId: item.taxGroupId ?? undefined,
-        notes: item.notes,
-      }),
-    ),
+  const usedIds = new Set<string>();
+  const items = payload.items.map((line) => {
+    const kept = line.id;
+    const lineId = kept && !usedIds.has(kept) ? kept : publicIdWith("ROI");
+    usedIds.add(lineId);
+    return { ...line, id: lineId, discountAmount: line.discountAmount ?? 0 };
   });
-
-  const saved = await rpcMutation(
-    api.repairOrders.upsertRepairOrder,
-    { ...args, expectedVersion: editing?.version },
-  );
-  return saved;
+  return rpcMutation(api.repairOrders.upsertRepairOrder, {
+    ...payload,
+    items,
+    id: editing?.publicId ?? publicIdWith("ROR"),
+    expectedVersion: editing?.version,
+  });
 }
 
 export async function deleteRepairOrder(id: string, options: { cascade?: boolean } = {}) {
@@ -246,10 +110,7 @@ export type CheckInEntry = RpcResult<"checkInLog.listEntries">[number];
 
 /** A walk-in, or an entry a repair order did not open on its own. */
 export async function addCheckInEntry(entry: { vehiclePlate: string; entryType: CheckInEntryType; notes?: string }) {
-  const saved = await rpcMutation(api.checkInLog.addEntry, {
-    ...stripUndefined(entry),
-  });
-  return saved;
+  return rpcMutation(api.checkInLog.addEntry, entry);
 }
 
 /** Records the vehicle's departure. */
@@ -264,45 +125,18 @@ export async function deleteCheckInEntry(id: string, options: { cascade?: boolea
 }
 
 
-type VehicleSalesListingSavePayload = {
-  vehicleId: string;
-  acquisitionCost?: number;
-  acquisitionDate?: string;
-  acquisitionSource?: VehicleAcquisitionSource;
-  askingPrice?: number;
-  minimumPrice?: number;
-  /** Null returns it to the buyer's or the business default. */
-  taxGroupId?: string | null;
-  listingStatus: VehicleSalesListingStatus;
-  description?: string;
-  featurePoints?: string[];
-};
+type VehicleSalesListingSavePayload = RpcArgs<"vehicleSalesListings.upsertVehicleSalesListing">;
 
 export async function saveVehicleSalesListing(
   payload: VehicleSalesListingSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
 ) {
-  const publicId = editing?.publicId ?? publicIdWith("VSL");
-  const args = stripUndefined({
-    id: publicId,
-    vehicleId: payload.vehicleId,
-    acquisitionCost: payload.acquisitionCost,
-    acquisitionDate: payload.acquisitionDate,
-    acquisitionSource: payload.acquisitionSource,
-    askingPrice: payload.askingPrice,
-    minimumPrice: payload.minimumPrice,
-    taxGroupId: payload.taxGroupId,
-    listingStatus: payload.listingStatus,
-    description: payload.description,
-    featurePoints: payload.featurePoints,
+  return rpcMutation(api.vehicleSalesListings.upsertVehicleSalesListing, {
+    ...payload,
+    id: editing?.publicId ?? publicIdWith("VSL"),
+    expectedVersion: editing?.version,
   });
-
-  const saved = await rpcMutation(
-    api.vehicleSalesListings.upsertVehicleSalesListing,
-    { ...args, expectedVersion: editing?.version },
-  );
-  return saved;
 }
 
 export async function deleteVehicleSalesListing(id: string, options: { cascade?: boolean } = {}) {
@@ -324,53 +158,18 @@ export async function updateVehicleSalesListingStatus(
   return saved;
 }
 
-type RentalAgreementSavePayload = {
-  vehicleId: string;
-  customerId: string;
-  pickupAt: string;
-  expectedReturnAt: string;
-  pickupMileage?: number;
-  dailyRate: number;
-  /** Null returns it to the customer's or the business default. */
-  taxGroupId?: string | null;
-  depositAmount?: number;
-  paymentStatus: RentalPaymentStatus;
-  agreementStatus: RentalAgreementStatus;
-  pickupLocation?: string;
-  returnLocation?: string;
-  damageNotes?: string;
-  notes?: string;
-};
+type RentalAgreementSavePayload = RpcArgs<"rentalAgreements.upsertRentalAgreement">;
 
 export async function saveRentalAgreement(
   payload: RentalAgreementSavePayload,
   /** The record being edited (none: a new one); its version guards the save. */
   editing?: { publicId: string; version?: number },
 ) {
-  const publicId = editing?.publicId ?? publicIdWith("RNT");
-  const args = stripUndefined({
-    id: publicId,
-    vehicleId: payload.vehicleId,
-    customerId: payload.customerId,
-    pickupAt: payload.pickupAt,
-    expectedReturnAt: payload.expectedReturnAt,
-    pickupMileage: payload.pickupMileage,
-    dailyRate: payload.dailyRate,
-    taxGroupId: payload.taxGroupId,
-    depositAmount: payload.depositAmount,
-    paymentStatus: payload.paymentStatus,
-    agreementStatus: payload.agreementStatus,
-    pickupLocation: payload.pickupLocation,
-    returnLocation: payload.returnLocation,
-    damageNotes: payload.damageNotes,
-    notes: payload.notes,
+  return rpcMutation(api.rentalAgreements.upsertRentalAgreement, {
+    ...payload,
+    id: editing?.publicId ?? publicIdWith("RNT"),
+    expectedVersion: editing?.version,
   });
-
-  const saved = await rpcMutation(
-    api.rentalAgreements.upsertRentalAgreement,
-    { ...args, expectedVersion: editing?.version },
-  );
-  return saved;
 }
 
 export async function deleteRentalAgreement(id: string, options: { cascade?: boolean } = {}) {

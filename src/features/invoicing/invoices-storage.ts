@@ -164,23 +164,16 @@ type InvoiceDraftOptions = {
   notes?: string;
 };
 
-function stripUndefined<T extends Record<string, unknown>>(value: T): T {
-  return Object.fromEntries(
-    Object.entries(value).filter(([, entry]) => entry !== undefined),
-  ) as T;
-}
-
-
 export async function createCustomerSaleInvoice(
   id: string,
   options: InvoiceDraftOptions & { kind?: "invoice" | "receipt" },
 ) {
   const saved = await rpcMutation(
     api.invoices.createCustomerSaleInvoice,
-    stripUndefined({
+    {
       id,
       ...options,
-    }),
+    },
   );
   return saved as InvoiceRecord;
 }
@@ -191,7 +184,7 @@ export async function createRepairOrderInvoice(
 ) {
   const saved = await rpcMutation(
     api.invoices.createRepairOrderInvoice,
-    stripUndefined({ id, ...options }),
+    { id, ...options },
   );
   return saved as InvoiceRecord;
 }
@@ -212,7 +205,7 @@ export async function createVehicleSaleInvoice(
 ) {
   const saved = await rpcMutation(
     api.invoices.createVehicleSaleInvoice,
-    stripUndefined({ id, ...options }),
+    { id, ...options },
   );
   return saved as InvoiceRecord;
 }
@@ -232,7 +225,7 @@ export async function createVehicleRentalInvoice(
 ) {
   const saved = await rpcMutation(
     api.invoices.createVehicleRentalInvoice,
-    stripUndefined({ id, ...options }),
+    { id, ...options },
   );
   return saved as InvoiceRecord;
 }
@@ -266,10 +259,10 @@ export async function createDeliveryNote(
 ) {
   const saved = await rpcMutation(
     api.invoices.createDeliveryNote,
-    stripUndefined({
+    {
       id: saleId,
       ...options,
-    }),
+    },
   );
   return saved as InvoiceRecord;
 }
@@ -294,10 +287,10 @@ export async function createCreditNote(
 ) {
   const saved = await rpcMutation(
     api.invoices.createCreditNote,
-    stripUndefined({
+    {
       id,
       ...options,
-    }),
+    },
   );
   return saved as InvoiceRecord;
 }

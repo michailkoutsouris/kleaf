@@ -10,9 +10,13 @@ import type { RpcArgsOf } from "../../service/src/validation";
 
 export type { RpcName, RpcResult };
 
-/** What the window sends to the RPC `name`: its schema's input; rpcMutation adds the clientMutationId. */
+/**
+ * What the window sends to the RPC `name`: its schema's input; rpcMutation adds
+ * the clientMutationId. A passthrough schema's open index signature is left
+ * out, so only declared fields type-check (and `Omit` keeps them).
+ */
 export type RpcArgs<Name extends RpcName> = {
-  [K in keyof RpcArgsOf<Name> as K extends "clientMutationId" ? never : K]: RpcArgsOf<Name>[K];
+  [K in keyof RpcArgsOf<Name> as K extends "clientMutationId" ? never : string extends K ? never : K]: RpcArgsOf<Name>[K];
 };
 
 type Api = { [M in RpcModule]: { [F in RpcFunction<M>]: `${M}.${F}` } };

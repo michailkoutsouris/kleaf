@@ -135,7 +135,8 @@ describe("rpc-client transport", () => {
 
   it("sends a fresh clientMutationId with every write, whatever the caller passes", async () => {
     fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } }));
-    await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann", clientMutationId: "stale" });
+    const withStaleId = { id: "CUS-1", fullName: "Ann", clientMutationId: "stale" };
+    await rpcMutation(api.customers.upsertCustomer, withStaleId);
     await rpcMutation(api.customers.upsertCustomer, { id: "CUS-1", fullName: "Ann" });
     const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).clientMutationId);
     expect(sent[0]).not.toBe("stale");
