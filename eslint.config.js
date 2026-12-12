@@ -79,6 +79,14 @@ const FORMATS_SELECTORS = [
   "CallExpression[callee.object.name='Intl'][callee.property.name=/Format$|^DisplayNames$/]",
   "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
 ].map((selector) => ({ selector, message: FORMATS_MESSAGE }));
+// A date's shape is named once by its role (RECORD_DATE, TIME, DAY_HEADING, ... in lib/formats.ts),
+// so the same kind of date reads the same on every page. The ui/ primitives (the day picker) word their own.
+const DATE_PRESET_SELECTORS = [
+  {
+    selector: "CallExpression[callee.name='formatDate'] > ObjectExpression",
+    message: "Pass formatDate a named preset from src/lib/formats.ts (RECORD_DATE, RECORD_DATE_TIME, TIME, DAY_HEADING, ...), or add one there.",
+  },
+];
 
 // A failure is worded in one place (lib/errors.ts), never from error.message at the call site,
 // and a label beside its value is worded by the language ({{label}}: {{value}}).
@@ -254,7 +262,7 @@ export default tseslint.config(
     // Pages, dialogs and shared window code.
     files: ["src/**/*.{ts,tsx}"],
     ignores: [...UI, ...SHARED, "src/lib/formats.ts", ...TESTS],
-    rules: syntax(UI_STYLE_SELECTORS, TOKEN_SELECTORS, FORMATS_SELECTORS, WORDING_SELECTORS, TIME_ZONE_SELECTORS, COUNTRY_BRANCH_SELECTORS),
+    rules: syntax(UI_STYLE_SELECTORS, TOKEN_SELECTORS, FORMATS_SELECTORS, DATE_PRESET_SELECTORS, WORDING_SELECTORS, TIME_ZONE_SELECTORS, COUNTRY_BRANCH_SELECTORS),
   },
   {
     // The primitives are the homes of the shared styles, but format and word like the rest.

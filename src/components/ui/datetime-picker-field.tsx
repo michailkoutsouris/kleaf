@@ -13,7 +13,7 @@ import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, parseDateTimeValue, toDateValue } from "@/lib/formats";
+import { TIME, businessTodayDate, formatDate, parseDateTimeValue, toDateValue } from "@/lib/formats";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
@@ -439,7 +439,7 @@ function TimePickerField({
   const hour = match ? Number(match[1]) : null;
   const minute = match ? Number(match[2]) : null;
   const emit = (h: number, m: number) => onChange(`${pad(h)}:${pad(m)}`);
-  const shown = match ? formatDate(new Date(2000, 0, 1, hour ?? 0, minute ?? 0), { timeStyle: "short" }) : null;
+  const shown = match ? formatDate(new Date(2000, 0, 1, hour ?? 0, minute ?? 0), TIME) : null;
 
   return (
     <PickerFrame label={label} required={required} error={error} name={name} id={id} disabled={disabled} className={className}>

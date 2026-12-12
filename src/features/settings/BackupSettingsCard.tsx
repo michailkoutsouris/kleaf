@@ -5,7 +5,7 @@ import { FolderOpenIcon, ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@/com
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { toast } from "@/lib/toast";
 import { retryAction } from "@/lib/toast-actions";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { showRestoreScreen } from "@/lib/desktop";
 import { errorText, errorToast } from "@/lib/errors";
 import type { BackupRecord, BackupStatus, KleafDesktop } from "@/shared/desktop-contract";
@@ -14,7 +14,7 @@ import { AUTOMATIC_BACKUPS_KEPT } from "@/shared/business-file";
 
 function lastBackupText(last: BackupRecord | null) {
   if (!last) return t("No backup yet");
-  const when = formatDate(last.at, { dateStyle: "medium", timeStyle: "short" });
+  const when = formatDate(last.at, RECORD_DATE_TIME);
   const kind = last.automatic ? t("Automatic") : t("On demand");
   return last.ok
     ? `${t("Succeeded")} · ${when} (${kind})`

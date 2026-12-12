@@ -16,7 +16,7 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useModuleTab } from "@/lib/modules";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { formatDate, formatNumber } from "@/lib/formats";
+import { DAY_MONTH, formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "./official-job-titles";
@@ -127,7 +127,7 @@ const PersonnelPage = () => {
               items={metrics.endingSoon.map((person) => ({
                 key: person.id,
                 label: person.fullName,
-                detail: formatDate(person.endDate, { day: "numeric", month: "short" }),
+                detail: formatDate(person.endDate, DAY_MONTH),
               }))}
               icon={WarningCircleIcon}
             />

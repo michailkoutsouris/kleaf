@@ -3,7 +3,7 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { FieldSection } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -65,7 +65,7 @@ export function OrderHistory({ title, changes, label }: { title: string; changes
           ),
           value: (
             <span className="whitespace-nowrap font-normal text-muted-foreground">
-              {formatDate(change.at, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+              {formatDate(change.at, RECORD_DATE_TIME)}
             </span>
           ),
         }))}

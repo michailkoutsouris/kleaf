@@ -5,14 +5,14 @@ import { Button } from "@/components/ui/button";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { BugIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";
 import { APP_VERSION } from "@/lib/version";
 
 function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
   if (!lastCheck) return t("Never");
-  const when = formatDate(lastCheck.at, { dateStyle: "medium", timeStyle: "short" });
+  const when = formatDate(lastCheck.at, RECORD_DATE_TIME);
   return lastCheck.ok ? when : `${t("Failed")} · ${when}`;
 }
 

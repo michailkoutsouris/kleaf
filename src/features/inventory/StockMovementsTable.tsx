@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { NUMERIC_DATE, formatDate as formatLocaleDate, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate, formatNumber, useDisplayMemo } from "@/lib/formats";
 import type { InventoryStockMovement } from "./inventory-storage";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
@@ -36,10 +36,6 @@ const getMovementBadge = (type: string) => (
   <VocabularyBadge vocabulary={STOCK_MOVEMENT_TYPE} value={type} />
 );
 
-const formatDate = (dateString: string | undefined) => {
-  if (!dateString) return "-";
-  return formatLocaleDate(dateString, { ...NUMERIC_DATE, hour: "2-digit", minute: "2-digit" });
-};
 
 
 const getMovementDirection = (movement: InventoryStockMovement) => {
@@ -81,7 +77,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
       {
         id: "date",
         accessorKey: "createdAt",
-        cell: ({ row }) => <DataTableDateText>{formatDate(row.original.createdAt)}</DataTableDateText>,
+        cell: ({ row }) => <DataTableDateText>{formatDate(row.original.createdAt, RECORD_DATE_TIME)}</DataTableDateText>,
         meta: {
           label: t("Date"),
           variant: "text",

@@ -205,7 +205,10 @@ Read before you change anything:
   `weekStartsOn`, `countryName`, `formatMoney`). `formatDate` never throws: a
   missing or invalid date prints "—", so callers need no try/catch around it.
   There is one API, no per-domain wrappers: a record's date is
-  `formatDate(value, RECORD_DATE)` (`RECORD_DATE_TIME` with its time), an
+  `formatDate(value, RECORD_DATE)` (`RECORD_DATE_TIME` with its time; every
+  date shape is a named preset there, `TIME`, `DAY_HEADING`, `DAY_MONTH`,
+  `WEEKDAY_DAY`, `NUMERIC_DATE`, `CHART_DAY`/`CHART_MONTH`, and lint refuses an
+  inline options object; a list's day heading is `businessDayTitle`), an
   amount `formatMoney(amount, currency)` or `useBusinessCurrency().formatAmount`
   in the business currency, and a CSV amount `csvAmount(amount, currency)` (a
   plain number in the currency's decimals, never `toFixed(2)`). A length of
@@ -2013,8 +2016,9 @@ the Sales page is `src/features/sales/SalesPage.tsx`.
 the business time zone, countries and phones, NACE sections, tax, currencies,
 document wording, the enum definitions and status machines, the schedule
 rules, register-closure warnings, public ids (`public-ids.ts`: alphabet,
-prefixes, normalizers), money rounding (`roundMoney` in `tax-engine.ts`, the
-one two-decimal rounder) and the shared limits (`MONEY_MAX` in `currency.ts`,
+prefixes, normalizers), rounding (`rounding.ts`: `roundTo`, the one
+half-away-from-zero rounder, and `roundMoney` for two decimals, imported
+under those names) and the shared limits (`MONEY_MAX` in `currency.ts`,
 which `MoneyInput` applies by default and the service's `money`/`amount`
 argument rules read; quantities and computed totals keep the wider `quantity`
 rule, rates and discounts the `percent` one, all in `service/src/validation/common.ts`; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;

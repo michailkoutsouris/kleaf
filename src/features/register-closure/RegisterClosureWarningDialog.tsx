@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldSection } from "@/components/ui/field";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { WarningIcon, PencilIcon, XIcon } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
@@ -71,7 +71,7 @@ const RegisterClosureWarningDialog = ({
       open={open}
       onClose={onClose}
       title={t("Reconciliation Warnings")}
-      description={formatDate(closure.date, { dateStyle: "long" })}
+      description={formatDate(closure.date, RECORD_DATE)}
       size="md"
       allowDismiss
     >

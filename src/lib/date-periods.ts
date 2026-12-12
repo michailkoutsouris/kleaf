@@ -2,7 +2,9 @@
 // days"), each declared once. A range is business dates, both ends kept,
 // counted from the business day; "Last N days" includes today, and a week is
 // the calendar week from the locale's first day (calendarWeek).
-import { addDays, addMonths, calendarWeek } from "@/shared/business-dates";
+import { addDays, addMonths, calendarWeek, dateInTimeZone } from "@/shared/business-dates";
+import { DAY_HEADING, formatDate } from "./formats";
+import { t } from "./i18n";
 
 export interface DatePeriod {
   /** A translation key. */
@@ -34,3 +36,11 @@ export const DATE_PERIODS = {
   "6m": lastMonths("Last 6 months", 6),
   "1y": lastMonths("Last year", 12),
 } satisfies Record<string, DatePeriod>;
+
+/** A list's heading for a business day (YYYY-MM-DD): "Today", "Yesterday", else the day in full. */
+export function businessDayTitle(day: string, timeZone: string): string {
+  const today = dateInTimeZone(timeZone);
+  if (day === today) return t("Today");
+  if (day === addDays(today, -1)) return t("Yesterday");
+  return formatDate(day, DAY_HEADING);
+}

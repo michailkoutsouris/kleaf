@@ -23,7 +23,7 @@ import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "./appointment-scheduling";
-import { addLocalDays, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { DAY_HEADING, DAY_MONTH, RECORD_DATE, WEEKDAY_DAY, addLocalDays, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { getLanguage, t, useLanguage } from "@/lib/i18n";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
@@ -850,11 +850,7 @@ function ScheduleGrid({
                 {showsSeveralDays ? (
                   // The week view's columns are one person's days: the chip above says whose.
                   <strong>
-                    {formatDate(column.date, {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                    })}
+                    {formatDate(column.date, WEEKDAY_DAY)}
                   </strong>
                 ) : (
                   <>
@@ -1334,11 +1330,11 @@ export function AppointmentSchedule({
 
   const dateLabel =
     view === "week"
-      ? `${formatDate(startOfLocalWeek(date), { day: "numeric", month: "short" })} – ${formatDate(
+      ? `${formatDate(startOfLocalWeek(date), DAY_MONTH)} – ${formatDate(
           addLocalDays(startOfLocalWeek(date), 6),
-          { day: "numeric", month: "short", year: "numeric" },
+          RECORD_DATE,
         )}`
-      : formatDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      : formatDate(date, DAY_HEADING);
 
   return (
     <div className="space-y-4">

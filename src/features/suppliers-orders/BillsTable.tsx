@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/data-table-content";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { dateValueOf, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { NUMERIC_DATE, dateValueOf, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill } from "./purchase-orders-storage";
@@ -80,11 +80,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
     () => (rawDate: string) => {
       const parsedDate = dateValueOf(rawDate);
       if (!parsedDate) return "-";
-      return formatDate(new Date(`${parsedDate}T00:00:00`), {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-      });
+      return formatDate(new Date(`${parsedDate}T00:00:00`), NUMERIC_DATE);
     },
     [],
   );

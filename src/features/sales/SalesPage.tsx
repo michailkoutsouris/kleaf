@@ -25,7 +25,7 @@ import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { CHART_DAY, businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -101,7 +101,7 @@ const SalesPage = () => {
   );
   const vatSummary = pageData?.vat.quarters[vatQuarter - 1] ?? { lines: 0, net: 0, vat: 0, gross: 0, days: [] };
   const vatDailySeries = vatSummary.days.map(({ date, total }) => ({
-    label: formatDate(`${date}T00:00:00`, { day: "2-digit", month: "2-digit" }),
+    label: formatDate(`${date}T00:00:00`, CHART_DAY),
     total,
   }));
 

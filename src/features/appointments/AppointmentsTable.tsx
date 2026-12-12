@@ -21,7 +21,7 @@ import { StatusSelect } from "@/components/ui/status-select";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/features/personnel/personnel-storage";
@@ -140,7 +140,7 @@ export default function AppointmentsTable({
           const date = new Date(row.original.scheduledStart);
           return (
             <DataTableDateText className="text-foreground">
-              {Number.isNaN(date.getTime()) ? row.original.scheduledStart : formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
+              {Number.isNaN(date.getTime()) ? row.original.scheduledStart : formatDate(date, RECORD_DATE_TIME)}
             </DataTableDateText>
           );
         },

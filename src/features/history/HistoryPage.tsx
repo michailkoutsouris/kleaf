@@ -24,7 +24,8 @@ import { rpcQuery } from "@/lib/rpc-client";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { reverseActivity } from "./history-storage";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessDate, formatDate, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
+import { TIME, businessDate, formatDate, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
+import { businessDayTitle } from "@/lib/date-periods";
 import { labelValue, t } from "@/lib/i18n";
 import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
@@ -138,13 +139,6 @@ const changeSourceLabel = (source: string | null) => {
   if (source === "desktop") return t("Desktop app");
   const agent = changeSourceAgent(source);
   return agent ? `MCP: ${agent}` : t("Unknown");
-};
-
-/** "Today", "Yesterday" or the day in full, for a business-day key (YYYY-MM-DD). */
-const dayLabel = (day: string, timeZone: string) => {
-  if (day === businessDate(Date.now(), timeZone)) return t("Today");
-  if (day === businessDate(Date.now() - 86_400_000, timeZone)) return t("Yesterday");
-  return formatDate(`${day}T12:00:00`, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
 
 const HistoryPage = () => {
@@ -339,7 +333,7 @@ const HistoryPage = () => {
               className="shrink-0 text-right text-xs tabular-nums text-muted-foreground"
             >
               {/* The day is the heading above; the row gives the time. */}
-              {formatDate(entry.createdAt, { timeStyle: "short" })}
+              {formatDate(entry.createdAt, TIME)}
             </time>
           </RowMain>
 
@@ -433,7 +427,7 @@ const HistoryPage = () => {
           days.map(({ day, entries: dayEntries }) => (
             <section key={day} aria-labelledby={`history-day-${day}`} className="space-y-1.5">
               <h2 id={`history-day-${day}`} className="kleaf-eyebrow px-[var(--radius-lg)]">
-                {dayLabel(day, timeZone)}
+                {businessDayTitle(day, timeZone)}
               </h2>
               <Card className="overflow-hidden">
                 <InsetList bare>{dayEntries.map(renderEntry)}</InsetList>

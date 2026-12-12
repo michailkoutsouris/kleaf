@@ -14,7 +14,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from "./calendar-events";
 import { deleteCalendarEvent } from "./calendar-storage";
-import { formatDate } from "@/lib/formats";
+import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
 
@@ -24,12 +24,7 @@ function formatEventDate(value: string | undefined, allDay: boolean) {
   if (Number.isNaN(date.getTime())) {
     return value;
   }
-  return formatDate(date, {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    ...(allDay ? {} : { hour: "2-digit", minute: "2-digit" }),
-  });
+  return formatDate(date, allDay ? RECORD_DATE : RECORD_DATE_TIME);
 }
 
 /** One event, read-only: when and where it is, the record it came from, and (for the owner's own events) Edit and Delete. */

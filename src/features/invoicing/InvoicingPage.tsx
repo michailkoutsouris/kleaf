@@ -29,7 +29,7 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import { useBusiness, useBusinessCurrency, useSettings } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { DAY_MONTH, businessToday, formatDate, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -493,7 +493,7 @@ const InvoicingPage = () => {
               items={metrics.drafts.map((invoice) => ({
                 key: invoice.publicId,
                 label: invoice.customerSnapshot.name || "—",
-                detail: formatDate(invoice.issueDate, { day: "numeric", month: "short" }),
+                detail: formatDate(invoice.issueDate, DAY_MONTH),
               }))}
               icon={FileTextIcon}
               onSelect={() => invoiceTable.resetColumnFilters()}

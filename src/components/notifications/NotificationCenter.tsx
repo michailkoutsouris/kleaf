@@ -11,8 +11,9 @@ import { TONE_TEXT } from "@/components/ui/tone";
 import { errorToast } from "@/lib/errors";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
-import { formatDate, formatTimeAgo } from "@/lib/formats";
-import { addDays, dateInTimeZone } from "@/shared/business-dates";
+import { RECORD_DATE_TIME, TIME, formatDate, formatTimeAgo } from "@/lib/formats";
+import { businessDayTitle } from "@/lib/date-periods";
+import { dateInTimeZone } from "@/shared/business-dates";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
 import {
@@ -35,15 +36,6 @@ const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string 
 
 /** A notification's business date ("YYYY-MM-DD"): the panel groups by the business's days. */
 const dayKey = (ms: number, timeZone: string) => dateInTimeZone(timeZone, ms);
-
-/** "Today", "Yesterday", else the date (with the year once it is another year's). */
-function dayTitle(day: string, timeZone: string) {
-  const today = dateInTimeZone(timeZone);
-  if (day === today) return t("Today");
-  if (day === addDays(today, -1)) return t("Yesterday");
-  const sameYear = day.slice(0, 4) === today.slice(0, 4);
-  return formatDate(`${day}T00:00:00`, { weekday: "long", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
-}
 
 const failed = (error: unknown) => errorToast(t("Couldn't save changes"), error);
 
@@ -176,7 +168,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
               return (
                 <section key={id} aria-labelledby={id} className="px-2 pb-2">
                   <h3 id={id} className="kleaf-group-label px-3 pb-1 pt-3">
-                    {dayTitle(key, timeZone)}
+                    {businessDayTitle(key, timeZone)}
                   </h3>
                   <ul>
                     {day.map((row) => {
@@ -205,10 +197,10 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                               </p>
                               <time
                                 dateTime={new Date(row.createdAt).toISOString()}
-                                title={formatDate(row.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+                                title={formatDate(row.createdAt, RECORD_DATE_TIME)}
                                 className="shrink-0 text-xs leading-5 tabular-nums text-muted-foreground"
                               >
-                                {today ? formatTimeAgo(row.createdAt) : formatDate(row.createdAt, { timeStyle: "short" })}
+                                {today ? formatTimeAgo(row.createdAt) : formatDate(row.createdAt, TIME)}
                               </time>
                               {/* Centred on the title's first line (20px) however many it wraps to. */}
                               <Button

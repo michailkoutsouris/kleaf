@@ -7,7 +7,7 @@ import { PickerFrame, type PickerFieldProps } from "@/components/ui/field";
 import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, parseDateValue, toDateValue } from "@/lib/formats";
+import { RECORD_DATE, businessTodayDate, formatDate, parseDateValue, toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 
 /** Two date values ("YYYY-MM-DD"), either missing while the range is half picked. */
@@ -55,7 +55,7 @@ export function DateRangePicker({
 
   const part = (s?: string) => {
     const date = parseDateValue(s);
-    return date ? formatDate(date, { dateStyle: "medium" }) : "…";
+    return date ? formatDate(date, RECORD_DATE) : "…";
   };
   const text = hasValue ? `${part(value.from)} – ${part(value.to)}` : placeholder || t("Date range");
 

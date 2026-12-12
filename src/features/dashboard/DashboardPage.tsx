@@ -25,7 +25,7 @@ import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/s
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, businessTodayDate, CHART_DAY, CHART_MONTH, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
+import { CHART_DAY, CHART_MONTH, DAY_HEADING, businessToday, businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
 import { addMonths, daysBetween, hourInTimeZone } from "@/shared/business-dates";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -206,7 +206,7 @@ const DashboardPage = () => {
         <>
           <SectionHeader
             title={greeting}
-            description={formatDate(businessTodayDate(timeZone), { weekday: "long", day: "numeric", month: "long" })}
+            description={formatDate(businessTodayDate(timeZone), DAY_HEADING)}
           />
 
           {!hasAnyData ? (

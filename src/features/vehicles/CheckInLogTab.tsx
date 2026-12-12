@@ -21,7 +21,7 @@ import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phospho
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDate, useDisplayMemo } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
@@ -42,7 +42,7 @@ const MAX = maxLengths(checkInEntrySchema);
 const ENTRY_TYPE = defineVocabulary(CHECK_IN_ENTRY_TYPES.entries);
 
 const formatWhen = (ms?: number | null) =>
-  ms ? formatDate(ms, { dateStyle: "short", timeStyle: "short" }) : null;
+  ms ? formatDate(ms, RECORD_DATE_TIME) : null;
 
 /**
  * The vehicle check-in log (Vehicles page): each vehicle's arrival and

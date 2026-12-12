@@ -8,7 +8,7 @@ import { InsetList, ListRow } from "@/components/ui/list";
 import { CalendarXIcon, PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
 import { SettingsEmptyState, SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
-import { formatDate, parseDateValue } from "@/lib/formats";
+import { RECORD_DATE, formatDate, parseDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
@@ -20,7 +20,7 @@ type Props = {
   onEdit: (entry: StaffAvailabilityRecord) => void;
 };
 
-const dateLabel = (value: string) => formatDate(parseDateValue(value), { dateStyle: "medium" });
+const dateLabel = (value: string) => formatDate(parseDateValue(value), RECORD_DATE);
 
 /** One line of what an entry is: its dates, how it repeats, its hours, its note. */
 function entrySummary(entry: StaffAvailabilityRecord) {

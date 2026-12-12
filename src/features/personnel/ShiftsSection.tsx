@@ -20,7 +20,7 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { addLocalDays, businessToday, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
+import { WEEKDAY_DAY, addLocalDays, businessToday, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -154,7 +154,7 @@ export function ShiftsSection({
     }
   };
 
-  const day = (value: string) => formatDate(new Date(`${value}T12:00:00`), { weekday: "short", day: "numeric", month: "short" });
+  const day = (value: string) => formatDate(new Date(`${value}T12:00:00`), WEEKDAY_DAY);
 
   return (
     <section className="space-y-4">

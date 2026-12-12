@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessTodayDate, formatDate, timeZoneNames } from "@/lib/formats";
+import { DAY_HEADING, businessTodayDate, formatDate, timeZoneNames } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { saveBusinessTimeZone } from "./settings-storage";
 import { useSave } from "@/hooks/use-save";
@@ -33,7 +33,7 @@ export function BusinessTimeZoneSettingsCard() {
           description={
             <>
               {t("Today in this time zone:")}{" "}
-              <span className="tabular-nums">{formatDate(businessTodayDate(current), { dateStyle: "full" })}</span>
+              <span className="tabular-nums">{formatDate(businessTodayDate(current), DAY_HEADING)}</span>
             </>
           }
         >

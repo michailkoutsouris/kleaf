@@ -10,7 +10,7 @@ import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addLeadActivity, type LeadRecord } from "./crm-storage";
-import { formatDate, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
+import { RECORD_DATE_TIME, formatDate, parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -152,7 +152,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
             <div className="flex items-center justify-between gap-2">
               <VocabularyBadge vocabulary={LEAD_ACTIVITY} value={activity.kind} />
               <span className="text-xs tabular-nums text-muted-foreground">
-                {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
+                {formatDate(activity.happenedAt, RECORD_DATE_TIME)}
               </span>
             </div>
             {activity.body ? <p className="mt-1">{activity.body}</p> : null}

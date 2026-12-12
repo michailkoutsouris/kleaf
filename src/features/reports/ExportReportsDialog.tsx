@@ -8,7 +8,7 @@ import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
 import { downloadCsv } from "@/lib/csv-export";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, csvAmount, formatDate } from "@/lib/formats";
+import { RECORD_DATE_TIME, businessToday, csvAmount, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { rpcQuery } from "@/lib/rpc-client";
 import {
@@ -88,7 +88,7 @@ export function ExportReportsDialog({
           const rows = results[i].rows;
           return {
             title: report.name,
-            generatedAt: formatDate(new Date(), { dateStyle: "medium", timeStyle: "short" }),
+            generatedAt: formatDate(new Date(), RECORD_DATE_TIME),
             meta: d.meta,
             groupHeader: d.groupHeader,
             valueHeader: d.valueHeader,

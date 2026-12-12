@@ -207,6 +207,18 @@ export const RECORD_DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
 /** A record's date and time: "25 Nov 2026, 14:30". */
 export const RECORD_DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
+/** A time of day: "14:30". */
+export const TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
+
+/** A day as a heading, in full: "Wednesday 25 November 2026". */
+export const DAY_HEADING: Intl.DateTimeFormatOptions = { dateStyle: "full" };
+
+/** A day and month in a list's detail or a range's start: "25 Nov". */
+export const DAY_MONTH: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+
+/** A day in a column or row header: "Wed 25 Nov". */
+export const WEEKDAY_DAY: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" };
+
 /**
  * A date, time or both (by `options`) in the format locale; "—" when there is
  * none. `locale` is only for a business document, as for formatNumber.
