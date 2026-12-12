@@ -4,7 +4,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowClockwiseIcon, WarningCircleIcon } from "@/components/ui/phosphor-icons";
+import { ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { TONE_ICON, TONE_TEXT } from "@/components/ui/tone";
 import { Text } from "@/components/ui/typography";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -93,7 +94,7 @@ const ErrorState = ({
     role="alert"
     density="compact"
     className={cn("py-8", className)}
-    icon={<WarningCircleIcon className="text-destructive" />}
+    icon={<TONE_ICON.danger className={TONE_TEXT.danger} />}
     title={title}
     description={message}
     action={

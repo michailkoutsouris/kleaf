@@ -1,4 +1,8 @@
+import type { ComponentType } from "react";
+
+import { CheckCircleIcon, CircleIcon, InfoIcon, WarningCircleIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import type { Tone } from "@/shared/vocabulary";
+import type { NotificationKind } from "@/shared/vocabularies";
 
 /**
  * The colours of a Tone (src/shared/vocabulary.ts: what a colour means, a
@@ -32,4 +36,26 @@ export const TONE_FILL: Record<Tone, string> = {
   success: "bg-success-solid",
   warning: "bg-warning-solid",
   danger: "bg-destructive",
+};
+
+export type ToneIcon = ComponentType<{ className?: string }>;
+
+/**
+ * The glyph of a tone, so a badge, a toast, its notification-centre entry,
+ * an inline notice and an error state all mark the same status alike.
+ */
+export const TONE_ICON: Record<Tone, ToneIcon> = {
+  neutral: CircleIcon,
+  info: InfoIcon,
+  success: CheckCircleIcon,
+  warning: WarningIcon,
+  danger: WarningCircleIcon,
+};
+
+/** The tone a toast or notification of a kind is shown in. */
+export const NOTIFICATION_TONE: Record<NotificationKind, Tone> = {
+  success: "success",
+  error: "danger",
+  warning: "warning",
+  info: "info",
 };

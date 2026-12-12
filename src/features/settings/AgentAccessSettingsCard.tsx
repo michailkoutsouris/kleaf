@@ -17,7 +17,7 @@ import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -340,7 +340,6 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
     <FormDialogShell open onClose={onClose} title={setup ? t("Set up MCP") : t("Create agent grant")} size="md">
       <div className="space-y-4">
         <Alert tone="danger" role="note">
-          <WarningIcon aria-hidden />
           <AlertDescription>
             {t(
             "The agent decides what it does with the data it reads, including sending it to an online AI service. Create a grant only for an agent you trust with the parts of this business file you switch on for it.",
@@ -465,7 +464,9 @@ function ConnectSections({
               )}
             </p>
             <Alert tone="warning" role="note">
-              {t("The token and the MCP setup then stay in that chat for as long as it is kept. Use this only with an agent whose chats stay private to you.")}
+              <AlertDescription>
+                {t("The token and the MCP setup then stay in that chat for as long as it is kept. Use this only with an agent whose chats stay private to you.")}
+              </AlertDescription>
             </Alert>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => void copy(prompt)}>

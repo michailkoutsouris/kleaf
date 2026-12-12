@@ -27,7 +27,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { WarningCircleIcon, ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockIcon, PlusIcon, ArrowCounterClockwiseIcon, LockOpenIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockIcon, PlusIcon, ArrowCounterClockwiseIcon, LockOpenIcon } from "@/components/ui/phosphor-icons";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StepProgress } from "@/components/ui/steps";
 import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
@@ -403,7 +403,6 @@ function ScreenContent({
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
     <Alert tone="danger">
-      <WarningCircleIcon aria-hidden="true" />
       <AlertDescription>{text}</AlertDescription>
     </Alert>
   ) : null;

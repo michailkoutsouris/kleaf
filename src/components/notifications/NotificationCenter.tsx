@@ -3,11 +3,11 @@ import { useNavigate } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { WarningCircleIcon, WarningIcon, BellIcon, ChecksIcon, CheckCircleIcon, InfoIcon, ArrowClockwiseIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, BellIcon, ChecksIcon, ArrowClockwiseIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { TONE_TEXT } from "@/components/ui/tone";
+import { NOTIFICATION_TONE, TONE_ICON, TONE_TEXT } from "@/components/ui/tone";
 import { errorToast } from "@/lib/errors";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
@@ -22,17 +22,11 @@ import {
   markNotificationsRead,
   type NotificationRecord,
 } from "@/lib/notifications-storage";
-import type { NotificationKind } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { cn } from "@/lib/utils";
 
-const KIND: Record<NotificationKind, { icon: typeof InfoIcon; className: string }> = {
-  success: { icon: CheckCircleIcon, className: TONE_TEXT.success },
-  error: { icon: WarningCircleIcon, className: TONE_TEXT.danger },
-  warning: { icon: WarningIcon, className: TONE_TEXT.warning },
-  info: { icon: InfoIcon, className: TONE_TEXT.neutral },
-};
+
 
 /** A notification's business date ("YYYY-MM-DD"): the panel groups by the business's days. */
 const dayKey = (ms: number, timeZone: string) => dateInTimeZone(timeZone, ms);
@@ -164,8 +158,8 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                   </h3>
                   <ul>
                     {day.map((row) => {
-                      const kind = KIND[row.kind] ?? KIND.info;
-                      const Icon = kind.icon;
+                      const tone = NOTIFICATION_TONE[row.kind] ?? "info";
+                      const Icon = TONE_ICON[tone];
                       const body = row.attention ? formatAttentionDetail(row.attention) : row.body;
                       return (
                         <li
@@ -179,7 +173,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                             {row.readAt ? null : (
                               <span aria-hidden="true" className="absolute -left-3 size-1.5 rounded-full bg-primary" />
                             )}
-                            <Icon aria-hidden="true" className={cn("size-4", kind.className)} />
+                            <Icon aria-hidden="true" className={cn("size-4", TONE_TEXT[tone])} />
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-2">

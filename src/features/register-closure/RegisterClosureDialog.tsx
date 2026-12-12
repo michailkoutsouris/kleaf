@@ -18,7 +18,6 @@ import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { WarningIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "./register-closures-storage";
 import {
   computeClosureWarnings,
@@ -466,7 +465,6 @@ const RegisterClosureDialog = ({
         >
           {liveWarnings.length > 0 ? (
             <Alert tone="warning" role="note">
-              <WarningIcon aria-hidden />
               <AlertDescription>
                 {t("Saving will record {{count}} reconciliation warnings", { count: liveWarnings.length })}
               </AlertDescription>

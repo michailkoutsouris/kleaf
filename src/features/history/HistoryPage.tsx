@@ -13,7 +13,7 @@ import {
   type FilterValues,
 } from "@/components/ui/data-table/data-table-toolbar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { ArrowCounterClockwiseIcon, PencilIcon, PlusCircleIcon, TrashIcon, MonitorIcon } from "@/components/ui/phosphor-icons";
 import { PageSkeleton, LinesSkeleton } from "@/components/ui/skeleton";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
@@ -446,7 +446,6 @@ const HistoryPage = () => {
           <LinesSkeleton count={2} />
         ) : blocked ? (
           <Alert tone="warning" role="note">
-            <WarningIcon />
             <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
             <DependentsList rows={analysis?.blockers ?? []} />
             <p className="mt-2 text-xs text-muted-foreground">

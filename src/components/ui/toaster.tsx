@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Toaster as SileoToaster, sileo, type SileoState } from "sileo";
 
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { WarningIcon, CheckIcon, InfoIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { TONE_ICON } from "@/components/ui/tone";
 import { t } from "@/lib/i18n";
 import { connectToastViewport, type ShownToast, type ToastAction } from "@/lib/toast";
 
@@ -60,11 +60,11 @@ const show = ({ id, kind, title, description, actions, duration }: ShownToast) =
 };
 
 const ICONS: Record<SileoState, ComponentType<{ className?: string }>> = {
-  success: CheckIcon,
-  error: XIcon,
-  warning: WarningIcon,
-  info: InfoIcon,
-  action: InfoIcon,
+  success: TONE_ICON.success,
+  error: TONE_ICON.danger,
+  warning: TONE_ICON.warning,
+  info: TONE_ICON.info,
+  action: TONE_ICON.info,
   loading: LoadingSpinner,
 };
 

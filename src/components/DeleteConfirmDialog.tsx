@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { WarningIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon } from "@/components/ui/phosphor-icons";
 import { ErrorState } from "@/components/ui/state";
 import { errorText } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
@@ -109,7 +109,6 @@ const DeleteConfirmDialog = ({
 
       {hasManual ? (
         <Alert tone="warning" role="note">
-          <WarningIcon />
           <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
           <DependentsList rows={manual} />
         </Alert>

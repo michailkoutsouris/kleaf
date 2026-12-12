@@ -1,7 +1,6 @@
 import * as React from "react";
 
-import { WarningIcon, CheckCircleIcon, CircleIcon, ProhibitIcon, InfoIcon } from "@/components/ui/phosphor-icons";
-import { TONE_TINT, type Tone } from "@/components/ui/tone";
+import { TONE_ICON, TONE_TINT, type Tone, type ToneIcon } from "@/components/ui/tone";
 import { cn } from "@/lib/utils";
 
 /* THE status/label chip: a 4px tinted chip in a `Tone` (ui/tone.ts, the
@@ -13,16 +12,7 @@ import { cn } from "@/lib/utils";
 const BADGE_CLASS =
   "inline-flex select-none items-center gap-1 whitespace-nowrap rounded-sm border border-transparent px-1.5 py-0.5 text-xs font-medium leading-[1.15rem] transition-colors duration-fast ease-kleaf [&_svg]:size-3 [&_svg]:shrink-0";
 
-type BadgeIcon = React.ComponentType<{ className?: string }>;
-
-/** Per-tone default glyphs so every badge reads icon + label. */
-const TONE_ICONS: Record<Tone, BadgeIcon> = {
-  info: InfoIcon,
-  neutral: CircleIcon,
-  danger: ProhibitIcon,
-  success: CheckCircleIcon,
-  warning: WarningIcon,
-};
+type BadgeIcon = ToneIcon;
 
 interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
   /** What the badge's status means; `info` (the accent) by default. */
@@ -34,7 +24,7 @@ interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
   ({ className, tone = "info", icon, children, ...props }, ref) => {
-    const IconComponent = icon === null ? null : (icon ?? TONE_ICONS[tone]);
+    const IconComponent = icon === null ? null : (icon ?? TONE_ICON[tone]);
     return (
       <div ref={ref} className={cn(BADGE_CLASS, TONE_TINT[tone], className)} {...props}>
         {IconComponent ? <IconComponent aria-hidden="true" /> : null}

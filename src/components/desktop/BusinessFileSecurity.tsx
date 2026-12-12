@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { CheckIcon, EyeIcon, KeyIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, KeyIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
@@ -338,7 +338,6 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 
   const warning = (
     <Alert tone="danger" role="note">
-      <WarningIcon aria-hidden />
       <AlertDescription>
         {t(
         "Anyone who has this key can read your business file without the passphrase. Changing the passphrase does not change this key.",
@@ -403,7 +402,6 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
     <FormDialogShell open onClose={onClose} title={t("Remember on this computer")} size="md">
       <div className="space-y-4">
         <Alert tone="danger" role="note">
-          <WarningIcon aria-hidden />
           <AlertDescription>
             {t(
             "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.",
