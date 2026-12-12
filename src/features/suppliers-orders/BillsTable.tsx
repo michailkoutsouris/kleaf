@@ -3,7 +3,8 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, WalletIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import { BillDetailDialog } from "./BillDetailDialog";
-import { PAYMENT_STATUS, BillStatusBadge, PaymentMenu } from "./OrderPayment";
+import { BillStatusBadge, PaymentMenu } from "./OrderPayment";
+import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";

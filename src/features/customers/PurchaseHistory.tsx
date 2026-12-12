@@ -19,7 +19,7 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate } from "@/lib/formats";
-import { PAYMENT_METHOD } from "@/features/sales/sale-payment";
+import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { customerDisplayName } from "@/shared/customer-name";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */

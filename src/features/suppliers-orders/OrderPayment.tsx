@@ -13,16 +13,12 @@ import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { defineVocabulary } from "@/lib/vocabulary";
 import { savePayment, type Bill, type PurchaseOrder } from "./purchase-orders-storage";
 import { formatMoney } from "@/lib/formats";
-import { PAYMENT_STATUSES } from "@/shared/vocabularies";
+import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { errorToast } from "@/lib/errors";
 
 type BillStatus = Bill["status"];
-
-/** How a payment status reads everywhere: expenses, orders and sales. */
-export const PAYMENT_STATUS = defineVocabulary(PAYMENT_STATUSES.entries);
 
 export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
   <Badge tone={PAYMENT_STATUS.tone(status)}>{PAYMENT_STATUS.label(status)}</Badge>

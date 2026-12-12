@@ -24,8 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PAYMENT_METHOD } from "./sale-payment";
-import { PAYMENT_STATUS } from "@/features/suppliers-orders/OrderPayment";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
