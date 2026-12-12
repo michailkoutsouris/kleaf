@@ -4,7 +4,7 @@
 import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 
 import { desktop } from "@/lib/desktop";
-import { currentLanguage as getLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
+import { currentLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { COUNTRY_PRESETS } from "@/shared/country-presets";
@@ -39,7 +39,7 @@ export const FORMAT_LOCALES: readonly string[] = [
 
 /** A locale's name in the interface language, e.g. "German (Austria)". */
 export const localeName = (locale: string): string =>
-  new Intl.DisplayNames([getLanguage()], { type: "language", languageDisplay: "standard" }).of(locale) ?? locale;
+  new Intl.DisplayNames([currentLanguage()], { type: "language", languageDisplay: "standard" }).of(locale) ?? locale;
 
 /** The locale chosen in Settings, or null to follow the computer. */
 let override: { stored: string | null; locale: string | null } | undefined;
@@ -141,7 +141,7 @@ export const weekdayName = (isoDay: number, width: "long" | "short" = "long"): s
   formatDate(new Date(2024, 0, isoDay), { weekday: width });
 
 /** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
-export const countryName = (alpha2: string): string | undefined => regionName(alpha2, getLanguage());
+export const countryName = (alpha2: string): string | undefined => regionName(alpha2, currentLanguage());
 
 const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
 
@@ -238,8 +238,8 @@ export function formatDate(value: Date | string | number | null | undefined, opt
 export function formatDuration(minutes: number, unitDisplay: "long" | "short" | "narrow" = "long"): string {
   const hours = minutes / 60;
   return minutes > 0 && Number.isInteger(hours)
-    ? formatNumber(hours, { style: "unit", unit: "hour", unitDisplay }, getLanguage())
-    : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay }, getLanguage());
+    ? formatNumber(hours, { style: "unit", unit: "hour", unitDisplay }, currentLanguage())
+    : formatNumber(minutes, { style: "unit", unit: "minute", unitDisplay }, currentLanguage());
 }
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

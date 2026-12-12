@@ -16,7 +16,8 @@ import {
   type StaffWorkingHours,
 } from "./appointment-scheduling";
 import { weekdayName, weekdaysInOrder } from "@/lib/formats";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { updatePersonnel, type Personnel } from "@/features/personnel/personnel-storage";
 import { CheckboxRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
@@ -44,7 +45,7 @@ export function StaffWorkingHoursSection({
     }
     setExpandedId(person.id);
     setHours(normalizeStaffWorkingHours(person.workingHours));
-    setColor(staffDisplay(person, getLanguage()).color);
+    setColor(staffDisplay(person, currentLanguage()).color);
   };
 
   const updateDay = (

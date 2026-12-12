@@ -24,7 +24,8 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "./appointment-scheduling";
 import { DAY_HEADING, DAY_MONTH, RECORD_DATE, WEEKDAY_DAY, addLocalDays, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
-import { getLanguage, t, useLanguage } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import type { LocationRecord } from "@/features/locations/locations-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
@@ -242,7 +243,7 @@ function AppointmentCard({
     MIN_EVENT_HEIGHT,
     duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
   );
-  const color = staffDisplay(person, getLanguage()).color;
+  const color = staffDisplay(person, currentLanguage()).color;
   const { formatAmount } = useBusinessCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
   const draggable = interactionMode === "appointment";

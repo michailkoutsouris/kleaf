@@ -4,7 +4,8 @@ import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCountryDisplayName } from "@/shared/country";
 import type { InventorySupplier, InventorySupplierType } from "./suppliers-storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS as PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ export const SUPPLIER_PAYMENT_METHOD = defineVocabulary(SUPPLIER_PAYMENT_METHODS
 
 /** "City, Country", or nothing when neither is recorded. */
 function getSupplierLocation(supplier: InventorySupplier) {
-  return [supplier.city, formatCountryDisplayName(supplier.country, getLanguage())].filter(Boolean).join(", ");
+  return [supplier.city, formatCountryDisplayName(supplier.country, currentLanguage())].filter(Boolean).join(", ");
 }
 
 interface SupplierTypeBadgeProps {

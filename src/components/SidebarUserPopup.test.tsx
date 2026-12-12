@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import SidebarUserPopup from "@/components/SidebarUserPopup";
-import { getLanguage, LANGUAGES } from "@/lib/i18n";
+import { LANGUAGES } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { setPreference } from "@/lib/preferences";
 import { preferenceKey } from "@/shared/preferences";
 import { APP_VERSION } from "@/lib/version";
@@ -77,7 +78,7 @@ describe("Settings controls", () => {
       Object.entries(LANGUAGES).filter(([, language]) => "pending" in language.review).map(([code]) => code),
     );
     await userEvent.click(screen.getByRole("option", { name: /^Italiano/ }));
-    expect(getLanguage()).toBe("it");
+    expect(currentLanguage()).toBe("it");
     expect(localStorage.getItem(preferenceKey("language"))).toBe(JSON.stringify("it"));
   });
 });

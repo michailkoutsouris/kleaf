@@ -25,7 +25,8 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
-import { getLanguage, labelValue, t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { MODULES } from "@/lib/modules";
 import { saveQuote, type QuoteRecord } from "./quotes-storage";
@@ -87,7 +88,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
-  const [language, setLanguage] = useState<Language>(getLanguage());
+  const [language, setLanguage] = useState<Language>(currentLanguage());
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
   const [busy, setBusy] = useState(false);
@@ -128,13 +129,13 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     if (quote) {
       setCustomerId(quote.customerId ?? "");
       setValidUntil(quote.validUntil ?? "");
-      setLanguage(documentLanguage(quote.language, getLanguage()));
+      setLanguage(documentLanguage(quote.language, currentLanguage()));
       setNotes(quote.notes ?? "");
       // Line rows are filled from the full quote below.
     } else {
       setCustomerId("");
       setValidUntil("");
-      setLanguage(getLanguage());
+      setLanguage(currentLanguage());
       setNotes("");
       setRows([{ ...emptyLine }]);
     }

@@ -4,7 +4,8 @@ import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { formatNumber } from "@/lib/formats";
-import { getLanguage, LANGUAGE_CODES, setLanguage, subscribeLanguage, t, type Language } from "@/lib/i18n";
+import { LANGUAGE_CODES, setLanguage, t, type Language } from "@/lib/i18n";
+import { currentLanguage, subscribePreference } from "@/lib/preferences";
 import { interpolate } from "@/shared/i18n-core";
 import { preferenceKey } from "@/shared/preferences";
 
@@ -49,12 +50,12 @@ describe("t", () => {
 describe("language switching", () => {
   it("applies, remembers and announces the chosen language", () => {
     const onChange = vi.fn();
-    const unsubscribe = subscribeLanguage(onChange);
+    const unsubscribe = subscribePreference("language", onChange);
 
     setLanguage("el");
     unsubscribe();
 
-    expect(getLanguage()).toBe("el");
+    expect(currentLanguage()).toBe("el");
     expect(localStorage.getItem(preferenceKey("language"))).toBe(JSON.stringify("el"));
     expect(document.documentElement.lang).toBe("el");
     expect(onChange).toHaveBeenCalledTimes(1);
@@ -81,9 +82,10 @@ describe("language switching", () => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(os);
     vi.resetModules();
 
-    const fresh = await import("@/lib/i18n");
+    await import("@/lib/i18n");
+    const fresh = await import("@/lib/preferences");
 
-    expect(fresh.getLanguage()).toBe(starts);
+    expect(fresh.currentLanguage()).toBe(starts);
     expect(document.documentElement.lang).toBe(starts);
   });
 });

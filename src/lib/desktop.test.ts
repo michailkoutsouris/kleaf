@@ -7,9 +7,10 @@ describe("desktop", () => {
     const setDesktopLanguage = vi.fn();
     vi.stubGlobal("kleafDesktop", { setLanguage: setDesktopLanguage });
     vi.resetModules();
-    const { getLanguage, setLanguage } = await import("@/lib/i18n");
+    const { setLanguage } = await import("@/lib/i18n");
+    const { currentLanguage } = await import("@/lib/preferences");
     await import("@/lib/desktop");
-    expect(setDesktopLanguage).toHaveBeenCalledWith(getLanguage());
+    expect(setDesktopLanguage).toHaveBeenCalledWith(currentLanguage());
 
     setLanguage("fr");
 

@@ -22,7 +22,8 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { invoiceDocument, isDraftInvoice } from "./invoice-document";
 import { DOCUMENT_ISSUE_KIND } from "./invoice-format";
 import type { InvoiceRecord } from "./invoices-storage";
@@ -79,7 +80,7 @@ const InvoiceDraftDialog = ({
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
   const [created, setCreated] = useState<InvoiceRecord | null>(null);
-  const [language, setLanguage] = useState<Language>(getLanguage);
+  const [language, setLanguage] = useState<Language>(currentLanguage);
   const [issueDate, setIssueDate] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -89,7 +90,7 @@ const InvoiceDraftDialog = ({
   useFormFill(open, [startingPaymentMethod, documentKind], () => {
     setCreated(null);
     setSubmitting(null);
-    setLanguage(getLanguage());
+    setLanguage(currentLanguage());
     setDueDate("");
     setNotes("");
     setPaymentMethod(startingPaymentMethod);

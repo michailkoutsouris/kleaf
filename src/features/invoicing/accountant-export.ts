@@ -9,7 +9,8 @@ import { pickWording, TAX_KINDS } from "@/shared/tax-engine";
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
 import { FISCAL_DOCUMENT_CHANNEL } from "./fiscal-documents-storage";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import { roundMoney } from "@/shared/rounding";
 
 export interface CsvFile {
@@ -25,7 +26,7 @@ const joined = (values: string[]) => values.join(" | ");
  * reverse-charge and zero-rated sales read apart.
  */
 function taxColumnName({ label, rate, kind }: TaxColumn): string {
-  const name = (label && pickWording(label, getLanguage())) || `${rate}%`;
+  const name = (label && pickWording(label, currentLanguage())) || `${rate}%`;
   if (kind === "zero" || kind === "exempt" || kind === "reverse-charge") {
     const kindName = t(TAX_KINDS.entries[kind].label);
     return name === kindName ? name : `${name} (${kindName})`;

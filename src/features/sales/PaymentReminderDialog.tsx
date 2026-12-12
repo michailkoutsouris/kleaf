@@ -9,14 +9,15 @@ import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageS
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { getLanguage, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
+import { currentLanguage } from "@/lib/preferences";
 import type { Language } from "@/shared/i18n-core";
 import { reminderDocument } from "./reminder-document";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 
 export function PaymentReminderDialog({ customer, onClose }: { customer: { id: string; name: string }; onClose: () => void }) {
-  const [language, setLanguage] = useState<Language>(getLanguage);
+  const [language, setLanguage] = useState<Language>(currentLanguage);
   const { data: reminder } = useRpcQuery(api.receivables.getReminder, { customerId: customer.id, language });
 
   return (
