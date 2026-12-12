@@ -33,7 +33,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { DEFAULT_SALE_PAYMENT_STATUS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -547,7 +547,7 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
   return runMutation<{ success: boolean; id?: string }>({ pool, args },
     async ({ tx, expectedVersion }) => {
       const sale = await findByPublicId(tx, customerSales, String(args.id));
-      if (!sale) throw new HttpError(404, "Sale not found");
+      if (!sale) throw recordNotFound("customer_sale");
       if (sale.deletedAt != null) return { result: { success: true, id: sale.publicId } };
 
       // History keeps the sale with its lines and the stock they took, for undo.
@@ -556,7 +556,7 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
       applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
       await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
-      await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, what: "Sale", entityType: "customer_sale", before });
+      await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, entityType: "customer_sale", before });
       return { result: { success: true } };
     },
   );

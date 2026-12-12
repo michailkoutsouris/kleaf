@@ -130,7 +130,7 @@ describe("a stock transfer", () => {
       message: "The item is already at that location",
     });
     await expect(transfer({ toLocationId: "LOC-NOPE0000", quantity: 1 })).rejects.toMatchObject({
-      status: 400,
+      status: 404,
       message: "Location not found",
     });
     await expect(transfer({ quantity: 0 })).rejects.toMatchObject({ status: 400 });

@@ -14,7 +14,7 @@ import { DAY_MS, computerTimeZone, dateInTimeZone } from "../../../src/shared/bu
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
-import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
@@ -263,7 +263,7 @@ publicId, title: newCalendarTitle,
       calendarId = publicId;
     } else if (!BUILT_IN_CALENDAR_SOURCE_IDS.has(calendarId)) {
       const custom = await findByPublicId(tx, calendarSources, calendarId);
-      if (!custom || !activeRow(custom)) throw new HttpError(404, "Calendar not found");
+      if (!custom || !activeRow(custom)) throw recordNotFound("calendar_source");
     }
     const payload = {
       calendarId, title, description: toOptionalString(args.description), location: toOptionalString(args.location),
@@ -294,7 +294,6 @@ const deleteCalendarEvent = defineHandler("calendar.deleteCalendarEvent", async 
     const { row } = await softDelete({ db: tx, session, args }, calendarEvents, {
       id: args.id,
       expectedVersion,
-      what: "Calendar event",
       entityType: "calendar_event",
     });
     return { result: { id: row.publicId } };
@@ -305,7 +304,7 @@ const upsertCalendar = defineHandler("calendar.upsertCalendar", async ({ pool, s
   const color = normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR;
   return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Calendars get their ids here, so an id names one that must exist.
-    const existing = args.id ? await requireRecord(tx, calendarSources, args.id, "Calendar", expectedVersion) : null;
+    const existing = args.id ? await requireRecord(tx, calendarSources, args.id, "calendar_source", expectedVersion) : null;
     const now = Date.now();
     const payload = { title, color, defaultVisible: args.defaultVisible ?? existing?.defaultVisible ?? true };
     let saved: CalendarSourceRow;
@@ -330,7 +329,6 @@ const deleteCalendar = defineHandler("calendar.deleteCalendar", async ({ pool, s
     const { row } = await softDelete({ db: tx, session, args }, calendarSources, {
       id: args.id,
       expectedVersion,
-      what: "Calendar",
       entityType: "calendar_source",
     });
     return { result: { id: row.publicId } };

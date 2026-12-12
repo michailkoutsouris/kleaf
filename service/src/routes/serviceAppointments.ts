@@ -36,7 +36,7 @@ import { createRepairOrder } from "./repairOrders";
 import { listAvailability } from "./staffAvailability";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 type Appointment = typeof serviceAppointments.$inferSelect;
 
@@ -116,11 +116,11 @@ const getServiceAppointment = defineHandler("serviceAppointments.getServiceAppoi
 const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots", async ({ db, session, args }) => {
   const schedule = await readSchedule(db);
   const staff = await getPersonnel(db, String(args.staffId));
-  if (!staff) throw new HttpError(404, "Staff member not found");
+  if (!staff) throw recordNotFound("personnel");
   let duration: number | undefined = args.durationMinutes ?? undefined;
   if (args.serviceId) {
     const topic = await getService(db, String(args.serviceId));
-    if (!topic) throw new HttpError(404, "Appointment topic not found");
+    if (!topic) throw recordNotFound("product_service");
     if (
       !staffOffersTopic(staff, topic.publicId) ||
       (topic.locationId && staff.locationId && topic.locationId !== staff.locationId)
@@ -178,16 +178,16 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       const existing = args.id ? await findForUpsert(db, serviceAppointments, args.id, expectedVersion) : null;
       const vehicleWasProvided = args.vehicleId !== undefined;
       const vehicle = args.vehicleId ? await findLive(db, vehicles, String(args.vehicleId)) : null;
-      if (args.vehicleId && !vehicle) throw new HttpError(404, "Vehicle not found");
+      if (args.vehicleId && !vehicle) throw recordNotFound("vehicle");
       const assignedPerson = args.personnelId ? await getPersonnel(db, String(args.personnelId)) : null;
-      if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
+      if (args.personnelId && !assignedPerson) throw recordNotFound("personnel");
       const service = args.serviceId ? await getService(db, String(args.serviceId)) : null;
-      if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
+      if (args.serviceId && !service) throw recordNotFound("product_service");
       let customerId: string | null = null;
       let selectedCustomer: typeof customers.$inferSelect | null = null;
       if (args.customerId) {
         const c = await findLive(db, customers, String(args.customerId));
-        if (!c) throw new HttpError(404, "Customer not found");
+        if (!c) throw recordNotFound("customer");
         selectedCustomer = c;
         customerId = c.publicId;
       } else if (vehicle?.customerId) {
@@ -278,7 +278,7 @@ publicId, // New appointments follow the assigned staff member's schedule and us
 
 const deleteServiceAppointment = defineHandler("serviceAppointments.deleteServiceAppointment", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, serviceAppointments, { id: args.id, expectedVersion, what: "Appointment", entityType: "service_appointment" });
+    await softDelete({ db: tx, session, args }, serviceAppointments, { id: args.id, expectedVersion, entityType: "service_appointment" });
     return { result: { success: true } };
   }));
 
@@ -287,7 +287,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
   const status = args.status;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await requireRecord(tx, serviceAppointments, id, "Appointment", expectedVersion);
+      const existing = await requireRecord(tx, serviceAppointments, id, "service_appointment", expectedVersion);
       assertVersion(existing, expectedVersion);
       if (existing.status === status) {
         return {
@@ -326,7 +326,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
 const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.convertAppointmentToRepairOrder", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await requireRecord(tx, serviceAppointments, args.id, "Appointment", expectedVersion);
+      const existing = await requireRecord(tx, serviceAppointments, args.id, "service_appointment", expectedVersion);
       assertVersion(existing, expectedVersion);
       if (existing.repairOrderId) {
         return {

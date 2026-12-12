@@ -23,7 +23,7 @@ import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { defaultTaxRate } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
-import { findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { searchKey } from "../../../src/shared/search";
 
@@ -337,7 +337,7 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
       template = await getTemplate(tx, String(args.templateId));
     }
     if (!template) {
-      throw new HttpError(404, "Template not found");
+      throw recordNotFound("catalog_template");
     }
 
     const existing = args.id ? await findForUpsert(tx, productsServices, args.id, expectedVersion) : null;
@@ -379,7 +379,6 @@ const deleteCatalogItem = defineHandler("catalog.deleteCatalogItem", async ({ se
     await softDelete({ db: tx, session, args }, productsServices, {
       id: args.id,
       expectedVersion,
-      what: "Catalog item",
       entityType: "product_service",
     });
     return { result: { success: true } };

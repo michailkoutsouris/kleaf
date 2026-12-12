@@ -3,7 +3,8 @@
 // for every kind of record (AGENTS.md, "Local service", "Records"):
 //
 // - A record is found by its public id; a malformed id finds nothing.
-// - Changing or deleting a record that never existed is 404 "<What> not found".
+// - A record a call names that never existed is 404 RECORD_NOT_FOUND,
+//   "<record kind> not found" (recordNotFound, the name from ENTITY_TYPES).
 // - A call that changes a record it names (an upsert of one that exists, a
 //   status change or other action on one, a settings save) must send
 //   `expectedVersion`, the version it read: none, another version, or a
@@ -14,7 +15,7 @@
 //   change"); only History undo brings one back.
 // - Deleting a deleted record changes nothing and succeeds, so a repeated
 //   delete answers like the first.
-import type { EntityType } from "../../../src/shared/entity-types";
+import { ENTITY_TYPES, isEntityType, type EntityType } from "../../../src/shared/entity-types";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
@@ -62,11 +63,11 @@ export async function requireRecord<T extends EntityTable>(
   db: LocalDb,
   table: T,
   id: unknown,
-  what: string,
+  kind: RecordKind,
   expectedVersion?: number,
 ): Promise<Row<T>> {
   const row = await findByPublicId(db, table, id);
-  if (!row) throw recordNotFound(what);
+  if (!row) throw recordNotFound(kind);
   if (row.deletedAt != null || expectedVersion == null) throw versionConflict(row, expectedVersion);
   return row;
 }
@@ -96,9 +97,34 @@ export const versionConflict = (row: Versioned | null, expectedVersion?: number)
     details: { expectedVersion: expectedVersion ?? null, currentVersion: row?.version ?? null, current: row ? currentSummary(row) : null },
   });
 
-/** A record a call names that never existed (a deleted one is a VERSION_CONFLICT). */
-const recordNotFound = (what: string) =>
-  new RpcError({ status: 404, code: "RECORD_NOT_FOUND", message: "{{record}} not found", params: { record: what } });
+/** Records a call can name that History does not log, by the name a refusal gives them. */
+const UNLOGGED_RECORDS = {
+  saved_report: "Report",
+  agent_grant: "Agent grant",
+  file: "File",
+  purchase_order_item: "Order line",
+  catalog_template: "Template",
+} as const;
+
+/** A kind of record: a History entity type, or one History does not log. */
+export type RecordKind = EntityType | keyof typeof UNLOGGED_RECORDS;
+
+const recordName = (kind: RecordKind): string => (isEntityType(kind) ? ENTITY_TYPES[kind].label : UNLOGGED_RECORDS[kind]);
+
+/**
+ * A record a call names that is not there: 404 RECORD_NOT_FOUND, "<kind's
+ * name> not found", the id it named in `details` when there is one. Every
+ * handler's missing-record check throws it (a record deleted meanwhile, when
+ * the call changes it, is a VERSION_CONFLICT instead: requireRecord).
+ */
+export const recordNotFound = (kind: RecordKind, id?: unknown) =>
+  new RpcError({
+    status: 404,
+    code: "RECORD_NOT_FOUND",
+    message: "{{record}} not found",
+    params: { record: recordName(kind) },
+    ...(id != null ? { details: { id: String(id) } } : {}),
+  });
 
 /** What a conflict shows of the current record. */
 const currentSummary = (row: Versioned) => ({
@@ -158,7 +184,7 @@ export type HistoryCtx = { db: LocalDb; session: LocalSession; args: Record<stri
 
 /**
  * Soft-deletes the record with public id `id` and logs it to History as
- * `entityType`: 404 "<what> not found" when it never existed, no change when
+ * `entityType`: recordNotFound when it never existed, no change when
  * it is already deleted (`deleted` false), else the entity's delete guard
  * (its `deleteBlockers` in ENTITY_REGISTRY; `args.cascade` resolves what can be), a version-checked
  * delete and the delete of the children it owns (cascadeRefs), all at one
@@ -168,24 +194,20 @@ export type HistoryCtx = { db: LocalDb; session: LocalSession; args: Record<stri
 export async function softDelete<T extends EntityTable>(
   ctx: HistoryCtx,
   table: T,
-  {
-    id,
-    expectedVersion,
-    what,
-    entityType,
-    before,
-  }: {
+  options: {
     id: unknown;
     expectedVersion: number | undefined;
-    what: string;
     /** What History keeps of the record when its row is not all of it (a sale with its lines); the row otherwise. */
     before?: unknown;
-    /** Its History type; null for a record outside History (a saved report), which has no guard or children either. */
-    entityType: EntityType | null;
-  },
+  } & (
+    | { entityType: EntityType }
+    /** A record outside History (a saved report) has no guard or children either; `kind` names it in a refusal. */
+    | { entityType: null; kind: RecordKind }
+  ),
 ): Promise<{ row: Row<T>; deleted: boolean }> {
+  const { id, expectedVersion, entityType, before } = options;
   const row = await findByPublicId(ctx.db, table, id);
-  if (!row) throw recordNotFound(what);
+  if (!row) throw recordNotFound(entityType ?? options.kind);
   if (row.deletedAt != null) return { row, deleted: false };
   // Cascaded dependents share the record's deletedAt: undoing the delete brings them back by it.
   const now = Date.now();

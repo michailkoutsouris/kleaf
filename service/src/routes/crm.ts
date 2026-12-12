@@ -19,7 +19,7 @@ import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
 import { CONVERTED_LEAD_CONTACT_METHOD, followUpState, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
-import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
 import { isCalendarDate } from "../../../src/shared/business-dates";
@@ -150,7 +150,7 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       if (customerId) {
-        if (!(await findLive(tx, customers, customerId))) throw new HttpError(400, "The selected customer was not found");
+        if (!(await findLive(tx, customers, customerId))) throw recordNotFound("customer");
       }
       const existing = requestedId ? await findForUpsert(tx, leads, requestedId, expectedVersion) : null;
       const now = Date.now();
@@ -187,7 +187,7 @@ const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, sess
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await requireRecord(tx, leads, id, "Lead", expectedVersion);
+      const existing = await requireRecord(tx, leads, id, "lead", expectedVersion);
       if (stage !== existing.stage) {
         const now = Date.now();
         await updateVersioned(tx, leads, existing, expectedVersion, {
@@ -221,7 +221,7 @@ const addActivity = defineHandler("crm.addActivity", async ({ pool, session, arg
   if (!leadId) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await requireRecord(tx, leads, leadId, "Lead", expectedVersion);
+      const lead = await requireRecord(tx, leads, leadId, "lead", expectedVersion);
       const now = Date.now();
       await updateVersioned(tx, leads, lead, expectedVersion, {});
       const activity = await insertActivity(
@@ -247,7 +247,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
   if (!id) throw new HttpError(400, "A lead is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const lead = await requireRecord(tx, leads, id, "Lead", expectedVersion);
+      const lead = await requireRecord(tx, leads, id, "lead", expectedVersion);
       let customerId = lead.customerId;
       if (customerId) {
         if (!(await findLive(tx, customers, customerId))) throw new HttpError(409, "The linked customer no longer exists");
@@ -289,7 +289,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
 const deleteLead = defineHandler("crm.deleteLead", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Its activities are owned children (cascadeRefs): they go and come back with it.
-    await softDelete({ db: tx, session, args }, leads, { id: args.id, expectedVersion, what: "Lead", entityType: "lead" });
+    await softDelete({ db: tx, session, args }, leads, { id: args.id, expectedVersion, entityType: "lead" });
     return { result: { success: true } };
   }));
 

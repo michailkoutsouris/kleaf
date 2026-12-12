@@ -12,7 +12,7 @@ import { locations, type Location, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import type { LocationType } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 // Auto-code prefixes: a location saved without a code gets the next free
 // "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
@@ -56,7 +56,7 @@ export async function requireLocation(db: Db, value: unknown): Promise<string> {
   if (!safeNormalizePublicId(raw)) throw new HttpError(400, "Location is invalid");
   const row = await findByPublicId(db, locations, raw);
   if (!row || row.deletedAt != null) {
-    throw new HttpError(400, "Location not found");
+    throw recordNotFound("location");
   }
   return row.publicId;
 }
@@ -198,7 +198,7 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
 
 const deleteLocation = defineHandler("locations.deleteLocation", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, locations, { id: args.id, expectedVersion, what: "Location", entityType: "location" });
+    await softDelete({ db: tx, session, args }, locations, { id: args.id, expectedVersion, entityType: "location" });
     return { result: { success: true } };
   }));
 

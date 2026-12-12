@@ -35,7 +35,7 @@ import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
 type Order = typeof purchaseOrders.$inferSelect;
@@ -194,7 +194,7 @@ async function replaceOrderItems(
   let total = 0;
   for (const it of items) {
     const inv = await findLive(db, inventoryItems, String(it.itemId));
-    if (!inv) throw new HttpError(404, "Inventory item {{item}} not found", { item: String(it.itemId) });
+    if (!inv) throw recordNotFound("inventory_item", it.itemId);
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
@@ -364,7 +364,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   let supplierId = "";
   if (input.supplierId != null || input.kind !== "expense") {
     const supplier = await findLive(tx, inventorySuppliers, String(input.supplierId));
-    if (!supplier) throw new HttpError(404, "Supplier not found");
+    if (!supplier) throw recordNotFound("inventory_supplier");
     supplierId = supplier.publicId;
   }
   const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
@@ -482,7 +482,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       if (args.supplierId !== undefined) {
         const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
-        if (!supplier) throw new HttpError(404, "Supplier not found");
+        if (!supplier) throw recordNotFound("inventory_supplier");
         set.supplierId = supplier.publicId;
       }
       const nextPaymentStatus = paymentStatusOf(args.paymentStatus ?? existing.paymentStatus);
@@ -569,7 +569,7 @@ async function assertOrderStatusChange(
 const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
+      const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
       if (order.approvedAt == null) {
         await updateVersioned(tx, purchaseOrders, order, expectedVersion, {
           approvedAt: Date.now(),
@@ -597,7 +597,7 @@ const approvePurchaseOrder = defineHandler("purchaseOrders.approvePurchaseOrder"
 const updatePurchaseOrderStatus = defineHandler("purchaseOrders.updatePurchaseOrderStatus", async ({ pool, session, args }) => {
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
+      const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
       await assertOrderStatusChange(tx, order, String(args.status), Number(order.totalAmount ?? 0));
       const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: args.status });
       const result = await mapPurchaseOrder(tx, after);
@@ -621,7 +621,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   const received = await runMutation<{ receiptId: string; orderStatus: PurchaseOrderStatus }>({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const order = await requireRecord(tx, purchaseOrders, args.id, "Purchase order", expectedVersion);
+      const order = await requireRecord(tx, purchaseOrders, args.id, "purchase_order", expectedVersion);
       if (orderNeedsApproval(order, (await readSettings(tx)).procurement.poApprovalThreshold)) {
         throw new HttpError(409, APPROVAL_REQUIRED);
       }
@@ -668,9 +668,9 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
 
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
-        if (!oi) throw new HttpError(404, "Order line {{line}} not found", { line: String(input.orderItemId) });
+        if (!oi) throw recordNotFound("purchase_order_item", input.orderItemId);
         const inv = await findLive(tx, inventoryItems, oi.inventoryItemId);
-        if (!inv) throw new HttpError(404, "Inventory item not found");
+        if (!inv) throw recordNotFound("inventory_item");
         const receivedSoFar = Number(oi.quantityReceived ?? 0);
         const toReceive = qty(input.quantityReceived, 0);
         const nextReceived = qty(receivedSoFar + toReceive);
@@ -772,7 +772,7 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const order = await findByPublicId(tx, purchaseOrders, args.id);
-      if (!order) throw new HttpError(404, "Purchase order not found");
+      if (!order) throw recordNotFound("purchase_order");
       if (order.deletedAt != null) return { result: { success: true, status: "deleted" } };
       // A draft is deleted, with its lines (cascadeRefs); an order already sent is cancelled instead.
       if (order.status !== "draft") {
@@ -791,7 +791,7 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
           .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
           .where(and(eq(purchaseOrderReceipts.id, receipt.id), isNull(purchaseOrderReceipts.deletedAt)));
       }
-      await softDelete({ db: tx, session, args }, purchaseOrders, { id: order.publicId, expectedVersion, what: "Purchase order", entityType: "purchase_order" });
+      await softDelete({ db: tx, session, args }, purchaseOrders, { id: order.publicId, expectedVersion, entityType: "purchase_order" });
       return { result: { success: true, status: "deleted" } };
     },
   );

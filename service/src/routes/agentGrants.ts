@@ -13,6 +13,7 @@ import { agentGrants, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { agentTokenHash } from "../local/agents";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
+import { recordNotFound } from "../local/entity-store";
 
 type GrantRow = typeof agentGrants.$inferSelect;
 
@@ -92,7 +93,7 @@ const updateGrant = defineHandler("agentGrants.updateGrant", async ({ pool, sess
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
       const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
-      if (!grant || grant.revokedAt != null) throw new HttpError(404, "Agent grant not found");
+      if (!grant || grant.revokedAt != null) throw recordNotFound("agent_grant");
       const [row] = await tx
         .update(agentGrants)
         .set({ ...permissionsIn(args), updatedAt: Date.now() })
@@ -110,7 +111,7 @@ const revokeGrant = defineHandler("agentGrants.revokeGrant", async ({ pool, args
     async ({ tx }) => {
       const publicId = normalizePublicId(String(args.id));
       const grant = tx.select().from(agentGrants).where(eq(agentGrants.publicId, publicId)).get();
-      if (!grant) throw new HttpError(404, "Agent grant not found");
+      if (!grant) throw recordNotFound("agent_grant");
       if (grant.revokedAt == null) {
         const now = Date.now();
         await tx.update(agentGrants).set({ revokedAt: now, updatedAt: now }).where(eq(agentGrants.id, grant.id));

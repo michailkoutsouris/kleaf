@@ -16,7 +16,7 @@ import { runMutation } from "../local/mutations";
 import { personnel, serviceAppointments, staffAvailability, type StaffAvailabilityRow, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 import { DATE_RE } from "../../../src/shared/business-dates";
 
 /** An entry as every read and save returns it: the publicId is its id. */
@@ -97,7 +97,7 @@ async function entryStaff(db: Db, args: Record<string, any>, named: readonly str
     .select({ publicId: personnel.publicId })
     .from(personnel)
     .where(and(inArray(personnel.publicId, added), isNull(personnel.deletedAt)));
-  if (live.length !== added.length) throw new HttpError(404, "Staff member not found");
+  if (live.length !== added.length) throw recordNotFound("personnel");
   return { personnelPublicIds: ids, everyone: false };
 }
 
@@ -172,7 +172,6 @@ const deleteStaffAvailability = defineHandler("staffAvailability.deleteStaffAvai
     await softDelete({ db: tx, session, args }, staffAvailability, {
       id: args.id,
       expectedVersion,
-      what: "Closure",
       entityType: "staff_availability",
     });
     return { result: { success: true } };

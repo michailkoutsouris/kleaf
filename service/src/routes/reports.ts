@@ -515,7 +515,7 @@ const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) =>
 const deleteReport = defineHandler("reports.deleteReport", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Saved reports are disposable configuration, outside History.
-    await softDelete({ db: tx, session, args }, savedReports, { id: args.id, expectedVersion, what: "Report", entityType: null });
+    await softDelete({ db: tx, session, args }, savedReports, { id: args.id, expectedVersion, entityType: null, kind: "saved_report" });
     return { result: { success: true } };
   }));
 

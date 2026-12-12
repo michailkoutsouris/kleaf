@@ -16,7 +16,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { agingBucketOf } from "../../../src/shared/vocabularies";
 import { daysOpen, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
-import { findLive } from "../local/entity-store";
+import { findLive, recordNotFound } from "../local/entity-store";
 
 
 type SaleRow = {
@@ -110,7 +110,7 @@ const getAging = defineHandler("receivables.getAging", async ({ db, session }) =
  */
 const getReminder = defineHandler("receivables.getReminder", async ({ db, args }) => {
   const customer = await findLive(db, customers, args.customerId);
-  if (!customer) throw new HttpError(404, "Customer not found");
+  if (!customer) throw recordNotFound("customer");
 
   const sales = await db
     .select()

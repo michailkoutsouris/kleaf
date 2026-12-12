@@ -113,7 +113,7 @@ describe("price lists", () => {
 
     await expect(
       saveList(service, { name: "Bad", items: [{ catalogItemId: "PSV-NOPE0000", unitPrice: 5 }] }),
-    ).rejects.toMatchObject({ status: 404, message: "Catalog item not found: PSV-NOPE0000" });
+    ).rejects.toMatchObject({ status: 404, code: "RECORD_NOT_FOUND", message: "Product / service not found", details: { id: "PSV-NOPE0000" } });
     await expect(
       saveList(service, {
         name: "Dup",

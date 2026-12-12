@@ -111,7 +111,7 @@ const addEntry = defineHandler("checkInLog.addEntry", async ({ pool, session, ar
 /** Records the vehicle's departure; an entry already closed keeps its time. */
 const closeEntry = defineHandler("checkInLog.closeEntry", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const entry = await requireRecord(tx, vehicleCheckIns, args.id, "Check-in entry", expectedVersion);
+    const entry = await requireRecord(tx, vehicleCheckIns, args.id, "vehicle_check_in", expectedVersion);
     if (entry.checkedOutAt != null) return { result: withId(entry) };
     const closed = await updateVersioned(tx, vehicleCheckIns, entry, expectedVersion, { checkedOutAt: Date.now() });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle_check_in", before: entry, after: closed });
@@ -123,7 +123,6 @@ const deleteEntry = defineHandler("checkInLog.deleteEntry", async ({ pool, sessi
     await softDelete({ db: tx, session, args }, vehicleCheckIns, {
       id: args.id,
       expectedVersion,
-      what: "Check-in entry",
       entityType: "vehicle_check_in",
     });
     return { result: { success: true } };

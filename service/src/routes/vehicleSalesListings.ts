@@ -19,7 +19,7 @@ import { readSettings, requireTaxGroup, taxLine } from "../local/business-settin
 import { recordSale } from "./customerSales";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId, recordNotFound } from "../local/entity-store";
 
 export type Listing = typeof vehicleSalesListings.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -74,7 +74,7 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    if (!vehicle) throw recordNotFound("vehicle");
     if (vehicle.ownership !== "dealer_stock") throw new HttpError(409, "Only dealer-stock vehicles can have sales listings");
 
     const now = Date.now();
@@ -120,13 +120,13 @@ const deleteVehicleSalesListing = defineHandler("vehicleSalesListings.deleteVehi
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const listing = await findLive(tx, vehicleSalesListings, args.id);
     if (hasStatus(LOCKED_LISTING_STATUSES, listing?.listingStatus)) throw new HttpError(409, "Sold listings cannot be deleted");
-    await softDelete({ db: tx, session, args }, vehicleSalesListings, { id: args.id, expectedVersion, what: "Listing", entityType: "vehicle_sales_listing" });
+    await softDelete({ db: tx, session, args }, vehicleSalesListings, { id: args.id, expectedVersion, entityType: "vehicle_sales_listing" });
     return { result: { success: true } };
   }));
 
 const updateVehicleSalesListingStatus = defineHandler("vehicleSalesListings.updateVehicleSalesListingStatus", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await requireRecord(tx, vehicleSalesListings, args.id, "Listing", expectedVersion);
+    const existing = await requireRecord(tx, vehicleSalesListings, args.id, "vehicle_sales_listing", expectedVersion);
     const status = args.listingStatus;
     assertStatusChange(LISTING_MACHINE, existing.listingStatus, status, "listing");
     assertVersion(existing, expectedVersion);

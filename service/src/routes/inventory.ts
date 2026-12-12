@@ -27,7 +27,7 @@ import {
   transferTracked,
 } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { searchKey } from "../../../src/shared/search";
 import { dateInTimeZone, daysBetween } from "../../../src/shared/business-dates";
@@ -78,7 +78,7 @@ const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
       const parentId = args.parentId ? normalizePublicId(String(args.parentId)) : null;
       const parent = parentId ? await findLive(tx, inventoryCategories, parentId) : null;
-      if (parentId && !parent) throw new HttpError(404, "Parent category not found");
+      if (parentId && !parent) throw recordNotFound("inventory_category");
       // A parent that is the category itself or one of its own subcategories would make a loop.
       for (let ancestor = parent, seen = new Set<string>(); requestedId && ancestor && !seen.has(ancestor.publicId); ) {
         if (ancestor.publicId === requestedId) throw new HttpError(409, "A category cannot sit under itself or one of its subcategories");
@@ -124,7 +124,7 @@ const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory
 
 const deleteInventoryCategory = defineHandler("inventory.deleteInventoryCategory", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, what: "Category", entityType: "inventory_category" });
+    await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, entityType: "inventory_category" });
     return { result: { success: true } };
   }));
 
@@ -358,9 +358,9 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
       const primarySupplierId = args.primarySupplierId ? normalizePublicId(String(args.primarySupplierId)) : null;
       const existing = requestedId ? await findForUpsert(tx, inventoryItems, requestedId, expectedVersion) : null;
       const category = categoryId ? await findLive(tx, inventoryCategories, categoryId) : null;
-      if (categoryId && !category) throw new HttpError(404, "Category not found");
+      if (categoryId && !category) throw recordNotFound("inventory_category");
       const primarySupplier = primarySupplierId ? await findLive(tx, inventorySuppliers, primarySupplierId) : null;
-      if (primarySupplierId && !primarySupplier) throw new HttpError(404, "Primary supplier not found");
+      if (primarySupplierId && !primarySupplier) throw recordNotFound("inventory_supplier");
       const locationId =
         await optionalLocation(tx, args.locationId);
       const payload = {
@@ -414,7 +414,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           );
         for (const supplierInput of args.suppliers) {
           const linked = await findLive(tx, inventorySuppliers, String(supplierInput.supplierId));
-          if (!linked) throw new HttpError(404, "Supplier not found");
+          if (!linked) throw recordNotFound("inventory_supplier");
           await tx.insert(inventoryItemSuppliers).values({ publicId: allocatePublicId(tx, "inventoryItemSuppliers"),
             inventoryItemId: publicId,
             supplierId: linked.publicId,
@@ -440,7 +440,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
 
 const deleteInventoryItem = defineHandler("inventory.deleteInventoryItem", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, inventoryItems, { id: args.id, expectedVersion, what: "Item", entityType: "inventory_item" });
+    await softDelete({ db: tx, session, args }, inventoryItems, { id: args.id, expectedVersion, entityType: "inventory_item" });
     return { result: { success: true } };
   }));
 
@@ -477,7 +477,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
       }
 
       const item = await findLive(tx, inventoryItems, String(args.itemId));
-      if (!item) throw new HttpError(404, "Item not found");
+      if (!item) throw recordNotFound("inventory_item");
       const movementType = args.movementType;
       const stockBefore = Number(item.currentStock ?? 0);
       const stockChange = movementDelta(movementType, args.quantity ?? 0);
@@ -558,7 +558,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const source = await findLive(tx, inventoryItems, String(args.itemId));
-      if (!source) throw new HttpError(404, "Item not found");
+      if (!source) throw recordNotFound("inventory_item");
       const toLocationId = await requireLocation(tx, args.toLocationId);
       if (source.locationId === toLocationId) {
         throw new HttpError(409, "The item is already at that location");
@@ -753,7 +753,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       const prepared: { input: any; item: Item }[] = [];
       for (const input of inputItems) {
         const item = await findLive(tx, inventoryItems, String(input.itemId));
-        if (!item) throw new HttpError(404, "Item not found");
+        if (!item) throw recordNotFound("inventory_item");
         if (itemTrackingMode(item)) {
           throw new HttpError(409, '"{{item}}" is serial/lot-tracked: adjust it with a stock movement carrying serial/lot detail, not a count', {
             item: item.name,

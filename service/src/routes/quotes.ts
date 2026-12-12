@@ -28,7 +28,7 @@ import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
@@ -204,7 +204,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
       let customer: Customer | null = null;
       if (requestedCustomerId) {
         customer = await findLive(tx, customers, requestedCustomerId);
-        if (!customer) throw new HttpError(404, "Customer not found");
+        if (!customer) throw recordNotFound("customer");
       }
       const customerId = customer?.publicId ?? null;
       const existing = requestedId ? await findForUpsert(tx, quotes, requestedId, expectedVersion) : null;
@@ -243,7 +243,7 @@ const updateQuoteStatus = defineHandler("quotes.updateQuoteStatus", async ({ poo
   const status = args.status;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
+      const quote = await requireRecord(tx, quotes, args.id, "quote", expectedVersion);
       assertStatusChange(QUOTE_MACHINE, quote.status, status, "quote");
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, { status, issuerSnapshot: await issuerFor(tx, quote, status) });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
@@ -257,7 +257,7 @@ const deleteQuote = defineHandler("quotes.deleteQuote", async ({ pool, session, 
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const quote = await findLive(tx, quotes, args.id);
     if (hasStatus(LOCKED_QUOTE_STATUSES, quote?.status)) throw new HttpError(409, "Accepted quotes cannot be deleted");
-    await softDelete({ db: tx, session, args }, quotes, { id: args.id, expectedVersion, what: "Quote", entityType: "quote" });
+    await softDelete({ db: tx, session, args }, quotes, { id: args.id, expectedVersion, entityType: "quote" });
     return { result: { success: true } };
   }));
 
@@ -269,7 +269,7 @@ const deleteQuote = defineHandler("quotes.deleteQuote", async ({ pool, session, 
 const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, session, args }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
+      const quote = await requireRecord(tx, quotes, args.id, "quote", expectedVersion);
       assertVersion(quote, expectedVersion);
       if (quote.status === "accepted" && quote.acceptedSaleId) {
         return {

@@ -226,7 +226,7 @@ describe("the closure's location", () => {
     const { service } = await closuresFile();
     await expect(
       saveClosure(service, { date: D1, locationId: "LOC-NOPE0000", cashSales: 0, cardSales: 0, totalSales: 0, closingCash: 0 }),
-    ).rejects.toMatchObject({ status: 400, message: "Location not found" });
+    ).rejects.toMatchObject({ status: 404, message: "Location not found" });
   });
 
   it("is required: a business file with no location refuses a closure", async () => {

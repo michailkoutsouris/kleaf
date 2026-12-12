@@ -10,12 +10,11 @@ import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
-import { HttpError } from "../lib/rpc-error";
 import { customersSchemas } from "../../../src/shared/rpc-schemas/customers";
 import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/rounding";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
@@ -128,7 +127,7 @@ const upsertCustomer = defineHandler("customers.upsertCustomer", async ({ pool, 
         let priceListId: string | null = null;
         if (requestedPriceListId) {
           const list = await findLive(tx, priceLists, requestedPriceListId);
-          if (!list) throw new HttpError(404, "Price list not found");
+          if (!list) throw recordNotFound("price_list");
           priceListId = list.publicId;
         }
         const payload = {
@@ -156,7 +155,6 @@ const deleteCustomer = defineHandler("customers.deleteCustomer", async ({ pool, 
     await softDelete({ db: tx, session, args }, customers, {
       id: args.id,
       expectedVersion,
-      what: "Customer",
       entityType: "customer",
     });
     return { result: { success: true } };
@@ -166,7 +164,7 @@ const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", asy
   const id = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
       async ({ tx, expectedVersion }) => {
-        const existing = await requireRecord(tx, customers, id, "Customer", expectedVersion);
+        const existing = await requireRecord(tx, customers, id, "customer", expectedVersion);
         // The new file and the superseded one's removal commit with the customer row.
         const nextKey = await replaceFile(tx, existing.avatarKey, args.file);
         const updated = await updateVersioned(tx, customers, existing, expectedVersion, { avatarKey: nextKey });
@@ -182,7 +180,7 @@ const updateCustomerAvatar = defineHandler("customers.updateCustomerAvatar", asy
 const getCreditStatus = defineHandler("customers.getCreditStatus", async ({ db, args }) => {
   const customerId = normalizePublicId(String(args.customerId ?? ""));
   const cust = await findByPublicId(db, customers, customerId);
-  if (!cust) throw new HttpError(404, "Customer not found");
+  if (!cust) throw recordNotFound("customer");
 
   const sales = await db
     .select({

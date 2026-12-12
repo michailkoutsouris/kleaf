@@ -194,7 +194,7 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
 
 const deleteRegisterClosure = defineHandler("registerClosures.deleteRegisterClosure", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, registerClosures, { id: args.id, expectedVersion, what: "Register closure", entityType: "register_closure" });
+    await softDelete({ db: tx, session, args }, registerClosures, { id: args.id, expectedVersion, entityType: "register_closure" });
     return { result: { success: true } };
   }));
 

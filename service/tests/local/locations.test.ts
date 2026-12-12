@@ -94,14 +94,14 @@ describe("the location of a new record", () => {
     expect(await resolveLocation(db, undefined, null, second.publicId)).toBe(second.publicId);
     expect(await resolveLocation(db, first.publicId, second.publicId)).toBe(first.publicId);
     expect(await requireLocation(db, second.publicId)).toBe(second.publicId);
-    for (const [id, message] of [
-      [undefined, "Location is required"],
-      ["LOC-NOPE0000", "Location not found"],
-      [gone.publicId, "Location not found"],
-      ["not an id", "Location is invalid"],
-    ]) {
-      await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status: 400, message });
-      if (id) await expect(resolveLocation(db, id)).rejects.toMatchObject({ status: 400, message });
+    for (const [id, status, message] of [
+      [undefined, 400, "Location is required"],
+      ["LOC-NOPE0000", 404, "Location not found"],
+      [gone.publicId, 404, "Location not found"],
+      ["not an id", 400, "Location is invalid"],
+    ] as const) {
+      await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status, message });
+      if (id) await expect(resolveLocation(db, id)).rejects.toMatchObject({ status, message });
     }
   });
 
@@ -132,7 +132,8 @@ describe("the location of a new record", () => {
 
     await expect(saveItem(service, "Widget")).rejects.toMatchObject({ status: 400, message: "Location is required" });
     await expect(saveItem(service, "Widget", { locationId: "LOC-NOPE0000" })).rejects.toMatchObject({
-      status: 400,
+      status: 404,
+      code: "RECORD_NOT_FOUND",
       message: "Location not found",
     });
     const db = await inspect(path);

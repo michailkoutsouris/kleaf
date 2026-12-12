@@ -23,7 +23,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
 import { DAY_MS, isCalendarDate, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId, recordNotFound } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
 type Vehicle = typeof vehicles.$inferSelect;
@@ -110,10 +110,10 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
   const requestedPublicId = args.id ? normalizePublicId(String(args.id)) : null;
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    if (!vehicle) throw recordNotFound("vehicle");
     if (vehicle.ownership !== "rental_fleet") throw new HttpError(409, "Only rental-fleet vehicles can be rented");
     const customer = await findLive(tx, customers, String(args.customerId));
-    if (!customer) throw new HttpError(404, "Customer not found");
+    if (!customer) throw recordNotFound("customer");
 
     const pickupAt = String(args.pickupAt ?? "");
     const expectedReturnAt = String(args.expectedReturnAt ?? "");
@@ -180,13 +180,13 @@ const deleteRentalAgreement = defineHandler("rentalAgreements.deleteRentalAgreem
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const rental = await findLive(tx, rentalAgreements, args.id);
     if (hasStatus(LOCKED_RENTAL_STATUSES, rental?.agreementStatus)) throw new HttpError(409, "Completed rentals cannot be deleted");
-    await softDelete({ db: tx, session, args }, rentalAgreements, { id: args.id, expectedVersion, what: "Rental agreement", entityType: "rental_agreement" });
+    await softDelete({ db: tx, session, args }, rentalAgreements, { id: args.id, expectedVersion, entityType: "rental_agreement" });
     return { result: { success: true } };
   }));
 
 const updateRentalAgreementStatus = defineHandler("rentalAgreements.updateRentalAgreementStatus", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await requireRecord(tx, rentalAgreements, args.id, "Rental agreement", expectedVersion);
+    const existing = await requireRecord(tx, rentalAgreements, args.id, "rental_agreement", expectedVersion);
     const status = args.agreementStatus;
     assertStatusChange(RENTAL_MACHINE, existing.agreementStatus, status, "rental");
     assertVersion(existing, expectedVersion);

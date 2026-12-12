@@ -32,7 +32,7 @@ import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
 import { formatDocumentDate } from "../../../src/shared/document-format";
-import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
+import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
 
@@ -164,7 +164,7 @@ async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, 
 /** A live customer sale with its live lines and live customer, or 404. */
 async function loadSale(db: Db, salePublicId: string, expectedVersion: number | undefined) {
   const sale = await findLive(db, customerSales, salePublicId);
-  if (!sale) throw new HttpError(404, "Customer sale not found");
+  if (!sale) throw recordNotFound("customer_sale");
   assertVersion(sale, expectedVersion);
   const items = (await db.select().from(customerSaleItems)
     .where(and(eq(customerSaleItems.customerSaleId, sale.publicId))))
@@ -316,13 +316,13 @@ const getInvoice = defineHandler("invoices.getInvoice", async ({ db, args }) => 
 
 const deleteInvoice = defineHandler("invoices.deleteInvoice", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, invoices, { id: args.id, expectedVersion, what: "Invoice", entityType: "invoice" });
+    await softDelete({ db: tx, session, args }, invoices, { id: args.id, expectedVersion, entityType: "invoice" });
     return { result: { success: true } };
   }));
 
 const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
+    const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     const language = await documentLanguage(tx, args.language);
     const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata ?? undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
@@ -391,13 +391,13 @@ type SourceInvoiceRpc =
 function sourceInvoice<Name extends SourceInvoiceRpc>(
   name: Name,
   sourceType: InvoiceSourceType,
-  notFound: string,
+  kind: RecordKind,
   build: (ctx: { tx: Db; session: LocalSession; args: RpcParsedArgs<Name>; id: string; expectedVersion: number | undefined; language: Language }) => Promise<SourceDocument>,
 ) {
   return defineHandler(name, async ({ pool, session, args }) => {
     const shared = args as { id?: unknown; language?: unknown; draft?: boolean | null; dueDate?: string | null; clientMutationId?: string };
     const id = safeNormalizePublicId(shared.id);
-    if (!id) throw new HttpError(404, notFound);
+    if (!id) throw recordNotFound(kind);
     return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
       const active = await findActiveInvoiceBySource(tx, sourceType, id);
       if (active) return issued(withId(active));
@@ -423,7 +423,7 @@ function sourceInvoice<Name extends SourceInvoiceRpc>(
 const createCustomerSaleInvoice = sourceInvoice(
   "invoices.createCustomerSaleInvoice",
   "customer_sale",
-  "Customer sale not found",
+  "customer_sale",
   async ({ tx, args, id, expectedVersion, language }) => {
     const { sale, items, customer } = await loadSale(tx, id, expectedVersion);
     const lines = saleDocumentLines(items, language);
@@ -442,7 +442,7 @@ const createCustomerSaleInvoice = sourceInvoice(
 /** A live repair order with its live lines, vehicle and customer, or 404. */
 async function loadRepairOrderSource(db: Db, publicId: string) {
   const ro = await findLive(db, repairOrders, publicId);
-  if (!ro) throw new HttpError(404, "Repair order not found");
+  if (!ro) throw recordNotFound("repair_order");
   const items = await listLineItems(db, ro.publicId);
   const vehicle = await findLive(db, vehicles, ro.vehicleId);
   const customer: Customer | null = await findLive(db, customers, ro.customerId);
@@ -485,7 +485,7 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
 const createRepairOrderInvoice = sourceInvoice(
   "invoices.createRepairOrderInvoice",
   "vehicle_repair_order",
-  "Repair order not found",
+  "repair_order",
   async ({ tx, session, args, id, expectedVersion, language }) => {
     const source = await loadRepairOrderSource(tx, id);
     assertVersion(source.repairOrder, expectedVersion);
@@ -517,18 +517,18 @@ const createRepairOrderInvoice = sourceInvoice(
 const createVehicleSaleInvoice = sourceInvoice(
   "invoices.createVehicleSaleInvoice",
   "vehicle_sale_listing",
-  "Listing not found",
+  "vehicle_sales_listing",
   async ({ tx, session, args, id, expectedVersion, language }) => {
     let listing = await findByPublicId(tx, vehicleSalesListings, id);
-    if (!listing || listing.deletedAt != null) throw new HttpError(404, "Listing not found");
+    if (!listing || listing.deletedAt != null) throw recordNotFound("vehicle_sales_listing");
     assertVersion(listing, expectedVersion);
     const vehicle = await findLive(tx, vehicles, listing.vehicleId);
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    if (!vehicle) throw recordNotFound("vehicle");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_sale_listing) as PaymentMethod;
     if (!listing.customerSaleId) {
       if (!args.soldToCustomerId || typeof args.soldPrice !== "number") throw new HttpError(409, "Customer and sold price are required to invoice this listing");
       const buyer = await findLive(tx, customers, String(args.soldToCustomerId));
-      if (!buyer) throw new HttpError(404, "Customer not found");
+      if (!buyer) throw recordNotFound("customer");
       listing = await sellListing(tx, session, args, {
         listing, vehicle, customer: buyer, paymentMethod,
         soldPrice: moneyOrZero(args.soldPrice), soldAt: normalizeDate(args.soldAt ?? args.issueDate, session.today),
@@ -561,13 +561,13 @@ const createVehicleSaleInvoice = sourceInvoice(
 const createVehicleRentalInvoice = sourceInvoice(
   "invoices.createVehicleRentalInvoice",
   "vehicle_rental",
-  "Rental agreement not found",
+  "rental_agreement",
   async ({ tx, session, args, id, expectedVersion, language }) => {
     let rental = await findByPublicId(tx, rentalAgreements, id);
-    if (!rental || rental.deletedAt != null) throw new HttpError(404, "Rental agreement not found");
+    if (!rental || rental.deletedAt != null) throw recordNotFound("rental_agreement");
     assertVersion(rental, expectedVersion);
     const vehicle = await findLive(tx, vehicles, rental.vehicleId);
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    if (!vehicle) throw recordNotFound("vehicle");
     const customer = rental.customerId ? await findLive(tx, customers, rental.customerId) : null;
     if (!customer) throw new HttpError(409, "Rental agreement must have a customer");
     const paymentMethod = (args.paymentMethod ?? SOURCE_PAYMENT_METHOD.vehicle_rental) as PaymentMethod;
@@ -616,7 +616,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     // Crediting reads the original without changing it: a version is checked only when sent.
     const original = await findLive(tx, invoices, args.id);
-    if (!original) throw new HttpError(404, "Invoice not found");
+    if (!original) throw recordNotFound("invoice");
     assertVersion(original, expectedVersion);
     if (original.documentKind === "credit_note") throw new HttpError(409, "A credit note cannot be credited");
     if (original.documentKind === "delivery_note") throw new HttpError(409, "Delivery notes cannot be credited");
@@ -659,7 +659,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
  */
 const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({ pool, session, args }) => {
   const saleNorm = safeNormalizePublicId(args.id);
-  if (!saleNorm) throw new HttpError(404, "Customer sale not found");
+  if (!saleNorm) throw recordNotFound("customer_sale");
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = await findActiveInvoiceBySource(tx, "customer_sale_delivery", saleNorm);
     if (existing) return issued(withId(existing));
@@ -706,7 +706,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
 /** Issues a draft: numbers it in its kind's series and copies the issuer details onto it. An issued document comes back unchanged. */
 const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
+    const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     if (inv.documentNumber != null) return issued(withId(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
     const fields = await issueFields(tx, inv.documentKind, inv.issueDate);
@@ -715,7 +715,7 @@ const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, sessi
 
 const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
+    const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = inv.deliveryDetails ?? {};
     if (current.status === args.status) return issued(withId(inv));

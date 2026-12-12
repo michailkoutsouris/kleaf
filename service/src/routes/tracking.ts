@@ -104,7 +104,7 @@ const updateSerial = defineHandler("tracking.updateSerial", async ({ pool, sessi
   if (!id) throw new HttpError(400, "A serial is required");
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const existing = await requireRecord(tx, inventorySerials, id, "Serial", expectedVersion);
+      const existing = await requireRecord(tx, inventorySerials, id, "inventory_serial", expectedVersion);
       const current = await updateVersioned(tx, inventorySerials, existing, expectedVersion, {
         ...(args.warrantyMonths !== undefined
           ? { warrantyMonths: args.warrantyMonths }

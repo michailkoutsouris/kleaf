@@ -25,7 +25,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId } from "../local/entity-store";
+import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
@@ -81,11 +81,11 @@ async function replaceLineItems(db: Db, args: {
     const product = item.lineType === "labor" && item.productServiceId
       ? await findLive(db, productsServices, String(item.productServiceId))
       : null;
-    if (item.lineType === "labor" && item.productServiceId && !product) throw new HttpError(404, "Product or service not found");
+    if (item.lineType === "labor" && item.productServiceId && !product) throw recordNotFound("product_service");
     const inv = item.lineType === "part" && item.inventoryItemId
       ? await findLive(db, inventoryItems, String(item.inventoryItemId))
       : null;
-    if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
+    if (item.lineType === "part" && item.inventoryItemId && !inv) throw recordNotFound("inventory_item");
 
     // A line with no words of its own stays blank: the window and documents word it.
     const description = toOptionalString(item.description) || product?.customName || inv?.name || null;
@@ -288,15 +288,15 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
   const items = (Array.isArray(args.items) ? args.items : []).map((item: Record<string, unknown>) => ({ ...item }));
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const vehicle = await findLive(tx, vehicles, String(args.vehicleId));
-    if (!vehicle) throw new HttpError(404, "Vehicle not found");
+    if (!vehicle) throw recordNotFound("vehicle");
     let customer: Customer | null = null;
     if (args.customerId) {
       customer = await findLive(tx, customers, String(args.customerId));
-      if (!customer) throw new HttpError(404, "Customer not found");
+      if (!customer) throw recordNotFound("customer");
     }
     // Any staff member on file, so an order keeps a technician who has since left.
     const technician = args.technicianId ? await findLive(tx, personnel, String(args.technicianId)) : null;
-    if (args.technicianId && !technician) throw new HttpError(404, "Staff member not found");
+    if (args.technicianId && !technician) throw recordNotFound("personnel");
     const customerId = customer?.publicId ?? vehicle.customerId ?? null;
     customer ??= customerId ? await findLive(tx, customers, customerId) : null;
 
@@ -351,13 +351,13 @@ const deleteRepairOrder = defineHandler("repairOrders.deleteRepairOrder", async 
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const order = await findLive(tx, repairOrders, args.id);
     if (hasStatus(LOCKED_REPAIR_ORDER_STATUSES, order?.status)) throw new HttpError(409, "Invoiced repair orders cannot be deleted");
-    await softDelete({ db: tx, session, args }, repairOrders, { id: args.id, expectedVersion, what: "Repair order", entityType: "repair_order" });
+    await softDelete({ db: tx, session, args }, repairOrders, { id: args.id, expectedVersion, entityType: "repair_order" });
     return { result: { success: true } };
   }));
 
 const updateRepairOrderStatus = defineHandler("repairOrders.updateRepairOrderStatus", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
+    const existing = await requireRecord(tx, repairOrders, args.id, "repair_order", expectedVersion);
     const status = args.status;
     assertStatusChange(REPAIR_ORDER_MACHINE, existing.status, status, "repair order");
     assertVersion(existing, expectedVersion);
@@ -372,7 +372,7 @@ const updateRepairOrderStatus = defineHandler("repairOrders.updateRepairOrderSta
 
 const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", async ({ session, args, pool }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
+    const existing = await requireRecord(tx, repairOrders, args.id, "repair_order", expectedVersion);
     if (existing.status === "invoiced" || existing.status === "completed") {
       return { result: await buildResponse(tx, existing)};
     }

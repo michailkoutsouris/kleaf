@@ -13,7 +13,7 @@ import { runMutation } from "../local/mutations";
 import { personnel, workShifts, type WorkShift, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 /** Worked hours from HH:MM..HH:MM minus break; overnight shifts roll over. */
 export function computeShiftHours(startTime: string, endTime: string, breakMinutes: number): number {
@@ -101,7 +101,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const person = await findLive(tx, personnel, personnelId);
-      if (!person) throw new HttpError(404, "Staff member not found");
+      if (!person) throw recordNotFound("personnel");
 
       const now = Date.now();
       const existing = args.id ? await findForUpsert(tx, workShifts, args.id, expectedVersion) : null;
@@ -131,7 +131,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
 
 const deleteShift = defineHandler("shifts.deleteShift", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, workShifts, { id: args.id, expectedVersion, what: "Shift", entityType: "work_shift" });
+    await softDelete({ db: tx, session, args }, workShifts, { id: args.id, expectedVersion, entityType: "work_shift" });
     return { result: { success: true } };
   }));
 

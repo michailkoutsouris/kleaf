@@ -82,7 +82,7 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
 
 const deleteRecurringExpense = defineHandler("recurringExpenses.deleteRecurringExpense", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, recurringExpenses, { id: args.id, expectedVersion, what: "Recurring expense", entityType: "recurring_expense" });
+    await softDelete({ db: tx, session, args }, recurringExpenses, { id: args.id, expectedVersion, entityType: "recurring_expense" });
     return { result: { success: true } };
   }));
 
@@ -91,7 +91,7 @@ const deleteRecurringExpense = defineHandler("recurringExpenses.deleteRecurringE
 const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRecurringExpenseBill", async ({ session, args, pool }) => {
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const rec = await requireRecord(tx, recurringExpenses, args.id, "Recurring expense", expectedVersion);
+      const rec = await requireRecord(tx, recurringExpenses, args.id, "recurring_expense", expectedVersion);
       const billDate = rec.nextDueDate;
       // A recurring expense with no supplier, or one since deleted, posts an expense without one.
       const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;

@@ -9,7 +9,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
-import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
+import { findForUpsert, findLive, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
 import { customerSales, fiscalDocuments, invoices, type FiscalDocument, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
@@ -33,12 +33,12 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   if (saleId) {
     const sale = await findLive(db, customerSales, saleId);
-    if (!sale) throw new HttpError(404, "Customer sale not found");
+    if (!sale) throw recordNotFound("customer_sale");
     return { customerSaleId: sale.publicId, invoiceId: null };
   }
   if (invoiceId) {
     const invoice = await findLive(db, invoices, invoiceId);
-    if (!invoice) throw new HttpError(404, "Invoice not found");
+    if (!invoice) throw recordNotFound("invoice");
     return { customerSaleId: null, invoiceId: invoice.publicId };
   }
   throw new HttpError(400, "Choose the sale or business document the fiscal document covers");
@@ -92,7 +92,6 @@ const deleteFiscalDocument = defineHandler("fiscalDocuments.deleteFiscalDocument
     await softDelete({ db: tx, session, args }, fiscalDocuments, {
       id: args.id,
       expectedVersion,
-      what: "Fiscal document",
       entityType: "fiscal_document",
     });
     return { result: { success: true } };

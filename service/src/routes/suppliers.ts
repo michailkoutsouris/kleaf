@@ -247,7 +247,7 @@ const upsertSupplier = defineHandler("suppliers.upsertSupplier", async ({ pool, 
 
 const deleteSupplier = defineHandler("suppliers.deleteSupplier", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, inventorySuppliers, { id: args.id, expectedVersion, what: "Supplier", entityType: "inventory_supplier" });
+    await softDelete({ db: tx, session, args }, inventorySuppliers, { id: args.id, expectedVersion, entityType: "inventory_supplier" });
     return { result: { success: true } };
   }));
 
@@ -255,7 +255,7 @@ const updateSupplierAvatar = defineHandler("suppliers.updateSupplierAvatar", asy
   const publicId = normalizePublicId(String(args.id));
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
-      const supplier = await requireRecord(tx, inventorySuppliers, publicId, "Supplier", expectedVersion);
+      const supplier = await requireRecord(tx, inventorySuppliers, publicId, "inventory_supplier", expectedVersion);
       // The new file and the superseded one's removal commit with the supplier row.
       const nextKey = await replaceFile(tx, supplier.avatarKey, args.file);
       const updated = await updateVersioned(tx, inventorySuppliers, supplier, expectedVersion, { avatarKey: nextKey });

@@ -117,7 +117,7 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
 
 const deleteBooking = defineHandler("bookings.deleteBooking", async ({ session, args, pool }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, bookings, { id: args.id, expectedVersion, what: "Booking", entityType: "booking" });
+    await softDelete({ db: tx, session, args }, bookings, { id: args.id, expectedVersion, entityType: "booking" });
     return { result: { success: true } };
   }),
 );

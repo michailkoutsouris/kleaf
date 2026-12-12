@@ -117,7 +117,7 @@ describe("a staff member's location", () => {
 
     expect(await saveStaff(service, {})).toMatchObject({ locationId: workshop.publicId });
     expect(await saveStaff(service, { firstName: "Eleni", locationId: store.publicId })).toMatchObject({ locationId: store.publicId });
-    await expect(saveStaff(service, { locationId: "LOC-NOPE0000" })).rejects.toMatchObject({ status: 400, message: "Location not found" });
+    await expect(saveStaff(service, { locationId: "LOC-NOPE0000" })).rejects.toMatchObject({ status: 404, message: "Location not found" });
   });
 
   it("blocks deleting that location, and the delete guard lists the staff member", async () => {

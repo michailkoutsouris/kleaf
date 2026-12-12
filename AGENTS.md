@@ -455,8 +455,11 @@ later browser view are thin adapters over it. Its interface is
   `WRONG_RECOVERY_KEY`, `WRONG_KEYRING_SECRET`, `RECOVERY_KEY_NOT_ISSUED`, `AGENT_GRANT_REFUSED`, `AGENT_NOT_ALLOWED` (an agent tool asked for something its grant does not allow), `CONNECTOR_PIPE_REFUSED` (the local connector could not open its private socket, so it stays off), `RPC_NOT_FOUND`, `VALIDATION_ERROR`, `MUTATION_IDENTITY_REQUIRED`, `MUTATION_WITHOUT_RECEIPT` (a write handler returned without going through `runMutation`, so it kept no receipt),
   `VERSION_CONFLICT`, `IDEMPOTENCY_KEY_REUSED`, `DELETE_BLOCKED` (a delete
   refused by dependents; `details` is the `DeleteAnalysis` the delete dialog
-  renders), `RECORD_NOT_FOUND` (a record a call changes or deletes never
-  existed: the entity store's "{{record}} not found"), `HTTP_ERROR` (a handler's
+  renders), `RECORD_NOT_FOUND` (a record a call names is not there:
+  `recordNotFound(kind, id?)` in `service/src/local/entity-store.ts`, 404
+  "{{record}} not found" with the kind's name from `ENTITY_TYPES`; every
+  missing-record check in a handler throws it, never a hand-typed "… not
+  found"), `HTTP_ERROR` (a handler's
   own `HttpError`, a subclass of `RpcError` in `service/src/lib/rpc-error.ts`),
   `INTERNAL_ERROR` (also for an unmapped unique or foreign-key violation).
   A message with values in it is a template: `new HttpError(409, "Lot
@@ -501,7 +504,7 @@ later browser view are thin adapters over it. Its interface is
   one shape (`details: { expectedVersion, currentVersion, current:
   { publicId, version, deletedAt } }`). The rules are the
   same for every kind of record: changing or deleting one that never existed is
-  404 "<What> not found"; a call that changes a record it names (an upsert of
+  `recordNotFound` (404 RECORD_NOT_FOUND); a call that changes a record it names (an upsert of
   one that exists, a status change or other action, a settings or business
   profile save) must send the `expectedVersion` it read, from every caller:
   the window, agents, the sample business, tests. One sent with none, or at

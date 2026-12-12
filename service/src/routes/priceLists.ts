@@ -18,7 +18,7 @@ import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/rounding";
-import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { findByPublicId, findLive, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 
 const money = (v: unknown): number => roundMoney(Number(v));
 
@@ -115,7 +115,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       const seen = new Set<string>();
       const tiers = rawItems.map((item: any) => {
         const catalogItemId = normalizePublicId(String(item.catalogItemId ?? ""));
-        if (!known.has(catalogItemId)) throw new HttpError(404, "Catalog item not found: {{item}}", { item: catalogItemId });
+        if (!known.has(catalogItemId)) throw recordNotFound("product_service", catalogItemId);
         const minQuantity = Math.max(1, Number(item.minQuantity) || 1);
         const unitPrice = money(item.unitPrice);
         if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new HttpError(400, "A tier price must be zero or more");
@@ -126,7 +126,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       });
       const now = Date.now();
       // Price lists get their ids here, so an id names one that must exist.
-      const existing = requestedId ? await requireRecord(tx, priceLists, requestedId, "Price list", expectedVersion) : null;
+      const existing = requestedId ? await requireRecord(tx, priceLists, requestedId, "price_list", expectedVersion) : null;
       const pricesIncludeTax: boolean =
         args.pricesIncludeTax ?? existing?.pricesIncludeTax ?? ((await readSettings(tx)).pricesIncludeTax);
       const publicId = existing?.publicId ?? allocatePublicId(tx, "priceLists");
@@ -153,7 +153,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
 
 const deletePriceList = defineHandler("priceLists.deletePriceList", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    await softDelete({ db: tx, session, args }, priceLists, { id: args.id, expectedVersion, what: "Price list", entityType: "price_list" });
+    await softDelete({ db: tx, session, args }, priceLists, { id: args.id, expectedVersion, entityType: "price_list" });
     return { result: { success: true } };
   }));
 

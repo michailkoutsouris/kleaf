@@ -12,7 +12,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { inventoryItems, inventorySuppliers, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
+import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx, recordNotFound } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { componentCost } from "../../../src/shared/margin";
 
@@ -25,27 +25,24 @@ type SupplierLink = typeof productServiceSuppliers.$inferSelect;
 /** A catalog item's change of its links bumps its own version, so an open item dialog sees it changed. */
 const bumpProductParent = (db: Db, product: Product) => updateVersioned(db, productsServices, product, undefined, {});
 
-/** One kind of catalog item link: its table, what it is called, its History type and the item it belongs to. */
+/** One kind of catalog item link: its table, its History type (which names it in a refusal) and the item it belongs to. */
 type LinkKind<T extends EntityTable> = {
   table: T;
-  what: string;
-  /** The refusal when a call names a link that is not the item's. */
-  notFound: string;
   entityType: EntityType;
   idTable: PublicIdTable;
   owner: (row: T["$inferSelect"]) => string;
 };
 
 const COMPONENT: LinkKind<typeof productInventoryComponents> = {
-  table: productInventoryComponents, what: "Component", notFound: "Component not found", entityType: "product_component",
+  table: productInventoryComponents, entityType: "product_component",
   idTable: "productInventoryComponents", owner: (row) => row.productServiceId,
 };
 const BUNDLE_ITEM: LinkKind<typeof productServiceBundleComponents> = {
-  table: productServiceBundleComponents, what: "Bundle item", notFound: "Bundle item not found", entityType: "bundle_component",
+  table: productServiceBundleComponents, entityType: "bundle_component",
   idTable: "productServiceBundleComponents", owner: (row) => row.parentProductServiceId,
 };
 const SUPPLIER_LINK: LinkKind<typeof productServiceSuppliers> = {
-  table: productServiceSuppliers, what: "Supplier link", notFound: "Supplier link not found", entityType: "product_supplier",
+  table: productServiceSuppliers, entityType: "product_supplier",
   idTable: "productServiceSuppliers", owner: (row) => row.productServiceId,
 };
 
@@ -54,7 +51,7 @@ async function findLink<T extends EntityTable>(db: Db, kind: LinkKind<T>, produc
   const row = id
     ? await findByPublicId(db, kind.table, id)
     : ((await db.select().from(kind.table as SQLiteTable)) as T["$inferSelect"][]).find((r) => r.deletedAt == null && kind.owner(r) === product.publicId && match?.(r)) ?? null;
-  if (row && kind.owner(row) !== product.publicId) throw new HttpError(404, kind.notFound);
+  if (row && kind.owner(row) !== product.publicId) throw recordNotFound(kind.entityType);
   return row as (T["$inferSelect"] & { publicId: string; version: number; deletedAt: number | null }) | null;
 }
 
@@ -79,8 +76,8 @@ async function saveLink<T extends EntityTable>(
 
 /** Deletes a link of `product` through the store (a repeated delete succeeds), bumping the item when it did. */
 async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind<T>, product: Product, id: unknown, expectedVersion: number | undefined) {
-  if (!(await findLink(ctx.db, kind, product, id))) throw new HttpError(404, kind.notFound);
-  const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, what: kind.what, entityType: kind.entityType });
+  if (!(await findLink(ctx.db, kind, product, id))) throw recordNotFound(kind.entityType);
+  const { deleted } = await softDelete(ctx, kind.table, { id, expectedVersion, entityType: kind.entityType });
   if (deleted) await bumpProductParent(ctx.db, product);
   return { success: true };
 }
@@ -111,7 +108,7 @@ function mapComponent(c: Component, inv: InvItem) {
 
 const listProductComponents = defineHandler("productComponents.listProductComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
-  if (!product) throw new HttpError(404, "Product not found");
+  if (!product) throw recordNotFound("product_service");
   assertComponentsEditable(product);
   const comps = (await db.select().from(productInventoryComponents)
     .where(and(eq(productInventoryComponents.productServiceId, product.publicId))))
@@ -134,10 +131,10 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Product not found");
+      if (!product) throw recordNotFound("product_service");
       assertComponentsEditable(product);
       const inv = await findLive(tx, inventoryItems, String(args.inventoryItemId));
-      if (!inv) throw new HttpError(404, "Inventory item not found");
+      if (!inv) throw recordNotFound("inventory_item");
       const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
       const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? Number(inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
@@ -151,7 +148,7 @@ const deleteProductComponent = defineHandler("productComponents.deleteProductCom
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Product not found");
+      if (!product) throw recordNotFound("product_service");
       assertComponentsEditable(product);
       return { result: await deleteLink({ db: tx, session, args }, COMPONENT, product, args.componentId, expectedVersion) };
     },
@@ -173,7 +170,7 @@ async function mapBundleLink(db: Db, link: BundleLink) {
 
 const listBundleComponents = defineHandler("productBundles.listBundleComponents", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
-  if (!product) throw new HttpError(404, "Catalog item not found");
+  if (!product) throw recordNotFound("product_service");
   const links = (await db.select().from(productServiceBundleComponents)
     .where(and(eq(productServiceBundleComponents.parentProductServiceId, product.publicId))))
     .filter((l) => l.deletedAt == null);
@@ -188,10 +185,10 @@ const upsertBundleComponent = defineHandler("productBundles.upsertBundleComponen
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Catalog item not found");
+      if (!product) throw recordNotFound("product_service");
       if (product.itemType !== "bundle") throw new HttpError(409, "Only bundle catalog items can define bundle items");
       const child = await findLive(tx, productsServices, String(args.childProductId));
-      if (!child) throw new HttpError(404, "Child product not found");
+      if (!child) throw recordNotFound("product_service");
       if (child.publicId === product.publicId) throw new HttpError(409, "A bundle cannot include itself");
       if (child.itemType === "bundle") throw new HttpError(409, "Nested bundles are not supported yet");
       const target = await findLink(tx, BUNDLE_ITEM, product, args.id, (row) => row.childProductServiceId === child.publicId);
@@ -207,7 +204,7 @@ const deleteBundleComponent = defineHandler("productBundles.deleteBundleComponen
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Catalog item not found");
+      if (!product) throw recordNotFound("product_service");
       return { result: await deleteLink({ db: tx, session, args }, BUNDLE_ITEM, product, args.componentId, expectedVersion) };
     },
   );
@@ -234,7 +231,7 @@ async function mapSupplierLink(db: Db, link: SupplierLink) {
 
 const listProductSuppliers = defineHandler("productSuppliers.listProductSuppliers", async ({ db, args }) => {
   const product = await findLive(db, productsServices, String(args.productId));
-  if (!product) throw new HttpError(404, "Catalog item not found");
+  if (!product) throw recordNotFound("product_service");
   const links = (await db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.productServiceId, product.publicId))))
     .filter((l) => l.deletedAt == null)
@@ -244,7 +241,7 @@ const listProductSuppliers = defineHandler("productSuppliers.listProductSupplier
 
 const listSupplierProducts = defineHandler("productSuppliers.listSupplierProducts", async ({ db, args }) => {
   const supplier = await findLive(db, inventorySuppliers, String(args.supplierId));
-  if (!supplier) throw new HttpError(404, "Supplier not found");
+  if (!supplier) throw recordNotFound("inventory_supplier");
   const links = (await db.select().from(productServiceSuppliers)
     .where(and(eq(productServiceSuppliers.supplierId, supplier.publicId))))
     .filter((l) => l.deletedAt == null);
@@ -256,9 +253,9 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Catalog item not found");
+      if (!product) throw recordNotFound("product_service");
       const supplier = await findLive(tx, inventorySuppliers, String(args.supplierId));
-      if (!supplier) throw new HttpError(404, "Supplier not found");
+      if (!supplier) throw recordNotFound("inventory_supplier");
       const target = await findLink(tx, SUPPLIER_LINK, product, args.id, (row) => row.supplierId === supplier.publicId);
       const now = Date.now();
       if (isPrimary) {
@@ -276,7 +273,7 @@ const deleteProductSupplier = defineHandler("productSuppliers.deleteProductSuppl
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const product = await findLive(tx, productsServices, String(args.productId));
-      if (!product) throw new HttpError(404, "Catalog item not found");
+      if (!product) throw recordNotFound("product_service");
       return { result: await deleteLink({ db: tx, session, args }, SUPPLIER_LINK, product, args.linkId, expectedVersion) };
     },
   );
