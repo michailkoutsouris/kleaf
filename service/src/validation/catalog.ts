@@ -1,21 +1,7 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import {
-  idArg,
-  importColumn,
-  importSchemas,
-  notesText,
-  money,
-  percent,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  pageSize,
-  shortText,
-  taxGroupId,
-  z,
-} from "./common";
+import { deleteArgs, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -110,11 +96,5 @@ export const catalogSchemas = {
   "catalog.upsertCatalogItem": upsertCatalogItem,
   "catalog.getImportPreview": catalogImport.preview,
   "catalog.importCatalogItems": catalogImport.import,
-  "catalog.deleteCatalogItem": z
-    .object({
-      ...mutationBase,
-      id: idArg,
-      cascade: z.boolean().optional().nullable(),
-    })
-    .passthrough(),
+  "catalog.deleteCatalogItem": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

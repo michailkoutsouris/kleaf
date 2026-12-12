@@ -28,6 +28,15 @@ export const mutationBase = {
   expectedVersion,
 };
 
+/**
+ * Every record delete: the record, its version, and `cascade` to remove the
+ * operational dependents the delete guard would otherwise refuse over (a
+ * record with no guard ignores it).
+ */
+export const deleteArgs = z
+  .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
+  .passthrough();
+
 export const shortText = z.string().max(500);
 export const mediumText = z.string().max(5_000);
 export const longText = z.string().max(50_000);

@@ -1,16 +1,7 @@
 // Argument schemas for service/src/routes/calendar.ts. Titles are required and
 // bounded here; the handler keeps its own format checks (start date, color
 // hex, calendar lookup, recurrence normalization).
-import {
-  dateString,
-  idArg,
-  longText,
-  mutationBase,
-  optionalIdArg,
-  recurrenceArg,
-  shortText,
-  z,
-} from "./common";
+import { dateString, deleteArgs, longText, mutationBase, optionalIdArg, recurrenceArg, shortText, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { CALENDAR_MAX } from "../../../src/shared/field-limits";
 
@@ -41,9 +32,7 @@ export const calendarSchemas = {
     })
     .passthrough(),
   "calendar.upsertCalendarEvent": upsertCalendarEvent,
-  "calendar.deleteCalendarEvent": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "calendar.deleteCalendarEvent": deleteArgs,
   "calendar.upsertCalendar": z
     .object({
       ...mutationBase,
@@ -53,7 +42,5 @@ export const calendarSchemas = {
       defaultVisible: z.boolean().optional(),
     })
     .passthrough(),
-  "calendar.deleteCalendar": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "calendar.deleteCalendar": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

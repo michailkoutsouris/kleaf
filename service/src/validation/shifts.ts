@@ -1,4 +1,4 @@
-import { clockTime, dateString, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
+import { clockTime, dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
 
@@ -20,5 +20,5 @@ export const shiftsSchemas = {
       notes: notesText.optional().nullable(),
     })
     .passthrough(),
-  "shifts.deleteShift": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "shifts.deleteShift": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

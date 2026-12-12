@@ -136,8 +136,8 @@ const ProductsServicesPage = () => {
   const hasResolvedCatalog = catalogRows !== undefined;
   const remove = useRowDelete<StoreCatalogItem>(
     catalog,
-    (item, { cascade }) => deleteCatalogItem(item.id, cascade),
-    { rowId: (item) => item.id, name: (item) => item.customName, entityType: "product_service" },
+    (item, options) => deleteCatalogItem(item.id, options),
+    { rowId: (item) => item.id, name: (item) => item.customName },
   );
   const askDelete = remove.ask;
 

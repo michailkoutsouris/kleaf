@@ -1,17 +1,6 @@
 // The name is required here; the handler keeps its normalization errors
 // (country), which the import shares.
-import {
-  amount,
-  idArg,
-  importColumn,
-  importSchemas,
-  mutationBase,
-  noArgs,
-  notesText,
-  optionalIdArg,
-  taxGroupId,
-  z,
-} from "./common";
+import { amount, deleteArgs, idArg, importColumn, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
 import { avatarUpload } from "./files";
 import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../../../src/shared/vocabularies";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
@@ -66,9 +55,7 @@ export const customersSchemas = {
   "customers.getCustomerStats": noArgs,
   "customers.getCreditStatus": z.object({ customerId: idArg }).passthrough(),
   "customers.upsertCustomer": upsertCustomer,
-  "customers.deleteCustomer": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "customers.deleteCustomer": deleteArgs,
   "customers.updateCustomerAvatar": z
     .object({
       ...mutationBase,

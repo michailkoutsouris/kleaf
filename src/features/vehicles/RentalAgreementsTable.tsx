@@ -69,7 +69,7 @@ const RentalAgreementsTable = ({
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RentalAgreementRecord>(
     rentals,
-    (rental) => deleteRentalAgreement(rental.publicId),
+    (rental, options) => deleteRentalAgreement(rental.publicId, options),
     { name: (rental) => rental.publicId },
   );
   const askDelete = remove.ask;

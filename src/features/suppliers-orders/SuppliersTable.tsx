@@ -46,8 +46,8 @@ const SuppliersTable = ({
   const navigate = useNavigate();
   const remove = useRowDelete<InventorySupplier>(
     suppliers,
-    (supplier, { cascade }) => deleteInventorySupplier(supplier.id, cascade),
-    { rowId: (supplier) => supplier.id, name: (supplier) => supplier.name, entityType: "inventory_supplier" },
+    (supplier, options) => deleteInventorySupplier(supplier.id, options),
+    { rowId: (supplier) => supplier.id, name: (supplier) => supplier.name },
   );
   const askDelete = remove.ask;
   const [historySupplier, setHistorySupplier] =

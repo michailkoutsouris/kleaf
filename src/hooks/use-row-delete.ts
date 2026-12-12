@@ -10,8 +10,6 @@ interface RowDeleteOptions<T> {
   rowId?: (row: T) => string;
   /** What the dialog and the toast call the row. */
   name?: (row: T) => string;
-  /** A guarded entity: the dialog asks the service what depends on the row first. */
-  entityType?: string;
 }
 
 const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publicId);
@@ -20,13 +18,15 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
  * A list row's delete, as the list recipe wants it: ask, then on confirm the
  * row steps back at once (`pendingRowIds`) and leaves when the list is read
  * again (`rows`, the list the table shows); a refusal brings it back and
- * says the service's reason. Spread `dialogProps` into DeleteConfirmDialog
- * beside its title.
+ * says the service's reason. The dialog first asks the service what depends
+ * on the row, so `remove` gets `cascade` when the user agreed to take the
+ * dependents too. Spread `dialogProps` into DeleteConfirmDialog beside its
+ * title.
  */
 export function useRowDelete<T>(
   rows: readonly T[],
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
-  { rowId = publicIdOf, name, entityType }: RowDeleteOptions<T> = {},
+  { rowId = publicIdOf, name }: RowDeleteOptions<T> = {},
 ) {
   const [pending, setPending] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -70,8 +70,7 @@ export function useRowDelete<T>(
       onConfirm: confirm,
       isLoading: deleting,
       itemName: pending === null ? undefined : name?.(pending),
-      entityType,
-      entityId: pending !== null && entityType ? rowId(pending) : undefined,
+      entityId: pending === null ? undefined : rowId(pending),
     },
   };
 }

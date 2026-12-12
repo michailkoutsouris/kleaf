@@ -50,8 +50,8 @@ const VehiclesTable = ({
   const navigate = useNavigate();
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
-    (vehicle, { cascade }) => deleteVehicle(vehicle.publicId, cascade),
-    { name: formatVehicleHeadline, entityType: "vehicle" },
+    (vehicle, options) => deleteVehicle(vehicle.publicId, options),
+    { name: formatVehicleHeadline },
   );
   const askDelete = remove.ask;
 

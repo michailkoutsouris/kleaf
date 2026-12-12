@@ -1,18 +1,7 @@
 // Types and bounds only; the handler keeps its own errors
 // (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
 // checks) and status-value semantics.
-import {
-  idArg,
-  lineText,
-  notesText,
-  mutationBase,
-  money,
-  dateString,
-  optionalIdArg,
-  quantity,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { REPAIR_ORDER_MAX } from "../../../src/shared/field-limits";
@@ -67,9 +56,7 @@ export const repairOrdersSchemas = {
     .passthrough(),
   "repairOrders.getRepairOrder": z.object({ id: optionalIdArg }).passthrough(),
   "repairOrders.upsertRepairOrder": upsertRepairOrder,
-  "repairOrders.deleteRepairOrder": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "repairOrders.deleteRepairOrder": deleteArgs,
   "repairOrders.updateRepairOrderStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(REPAIR_ORDER_STATUSES.values) })
     .passthrough(),

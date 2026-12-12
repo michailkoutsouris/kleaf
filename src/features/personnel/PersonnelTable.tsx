@@ -30,7 +30,7 @@ const PersonnelTable = ({
   onEdit,
   filterRequest,
 }: PersonnelTableProps) => {
-  const remove = useRowDelete<Personnel>(personnel, (person) => deletePersonnel(person.id), {
+  const remove = useRowDelete<Personnel>(personnel, (person, options) => deletePersonnel(person.id, options), {
     rowId: (person) => person.id,
     name: (person) => person.fullName,
   });

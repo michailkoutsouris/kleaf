@@ -39,8 +39,8 @@ const LocationsTable = ({
 }: LocationsTableProps) => {
   const remove = useRowDelete<LocationRecord>(
     locations,
-    (location, { cascade }) => deleteLocation(location.publicId, { cascade }),
-    { name: (location) => location.name, entityType: "location" },
+    (location, options) => deleteLocation(location.publicId, options),
+    { name: (location) => location.name },
   );
   const askDelete = remove.ask;
 

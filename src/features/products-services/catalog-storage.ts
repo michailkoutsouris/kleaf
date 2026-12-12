@@ -233,14 +233,8 @@ export const updateCatalogItem = async (
   return saved;
 };
 
-export const deleteCatalogItem = async (
-  id: string,
-  cascade = false,
-): Promise<void> => {
-  await rpcMutation(api.catalog.deleteCatalogItem, {
-    id,
-    ...(cascade ? { cascade: true } : {}),
-  });
+export const deleteCatalogItem = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.catalog.deleteCatalogItem, { id, ...options });
 };
 
 export const addProductComponent = async (

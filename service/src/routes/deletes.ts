@@ -2,16 +2,28 @@
 // that block it, classified cascade (operational) or manual (financial or
 // historical), so the window can say so before it deletes. The delete and its
 // cascade happen in each entity's delete handler (which runs the guard with
-// args.cascade). Entity types outside the guard's allow-list have no dependents.
+// args.cascade). The record's type comes from its id, so every row delete can
+// ask; a record without a guard has no dependents.
+import { getTableName, type Table } from "drizzle-orm";
+
+import { ENTITY_REGISTRY } from "../lib/activity";
+import { PUBLIC_ID_PREFIXES } from "../lib/publicIds";
 import { analyzeDelete } from "../local/deleteGuard";
-import { HttpError } from "../lib/rpc-error";
+import * as schema from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
+// A public id's prefix names its table, and the table its History type.
+const TYPE_BY_PREFIX = new Map<string, string>(
+  Object.entries(PUBLIC_ID_PREFIXES).flatMap(([table, prefix]) => {
+    const source = (schema as Record<string, unknown>)[table] as Table | undefined;
+    const type = source && Object.values(ENTITY_REGISTRY).find((desc) => desc.table === getTableName(source))?.type;
+    return type ? [[prefix, type] as const] : [];
+  }),
+);
+
 const deleteAnalyze = defineHandler("entities.deleteAnalyze", async ({ db, args }) => {
-  const entityType = String(args.entityType ?? "").trim();
-  const id = String(args.id ?? "").trim();
-  if (!entityType || !id) throw new HttpError(400, "Missing entityType or id");
-  return analyzeDelete(db, entityType, id);
+  const entityType = TYPE_BY_PREFIX.get(args.id.slice(0, args.id.indexOf("-"))) ?? "";
+  return analyzeDelete(db, entityType, args.id);
 });
 
 export const deletesHandlers = {

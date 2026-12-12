@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/fiscalDocuments.ts. A record names its
 // channel, number and authority mark; a new one covers a sale or a business
 // document (the handler requires exactly one), an edit keeps what it covers.
-import { idArg, mutationBase, optionalIdArg, z } from "./common";
+import { deleteArgs, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { FISCAL_DOCUMENT_MAX } from "../../../src/shared/field-limits";
 
@@ -21,5 +21,5 @@ const upsert = z
 export const fiscalDocumentsSchemas = {
   "fiscalDocuments.listFiscalDocuments": z.object({ saleId: optionalIdArg, invoiceId: optionalIdArg }).passthrough(),
   "fiscalDocuments.upsertFiscalDocument": upsert,
-  "fiscalDocuments.deleteFiscalDocument": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "fiscalDocuments.deleteFiscalDocument": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

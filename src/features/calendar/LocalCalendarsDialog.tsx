@@ -1,4 +1,4 @@
-import { useState, type FormEvent, useId } from "react";
+import { useMemo, useState, type FormEvent, useId } from "react";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
@@ -10,9 +10,11 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { Input } from "@/components/ui/input";
 import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
-import { Switch } from "@/components/ui/switch";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { Switch } from "@/components/ui/switch";
 import {
   CALENDAR_SOURCE_IDS,
   CUSTOM_CALENDAR_COLOR,
@@ -40,28 +42,16 @@ export function LocalCalendarsDialog({
   onClose: () => void;
 }) {
   const [editing, setEditing] = useState<CalendarSourceRecord | "new" | null>(null);
-  const [deleting, setDeleting] = useState<CalendarSourceRecord | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const local = calendars.filter((calendar) => !BUILT_IN.has(calendar.id));
-
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    setIsDeleting(true);
-    try {
-      await deleteCalendar(deleting.id);
-      toast({ title: t("Calendar deleted"), description: deleting.title, actions: [toastLinks.history()] });
-      setDeleting(null);
-    } catch (error) {
-      errorToast(t("Couldn't delete calendar"), error, "Please try again.");
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const local = useMemo(() => calendars.filter((calendar) => !BUILT_IN.has(calendar.id)), [calendars]);
+  const remove = useRowDelete(local, (calendar, options) => deleteCalendar(calendar.id, options), {
+    rowId: (calendar) => calendar.id,
+    name: (calendar) => calendar.title,
+  });
 
   return (
     <>
       <FormDialogShell
-        open={open && !editing && !deleting}
+        open={open && !editing && !remove.pending}
         onClose={onClose}
         title={t("Local calendars")}
         size="xl"
@@ -83,12 +73,12 @@ export function LocalCalendarsDialog({
                 title={calendar.title}
                 trailing={
                   <>
-                    <Button type="button" variant="ghost" size="icon" aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
+                    <IconActionButton aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
                       <PencilSimpleLineIcon />
-                    </Button>
-                    <Button type="button" variant="ghost" size="icon" aria-label={t("Delete calendar")} onClick={() => setDeleting(calendar)}>
+                    </IconActionButton>
+                    <IconActionButton tone="danger" aria-label={t("Delete calendar")} onClick={() => remove.ask(calendar)}>
                       <TrashIcon />
-                    </Button>
+                    </IconActionButton>
                   </>
                 }
               />
@@ -115,17 +105,7 @@ export function LocalCalendarsDialog({
         onClose={() => setEditing(null)}
       />
 
-      <DeleteConfirmDialog
-        open={deleting !== null}
-        title={t("Delete calendar")}
-        description={t("You can undo this from History.")}
-        itemName={deleting?.title}
-        entityType="calendar_source"
-        entityId={deleting?.id}
-        isLoading={isDeleting}
-        onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleting(null)}
-      />
+      <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete calendar")} />
     </>
   );
 }

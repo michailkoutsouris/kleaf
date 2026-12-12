@@ -50,7 +50,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const remove = useRowDelete<Bill>(
     bills,
-    (bill) => deleteBill(bill.id),
+    (bill, options) => deleteBill(bill.id, options),
     { rowId: (bill) => bill.id, name: (bill) => bill.name || bill.id },
   );
   const askDelete = remove.ask;

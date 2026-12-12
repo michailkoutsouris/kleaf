@@ -1,15 +1,4 @@
-import {
-  clockTime,
-  dateString,
-  idArg,
-  notesText,
-  money,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  quantity,
-  z,
-} from "./common";
+import { clockTime, dateString, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -85,7 +74,5 @@ const upsertPersonnel = z
 export const personnelSchemas = {
   "personnel.listPersonnel": noArgs,
   "personnel.upsertPersonnel": upsertPersonnel,
-  "personnel.deletePersonnel": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "personnel.deletePersonnel": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

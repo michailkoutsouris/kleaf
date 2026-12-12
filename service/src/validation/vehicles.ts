@@ -1,14 +1,6 @@
 // The handler keeps customer resolution and status-value semantics; it takes
 // the fields that pass as given.
-import {
-  idArg,
-  notesText,
-  mutationBase,
-  dateString,
-  optionalIdArg,
-  quantity,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, quantity, z } from "./common";
 import { MILEAGE_MAX, VEHICLE_MAX } from "../../../src/shared/field-limits";
 import { VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -51,9 +43,7 @@ export const vehiclesSchemas = {
     .passthrough(),
   "vehicles.getVehicle": z.object({ id: optionalIdArg }).passthrough(),
   "vehicles.upsertVehicle": upsertVehicle,
-  "vehicles.deleteVehicle": z
-    .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional().nullable() })
-    .passthrough(),
+  "vehicles.deleteVehicle": deleteArgs,
   "vehicles.updateVehicleMileage": z
     .object({ ...mutationBase, id: idArg, mileage })
     .passthrough(),

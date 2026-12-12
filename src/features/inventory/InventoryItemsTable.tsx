@@ -54,8 +54,8 @@ const InventoryItemsTable = ({
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
   const remove = useRowDelete<InventoryItem>(
     items,
-    (item, { cascade }) => deleteInventoryItem(item.id, cascade),
-    { rowId: (item) => item.id, name: (item) => item.name, entityType: "inventory_item" },
+    (item, options) => deleteInventoryItem(item.id, options),
+    { rowId: (item) => item.id, name: (item) => item.name },
   );
   const askDelete = remove.ask;
 

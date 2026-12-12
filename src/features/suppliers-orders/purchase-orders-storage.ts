@@ -42,10 +42,8 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
   });
 };
 
-export const deleteBill = async (id: string): Promise<void> => {
-  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, {
-    id,
-  });
+export const deleteBill = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, { id, ...options });
 };
 
 // Payment-only update for a purchase order / bill. Sends ONLY the payment
@@ -184,10 +182,8 @@ export const receivePurchaseOrder = async (
   });
 };
 
-export const deletePurchaseOrder = async (id: string): Promise<void> => {
-  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, {
-    id,
-  });
+export const deletePurchaseOrder = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.purchaseOrders.deletePurchaseOrder, { id, ...options });
 };
 
 export type RecurringExpenseRecord = RpcResult<"recurringExpenses.listRecurringExpenses">[number];
@@ -203,10 +199,8 @@ export const saveRecurringExpense = async (
   return saved;
 };
 
-export const deleteRecurringExpense = async (id: string): Promise<void> => {
-  await rpcMutation(api.recurringExpenses.deleteRecurringExpense, {
-    id,
-  });
+export const deleteRecurringExpense = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.recurringExpenses.deleteRecurringExpense, { id, ...options });
 };
 
 export const generateRecurringExpenseBill = async (

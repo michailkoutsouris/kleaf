@@ -80,7 +80,7 @@ describe("deleting a customer", () => {
       canCascade: false,
     };
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "customer", id })).toEqual(analysis);
+    expect(await call(service, "entities.deleteAnalyze", { id })).toEqual(analysis);
     await expect(deleteCustomer(service, id)).rejects.toMatchObject({
       status: 409,
       code: "DELETE_BLOCKED",
@@ -114,7 +114,7 @@ describe("deleting a customer", () => {
     const { service, path } = await freshBusinessFile();
     const id = await createCustomer(service, "Maria Kosta");
     await seedDependents(path, id, { cascade: true });
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "customer", id })).toMatchObject({
+    expect(await call(service, "entities.deleteAnalyze", { id })).toMatchObject({
       cascadeable: [APPOINTMENTS, VEHICLES],
       manual: [],
       canDelete: false,
@@ -168,12 +168,12 @@ describe("deleting a customer", () => {
     expect(db.all("SELECT action FROM activity_log ORDER BY rowid")).toEqual([{ action: "create" }, { action: "delete" }]);
   });
 
-  it("takes table names only from the guard's allow-list: any other entity type has no dependents", async () => {
-    const { service, path } = await freshBusinessFile();
-    const id = await createCustomer(service, "Kept Ltd");
-    for (const entityType of ['customers" WHERE 1 = 1; DROP TABLE customers; --', "constructor", "__proto__"]) {
-      expect(await call(service, "entities.deleteAnalyze", { entityType, id })).toEqual({
-        entityType,
+  it("reads the record's type from its id: an id that names no guarded table has no dependents", async () => {
+    const { service } = await freshBusinessFile();
+    await createCustomer(service, "Kept Ltd");
+    for (const id of ["XYZ-AAAA0001", "constructor-1", "__proto__", "no-prefix"]) {
+      expect(await call(service, "entities.deleteAnalyze", { id })).toEqual({
+        entityType: "",
         publicId: id,
         blockers: [],
         cascadeable: [],
@@ -182,8 +182,6 @@ describe("deleting a customer", () => {
         canCascade: false,
       });
     }
-    const db = await inspect(path);
-    expect(db.all("SELECT public_id FROM customers")).toEqual([{ public_id: id }]);
   });
 });
 
@@ -220,7 +218,7 @@ describe("deleting a supplier", () => {
   it("soft-deletes one nothing depends on, with its contacts, and records it in History", async () => {
     const { service, path } = await freshBusinessFile();
     const id = await createSupplier(service, "Acme");
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual({
+    expect(await call(service, "entities.deleteAnalyze", { id })).toEqual({
       entityType: "inventory_supplier",
       publicId: id,
       blockers: [],
@@ -287,7 +285,7 @@ describe("deleting a supplier", () => {
       canCascade: true,
     };
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual(analysis);
+    expect(await call(service, "entities.deleteAnalyze", { id })).toEqual(analysis);
     await expect(deleteSupplier(service, id)).rejects.toMatchObject({
       status: 409,
       code: "DELETE_BLOCKED",
@@ -323,7 +321,7 @@ describe("deleting a supplier", () => {
         canCascade: true,
       };
 
-      expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toEqual(analysis);
+      expect(await call(service, "entities.deleteAnalyze", { id })).toEqual(analysis);
       await expect(deleteSupplier(service, id)).rejects.toMatchObject({
         status: 409,
         code: "DELETE_BLOCKED",
@@ -362,7 +360,7 @@ describe("deleting a supplier", () => {
         { public_id: "POR-DG000001", deleted: 1 },
         { public_id: "POR-DGCLOSED", deleted: 0 },
       ]);
-      expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_supplier", id })).toMatchObject({
+      expect(await call(service, "entities.deleteAnalyze", { id })).toMatchObject({
         blockers: [],
         canDelete: true,
       });
@@ -405,7 +403,7 @@ describe("deleting an inventory item", () => {
       canCascade: true,
     };
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toEqual(analysis);
+    expect(await call(service, "entities.deleteAnalyze", { id: item.id })).toEqual(analysis);
     await expect(
       call(service, "inventory.deleteInventoryItem", { id: item.id, clientMutationId: crypto.randomUUID() }),
     ).rejects.toMatchObject({
@@ -440,7 +438,7 @@ describe("deleting an inventory item", () => {
     });
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 3 });
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "inventory_item", id: item.id })).toMatchObject({
+    expect(await call(service, "entities.deleteAnalyze", { id: item.id })).toMatchObject({
       manual: [{ key: "stock_impacts", label: "Sale stock impact", kind: "manual", count: 1 }],
       canCascade: false,
     });

@@ -25,6 +25,6 @@ export async function saveShift({ version, ...payload }: ShiftSavePayload): Prom
   return saved;
 }
 
-export async function deleteShift(id: string): Promise<void> {
-  await rpcMutation(api.shifts.deleteShift, { id });
+export async function deleteShift(id: string, options: { cascade?: boolean } = {}): Promise<void> {
+  await rpcMutation(api.shifts.deleteShift, { id, ...options });
 }

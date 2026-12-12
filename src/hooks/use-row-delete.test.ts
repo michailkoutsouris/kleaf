@@ -16,10 +16,10 @@ interface Row {
 const rows: Row[] = [{ publicId: "CUS-1", name: "Alpha" }];
 
 describe("useRowDelete", () => {
-  it("dims the row while it goes, passes cascade, and asks the server what depends on a guarded row", async () => {
+  it("dims the row while it goes, passes cascade, and asks the server what depends on every row", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>
-      useRowDelete(rows, remove, { name: (row) => row.name, entityType: "customer" }),
+      useRowDelete(rows, remove, { name: (row) => row.name }),
     );
 
     act(() => result.current.ask(rows[0]));

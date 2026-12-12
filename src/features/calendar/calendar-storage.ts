@@ -21,12 +21,10 @@ export async function saveCalendarEvent(values: CalendarEventFormValues) {
   return saved;
 }
 
-export async function deleteCalendarEvent(id: string) {
+export async function deleteCalendarEvent(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.calendar.deleteCalendarEvent,
-    {
-      id,
-    },
+    { id, ...options },
   );
   return saved;
 }
@@ -48,9 +46,7 @@ export async function saveCalendar(payload: CalendarSavePayload) {
 }
 
 /** Deletes a local calendar; the server refuses while events are on it. */
-export async function deleteCalendar(id: string) {
-  const deleted = await rpcMutation(api.calendar.deleteCalendar, {
-    id,
-  });
+export async function deleteCalendar(id: string, options: { cascade?: boolean } = {}) {
+  const deleted = await rpcMutation(api.calendar.deleteCalendar, { id, ...options });
   return deleted;
 }

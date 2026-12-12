@@ -1,5 +1,5 @@
 import { STAFF_AVAILABILITY_KINDS } from "../../../src/shared/vocabularies";
-import { calendarDate, clockTime, idArg, mutationBase, notesText, optionalIdArg, recurrenceArg, z } from "./common";
+import { calendarDate, clockTime, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, recurrenceArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 // An entry as a save sends it; the overlap read checks a draft of one.
@@ -20,6 +20,6 @@ const entry = {
 export const staffAvailabilitySchemas = {
   "staffAvailability.listStaffAvailability": z.object({ personnelId: optionalIdArg }).passthrough(),
   "staffAvailability.upsertStaffAvailability": z.object({ ...mutationBase, id: optionalIdArg, ...entry }).passthrough(),
-  "staffAvailability.deleteStaffAvailability": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "staffAvailability.deleteStaffAvailability": deleteArgs,
   "staffAvailability.listOverlappingAppointments": z.object(entry).passthrough(),
 } satisfies RpcTable<z.ZodTypeAny>;

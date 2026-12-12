@@ -52,14 +52,8 @@ export const updateCustomer = async (customer: Customer, edit: Partial<Customer>
     expectedVersion: customer.version,
   });
 
-export const deleteCustomer = async (
-  id: string,
-  cascade = false,
-): Promise<void> => {
-  await rpcMutation(api.customers.deleteCustomer, {
-    id,
-    ...(cascade ? { cascade: true } : {}),
-  });
+export const deleteCustomer = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.customers.deleteCustomer, { id, ...options });
 };
 
 /** Sets (an image) or removes (null) a customer's avatar; the server stores the image in the business file. */

@@ -42,14 +42,8 @@ export const saveInventoryCategory = async (
   return saved;
 };
 
-export const deleteInventoryCategory = async (
-  id: string,
-  cascade = false,
-): Promise<void> => {
-  await rpcMutation(api.inventory.deleteInventoryCategory, {
-    id,
-    ...(cascade ? { cascade: true } : {}),
-  });
+export const deleteInventoryCategory = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.inventory.deleteInventoryCategory, { id, ...options });
 };
 
 export const saveInventoryItem = async (
@@ -97,14 +91,8 @@ export const saveInventoryItem = async (
   return saved;
 };
 
-export const deleteInventoryItem = async (
-  id: string,
-  cascade = false,
-): Promise<void> => {
-  await rpcMutation(api.inventory.deleteInventoryItem, {
-    id,
-    ...(cascade ? { cascade: true } : {}),
-  });
+export const deleteInventoryItem = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.inventory.deleteInventoryItem, { id, ...options });
 };
 
 export const reconcileInventoryStockCount = async (

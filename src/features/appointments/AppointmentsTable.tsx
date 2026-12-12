@@ -76,7 +76,7 @@ export default function AppointmentsTable({
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<ServiceAppointmentRecord>(
     appointments,
-    (appointment) => deleteServiceAppointment(appointment.publicId, { expectedVersion: appointment.version }),
+    (appointment, options) => deleteServiceAppointment(appointment.publicId, { ...options, expectedVersion: appointment.version }),
     { name: (appointment) => appointment.customerName || appointment.publicId },
   );
   const askDelete = remove.ask;

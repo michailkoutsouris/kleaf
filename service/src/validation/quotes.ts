@@ -1,17 +1,5 @@
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
-import {
-  dateString,
-  idArg,
-  mediumText,
-  money,
-  mutationBase,
-  noArgs,
-  notesText,
-  optionalIdArg,
-  quantity,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, mediumText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { QUOTE_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
@@ -48,7 +36,7 @@ export const quotesSchemas = {
   "quotes.updateQuoteStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(QUOTE_STATUSES.values) })
     .passthrough(),
-  "quotes.deleteQuote": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "quotes.deleteQuote": deleteArgs,
   "quotes.convertToSale": z
     .object({
       ...mutationBase,

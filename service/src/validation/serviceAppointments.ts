@@ -1,15 +1,7 @@
 // The scheduled start is required here; the handler keeps its own errors
 // (vehicle/customer lookup, RO conversion linking) and status/appointment-type
 // semantics.
-import {
-  calendarDate,
-  idArg,
-  notesText,
-  mutationBase,
-  dateString,
-  optionalIdArg,
-  z,
-} from "./common";
+import { calendarDate, dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../../../src/shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
@@ -58,9 +50,7 @@ export const serviceAppointmentsSchemas = {
     })
     .passthrough(),
   "serviceAppointments.upsertServiceAppointment": upsertServiceAppointment,
-  "serviceAppointments.deleteServiceAppointment": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "serviceAppointments.deleteServiceAppointment": deleteArgs,
   "serviceAppointments.updateServiceAppointmentStatus": z
     .object({ ...mutationBase, id: idArg, status: z.enum(APPOINTMENT_STATUSES.values) })
     .passthrough(),

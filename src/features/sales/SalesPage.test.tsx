@@ -108,6 +108,7 @@ beforeEach(() => {
       const rpc = url.replace("/api/rpc/", "");
       if (rpc === "pageData.getReportsPageData") return Response.json(await page);
       if (rpc === "receivables.getAging") return Response.json({ rows: [] });
+      if (rpc === "entities.deleteAnalyze") return Response.json({ blockers: [], cascadeable: [], manual: [], canDelete: true, canCascade: false });
       if (rpc.includes(".list") || rpc.includes(".get")) return Response.json(rpc.includes(".list") ? [] : null);
       writes.push({ rpc, args: JSON.parse(String(init.body)) });
       return Response.json(null);
@@ -283,7 +284,7 @@ describe("/operations/sales", () => {
 
     await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "SAL-AAAABBBD" })));
     expect(writes).toEqual([
-      { rpc: "customerSales.deleteCustomerSale", args: { id: "SAL-AAAABBBD", clientMutationId: expect.any(String) } },
+      { rpc: "customerSales.deleteCustomerSale", args: { id: "SAL-AAAABBBD", cascade: false, clientMutationId: expect.any(String) } },
     ]);
   });
 

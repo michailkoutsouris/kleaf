@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/reports.ts. Types/bounds only — the
 // handler enforces registry membership (which source/metric/dimension names are
 // real) since zod can't know the server-side whitelist.
-import { idArg, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
+import { deleteArgs, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { REPORT_NAME_MAX } from "../../../src/shared/field-limits";
 
@@ -57,5 +57,5 @@ export const reportsSchemas = {
       config: savedReportConfig,
     })
     .passthrough(),
-  "reports.deleteReport": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "reports.deleteReport": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

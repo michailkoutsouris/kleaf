@@ -63,7 +63,7 @@ const VehicleSalesListingsTable = ({
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
     listings,
-    (listing) => deleteVehicleSalesListing(listing.publicId),
+    (listing, options) => deleteVehicleSalesListing(listing.publicId, options),
     { name: (listing) => listing.publicId },
   );
   const askDelete = remove.ask;

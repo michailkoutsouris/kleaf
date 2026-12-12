@@ -69,14 +69,8 @@ export const saveInventorySupplier = async (
   return saved;
 };
 
-export const deleteInventorySupplier = async (
-  id: string,
-  cascade = false,
-): Promise<void> => {
-  await rpcMutation(api.inventory.deleteInventorySupplier, {
-    id,
-    ...(cascade ? { cascade: true } : {}),
-  });
+export const deleteInventorySupplier = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.inventory.deleteInventorySupplier, { id, ...options });
 };
 
 /** Sets (an image) or removes (null) a supplier's avatar; the server stores the image in the business file. */

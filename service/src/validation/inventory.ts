@@ -1,21 +1,6 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import {
-  amount,
-  idArg,
-  importColumn,
-  importSchemas,
-  pageSize,
-  money,
-  mutationBase,
-  noArgs,
-  notesText,
-  optionalIdArg,
-  quantity,
-  dateString,
-  shortText,
-  z,
-} from "./common";
+import { amount, dateString, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { avatarUpload } from "./files";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -237,9 +222,7 @@ export const inventorySchemas = {
   "inventory.upsertInventorySupplier": upsertInventorySupplier,
   "inventory.getSupplierImportPreview": supplierImport.preview,
   "inventory.importSuppliers": supplierImport.import,
-  "inventory.deleteInventorySupplier": z
-    .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
-    .passthrough(),
+  "inventory.deleteInventorySupplier": deleteArgs,
   "inventory.listInventoryCategories": noArgs,
   "inventory.upsertInventoryCategory": z
     .object({
@@ -251,17 +234,13 @@ export const inventorySchemas = {
       sortOrder: quantity.optional().nullable(),
     })
     .passthrough(),
-  "inventory.deleteInventoryCategory": z
-    .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
-    .passthrough(),
+  "inventory.deleteInventoryCategory": deleteArgs,
   "inventory.listInventoryItems": listItems,
   "inventory.getInventoryItem": z.object({ id: optionalIdArg }).passthrough(),
   "inventory.upsertInventoryItem": upsertInventoryItem,
   "inventory.getOpeningStockImportPreview": openingStockImport.preview,
   "inventory.importOpeningStock": openingStockImport.import,
-  "inventory.deleteInventoryItem": z
-    .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
-    .passthrough(),
+  "inventory.deleteInventoryItem": deleteArgs,
   "inventory.listStockMovements": z
     .object({ itemId: optionalIdArg, limit: pageSize(200) })
     .passthrough(),

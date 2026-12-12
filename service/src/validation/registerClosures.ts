@@ -1,15 +1,6 @@
 // Types and bounds only; the handler keeps its own duplicate-date guard and
 // money rounding (missing amounts default 0).
-import {
-  dateString,
-  idArg,
-  notesText,
-  money,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  z,
-} from "./common";
+import { dateString, deleteArgs, money, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 const upsertRegisterClosure = z
@@ -32,7 +23,5 @@ const upsertRegisterClosure = z
 export const registerClosuresSchemas = {
   "registerClosures.listRegisterClosures": noArgs,
   "registerClosures.upsertRegisterClosure": upsertRegisterClosure,
-  "registerClosures.deleteRegisterClosure": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "registerClosures.deleteRegisterClosure": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

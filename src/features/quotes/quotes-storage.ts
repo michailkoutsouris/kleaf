@@ -69,9 +69,7 @@ export async function convertQuoteToSale(
   return result;
 }
 
-export async function deleteQuote(id: string): Promise<{ success: boolean }> {
-  const result = await rpcMutation(api.quotes.deleteQuote, {
-    id,
-  });
+export async function deleteQuote(id: string, options: { cascade?: boolean } = {}): Promise<{ success: boolean }> {
+  const result = await rpcMutation(api.quotes.deleteQuote, { id, ...options });
   return result;
 }

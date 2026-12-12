@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/priceLists.ts. The name is required
 // here; the handler enforces referential checks (catalog items exist, tier
 // uniqueness, delete blocked while assigned to customers).
-import { idArg, money, mutationBase, noArgs, optionalIdArg, quantity, z } from "./common";
+import { deleteArgs, idArg, money, mutationBase, noArgs, optionalIdArg, quantity, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 const tier = z
@@ -34,5 +34,5 @@ export const priceListsSchemas = {
       items: z.array(tier).max(2000).optional().nullable(),
     })
     .passthrough(),
-  "priceLists.deletePriceList": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "priceLists.deletePriceList": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

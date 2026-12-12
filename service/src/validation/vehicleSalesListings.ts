@@ -1,15 +1,7 @@
 // Types and bounds only; the handler keeps its own errors (vehicle/customer
 // lookup, dealer-stock guard, sold state transitions) and status-value
 // semantics.
-import {
-  idArg,
-  mutationBase,
-  money,
-  dateString,
-  optionalIdArg,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, money, mutationBase, optionalIdArg, taxGroupId, z } from "./common";
 import { ACQUISITION_SOURCES, LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { LISTING_MAX } from "../../../src/shared/field-limits";
@@ -39,9 +31,7 @@ export const vehicleSalesListingsSchemas = {
     .object({ id: optionalIdArg })
     .passthrough(),
   "vehicleSalesListings.upsertVehicleSalesListing": upsertVehicleSalesListing,
-  "vehicleSalesListings.deleteVehicleSalesListing": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "vehicleSalesListings.deleteVehicleSalesListing": deleteArgs,
   "vehicleSalesListings.updateVehicleSalesListingStatus": z
     .object({ ...mutationBase, id: idArg, listingStatus: z.enum(LISTING_STATUSES.values) })
     .passthrough(),

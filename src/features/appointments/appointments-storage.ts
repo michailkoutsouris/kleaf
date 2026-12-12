@@ -93,14 +93,11 @@ export async function saveServiceAppointment(
 
 export async function deleteServiceAppointment(
   id: string,
-  options?: { expectedVersion?: number },
+  options: { cascade?: boolean; expectedVersion?: number } = {},
 ) {
   const saved = await rpcMutation(
     api.serviceAppointments.deleteServiceAppointment,
-    {
-      id,
-      expectedVersion: options?.expectedVersion,
-    },
+    { id, ...options },
   );
   return saved;
 }

@@ -101,13 +101,10 @@ export async function saveVehicle(
   return saved;
 }
 
-export async function deleteVehicle(id: string, cascade = false) {
+export async function deleteVehicle(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.vehicles.deleteVehicle,
-    {
-      id,
-      ...(cascade ? { cascade: true } : {}),
-    },
+    { id, ...options },
   );
   return saved;
 }
@@ -215,12 +212,10 @@ export async function saveRepairOrder(
   return saved;
 }
 
-export async function deleteRepairOrder(
-  id: string,
-) {
+export async function deleteRepairOrder(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.repairOrders.deleteRepairOrder,
-    { id },
+    { id, ...options },
   );
   return saved;
 }
@@ -263,8 +258,8 @@ export async function closeCheckInEntry(id: string, version: number) {
   return saved;
 }
 
-export async function deleteCheckInEntry(id: string) {
-  const saved = await rpcMutation(api.checkInLog.deleteEntry, { id });
+export async function deleteCheckInEntry(id: string, options: { cascade?: boolean } = {}) {
+  const saved = await rpcMutation(api.checkInLog.deleteEntry, { id, ...options });
   return saved;
 }
 
@@ -310,10 +305,10 @@ export async function saveVehicleSalesListing(
   return saved;
 }
 
-export async function deleteVehicleSalesListing(id: string) {
+export async function deleteVehicleSalesListing(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.vehicleSalesListings.deleteVehicleSalesListing,
-    { id },
+    { id, ...options },
   );
   return saved;
 }
@@ -378,10 +373,10 @@ export async function saveRentalAgreement(
   return saved;
 }
 
-export async function deleteRentalAgreement(id: string) {
+export async function deleteRentalAgreement(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.rentalAgreements.deleteRentalAgreement,
-    { id },
+    { id, ...options },
   );
   return saved;
 }

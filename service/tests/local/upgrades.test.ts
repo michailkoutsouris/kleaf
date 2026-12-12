@@ -140,7 +140,7 @@ describe("opening a business file from an older version", () => {
     expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
     const { entries } = await call(svc, "activity.list");
     expect(entries).toEqual([expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" })]);
-    const analysis = await call(svc, "entities.deleteAnalyze", { entityType: "customer", id: "CUS-UPGRADE1" });
+    const analysis = await call(svc, "entities.deleteAnalyze", { id: "CUS-UPGRADE1" });
     expect(analysis.blockers.map(({ key, count }: { key: string; count: number }) => [key, count])).toEqual([
       ["linked_vehicles", 1],
       ["open_ros", 1],

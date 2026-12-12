@@ -27,9 +27,7 @@ export async function saveFiscalDocument(payload: FiscalDocumentSave) {
   return saved;
 }
 
-export async function deleteFiscalDocument(id: string) {
-  const result = await rpcMutation(api.fiscalDocuments.deleteFiscalDocument, {
-    id,
-  });
+export async function deleteFiscalDocument(id: string, options: { cascade?: boolean } = {}) {
+  const result = await rpcMutation(api.fiscalDocuments.deleteFiscalDocument, { id, ...options });
   return result;
 }

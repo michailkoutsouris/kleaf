@@ -41,8 +41,6 @@ export const saveRegisterClosure = async (
   });
 };
 
-export const deleteRegisterClosure = async (id: string): Promise<void> => {
-  await rpcMutation(api.registerClosures.deleteRegisterClosure, {
-    id,
-  });
+export const deleteRegisterClosure = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.registerClosures.deleteRegisterClosure, { id, ...options });
 };

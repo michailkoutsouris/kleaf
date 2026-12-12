@@ -69,7 +69,7 @@ const RepairOrdersTable = ({
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RepairOrderRecord>(
     repairOrders,
-    (order) => deleteRepairOrder(order.publicId),
+    (order, options) => deleteRepairOrder(order.publicId, options),
     { name: (order) => order.publicId },
   );
   const askDelete = remove.ask;

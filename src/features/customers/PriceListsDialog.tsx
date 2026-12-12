@@ -145,7 +145,7 @@ export function PriceListsDialog({
     }
   };
 
-  const remove = useRowDelete<PriceListRecord>(lists, (list) => deletePriceList(list.id), {
+  const remove = useRowDelete<PriceListRecord>(lists, (list, options) => deletePriceList(list.id, options), {
     rowId: (list) => list.id,
     name: (list) => list.name,
   });

@@ -52,16 +52,10 @@ export async function saveLocation(
   return saved;
 }
 
-export async function deleteLocation(
-  id: string,
-  options: { cascade?: boolean } = {},
-): Promise<{ success: boolean }> {
+export async function deleteLocation(id: string, options: { cascade?: boolean } = {}): Promise<{ success: boolean }> {
   const result = await rpcMutation(
     api.locations.deleteLocation,
-    {
-      id,
-      cascade: options.cascade,
-    },
+    { id, ...options },
   );
   return result;
 }

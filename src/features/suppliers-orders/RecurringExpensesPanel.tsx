@@ -156,7 +156,7 @@ export default function RecurringExpensesPanel({
     }
   };
 
-  const remove = useRowDelete<RecurringExpenseRecord>(expenses, (expense) => deleteRecurringExpense(expense.id), {
+  const remove = useRowDelete<RecurringExpenseRecord>(expenses, (expense, options) => deleteRecurringExpense(expense.id, options), {
     rowId: (expense) => expense.id,
     name: (expense) => expense.name,
   });

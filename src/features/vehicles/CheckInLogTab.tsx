@@ -71,7 +71,7 @@ export function CheckInLogTab({
   const allEntries = useMemo(() => data ?? [], [data]);
   const remove = useRowDelete<CheckInEntry>(
     allEntries,
-    (entry) => deleteCheckInEntry(entry.publicId),
+    (entry, options) => deleteCheckInEntry(entry.publicId, options),
     { name: (entry) => entry.vehiclePlate },
   );
   const askDelete = remove.ask;

@@ -36,9 +36,8 @@ interface DeleteConfirmDialogProps {
   onCancel: () => void;
   isLoading?: boolean;
   holdLabel?: string;
-  /** When set (with `entityId`), the dialog dry-runs the delete in the service and
+  /** The record's public id: the dialog dry-runs the delete in the service and
    *  blocks or cascades based on the dependents it finds. */
-  entityType?: string;
   entityId?: string;
 }
 
@@ -54,7 +53,6 @@ const DeleteConfirmDialog = ({
   onCancel,
   isLoading = false,
   holdLabel,
-  entityType,
   entityId,
 }: DeleteConfirmDialogProps) => {
   const [analysis, setAnalysis] = useState<DeleteAnalysis | null>(null);
@@ -66,13 +64,13 @@ const DeleteConfirmDialog = ({
   useEffect(() => {
     setAnalysis(null);
     setFailure(null);
-    if (!open || !entityType || !entityId) {
+    if (!open || !entityId) {
       setAnalyzing(false);
       return;
     }
     let cancelled = false;
     setAnalyzing(true);
-    rpcQuery(api.entities.deleteAnalyze, { entityType, id: entityId })
+    rpcQuery(api.entities.deleteAnalyze, { id: entityId })
       .then((res) => {
         if (!cancelled) setAnalysis(res);
       }, (error: unknown) => {
@@ -84,7 +82,7 @@ const DeleteConfirmDialog = ({
     return () => {
       cancelled = true;
     };
-  }, [open, entityType, entityId, attempt]);
+  }, [open, entityId, attempt]);
 
   const manual = analysis?.manual ?? [];
   const cascadeable = analysis?.cascadeable ?? [];

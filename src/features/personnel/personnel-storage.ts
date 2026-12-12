@@ -148,8 +148,6 @@ export const updatePersonnel = async (existing: Personnel, payload: Partial<Pers
     expectedVersion: existing.version,
   });
 
-export const deletePersonnel = async (id: string): Promise<void> => {
-  await rpcMutation(api.personnel.deletePersonnel, {
-    id,
-  });
+export const deletePersonnel = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.personnel.deletePersonnel, { id, ...options });
 };

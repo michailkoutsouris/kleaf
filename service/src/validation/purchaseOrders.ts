@@ -1,20 +1,6 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import {
-  dateString,
-  idArg,
-  pageSize,
-  lineText,
-  notesText,
-  money,
-  percent,
-  mutationBase,
-  optionalIdArg,
-  quantity,
-  shortText,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX } from "../../../src/shared/field-limits";
@@ -118,9 +104,7 @@ export const purchaseOrdersSchemas = {
     .passthrough(),
   "purchaseOrders.approvePurchaseOrder": z.object({ ...mutationBase, id: idArg }).passthrough(),
   "purchaseOrders.receivePurchaseOrder": receivePurchaseOrder,
-  "purchaseOrders.deletePurchaseOrder": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "purchaseOrders.deletePurchaseOrder": deleteArgs,
   // Replenishment: optional item scope + location; server finds low-stock.
   "purchaseOrders.createReplenishmentDraft": z
     .object({

@@ -305,10 +305,10 @@ export async function createCreditNote(
   return saved as InvoiceRecord;
 }
 
-export async function deleteInvoice(id: string) {
+export async function deleteInvoice(id: string, options: { cascade?: boolean } = {}) {
   const saved = await rpcMutation(
     api.invoices.deleteInvoice,
-    { id },
+    { id, ...options },
   );
   return saved;
 }

@@ -135,7 +135,7 @@ describe("a staff member's location", () => {
       canCascade: false,
     };
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "location", id: workshop.publicId })).toEqual(analysis);
+    expect(await call(service, "entities.deleteAnalyze", { id: workshop.publicId })).toEqual(analysis);
     await expect(
       call(service, "locations.deleteLocation", { id: workshop.publicId, clientMutationId: crypto.randomUUID() }),
     ).rejects.toMatchObject({ status: 409, code: "DELETE_BLOCKED", details: analysis });

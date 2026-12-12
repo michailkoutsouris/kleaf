@@ -1,19 +1,7 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import {
-  dateString,
-  idArg,
-  lineText,
-  notesText,
-  money,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  quantity,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
@@ -59,7 +47,5 @@ const upsertCustomerSale = z
 export const customerSalesSchemas = {
   "customerSales.listCustomerSales": noArgs,
   "customerSales.upsertCustomerSale": upsertCustomerSale,
-  "customerSales.deleteCustomerSale": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "customerSales.deleteCustomerSale": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

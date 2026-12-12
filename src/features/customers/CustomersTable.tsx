@@ -42,8 +42,8 @@ const CustomersTable = ({
   const { formatAmount } = useOrganizationCurrency();
   const remove = useRowDelete<Customer>(
     customers,
-    (customer, { cascade }) => deleteCustomer(customer.id, cascade),
-    { rowId: (customer) => customer.id, name: customerDisplayName, entityType: "customer" },
+    (customer, options) => deleteCustomer(customer.id, options),
+    { rowId: (customer) => customer.id, name: customerDisplayName },
   );
   const askDelete = remove.ask;
   const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);

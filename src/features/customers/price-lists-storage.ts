@@ -25,10 +25,8 @@ export async function savePriceList({ version, ...input }: PriceListSavePayload)
   return saved;
 }
 
-export async function deletePriceList(id: string): Promise<void> {
-  await rpcMutation(api.priceLists.deletePriceList, {
-    id,
-  });
+export async function deletePriceList(id: string, options: { cascade?: boolean } = {}): Promise<void> {
+  await rpcMutation(api.priceLists.deletePriceList, { id, ...options });
 }
 
 /** One-shot price resolution for dialog lines (imperative — called on

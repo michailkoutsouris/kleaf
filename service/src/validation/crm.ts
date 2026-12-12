@@ -1,4 +1,4 @@
-import { calendarDate, dateString, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
+import { calendarDate, dateString, deleteArgs, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
 import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { LEAD_MAX } from "../../../src/shared/field-limits";
@@ -43,5 +43,5 @@ export const crmSchemas = {
     })
     .passthrough(),
   "crm.convertLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
-  "crm.deleteLead": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "crm.deleteLead": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

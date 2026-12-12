@@ -78,8 +78,6 @@ export async function convertLead(id: string, version: number | undefined): Prom
   return saved;
 }
 
-export async function deleteLead(id: string): Promise<void> {
-  await rpcMutation(api.crm.deleteLead, {
-    id,
-  });
+export async function deleteLead(id: string, options: { cascade?: boolean } = {}): Promise<void> {
+  await rpcMutation(api.crm.deleteLead, { id, ...options });
 }

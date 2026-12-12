@@ -63,8 +63,6 @@ export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsert
 export const updateCustomerSale = (sale: Pick<CustomerSaleRecord, "id" | "version">, payload: CustomerSaleMutationPayload) =>
   upsertCustomerSale(sale.id, payload, sale.version);
 
-export const deleteCustomerSale = async (id: string): Promise<void> => {
-  await rpcMutation(api.customerSales.deleteCustomerSale, {
-    id,
-  });
+export const deleteCustomerSale = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.customerSales.deleteCustomerSale, { id, ...options });
 };

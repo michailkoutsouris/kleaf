@@ -1,16 +1,6 @@
 // The guest name is required here; the handler keeps its own errors for the
 // check-in/out dates, country and phone.
-import {
-  dateString,
-  idArg,
-  money,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  quantity,
-  shortText,
-  z,
-} from "./common";
+import { dateString, deleteArgs, money, mutationBase, noArgs, optionalIdArg, quantity, shortText, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { BOOKING_PLATFORMS } from "../../../src/shared/vocabularies";
 import { BOOKING_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
@@ -51,7 +41,5 @@ export const bookingsSchemas = {
   "bookings.listBookings": noArgs,
   "bookings.getBooking": z.object({ id: optionalIdArg }).passthrough(),
   "bookings.upsertBooking": upsertBooking,
-  "bookings.deleteBooking": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "bookings.deleteBooking": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

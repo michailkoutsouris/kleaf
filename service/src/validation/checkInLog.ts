@@ -1,4 +1,4 @@
-import { idArg, mutationBase, notesText, optionalIdArg, pageSize, z } from "./common";
+import { deleteArgs, idArg, mutationBase, notesText, optionalIdArg, pageSize, z } from "./common";
 import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
@@ -18,5 +18,5 @@ export const checkInLogSchemas = {
     })
     .passthrough(),
   "checkInLog.closeEntry": z.object({ ...mutationBase, id: idArg }).passthrough(),
-  "checkInLog.deleteEntry": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "checkInLog.deleteEntry": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

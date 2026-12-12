@@ -1,13 +1,6 @@
 // Argument schemas for service/src/routes/locations.ts. The handler keeps one
 // default per business file; the fields that pass it takes as given.
-import {
-  idArg,
-  notesText,
-  mutationBase,
-  noArgs,
-  optionalIdArg,
-  z,
-} from "./common";
+import { deleteArgs, idArg, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
 import { LOCATION_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, LOCATION_MAX } from "../../../src/shared/field-limits";
@@ -36,7 +29,5 @@ export const locationsSchemas = {
   "locations.listLocations": noArgs,
   "locations.getLocation": z.object({ id: idArg }).passthrough(),
   "locations.upsertLocation": upsertLocation,
-  "locations.deleteLocation": z
-    .object({ ...mutationBase, id: idArg, cascade: z.boolean().optional() })
-    .passthrough(),
+  "locations.deleteLocation": deleteArgs,
 } satisfies RpcTable<z.ZodTypeAny>;

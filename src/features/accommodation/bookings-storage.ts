@@ -39,8 +39,6 @@ export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
 export const updateBooking = (booking: Booking, edit: Partial<Booking>): Promise<void> =>
   saveBooking({ ...edit, id: booking.id, version: booking.version });
 
-export const deleteBooking = async (id: string): Promise<void> => {
-  await rpcMutation(api.bookings.deleteBooking, {
-    id,
-  });
+export const deleteBooking = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
+  await rpcMutation(api.bookings.deleteBooking, { id, ...options });
 };

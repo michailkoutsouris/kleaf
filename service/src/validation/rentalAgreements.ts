@@ -1,17 +1,7 @@
 // Types and bounds only; the handler keeps its own errors (vehicle/customer
 // lookup, rental-fleet guard, completed-state guards) and status-value
 // semantics.
-import {
-  idArg,
-  notesText,
-  mutationBase,
-  money,
-  dateString,
-  optionalIdArg,
-  quantity,
-  taxGroupId,
-  z,
-} from "./common";
+import { dateString, deleteArgs, idArg, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { RENTAL_MAX } from "../../../src/shared/field-limits";
@@ -45,9 +35,7 @@ export const rentalAgreementsSchemas = {
     .object({ id: optionalIdArg })
     .passthrough(),
   "rentalAgreements.upsertRentalAgreement": upsertRentalAgreement,
-  "rentalAgreements.deleteRentalAgreement": z
-    .object({ ...mutationBase, id: idArg })
-    .passthrough(),
+  "rentalAgreements.deleteRentalAgreement": deleteArgs,
   "rentalAgreements.updateRentalAgreementStatus": z
     .object({ ...mutationBase, id: idArg, agreementStatus: z.enum(RENTAL_STATUSES.values) })
     .passthrough(),

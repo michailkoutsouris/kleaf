@@ -1,4 +1,4 @@
-import { idArg, optionalIdArg, mutationBase, money, calendarDate, shortText, longText, noArgs, z } from "./common";
+import { calendarDate, deleteArgs, idArg, longText, money, mutationBase, noArgs, optionalIdArg, shortText, z } from "./common";
 import { RECURRING_EXPENSE_CADENCES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { RECURRING_EXPENSE_NAME_MAX } from "../../../src/shared/field-limits";
@@ -20,7 +20,7 @@ const upsert = z
 export const recurringExpensesSchemas = {
   "recurringExpenses.listRecurringExpenses": noArgs,
   "recurringExpenses.upsertRecurringExpense": upsert,
-  "recurringExpenses.deleteRecurringExpense": z.object({ ...mutationBase, id: idArg }).passthrough(),
+  "recurringExpenses.deleteRecurringExpense": deleteArgs,
   "recurringExpenses.generateRecurringExpenseBill": z
     .object({ ...mutationBase, id: idArg, billId: shortText.optional() })
     .passthrough(),

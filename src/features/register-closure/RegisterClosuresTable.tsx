@@ -106,7 +106,7 @@ const RegisterClosuresTable = ({
     new Set(),
   );
   const [acceptingDate, setAcceptingDate] = useState<string | null>(null);
-  const remove = useRowDelete<ClosureRow>(closures, (closure) => deleteRegisterClosure(closure.id), {
+  const remove = useRowDelete<ClosureRow>(closures, (closure, options) => deleteRegisterClosure(closure.id, options), {
     rowId: (closure) => String(closure.id),
     name: (closure) => `${formatDateDisplay(closure.date)} — ${formatAmount(closure.totalSales)}`,
   });

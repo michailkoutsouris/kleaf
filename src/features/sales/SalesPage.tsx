@@ -89,7 +89,7 @@ const SalesPage = () => {
   /** A sale's buyer as its table row names it ("" when unknown). */
   const buyerName = (sale: CustomerSaleRecord) =>
     saleBuyerNames(sale, customers.find((customer) => customer.id === sale.customerId)).label;
-  const remove = useRowDelete(sales, (sale) => deleteCustomerSale(sale.id), {
+  const remove = useRowDelete(sales, (sale, options) => deleteCustomerSale(sale.id, options), {
     rowId: (sale) => sale.id,
     name: (sale) => buyerName(sale) || sale.id,
   });

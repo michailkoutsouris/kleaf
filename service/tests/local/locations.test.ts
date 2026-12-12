@@ -208,7 +208,7 @@ describe("deleting a location", () => {
       canCascade: false,
     };
 
-    expect(await call(service, "entities.deleteAnalyze", { entityType: "location", id: location.publicId })).toEqual(analysis);
+    expect(await call(service, "entities.deleteAnalyze", { id: location.publicId })).toEqual(analysis);
     await expect(
       call(service, "locations.deleteLocation", { id: location.publicId, clientMutationId: crypto.randomUUID() }),
     ).rejects.toMatchObject({
