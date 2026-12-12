@@ -7,6 +7,7 @@ import frLocale from "i18n-iso-countries/langs/fr.json" with { type: "json" };
 import itLocale from "i18n-iso-countries/langs/it.json" with { type: "json" };
 
 import { LANGUAGE_CODES, type Language } from "./i18n-core";
+import { searchKey } from "./search";
 
 // Bundled names only to read typed input (an import's "Deutschland"), in every
 // language the app ships; displayed names come from the platform.
@@ -76,10 +77,7 @@ export function regionName(alpha2: string, language: string): string | undefined
 }
 
 function normalizeCountrySearchToken(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+  return searchKey(value)
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9\u0370-\u03ff]+/g, " ")
     .trim()

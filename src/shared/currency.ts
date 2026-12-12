@@ -1,4 +1,5 @@
 import { currencies } from "country-data-list";
+import { searchKey } from "./search";
 
 /** The largest amount a money field takes (the window's inputs and validation). */
 export const MONEY_MAX = 99_999_999.99;
@@ -29,13 +30,6 @@ const CURRENCY_BY_CODE = new Map(
   CURRENCY_LIST.map((currency) => [currency.code.toUpperCase(), currency] as const),
 );
 
-function normalizeCurrencyName(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
 
 export function getAllCurrencies() {
   return CURRENCY_LIST;
@@ -106,7 +100,7 @@ export function getCurrencySearchAliases(value: string | null | undefined) {
       [
         currency.code,
         currency.name,
-        normalizeCurrencyName(currency.name),
+        searchKey(currency.name),
         currency.symbol,
         currency.number,
         `${currency.code} ${currency.name}`,

@@ -10,6 +10,7 @@ import presetFile from "../../../data/country-presets.json";
 import { addDays } from "../../../src/shared/business-dates";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { LocalService } from "./service";
+import { searchKey } from "../../../src/shared/search";
 
 export const SAMPLE_PASSPHRASE = "sample business only";
 /** Opens every sample business file: it is derived from a fixed text, so it is public. */
@@ -67,7 +68,7 @@ const LATIN: Record<string, string> = {
   Π: "p", Ρ: "r", Σ: "s", Τ: "t", Υ: "y", Φ: "f", Χ: "ch", Ψ: "ps", Ω: "o",
 };
 const latin = (text: string) =>
-  [...text.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase()].map((c) => LATIN[c] ?? (/[A-Z0-9]/.test(c) ? c.toLowerCase() : "")).join("");
+  [...searchKey(text).toUpperCase()].map((c) => LATIN[c] ?? (/[A-Z0-9]/.test(c) ? c.toLowerCase() : "")).join("");
 
 // A 1x1 PNG in each of two colours: the sample's attachments (avatars).
 const PNG = (rgb: string) => {

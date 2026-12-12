@@ -40,6 +40,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
+import { searchKey } from "../../../src/shared/search";
 
 type Order = typeof purchaseOrders.$inferSelect;
 type OrderItem = typeof purchaseOrderItems.$inferSelect;
@@ -261,7 +262,7 @@ async function replaceOrderItems(
 
 export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrders", async ({ db, args }) => {
   const limit = args.limit ?? 200;
-  const q = String(args.q ?? "").trim().toLowerCase();
+  const q = searchKey(String(args.q ?? ""));
   const supplier = args.supplierId ? await findLive(db, inventorySuppliers, String(args.supplierId)) : null;
 
   let orders = (await db.select().from(purchaseOrders)).filter((o) => o.deletedAt == null);
@@ -275,7 +276,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
         .map((s) => [s.publicId, s]),
     );
     orders = orders.filter((o) =>
-      [o.publicId, sups.get(o.supplierId ?? "")?.companyName].filter(Boolean).join(" ").toLowerCase().includes(q),
+      searchKey([o.publicId, sups.get(o.supplierId ?? "")?.companyName].filter(Boolean).join(" ")).includes(q),
     );
   }
   return Promise.all(

@@ -164,6 +164,7 @@ describe("matchesSearch", () => {
     expect(matchesSearch("12.5", ["x"], [12.5])).toBe(true);
     expect(matchesSearch("12.5", ["x"], [null, undefined])).toBe(false);
     expect(matchesSearch("", [])).toBe(true);
+    expect(matchesSearch("φιλτρο", ["Φίλτρο λαδιού"])).toBe(true);
   });
 
   it("leaves amounts out in discreet mode", () => {

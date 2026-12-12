@@ -32,6 +32,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { defaultTaxRate, roundMoney } from "../../../src/shared/tax-engine";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { searchKey } from "../../../src/shared/search";
 
 type Product = typeof productsServices.$inferSelect;
 /** What a catalog item takes from its template: a starter template or one of the owner's own. */
@@ -257,7 +258,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
 
 export const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
-  const q = String(args.query ?? "").trim().toLowerCase();
+  const q = searchKey(String(args.query ?? ""));
   // A type or a sector is one value or several (the page's multi-select filters); none means all.
   const types = [args.type ?? []].flat() as string[];
   const sectors = ([args.sector ?? []].flat() as string[]).flatMap((code) => normalizeNaceSection(code) ?? []);
@@ -265,7 +266,7 @@ export const listTemplates = defineHandler("catalog.listTemplates", async ({ db,
     (t) =>
       (types.length === 0 || types.includes(t.itemType ?? "")) &&
       (sectors.length === 0 || sectors.some((code) => code === t.sectorCode)) &&
-      (!q || [t.templateName, t.categoryLabel, t.categoryCode].join(" ").toLowerCase().includes(q)),
+      (!q || searchKey([t.templateName, t.categoryLabel, t.categoryCode].join(" ")).includes(q)),
   )
     .slice(0, args.limit ?? 100)
     .map((t) => mapTemplate(t, businessRate));
@@ -312,22 +313,19 @@ export const listCatalogItems = defineHandler("catalog.listCatalogItems", async 
   );
 });
 
-/** Folds letter case and accents, so "καφες" finds "Καφές". */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-
 /**
  * Searches the catalog by name or classification, active items first. This is
  * what an agent grant reads (spec story 131), so it never returns a cost or
  * selling price.
  */
 const searchCatalog = defineHandler("catalog.searchCatalog", async ({ db, args }) => {
-  const query = fold(String(args.query ?? "").trim());
+  const query = searchKey(String(args.query ?? ""));
   const items = await db
     .select()
     .from(productsServices)
     .where(and(isNull(productsServices.deletedAt)));
   return items
-    .filter((item) => !query || fold([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
+    .filter((item) => !query || searchKey([item.customName, item.templateName, item.categoryLabel, item.categoryCode].join(" ")).includes(query))
     .sort((l, r) => Number(r.isActive !== false) - Number(l.isActive !== false) || l.customName.localeCompare(r.customName))
     .slice(0, args.limit ?? 20)
     .map((item) => ({

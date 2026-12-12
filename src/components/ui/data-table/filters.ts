@@ -2,6 +2,7 @@ import type { Row } from "@tanstack/react-table";
 
 import { isDiscreet } from "@/lib/formats";
 import { normalizePhoneSearchToken } from "@/shared/phone";
+import { searchKey } from "@/shared/search";
 
 /* TanStack's built-in "arrIncludesSome" calls `.includes()` on the cell
    value, which is a SUBSTRING match for string cells — filtering for
@@ -26,13 +27,13 @@ export function arrIncludesExact<TData>(
  * amounts the screen hides.
  */
 export function matchesSearch(value: unknown, fields: unknown[], amounts: unknown[] = []): boolean {
-  const term = String(value ?? "").trim().toLowerCase();
+  const term = searchKey(String(value ?? ""));
   if (!term) return true;
   const figures = isDiscreet()
     ? []
     : amounts.filter((amount) => amount !== null && amount !== undefined && amount !== "").map((amount) => Number(amount).toFixed(2));
   return [...fields, ...figures].some(
-    (field) => field !== null && field !== undefined && String(field).toLowerCase().includes(term),
+    (field) => field !== null && field !== undefined && searchKey(String(field)).includes(term),
   );
 }
 

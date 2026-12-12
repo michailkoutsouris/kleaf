@@ -17,6 +17,7 @@ import { FieldTrigger } from "@/components/ui/field-trigger";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useContainedWheelScroll } from "@/hooks/use-contained-wheel-scroll";
 import { t } from "@/lib/i18n";
+import { searchKey } from "@/shared/search";
 
 export interface EntityPickerOption {
   value: string;
@@ -31,12 +32,7 @@ export interface EntityPickerOption {
 
 /** Case-, accent- and punctuation-blind, so "γιαννης" finds "Γιάννης" and "john@x" finds "john@x.com". */
 function searchToken(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+  return searchKey(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
 /** The one search every picker list runs: the typed text inside the option's value or keywords. */

@@ -13,6 +13,11 @@ describe("the record search", () => {
 
     const greek = await call(service, "pageData.searchRecords", { query: "ελένη" });
     expect(greek.customers.map((c: { fullName: string }) => c.fullName)).toEqual(["Ελένη Παππά"]);
+    // Accents fold too, as typed without them.
+    const unaccented = await call(service, "pageData.searchRecords", { query: "ελενη" });
+    expect(unaccented.customers.map((c: { fullName: string }) => c.fullName)).toEqual(["Ελένη Παππά"]);
+    const supplier = await call(service, "inventory.listInventorySuppliers", { q: "ACME 3" });
+    expect(supplier.map((s: { name: string }) => s.name)).toEqual(["Acme 3"]);
 
     const byEmail = await call(service, "pageData.searchRecords", { query: "EXAMPLE.test" });
     expect(byEmail.customers.map((c: { fullName: string }) => c.fullName)).toEqual(["Jane"]);

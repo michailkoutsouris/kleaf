@@ -41,6 +41,7 @@ import {
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { searchKey } from "../../../src/shared/search";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -266,7 +267,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
 
 export const listInventoryItems = defineHandler("inventory.listInventoryItems", async ({ db, args }) => {
   const limit = args.limit ?? 500;
-  const q = String(args.q ?? "").trim().toLowerCase();
+  const q = searchKey(String(args.q ?? ""));
 
   const [allItems, cats, sups] = await Promise.all([
     liveItems(db),
@@ -285,7 +286,7 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
     items = items.filter(isLowStock);
   }
   if (q) {
-    items = items.filter((i) => [i.itemName, i.sku, i.barcode].filter(Boolean).join(" ").toLowerCase().includes(q));
+    items = items.filter((i) => searchKey([i.itemName, i.sku, i.barcode].filter(Boolean).join(" ")).includes(q));
   }
 
   const catById = new Map(cats.map((c) => [c.publicId, c]));

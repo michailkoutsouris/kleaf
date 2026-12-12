@@ -21,6 +21,7 @@ import { inventorySchemas } from "../validation/inventory";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { searchKey } from "../../../src/shared/search";
 
 type Contact = typeof inventorySupplierContacts.$inferSelect;
 
@@ -118,7 +119,7 @@ async function liveSuppliers(db: LocalDb) {
 }
 
 export const listInventorySuppliers = defineHandler("inventory.listInventorySuppliers", async ({ db, args }) => {
-  const q = String(args.q ?? "").trim().toLowerCase();
+  const q = searchKey(String(args.q ?? ""));
   const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
   if (args.status) {
@@ -127,7 +128,7 @@ export const listInventorySuppliers = defineHandler("inventory.listInventorySupp
   }
   if (q) {
     suppliers = suppliers.filter((s) =>
-      [s.publicId, s.companyName, s.taxId, s.email].filter(Boolean).join(" ").toLowerCase().includes(q),
+      searchKey([s.publicId, s.companyName, s.taxId, s.email].filter(Boolean).join(" ")).includes(q),
     );
   }
   const counts = dependentCounts(db);
