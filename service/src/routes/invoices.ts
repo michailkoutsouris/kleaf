@@ -8,9 +8,9 @@
 import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording, type DocumentWording } from "../../../src/shared/document-wording";
-import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
+import type { Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { DELIVERY_MACHINE, DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
@@ -68,7 +68,7 @@ export type CustomerDetails = Pick<
 
 /** `walkInName`: what the document calls a sale with no customer, in its language. */
 export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInName: string) {
-  if (!customer) return { name: walkInName, customerType: "individual" };
+  if (!customer) return { name: walkInName, customerType: "individual", walkIn: true as const };
   const business = isBusinessCustomer(customer);
   const customerType = business ? "business" : "individual";
   return {
@@ -111,20 +111,6 @@ async function buildLabels(db: Db, language: Language, kind: BusinessDocumentKin
 /** A document's language: one of the document languages when asked for, otherwise the business country's own. */
 export const documentLanguage = async (db: Db, value: unknown): Promise<Language> =>
   resolveDocumentLanguage(value, (await readSettings(db)).documentLanguage);
-
-/** A source detail's label (in any document language) in `language`; one the wording doesn't know stays as it is. */
-function translateSourceMetadataLabels(metadata: Array<{ label: string; value: string }> | undefined, language: Language) {
-  if (!metadata?.length) return metadata;
-  const keyOf = new Map<string, keyof ReturnType<typeof documentWording>["source"]>();
-  for (const each of LANGUAGE_CODES) {
-    for (const [key, label] of Object.entries(documentWording(each).source)) keyOf.set(label, key as never);
-  }
-  const target = documentWording(language).source;
-  return metadata.map((i) => {
-    const key = keyOf.get(i.label);
-    return { ...i, label: key ? target[key] : i.label };
-  });
-}
 
 /**
  * A document's totals: the sums of its lines. `extraDiscountAmount` is a
@@ -196,7 +182,7 @@ interface BuildArgs {
   paymentMethod?: PaymentMethod;
   customer: Customer | null;
   lineItems: LineSnapshot[];
-  sourceMetadata?: Array<{ label: string; value: string }>;
+  sourceMetadata?: SourceDetail[];
   notes?: string | null;
   totalOverride?: number;
   /** A discount on the whole document (a repair order's), after the lines'. */
@@ -279,7 +265,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     lineItems: args.lineItems,
     totals,
     labels,
-    sourceMetadata: translateSourceMetadataLabels(args.sourceMetadata, language),
+    sourceMetadata: args.sourceMetadata,
     notes: toOptionalString(args.notes),
     deliveryDetails: args.deliveryDetails,
   });
@@ -326,11 +312,11 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "invoice", expectedVersion);
     const language = await documentLanguage(tx, args.language);
-    const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata ?? undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
       labels: await buildLabels(tx, language, inv.documentKind),
-      ...(sourceMetadata ? { sourceMetadata } : {}),
+      // Source details are keys, worded when shown; a walk-in customer's name is the one stored wording.
+      ...(inv.customerSnapshot.walkIn ? { customerSnapshot: { ...inv.customerSnapshot, name: documentWording(language).source.walkInCustomer } } : {}),
     });
     return issued(withId(updated));
   }));
@@ -354,11 +340,13 @@ const SALE_SOURCE_LABEL = {
   quote: "quoteId", repair_order: "repairOrderId", rental_agreement: "rentalId", vehicle_sales_listing: "listingId",
 } as const satisfies Record<SaleSourceType, keyof DocumentWording["source"]>;
 
+/** A source detail by its wording key, or none when the record has no value for it. */
+const detail = (key: SourceDetail["key"], value: string | null | undefined): SourceDetail[] => (value ? [{ key, value }] : []);
+
 /** A sale's source details on its document: its id, and the record that made it, if one did. */
-function saleSourceMetadata(sale: { publicId: string; sourceType: SaleSourceType | null; sourceId: string | null }, language: Language) {
-  const words = documentWording(language).source;
+function saleSourceMetadata(sale: { publicId: string; sourceType: SaleSourceType | null; sourceId: string | null }): SourceDetail[] {
   const from = sale.sourceType && sale.sourceId ? SALE_SOURCE_LABEL[sale.sourceType] : undefined;
-  return [{ label: words.saleId, value: sale.publicId }, ...(from ? [{ label: words[from], value: sale.sourceId! }] : [])];
+  return [...detail("saleId", sale.publicId), ...(from ? detail(from, sale.sourceId) : [])];
 }
 
 /** What a source record puts on its document; sourceInvoice adds the rest. */
@@ -371,7 +359,7 @@ interface SourceDocument {
   paymentMethod?: PaymentMethod;
   customer: Customer | null;
   lineItems: LineSnapshot[];
-  sourceMetadata: Array<{ label: string; value: string }>;
+  sourceMetadata: SourceDetail[];
   notes?: string | null;
   totalOverride?: number;
   extraDiscountAmount?: number;
@@ -434,7 +422,7 @@ const createCustomerSaleInvoice = sourceInvoice(
       documentKind: args.kind ?? saleDocumentKind(customer),
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, paymentMethod: sale.paymentMethod,
       customer, lineItems: lines,
-      sourceMetadata: saleSourceMetadata(sale, language),
+      sourceMetadata: saleSourceMetadata(sale),
       notes: args.notes ?? sale.notes ?? undefined,
       totalOverride: sale.amount ?? calculateTotals(lines).grossAmount,
     };
@@ -474,7 +462,6 @@ const createRepairOrderInvoice = sourceInvoice(
       ro: source.repairOrder, items: source.items, customerId: source.customer.publicId, paymentMethod, saleDate: issueDate,
       stockMovements: args.stockMovements,
     });
-    const w = documentWording(language).source;
     const lines = source.items.map((item) => repairLine(item, language));
     return {
       sourceId: repairOrder.publicId, salePublicId: repairOrder.customerSaleId,
@@ -482,10 +469,10 @@ const createRepairOrderInvoice = sourceInvoice(
       issueDate, paymentMethod,
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
-        { label: w.repairOrderId, value: repairOrder.publicId },
-        ...(vehicleHeadline(source.vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(source.vehicle) }] : []),
-        ...(source.vehicle?.vin ? [{ label: w.vin, value: source.vehicle.vin }] : []),
-        ...(source.vehicle?.licensePlate ? [{ label: w.plate, value: source.vehicle.licensePlate }] : []),
+        ...detail("repairOrderId", repairOrder.publicId),
+        ...detail("vehicle", vehicleHeadline(source.vehicle)),
+        ...detail("vin", source.vehicle?.vin),
+        ...detail("plate", source.vehicle?.licensePlate),
       ],
       notes: args.notes ?? repairOrder.notes ?? undefined,
       totalOverride: repairOrder.totalAmount ?? calculateTotals(lines).grossAmount,
@@ -528,10 +515,10 @@ const createVehicleSaleInvoice = sourceInvoice(
         unitPrice: listing.soldPrice ?? 0, notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
-        { label: w.listingId, value: listing.publicId },
-        ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
-        ...(vehicle.vin ? [{ label: w.vin, value: vehicle.vin }] : []),
-        ...(vehicle.licensePlate ? [{ label: w.plate, value: vehicle.licensePlate }] : []),
+        ...detail("listingId", listing.publicId),
+        ...detail("vehicle", vehicleHeadline(vehicle)),
+        ...detail("vin", vehicle.vin),
+        ...detail("plate", vehicle.licensePlate),
       ],
       notes: args.notes ?? listing.description ?? undefined, totalOverride: sold.amount,
     };
@@ -577,11 +564,11 @@ const createVehicleRentalInvoice = sourceInvoice(
         unitPrice: moneyOrZero(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
-        { label: w.rentalId, value: rental.publicId },
-        ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
-        { label: w.rentalPeriod, value: `${formatDocumentDate(rental.pickupAt, locale, timeZone)} – ${formatDocumentDate(returnedAt, locale, timeZone)}` },
-        ...(typeof rental.pickupMileage === "number" ? [{ label: w.pickupMileage, value: String(rental.pickupMileage) }] : []),
-        ...(typeof rental.returnMileage === "number" ? [{ label: w.returnMileage, value: String(rental.returnMileage) }] : []),
+        ...detail("rentalId", rental.publicId),
+        ...detail("vehicle", vehicleHeadline(vehicle)),
+        ...detail("rentalPeriod", `${formatDocumentDate(rental.pickupAt, locale, timeZone)} – ${formatDocumentDate(returnedAt, locale, timeZone)}`),
+        ...detail("pickupMileage", rental.pickupMileage == null ? null : String(rental.pickupMileage)),
+        ...detail("returnMileage", rental.returnMileage == null ? null : String(rental.returnMileage)),
       ],
       notes: args.notes ?? rental.notes ?? undefined, totalOverride: rented.amount,
     };
@@ -621,10 +608,7 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
       currency: original.currency,
       paymentMethod: original.paymentMethod ?? undefined,
       lineItems: lines,
-      sourceMetadata: [{
-        label: documentWording(language).source.creditsDocument,
-        value: original.documentNumber ?? original.publicId,
-      }],
+      sourceMetadata: detail("creditsDocument", original.documentNumber ?? original.publicId),
       notes: args.notes,
       totalOverride: originalTotals?.grossAmount ?? calculateTotals(lines).grossAmount,
       clientMutationId: args.clientMutationId,
@@ -665,7 +649,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
       documentKind: "delivery_note", language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
       lineItems: lines,
-      sourceMetadata: [{ label: documentWording(language).source.saleId, value: sale.publicId }],
+      sourceMetadata: detail("saleId", sale.publicId),
       notes: args.notes ?? undefined, totalOverride: 0,
       deliveryDetails: {
         vehiclePlate: toOptionalString(args.vehiclePlate) ?? null,

@@ -35,3 +35,10 @@ describe("an invoice's serial number", () => {
     expect(facts.map(([label]) => label)).not.toContain(ENGLISH.template.serialNumber);
   });
 });
+
+describe("an invoice's source details", () => {
+  it("are worded in the document's language from their keys", () => {
+    const greek = { ...invoice({ documentNumber: "INV-00001", sequenceNumber: 1 }), language: "el", sourceMetadata: [{ key: "saleId", value: "SAL-AAAABBBB" }] } as InvoiceRecord;
+    expect(invoiceDocument(greek, null, "el-GR").details).toContainEqual([documentWording("el").source.saleId, "SAL-AAAABBBB"]);
+  });
+});

@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 
 import type { LocalService } from "../../src/local/service";
+import { documentWording } from "../../../src/shared/document-wording";
 import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 /**
@@ -172,7 +173,7 @@ describe("a credit note", () => {
       customerSnapshot: invoice.customerSnapshot,
       lineItems: invoice.lineItems,
       labels: expect.objectContaining({ title: "Σημείωμα πίστωσης" }),
-      sourceMetadata: [{ label: "Πιστώνει παραστατικό", value: "INV-00001" }],
+      sourceMetadata: [{ key: "creditsDocument", value: "INV-00001" }],
     });
     // One credit note per document.
     expect((await mutate(service, "invoices.createCreditNote", { id: invoice.id })).id).toBe(credit.id);
@@ -269,17 +270,33 @@ describe("a delivery note", () => {
 });
 
 describe("the document language", () => {
-  it("relabels the document and its source details in the new language", async () => {
+  it("relabels the document in the new language; its source details are wording keys, worded when shown", async () => {
     const { service } = await invoicingFile();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001" });
+    expect(invoice.sourceMetadata).toEqual([{ key: "saleId", value: "SAL-INV00001" }]);
     const english = await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id), language: "en" });
 
     expect(english).toMatchObject({
       language: "en",
       labels: expect.objectContaining({ title: "Statement of charges", grandTotal: "Amount due" }),
-      sourceMetadata: [{ label: "Sale ID", value: "SAL-INV00001" }],
+      sourceMetadata: [{ key: "saleId", value: "SAL-INV00001" }],
       documentNumber: "INV-00001",
     });
+  });
+
+  it("re-words a walk-in customer's name, the one wording a document stores", async () => {
+    const { service, consulting } = await invoicingFile();
+    await mutate(service, "customerSales.upsertCustomerSale", {
+      id: "SAL-WALKIN01",
+      date: "2026-03-03",
+      paymentMethod: "cash",
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 10 }],
+    });
+    const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-WALKIN01" });
+    expect(receipt.customerSnapshot).toMatchObject({ name: documentWording("el").source.walkInCustomer, walkIn: true });
+
+    const english = await mutate(service, "invoices.updateInvoiceLanguage", { id: receipt.id, expectedVersion: await versionOf(service, "invoices.getInvoice", receipt.id), language: "en" });
+    expect(english.customerSnapshot).toMatchObject({ name: "Walk-in customer", walkIn: true });
   });
 });
 
@@ -293,10 +310,13 @@ describe("a document in any of the interface's languages (SPE-9)", () => {
     const { service } = await invoicingFile();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00001", language });
 
-    expect(invoice).toMatchObject({ language, labels: expect.objectContaining(labels), sourceMetadata: [{ label: saleId, value: "SAL-INV00001" }] });
-    // And back: relabelled in English, then in Greek.
+    expect(invoice).toMatchObject({ language, labels: expect.objectContaining(labels), sourceMetadata: [{ key: "saleId", value: "SAL-INV00001" }] });
+    // The source detail is worded in the document's language when shown.
+    expect(documentWording(language).source.saleId).toBe(saleId);
+    // And back: relabelled in English.
     expect(await mutate(service, "invoices.updateInvoiceLanguage", { id: invoice.id, expectedVersion: await versionOf(service, "invoices.getInvoice", invoice.id), language: "en" })).toMatchObject({
-      sourceMetadata: [{ label: "Sale ID", value: "SAL-INV00001" }],
+      language: "en",
+      sourceMetadata: [{ key: "saleId", value: "SAL-INV00001" }],
     });
   });
 

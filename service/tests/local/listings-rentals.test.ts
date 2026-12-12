@@ -335,17 +335,17 @@ describe("vehicle sale and rental invoices", () => {
         dailyRate: 50,
         agreementStatus: "active",
       });
-    const metadata = (invoice: any) => Object.fromEntries(invoice.sourceMetadata.map((m: any) => [m.label, m.value]));
+    const metadata = (invoice: any) => Object.fromEntries(invoice.sourceMetadata.map((m: any) => [m.key, m.value]));
 
     const english = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05", language: "en" });
     expect(english.language).toBe("en");
     expect(english.lineItems).toMatchObject([{ unit: "day", description: expect.stringMatching(/^Rental · /) }]);
-    expect(metadata(english)).toMatchObject({ "Rental period": "01/06/2026 – 05/06/2026", Vehicle: expect.any(String) });
+    expect(metadata(english)).toMatchObject({ rentalPeriod: "01/06/2026 – 05/06/2026", vehicle: expect.any(String) });
 
     const greek = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05" });
     expect(greek.language).toBe("el");
     expect(greek.lineItems).toMatchObject([{ unit: "day", description: expect.stringMatching(/^Μίσθωση · /) }]);
-    expect(metadata(greek)).toMatchObject({ "Περίοδος μίσθωσης": "01/06/2026 – 05/06/2026", "Όχημα": expect.any(String) });
+    expect(metadata(greek)).toMatchObject({ rentalPeriod: "01/06/2026 – 05/06/2026", vehicle: expect.any(String) });
   });
 
   it("an individual's rental or vehicle purchase gets a receipt, and a draft waits unnumbered", async () => {

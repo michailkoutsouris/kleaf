@@ -222,6 +222,8 @@ export type PartySnapshot = Partial<IssuerSnapshot> & {
   customerType?: string;
   email?: string;
   phone?: string;
+  /** No customer: `name` is the document language's "Walk-in customer", re-worded when the language changes. */
+  walkIn?: true;
 };
 
 /** One document line, carrying the taxes its source line was saved with. */
@@ -258,8 +260,12 @@ export type DocumentLabels = DocumentWording["labels"] & {
   registryNumber?: string;
 };
 
-/** A detail about the document's source record (a sale's id, the vehicle), labelled in the document language. */
-export type SourceDetail = { label: string; value: string };
+/**
+ * A detail about the document's source record (a sale's id, the vehicle): the
+ * key of its label in the document wording (`source`), worded in the
+ * document's language when shown, so a language change re-words it.
+ */
+export type SourceDetail = { key: keyof DocumentWording["source"]; value: string };
 
 /** A delivery note's transport data and its issued → in_transit → delivered lifecycle. */
 export interface DeliveryDetails {

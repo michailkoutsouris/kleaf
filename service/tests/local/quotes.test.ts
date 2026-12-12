@@ -94,7 +94,7 @@ describe("a quote from draft to sale", () => {
     // and its document names the quote among its source details.
     expect(sales[0].notes).toBeUndefined();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: conversion.saleId, draft: true, language: "en" });
-    expect(invoice.sourceMetadata).toEqual([{ label: "Sale ID", value: conversion.saleId }, { label: "Quote ID", value: quote.id }]);
+    expect(invoice.sourceMetadata).toEqual([{ key: "saleId", value: conversion.saleId }, { key: "quoteId", value: quote.id }]);
     expect(await call(service, "quotes.getQuote", { id: quote.id })).toMatchObject({
       status: "accepted",
       acceptedSaleId: conversion.saleId,

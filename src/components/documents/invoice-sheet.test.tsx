@@ -64,7 +64,7 @@ const GREEK_INVOICE: InvoiceRecord = {
     currency: "EUR",
   },
   labels: { title: "Τιμολόγιο Πώλησης", registryNumber: "Αριθμός ΓΕΜΗ", ...GREEK.labels, paymentMethods: GREEK.paymentMethods },
-  sourceMetadata: [{ label: "Αρ. πώλησης", value: "SAL-AAAABBBB" }],
+  sourceMetadata: [{ key: "saleId", value: "SAL-AAAABBBB" }],
   // A draft's numbering, as the service sends it: the sheet titles it by its id.
   series: null,
   sequenceNumber: null,
