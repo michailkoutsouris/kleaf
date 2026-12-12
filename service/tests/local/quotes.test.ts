@@ -40,7 +40,7 @@ async function quotesFile(setup?: { country: string }) {
   return { ...file, customer, consulting };
 }
 
-describe("the quotes parity fixture", () => {
+describe("a quote from draft to sale", () => {
   it("drafts, edits, sends and converts a quote into one customer sale, then locks it", async () => {
     const { service, customer, consulting } = await quotesFile();
 

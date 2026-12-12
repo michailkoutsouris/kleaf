@@ -55,7 +55,7 @@ export const saveBusinessProfile = (profile: Partial<BusinessProfile>, version: 
     ...(version > 0 ? { expectedVersion: version } : {}),
   });
 
-/** Payment identifiers for the IRIS/SEPA document QR; an empty IBAN clears them. */
+/** The bank account a payable document prints (IBAN, beneficiary, BIC); an empty IBAN clears them. */
 export const savePaymentSettings = (payment: { iban: string; beneficiary: string; bic?: string }) =>
   saveSettingsChange(api.settings.updatePaymentSettings, payment);
 

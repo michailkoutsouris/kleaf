@@ -25,7 +25,7 @@ async function procurementFile() {
 const stockOf = async (service: LocalService, id: string) =>
   (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
 
-describe("purchase orders (scripts/po-test.ts)", () => {
+describe("purchase orders", () => {
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {
     const { service, location, supplier, item } = await procurementFile();
     // A line's tax comes from its tax group (#45), here the business default.
@@ -242,7 +242,7 @@ describe("receiving", () => {
 
 // No role-denial cases (an editor setting the threshold or approving): a
 // business file has no roles.
-describe("approval (scripts/po-approval-test.ts)", () => {
+describe("approval", () => {
   it("holds an order at or over the threshold until it is approved, with no role check", async () => {
     const { service, path, location, supplier, item } = await procurementFile();
     await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
@@ -367,7 +367,7 @@ describe("approval (scripts/po-approval-test.ts)", () => {
   });
 });
 
-describe("replenishment drafts (scripts/replenishment-test.ts)", () => {
+describe("replenishment drafts", () => {
   it("drafts one order per preferred supplier from low-stock items, and changes no stock", async () => {
     const { service, path } = await freshBusinessFile();
     // Two locations, so only an item's own location can say where its order is received.

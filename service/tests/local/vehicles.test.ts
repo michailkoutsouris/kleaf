@@ -1,6 +1,5 @@
 // Vehicles and the appointment-to-repair-order conversion, through the local
-// service's dispatch (ticket "Vehicles, repair orders and the vehicle check-in
-// log on SQLite"). The appointment checks live in appointments.test.ts.
+// service's dispatch. The appointment checks live in appointments.test.ts.
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

@@ -116,7 +116,7 @@ const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
   );
 });
 
-/** Save the payment identifiers for the IRIS/SEPA document QR. An empty IBAN clears them. */
+/** Save the bank account a payable document prints (IBAN, beneficiary, BIC). An empty IBAN clears it. */
 const updatePaymentSettings = defineHandler("settings.updatePaymentSettings", async (ctx) => {
   const iban = String(ctx.args.iban ?? "").replaceAll(" ", "").toUpperCase();
   const beneficiary = String(ctx.args.beneficiary ?? "").trim();

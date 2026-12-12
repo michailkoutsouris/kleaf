@@ -44,7 +44,7 @@ async function purchaseOrdersFile() {
 
 const SUM_TOTAL = { source: "purchase_orders", metric: { field: "total_amount", agg: "sum" } };
 
-describe("the aggregation (parity with scripts/reports-test.ts)", () => {
+describe("the aggregation", () => {
   it("groups by supplier with their names, leaves out deleted rows and sorts by value", async () => {
     const { service } = await purchaseOrdersFile();
 

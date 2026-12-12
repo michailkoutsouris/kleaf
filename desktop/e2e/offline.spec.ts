@@ -404,10 +404,10 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 test("a sale recorded in the window takes stock, and its payment reminder is a letter saved for an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
-    // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
+    // Any failed API call is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+      if (response.url().includes("/api/") && response.status() >= 400) {
         failures.push(`${response.status()} ${response.url()}`);
       }
     });
@@ -582,10 +582,10 @@ const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟ�
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Invoice Test.kleaf"));
-    // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
+    // Any failed API call is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+      if (response.url().includes("/api/") && response.status() >= 400) {
         failures.push(`${response.status()} ${response.url()}`);
       }
     });

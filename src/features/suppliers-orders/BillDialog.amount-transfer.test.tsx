@@ -62,7 +62,7 @@ const baseBill = {
   createdAt: Date.parse("2026-05-15T00:00:00.000Z"),
 } as Bill;
 
-describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => {
+describe("BillDialog amount-input state transfer", () => {
   it("transfers a typed amount into the saveBill payload", async () => {
     saveBill.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();

@@ -98,10 +98,10 @@ test("with the business profile left empty, every page on the business file work
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Empty Profile.kleaf"));
-  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });

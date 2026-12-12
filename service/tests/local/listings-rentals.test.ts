@@ -1,5 +1,5 @@
 // Vehicle sales listings and rental agreements through the local service's
-// dispatch (ticket "Rentals and vehicle sales listings on SQLite").
+// dispatch.
 import { describe, expect, it } from "vitest";
 
 import { dayCount } from "../../src/routes/rentalAgreements";

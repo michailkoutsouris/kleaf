@@ -183,7 +183,7 @@ describe("reconciling against the day's sales", () => {
     expect(suggestions).toEqual([{ date: D3, cashSales: 10, cardSales: 0, totalSales: 10 }]);
   });
 
-  it("expects the card sales recorded that day (scripts/sales-test.ts)", async () => {
+  it("expects the card sales recorded that day", async () => {
     const { service, sale } = await closuresFile();
     await sale("2026-02-03", 50, "card");
     await saveClosure(service, { id: "RCL-AAAA1111", date: "2026-02-03", openingCash: 100, cashSales: 0, cardSales: 50, totalSales: 50, closingCash: 100 });

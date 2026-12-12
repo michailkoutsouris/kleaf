@@ -1,5 +1,4 @@
-// The vehicle check-in log through the local service's dispatch (ticket
-// "Vehicles, repair orders and the vehicle check-in log on SQLite"). It is a
+// The vehicle check-in log through the local service's dispatch. It is a
 // generic log that never transmits; its rental entries are tested with rentals.
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";

@@ -26,10 +26,10 @@ const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, n
 test("the owner keeps items, categories and item suppliers, moves and transfers stock and sees the low-stock list", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Inventory Test.kleaf"));
-  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });

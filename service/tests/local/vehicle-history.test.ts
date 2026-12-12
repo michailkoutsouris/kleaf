@@ -1,5 +1,4 @@
-// Vehicles, repair orders and check-in entries in History (ticket "Vehicles,
-// repair orders and the vehicle check-in log on SQLite"): each change is an
+// Vehicles, repair orders and check-in entries in History: each change is an
 // entry with the desktop app as its change source, and undoing it from History
 // restores what it changed.
 import { join } from "node:path";

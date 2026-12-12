@@ -1,5 +1,4 @@
-// Appointments on the internal schedule, through the local service's dispatch
-// (ticket "Appointments on an internal schedule; public booking removed").
+// Appointments on the internal schedule, through the local service's dispatch.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";

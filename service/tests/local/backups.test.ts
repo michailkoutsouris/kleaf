@@ -57,8 +57,7 @@ async function businessWithRecords() {
   const bytes = new Uint8Array(1 << 20);
   for (let i = 0; i < bytes.length; i += 65_536) crypto.getRandomValues(bytes.subarray(i, i + 65_536));
   const db = await inspect(business.path, { writable: true });
-  db.run("CREATE TABLE test_attachments (id TEXT PRIMARY KEY, bytes BLOB NOT NULL)");
-  db.run("INSERT INTO test_attachments VALUES ('ATT-1', ?)", Buffer.from(bytes));
+  db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('ATT-1', 0, 'application/octet-stream', ?)", Buffer.from(bytes));
   db.close();
   const folder = await tempFolder();
   await business.service.setBackupFolder(folder);
@@ -83,9 +82,9 @@ function layout(bytes: Buffer) {
 
 async function attachmentChecksum(path: string) {
   const db = await inspect(path);
-  const [row] = db.all("SELECT bytes FROM test_attachments WHERE id = 'ATT-1'");
+  const [row] = db.all("SELECT data FROM files WHERE id = 'ATT-1'");
   db.close();
-  return sha256(row.bytes);
+  return sha256(row.data);
 }
 
 describe("backup and restore", () => {
@@ -282,7 +281,7 @@ describe("a backup taken while the app is writing", () => {
     // A write transaction still open on another connection stays out of the backup.
     const other = await inspect(path, { writable: true });
     other.run("BEGIN IMMEDIATE");
-    other.run("INSERT INTO test_attachments VALUES ('ATT-UNCOMMITTED', x'00')");
+    other.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('ATT-UNCOMMITTED', 0, 'application/octet-stream', x'00')");
     const duringWrite = await service.backUp();
     other.run("COMMIT");
     other.close();
@@ -293,7 +292,7 @@ describe("a backup taken while the app is writing", () => {
     await Promise.all(saves);
 
     const first = await restoreInto(duringWrite.path!);
-    expect(first.all("SELECT id FROM test_attachments ORDER BY id")).toEqual([{ id: "ATT-1" }]);
+    expect(first.all("SELECT id FROM files ORDER BY id")).toEqual([{ id: "ATT-1" }]);
     first.close();
 
     await service.open(path);
@@ -483,7 +482,7 @@ describe("at rest", () => {
     const marker = `PLAINTEXT_MARKER_${crypto.randomUUID()}`;
     await saveCustomer(service, marker, { notes: marker, email: `${marker}@example.com` });
     const db = await inspect(path, { writable: true });
-    db.run("INSERT INTO test_attachments VALUES ('ATT-2', ?)", Buffer.from(`attachment ${marker}`));
+    db.run("INSERT INTO files (id, created_at, mime_type, data) VALUES ('ATT-2', 0, 'text/plain', ?)", Buffer.from(`attachment ${marker}`));
     db.close();
 
     const backup = await service.backUp();

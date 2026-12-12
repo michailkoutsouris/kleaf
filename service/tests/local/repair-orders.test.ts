@@ -1,5 +1,4 @@
-// Repair orders through the local service's dispatch (ticket "Vehicles, repair
-// orders and the vehicle check-in log on SQLite"). Completing an order takes
+// Repair orders through the local service's dispatch. Completing an order takes
 // its parts out of stock once; invoicing it takes nothing out again.
 import { describe, expect, it } from "vitest";
 

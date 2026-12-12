@@ -44,10 +44,10 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   ({ app, page } = await launch(space.userData));
   // Greece: a new rental opens its check-in entry on its own.
   await createBusinessFile(app, page, join(space.dir, "Rentals Test.kleaf"));
-  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });

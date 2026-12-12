@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
-describe("customer handlers write History (parity)", () => {
+describe("customer handlers write History", () => {
   it("logs create, update and a retried create exactly once, and list shows the result", async () => {
     const { service, path } = await freshBusinessFile();
     const call = (name: string, args: Record<string, unknown>) => service.dispatch(name, args, "desktop") as Promise<any>;

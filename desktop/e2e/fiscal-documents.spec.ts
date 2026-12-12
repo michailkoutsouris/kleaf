@@ -42,7 +42,7 @@ test("the owner records a fiscal document from the sale and from the business do
   await createBusinessFile(app, page, join(space.dir, "Fiscal Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
