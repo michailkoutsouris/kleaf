@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { setLanguage } from "@/lib/i18n";
@@ -16,11 +16,6 @@ interface Row {
 const rows: Row[] = [{ publicId: "CUS-1", name: "Alpha" }];
 
 describe("useRowDelete", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    toastSpy.mockReset();
-  });
-
   it("dims the row while it goes, passes cascade, and asks the server what depends on a guarded row", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>

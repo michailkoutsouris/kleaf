@@ -12,7 +12,6 @@ let disconnect = () => {};
 
 describe("toast", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     disconnect = connectToastViewport(viewport);
   });
   afterEach(() => disconnect());

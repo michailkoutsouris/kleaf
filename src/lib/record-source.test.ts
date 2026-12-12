@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
 import { describeRecordSource, recordNote, stockMovementSource } from "@/lib/record-source";
-
-afterEach(() => setLanguage("en"));
 
 describe("record sources", () => {
   it("words a sale's or an order's source, and nothing for a record entered by hand", () => {

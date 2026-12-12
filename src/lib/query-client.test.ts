@@ -27,6 +27,5 @@ describe("a change announced by the local service", () => {
     announce({ kind: "records", changeSource: "desktop" });
     expect(invalidated()).toEqual([true, true, true, true]);
     client.clear();
-    vi.unstubAllGlobals();
   });
 });

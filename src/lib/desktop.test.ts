@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("desktop", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.resetModules();
-  });
+  afterEach(() => vi.resetModules());
 
   it("tells the desktop shell the interface language at load and on every change", async () => {
     const setDesktopLanguage = vi.fn();

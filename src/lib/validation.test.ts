@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { setLanguage } from "./i18n";
 import { en } from "./translations/en";
 
@@ -18,8 +18,6 @@ import {
 } from "@/lib/validation";
 
 describe("validation messages", () => {
-  afterEach(() => setLanguage("en"));
-
   // Every message a schema here can show is a translation key, so all six languages carry it.
   it("are all keys of the translation files", () => {
     const source = readFileSync("src/lib/validation.ts", "utf8");
@@ -69,6 +67,7 @@ describe("serviceAppointmentSchema", () => {
       appointmentType: "service",
     });
 
+    expect(issues[0]).toEqual({ field: "scheduledStart", message: "Pick a start time for the appointment." });
     expect(issues.map((issue) => issue.field)).not.toContain("scheduledEnd");
   });
 });
@@ -299,13 +298,10 @@ describe("validationIssues", () => {
     const input = { name: "A", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
 
     setLanguage("el");
-    try {
-      expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
-        { field: "name", message: "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες" },
-      ]);
-    } finally {
-      setLanguage("en");
-    }
+    expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
+      { field: "name", message: "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες" },
+    ]);
+    setLanguage("en");
     expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
       { field: "name", message: "Supplier name must be at least 2 characters" },
     ]);
@@ -315,10 +311,6 @@ describe("validationIssues", () => {
     const input = { name: "x".repeat(101), supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
     expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([{ field: "name", message: "Use at most 100 characters." }]);
     setLanguage("el");
-    try {
-      expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([{ field: "name", message: "Έως 100 χαρακτήρες." }]);
-    } finally {
-      setLanguage("en");
-    }
+    expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([{ field: "name", message: "Έως 100 χαρακτήρες." }]);
   });
 });

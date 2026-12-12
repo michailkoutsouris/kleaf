@@ -48,8 +48,6 @@ describe("formats follow the computer's locale", () => {
 
 describe("the format override in Settings", () => {
   it("formats in Greek with English as the interface language, keeps it across a restart and can follow the computer again", async () => {
-    const { setLanguage } = await import("@/lib/i18n");
-    setLanguage("en");
     const formats = await formatsOn("en-US");
     const changed = vi.fn();
     formats.subscribeFormats(changed);

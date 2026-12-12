@@ -1,15 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { getLanguage, setLanguage } from "@/lib/i18n";
+import { setLanguage } from "@/lib/i18n";
 import { taxIdLabel, taxIdWarning } from "@/lib/tax-id-warning";
 
 import presetFile from "../../data/country-presets.json";
 
 // Fabricated Greek ΑΦΜ numbers: 123456783 passes the checksum, 123456784 does not.
 describe("tax-ID warning", () => {
-  const language = getLanguage();
-  afterEach(() => setLanguage(language));
-
   it("names the preset's tax-ID label for a Greek ΑΦΜ that fails the checksum", () => {
     setLanguage("el");
     expect(taxIdWarning("GRC", "123456784")).toContain("ΑΦΜ");
@@ -29,7 +26,6 @@ describe("tax-ID warning", () => {
   });
 
   it("labels the tax-ID field as the country's preset does, and plain Tax ID without one", () => {
-    setLanguage("en");
     expect(taxIdLabel("GR")).toBe("Tax ID (AFM)");
     expect(taxIdLabel("DEU")).toBe("VAT ID (USt-IdNr.)");
     expect(taxIdLabel("OTHER")).toBe("Tax ID");

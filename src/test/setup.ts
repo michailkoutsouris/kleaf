@@ -2,9 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
-import { setLanguage } from "@/lib/i18n";
-
-setLanguage("en");
+import { setPreference } from "@/lib/preferences";
 
 if (typeof window !== "undefined" && !window.matchMedia) {
   Object.defineProperty(window, "matchMedia", {
@@ -63,4 +61,6 @@ if (
 
 afterEach(() => {
   cleanup();
+  // Back to following the computer's language (English in jsdom), so a test that switches it leaves no trace.
+  setPreference("language", null);
 });

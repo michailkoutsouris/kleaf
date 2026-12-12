@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { errorText } from "@/lib/errors";
 import { setLanguage } from "@/lib/i18n";
@@ -8,8 +8,6 @@ const rpcError = (code: RpcError["code"], message: string, extra: Partial<Constr
   new RpcError({ status: 400, code, message, ...extra });
 
 describe("errorText", () => {
-  afterEach(() => setLanguage("en"));
-
   it("translates the service's message", () => {
     setLanguage("el");
     expect(errorText(rpcError("HTTP_ERROR", "A lead title is required"))).toBe("Ο τίτλος της ευκαιρίας είναι υποχρεωτικός");

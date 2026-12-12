@@ -13,8 +13,6 @@ const OTHER_LANGUAGES = LANGUAGE_CODES.filter((language) => language !== "en");
 const english = translationTable.en;
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  setLanguage("en");
   localStorage.clear();
 });
 

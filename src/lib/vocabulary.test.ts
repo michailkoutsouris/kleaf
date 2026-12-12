@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
 import { CrownIcon } from "@/components/ui/phosphor-icons";
@@ -12,11 +12,8 @@ const STATUS = defineVocabulary<"draft" | "sold">(
   { sold: CrownIcon },
 );
 
-afterEach(() => setLanguage("en"));
-
 describe("defineVocabulary", () => {
   it("keeps the declared order and gives translated options with their tones", () => {
-    setLanguage("en");
     expect(STATUS.values).toEqual(["draft", "sold"]);
     expect(STATUS.options(["sold"])).toEqual([
       { value: "draft", label: "Draft", tone: "neutral", disabled: false },
@@ -26,7 +23,7 @@ describe("defineVocabulary", () => {
 
   it("translates labels and reads an unknown value as itself", () => {
     setLanguage("el");
-    expect(STATUS.label("draft")).not.toBe("Draft");
+    expect(STATUS.label("draft")).toBe("Πρόχειρο");
     expect(STATUS.label("archived")).toBe("archived");
     expect(STATUS.label(undefined)).toBe("");
     expect(STATUS.tone("archived")).toBeUndefined();
