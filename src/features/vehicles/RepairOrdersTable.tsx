@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
-import { CLOSED_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
+import { CLOSED_REPAIR_ORDER_STATUSES, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
-import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -78,18 +78,14 @@ const RepairOrdersTable = ({
     return (order: RepairOrderRecord) => (order.technicianId ? names.get(order.technicianId) : undefined);
   }, [staff, language]);
 
-  // Completing takes the parts from stock here; invoicing is its own dialog, so
-  // without it (a vehicle's page) Invoiced can't be picked here.
-  const { actingId, options: optionsFor, change: runStatusChange } = useStatusChange({
+  // The status menu makes plain moves only: completing (takes the parts from
+  // stock) and invoicing (its own dialog) are the row's buttons.
+  const { actingId, options: optionsFor, change: runStatusChange, act } = useStatusChange({
     rowId: orderId,
     status: orderStatus,
     vocabulary: REPAIR_ORDER_STATUS,
     machine: REPAIR_ORDER_MACHINE,
     save: (order, next) => updateRepairOrderStatus(order, next),
-    actions: {
-      complete: (order) => completeRepairOrder(order.publicId, order.version),
-      ...(onSendForInvoicing && { invoice: onSendForInvoicing }),
-    },
     saved: () => ({
       title: t("Changes saved"),
       description: t("Your updates have been saved."),
@@ -174,6 +170,15 @@ const RepairOrdersTable = ({
           const closed = CLOSED_REPAIR_ORDER_STATUSES.includes(order.status);
           return (
             <>
+              {OPEN_REPAIR_ORDER_STATUSES.includes(order.status) ? (
+                <IconActionButton
+                  aria-label={t("Complete repair order")}
+                  onClick={() => void act(order, () => completeRepairOrder(order.publicId, order.version))}
+                  disabled={acting}
+                >
+                  <CheckCircleIcon />
+                </IconActionButton>
+              ) : null}
               {!closed && onSendForInvoicing ? (
                 <IconActionButton
                   aria-label={t("Send for invoicing")}
@@ -197,10 +202,10 @@ const RepairOrdersTable = ({
             </>
           );
         },
-        { buttons: 3 },
+        { buttons: 4 },
       ),
     ],
-    [actingId, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
+    [actingId, act, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related);

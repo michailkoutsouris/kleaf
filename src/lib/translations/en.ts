@@ -735,6 +735,7 @@ export const en: Record<string, string> = {
   "Waste %": "Waste %",
   "Component Cost": "Component Cost",
   "New Order": "New Order",
+  "Complete repair order": "Complete repair order",
   "Completed": "Completed",
   "Pending Value": "Pending Value",
   "Active Orders": "Active Orders",

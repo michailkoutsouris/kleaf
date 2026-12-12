@@ -74,11 +74,14 @@ describe("RepairOrdersTable", () => {
 
     // Let the staff list land first: it rebuilds the columns, which closes an open status list.
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-    // The row's status reads as its badge and opens the statuses to move to.
+    // The status menu makes plain moves only: Completed is listed but disabled.
     const status = screen.getByRole("combobox", { name: "Status" });
     expect(status).toHaveTextContent("In Progress");
     await user.click(status);
-    await user.click(screen.getByRole("option", { name: "Completed" }));
+    expect(screen.getByRole("option", { name: "Completed" })).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
+    // Completing is the row's own button.
+    await user.click(screen.getByRole("button", { name: "Complete repair order" }));
 
     await waitFor(() =>
       expect(service.sent("repairOrders.completeRepairOrder")).toEqual([expect.objectContaining({ id: "ROR-STK00001", expectedVersion: 4 })]),

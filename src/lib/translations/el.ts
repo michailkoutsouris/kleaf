@@ -734,6 +734,7 @@ export const el: Record<string, string> = {
   "Waste %": "Φύρα %",
   "Component Cost": "Κόστος Συστατικού",
   "New Order": "Νέα Παραγγελία",
+  "Complete repair order": "Ολοκλήρωση εντολής επισκευής",
   "Completed": "Ολοκληρωμένα",
   "Pending Value": "Εκκρεμής Αξία",
   "Active Orders": "Ενεργές Παραγγελίες",
