@@ -40,7 +40,7 @@ import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, formatTotalsByCurren
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { taxIdLabel } from "@/lib/tax-id-warning";
-import { t } from "@/lib/i18n";
+import { labelValue, t } from "@/lib/i18n";
 import { updateInventorySupplierAvatar, type InventorySupplierContact } from "./suppliers-storage";
 import type { ProductSupplierLink } from "@/features/products-services/catalog-storage";
 import { api } from "@/lib/rpc-api";
@@ -108,18 +108,21 @@ const SupplierDetailPage = () => {
     return sorted[0] ?? null;
   }, [orders]);
 
-  const { timeZone } = useBusiness();
-  const chartData = useDisplayMemo(
-    () =>
-      dayTotals(
-        orders.filter(isLiveExpense),
+  const { timeZone, currencyCode: businessCurrency } = useBusiness();
+  const supplierCurrency = supplier?.currency;
+  // One chart per currency the orders are in: amounts in different currencies are never added up.
+  const volumeCharts = useDisplayMemo(() => {
+    const live = orders.filter(isLiveExpense);
+    const currencyOf = (order: (typeof live)[number]) => order.currency || supplierCurrency || businessCurrency || "";
+    return [...new Set(live.map(currencyOf))].map((currency) => ({
+      currency,
+      data: dayTotals(
+        live.filter((order) => currencyOf(order) === currency),
         (order) => order.orderDate,
         { timeZone, value: (order) => Number(order.total ?? 0) },
       ).map(({ day, total }) => ({ label: formatDate(day, CHART_DAY), value: total })),
-    [orders, timeZone],
-  );
-
-  const supplierCurrency = supplier?.currency;
+    }));
+  }, [orders, timeZone, supplierCurrency, businessCurrency]);
 
   // Two levels (DESIGN.md, "Detail page"): the module, then the record.
   const breadcrumb = (
@@ -240,20 +243,22 @@ const SupplierDetailPage = () => {
       >
         {supplier ? (
           <div className="flex flex-col gap-[var(--section-gap)]">
-            {chartData.length > 0 ? (
-              <section>
-                <Card className="min-w-0">
-                  <ValueLineBarChart
-                    title={t("Purchase volume")}
-                    description={t("Total order value per date for this supplier")}
-                    average
-                    data={chartData}
-                    formatValue={(v) => formatMoney(v, supplierCurrency)}
-                    className="h-full"
-                  />
-                </Card>
-              </section>
-            ) : null}
+            {volumeCharts.map(({ currency, data }) =>
+              data.length > 0 ? (
+                <section key={currency}>
+                  <Card className="min-w-0">
+                    <ValueLineBarChart
+                      title={volumeCharts.length > 1 ? labelValue(t("Purchase volume"), currency) : t("Purchase volume")}
+                      description={t("Total order value per date for this supplier")}
+                      average
+                      data={data}
+                      formatValue={(v) => formatMoney(v, currency)}
+                      className="h-full"
+                    />
+                  </Card>
+                </section>
+              ) : null,
+            )}
 
             {/* Its orders on the page: no dialog between the supplier and them. */}
             <PageSection title={t("Purchase orders")}>

@@ -65,6 +65,20 @@ describe("SupplierDetailPage", () => {
     expect(screen.getAllByRole("link").some((link) => link.getAttribute("href") === "tel:+302310000000")).toBe(true);
   });
 
+  it("charts the purchase volume of each currency apart, never adding them up", async () => {
+    found = SUPPLIER;
+    const order = (id: string, currency: string, total: number) => ({ id, supplierId: SUPPLIER.id, status: "ordered", orderDate: "2026-05-04", currency, total, items: [] });
+    service = serveRpc({
+      "suppliers.getSupplier": () => found as never,
+      "purchaseOrders.listPurchaseOrders": () => [order("POR-1", "EUR", 100), order("POR-2", "USD", 50)] as never,
+    });
+
+    renderPage();
+
+    expect(await screen.findByText("Purchase volume: EUR")).toBeInTheDocument();
+    expect(screen.getByText("Purchase volume: USD")).toBeInTheDocument();
+  });
+
   // Regression: a deleted supplier's page asked for its products and got a 404.
   it("shows a supplier that isn't there as not found, without asking for its products", async () => {
     found = null;
