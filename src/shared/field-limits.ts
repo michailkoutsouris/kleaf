@@ -7,11 +7,10 @@
 export const MILEAGE_MAX = 99_999_999;
 
 /**
- * A vehicle's model year: from `min` to two years ahead of the calendar (`max`,
- * fixed when the module loads). The Year picker lists `max` down to
- * `offeredFrom` (open question: offer older years?), plus a stored year outside that.
+ * A vehicle's model year: 1900 to next year (fixed when the module loads), the
+ * same range for the Year picker and the service.
  */
-export const MODEL_YEAR = { min: 1900, max: new Date().getUTCFullYear() + 2, offeredFrom: 1980 } as const;
+export const MODEL_YEAR = { min: 1900, max: new Date().getUTCFullYear() + 1 } as const;
 
 /** The bank account documents print (Settings → Bank account). */
 export const PAYMENT_ACCOUNT_MAX = { beneficiary: 70, bic: 11 } as const;

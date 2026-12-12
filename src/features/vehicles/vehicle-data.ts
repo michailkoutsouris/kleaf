@@ -435,6 +435,6 @@ export const vehicleColorHex = (color?: string | null) => {
 /** The Year picker's years, newest first, with a `stored` year outside the offered range kept so it can be saved again. */
 export function vehicleYearOptions(stored?: string): string[] {
   const years: string[] = [];
-  for (let year = MODEL_YEAR.max; year >= MODEL_YEAR.offeredFrom; year -= 1) years.push(String(year));
+  for (let year = MODEL_YEAR.max; year >= MODEL_YEAR.min; year -= 1) years.push(String(year));
   return stored && !years.includes(stored) ? [...years, stored].sort((left, right) => Number(right) - Number(left)) : years;
 }
