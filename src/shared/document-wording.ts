@@ -7,7 +7,7 @@
 // the language's block; every block has the same keys.
 
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
-import type { PaymentMethod } from "./vocabularies";
+import type { PaymentMethod, SaleSourceType } from "./vocabularies";
 import { getCurrencyData } from "./currency";
 import { numberWords } from "./number-words";
 import { findUnit, type UnitCode } from "./units";
@@ -650,16 +650,21 @@ export function documentUnit(unit: string | null | undefined, quantity: number, 
   return new Intl.PluralRules(language).select(quantity) === "one" ? words[0] : words[1];
 }
 
+/** The word for an unnamed line, per the record the line comes from; any other source says "Item". */
+const UNNAMED_LINE: Partial<Record<SaleSourceType, (wording: DocumentWording) => string>> = {
+  repair_order: (wording) => wording.source.repairWork,
+};
+
 /**
  * THE name of a document line, for the window's line lists and the
  * service's documents alike: the first of its own texts (name, then notes)
- * that is not blank, else the word for an unnamed line: "Repair work" for a
- * repair order's work, else "Item".
+ * that is not blank, else the word for an unnamed line from the record it
+ * comes from (`source`: a sale's sourceType, or the record kind itself).
  */
 export function lineName(
   texts: ReadonlyArray<string | null | undefined>,
   wording: DocumentWording,
-  repairWork = false,
+  source?: SaleSourceType | null,
 ): string {
-  return texts.find((text) => text?.trim()) ?? (repairWork ? wording.source.repairWork : wording.template.item);
+  return texts.find((text) => text?.trim()) ?? (source && UNNAMED_LINE[source]?.(wording)) ?? wording.template.item;
 }

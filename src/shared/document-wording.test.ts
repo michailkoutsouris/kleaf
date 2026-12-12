@@ -12,7 +12,8 @@ describe("a document line's name", () => {
   });
 
   it("names an unnamed repair order line its work, in the document's language", () => {
-    expect(lineName([undefined], wording, true)).toBe("Repair work");
-    expect(lineName([undefined], documentWording("el"), true)).toBe(documentWording("el").source.repairWork);
+    expect(lineName([undefined], wording, "repair_order")).toBe("Repair work");
+    expect(lineName([undefined], documentWording("el"), "repair_order")).toBe(documentWording("el").source.repairWork);
+    expect(lineName([undefined], wording, "quote")).toBe("Item");
   });
 });

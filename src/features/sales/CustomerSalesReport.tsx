@@ -368,7 +368,7 @@ const CustomerSalesReport = ({
             columns={{ discount: true, tax: true }}
             lines={(sale.items ?? []).map((item, index) => ({
               key: item.id ?? `${item.catalogItemId}-${index}`,
-              name: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
+              name: lineName([item.name, item.notes], documentWording(language), sale.sourceType),
               detail: item.catalogItemId,
               quantity: item.quantity,
               unit: item.unitLabel,

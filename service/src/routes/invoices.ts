@@ -327,7 +327,7 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
 export function saleDocumentLines(sale: Pick<CustomerSale, "sourceType">, items: CustomerSaleItem[], language: Language): LineSnapshot[] {
   return items.map((item) => taxedLine({
-    id: item.publicId, description: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
+    id: item.publicId, description: lineName([item.name, item.notes], documentWording(language), sale.sourceType),
     quantity: Number(item.quantity), unit: item.unitLabel ?? DEFAULT_UNIT,
     unitPrice: moneyOrZero(item.unitPrice ?? 0), discountAmount: moneyOrZero(item.discountAmount ?? 0),
     notes: item.notes ?? undefined,
@@ -440,7 +440,7 @@ async function loadRepairOrderSource(db: Db, publicId: string) {
 
 function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
   const line = {
-    id: item.publicId, description: lineName([item.description, item.notes], documentWording(language), true),
+    id: item.publicId, description: lineName([item.description, item.notes], documentWording(language), "repair_order"),
     quantity: item.quantity ?? 1, unit: repairLineUnit(item),
     unitPrice: item.unitPrice ?? 0, discountAmount: item.discountAmount ?? 0, notes: item.notes ?? undefined,
   };
@@ -637,7 +637,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
     // A delivery note is unpriced: its lines carry no money and no taxes.
     const lines: LineSnapshot[] = items.map((item) => ({
       id: item.publicId,
-      description: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
+      description: lineName([item.name, item.notes], documentWording(language), sale.sourceType),
       quantity: Number(item.quantity),
       unit: item.unitLabel ?? DEFAULT_UNIT,
       unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],
