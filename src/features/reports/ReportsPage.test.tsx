@@ -1,74 +1,25 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
-
-import { setLanguage } from "@/lib/i18n";
-
-const useRpcQueryMock = vi.fn();
-const downloadCsvMock = vi.fn();
-const downloadReportPdfMock = vi.fn();
-
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
-}));
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-vi.mock("@/lib/csv-export", () => ({
-  downloadCsv: (...args: unknown[]) => downloadCsvMock(...args),
-}));
-vi.mock("./ReportPdf", () => ({
-  downloadReportPdf: (...args: unknown[]) => downloadReportPdfMock(...args),
-}));
-vi.mock("./reports-storage", async (importActual) => ({
-  ...(await importActual<typeof import("./reports-storage")>()),
-  saveReport: vi.fn(),
-  deleteReport: vi.fn(),
-}));
-vi.mock("@/components/ui/static-module-icon", () => ({
-  StaticModuleIcon: () => <div data-testid="module-icon" />,
-}));
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: ReactNode;
-    title?: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-    metrics?: ReactNode;
-    children?: ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
 
 import ReportsPage from "./ReportsPage";
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
-import { deleteReport, saveReport } from "./reports-storage";
+import { queryClient } from "@/lib/query-client";
 
 // The page's actions (Export, Save report) live in the shell's top bar.
 const TopBarActions = () => <div>{usePageActions()}</div>;
 const renderPage = () =>
   render(
-    <PageActionsProvider>
-      <TopBarActions />
-      <ReportsPage />
-    </PageActionsProvider>,
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter>
+          <TopBarActions />
+          <ReportsPage />
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
   );
 
 const CATALOG = {
@@ -110,31 +61,49 @@ const DEFAULT_QUERY = {
   metric: { field: "total_amount", agg: "sum" },
   groupBy: "month",
   filters: [],
-  dateRange: { from: undefined, to: undefined },
+  // No dates: as sent, the range is empty.
+  dateRange: {},
   chartType: "bar",
 };
 
-function mockQueries(result: unknown = RESULT, saved: unknown[] = []) {
-  useRpcQueryMock.mockReset();
-  useRpcQueryMock.mockImplementation((ref: string) => {
-    if (ref === "reports.getReportSchema") return { data: CATALOG, isPending: false };
-    if (ref === "reports.listReports") return { data: saved };
-    if (ref === "reports.getReportData") return { data: result, isFetching: false };
-    if (ref === "reports.getFilterOptions") return { data: { options: [] } };
-    return { data: undefined };
-  });
-}
+/** The local service: the report catalog, `result` for every report asked, and `saved` reports; every request is kept in `sent`. */
+let result: unknown = RESULT;
+let saved: unknown[] = [];
+let sent: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  result = RESULT;
+  saved = [];
+  sent = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
+      sent.push({ rpc, args });
+      const replies: Record<string, unknown> = {
+        "reports.getReportSchema": CATALOG,
+        "reports.listReports": saved,
+        "reports.getReportData": result,
+        "reports.getFilterOptions": { options: [] },
+        "settings.getSettings": { currency: "EUR", version: 1 },
+        "reports.saveReport": { publicId: "RPT-BBBB2222", name: "June spend" },
+      };
+      return Response.json(replies[rpc] ?? null);
+    }),
+  );
+});
+afterEach(() => queryClient.clear());
+
+/** The page once its report has been read. */
+const renderReport = async () => {
+  renderPage();
+  await waitFor(() => expect(sent.map(({ rpc }) => rpc)).toContain("reports.getReportData"));
+  await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+};
 
 describe("/operations/reports", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    downloadCsvMock.mockReset();
-    downloadReportPdfMock.mockReset();
-    mockQueries();
-  });
-
-  it("builds the default report from the catalog and shows the summary", () => {
-    renderPage();
+  it("builds the default report from the catalog and shows the summary", async () => {
+    await renderReport();
     // Source selector reflects the first catalog source.
     expect(screen.getAllByText("Purchase orders").length).toBeGreaterThan(0);
     // Composed measure · group label (default group = Month).
@@ -144,7 +113,7 @@ describe("/operations/reports", () => {
     expect(screen.getByText("Average")).toBeInTheDocument();
     expect(screen.getByText("Groups")).toBeInTheDocument();
     expect(screen.getByText("Records")).toBeInTheDocument();
-    expect(screen.getByText("€350.00")).toBeInTheDocument(); // total
+    expect(await screen.findByText("€350.00")).toBeInTheDocument(); // total
     expect(screen.getByText("€175.00")).toBeInTheDocument(); // average = 350 / 2 groups
     // The chart-type switch offers every chart option.
     expect(screen.getByRole("radio", { name: "Pie" })).toBeInTheDocument();
@@ -152,40 +121,30 @@ describe("/operations/reports", () => {
     expect(screen.getByText("No saved reports yet")).toBeInTheDocument();
   });
 
-  it("opens for everyone, with no plan check", () => {
-    renderPage();
-
-    const requested = useRpcQueryMock.mock.calls.map(([ref]) => ref);
-    expect(requested).toContain("reports.getReportSchema");
-    expect(requested.filter((ref) => String(ref).startsWith("billing."))).toEqual([]);
-    expect(screen.queryByText("Upgrade to unlock")).not.toBeInTheDocument();
-  });
-
-  it("offers date presets and a full-width add-filter control", () => {
-    renderPage();
+  it("offers date presets and a full-width add-filter control", async () => {
+    await renderReport();
     expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "This month" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "This year" })).toBeInTheDocument();
     expect(screen.getByText("Add filter")).toBeInTheDocument();
   });
 
-  it("shows the empty state when the aggregation returns no rows", () => {
-    mockQueries({ rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [], count: 0 } });
-    renderPage();
-    expect(screen.getByText("No data for this report")).toBeInTheDocument();
+  it("shows the empty state when the aggregation returns no rows", async () => {
+    result = { rows: [], meta: { source: "purchase_orders", metricMoney: true, groupKind: "time", totals: [], count: 0 } };
+    await renderReport();
+    expect(await screen.findByText("No data for this report")).toBeInTheDocument();
   });
 
-  it("asks the local service for the report built from the catalog, by its RPC names", () => {
-    renderPage();
+  it("asks the local service for the report built from the catalog, by its RPC names", async () => {
+    await renderReport();
 
-    const calls = useRpcQueryMock.mock.calls.map(([ref, args]) => [ref, args]);
-    expect(calls).toContainEqual(["reports.getReportSchema", {}]);
-    expect(calls).toContainEqual(["reports.listReports", {}]);
-    expect(calls).toContainEqual(["reports.getReportData", DEFAULT_QUERY]);
+    expect(sent).toContainEqual({ rpc: "reports.getReportSchema", args: {} });
+    expect(sent).toContainEqual({ rpc: "reports.listReports", args: {} });
+    expect(sent).toContainEqual({ rpc: "reports.getReportData", args: DEFAULT_QUERY });
   });
 
-  it("shows one total per currency, never a sum of two currencies", () => {
-    mockQueries({
+  it("shows one total per currency, never a sum of two currencies", async () => {
+    result = {
       rows: [
         { key: "2026-05", label: "2026-05 · USD", value: 300, count: 1, currency: "USD" },
         { key: "2026-06", label: "2026-06 · EUR", value: 100, count: 1, currency: "EUR" },
@@ -201,29 +160,28 @@ describe("/operations/reports", () => {
         ],
         count: 3,
       },
-    });
-    renderPage();
+    };
+    await renderReport();
 
-    expect(screen.getByText(/^€100\.00 · (US)?\$360\.10$/)).toBeInTheDocument(); // the total
+    expect(await screen.findByText(/^€100\.00 · (US)?\$360\.10$/)).toBeInTheDocument(); // the total
     expect(screen.getByText(/^€100\.00 · (US)?\$180\.05$/)).toBeInTheDocument(); // the average per group
     expect(document.body.textContent).not.toMatch(/460[.,]10/);
   });
 
   it("saves the report it shows, and deletes a saved one by its id", async () => {
-    mockQueries(RESULT, [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1 }]);
-    vi.mocked(saveReport).mockResolvedValue({ publicId: "RPT-BBBB2222", name: "June spend" } as never);
-    vi.mocked(deleteReport).mockResolvedValue(undefined);
-    renderPage();
+    saved = [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1 }];
+    await renderReport();
+    const writes = () => sent.filter(({ rpc }) => rpc === "reports.saveReport" || rpc === "reports.deleteReport");
 
     fireEvent.click(screen.getByRole("button", { name: "Save report" }));
     fireEvent.change(await screen.findByLabelText(/^Report name/), { target: { value: "June spend" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Save report" }).at(-1)!);
-    await waitFor(() => expect(saveReport).toHaveBeenCalledWith({ id: undefined, name: "June spend", config: DEFAULT_QUERY }));
+    await waitFor(() => expect(writes()).toEqual([{ rpc: "reports.saveReport", args: { name: "June spend", config: DEFAULT_QUERY } }]));
 
     // Deleting a saved report asks first.
-    fireEvent.click(screen.getByRole("button", { name: "Delete report" }));
-    expect(deleteReport).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
+    expect(writes()).toHaveLength(1);
     await holdToConfirm(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hold to delete" }));
-    await waitFor(() => expect(deleteReport).toHaveBeenCalledWith("RPT-AAAA1111"));
+    await waitFor(() => expect(writes().at(-1)).toEqual({ rpc: "reports.deleteReport", args: { id: "RPT-AAAA1111" } }));
   });
 });

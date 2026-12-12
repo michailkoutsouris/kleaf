@@ -1,26 +1,29 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocationDialog } from "./LocationDialog";
 import type { LocationRecord } from "./locations-storage";
 
-const saveLocationMock = vi.fn();
-
-vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-
-vi.mock("./locations-storage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./locations-storage")>()),
-  saveLocation: (...args: unknown[]) => saveLocationMock(...args),
-}));
+/** The local service: a location save answers the location it saved; every request is kept in `sent`. */
+let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  sent = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const args = JSON.parse(String(init.body));
+      sent.push({ url, args });
+      return Response.json({ publicId: args.id ?? "LOC-TYPED001", name: args.name });
+    }),
+  );
+});
+/** The location write, once it is sent. */
+const savedLocation = () => waitFor(() => sent.find(({ url }) => url === "/api/rpc/locations.upsertLocation")!.args);
 
 describe("LocationDialog", () => {
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
     const user = userEvent.setup();
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
-    saveLocationMock.mockResolvedValue({ publicId: "LOC-TYPED001", name: "North Depot" });
-
     render(<LocationDialog open onClose={vi.fn()} />);
 
     await user.type(screen.getByRole("textbox", { name: /name/i }), "North Depot");
@@ -32,21 +35,19 @@ describe("LocationDialog", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /create location/i }));
 
-    expect(saveLocationMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        address: "Unit 3, Harbour Road",
-        city: "Patras",
-        postalCode: "263 33",
-        region: "Western Greece",
-        country: null,
-      }),
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await savedLocation()).toMatchObject({
+      address: "Unit 3, Harbour Road",
+      city: "Patras",
+      postalCode: "263 33",
+      region: "Western Greece",
+      country: null,
+    });
+    // Nothing is looked up anywhere but the local service.
+    expect(sent.every(({ url }) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
   it("makes a location the default, and shows the default as one that stays so until another is chosen", async () => {
     const user = userEvent.setup();
-    saveLocationMock.mockReset().mockResolvedValue({ publicId: "LOC-STORE001", name: "Downtown Store" });
     const location = {
       id: "row-1",
       publicId: "LOC-STORE001",
@@ -71,9 +72,7 @@ describe("LocationDialog", () => {
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
     await user.click(screen.getByRole("button", { name: /save changes/i }));
-    expect(saveLocationMock).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "LOC-STORE001", name: "Downtown Store", isDefault: true }),
-    );
+    expect(await savedLocation()).toMatchObject({ id: "LOC-STORE001", name: "Downtown Store", isDefault: true });
 
     rerender(<LocationDialog open onClose={vi.fn()} location={{ ...location, isDefault: true }} />);
     expect(screen.getByRole("switch", { name: "Default location" })).toBeChecked();
