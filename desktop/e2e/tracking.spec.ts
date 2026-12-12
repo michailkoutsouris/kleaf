@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, choose, createBusinessFile, goTo, launch, mutate, pickDate, rowAction, workspace } from "./app";
+import { choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, pickDate, rowAction, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -21,9 +21,6 @@ test.afterEach(async () => {
 /** The row of the table that shows `text`. */
 const row = (text: string) => page.getByRole("row").filter({ hasText: text });
 
-/** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
-
 test("the owner records stock into a lot with an expiry date, looks up a serial and reconciles a due stock count", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Tracking Test.kleaf"));
@@ -34,10 +31,10 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  await rpc("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  await rpc("inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50 });
-  const camera = await rpc("inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
-  await rpc("inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 2, serials: ["SN-1001", "SN-1002"] });
+  await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+  await mutate(page, "inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50 });
+  const camera = await mutate(page, "inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
+  await mutate(page, "inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 2, serials: ["SN-1001", "SN-1002"] });
   await goTo(page, "/operations/inventory");
   await expect(row("Washer")).toBeVisible();
 
@@ -95,9 +92,9 @@ test("the owner records stock into a lot with an expiry date, looks up a serial 
   await expect(count).toBeHidden();
   await expect(page.getByText("No counts due")).toBeVisible();
 
-  const [washer] = (await rpc("inventory.listInventoryItems", { q: "Washer" })) as Array<{ currentStock: number }>;
+  const [washer] = (await rpc(page, "inventory.listInventoryItems", { q: "Washer" })) as Array<{ currentStock: number }>;
   expect(washer.currentStock).toBe(47);
-  const [stockCount] = (await rpc("inventory.listStockCounts", {})) as Array<{ items: Array<{ varianceQuantity: number }> }>;
+  const [stockCount] = (await rpc(page, "inventory.listStockCounts", {})) as Array<{ items: Array<{ varianceQuantity: number }> }>;
   expect(stockCount.items.map((i) => i.varianceQuantity)).toEqual([-3]);
   expect(failures).toEqual([]);
 });
@@ -110,11 +107,11 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
   });
-  await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
-  const camera = await rpc("inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
-  await rpc("inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 3, serials: ["SN-1", "SN-2", "SN-3"] });
-  const oil = await rpc("inventory.upsertInventoryItem", { sku: "OIL-1", name: "Oil", currentStock: 0, trackingMode: "lot" });
-  await rpc("inventory.createStockMovement", {
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const camera = await mutate(page, "inventory.upsertInventoryItem", { sku: "CAM-1", name: "Camera", currentStock: 0, trackingMode: "serial", warrantyMonths: 12 });
+  await mutate(page, "inventory.createStockMovement", { itemId: camera.id, movementType: "in", quantity: 3, serials: ["SN-1", "SN-2", "SN-3"] });
+  const oil = await mutate(page, "inventory.upsertInventoryItem", { sku: "OIL-1", name: "Oil", currentStock: 0, trackingMode: "lot" });
+  await mutate(page, "inventory.createStockMovement", {
     itemId: oil.id,
     movementType: "in",
     quantity: 10,
@@ -125,13 +122,13 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   });
   // Each sold through a catalog product that takes one unit per unit sold.
   for (const [name, item] of [["Camera (retail)", camera], ["Oil (retail)", oil]] as const) {
-    const product = await rpc("catalog.upsertCatalogItem", { customName: name, defaultPrice: 50, itemType: "product", isMadeInHouse: true, manualTemplate: { templateName: name } });
-    await rpc("productComponents.upsertProductComponent", { productId: product.id, inventoryItemId: item.id, quantityRequired: 1 });
+    const product = await mutate(page, "catalog.upsertCatalogItem", { customName: name, defaultPrice: 50, itemType: "product", isMadeInHouse: true, manualTemplate: { templateName: name } });
+    await mutate(page, "productComponents.upsertProductComponent", { productId: product.id, inventoryItemId: item.id, quantityRequired: 1 });
   }
   const serialStatus = async () =>
-    Object.fromEntries(((await rpc("tracking.listSerials", { itemId: camera.id })) as Array<{ serialNumber: string; status: string }>).map((s) => [s.serialNumber, s.status]));
+    Object.fromEntries(((await rpc(page, "tracking.listSerials", { itemId: camera.id })) as Array<{ serialNumber: string; status: string }>).map((s) => [s.serialNumber, s.status]));
   const lotsLeft = async () =>
-    Object.fromEntries(((await rpc("tracking.listLots", { itemId: oil.id, includeEmpty: true })) as Array<{ lotNumber: string; quantityRemaining: number }>).map((l) => [l.lotNumber, l.quantityRemaining]));
+    Object.fromEntries(((await rpc(page, "tracking.listLots", { itemId: oil.id, includeEmpty: true })) as Array<{ lotNumber: string; quantityRemaining: number }>).map((l) => [l.lotNumber, l.quantityRemaining]));
 
   // Two cameras by serial number and three litres from the later-expiring lot.
   await goTo(page, "/operations/sales");
@@ -153,7 +150,7 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
 
   expect(await serialStatus()).toEqual({ "SN-1": "sold", "SN-2": "in_stock", "SN-3": "sold" });
   expect(await lotsLeft()).toEqual({ "L-A": 5, "L-B": 2 });
-  const [sale] = await rpc("customerSales.listCustomerSales", {});
+  const [sale] = await rpc(page, "customerSales.listCustomerSales", {});
   expect(sale.items.map((line: { serials?: string[]; lots?: Array<{ lotNumber: string }> }) => line.serials ?? line.lots?.map((l) => l.lotNumber))).toEqual([
     ["SN-3", "SN-1"],
     ["L-B"],
@@ -171,6 +168,6 @@ test("the owner sells chosen serials and lots through the sale dialog, and undoi
   await holdToConfirm(page.getByRole("alertdialog", { name: "Reverse action?" }).getByRole("button", { name: "Hold to reverse" }));
   await expect.poll(serialStatus).toEqual({ "SN-1": "in_stock", "SN-2": "in_stock", "SN-3": "in_stock" });
   expect(await lotsLeft()).toEqual({ "L-A": 5, "L-B": 5 });
-  expect(await rpc("customerSales.listCustomerSales", {})).toEqual([]);
+  expect(await rpc(page, "customerSales.listCustomerSales", {})).toEqual([]);
   expect(failures).toEqual([]);
 });

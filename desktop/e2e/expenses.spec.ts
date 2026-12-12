@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -17,9 +17,6 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
-
 type Recurring = { id: string; name: string; nextDueDate: string };
 type Expense = { id: string; name: string; amount: number; date: string };
 
@@ -33,12 +30,12 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
-  await rpc("inventory.upsertInventorySupplier", { name: "Utility Co" });
-  const { timeZone } = (await rpc("settings.getSettings")) as { timeZone: string };
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(page, "inventory.upsertInventorySupplier", { name: "Utility Co" });
+  const { timeZone } = (await rpc(page, "settings.getSettings")) as { timeZone: string };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  await rpc("recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
-  await rpc("recurringExpenses.upsertRecurringExpense", { name: "Insurance", amount: 300, cadence: "yearly", nextDueDate: "2099-01-01" });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Insurance", amount: 300, cadence: "yearly", nextDueDate: "2099-01-01" });
 
   await goTo(page, "/operations/suppliers-orders?tab=expenses");
   const tab = page.getByRole("tabpanel", { name: "Expenses" });
@@ -84,9 +81,9 @@ test("the owner lists, creates and edits expenses, sees the due recurring expens
   await expect(rent).not.toContainText("Due now");
   await expect(ledger.getByRole("row").filter({ hasText: "Office rent" })).toContainText(/800[.,]00/);
 
-  const recurring = (await rpc("recurringExpenses.listRecurringExpenses")) as Recurring[];
+  const recurring = (await rpc(page, "recurringExpenses.listRecurringExpenses")) as Recurring[];
   expect(recurring.find((r) => r.name === "Office rent")!.nextDueDate > today).toBe(true);
-  const { bills } = (await rpc("pageData.getExpensesPageData")) as { bills: Expense[] };
+  const { bills } = (await rpc(page, "pageData.getExpensesPageData")) as { bills: Expense[] };
   expect(bills.map(({ name, amount, date }) => ({ name, amount, date })).sort((a, b) => a.name.localeCompare(b.name))).toEqual([
     { name: "Electricity, October (corrected)", amount: 131.75, date: today },
     { name: "Office rent", amount: 800, date: today },

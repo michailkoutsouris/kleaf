@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { choose, createBusinessFile, goTo, launch, mutate, rowAction, workspace } from "./app";
+import { choose, createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -20,9 +20,6 @@ test.afterEach(async () => {
 /** The row of the table that shows `text`. */
 const row = (text: string) => page.getByRole("row").filter({ hasText: text });
 
-/** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
-
 test("the owner keeps items, categories and item suppliers, moves and transfers stock and sees the low-stock list", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Inventory Test.kleaf"));
@@ -33,10 +30,10 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  await rpc("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  await rpc("locations.upsertLocation", { name: "Downtown Store", type: "store" });
-  await rpc("inventory.upsertInventorySupplier", { name: "Acme Parts" });
-  await rpc("inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50, minimumStock: 5 });
+  await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+  await mutate(page, "locations.upsertLocation", { name: "Downtown Store", type: "store" });
+  await mutate(page, "inventory.upsertInventorySupplier", { name: "Acme Parts" });
+  await mutate(page, "inventory.upsertInventoryItem", { sku: "WASH-1", name: "Washer", currentStock: 50, minimumStock: 5 });
   await goTo(page, "/operations/inventory");
   await expect(row("Washer")).toBeVisible();
 
@@ -99,7 +96,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await transfer.getByRole("button", { name: "Transfer stock" }).click();
   await expect(transfer).toBeHidden();
   await expect(row("BOLT-8")).toHaveCount(2);
-  const items: Array<{ sku: string; currentStock: number }> = await rpc("inventory.listInventoryItems", {});
+  const items: Array<{ sku: string; currentStock: number }> = await rpc(page, "inventory.listInventoryItems", {});
   expect(items.filter((i) => i.sku === "BOLT-8").map((i) => i.currentStock).sort()).toEqual([1, 2]);
 
   // The low-stock list: both bolts sit at or below their reorder point of 2, the washers do not.
@@ -108,7 +105,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await page.keyboard.press("Escape");
   await expect(row("BOLT-8")).toHaveCount(2);
   await expect(row("Washer")).toHaveCount(0);
-  const low: Array<{ sku: string }> = await rpc("inventory.listLowStockItems", {});
+  const low: Array<{ sku: string }> = await rpc(page, "inventory.listLowStockItems", {});
   expect(low.map((i) => i.sku)).toEqual(["BOLT-8", "BOLT-8"]);
 
   // The movements: the initial stock, the 7 taken out and the transfer's two sides.

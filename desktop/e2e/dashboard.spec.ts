@@ -5,7 +5,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { clickMenu, createBusinessFile, goTo, launch, mutate, unlock, workspace } from "./app";
+import { clickMenu, createBusinessFile, goTo, launch, mutate, rpc, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -20,12 +20,9 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
-
 /** The business date `days` from today, in the business file's time zone. */
 async function businessDay(days: number) {
-  const { timeZone } = (await rpc("settings.getSettings")) as { timeZone: string };
+  const { timeZone } = (await rpc(page, "settings.getSettings")) as { timeZone: string };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -35,36 +32,36 @@ async function businessDay(days: number) {
 /** Seeds one record per Needs attention category, and a register closure today. */
 async function seedAttention() {
   const [today, tomorrow, overdue, soon] = await Promise.all([businessDay(0), businessDay(1), businessDay(-45), businessDay(10)]);
-  await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
-  await rpc("inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
-  const oil = await rpc("inventory.upsertInventoryItem", { sku: "OIL", name: "Engine oil", currentStock: 0, trackingMode: "lot" });
-  await rpc("inventory.createStockMovement", {
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(page, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
+  const oil = await mutate(page, "inventory.upsertInventoryItem", { sku: "OIL", name: "Engine oil", currentStock: 0, trackingMode: "lot" });
+  await mutate(page, "inventory.createStockMovement", {
     itemId: oil.id,
     movementType: "in",
     quantity: 4,
     lots: [{ lotNumber: "L-SOON", quantity: 4, expiryDate: soon }],
   });
-  const customer = await rpc("customers.upsertCustomer", { customerType: "individual", fullName: "Jane Owing", country: "GRC" });
-  const work = await rpc("catalog.upsertCatalogItem", { customName: "Work", defaultPrice: 100, itemType: "service", manualTemplate: { templateName: "Work" } });
-  await rpc("customerSales.upsertCustomerSale", {
+  const customer = await mutate(page, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Owing", country: "GRC" });
+  const work = await mutate(page, "catalog.upsertCatalogItem", { customName: "Work", defaultPrice: 100, itemType: "service", manualTemplate: { templateName: "Work" } });
+  await mutate(page, "customerSales.upsertCustomerSale", {
     customerId: customer.publicId,
     date: overdue,
     paymentMethod: "transfer",
     paymentStatus: "unpaid",
     items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }],
   });
-  const supplier = await rpc("inventory.upsertInventorySupplier", { name: "Power Co" });
-  const bill = await rpc("purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
-  await rpc("recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
-  await rpc("serviceAppointments.upsertServiceAppointment", {
+  const supplier = await mutate(page, "inventory.upsertInventorySupplier", { name: "Power Co" });
+  const bill = await mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
+  await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
+  await mutate(page, "serviceAppointments.upsertServiceAppointment", {
     customerName: "Maria Visit",
     scheduledStart: `${tomorrow}T10:00`,
     scheduledEnd: `${tomorrow}T11:00`,
     status: "scheduled",
     appointmentType: "service",
   });
-  await rpc("crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: today });
-  await rpc("registerClosures.upsertRegisterClosure", { date: today, openingCash: 100, cashSales: 20, cardSales: 0, totalSales: 20, closingCash: 120 });
+  await mutate(page, "crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: today });
+  await mutate(page, "registerClosures.upsertRegisterClosure", { date: today, openingCash: 100, cashSales: 20, cardSales: 0, totalSales: 20, closingCash: 120 });
   return { bill };
 }
 
@@ -122,9 +119,9 @@ test("one OS notification per app start, after the first unlock, and only when s
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Notice Test.kleaf"));
   // Creating the business file is not an unlock: nothing is shown yet.
-  await rpc("locations.upsertLocation", { name: "Shop", type: "store" });
-  await rpc("inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
-  await rpc("inventory.upsertInventoryItem", { sku: "FL", name: "Oil filter", currentStock: 0, minimumStock: 1 });
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(page, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
+  await mutate(page, "inventory.upsertInventoryItem", { sku: "FL", name: "Oil filter", currentStock: 0, minimumStock: 1 });
   await app.close();
 
   ({ app, page } = await launch(space.userData));

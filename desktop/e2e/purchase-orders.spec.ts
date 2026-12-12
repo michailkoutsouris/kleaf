@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, mutate, rowAction, workspace } from "./app";
+import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -21,10 +21,7 @@ test.afterEach(async () => {
 /** The row of the table that shows `text`. */
 const row = (text: string) => page.getByRole("row").filter({ hasText: text });
 
-/** One RPC from the window, as the app makes it. */
-const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, name, args);
-
-const stock = async (id: string) => ((await rpc("inventory.getInventoryItem", { id })) as { currentStock: number }).currentStock;
+const stock = async (id: string) => ((await rpc(page, "inventory.getInventoryItem", { id })) as { currentStock: number }).currentStock;
 
 /** Picks `action` in the order's More actions menu. */
 const orderAction = (action: string) => rowAction(page, row("Acme Parts"), new RegExp(action));
@@ -48,14 +45,14 @@ test("the owner creates an order, approves it and receives it in part and then i
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
-  await rpc("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
-  await rpc("inventory.upsertInventorySupplier", { name: "Acme Parts" });
-  const bolt = (await rpc("inventory.upsertInventoryItem", { sku: "BOLT-8", name: "Bolt M8", currentStock: 10, costPrice: 10 })) as {
+  await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+  await mutate(page, "inventory.upsertInventorySupplier", { name: "Acme Parts" });
+  const bolt = (await mutate(page, "inventory.upsertInventoryItem", { sku: "BOLT-8", name: "Bolt M8", currentStock: 10, costPrice: 10 })) as {
     id: string;
   };
   // Orders of 50 or more need approval.
-  const { version } = (await rpc("settings.getSettings")) as { version: number };
-  await rpc("settings.updateProcurementSettings", { poApprovalThreshold: 50, expectedVersion: version });
+  const { version } = (await rpc(page, "settings.getSettings")) as { version: number };
+  await mutate(page, "settings.updateProcurementSettings", { poApprovalThreshold: 50, expectedVersion: version });
 
   await goTo(page, "/operations/suppliers-orders?tab=orders");
   await page.getByRole("button", { name: "New Order" }).first().click();
@@ -82,7 +79,7 @@ test("the owner creates an order, approves it and receives it in part and then i
   await expect(row("Acme Parts")).toContainText("Received");
   expect(await stock(bolt.id)).toBe(15);
 
-  const movements = (await rpc("inventory.listStockMovements", { itemId: bolt.id })) as Array<{ movementType: string; quantity: number }>;
+  const movements = (await rpc(page, "inventory.listStockMovements", { itemId: bolt.id })) as Array<{ movementType: string; quantity: number }>;
   expect(movements.filter((m) => m.movementType === "in").map((m) => m.quantity).sort()).toEqual([2, 3]);
   expect(failures).toEqual([]);
 });
