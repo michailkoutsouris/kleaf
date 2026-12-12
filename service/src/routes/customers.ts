@@ -5,7 +5,7 @@ import {
   normalizePublicId,
 } from "../lib/publicIds";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { CUSTOMER_DEFAULTS } from "../../../src/shared/vocabularies";
+import { CUSTOMER_DEFAULTS, defaultContactMethod } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
@@ -32,7 +32,7 @@ function customerResponse(row: Customer) {
     totalVisits: row.totalVisits ?? 0,
     averagePurchaseValue: row.averagePurchaseValue ?? 0,
     customerSegment: row.customerSegment ?? CUSTOMER_DEFAULTS.customerSegment,
-    preferredContactMethod: row.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
+    preferredContactMethod: row.preferredContactMethod ?? defaultContactMethod(row.phone),
     marketingConsent: Boolean(row.marketingConsent),
   };
 }
@@ -69,9 +69,9 @@ export function customerFields(
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,
     postalCode: args.postalCode?.trim() || null,
-    // A converted lead takes the business country, which a business may not have.
+    // A converted lead takes the business country, which an "Other" business does not have.
     country: countryRequired ? toRequiredAlpha3Country(args.country) : normalizeCountryToAlpha3(args.country ?? "") ?? null,
-    preferredContactMethod: args.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
+    preferredContactMethod: args.preferredContactMethod ?? defaultContactMethod(args.phone),
     marketingConsent: Boolean(args.marketingConsent),
     notes: args.notes?.trim() || null,
     creditLimit: args.creditLimit ?? null,

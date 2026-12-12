@@ -28,7 +28,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
-import { CUSTOMER_DEFAULTS, type ContactMethod } from "@/shared/vocabularies";
+import { CUSTOMER_DEFAULTS, defaultContactMethod, type ContactMethod } from "@/shared/vocabularies";
 
 const MAX = maxLengths(customerSchema);
 
@@ -66,7 +66,9 @@ const CustomerDialog = ({
   const [postalCode, setPostalCode] = useState("");
   const business = useBusiness();
   const [country, setCountry] = useState(business.countryAlpha3);
-  const [preferredContact, setPreferredContact] = useState<ContactMethod>(CUSTOMER_DEFAULTS.preferredContactMethod);
+  // null until chosen: a new customer's contact then follows defaultContactMethod.
+  const [chosenContact, setPreferredContact] = useState<ContactMethod | null>(null);
+  const preferredContact = chosenContact ?? defaultContactMethod(phone);
   const [marketingConsent, setMarketingConsent] = useState<boolean>(CUSTOMER_DEFAULTS.marketingConsent);
   const [notes, setNotes] = useState("");
   const [priceListId, setPriceListId] = useState("");
@@ -109,7 +111,7 @@ const CustomerDialog = ({
       setCity("");
       setPostalCode("");
       setCountry(business.countryAlpha3);
-      setPreferredContact(CUSTOMER_DEFAULTS.preferredContactMethod);
+      setPreferredContact(null);
       setMarketingConsent(CUSTOMER_DEFAULTS.marketingConsent);
       setNotes("");
       setPriceListId("");

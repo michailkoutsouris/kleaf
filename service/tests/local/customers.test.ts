@@ -41,6 +41,13 @@ describe("customer saves", () => {
     expect(await service.dispatch("customers.listCustomers", {}, "desktop")).toEqual([saved]);
   });
 
+  it("prefer the phone when one is given and no contact method is chosen, else email", async () => {
+    const { service } = await freshBusinessFile();
+    expect(await upsert(service, { fullName: "With phone", phone: "6912345678" })).toMatchObject({ preferredContactMethod: "phone" });
+    expect(await upsert(service, { fullName: "No phone" })).toMatchObject({ preferredContactMethod: "email" });
+    expect(await upsert(service, { fullName: "Chosen", phone: "6912345678", preferredContactMethod: "sms" })).toMatchObject({ preferredContactMethod: "sms" });
+  });
+
   it("refuse a save carrying a stale version with the conflict error the UI handles", async () => {
     const { service, path } = await freshBusinessFile();
     const created = await upsert(service, { fullName: "Giorgos Pappas" });
