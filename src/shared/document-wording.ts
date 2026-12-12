@@ -649,3 +649,17 @@ export function documentUnit(unit: string | null | undefined, quantity: number, 
   if (!words) return code;
   return new Intl.PluralRules(language).select(quantity) === "one" ? words[0] : words[1];
 }
+
+/**
+ * THE name of a document line, for the window's line lists and the
+ * service's documents alike: the first of its own texts (name, then notes)
+ * that is not blank, else the word for an unnamed line: "Repair work" for a
+ * repair order's work, else "Item".
+ */
+export function lineName(
+  texts: ReadonlyArray<string | null | undefined>,
+  wording: DocumentWording,
+  repairWork = false,
+): string {
+  return texts.find((text) => text?.trim()) ?? (repairWork ? wording.source.repairWork : wording.template.item);
+}

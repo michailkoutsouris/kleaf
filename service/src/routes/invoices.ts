@@ -9,7 +9,7 @@ import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
 import { buildIssuerSnapshot, documentKindTraits, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type SourceDetail, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
-import { documentLanguage as resolveDocumentLanguage, documentWording, type DocumentWording } from "../../../src/shared/document-wording";
+import { documentLanguage as resolveDocumentLanguage, documentWording, lineName, type DocumentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
@@ -21,7 +21,7 @@ import { HttpError, RpcError } from "../lib/rpc-error";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
+import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSale, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import { chargedDays, returnRental } from "./rentalAgreements";
@@ -164,7 +164,7 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
 /** The one line of the sale a vehicle sale or a rental recorded, with its taxes, and the sale's amount. */
 async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
   const { sale, items } = await loadSale(db, String(salePublicId), undefined);
-  const [line] = saleDocumentLines(items, language);
+  const [line] = saleDocumentLines(sale, items, language);
   return { line, amount: sale.amount ?? line.grossAmount };
 }
 
@@ -324,14 +324,10 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
     return issued(withId(updated));
   }));
 
-/** A sale line's description, in the document's language when the line has none of its own. */
-const saleLineDescription = (language: Language, item: CustomerSaleItem) =>
-  item.name ?? item.notes ?? documentWording(language).template.item;
-
 /** A customer sale's lines as a document shows them (also the accountant export's row for a sale with no document). */
-export function saleDocumentLines(items: CustomerSaleItem[], language: Language): LineSnapshot[] {
+export function saleDocumentLines(sale: Pick<CustomerSale, "sourceType">, items: CustomerSaleItem[], language: Language): LineSnapshot[] {
   return items.map((item) => taxedLine({
-    id: item.publicId, description: saleLineDescription(language, item),
+    id: item.publicId, description: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
     quantity: Number(item.quantity), unit: item.unitLabel ?? DEFAULT_UNIT,
     unitPrice: moneyOrZero(item.unitPrice ?? 0), discountAmount: moneyOrZero(item.discountAmount ?? 0),
     notes: item.notes ?? undefined,
@@ -419,7 +415,7 @@ const createCustomerSaleInvoice = sourceInvoice(
   "customer_sale",
   async ({ tx, args, id, expectedVersion, language }) => {
     const { sale, items, customer } = await loadSale(tx, id, expectedVersion);
-    const lines = saleDocumentLines(items, language);
+    const lines = saleDocumentLines(sale, items, language);
     return {
       sourceId: sale.publicId, salePublicId: sale.publicId,
       documentKind: args.kind ?? saleDocumentKind(customer),
@@ -444,7 +440,7 @@ async function loadRepairOrderSource(db: Db, publicId: string) {
 
 function repairLine(item: RepairOrderItem, language: Language): LineSnapshot {
   const line = {
-    id: item.publicId, description: item.description ?? item.notes ?? documentWording(language).source.repairWork,
+    id: item.publicId, description: lineName([item.description, item.notes], documentWording(language), true),
     quantity: item.quantity ?? 1, unit: repairLineUnit(item),
     unitPrice: item.unitPrice ?? 0, discountAmount: item.discountAmount ?? 0, notes: item.notes ?? undefined,
   };
@@ -641,7 +637,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
     // A delivery note is unpriced: its lines carry no money and no taxes.
     const lines: LineSnapshot[] = items.map((item) => ({
       id: item.publicId,
-      description: saleLineDescription(language, item),
+      description: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
       quantity: Number(item.quantity),
       unit: item.unitLabel ?? DEFAULT_UNIT,
       unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],

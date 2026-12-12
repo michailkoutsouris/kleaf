@@ -7,9 +7,6 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   DataTableExpandButton,
   DataTableExpandedPanel,
-  DataTableExpandedTable,
-  DataTableExpandedTableHead,
-  DataTableExpandedTableHeader,
 } from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
@@ -27,7 +24,8 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { DocumentLines } from "@/components/documents/DocumentLines";
+import { documentWording, lineName } from "@/shared/document-wording";
 import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
@@ -365,70 +363,30 @@ const CustomerSalesReport = ({
           title={t("Sale items")}
           count={sale.items?.length ?? 0}
         >
-          <DataTableExpandedTable>
-            <DataTableExpandedTableHeader>
-              <DataTableExpandedTableHead>
-                {t("Product")}
-              </DataTableExpandedTableHead>
-              <DataTableExpandedTableHead align="right">{t("Quantity")}</DataTableExpandedTableHead>
-              <DataTableExpandedTableHead align="right">{t("Unit price")}</DataTableExpandedTableHead>
-              <DataTableExpandedTableHead align="right">{t("Discount")}</DataTableExpandedTableHead>
-              <DataTableExpandedTableHead align="right">{t("Tax")}</DataTableExpandedTableHead>
-              <DataTableExpandedTableHead align="right">{t("Line total")}</DataTableExpandedTableHead>
-            </DataTableExpandedTableHeader>
-            <TableBody>
-              {(sale.items ?? []).map((item, index) => (
-                <TableRow key={item.id ?? `${item.catalogItemId}-${index}`}>
-                  <TableCell>
-                    <div className="min-w-48">
-                      <DataTablePrimaryText>
-                        {item.name || item.notes || (sale.sourceType === "repair_order" ? t("Repair work") : t("Item"))}
-                      </DataTablePrimaryText>
-                      <DataTableSecondaryText>
-                        {item.catalogItemId}
-                      </DataTableSecondaryText>
-                    </div>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableNumericText>
-                      {item.quantity}
-                      {item.unitLabel ? ` ${item.unitLabel}` : ""}
-                    </DataTableNumericText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {money(sale, item.unitPrice)}
-                    </DataTableAmountText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {money(sale, item.discountAmount ?? 0)}
-                    </DataTableAmountText>
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {money(sale, item.taxAmount ?? 0)}
-                    </DataTableAmountText>
-                    {item.taxes?.length ? (
-                      <DataTableSecondaryText>
-                        {item.taxes
-                          .map((tax) => {
-                            const note = pickWording(tax.note, language);
-                            return note ? labelValue(pickWording(tax.label, language), note, language) : pickWording(tax.label, language);
-                          })
-                          .join(" · ")}
-                      </DataTableSecondaryText>
-                    ) : null}
-                  </TableCell>
-                  <TableCell align="right">
-                    <DataTableAmountText>
-                      {money(sale, item.lineTotal)}
-                    </DataTableAmountText>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </DataTableExpandedTable>
+          <DocumentLines
+            expanded
+            money={(value: number) => money(sale, value)}
+            columns={{ discount: true, tax: true }}
+            lines={(sale.items ?? []).map((item, index) => ({
+              key: item.id ?? `${item.catalogItemId}-${index}`,
+              name: lineName([item.name, item.notes], documentWording(language), sale.sourceType === "repair_order"),
+              detail: item.catalogItemId,
+              quantity: item.quantity,
+              unit: item.unitLabel,
+              unitPrice: item.unitPrice,
+              discountAmount: item.discountAmount,
+              taxAmount: item.taxAmount,
+              taxDetail: item.taxes?.length
+                ? item.taxes
+                    .map((tax) => {
+                      const note = pickWording(tax.note, language);
+                      return note ? labelValue(pickWording(tax.label, language), note, language) : pickWording(tax.label, language);
+                    })
+                    .join(" · ")
+                : undefined,
+              lineTotal: item.lineTotal,
+            }))}
+          />
         </DataTableExpandedPanel>
       )}
     >

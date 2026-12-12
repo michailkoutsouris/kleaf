@@ -168,7 +168,7 @@ describe("CustomerSalesReport", () => {
     expect(
       screen.getByRole("button", { name: "Hide details" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("columnheader", { name: "Product" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Item" })).toBeInTheDocument();
     expect(screen.getByText("Premium oil filter")).toBeInTheDocument();
     expect(screen.getByText("ITM-AAAABBBB")).toBeInTheDocument();
     // The line's taxes as it was saved with them, with any printed note.

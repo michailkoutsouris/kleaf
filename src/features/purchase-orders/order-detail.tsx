@@ -4,11 +4,10 @@ import { useMemo, useRef, type ReactNode } from "react";
 
 import { FieldSection } from "@/components/ui/field";
 import { FactList } from "@/components/ui/page-header";
-import { DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTableHeader } from "@/components/ui/data-table/data-table-expansion";
-import { DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DocumentLines } from "@/components/documents/DocumentLines";
+import { documentWording, lineName } from "@/shared/document-wording";
 import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
-import { t } from "@/lib/i18n";
+import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import type { PurchaseOrderItem } from "./purchase-orders-storage";
@@ -81,10 +80,9 @@ export function OrderHistory({ title, changes, label }: { title: string; changes
 }
 
 /**
- * An order's lines, read-only: THE line list of a purchase order or expense,
- * in its detail dialogs and its expanded table row (`expanded`: the list-table
- * look inside a DataTableExpandedPanel). `received` adds what has come in and
- * what is still to come.
+ * An order's lines, read-only, as DocumentLines lists them: THE line list of
+ * a purchase order or expense, in its detail dialogs and its expanded table
+ * row (`expanded`). `received` adds what has come in and what is still to come.
  */
 export function OrderLines({
   items,
@@ -97,45 +95,22 @@ export function OrderLines({
   received?: boolean;
   expanded?: boolean;
 }) {
-  const Frame = expanded ? DataTableExpandedTable : Table;
-  const Head = expanded ? DataTableExpandedTableHead : TableHead;
-  const heads = (
-    <>
-      <Head>{t("Item")}</Head>
-      <Head align="right">{t("Ordered")}</Head>
-      {received ? <Head align="right">{t("Received")}</Head> : null}
-      {received ? <Head align="right">{t("Remaining")}</Head> : null}
-      <Head align="right">{t("Unit cost")}</Head>
-      <Head align="right">{t("Line total")}</Head>
-    </>
-  );
+  const wording = documentWording(useLanguage());
   return (
-    <Frame>
-      {expanded ? (
-        <DataTableExpandedTableHeader>{heads}</DataTableExpandedTableHeader>
-      ) : (
-        <TableHeader>
-          <TableRow>{heads}</TableRow>
-        </TableHeader>
-      )}
-      <TableBody>
-        {items.map((item, index) => {
-          const receivedQuantity = item.quantityReceived ?? 0;
-          return (
-            <TableRow key={item.id ?? `${item.itemId}-${index}`}>
-              <TableCell>
-                <DataTablePrimaryText>{item.itemName || item.description || t("Item")}</DataTablePrimaryText>
-                {item.sku ? <DataTableSecondaryText>{item.sku}</DataTableSecondaryText> : null}
-              </TableCell>
-              <TableCell numeric>{item.quantityOrdered}</TableCell>
-              {received ? <TableCell numeric>{receivedQuantity}</TableCell> : null}
-              {received ? <TableCell numeric>{Math.max(0, item.quantityOrdered - receivedQuantity)}</TableCell> : null}
-              <TableCell numeric>{money(item.unitPrice)}</TableCell>
-              <TableCell numeric>{money(item.lineTotal)}</TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Frame>
+    <DocumentLines
+      money={money}
+      cost
+      expanded={expanded}
+      columns={{ received }}
+      lines={items.map((item, index) => ({
+        key: item.id ?? `${item.itemId}-${index}`,
+        name: lineName([item.itemName, item.description], wording),
+        detail: item.sku || undefined,
+        quantity: item.quantityOrdered,
+        unitPrice: item.unitPrice,
+        lineTotal: item.lineTotal,
+        received: item.quantityReceived,
+      }))}
+    />
   );
 }

@@ -13,7 +13,8 @@ import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import { DocumentTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { DocumentLines } from "@/components/documents/DocumentLines";
+import { documentWording, lineName } from "@/shared/document-wording";
 import { FlowArrowIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
@@ -139,36 +140,19 @@ export function QuoteDetailDialog({
         <FieldSection title={t("Items")} stacked>
           {items.length > 0 ? (
             <div className="kleaf-inset-list overflow-hidden">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("Product")}</TableHead>
-                    <TableHead align="right">{t("Quantity")}</TableHead>
-                    <TableHead align="right">{t("Unit price")}</TableHead>
-                    <TableHead align="right">{t("Discount")}</TableHead>
-                    <TableHead align="right">{t("Line total")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item, index) => {
-                    const taxes = printedTaxes(item.taxes, language).label;
-                    return (
-                      <TableRow key={item.id ?? index}>
-                        <TableCell>
-                          <span className="font-medium">{item.name}</span>
-                          {taxes ? <span className="text-muted-foreground"> · {taxes}</span> : null}
-                        </TableCell>
-                        <TableCell numeric>{item.quantity}</TableCell>
-                        <TableCell numeric>{money(item.unitPrice)}</TableCell>
-                        <TableCell numeric>
-                          {item.discountAmount ? `−${money(item.discountAmount)}` : "—"}
-                        </TableCell>
-                        <TableCell numeric className="font-medium">{money(item.lineTotal)}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+              <DocumentLines
+                money={money}
+                columns={{ discount: true }}
+                lines={items.map((item, index) => ({
+                  key: item.id ?? String(index),
+                  name: lineName([item.name, item.notes], documentWording(language)),
+                  detail: printedTaxes(item.taxes, language).label || undefined,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                  discountAmount: item.discountAmount,
+                  lineTotal: item.lineTotal,
+                }))}
+              />
             </div>
           ) : full === undefined ? (
             <LinesSkeleton count={2} />

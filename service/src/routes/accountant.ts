@@ -188,7 +188,7 @@ async function undocumentedSales(
   // Worded as a document issued now would be: in the business file's document language.
   const language = await documentLanguage(db, undefined);
   return open.map((sale) => {
-    const lines = saleDocumentLines(items.filter((item) => item.customerSaleId === sale.publicId), language);
+    const lines = saleDocumentLines(sale, items.filter((item) => item.customerSaleId === sale.publicId), language);
     return {
       issueDate: sale.saleDate!,
       documentNumber: sale.publicId,
