@@ -315,7 +315,10 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
       labels: await buildLabels(tx, language, inv.documentKind),
-      // Source details are keys, worded when shown; a walk-in customer's name is the one stored wording.
+      // Source details are keys, worded when shown; a walk-in customer's name is re-worded here.
+      // Line text built from the wording when a document is made (an unnamed sale line's "Item", a
+      // repair line's "Repair work", the rental prefix, the VIN note) stays in the language it was
+      // made in: re-wording it needs lines to keep a wording key, which they do not yet.
       ...(inv.customerSnapshot.walkIn ? { customerSnapshot: { ...inv.customerSnapshot, name: documentWording(language).source.walkInCustomer } } : {}),
     });
     return issued(withId(updated));

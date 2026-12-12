@@ -9,8 +9,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
 import { CheckCircleIcon, ProhibitIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
+import { recordSavedToast } from "@/lib/record-toasts";
 import { t } from "@/lib/i18n";
 import { savePayment, type Bill, type PurchaseOrder } from "./purchase-orders-storage";
 import { formatMoney } from "@/lib/formats";
@@ -90,11 +89,7 @@ export function usePaymentActions(bill: PaymentTarget | null, onSaved?: OnPaymen
       // Payment-only update: leaves the order's status, items, totals, shipping
       // and discount untouched. The server clamps partial and derives paid/unpaid.
       await savePayment(bill.id, status, paidAmount);
-      toast({
-        title: t("Changes saved"),
-        description: t("Payment status updated successfully"),
-        actions: [toastLinks.expenses()],
-      });
+      recordSavedToast("purchase_order", { isNew: false, name: bill.name || bill.id, link: { to: "expenses" } });
       onSaved?.({ status, paidAmount });
       return true;
     } catch (error) {

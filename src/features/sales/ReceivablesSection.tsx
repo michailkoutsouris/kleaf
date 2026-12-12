@@ -3,6 +3,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { LabelValue } from "@/components/ui/label-value";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -78,8 +79,8 @@ export function ReceivablesSection({
     meta: { label, align: "right" },
   });
 
-  // No search and no filters on this table, so no DataTableToolbar; the rows
-  // come in the local service's order (most owed first).
+  // No search and no filters, but the toolbar stays for Columns and Export CSV;
+  // the rows come in the local service's order (most owed first).
   const columns: ColumnDef<AgingRow>[] = [
     {
       id: "customer",
@@ -187,7 +188,9 @@ export function ReceivablesSection({
           loading={loading}
           error={error}
           onRetry={onRetry}
-        />
+        >
+          <DataTableToolbar table={table} exportName="receivables" />
+        </DataTable>
       )}
       {reminding ? <PaymentReminderDialog customer={reminding} onClose={() => setReminding(null)} /> : null}
     </>

@@ -10,6 +10,7 @@ import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
 import { purchaseVolume } from "./purchase-order-ui";
+import { totalsByCurrency } from "@/shared/balances";
 import {
   SupplierRating,
   SupplierTypeBadge,
@@ -48,7 +49,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { Figure } from "@/components/ui/figure";
-import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { ACTIVE_PURCHASE_ORDER_STATUSES, isLiveExpense } from "@/shared/vocabularies";
 import { CATALOG_ITEM_TYPE } from "@/features/products-services/catalog-ui";
 
 const SupplierDetailPage = () => {
@@ -94,8 +95,8 @@ const SupplierDetailPage = () => {
   );
   const totalOrderValue = useMemo(() => purchaseVolume(orders, supplier?.currency ?? null), [orders, supplier?.currency]);
   const pendingValue = useMemo(
-    () => openOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0),
-    [openOrders],
+    () => totalsByCurrency(openOrders.map((order) => ({ currency: order.currency, amount: order.total ?? 0 })), supplier?.currency ?? null),
+    [openOrders, supplier?.currency],
   );
   const lastOrderDate = useMemo(() => {
     const sorted = [...orders]
@@ -109,7 +110,7 @@ const SupplierDetailPage = () => {
   const chartData = useDisplayMemo(
     () =>
       dayTotals(
-        orders.filter((order) => order.status !== "cancelled"),
+        orders.filter(isLiveExpense),
         (order) => order.orderDate,
         { timeZone, value: (order) => Number(order.total ?? 0) },
       ).map(({ day, total }) => ({ label: formatDate(day, CHART_DAY), value: total })),
@@ -217,7 +218,7 @@ const SupplierDetailPage = () => {
               />
               <MetricTile
                 title={t("Pending Value")}
-                value={formatMoney(pendingValue, supplierCurrency)}
+                value={formatTotalsByCurrency(pendingValue, supplierCurrency ?? null)}
                 icon={CoinsIcon}
               />
               <MetricTile

@@ -32,7 +32,7 @@ import { statusMove } from "@/shared/vocabulary";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
-import { recordDeletedToast } from "@/lib/record-toasts";
+import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -138,7 +138,8 @@ const PurchaseOrdersTable = ({
     try {
       await deletePurchaseOrder(deletingOrder.id);
       if (deletingOrder.status === "draft") recordDeletedToast("purchase_order", deletingOrder.id);
-      else toast({ title: t("Changes saved"), description: t("Purchase order cancelled successfully"), actions: [toastLinks.history()] });
+      // A sent order is cancelled, not deleted; History is where that is undone.
+      else recordSavedToast("purchase_order", { isNew: false, name: deletingOrder.id, link: { to: "history" } });
     } catch (error) {
       setRemovingId(null);
       errorToast(t("Couldn't delete"), error);
@@ -177,11 +178,7 @@ const PurchaseOrdersTable = ({
     try {
       // No items: the status-only path, which the service checks against the order's machine.
       await savePurchaseOrder({ id: order.id, status: newStatus, items: [], version: order.version });
-      toast({
-        title: t("Changes saved"),
-        description: t("Order status updated successfully"),
-        actions: [toastLinks.orders()],
-      });
+      recordSavedToast("purchase_order", { isNew: false, name: order.id });
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);
     } finally {
