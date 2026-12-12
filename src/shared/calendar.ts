@@ -1,5 +1,5 @@
 /** How long an event saved with no end lasts. */
-export const DEFAULT_EVENT_MINUTES = 60;
+const DEFAULT_EVENT_MINUTES = 60;
 export const DEFAULT_EVENT_MS = DEFAULT_EVENT_MINUTES * 60_000;
 /** The time of day an all-day event starts at when it is made a timed one. */
 export const DEFAULT_EVENT_START = "09:00";

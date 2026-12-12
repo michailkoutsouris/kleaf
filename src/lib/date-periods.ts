@@ -32,5 +32,3 @@ export const DATE_PERIODS = {
   "6m": lastMonths("Last 6 months", 6),
   "1y": lastMonths("Last year", 12),
 } satisfies Record<string, DatePeriod>;
-
-export type DatePeriodId = keyof typeof DATE_PERIODS;
