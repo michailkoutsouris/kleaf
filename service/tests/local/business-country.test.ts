@@ -1,16 +1,17 @@
 // Setup's business country (spec stories 7-9): creating a business file with a
 // country preset from data/country-presets.json seeds its editable settings.
 // The preset only fills settings; it is never applied again.
+import { COUNTRY_PRESETS } from "../../../src/shared/country-presets";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService } from "../../src/local/service";
 import { call, mutate, PASSPHRASE, tempFolder, changeSettings } from "./helpers";
 
-const PRESETS: Record<string, any> = presetFile.presets;
+// Parsed: every tax code is also its own group.
+const PRESETS: Record<string, any> = COUNTRY_PRESETS;
 const WITH_CURRENCY = Object.keys(PRESETS).filter((key) => PRESETS[key].currency);
 
 async function createWith(setup: { country: string; currency?: string }) {

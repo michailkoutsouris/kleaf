@@ -63,7 +63,7 @@ describe("country preset data checks", () => {
     ["a negative rate", (p) => (p.taxCodes[0].rate = -1)],
     ["a rate with 5 decimals", (p) => (p.taxCodes[0].rate = 24.00001)],
     ["an unknown currency", (p) => (p.currency = "EUD")],
-    ["a group naming a missing code", (p) => p.taxGroups[0].codes.push("vat-99")],
+    ["a group naming a missing code", (p) => (p.taxGroups = [{ id: "both", label: { el: "Και τα δύο", en: "Both" }, codes: ["vat-24", "vat-99"] }])],
     ["a default group that does not exist", (p) => (p.defaultTaxGroup = "nope")],
     ["a tax-ID format that does not compile", (p) => (p.taxId.format = "^(\\d{9}$")],
     ["an unanchored tax-ID format", (p) => (p.taxId.format = "\\d{9}")],
@@ -81,7 +81,7 @@ describe("country preset data checks", () => {
   // A document in English (the fallback for any language a preset lacks) must not mix in another language.
   it.each([
     ["a tax label", (p: any) => delete p.taxCodes[0].label.en],
-    ["a tax group label", (p: any) => delete p.taxGroups[0].label.en],
+    ["a tax group label", (p: any) => (p.taxGroups = [{ id: "both", label: { fr: "Les deux" }, codes: [p.taxCodes[0].id] }])],
     ["an exemption note", (p: any) => delete p.taxCodes.find((code: any) => code.kind === "exempt").note.en],
     ["the tax-ID label", (p: any) => delete p.taxId.label.en],
     ["the document titles", (p: any) => delete p.documentTitles.en],

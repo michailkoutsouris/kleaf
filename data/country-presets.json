@@ -84,58 +84,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "de": "USt. 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "de": "USt. 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "de": "USt. 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -308,63 +256,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "nl": "Btw 21%",
-            "fr": "TVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "nl": "Btw 12%",
-            "fr": "TVA 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "nl": "Btw 6%",
-            "fr": "TVA 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "nl": "Intracommunautaire levering",
-            "fr": "Livraison intracommunautaire",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "nl": "Btw verlegd",
-            "fr": "Autoliquidation",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -531,48 +422,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "bg": "ДДС 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "bg": "ДДС 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "bg": "Вътреобщностна доставка",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "bg": "Обратно начисляване",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-20",
@@ -756,68 +605,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-19",
-          "label": {
-            "el": "ΦΠΑ 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "el": "ΦΠΑ 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "el": "ΦΠΑ 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-3",
-          "label": {
-            "el": "ΦΠΑ 3%",
-            "en": "VAT 3%"
-          },
-          "codes": [
-            "vat-3"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "el": "Ενδοκοινοτική παράδοση",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "el": "Αντίστροφη επιβάρυνση",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-19",
       "taxSources": [
         {
@@ -979,58 +766,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "cs": "DPH 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "cs": "DPH 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "cs": "DPH 0%",
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "cs": "Dodání zboží do jiného členského státu",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "cs": "Daň odvede zákazník",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-21",
       "taxSources": [
         {
@@ -1176,48 +911,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-19",
-          "label": {
-            "de": "USt. 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-7",
-          "label": {
-            "de": "USt. 7%",
-            "en": "VAT 7%"
-          },
-          "codes": [
-            "vat-7"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-19",
@@ -1367,48 +1060,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "da": "Moms 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "da": "Moms 0%",
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "da": "Varesalg til andre EU-lande",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "da": "Omvendt betalingspligt",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -1554,48 +1205,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-24",
-          "label": {
-            "et": "KM 24%",
-            "en": "VAT 24%"
-          },
-          "codes": [
-            "vat-24"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "et": "KM 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "et": "Ühendusesisene kaubatarne",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "et": "Pöördmaksustamine",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-24",
@@ -1757,58 +1366,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "es": "IVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "es": "IVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-4",
-          "label": {
-            "es": "IVA 4%",
-            "en": "VAT 4%"
-          },
-          "codes": [
-            "vat-4"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "es": "Entrega intracomunitaria",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "es": "Inversión del sujeto pasivo",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-21",
@@ -1992,63 +1549,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-25-5",
-          "label": {
-            "fi": "ALV 25,5%",
-            "sv": "Moms 25,5%",
-            "en": "VAT 25.5%"
-          },
-          "codes": [
-            "vat-25-5"
-          ]
-        },
-        {
-          "id": "vat-13-5",
-          "label": {
-            "fi": "ALV 13,5%",
-            "sv": "Moms 13,5%",
-            "en": "VAT 13.5%"
-          },
-          "codes": [
-            "vat-13-5"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "fi": "ALV 10%",
-            "sv": "Moms 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fi": "Yhteisömyynti",
-            "sv": "Gemenskapsintern leverans",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fi": "Käännetty verovelvollisuus",
-            "sv": "Omvänd betalningsskyldighet",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-25-5",
@@ -2236,68 +1736,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "fr": "TVA 20%",
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "fr": "TVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-5-5",
-          "label": {
-            "fr": "TVA 5,5%",
-            "en": "VAT 5.5%"
-          },
-          "codes": [
-            "vat-5-5"
-          ]
-        },
-        {
-          "id": "vat-2-1",
-          "label": {
-            "fr": "TVA 2,1%",
-            "en": "VAT 2.1%"
-          },
-          "codes": [
-            "vat-2-1"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fr": "Livraison intracommunautaire",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fr": "Autoliquidation",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-20",
       "taxSources": [
         {
@@ -2458,53 +1896,6 @@
             "en": "Reverse charge: customer to account for the VAT to HMRC"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-20",
-          "label": {
-            "en": "VAT 20%"
-          },
-          "codes": [
-            "vat-20"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt",
-          "label": {
-            "en": "Exempt"
-          },
-          "codes": [
-            "exempt"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-20",
@@ -2710,88 +2101,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-24",
-          "label": {
-            "el": "ΦΠΑ 24%",
-            "en": "VAT 24%"
-          },
-          "codes": [
-            "vat-24"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "el": "ΦΠΑ 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "el": "ΦΠΑ 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "vat-17-islands",
-          "label": {
-            "el": "ΦΠΑ 17% (νησιά)",
-            "en": "VAT 17% (islands)"
-          },
-          "codes": [
-            "vat-17-islands"
-          ]
-        },
-        {
-          "id": "vat-9-islands",
-          "label": {
-            "el": "ΦΠΑ 9% (νησιά)",
-            "en": "VAT 9% (islands)"
-          },
-          "codes": [
-            "vat-9-islands"
-          ]
-        },
-        {
-          "id": "vat-4-islands",
-          "label": {
-            "el": "ΦΠΑ 4% (νησιά)",
-            "en": "VAT 4% (islands)"
-          },
-          "codes": [
-            "vat-4-islands"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "el": "Ενδοκοινοτική παράδοση",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "el": "Αντίστροφη επιβάρυνση",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-24",
@@ -3022,58 +2331,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "hr": "PDV 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "hr": "PDV 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "hr": "PDV 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "hr": "Isporuka unutar Europske unije",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "hr": "Prijenos porezne obveze",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -3238,58 +2495,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-27",
-          "label": {
-            "hu": "ÁFA 27%",
-            "en": "VAT 27%"
-          },
-          "codes": [
-            "vat-27"
-          ]
-        },
-        {
-          "id": "vat-18",
-          "label": {
-            "hu": "ÁFA 18%",
-            "en": "VAT 18%"
-          },
-          "codes": [
-            "vat-18"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "hu": "ÁFA 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "hu": "Közösségen belüli termékértékesítés",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "hu": "Fordított adózás",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-27",
@@ -3472,71 +2677,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-13-5",
-          "label": {
-            "en": "VAT 13.5%"
-          },
-          "codes": [
-            "vat-13-5"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "vat-4-8",
-          "label": {
-            "en": "VAT 4.8%"
-          },
-          "codes": [
-            "vat-4-8"
-          ]
-        },
-        {
-          "id": "vat-0",
-          "label": {
-            "en": "VAT 0%"
-          },
-          "codes": [
-            "vat-0"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -3708,68 +2848,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-22",
-          "label": {
-            "it": "IVA 22%",
-            "en": "VAT 22%"
-          },
-          "codes": [
-            "vat-22"
-          ]
-        },
-        {
-          "id": "vat-10",
-          "label": {
-            "it": "IVA 10%",
-            "en": "VAT 10%"
-          },
-          "codes": [
-            "vat-10"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "it": "IVA 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "vat-4",
-          "label": {
-            "it": "IVA 4%",
-            "en": "VAT 4%"
-          },
-          "codes": [
-            "vat-4"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "it": "Cessione intracomunitaria",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "it": "Inversione contabile",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-22",
       "taxSources": [
         {
@@ -3939,58 +3017,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "lt": "PVM 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "lt": "PVM 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "lt": "PVM 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "lt": "Prekių tiekimas į kitą valstybę narę",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "lt": "Atvirkštinis apmokestinimas",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-21",
@@ -4181,74 +3207,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-17",
-          "label": {
-            "fr": "TVA 17%",
-            "de": "USt. 17%",
-            "en": "VAT 17%"
-          },
-          "codes": [
-            "vat-17"
-          ]
-        },
-        {
-          "id": "vat-14",
-          "label": {
-            "fr": "TVA 14%",
-            "de": "USt. 14%",
-            "en": "VAT 14%"
-          },
-          "codes": [
-            "vat-14"
-          ]
-        },
-        {
-          "id": "vat-8",
-          "label": {
-            "fr": "TVA 8%",
-            "de": "USt. 8%",
-            "en": "VAT 8%"
-          },
-          "codes": [
-            "vat-8"
-          ]
-        },
-        {
-          "id": "vat-3",
-          "label": {
-            "fr": "TVA 3%",
-            "de": "USt. 3%",
-            "en": "VAT 3%"
-          },
-          "codes": [
-            "vat-3"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "fr": "Livraison intracommunautaire",
-            "de": "Innergemeinschaftliche Lieferung",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "fr": "Autoliquidation",
-            "de": "Steuerschuldnerschaft des Leistungsempfängers",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-17",
       "taxSources": [
         {
@@ -4418,58 +3376,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "lv": "PVN 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "lv": "PVN 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "lv": "PVN 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "lv": "Preču piegāde Kopienas iekšienē",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "lv": "Nodokļa apgrieztā maksāšana",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-21",
@@ -4653,68 +3559,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-18",
-          "label": {
-            "en": "VAT 18%",
-            "mt": "VAT 18%"
-          },
-          "codes": [
-            "vat-18"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "en": "VAT 12%",
-            "mt": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-7",
-          "label": {
-            "en": "VAT 7%",
-            "mt": "VAT 7%"
-          },
-          "codes": [
-            "vat-7"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "en": "VAT 5%",
-            "mt": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "en": "Intra-Community supply",
-            "mt": "Provvista intra-Komunitarja"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "en": "Reverse charge",
-            "mt": "Inverżjoni tal-ħlas"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-18",
       "taxSources": [
         {
@@ -4860,48 +3704,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "nl": "Btw 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-9",
-          "label": {
-            "nl": "Btw 9%",
-            "en": "VAT 9%"
-          },
-          "codes": [
-            "vat-9"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "nl": "Intracommunautaire levering",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "nl": "Btw verlegd",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-21",
@@ -5063,58 +3865,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "pl": "VAT 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-8",
-          "label": {
-            "pl": "VAT 8%",
-            "en": "VAT 8%"
-          },
-          "codes": [
-            "vat-8"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "pl": "VAT 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "pl": "Wewnątrzwspólnotowa dostawa towarów",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "pl": "Odwrotne obciążenie",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-23",
@@ -5289,58 +4039,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "pt": "IVA 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-13",
-          "label": {
-            "pt": "IVA 13%",
-            "en": "VAT 13%"
-          },
-          "codes": [
-            "vat-13"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "pt": "IVA 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "pt": "Transmissão intracomunitária",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "pt": "Autoliquidação",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-23",
       "taxSources": [
         {
@@ -5497,48 +4195,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-21",
-          "label": {
-            "ro": "TVA 21%",
-            "en": "VAT 21%"
-          },
-          "codes": [
-            "vat-21"
-          ]
-        },
-        {
-          "id": "vat-11",
-          "label": {
-            "ro": "TVA 11%",
-            "en": "VAT 11%"
-          },
-          "codes": [
-            "vat-11"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "ro": "Livrare intracomunitară",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "ro": "Taxare inversă",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-21",
@@ -5707,58 +4363,6 @@
           "applyOnTop": false
         }
       ],
-      "taxGroups": [
-        {
-          "id": "vat-25",
-          "label": {
-            "sv": "Moms 25%",
-            "en": "VAT 25%"
-          },
-          "codes": [
-            "vat-25"
-          ]
-        },
-        {
-          "id": "vat-12",
-          "label": {
-            "sv": "Moms 12%",
-            "en": "VAT 12%"
-          },
-          "codes": [
-            "vat-12"
-          ]
-        },
-        {
-          "id": "vat-6",
-          "label": {
-            "sv": "Moms 6%",
-            "en": "VAT 6%"
-          },
-          "codes": [
-            "vat-6"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sv": "Gemenskapsintern leverans",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sv": "Omvänd betalningsskyldighet",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
-        }
-      ],
       "defaultTaxGroup": "vat-25",
       "taxSources": [
         {
@@ -5918,58 +4522,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-22",
-          "label": {
-            "sl": "DDV 22%",
-            "en": "VAT 22%"
-          },
-          "codes": [
-            "vat-22"
-          ]
-        },
-        {
-          "id": "vat-9-5",
-          "label": {
-            "sl": "DDV 9,5%",
-            "en": "VAT 9.5%"
-          },
-          "codes": [
-            "vat-9-5"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "sl": "DDV 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sl": "Dobava blaga znotraj Unije",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sl": "Obrnjena davčna obveznost",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-22",
@@ -6141,58 +4693,6 @@
             "en": "Reverse charge"
           },
           "applyOnTop": false
-        }
-      ],
-      "taxGroups": [
-        {
-          "id": "vat-23",
-          "label": {
-            "sk": "DPH 23%",
-            "en": "VAT 23%"
-          },
-          "codes": [
-            "vat-23"
-          ]
-        },
-        {
-          "id": "vat-19",
-          "label": {
-            "sk": "DPH 19%",
-            "en": "VAT 19%"
-          },
-          "codes": [
-            "vat-19"
-          ]
-        },
-        {
-          "id": "vat-5",
-          "label": {
-            "sk": "DPH 5%",
-            "en": "VAT 5%"
-          },
-          "codes": [
-            "vat-5"
-          ]
-        },
-        {
-          "id": "exempt-intra-eu",
-          "label": {
-            "sk": "Dodanie tovaru do iného členského štátu",
-            "en": "Intra-Community supply"
-          },
-          "codes": [
-            "exempt-intra-eu"
-          ]
-        },
-        {
-          "id": "reverse-charge",
-          "label": {
-            "sk": "Prenesenie daňovej povinnosti",
-            "en": "Reverse charge"
-          },
-          "codes": [
-            "reverse-charge"
-          ]
         }
       ],
       "defaultTaxGroup": "vat-23",

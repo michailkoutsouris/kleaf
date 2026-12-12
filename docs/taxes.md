@@ -11,7 +11,8 @@ A **tax code** is one tax: its name, its rate, its kind (standard, reduced,
 zero-rated, exempt or reverse charge), the note printed on documents, and
 whether it applies on top of earlier taxes. A **tax group** is the set of codes
 a line carries together, such as GST plus PST. Setup fills both in from the
-business country's preset; you add, rename and edit them in Settings, under
+business country's preset, where every code is also a group of its own and
+the preset file lists only the real groups (`data/country-presets.json`); you add, rename and edit them in Settings, under
 Tax codes and Tax groups, and choose the business default group there.
 
 ## Which group a line uses

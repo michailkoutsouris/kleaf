@@ -61,6 +61,11 @@ const sources = z
   .array(z.object({ title: z.string().min(1), url: z.string().url(), accessed: isoDate, note: z.string().optional() }))
   .min(1, "needs at least one source");
 
+/** A preset's groups: one per tax code (same id and label), then the real groups the file lists. */
+function withCodeGroups<P extends { taxCodes: Array<{ id: string; label: Record<string, string> }>; taxGroups: Array<{ id: string; label: Record<string, string>; codes: string[] }> }>(preset: P): P {
+  return { ...preset, taxGroups: [...preset.taxCodes.map(({ id, label }) => ({ id, label, codes: [id] })), ...preset.taxGroups] };
+}
+
 const presetSchema = z.object({
   name: z.string().min(1),
   sourceDate: isoDate,
@@ -74,7 +79,8 @@ const presetSchema = z.object({
   taxCodes: z.array(
     taxCodeSettings.extend({ rate: percent.refine((value) => Number(value.toFixed(4)) === value, "must have at most 4 decimals") }),
   ),
-  taxGroups: z.array(taxGroupSettings).min(1),
+  // Only the real groups (several codes, or none): every code is also its own group (withCodeGroups).
+  taxGroups: z.array(taxGroupSettings).default([]),
   defaultTaxGroup: z.string(),
   taxSources: sources,
   taxId: taxIdRule.extend({ sources }).nullable(),
@@ -91,7 +97,7 @@ const presetSchema = z.object({
     touristTax: labelled,
     vehicleCheckInLog: labelled.extend({ autoEntries: z.boolean() }),
   }),
-});
+}).transform(withCodeGroups);
 
 /**
  * The settings a country preset seeds into a new business file, as
