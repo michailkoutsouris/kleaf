@@ -19,6 +19,7 @@ import { HttpError } from "../lib/rpc-error";
 import { followCheckIn } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
+import { updateVehicleFrom } from "./vehicles";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
@@ -92,7 +93,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     lines: [{ quantity: 1, unitPrice: roundMoney(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],
   });
   if (typeof a.returnMileage === "number") {
-    await updateVersioned(db, vehicles, vehicle, undefined, { mileage: a.returnMileage, mileageUpdatedAt: returnDate });
+    await updateVehicleFrom({ db, session, args }, vehicle, { mileage: a.returnMileage });
   }
   const rental = await updateVersioned(db, rentalAgreements, existing, a.expectedVersion, {
     agreementStatus: "completed", paymentStatus: "paid", actualReturnAt: a.actualReturnAt,

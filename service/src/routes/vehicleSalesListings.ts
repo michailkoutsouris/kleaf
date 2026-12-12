@@ -17,6 +17,7 @@ import { customers, vehicles, vehicleSalesListings, createStamp } from "../local
 import { HttpError } from "../lib/rpc-error";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
+import { updateVehicleFrom } from "./vehicles";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId, recordNotFound } from "../local/entity-store";
@@ -50,7 +51,7 @@ export async function sellListing(db: Db, session: LocalSession, args: Record<st
     listingStatus: "sold", soldAt: a.soldAt, soldPrice: a.soldPrice, taxGroupId,
     soldToCustomerId: customer.publicId, customerSaleId: salePublicId,
   });
-  await updateVersioned(db, vehicles, vehicle, undefined, { ownership: "customer", customerId: customer.publicId });
+  await updateVehicleFrom({ db, session, args }, vehicle, { ownership: "customer", customerId: customer.publicId });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "vehicle_sales_listing", before: existing, after: listing });
   return listing;
 }

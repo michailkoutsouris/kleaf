@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "d705ab15-f54f-4623-b770-e38ac738a451",
+  "id": "b92cc841-4253-4fca-bb8c-a23efb37a75a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -8374,13 +8374,6 @@
         "mileage": {
           "name": "mileage",
           "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "mileage_updated_at": {
-          "name": "mileage_updated_at",
-          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

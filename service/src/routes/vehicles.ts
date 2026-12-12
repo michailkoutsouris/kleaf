@@ -11,7 +11,7 @@ import { runMutation } from "../local/mutations";
 import { customers, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, withId, recordNotFound, type HistoryCtx } from "../local/entity-store";
 
 type Vehicle = typeof vehicles.$inferSelect;
 
@@ -22,11 +22,10 @@ async function resolveCustomer(db: Db, customerId?: string | null) {
   return c.publicId;
 }
 
-function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerId: string | null, today: string) {
+function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, ownership: Vehicle["ownership"], customerId: string | null) {
   const { make, model } = args;
-  const mileage = args.mileage ?? null;
   return {
-    ownership: args.ownership ?? "customer",
+    ownership,
     customerId,
     vin: toOptionalString(args.vin),
     licensePlate: toOptionalString(args.licensePlate),
@@ -41,8 +40,7 @@ function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerId:
     engineSizeCc: args.engineSizeCc ?? null,
     enginePowerKw: args.enginePowerKw ?? null,
     driveType: toOptionalString(args.driveType),
-    mileage,
-    mileageUpdatedAt: typeof mileage === "number" ? today : undefined,
+    mileage: args.mileage ?? null,
     firstRegistrationDate: toOptionalString(args.firstRegistrationDate),
     nextServiceDueDate: toOptionalString(args.nextServiceDueDate),
     nextServiceDueMileage: args.nextServiceDueMileage ?? null,
@@ -70,10 +68,14 @@ const getVehicle = defineHandler("vehicles.getVehicle", async ({ db, args }) => 
 const upsertVehicle = defineHandler("vehicles.upsertVehicle", async ({ pool, session, args }) => {
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, vehicles, args.id, expectedVersion) : null;
-    // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
-    const customerId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, args.customerId) : null;
+    // Ownership left out keeps the stored one (a new vehicle is a customer's), and a
+    // customer's vehicle keeps its customer unless the save names one or clears it (null).
+    const ownership = args.ownership ?? existing?.ownership ?? "customer";
+    const customerId = ownership !== "customer" ? null
+      : args.customerId !== undefined ? await resolveCustomer(tx, args.customerId)
+      : existing?.ownership === "customer" ? existing.customerId : null;
     const providedLocationId = await optionalLocation(tx, args.locationId);
-    const payload = buildPayload(args, customerId, session.today);
+    const payload = buildPayload(args, ownership, customerId);
     const now = Date.now();
     let saved: Vehicle;
     if (existing) {
@@ -101,20 +103,20 @@ const deleteVehicle = defineHandler("vehicles.deleteVehicle", async ({ pool, ses
     return { result: { success: true } };
   }));
 
-const updateVehicleMileage = defineHandler("vehicles.updateVehicleMileage", async ({ pool, session, args }) => {
-  const mileage: number = args.mileage;
-  return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
-    const existing = await requireRecord(tx, vehicles, args.id, "vehicle", expectedVersion);
-    const updated = await updateVersioned(tx, vehicles, existing, expectedVersion, { mileage, mileageUpdatedAt: session.today });
-    await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "vehicle", before: existing, after: updated });
-    return { result: withId(updated)};
-  });
-});
+/**
+ * Changes a vehicle as a side effect of another record (a rental return sets its
+ * mileage, a listing sale its owner) and lists the change in the vehicle's own
+ * History. Not undone on its own: undoing the rental or the sale is the way back.
+ */
+export async function updateVehicleFrom(ctx: HistoryCtx, vehicle: Vehicle, patch: Partial<Pick<Vehicle, "mileage" | "ownership" | "customerId">>): Promise<Vehicle> {
+  const updated = await updateVersioned(ctx.db, vehicles, vehicle, undefined, patch);
+  await logEntityActivity(ctx, { action: "update", entityType: "vehicle", before: vehicle, after: updated, reversible: false });
+  return updated;
+}
 
 export const vehicleHandlers = {
   "vehicles.listVehicles": listVehicles,
   "vehicles.getVehicle": getVehicle,
   "vehicles.upsertVehicle": upsertVehicle,
   "vehicles.deleteVehicle": deleteVehicle,
-  "vehicles.updateVehicleMileage": updateVehicleMileage,
 } satisfies RpcTable<RpcHandler>;

@@ -454,7 +454,6 @@ export const RPC_CATALOGUE = {
       deleteVehicle: { kind: "write", agent: false },
       getVehicle: READ,
       listVehicles: READ,
-      updateVehicleMileage: WRITE,
       upsertVehicle: { kind: "write", getter: "getVehicle" },
     },
   },

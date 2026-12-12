@@ -136,6 +136,10 @@ describe("rental agreements on the business file", () => {
     expect(closed.customerSaleId).toMatch(/^SAL-/);
     expect(await sales(service)).toMatchObject([{ id: closed.customerSaleId, amount: 200 }]);
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(12345);
+    // The vehicle's own History lists the new mileage; undoing the rental is the way back, not this entry.
+    const vehicleEntries = ((await call(service, "activity.list")).entries as Array<{ entityType: string; entityId: string; reversible: boolean }>)
+      .filter((entry) => entry.entityType === "vehicle" && entry.entityId === fleetId);
+    expect(vehicleEntries[0]).toMatchObject({ reversible: false });
 
     await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-06-05", paymentMethod: "card", draft: true });
     expect(await sales(service)).toHaveLength(1);

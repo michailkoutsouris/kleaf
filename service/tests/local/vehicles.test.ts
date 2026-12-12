@@ -44,7 +44,9 @@ describe("vehicles on the business file", () => {
     expect((await call(service, "vehicles.getVehicle", { id: vehicle.id }))?.id).toBe(vehicle.id);
     expect(await call(service, "vehicles.listVehicles")).toHaveLength(1);
 
-    const moved = await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), mileage: 50000 });
+    const moved = await mutate(service, "vehicles.upsertVehicle", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), make: "Toyota", model: "Corolla", mileage: 50000 });
+    // Ownership left out keeps the stored one: an edit never turns dealer stock into a customer's vehicle.
+    expect(moved).toMatchObject({ ownership: "dealer_stock", customerId: null });
     expect(moved.mileage).toBe(50000);
 
     const owned = await call(service, "vehicles.upsertVehicle", {
@@ -90,7 +92,7 @@ describe("vehicles on the business file", () => {
       mileage: 1000,
     });
     await mutate(service, "vehicles.upsertVehicle", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), ownership: "customer", customerId, make: "VW", model: "Polo" });
-    await mutate(service, "vehicles.updateVehicleMileage", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), mileage: 2000 });
+    await mutate(service, "vehicles.upsertVehicle", { id: vehicle.id, expectedVersion: await versionOf(service, "vehicles.getVehicle", vehicle.id), make: "VW", model: "Polo", mileage: 2000 });
     expect(await mutate(service, "vehicles.deleteVehicle", { id: vehicle.id })).toEqual({ success: true });
 
     expect(sideEffects(db)).toEqual(before);

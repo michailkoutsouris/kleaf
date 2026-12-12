@@ -1238,7 +1238,6 @@ CREATE TABLE `vehicles` (
 	`engine_power_kw` real,
 	`drive_type` text,
 	`mileage` real,
-	`mileage_updated_at` text,
 	`first_registration_date` text,
 	`next_service_due_date` text,
 	`next_service_due_mileage` real,

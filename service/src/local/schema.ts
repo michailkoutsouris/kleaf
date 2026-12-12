@@ -291,7 +291,6 @@ export const vehicles = sqliteTable(
     enginePowerKw: real(),
     driveType: text(),
     mileage: real(),
-    mileageUpdatedAt: text(),
     firstRegistrationDate: text(),
     nextServiceDueDate: text(),
     nextServiceDueMileage: real(),
