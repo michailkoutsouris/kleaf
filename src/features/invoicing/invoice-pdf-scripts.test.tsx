@@ -37,7 +37,7 @@ const invoice = (language: "el" | "en") =>
     publicId: "INV-AAAABBBB",
     documentNumber: "INV-00001",
     sourceType: "customer_sale",
-    sourcePublicId: "SAL-AAAABBBB",
+    sourceId: "SAL-AAAABBBB",
     documentKind: "invoice",
     language,
     issueDate: "2026-11-25",

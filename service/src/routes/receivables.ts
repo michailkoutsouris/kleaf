@@ -47,7 +47,7 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
   const byPublicId = new Map(customerRows.filter((c) => c.deletedAt == null).map((c) => [c.publicId, c] as const));
   type Amounts = { outstanding: number; current: number; d30: number; d60: number; d90: number };
   type Row = Amounts & {
-    customerPublicId: string | null;
+    customerId: string | null;
     customerName: string;
     customerEmail: string | null;
     currency: string | null;
@@ -66,7 +66,7 @@ export function agingOf(sales: SaleRow[], customerRows: CustomerRow[], today: st
     const key = `${sale.customerId ?? ""}\u0000${currency ?? ""}`;
     const customer = sale.customerId ? byPublicId.get(sale.customerId) : undefined;
     const row: Row = byCustomer.get(key) ?? {
-      customerPublicId: sale.customerId ?? null,
+      customerId: sale.customerId ?? null,
       // Empty for walk-in sales (no customer) and a customer with no name: the window words both.
       customerName: customer ? customerDisplayName(customer) : "",
       customerEmail: customer?.email ?? null,

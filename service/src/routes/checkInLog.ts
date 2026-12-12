@@ -15,13 +15,13 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { readSettings } from "../local/business-settings";
 
-type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedPublicId: string };
+type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedId: string };
 
 
 async function findLiveRelated(db: Db, related: RelatedRecord) {
   const [row] = await db.select().from(vehicleCheckIns).where(and(
     eq(vehicleCheckIns.relatedEntityType, related.relatedEntityType),
-    eq(vehicleCheckIns.relatedPublicId, related.relatedPublicId),
+    eq(vehicleCheckIns.relatedId, related.relatedId),
     isNull(vehicleCheckIns.deletedAt),
   )).limit(1);
   return row ?? null;
@@ -51,19 +51,19 @@ async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferIns
  */
 export async function openCheckInFor(
   db: Db,
-  args: RelatedRecord & { vehiclePlate: string | null | undefined; vehiclePublicId: string; customerPublicId: string | null; entryType: "service" | "rental" },
+  args: RelatedRecord & { vehiclePlate: string | null | undefined; vehicleId: string; customerId: string | null; entryType: "service" | "rental" },
 ) {
   const plate = args.vehiclePlate?.trim();
   if (!plate || !(await autoEntriesOn(db))) return;
   if (await findLiveRelated(db, args)) return;
   await insertEntry(db, {
     vehiclePlate: plate,
-    vehiclePublicId: args.vehiclePublicId,
-    customerPublicId: args.customerPublicId,
+    vehicleId: args.vehicleId,
+    customerId: args.customerId,
     entryType: args.entryType,
     checkedInAt: Date.now(),
     relatedEntityType: args.relatedEntityType,
-    relatedPublicId: args.relatedPublicId,
+    relatedId: args.relatedId,
   });
 }
 

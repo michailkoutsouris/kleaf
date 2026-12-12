@@ -154,9 +154,9 @@ async function loadCurrency(db: Db, recorded?: string | null) {
   return recorded ?? (await readSettings(db)).currency;
 }
 
-async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, sourcePublicId: string) {
+async function findActiveInvoiceBySource(db: Db, sourceType: InvoiceSourceType, sourceId: string) {
   const rows = await db.select().from(invoices).where(
-    and(eq(invoices.sourceType, sourceType), eq(invoices.sourcePublicId, sourcePublicId)),
+    and(eq(invoices.sourceType, sourceType), eq(invoices.sourceId, sourceId)),
   );
   return rows.filter((r) => r.deletedAt == null).sort((l, r) => Number(r.createdAt) - Number(l.createdAt))[0] ?? null;
 }
@@ -183,8 +183,8 @@ async function recordedSaleLine(db: Db, salePublicId: string | null, language: L
 interface BuildArgs {
   session: LocalSession;
   sourceType: InvoiceSourceType;
-  sourcePublicId: string;
-  sourceSalePublicId?: string;
+  sourceId: string;
+  sourceSaleId?: string;
   documentKind: InvoiceDocumentKind;
   /** Any value; documentLanguage settles it. Source labels in any document language are written in it. */
   language?: unknown;
@@ -201,7 +201,7 @@ interface BuildArgs {
   extraDiscountAmount?: number;
   clientMutationId?: string;
   /** Credit notes: publicId of the credited invoice. */
-  relatedInvoicePublicId?: string;
+  relatedInvoiceId?: string;
   /** Credit notes copy the ORIGINAL document's customer snapshot verbatim
    *  (snapshot semantics — the counterparty as invoiced, not as edited since). */
   customerSnapshotOverride?: PartySnapshot;
@@ -242,7 +242,7 @@ async function issueFields(db: Db, kind: BusinessDocumentKind, issueDate: string
 }
 
 async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
-  const existing = await findActiveInvoiceBySource(db, args.sourceType, args.sourcePublicId);
+  const existing = await findActiveInvoiceBySource(db, args.sourceType, args.sourceId);
   if (existing) return withId(existing);
 
   const now = Date.now();
@@ -263,10 +263,10 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
     ...issue,
     ...createStamp(now),
     sourceType: args.sourceType,
-    sourcePublicId: args.sourcePublicId,
-    sourceSalePublicId: args.sourceSalePublicId,
+    sourceId: args.sourceId,
+    sourceSaleId: args.sourceSaleId,
     documentKind: args.documentKind,
-    relatedInvoicePublicId: args.relatedInvoicePublicId,
+    relatedInvoiceId: args.relatedInvoiceId,
     language,
     issueDate,
     dueDate: toOptionalString(args.dueDate),
@@ -360,7 +360,7 @@ function saleSourceMetadata(sale: { publicId: string; sourceType: SaleSourceType
 
 /** What a source record puts on its document; sourceInvoice adds the rest. */
 interface SourceDocument {
-  sourcePublicId: string;
+  sourceId: string;
   /** The sale the record recorded: the document is in its currency. */
   salePublicId: string | null | undefined;
   documentKind: InvoiceDocumentKind;
@@ -408,7 +408,7 @@ function sourceInvoice<Name extends SourceInvoiceRpc>(
         session,
         draft: shared.draft === true,
         sourceType,
-        sourceSalePublicId: doc.salePublicId ?? undefined,
+        sourceSaleId: doc.salePublicId ?? undefined,
         language,
         dueDate: shared.dueDate,
         currency: await loadCurrency(tx, sale?.currency),
@@ -427,7 +427,7 @@ const createCustomerSaleInvoice = sourceInvoice(
     const { sale, items, customer } = await loadSale(tx, id, expectedVersion);
     const lines = saleDocumentLines(items, language);
     return {
-      sourcePublicId: sale.publicId, salePublicId: sale.publicId,
+      sourceId: sale.publicId, salePublicId: sale.publicId,
       documentKind: args.kind ?? saleDocumentKind(customer),
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, paymentMethod: sale.paymentMethod,
       customer, lineItems: lines,
@@ -472,7 +472,7 @@ async function ensureRepairOrderSale(db: Db, session: LocalSession, args: Record
     await consumePartStock(db, { ro, now: Date.now(), stockMovements: args.stockMovements ?? undefined });
   }
   const salePublicId = await insertRepairOrderSale(db, {
-    ro, customerPublicId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, items: a.items,
+    ro, customerId: a.customer.publicId, saleDate: a.issueDate, paymentMethod: a.paymentMethod, items: a.items,
   });
   const invoiced = await updateVersioned(db, repairOrders, ro, undefined, {
     status: "invoiced", closedAt: ro.closedAt ?? a.issueDate, customerSaleId: salePublicId,
@@ -495,7 +495,7 @@ const createRepairOrderInvoice = sourceInvoice(
     const w = documentWording(language).source;
     const lines = source.items.map((item) => repairLine(item, language));
     return {
-      sourcePublicId: repairOrder.publicId, salePublicId: repairOrder.customerSaleId,
+      sourceId: repairOrder.publicId, salePublicId: repairOrder.customerSaleId,
       documentKind: saleDocumentKind(source.customer),
       issueDate, paymentMethod,
       customer: source.customer, lineItems: lines,
@@ -537,7 +537,7 @@ const createVehicleSaleInvoice = sourceInvoice(
     const sold = await recordedSaleLine(tx, listing.customerSaleId, language);
     const w = documentWording(language).source;
     return {
-      sourcePublicId: listing.publicId, salePublicId: listing.customerSaleId,
+      sourceId: listing.publicId, salePublicId: listing.customerSaleId,
       documentKind: saleDocumentKind(customer),
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, paymentMethod,
       customer,
@@ -584,7 +584,7 @@ const createVehicleRentalInvoice = sourceInvoice(
     const timeZone = session.timeZone;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     return {
-      sourcePublicId: rental.publicId, salePublicId: rental.customerSaleId,
+      sourceId: rental.publicId, salePublicId: rental.customerSaleId,
       documentKind: saleDocumentKind(customer),
       issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, session.today),
       paymentMethod, customer,
@@ -607,7 +607,7 @@ const createVehicleRentalInvoice = sourceInvoice(
 
 /**
  * A credit note that fully credits an issued document: a new document in the
- * credit note series referencing the original (relatedInvoicePublicId). One
+ * credit note series referencing the original (relatedInvoiceId). One
  * active credit note per document; amounts mirror the original (the kind
  * conveys direction, so lines stay positive).
  */
@@ -629,9 +629,9 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "invoice_credit",
-      sourcePublicId: original.publicId,
+      sourceId: original.publicId,
       documentKind: "credit_note",
-      relatedInvoicePublicId: original.publicId,
+      relatedInvoiceId: original.publicId,
       customerSnapshotOverride: original.customerSnapshot,
       customer: null,
       language,
@@ -680,7 +680,7 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
     const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
-      sourceType: "customer_sale_delivery", sourcePublicId: sale.publicId, sourceSalePublicId: sale.publicId,
+      sourceType: "customer_sale_delivery", sourceId: sale.publicId, sourceSaleId: sale.publicId,
       documentKind: "delivery_note", language,
       issueDate: args.issueDate ?? sale.saleDate ?? undefined, currency, customer,
       lineItems: lines,

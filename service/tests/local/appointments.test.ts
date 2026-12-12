@@ -56,15 +56,15 @@ describe("appointments on the internal schedule", () => {
     const db = await inspect(path);
     expect(
       db.all(
-        "SELECT customer_name, customer_phone, customer_email, personnel_public_id, service_public_id, vehicle_id, location_id, status, appointment_type, total_price, duration_minutes FROM service_appointments",
+        "SELECT customer_name, customer_phone, customer_email, personnel_id, service_id, vehicle_id, location_id, status, appointment_type, total_price, duration_minutes FROM service_appointments",
       ),
     ).toEqual([
       {
         customer_name: "Maria",
         customer_phone: "6900000000",
         customer_email: "maria@example.test",
-        personnel_public_id: staffId,
-        service_public_id: serviceId,
+        personnel_id: staffId,
+        service_id: serviceId,
         vehicle_id: null,
         location_id: locationId,
         status: "scheduled",
@@ -261,7 +261,7 @@ describe("a staff member's availability on the internal schedule", () => {
 
     await expect(book(service, staffId, "09:00", "10:00")).rejects.toMatchObject({ code: "STAFF_CLOSED" });
     await book(service, colleague.publicId, "09:00", "10:00");
-    expect((await call(service, "serviceAppointments.listServiceAppointments")).map((a: any) => a.personnelPublicId)).toEqual([
+    expect((await call(service, "serviceAppointments.listServiceAppointments")).map((a: any) => a.personnelId)).toEqual([
       colleague.publicId,
     ]);
   });
@@ -458,7 +458,7 @@ describe("appointments in History", () => {
     await mutate(service, "serviceAppointments.deleteServiceAppointment", { id: created.publicId });
 
     const [create, edit, remove] = await history(service);
-    expect([create, edit, remove].map((e) => [e.action, e.entityPublicId, e.changeSource, e.reversible])).toEqual([
+    expect([create, edit, remove].map((e) => [e.action, e.entityId, e.changeSource, e.reversible])).toEqual([
       ["create", created.publicId, "desktop", true],
       ["update", created.publicId, "desktop", true],
       ["delete", created.publicId, "desktop", true],

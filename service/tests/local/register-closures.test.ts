@@ -244,7 +244,7 @@ describe("History", () => {
     await mutate(service, "registerClosures.deleteRegisterClosure", { id: closure.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "register_closure").reverse();
-    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId, e.entityLabel])).toEqual([
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityId, e.entityLabel])).toEqual([
       ["create", "desktop", true, closure.id, D1],
       ["update", "desktop", true, closure.id, D1],
       ["delete", "desktop", true, closure.id, D1],

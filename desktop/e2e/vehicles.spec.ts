@@ -63,7 +63,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   // The Greek preset's catalog prices include its 24% VAT: 50 + 10 is the total, and the subtotal is its net.
   expect(order).toMatchObject({ vehicleId: vehicle.id, customerId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
   expect(order.items.map((item: { lineType: string }) => item.lineType)).toEqual(["labor", "part"]);
-  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedPublicId: order.id, checkedOutAt: null }]);
+  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedId: order.id, checkedOutAt: null }]);
 
   // Completing it takes the pad out of stock and checks the car out; invoicing takes nothing again.
   const orderRow = page.getByRole("row").filter({ hasText: "ABX-1234" });
@@ -77,7 +77,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   [order] = await rpc(page, "repairOrders.listRepairOrders");
   expect(order.status).toBe("invoiced");
-  expect(await rpc(page, "invoices.listInvoices")).toMatchObject([{ sourceType: "vehicle_repair_order", sourcePublicId: order.id }]);
+  expect(await rpc(page, "invoices.listInvoices")).toMatchObject([{ sourceType: "vehicle_repair_order", sourceId: order.id }]);
   expect(await stock()).toBe(19);
 
   // The check-in log: the repair order's visit, then a walk-in checked in, out and deleted by hand.

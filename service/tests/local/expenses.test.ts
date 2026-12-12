@@ -133,10 +133,10 @@ describe("expenses", () => {
 
   it("show expense changes in History with their change source, and undo them", async () => {
     const { service, supplier } = await expensesFile();
-    type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
+    type Entry = { id: string; action: string; entityType: string; entityId: string; changeSource: string; reversible: boolean };
     const history = async () => (await call(service, "activity.list")).entries as Entry[];
-    const entry = async (entityPublicId: string, action: string) =>
-      (await history()).find((e) => e.entityPublicId === entityPublicId && e.action === action)!;
+    const entry = async (entityId: string, action: string) =>
+      (await history()).find((e) => e.entityId === entityId && e.action === action)!;
     const bill = async (id: string) => (await expensesTab(service)).bills.find((b) => b.id === id);
 
     const expense = await saveExpense(service, { supplierId: supplier.id, orderDate: "2026-11-02", subtotal: 50, notes: "Water" });

@@ -61,7 +61,7 @@ describe("the automatic-entries setting", () => {
     const turnedOn = await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
     expect(turnedOn.vehicleCheckInLog).toEqual({ autoEntries: true });
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
-    expect((await entries(service)).map((entry) => entry.relatedPublicId)).toEqual([order.id]);
+    expect((await entries(service)).map((entry) => entry.relatedId)).toEqual([order.id]);
 
     await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: false } });
     await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
@@ -77,11 +77,11 @@ describe("the vehicle check-in log", () => {
     let [entry] = await entries(service);
     expect(entry).toMatchObject({
       vehiclePlate: "ABX-1234",
-      vehiclePublicId: vehicleId,
-      customerPublicId: customerId,
+      vehicleId: vehicleId,
+      customerId: customerId,
       entryType: "service",
       relatedEntityType: "repair_order",
-      relatedPublicId: order.id,
+      relatedId: order.id,
       checkedOutAt: null,
     });
     expect(entry.id).toMatch(/^VCI-/);
@@ -99,7 +99,7 @@ describe("the vehicle check-in log", () => {
     const { service, vehicleId } = await garage("GR");
     const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, status: "in_progress", items: [] });
     await mutate(service, "repairOrders.deleteRepairOrder", { id: order.id });
-    expect(await entries(service)).toMatchObject([{ relatedPublicId: order.id }]);
+    expect(await entries(service)).toMatchObject([{ relatedId: order.id }]);
   });
 
   it("opens an entry for the repair order an appointment converts into", async () => {
@@ -113,7 +113,7 @@ describe("the vehicle check-in log", () => {
     expect(await entries(service)).toEqual([]);
 
     const { repairOrderPublicId } = await mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: appointment.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", appointment.id) });
-    expect(await entries(service)).toMatchObject([{ relatedEntityType: "repair_order", relatedPublicId: repairOrderPublicId, checkedOutAt: null }]);
+    expect(await entries(service)).toMatchObject([{ relatedEntityType: "repair_order", relatedId: repairOrderPublicId, checkedOutAt: null }]);
   });
 
   it("adds, closes and deletes a walk-in by hand, replaying a repeated client mutation id", async () => {
@@ -121,7 +121,7 @@ describe("the vehicle check-in log", () => {
 
     const args = { vehiclePlate: "zzz-9999", entryType: "wash", notes: "walk-in", clientMutationId: crypto.randomUUID() };
     const walkIn = await call(service, "checkInLog.addEntry", args);
-    expect(walkIn).toMatchObject({ vehiclePlate: "ZZZ-9999", entryType: "wash", notes: "walk-in", checkedOutAt: null, relatedPublicId: null });
+    expect(walkIn).toMatchObject({ vehiclePlate: "ZZZ-9999", entryType: "wash", notes: "walk-in", checkedOutAt: null, relatedId: null });
     expect(await call(service, "checkInLog.addEntry", args)).toEqual(walkIn);
     expect(await entries(service)).toHaveLength(1);
 

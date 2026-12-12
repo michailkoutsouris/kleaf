@@ -84,7 +84,7 @@ describe("a quote from draft to sale", () => {
     expect(invoice.sourceMetadata).toEqual([{ label: "Sale ID", value: conversion.saleId }, { label: "Quote ID", value: quote.id }]);
     expect(await call(service, "quotes.getQuote", { id: quote.id })).toMatchObject({
       status: "accepted",
-      acceptedSalePublicId: conversion.saleId,
+      acceptedSaleId: conversion.saleId,
     });
 
     // An accepted quote is locked.
@@ -224,7 +224,7 @@ describe("converting an accepted quote", () => {
 
   it("writes nothing when the sale is refused for want of stock", async () => {
     const { service, path, quote, saleMovements } = await widgetQuote();
-    await mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: quote.customerPublicId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 60, unitPrice: 10 }] });
+    await mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: quote.customerId, items: [{ catalogItemId: quote.items[0].catalogItemId, quantity: 60, unitPrice: 10 }] });
     await expect(mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) })).rejects.toMatchObject({ status: 409 });
 
     expect((await call(service, "quotes.getQuote", { id: quote.id })).status).toBe("sent");
@@ -242,7 +242,7 @@ describe("recording the customer's answer", () => {
 
     const history = (await call(service, "activity.list")).entries
       .filter((e: any) => e.entityType === "quote" || e.entityType === "customer_sale")
-      .map((e: any) => [e.entityType, e.entityPublicId, e.action, e.after?.status ?? null, e.changeSource]);
+      .map((e: any) => [e.entityType, e.entityId, e.action, e.after?.status ?? null, e.changeSource]);
     expect(history).toEqual(
       expect.arrayContaining([
         ["quote", other.id, "update", "declined", "desktop"],

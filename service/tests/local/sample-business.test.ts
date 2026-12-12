@@ -128,7 +128,7 @@ describe("the sample business file", () => {
       let found = false;
       for (const row of list) {
         const id = historyOf[module]?.(row) ?? row.publicId ?? row.recordId ?? row.id;
-        const { entries } = await call(service, "activity.list", { entityPublicId: id });
+        const { entries } = await call(service, "activity.list", { entityId: id });
         expect(entries.every((entry: any) => entry.changeSource === "desktop")).toBe(true);
         if ((found = entries.length > 0)) break;
       }

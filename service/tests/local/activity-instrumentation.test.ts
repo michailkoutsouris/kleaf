@@ -79,9 +79,9 @@ describe("customer handlers write History", () => {
     });
 
     const db = await inspect(path);
-    const deletes = db.all("SELECT entity_public_id, before, after FROM activity_log WHERE action = 'delete'");
+    const deletes = db.all("SELECT entity_id, before, after FROM activity_log WHERE action = 'delete'");
     expect(deletes).toHaveLength(1);
-    expect(deletes[0].entity_public_id).toBe(created.publicId);
+    expect(deletes[0].entity_id).toBe(created.publicId);
     expect(JSON.parse(deletes[0].before).full_name).toBe("Nikos Test");
     expect(deletes[0].after).toBeNull();
   });

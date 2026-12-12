@@ -188,7 +188,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
     const values = {
       customerSaleId: salePublicId,
       productServiceId: item.catalog.publicId,
-      templatePublicId: item.catalog.templatePublicId,
+      templateId: item.catalog.templateId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       discountAmount: item.discountAmount,
@@ -291,7 +291,7 @@ async function samePicks(db: Db, salePublicId: string, items: PreparedItem[]) {
 const snapshotItem = (i: SaleItem) => ({
   publicId: i.publicId,
   productServiceId: i.productServiceId,
-  templatePublicId: i.templatePublicId,
+  templateId: i.templateId,
   quantity: i.quantity,
   unitPrice: i.unitPrice,
   discountAmount: i.discountAmount,
@@ -340,7 +340,7 @@ async function takeStock(db: Db, salePublicId: string, lines: Array<SaleItem & {
   await assertCustomerSaleStockAvailability(db, impacts);
   if (impacts.length === 0) return;
   await applyCustomerSaleStockImpacts(db, { salePublicId, impacts, today });
-  await persistCustomerSaleStockImpacts(db, { customerSalePublicId: salePublicId, impacts });
+  await persistCustomerSaleStockImpacts(db, { customerSaleId: salePublicId, impacts });
 }
 
 /** Gives back the stock the sale's current impacts took and retires them. */
@@ -515,7 +515,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
           .map((i) => ({
             id: i.publicId,
             catalogItemId: i.productServiceId ?? "",
-            templateId: i.templatePublicId,
+            templateId: i.templateId,
             quantity: Number(i.quantity ?? 0),
             unitPrice: Number(i.unitPrice ?? 0),
             discountAmount: Number(i.discountAmount ?? 0),

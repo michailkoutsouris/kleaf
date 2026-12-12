@@ -182,7 +182,7 @@ const HistoryPage = () => {
       if (typeFilter.length && !typeFilter.includes(e.entityType)) return false;
       if (q) {
         const hay =
-          `${e.entityLabel ?? ""} ${e.entityPublicId ?? ""} ${changeSourceLabel(e.changeSource)}`.toLowerCase();
+          `${e.entityLabel ?? ""} ${e.entityId ?? ""} ${changeSourceLabel(e.changeSource)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -281,8 +281,8 @@ const HistoryPage = () => {
     const linkTarget: LinkTarget | undefined = isEntityType(entry.entityType) ? (ENTITY_TYPES[entry.entityType] as { link?: LinkTarget }).link : undefined;
     // A record target needs the record's id; a page (the business profile) needs none.
     const recordPath =
-      linkTarget && (entry.entityPublicId || !isRecordTarget(linkTarget))
-        ? resolveLink({ to: linkTarget, id: entry.entityPublicId ?? undefined }).to
+      linkTarget && (entry.entityId || !isRecordTarget(linkTarget))
+        ? resolveLink({ to: linkTarget, id: entry.entityId ?? undefined }).to
         : undefined;
     // A click on the row: an edit unfolds its changes, a deletion offers its reversal, the rest open the record.
     const rowAction =
@@ -313,8 +313,8 @@ const HistoryPage = () => {
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className="shrink-0 font-medium text-foreground">{what}</span>
               {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
-              {entry.entityPublicId ? (
-                <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityPublicId}</span>
+              {entry.entityId ? (
+                <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityId}</span>
               ) : null}
             </span>
 

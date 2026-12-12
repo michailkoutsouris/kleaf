@@ -183,7 +183,7 @@ describe("deleting a location", () => {
     expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM locations WHERE public_id = ?", temp.publicId)).toEqual([
       { version: 2, deleted: 1 },
     ]);
-    expect(db.all("SELECT action, change_source, entity_type FROM activity_log WHERE entity_public_id = ? ORDER BY rowid", temp.publicId)).toEqual([
+    expect(db.all("SELECT action, change_source, entity_type FROM activity_log WHERE entity_id = ? ORDER BY rowid", temp.publicId)).toEqual([
       { action: "create", change_source: "desktop", entity_type: "location" },
       { action: "delete", change_source: "desktop", entity_type: "location" },
     ]);

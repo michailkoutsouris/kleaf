@@ -218,7 +218,7 @@ describe("a serial's warranty and notes", () => {
     await mutate(service, "tracking.updateSerial", { id: a1.id, expectedVersion: a1.version, warrantyUntil: "2027-01-31", notes: "Scratched lid" });
 
     const entry = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "inventory_serial");
-    expect(entry).toMatchObject({ action: "update", entityPublicId: a1.id, entityLabel: "A1", reversible: true });
+    expect(entry).toMatchObject({ action: "update", entityId: a1.id, entityLabel: "A1", reversible: true });
     expect(await mutate(service, "activity.reverse", { id: entry.id })).toEqual({ reversed: true });
     const [undone] = (await call(service, "tracking.listSerials", { itemId: item.id })).filter((s: any) => s.id === a1.id);
     expect(undone).toMatchObject({ warrantyUntil: a1.warrantyUntil ?? null, notes: a1.notes ?? null, status: "in_stock" });

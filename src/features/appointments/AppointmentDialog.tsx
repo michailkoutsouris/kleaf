@@ -152,9 +152,9 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     const duration = appointment?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
     setCustomerId(appointment?.customerId ?? "");
     setVehicleId(appointment?.vehicleId ?? "");
-    setPersonnelId(appointment?.personnelPublicId ?? initial?.personnelId ?? "");
+    setPersonnelId(appointment?.personnelId ?? initial?.personnelId ?? "");
     setLocationId(appointment?.locationId ?? initial?.locationId ?? "");
-    setServiceId(appointment?.servicePublicId ?? "");
+    setServiceId(appointment?.serviceId ?? "");
     setStartAt(start);
     setEndAt(
       parseDateTimeValue(appointment?.scheduledEnd) ??
@@ -198,12 +198,12 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     {},
     { enabled: open && Boolean(appointment) },
   );
-  const bookedPerson = staff.records.find((person) => person.id === appointment?.personnelPublicId);
+  const bookedPerson = staff.records.find((person) => person.id === appointment?.personnelId);
   const confirmation =
     appointment
       ? appointmentConfirmation({
           appointment,
-          topic: services.find((service) => service.id === appointment.servicePublicId)?.customName,
+          topic: services.find((service) => service.id === appointment.serviceId)?.customName,
           staff: bookedPerson ? staffDisplay(bookedPerson, language).name : undefined,
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,

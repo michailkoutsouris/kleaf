@@ -22,7 +22,7 @@ describe("customer reverse-of-create blockers", () => {
     const customer = ENTITY_REGISTRY.customer!;
     const blockers = customer.blockRefs.map((r) => `${r.table}.${r.column}`);
 
-    expect(refs).toContain("quotes.customer_public_id");
+    expect(refs).toContain("quotes.customer_id");
     expect(blockers.slice().sort()).toEqual(expect.arrayContaining(refs));
     // and no blocker names a table or column the business file doesn't have
     const tables = new Map(

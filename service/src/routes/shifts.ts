@@ -26,7 +26,7 @@ export function computeShiftHours(startTime: string, endTime: string, breakMinut
 function shiftResponse(row: WorkShift, personName?: string) {
   return {
     id: row.publicId,
-    personnelId: row.personnelPublicId,
+    personnelId: row.personnelId,
     personName: personName ?? null,
     date: row.date,
     startTime: row.startTime,
@@ -64,7 +64,7 @@ export async function listShiftsInRange(db: Db, from: string, to: string) {
   ]);
   return rows
     .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
-    .map((r) => shiftResponse(r, names.get(r.personnelPublicId)));
+    .map((r) => shiftResponse(r, names.get(r.personnelId)));
 }
 
 const listShifts = defineHandler("shifts.listShifts", async ({ db, args }) => {
@@ -88,7 +88,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
   const hours = computeShiftHours(startTime, endTime, breakMinutes);
 
   const fields = {
-    personnelPublicId: personnelId,
+    personnelId: personnelId,
     date,
     startTime,
     endTime,

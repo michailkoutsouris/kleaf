@@ -139,7 +139,7 @@ async function loadRecordedFiscalDocuments(db: Db) {
   const byInvoice = new Map<string, RecordedFiscalDocument[]>();
   const bySale = new Map<string, RecordedFiscalDocument[]>();
   for (const row of rows) {
-    const [map, key] = row.invoicePublicId ? [byInvoice, row.invoicePublicId] : [bySale, row.customerSalePublicId];
+    const [map, key] = row.invoiceId ? [byInvoice, row.invoiceId] : [bySale, row.customerSaleId];
     if (!key) continue;
     map.set(key, [...(map.get(key) ?? []), { channel: row.channel, documentNumber: row.documentNumber, authorityMark: row.authorityMark }]);
   }
@@ -166,8 +166,8 @@ async function undocumentedSales(
   const saleIds = sales.map((sale) => sale.publicId);
   if (saleIds.length === 0) return [];
   const [documented, items] = await Promise.all([
-    db.select({ saleId: invoices.sourceSalePublicId, kind: invoices.documentKind }).from(invoices).where(and(
-      inArray(invoices.sourceSalePublicId, saleIds),
+    db.select({ saleId: invoices.sourceSaleId, kind: invoices.documentKind }).from(invoices).where(and(
+      inArray(invoices.sourceSaleId, saleIds),
       isNull(invoices.deletedAt),
       isNull(invoices.cancelledAt),
       isNotNull(invoices.documentNumber),
@@ -256,7 +256,7 @@ async function computeExport(db: Db, from: string, to: string) {
       currency: doc.currency,
       fiscalDocuments: [
         ...(recorded.byInvoice.get(doc.publicId) ?? []),
-        ...(doc.sourceSalePublicId ? recorded.bySale.get(doc.sourceSalePublicId) ?? [] : []),
+        ...(doc.sourceSaleId ? recorded.bySale.get(doc.sourceSaleId) ?? [] : []),
       ],
     });
   }

@@ -66,8 +66,8 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     publicId: "INV-AAAA1111",
     documentNumber: "ALP-00001",
     sourceType: "customer_sale",
-    sourcePublicId: recorded.saleId,
-    sourceSalePublicId: recorded.saleId,
+    sourceId: recorded.saleId,
+    sourceSaleId: recorded.saleId,
     documentKind,
     notice,
     // Fiscal fields the app never stores: printing must ignore them all the same.

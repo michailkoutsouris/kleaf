@@ -4,7 +4,7 @@ CREATE TABLE `activity_log` (
 	`change_source` text,
 	`action` text NOT NULL,
 	`entity_type` text NOT NULL,
-	`entity_public_id` text,
+	`entity_id` text,
 	`entity_label` text,
 	`before` text,
 	`after` text,
@@ -14,8 +14,8 @@ CREATE TABLE `activity_log` (
 );
 --> statement-breakpoint
 CREATE INDEX `activity_log_org` ON `activity_log` (`created_at`);--> statement-breakpoint
-CREATE INDEX `activity_log_entity` ON `activity_log` (`entity_type`,`entity_public_id`);--> statement-breakpoint
-CREATE UNIQUE INDEX `activity_log_cmid` ON `activity_log` (`client_mutation_id`,`entity_public_id`,`action`);--> statement-breakpoint
+CREATE INDEX `activity_log_entity` ON `activity_log` (`entity_type`,`entity_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `activity_log_cmid` ON `activity_log` (`client_mutation_id`,`entity_id`,`action`);--> statement-breakpoint
 CREATE TABLE `agent_grants` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -159,7 +159,7 @@ CREATE TABLE `customer_sale_items` (
 	`deleted_at` integer,
 	`customer_sale_id` text NOT NULL,
 	`product_service_id` text,
-	`template_public_id` text,
+	`template_id` text,
 	`quantity` real,
 	`unit_price` real,
 	`discount_amount` real,
@@ -256,15 +256,15 @@ CREATE TABLE `fiscal_documents` (
 	`channel` text NOT NULL,
 	`document_number` text NOT NULL,
 	`authority_mark` text NOT NULL,
-	`customer_sale_public_id` text,
-	`invoice_public_id` text,
-	FOREIGN KEY (`customer_sale_public_id`) REFERENCES `customer_sales`(`public_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`invoice_public_id`) REFERENCES `invoices`(`public_id`) ON UPDATE no action ON DELETE no action
+	`customer_sale_id` text,
+	`invoice_id` text,
+	FOREIGN KEY (`customer_sale_id`) REFERENCES `customer_sales`(`public_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`invoice_id`) REFERENCES `invoices`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `fiscal_documents_public` ON `fiscal_documents` (`public_id`);--> statement-breakpoint
-CREATE INDEX `fiscal_documents_sale` ON `fiscal_documents` (`customer_sale_public_id`);--> statement-breakpoint
-CREATE INDEX `fiscal_documents_invoice` ON `fiscal_documents` (`invoice_public_id`);--> statement-breakpoint
+CREATE INDEX `fiscal_documents_sale` ON `fiscal_documents` (`customer_sale_id`);--> statement-breakpoint
+CREATE INDEX `fiscal_documents_invoice` ON `fiscal_documents` (`invoice_id`);--> statement-breakpoint
 CREATE TABLE `inventory_categories` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -516,15 +516,15 @@ CREATE TABLE `invoices` (
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`source_type` text NOT NULL,
-	`source_public_id` text NOT NULL,
-	`source_sale_public_id` text,
+	`source_id` text NOT NULL,
+	`source_sale_id` text,
 	`series` text,
 	`sequence_number` integer,
 	`document_number` text,
 	`cancelled_at` integer,
 	`document_kind` text NOT NULL,
 	`delivery_details` text,
-	`related_invoice_public_id` text,
+	`related_invoice_id` text,
 	`language` text NOT NULL,
 	`issue_date` text NOT NULL,
 	`due_date` text,
@@ -538,12 +538,12 @@ CREATE TABLE `invoices` (
 	`source_metadata` text,
 	`notes` text,
 	`notice` text,
-	FOREIGN KEY (`related_invoice_public_id`) REFERENCES `invoices`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`related_invoice_id`) REFERENCES `invoices`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoices_public` ON `invoices` (`public_id`);--> statement-breakpoint
-CREATE INDEX `invoices_source` ON `invoices` (`source_type`,`source_public_id`);--> statement-breakpoint
-CREATE UNIQUE INDEX `invoices_source_live` ON `invoices` (`source_type`,`source_public_id`) WHERE deleted_at is null;--> statement-breakpoint
+CREATE INDEX `invoices_source` ON `invoices` (`source_type`,`source_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `invoices_source_live` ON `invoices` (`source_type`,`source_id`) WHERE deleted_at is null;--> statement-breakpoint
 CREATE INDEX `invoices_issue_date` ON `invoices` (`issue_date`);--> statement-breakpoint
 CREATE UNIQUE INDEX `invoices_series_number` ON `invoices` (`series`,`sequence_number`) WHERE series is not null;--> statement-breakpoint
 CREATE TABLE `lead_activities` (
@@ -553,15 +553,15 @@ CREATE TABLE `lead_activities` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`lead_public_id` text NOT NULL,
+	`lead_id` text NOT NULL,
 	`kind` text NOT NULL,
 	`body` text,
 	`happened_at` integer NOT NULL,
-	FOREIGN KEY (`lead_public_id`) REFERENCES `leads`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`lead_id`) REFERENCES `leads`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `lead_act_public` ON `lead_activities` (`public_id`);--> statement-breakpoint
-CREATE INDEX `lead_act_lead` ON `lead_activities` (`lead_public_id`);--> statement-breakpoint
+CREATE INDEX `lead_act_lead` ON `lead_activities` (`lead_id`);--> statement-breakpoint
 CREATE TABLE `leads` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -577,14 +577,14 @@ CREATE TABLE `leads` (
 	`source` text,
 	`stage` text NOT NULL,
 	`value_estimate` real,
-	`customer_public_id` text,
-	`quote_public_id` text,
+	`customer_id` text,
+	`quote_id` text,
 	`next_follow_up_at` text,
 	`won_at` integer,
 	`lost_at` integer,
 	`lost_reason` text,
 	`notes` text,
-	FOREIGN KEY (`customer_public_id`) REFERENCES `customers`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`customer_id`) REFERENCES `customers`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `leads_public` ON `leads` (`public_id`);--> statement-breakpoint
@@ -691,17 +691,17 @@ CREATE TABLE `price_list_items` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`price_list_public_id` text NOT NULL,
-	`catalog_item_public_id` text NOT NULL,
+	`price_list_id` text NOT NULL,
+	`catalog_item_id` text NOT NULL,
 	`min_quantity` real NOT NULL,
 	`unit_price` real NOT NULL,
-	FOREIGN KEY (`price_list_public_id`) REFERENCES `price_lists`(`public_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`catalog_item_public_id`) REFERENCES `products_services`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`price_list_id`) REFERENCES `price_lists`(`public_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`catalog_item_id`) REFERENCES `products_services`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `pli_public` ON `price_list_items` (`public_id`);--> statement-breakpoint
-CREATE INDEX `pli_list` ON `price_list_items` (`price_list_public_id`);--> statement-breakpoint
-CREATE INDEX `pli_list_item` ON `price_list_items` (`price_list_public_id`,`catalog_item_public_id`);--> statement-breakpoint
+CREATE INDEX `pli_list` ON `price_list_items` (`price_list_id`);--> statement-breakpoint
+CREATE INDEX `pli_list_item` ON `price_list_items` (`price_list_id`,`catalog_item_id`);--> statement-breakpoint
 CREATE TABLE `price_lists` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -798,7 +798,7 @@ CREATE TABLE `products_services` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`template_public_id` text NOT NULL,
+	`template_id` text NOT NULL,
 	`custom_name` text NOT NULL,
 	`default_price` real,
 	`vat_rate` real,
@@ -818,7 +818,7 @@ CREATE TABLE `products_services` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `ps_public` ON `products_services` (`public_id`);--> statement-breakpoint
-CREATE INDEX `ps_template` ON `products_services` (`template_public_id`);--> statement-breakpoint
+CREATE INDEX `ps_template` ON `products_services` (`template_id`);--> statement-breakpoint
 CREATE TABLE `purchase_order_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -919,8 +919,8 @@ CREATE TABLE `quote_items` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`quote_public_id` text NOT NULL,
-	`catalog_item_public_id` text,
+	`quote_id` text NOT NULL,
+	`catalog_item_id` text,
 	`name` text NOT NULL,
 	`quantity` real NOT NULL,
 	`unit_price` real NOT NULL,
@@ -931,12 +931,12 @@ CREATE TABLE `quote_items` (
 	`tax_amount` real,
 	`taxes` text,
 	`notes` text,
-	FOREIGN KEY (`quote_public_id`) REFERENCES `quotes`(`public_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`catalog_item_public_id`) REFERENCES `products_services`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`quote_id`) REFERENCES `quotes`(`public_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`catalog_item_id`) REFERENCES `products_services`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `quote_items_public` ON `quote_items` (`public_id`);--> statement-breakpoint
-CREATE INDEX `quote_items_quote` ON `quote_items` (`quote_public_id`);--> statement-breakpoint
+CREATE INDEX `quote_items_quote` ON `quote_items` (`quote_id`);--> statement-breakpoint
 CREATE TABLE `quotes` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -944,7 +944,7 @@ CREATE TABLE `quotes` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`customer_public_id` text,
+	`customer_id` text,
 	`status` text NOT NULL,
 	`issue_date` text,
 	`valid_until` text,
@@ -954,20 +954,20 @@ CREATE TABLE `quotes` (
 	`discount_amount` real,
 	`total` real,
 	`notes` text,
-	`accepted_sale_public_id` text,
+	`accepted_sale_id` text,
 	`series` text,
 	`sequence_number` integer,
 	`document_number` text,
 	`notice` text,
 	`language` text,
 	`issuer_snapshot` text,
-	FOREIGN KEY (`customer_public_id`) REFERENCES `customers`(`public_id`) ON UPDATE no action ON DELETE no action,
-	FOREIGN KEY (`accepted_sale_public_id`) REFERENCES `customer_sales`(`public_id`) ON UPDATE no action ON DELETE no action
+	FOREIGN KEY (`customer_id`) REFERENCES `customers`(`public_id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`accepted_sale_id`) REFERENCES `customer_sales`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `quotes_public` ON `quotes` (`public_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `quotes_series_number` ON `quotes` (`series`,`sequence_number`) WHERE series is not null;--> statement-breakpoint
-CREATE INDEX `quotes_customer` ON `quotes` (`customer_public_id`);--> statement-breakpoint
+CREATE INDEX `quotes_customer` ON `quotes` (`customer_id`);--> statement-breakpoint
 CREATE TABLE `recurring_expenses` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -1129,8 +1129,8 @@ CREATE TABLE `service_appointments` (
 	`customer_name` text,
 	`customer_phone` text,
 	`customer_email` text,
-	`personnel_public_id` text,
-	`service_public_id` text,
+	`personnel_id` text,
+	`service_id` text,
 	`duration_minutes` integer,
 	`total_price` real,
 	`source` text,
@@ -1149,8 +1149,8 @@ CREATE TABLE `service_appointments` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `appt_public` ON `service_appointments` (`public_id`);--> statement-breakpoint
 CREATE INDEX `appt_vehicle` ON `service_appointments` (`vehicle_id`);--> statement-breakpoint
-CREATE INDEX `appt_personnel` ON `service_appointments` (`personnel_public_id`);--> statement-breakpoint
-CREATE INDEX `appt_service` ON `service_appointments` (`service_public_id`);--> statement-breakpoint
+CREATE INDEX `appt_personnel` ON `service_appointments` (`personnel_id`);--> statement-breakpoint
+CREATE INDEX `appt_service` ON `service_appointments` (`service_id`);--> statement-breakpoint
 CREATE INDEX `appt_start` ON `service_appointments` (`scheduled_start`);--> statement-breakpoint
 CREATE INDEX `appt_status` ON `service_appointments` (`status`);--> statement-breakpoint
 CREATE TABLE `settings` (
@@ -1192,19 +1192,19 @@ CREATE TABLE `vehicle_check_ins` (
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`vehicle_plate` text NOT NULL,
-	`vehicle_public_id` text,
-	`customer_public_id` text,
+	`vehicle_id` text,
+	`customer_id` text,
 	`entry_type` text NOT NULL,
 	`checked_in_at` integer NOT NULL,
 	`checked_out_at` integer,
 	`related_entity_type` text,
-	`related_public_id` text,
+	`related_id` text,
 	`notes` text
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `vehicle_check_ins_public` ON `vehicle_check_ins` (`public_id`);--> statement-breakpoint
 CREATE INDEX `vehicle_check_ins_plate` ON `vehicle_check_ins` (`vehicle_plate`);--> statement-breakpoint
-CREATE INDEX `vehicle_check_ins_related` ON `vehicle_check_ins` (`related_entity_type`,`related_public_id`);--> statement-breakpoint
+CREATE INDEX `vehicle_check_ins_related` ON `vehicle_check_ins` (`related_entity_type`,`related_id`);--> statement-breakpoint
 CREATE TABLE `vehicle_sales_listings` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -1279,7 +1279,7 @@ CREATE TABLE `work_shifts` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`personnel_public_id` text NOT NULL,
+	`personnel_id` text NOT NULL,
 	`date` text NOT NULL,
 	`start_time` text NOT NULL,
 	`end_time` text NOT NULL,
@@ -1289,5 +1289,5 @@ CREATE TABLE `work_shifts` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `work_shifts_public` ON `work_shifts` (`public_id`);--> statement-breakpoint
-CREATE INDEX `work_shifts_person` ON `work_shifts` (`personnel_public_id`,`date`);--> statement-breakpoint
+CREATE INDEX `work_shifts_person` ON `work_shifts` (`personnel_id`,`date`);--> statement-breakpoint
 CREATE INDEX `work_shifts_date` ON `work_shifts` (`date`);

@@ -106,7 +106,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
       [labels.issueDate, formatDocumentDate(invoice.issueDate, language)],
       [labels.currency, currency],
     ],
-    badge: invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId || undefined,
+    badge: invoice.sourceSaleId || invoice.sourceId || invoice.issuerSnapshot.taxId || undefined,
     parties: [party(template.billedBy, invoice.issuerSnapshot, labels), party(template.billedTo, invoice.customerSnapshot, labels, true)],
     columns: { item: template.item, quantity: template.qty, ...(priced ? { unitPrice: template.price, total: template.total } : {}) },
     lines: invoice.lineItems.map((item) => {

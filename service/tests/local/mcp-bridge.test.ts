@@ -152,7 +152,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
       error: expect.stringContaining("No agent may use customers.deleteCustomer"),
     });
     const { entries } = await mutate(service, "activity.list");
-    expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityPublicId: added.result.id });
+    expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityId: added.result.id });
   });
 
   it("reads the seeded stock levels, and no cost or selling price whatever the arguments", async () => {

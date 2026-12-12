@@ -83,7 +83,7 @@ async function olderBusinessFile() {
     change_source: "desktop",
     action: "create",
     entity_type: "customer",
-    entity_public_id: "CUS-UPGRADE1",
+    entity_id: "CUS-UPGRADE1",
     entity_label: "Eleni Upgrade",
     after: JSON.stringify({ fullName: "Eleni Upgrade" }),
   });
@@ -140,7 +140,7 @@ describe("opening a business file from an older version", () => {
     const customers = await call(svc, "customers.listCustomers");
     expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
     const { entries } = await call(svc, "activity.list");
-    expect(entries).toEqual([expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" })]);
+    expect(entries).toEqual([expect.objectContaining({ action: "create", entityId: "CUS-UPGRADE1" })]);
     const analysis = await call(svc, "entities.deleteAnalyze", { id: "CUS-UPGRADE1" });
     expect(analysis.blockers.map(({ key, count }: { key: string; count: number }) => [key, count])).toEqual([
       ["linked_vehicles", 1],
@@ -347,7 +347,7 @@ describe("restoring a backup from another version", () => {
     const customers = await call(svc, "customers.listCustomers");
     expect(customers.map((c: { publicId: string }) => c.publicId).sort()).toEqual(["CUS-UPGRADE1", "CUS-UPGRADE2"]);
     expect((await call(svc, "activity.list")).entries).toEqual([
-      expect.objectContaining({ action: "create", entityPublicId: "CUS-UPGRADE1" }),
+      expect.objectContaining({ action: "create", entityId: "CUS-UPGRADE1" }),
     ]);
   });
 

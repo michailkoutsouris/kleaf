@@ -157,7 +157,7 @@ describe("the retired accommodation integrations", () => {
     }
     // The deletion is one History entry for the booking and nothing else.
     const entries = (await call(service, "activity.list")).entries as any[];
-    expect(entries.filter((e) => e.action === "delete").map((e) => [e.entityType, e.entityPublicId])).toEqual([["booking", booking.id]]);
+    expect(entries.filter((e) => e.action === "delete").map((e) => [e.entityType, e.entityId])).toEqual([["booking", booking.id]]);
   });
 });
 
@@ -169,7 +169,7 @@ describe("History", () => {
     await mutate(service, "bookings.deleteBooking", { id: booking.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "booking").reverse();
-    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId, e.entityLabel])).toEqual([
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityId, e.entityLabel])).toEqual([
       ["create", "desktop", true, booking.id, "John Guest"],
       ["update", "desktop", true, booking.id, "John Guest"],
       ["delete", "desktop", true, booking.id, "John Guest"],

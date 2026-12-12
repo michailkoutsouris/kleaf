@@ -101,7 +101,7 @@ const InvoicingPage = () => {
       new Set(
         (invoicesData ?? [])
           .filter((row) => row.documentKind === "credit_note")
-          .map((row) => row.relatedInvoicePublicId)
+          .map((row) => row.relatedInvoiceId)
           .filter(Boolean),
       ),
     [invoicesData],
@@ -299,8 +299,8 @@ const InvoicingPage = () => {
           search: (invoice) => [
             invoice.publicId,
             invoice.documentNumber,
-            invoice.sourcePublicId,
-            invoice.sourceSalePublicId,
+            invoice.sourceId,
+            invoice.sourceSaleId,
             invoice.labels.title,
             invoice.customerSnapshot.name,
             invoice.issuerSnapshot.name,
@@ -357,11 +357,11 @@ const InvoicingPage = () => {
       },
       {
         id: "source",
-        accessorFn: (invoice) => `${invoice.sourceType} ${invoice.sourcePublicId}`,
+        accessorFn: (invoice) => `${invoice.sourceType} ${invoice.sourceId}`,
         cell: ({ row }) => (
           <span className="flex items-baseline gap-1.5">
             <DataTableSecondaryText>{t(SOURCE_LABELS[row.original.sourceType])}</DataTableSecondaryText>
-            <DataTableCodeText>{row.original.sourcePublicId}</DataTableCodeText>
+            <DataTableCodeText>{row.original.sourceId}</DataTableCodeText>
           </span>
         ),
         meta: { label: t("Source") },

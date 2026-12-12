@@ -32,7 +32,7 @@ export function useOrderDetail<T extends { id: string }>(row: T | null, open: bo
   const { data: full } = useRpcQuery(api.purchaseOrders.getPurchaseOrder, { id: view?.id }, { enabled });
   const { data: activity } = useRpcQuery(
     api.activity.list,
-    { entityPublicId: view ? String(view.id) : "", limit: LIST_MAX.activity },
+    { entityId: view ? String(view.id) : "", limit: LIST_MAX.activity },
     { enabled },
   );
   const changes = useMemo(() => {

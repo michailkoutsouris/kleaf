@@ -131,20 +131,13 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
 
 /**
  * Makes a record an agent read fit the operation that saves it, so it can be sent back as it is.
- * A read names a linked record `customerPublicId` where the save takes `customerId`, gives its
- * `version` where a change takes `expectedVersion`, and gives an empty field as null where most
- * saves take an empty field only as left out: the link and the version are carried over, and the
- * nulls the save's arguments refuse are left out.
+ * A read gives its `version` where a change takes `expectedVersion`, and gives an empty field as
+ * null where most saves take an empty field only as left out: the version is carried over, and
+ * the nulls the save's arguments refuse are left out.
  */
 function asSaved(operation: string, args: Record<string, unknown>) {
   const schema = rpcSchemas[operation as RpcName];
   if (args.id != null && args.expectedVersion == null && typeof args.version === "number") args.expectedVersion = args.version;
-  const described = describeArguments(schema);
-  for (const name of described && typeof described === "object" ? Object.keys(described) : []) {
-    const link = name.replace(/\?$/, "");
-    const read = args[link.replace(/Id$/, "PublicId")];
-    if (link.endsWith("Id") && args[link] == null && read != null) args[link] = read;
-  }
   const parsed = schema.safeParse(args);
   if (parsed.success) return;
   for (const { path } of parsed.error.issues) {

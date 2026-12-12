@@ -127,7 +127,7 @@ const SOURCES: Array<{ source: string; fields: Array<{ field: string; money: boo
     fields: [{ field: "gross", money: true, aggs: ["sum", "avg", "min", "max"] }],
     seed: (db, n, date, amount) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
          VALUES (?, 0, 0, ?, 'manual', ?, ?, 'invoice', 'en', ?, 'EUR', '{}', '{}', '[]', ?, '{}')`,
         crypto.randomUUID(), `INV-M000000${n}`, `INV-M000000${n}`, `A-${n}`, date,
@@ -322,7 +322,7 @@ describe("what a source counts", () => {
     db.run(`UPDATE purchase_orders SET kind = 'expense' WHERE public_id <> 'POR-A0000002'`);
     const invoice = (id: string, gross: number, cancelledAt: number | null) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels, cancelled_at)
          VALUES (?, 0, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', 'EUR', '{}', '{}', '[]', ?, '{}', ?)`,
         crypto.randomUUID(), id, id, id, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }), cancelledAt,

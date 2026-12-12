@@ -9,14 +9,14 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 
 const listActivity = defineHandler("activity.list", async ({ db, args }) => {
-  const entityPublicId = String(args.entityPublicId ?? "").trim();
+  const entityId = String(args.entityId ?? "").trim();
   const rows = await db
     .select()
     .from(activityLog)
     .where(
       and(
-        entityPublicId
-          ? eq(activityLog.entityPublicId, entityPublicId)
+        entityId
+          ? eq(activityLog.entityId, entityId)
           : undefined,
       ),
     )
@@ -31,7 +31,7 @@ const listActivity = defineHandler("activity.list", async ({ db, args }) => {
       changeSource: r.changeSource,
       action: r.action,
       entityType: r.entityType,
-      entityPublicId: r.entityPublicId,
+      entityId: r.entityId,
       entityLabel: r.entityLabel,
       before: r.before,
       after: r.after,

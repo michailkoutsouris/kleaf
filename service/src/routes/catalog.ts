@@ -115,7 +115,7 @@ function productResponse(item: Product, links: ProductLinks) {
   const itemType = itemTypeOf(item.itemType);
   return {
     id: item.publicId,
-    templateId: item.templatePublicId,
+    templateId: item.templateId,
     customName: item.customName,
     defaultPrice: Number(item.defaultPrice ?? 0),
     costPrice: links.costPrice,
@@ -184,9 +184,9 @@ async function findManualTemplate(db: Db, categoryCode: string | null, templateN
 }
 
 /** Whether a live catalog item already uses this template: a template is added to the catalog once. */
-async function templateInCatalog(db: Db, templatePublicId: string) {
+async function templateInCatalog(db: Db, templateId: string) {
   const rows = await db.select({ id: productsServices.id }).from(productsServices).where(and(
-    eq(productsServices.templatePublicId, templatePublicId),
+    eq(productsServices.templateId, templateId),
     isNull(productsServices.deletedAt),
   )).limit(1);
   return rows.length > 0;
@@ -228,7 +228,7 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
 /** What a catalog item save stores from its arguments, its template and the owner's item type. */
 function catalogFields(args: Record<string, any>, template: Template, itemType: EnumValue<typeof CATALOG_ITEM_TYPES>) {
   return {
-    templatePublicId: template.publicId,
+    templateId: template.publicId,
     customName: String(args.customName ?? "").trim(),
     defaultPrice: money(args.defaultPrice, 0),
     vatRate: money(args.vatRate, 0),

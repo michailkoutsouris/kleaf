@@ -143,7 +143,7 @@ describe("repair orders on the business file", () => {
     await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
     await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
     const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
-    const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerPublicId: customer.publicId });
+    const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
     const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });
     const service50 = await mutate(service, "catalog.upsertCatalogItem", { customName: "Brake service", defaultPrice: 50, itemType: "service", manualTemplate: { templateName: "Brake service" } });
 

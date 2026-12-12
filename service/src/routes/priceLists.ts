@@ -52,7 +52,7 @@ async function listTiers(db: LocalDb, listPublicIds: string[]) {
     .from(priceListItems)
     .where(
       and(
-        inArray(priceListItems.priceListPublicId, listPublicIds),
+        inArray(priceListItems.priceListId, listPublicIds),
         isNull(priceListItems.deletedAt),
       ),
     );
@@ -69,15 +69,15 @@ function listResponse(row: PriceList, tiers: PriceListItem[]) {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     items: tiers
-      .filter((t) => t.priceListPublicId === row.publicId)
+      .filter((t) => t.priceListId === row.publicId)
       .sort((a, b) =>
-        a.catalogItemPublicId === b.catalogItemPublicId
+        a.catalogItemId === b.catalogItemId
           ? Number(a.minQuantity) - Number(b.minQuantity)
-          : a.catalogItemPublicId.localeCompare(b.catalogItemPublicId),
+          : a.catalogItemId.localeCompare(b.catalogItemId),
       )
       .map((t) => ({
         id: t.publicId,
-        catalogItemId: t.catalogItemPublicId,
+        catalogItemId: t.catalogItemId,
         minQuantity: Number(t.minQuantity),
         unitPrice: Number(t.unitPrice),
       })),
@@ -134,13 +134,13 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       const before = existing ? { ...existing, items: listResponse(existing, await listTiers(tx, [publicId])).items } : null;
       if (existing) {
         await updateVersioned(tx, priceLists, existing, expectedVersion, { ...fields, pricesIncludeTax });
-        await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: NEXT_VERSION }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
+        await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: NEXT_VERSION }).where(and(eq(priceListItems.priceListId, publicId), isNull(priceListItems.deletedAt)));
       } else {
         await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, ...createStamp(now) });
       }
       for (const tier of tiers) {
         const tierPublicId = allocatePublicId(tx, "priceListItems");
-        await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, ...createStamp(now) });
+        await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListId: publicId, catalogItemId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, ...createStamp(now) });
       }
       const saved = (await findByPublicId(tx, priceLists, publicId))!;
       const result = listResponse(saved, await listTiers(tx, [publicId]));
@@ -189,9 +189,9 @@ export async function resolveCustomerPrices(
   const tiers = list ? await listTiers(db, [list.publicId]) : [];
   const tiersByItem = new Map<string, Array<{ minQuantity: number; unitPrice: number }>>();
   for (const t of tiers) {
-    const arr = tiersByItem.get(t.catalogItemPublicId) ?? [];
+    const arr = tiersByItem.get(t.catalogItemId) ?? [];
     arr.push({ minQuantity: Number(t.minQuantity), unitPrice: Number(t.unitPrice) });
-    tiersByItem.set(t.catalogItemPublicId, arr);
+    tiersByItem.set(t.catalogItemId, arr);
   }
 
   const catalogPricesIncludeTax = (await readSettings(db)).taxIncluded;

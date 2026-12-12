@@ -302,7 +302,7 @@ describe("a backup taken while the app is writing", () => {
     expect(customers.length).toBeGreaterThanOrEqual(2);
     expect(customers.length).toBeLessThanOrEqual(22);
     for (const { public_id } of customers) {
-      expect(second.all("SELECT 1 FROM activity_log WHERE entity_public_id = ? AND action = 'create'", public_id)).toHaveLength(1);
+      expect(second.all("SELECT 1 FROM activity_log WHERE entity_id = ? AND action = 'create'", public_id)).toHaveLength(1);
     }
     expect(second.all("SELECT count(*) AS n FROM mutation_receipts")).toEqual([{ n: customers.length }]);
   });

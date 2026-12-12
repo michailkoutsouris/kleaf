@@ -308,8 +308,8 @@ describe("work naming a staff member", () => {
     })).resolves.toMatchObject({ endDate: "2030-03-05" });
 
     // Undoing their creation waits while the shared time off names them; undoing the delete brings their own back.
-    const entries = (await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; entityPublicId: string }>;
-    const ofPerson = (action: string) => entries.find((e) => e.entityType === "personnel" && e.entityPublicId === person.publicId && e.action === action)!;
+    const entries = (await call(service, "activity.list")).entries as Array<{ id: string; action: string; entityType: string; entityId: string }>;
+    const ofPerson = (action: string) => entries.find((e) => e.entityType === "personnel" && e.entityId === person.publicId && e.action === action)!;
     expect(await call(service, "activity.reverseAnalyze", { id: ofPerson("create").id })).toMatchObject({
       blockers: expect.arrayContaining([{ label: "Closure", count: 1 }]),
     });

@@ -86,7 +86,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
     customerSaleId: salePublicId,
   });
-  await closeCheckInFor(db, { relatedEntityType: "rental_agreement", relatedPublicId: existing.publicId });
+  await closeCheckInFor(db, { relatedEntityType: "rental_agreement", relatedId: existing.publicId });
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: rental });
   return rental;
 }
@@ -157,11 +157,11 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
       after = (await findByPublicId(tx, rentalAgreements, publicId))!;
       await openCheckInFor(tx, {
         vehiclePlate: vehicle.licensePlate,
-        vehiclePublicId: vehicle.publicId,
-        customerPublicId: customer.publicId,
+        vehicleId: vehicle.publicId,
+        customerId: customer.publicId,
         entryType: "rental",
         relatedEntityType: "rental_agreement",
-        relatedPublicId: publicId,
+        relatedId: publicId,
       });
     }
     await logEntityActivity(

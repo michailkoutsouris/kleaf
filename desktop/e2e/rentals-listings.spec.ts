@@ -49,7 +49,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await expect(dialog).toBeHidden();
   const [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
   expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
-  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedPublicId: rental.id, checkedOutAt: null }]);
+  expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedId: rental.id, checkedOutAt: null }]);
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
@@ -92,7 +92,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   expect(await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customer.publicId });
   expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerId: customer.publicId });
   const invoices = await rpc(page, "invoices.listInvoices");
-  expect(invoices.map((invoice: { sourceType: string; sourcePublicId: string; documentKind: string }) => [invoice.sourceType, invoice.sourcePublicId, invoice.documentKind]).sort()).toEqual([
+  expect(invoices.map((invoice: { sourceType: string; sourceId: string; documentKind: string }) => [invoice.sourceType, invoice.sourceId, invoice.documentKind]).sort()).toEqual([
     ["vehicle_rental", rental.id, "invoice"],
     ["vehicle_sale_listing", listing.id, "invoice"],
   ]);
@@ -109,8 +109,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   await expect(page.getByRole("row").filter({ hasText: "Skoda Octavia" })).toHaveCount(0);
 
   // History has every change from the desktop app; undoing the deletion brings the listing back.
-  const history = (await rpc(page, "activity.list")).entries as Array<{ entityType: string; entityPublicId: string; action: string; changeSource: string }>;
-  const changes = (publicId: string) => history.filter((entry) => entry.entityPublicId === publicId).map((entry) => `${entry.action} ${entry.changeSource}`);
+  const history = (await rpc(page, "activity.list")).entries as Array<{ entityType: string; entityId: string; action: string; changeSource: string }>;
+  const changes = (publicId: string) => history.filter((entry) => entry.entityId === publicId).map((entry) => `${entry.action} ${entry.changeSource}`);
   expect(changes(rental.id)).toEqual(["update desktop", "update desktop", "create desktop"]);
   expect(changes(listing.id)).toEqual(["update desktop", "update desktop", "create desktop"]);
   await goTo(page, "/operations/history");

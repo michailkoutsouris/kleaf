@@ -121,7 +121,7 @@ describe("History", () => {
     await mutate(service, "fiscalDocuments.deleteFiscalDocument", { id: recorded.id });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "fiscal_document").reverse();
-    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId, e.entityLabel])).toEqual([
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityId, e.entityLabel])).toEqual([
       ["create", "desktop", true, recorded.id, "ΑΛΠ-1042"],
       ["update", "desktop", true, recorded.id, "ΑΛΠ-1042"],
       ["delete", "desktop", true, recorded.id, "ΑΛΠ-1042"],

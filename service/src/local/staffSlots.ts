@@ -15,17 +15,17 @@ export function assertStaffSlotFree(
   tx: LocalDb,
   appointment: {
     publicId: string;
-    personnelPublicId: string | null;
+    personnelId: string | null;
     status: string;
     startMs: number;
     endMs: number;
   },
 ) {
-  if (!appointment.personnelPublicId || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
+  if (!appointment.personnelId || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
   // The end bound only narrows the read; clashes decides, by the window's own rule (with no buffer).
   const others = tx.all<{ start: number; end: number; status: string }>(sql`
     SELECT scheduled_start_utc AS start, scheduled_end_utc AS end, status FROM service_appointments
-    WHERE personnel_public_id = ${appointment.personnelPublicId}
+    WHERE personnel_id = ${appointment.personnelId}
       AND public_id <> ${appointment.publicId}
       AND deleted_at IS NULL
       AND scheduled_end_utc > ${appointment.startMs}`);

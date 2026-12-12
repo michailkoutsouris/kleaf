@@ -23,7 +23,7 @@ describe("the quote PDF", () => {
         id: "QUO-AAAA1111",
         version: 1,
         documentNumber: "QUO-00001",
-        customerPublicId: "CUS-AAAA1111",
+        customerId: "CUS-AAAA1111",
         customerName: "Иван Петров",
         customerEmail: "ivan@example.test",
         status: "sent",
@@ -37,7 +37,7 @@ describe("the quote PDF", () => {
         total: 360,
         notes: undefined,
         itemNames: [],
-        acceptedSalePublicId: undefined,
+        acceptedSaleId: undefined,
         notice: null,
         issuerSnapshot: null,
         items: [

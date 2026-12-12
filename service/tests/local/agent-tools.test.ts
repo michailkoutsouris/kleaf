@@ -160,9 +160,9 @@ describe("a grant's switches", () => {
     const added = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
     const quote = (await run(service, token, "change_records", "quotes.upsertQuote", { customerId: added.id, notes: "First" })).result;
     const read = (await run(service, token, "read_records", "quotes.getQuote", { id: quote.id })).result;
-    expect(read).toMatchObject({ customerPublicId: added.id }); // the read's name for the save's customerId
+    expect(read).toMatchObject({ customerId: added.id }); // the read's name for the save's customerId
     const saved = (await run(service, token, "change_records", "quotes.upsertQuote", { ...read, notes: "Second" })).result;
-    expect(saved).toMatchObject({ customerPublicId: added.id, notes: "Second" });
+    expect(saved).toMatchObject({ customerId: added.id, notes: "Second" });
   });
 
   it("never reach deleting, settings, grants or an operation that does not exist, whatever is switched on", async () => {

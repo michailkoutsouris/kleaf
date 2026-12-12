@@ -63,7 +63,7 @@ describe("totals never mix currencies", () => {
     const db = await inspect(path, { writable: true });
     const doc = (id: string, currency: string, gross: number) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
          VALUES (?, 0, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', ?, '{}', '{}', '[]', ?, '{}')`,
         crypto.randomUUID(), id, id, id, currency, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }),
@@ -150,7 +150,7 @@ describe("totals never mix currencies", () => {
     const db = await inspect(path, { writable: true });
     const doc = (id: string, kind: string, currency: string, net: number, vat: number) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
          VALUES (?, 0, 0, ?, 'manual', ?, ?, ?, 'en', '2026-06-10', ?, '{}', '{}', ?, ?, '{}')`,
         crypto.randomUUID(), id, id, id, kind, currency,

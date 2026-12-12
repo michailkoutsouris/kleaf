@@ -147,9 +147,9 @@ describe("deleting a customer", () => {
     expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM customers")).toEqual([
       { version: 2, deleted: 1 },
     ]);
-    expect(db.all("SELECT action, change_source, entity_public_id FROM activity_log ORDER BY rowid")).toEqual([
-      { action: "create", change_source: "desktop", entity_public_id: id },
-      { action: "delete", change_source: "desktop", entity_public_id: id },
+    expect(db.all("SELECT action, change_source, entity_id FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "create", change_source: "desktop", entity_id: id },
+      { action: "delete", change_source: "desktop", entity_id: id },
     ]);
   });
 
@@ -236,9 +236,9 @@ describe("deleting a supplier", () => {
     expect(db.all("SELECT version, deleted_at IS NOT NULL AS deleted FROM inventory_suppliers")).toEqual([
       { version: 2, deleted: 1 },
     ]);
-    expect(db.all("SELECT action, change_source, entity_type, entity_public_id FROM activity_log ORDER BY rowid")).toEqual([
-      { action: "create", change_source: "desktop", entity_type: "inventory_supplier", entity_public_id: id },
-      { action: "delete", change_source: "desktop", entity_type: "inventory_supplier", entity_public_id: id },
+    expect(db.all("SELECT action, change_source, entity_type, entity_id FROM activity_log ORDER BY rowid")).toEqual([
+      { action: "create", change_source: "desktop", entity_type: "inventory_supplier", entity_id: id },
+      { action: "delete", change_source: "desktop", entity_type: "inventory_supplier", entity_id: id },
     ]);
   });
 

@@ -126,7 +126,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   useFormFill(open, [quote], () => {
     form.reset();
     if (quote) {
-      setCustomerId(quote.customerPublicId ?? "");
+      setCustomerId(quote.customerId ?? "");
       setValidUntil(quote.validUntil ?? "");
       setLanguage(documentLanguage(quote.language, getLanguage()));
       setNotes(quote.notes ?? "");

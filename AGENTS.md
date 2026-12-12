@@ -284,7 +284,9 @@ Read before you change anything:
 ### Rules that carry over
 
 - **FK convention:** foreign-key columns store the referenced row's **publicId**
-  (e.g. `customerId = "CUS-…"`), not an internal surrogate id.
+  (e.g. `customerId = "CUS-…"`), not an internal surrogate id, and are named
+  `<entity>Id` in the schema, the RPC arguments, the reads and the window
+  alike (never `<entity>PublicId`).
 - Do not reintroduce `::public` / `public-id-v1` namespaces, demo-only or parallel
   persistence, or duplicate models where canonical shared tables exist.
 - Do not fake external side-effect completion.
@@ -889,7 +891,7 @@ case in `desktop/e2e/offline.spec.ts`.
 customer's an invoice, unless the owner passes `kind`; the Sales page's
 dialog pre-selects it and lets the owner switch), a credit note against an
 issued one (`createCreditNote`: it copies the original's lines, totals and
-customer and references it by `relatedInvoicePublicId`; one per document,
+customer and references it by `relatedInvoiceId`; one per document,
 never for a credit note, a delivery note, a draft or a cancelled document), a
 delivery note with its status (`createDeliveryNote`, `updateDeliveryStatus`),
 the document language and removal. A document (and a quote, by its
@@ -1261,8 +1263,7 @@ anything in the product itself:
 - *An agent may save what it read.* `asSaved` (`agent-tools.ts`) fits a
   `change_records` argument to the operation's schema before it runs: a
   field the read gave as `null` that the schema does not take as `null` is
-  left out, a link the read names `xPublicId` is given as the `xId` the
-  save expects, and the record's `version` goes out as `expectedVersion`
+  left out, and the record's `version` goes out as `expectedVersion`
   when the call names a record by `id`. Keep it there, not in each handler.
 - *Tools* (`src/local/agent-tools.ts`) are declared one way: `name`,
   `description`, `input_schema`, `annotations` and their own `run`.

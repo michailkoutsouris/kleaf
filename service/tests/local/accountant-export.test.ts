@@ -19,7 +19,7 @@ async function seeder(path: string) {
     invoice(publicId: string, kind: string, date: string, lines: Line[], extras: { currency?: string; cancelledAt?: number; draft?: boolean; saleId?: string } = {}) {
       const sum = (pick: (l: Line) => number) => Math.round(lines.reduce((s, l) => s + pick(l), 0) * 100) / 100;
       db.run(
-        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, source_sale_public_id,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, source_sale_id,
            document_number, cancelled_at, document_kind, language, issue_date, currency,
            issuer_snapshot, customer_snapshot, line_items, totals, labels)
          VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?, 'el', ?, ?, '{}', ?, ?, ?, '{}')`,

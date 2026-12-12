@@ -12,7 +12,7 @@ const entry = (id: string, changeSource: string, entityLabel: string) => ({
   changeSource,
   action: "create",
   entityType: "customer",
-  entityPublicId: `CUS-${id.toUpperCase().padEnd(8, "A")}`,
+  entityId: `CUS-${id.toUpperCase().padEnd(8, "A")}`,
   entityLabel,
   before: null,
   after: { full_name: entityLabel },
@@ -80,7 +80,7 @@ describe("HistoryPage", () => {
   });
 
   it("names a business profile change and opens Settings from it, though the profile has no id", async () => {
-    serve([{ ...entry("a", "desktop", "Acme Ltd"), entityType: "business_profile", entityPublicId: null, after: {} }]);
+    serve([{ ...entry("a", "desktop", "Acme Ltd"), entityType: "business_profile", entityId: null, after: {} }]);
     renderPage();
 
     fireEvent.click(await screen.findByText("Created · Business profile"));

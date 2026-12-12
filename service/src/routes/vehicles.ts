@@ -18,20 +18,19 @@ import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, upd
 
 type Vehicle = typeof vehicles.$inferSelect;
 
-async function resolveCustomer(db: Db, customerPublicId?: string | null) {
-  if (!customerPublicId) return null;
-  const c = await findLive(db, customers, customerPublicId);
+async function resolveCustomer(db: Db, customerId?: string | null) {
+  if (!customerId) return null;
+  const c = await findLive(db, customers, customerId);
   if (!c) throw new HttpError(404, "Customer not found");
   return c.publicId;
 }
 
-function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerPublicId: string | null, today: string) {
+function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerId: string | null, today: string) {
   const { make, model } = args;
   const mileage = args.mileage ?? null;
   return {
     ownership: args.ownership ?? "customer",
-    customerId: customerPublicId,
-    customerPublicId,
+    customerId,
     vin: toOptionalString(args.vin),
     licensePlate: toOptionalString(args.licensePlate),
     make,
@@ -75,9 +74,9 @@ const upsertVehicle = defineHandler("vehicles.upsertVehicle", async ({ pool, ses
   return runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const existing = args.id ? await findForUpsert(tx, vehicles, args.id, expectedVersion) : null;
     // A vehicle saved with no ownership is a customer's (buildPayload), so it keeps its customer.
-    const customerPublicId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, args.customerId) : null;
+    const customerId = (args.ownership ?? "customer") === "customer" ? await resolveCustomer(tx, args.customerId) : null;
     const providedLocationId = await optionalLocation(tx, args.locationId);
-    const payload = buildPayload(args, customerPublicId, session.today);
+    const payload = buildPayload(args, customerId, session.today);
     const now = Date.now();
     let saved: Vehicle;
     if (existing) {

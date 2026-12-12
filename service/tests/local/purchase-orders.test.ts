@@ -324,7 +324,7 @@ describe("approval", () => {
     expect(approval).toMatchObject({ action: "update", change_source: "desktop" });
     expect(JSON.parse(approval.after)).toMatchObject({ status: "approved" });
     expect((await call(service, "activity.list")).entries).toContainEqual(
-      expect.objectContaining({ entityType: "purchase_order", entityPublicId: po.id, changeSource: "desktop" }),
+      expect.objectContaining({ entityType: "purchase_order", entityId: po.id, changeSource: "desktop" }),
     );
   });
 
@@ -533,9 +533,9 @@ describe("delete guards that waited for purchase orders", () => {
 });
 
 describe("purchase orders in History", () => {
-  type Entry = { id: string; action: string; entityType: string; entityPublicId: string };
+  type Entry = { id: string; action: string; entityType: string; entityId: string };
   const entriesFor = async (service: LocalService, id: string) =>
-    ((await call(service, "activity.list")).entries as Entry[]).filter((e) => e.entityPublicId === id).reverse();
+    ((await call(service, "activity.list")).entries as Entry[]).filter((e) => e.entityId === id).reverse();
 
   it("undo a draft's creation, but not while the order has received stock", async () => {
     const { service, path, supplier } = await procurementFile();

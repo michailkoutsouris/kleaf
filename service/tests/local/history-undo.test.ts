@@ -11,7 +11,7 @@ import { freshBusinessFile, inspect, versionOf } from "./helpers";
 type Entry = {
   id: string;
   action: string;
-  entityPublicId: string;
+  entityId: string;
   changeSource: string;
   reversible: boolean;
   reversedAt: number | null;
@@ -39,7 +39,7 @@ describe("undoing a customer change from History", () => {
     const { call, save, history, undo } = client(service);
     const { publicId } = await save({ fullName: "RPC Test Co" });
     const [created] = await history();
-    expect(created).toMatchObject({ action: "create", entityPublicId: publicId, changeSource: "desktop", reversible: true });
+    expect(created).toMatchObject({ action: "create", entityId: publicId, changeSource: "desktop", reversible: true });
 
     expect(await call("activity.reverseAnalyze", { id: created.id })).toMatchObject({
       canReverse: true,
@@ -53,7 +53,7 @@ describe("undoing a customer change from History", () => {
     expect(original.reversedAt).toEqual(expect.any(Number));
     expect(reversal).toMatchObject({
       action: "reverse",
-      entityPublicId: publicId,
+      entityId: publicId,
       changeSource: "desktop",
       reversalOfId: created.id,
       reversible: true,
@@ -155,14 +155,14 @@ describe("undoing a customer change from History", () => {
       id,
     );
     seed.run(
-      "INSERT INTO quotes (id, created_at, updated_at, public_id, customer_public_id, status) VALUES (?, ?, ?, 'QUO-AAAA0001', ?, 'draft')",
+      "INSERT INTO quotes (id, created_at, updated_at, public_id, customer_id, status) VALUES (?, ?, ?, 'QUO-AAAA0001', ?, 'draft')",
       crypto.randomUUID(),
       Date.now(),
       Date.now(),
       id,
     );
     seed.run(
-      "INSERT INTO vehicle_check_ins (id, created_at, updated_at, public_id, vehicle_plate, customer_public_id, entry_type, checked_in_at) VALUES (?, ?, ?, 'VCI-AAAA0001', 'TMP-0001', ?, 'parking', ?)",
+      "INSERT INTO vehicle_check_ins (id, created_at, updated_at, public_id, vehicle_plate, customer_id, entry_type, checked_in_at) VALUES (?, ?, ?, 'VCI-AAAA0001', 'TMP-0001', ?, 'parking', ?)",
       crypto.randomUUID(),
       Date.now(),
       Date.now(),
@@ -184,7 +184,7 @@ describe("undoing a customer change from History", () => {
     seed.run("UPDATE customer_sales SET deleted_at = ?", Date.now());
     seed.run("UPDATE vehicles SET customer_id = NULL");
     seed.run("UPDATE quotes SET deleted_at = ?", Date.now());
-    seed.run("UPDATE vehicle_check_ins SET customer_public_id = NULL");
+    seed.run("UPDATE vehicle_check_ins SET customer_id = NULL");
     expect(await undo(created.id)).toEqual({ reversed: true });
     expect(await call("customers.getCustomer", { id })).toBeNull();
   });
@@ -196,7 +196,7 @@ describe("undoing a customer change from History", () => {
     const seed = await inspect(path, { writable: true });
     const entryId = crypto.randomUUID();
     seed.run(
-      "INSERT INTO activity_log (id, created_at, change_source, action, entity_type, entity_public_id, before, after) VALUES (?, ?, 'mcp:Test agent', 'update', 'customer', ?, ?, ?)",
+      "INSERT INTO activity_log (id, created_at, change_source, action, entity_type, entity_id, before, after) VALUES (?, ?, 'mcp:Test agent', 'update', 'customer', ?, ?, ?)",
       entryId,
       Date.now(),
       id,
@@ -215,7 +215,7 @@ describe("undoing a delete from History", () => {
     const { call, history, undo } = client(service);
     const supplier = await call("suppliers.upsertSupplier", { name: "Beta Parts", status: "inactive", clientMutationId: crypto.randomUUID() });
     await call("suppliers.deleteSupplier", { id: supplier.id, clientMutationId: crypto.randomUUID() });
-    const deleted = (await history()).find((entry) => entry.action === "delete" && entry.entityPublicId === supplier.id)!;
+    const deleted = (await history()).find((entry) => entry.action === "delete" && entry.entityId === supplier.id)!;
 
     expect(await undo(deleted.id)).toEqual({ reversed: true });
 

@@ -271,7 +271,7 @@ export async function applyCustomerSaleStockImpacts(
 
 export async function persistCustomerSaleStockImpacts(
   db: Db,
-  args: { customerSalePublicId: string; impacts: ResolvedStockImpact[] },
+  args: { customerSaleId: string; impacts: ResolvedStockImpact[] },
 ) {
   const now = Date.now();
   for (const impact of args.impacts) {
@@ -287,7 +287,7 @@ export async function persistCustomerSaleStockImpacts(
     const values = {
       stockMovementId: impact.stockMovementId,
       stockReversalMovementId: impact.stockReversalMovementId,
-      customerSaleId: args.customerSalePublicId,
+      customerSaleId: args.customerSaleId,
       customerSaleItemId: impact.customerSaleItemId,
       inventoryItemId: impact.inventoryItemId,
       quantityConsumed: qty(impact.quantityConsumed),
@@ -312,14 +312,14 @@ export async function persistCustomerSaleStockImpacts(
   }
 }
 
-export async function loadCustomerSaleStockImpacts(db: Db, customerSalePublicId: string) {
+export async function loadCustomerSaleStockImpacts(db: Db, customerSaleId: string) {
   return (
     await db
       .select()
       .from(customerSaleItemStockImpacts)
       .where(
         and(
-          eq(customerSaleItemStockImpacts.customerSaleId, customerSalePublicId),
+          eq(customerSaleItemStockImpacts.customerSaleId, customerSaleId),
         ),
       )
   ).filter((i) => i.deletedAt == null);

@@ -140,7 +140,7 @@ const listOverlappingAppointments = defineHandler("staffAvailability.listOverlap
   const rows = await db.select().from(serviceAppointments).where(isNull(serviceAppointments.deletedAt));
   return rows
     .filter((row) => {
-      if (!row.personnelPublicId || !availabilityFor(entry, row.personnelPublicId)) return false;
+      if (!row.personnelId || !availabilityFor(entry, row.personnelId)) return false;
       if (!UPCOMING_APPOINTMENT_STATUSES.includes(row.status as (typeof UPCOMING_APPOINTMENT_STATUSES)[number])) return false;
       const date = row.scheduledStart.slice(0, 10);
       // A past appointment never marked done is not a clash worth warning about.
@@ -159,7 +159,7 @@ const listOverlappingAppointments = defineHandler("staffAvailability.listOverlap
     .sort((a, b) => a.scheduledStart.localeCompare(b.scheduledStart))
     .map((row) => ({
       id: row.publicId,
-      personnelId: row.personnelPublicId,
+      personnelId: row.personnelId,
       customerName: row.customerName,
       scheduledStart: row.scheduledStart,
       scheduledEnd: row.scheduledEnd,

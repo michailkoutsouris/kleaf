@@ -184,7 +184,7 @@ function appointmentFitsStaff(
   appointment: ServiceAppointmentRecord,
   person: Personnel,
 ): boolean {
-  return !appointment.servicePublicId || staffOffersTopic(person, appointment.servicePublicId);
+  return !appointment.serviceId || staffOffersTopic(person, appointment.serviceId);
 }
 
 function overlaps(
@@ -352,7 +352,7 @@ function ScheduleGrid({
         events: appointments.filter((appointment) => {
           const start = new Date(appointment.scheduledStart);
           return (
-            appointment.personnelPublicId === column.person.id &&
+            appointment.personnelId === column.person.id &&
             isSameDay(start, column.date)
           );
         }),
@@ -682,7 +682,7 @@ function ScheduleGrid({
       return;
     }
     const currentStart = new Date(state.appointment.scheduledStart);
-    const currentColumnKey = `${state.appointment.personnelPublicId}:${toDateValue(
+    const currentColumnKey = `${state.appointment.personnelId}:${toDateValue(
       currentStart,
     )}`;
     if (
@@ -1192,8 +1192,8 @@ function ScheduleGrid({
                     appointment={appointment}
                     person={column.person}
                     service={
-                      appointment.servicePublicId
-                        ? servicesById.get(appointment.servicePublicId)
+                      appointment.serviceId
+                        ? servicesById.get(appointment.serviceId)
                         : undefined
                     }
                     rangeStart={range.start}
@@ -1324,8 +1324,8 @@ export function AppointmentSchedule({
       : selectedStaffIds;
   const scheduleAppointments = visibleAppointments.filter(
     (appointment) =>
-      typeof appointment.personnelPublicId === "string" &&
-      selectedAppointmentStaffIds.includes(appointment.personnelPublicId),
+      typeof appointment.personnelId === "string" &&
+      selectedAppointmentStaffIds.includes(appointment.personnelId),
   );
 
   const dateLabel =

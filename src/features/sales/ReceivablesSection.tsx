@@ -54,7 +54,7 @@ export function ReceivablesSection({
     () =>
       (aging?.rows ?? []).map((row) => ({
         ...row,
-        customerName: row.customerPublicId ? row.customerName || "—" : t("Walk-in"),
+        customerName: row.customerId ? row.customerName || "—" : t("Walk-in"),
       })),
     [aging],
   );
@@ -120,10 +120,10 @@ export function ReceivablesSection({
         <>
           <IconActionButton
             aria-label={t("Payment reminder")}
-            disabled={!row.customerPublicId}
+            disabled={!row.customerId}
             onClick={() =>
-              row.customerPublicId &&
-              setReminding({ id: row.customerPublicId, name: row.customerName })
+              row.customerId &&
+              setReminding({ id: row.customerId, name: row.customerName })
             }
           >
             <EnvelopeIcon />
@@ -137,7 +137,7 @@ export function ReceivablesSection({
   const table = useDataTable({
     data: rows,
     columns,
-    getRowId: (row) => `${row.customerPublicId ?? row.customerName}:${row.currency}`,
+    getRowId: (row) => `${row.customerId ?? row.customerName}:${row.currency}`,
     initialState: {
       sorting: [],
     },
@@ -182,7 +182,7 @@ export function ReceivablesSection({
       ) : (
         <DataTable
           table={table}
-          onRowClick={(row) => row.customerPublicId && setReminding({ id: row.customerPublicId, name: row.customerName })}
+          onRowClick={(row) => row.customerId && setReminding({ id: row.customerId, name: row.customerName })}
           loading={loading}
           error={error}
           onRetry={onRetry}

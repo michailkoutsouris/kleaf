@@ -40,8 +40,8 @@ export function appointmentSaveFields(appointment: ServiceAppointmentRecord): Se
   return {
     vehicleId: appointment.vehicleId ?? null,
     customerId: appointment.customerId ?? null,
-    personnelId: appointment.personnelPublicId ?? null,
-    serviceId: appointment.servicePublicId ?? null,
+    personnelId: appointment.personnelId ?? null,
+    serviceId: appointment.serviceId ?? null,
     customerName: appointment.customerName,
     customerPhone: appointment.customerPhone,
     customerEmail: appointment.customerEmail,

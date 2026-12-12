@@ -129,7 +129,7 @@ export function CheckInLogTab({
           label: t("Plate"),
           variant: "text",
           placeholder: t("Search by plate or record…"),
-          search: (entry) => [entry.vehiclePlate, entry.relatedPublicId, entry.notes],
+          search: (entry) => [entry.vehiclePlate, entry.relatedId, entry.notes],
         },
         enableHiding: false,
       },
@@ -165,10 +165,10 @@ export function CheckInLogTab({
       },
       {
         id: "source",
-        accessorKey: "relatedPublicId",
+        accessorKey: "relatedId",
         cell: ({ row }) =>
-          row.original.relatedPublicId ? (
-            <DataTableCodeText>{row.original.relatedPublicId}</DataTableCodeText>
+          row.original.relatedId ? (
+            <DataTableCodeText>{row.original.relatedId}</DataTableCodeText>
           ) : (
             <DataTablePlaceholder />
           ),

@@ -221,11 +221,11 @@ describe("a rental's vehicle check-in log entry", () => {
     expect(await entries(service)).toMatchObject([
       {
         vehiclePlate: "KHO-5678",
-        vehiclePublicId: fleetId,
-        customerPublicId: customerId,
+        vehicleId: fleetId,
+        customerId: customerId,
         entryType: "rental",
         relatedEntityType: "rental_agreement",
-        relatedPublicId: rental.id,
+        relatedId: rental.id,
         checkedOutAt: null,
       },
     ]);
@@ -242,7 +242,7 @@ describe("a rental's vehicle check-in log entry", () => {
 
     const rental = await rent(service, { customerId, fleetId });
     await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-07-12" });
-    expect(await entries(service)).toMatchObject([{ relatedPublicId: rental.id, checkedOutAt: expect.any(Number) }]);
+    expect(await entries(service)).toMatchObject([{ relatedId: rental.id, checkedOutAt: expect.any(Number) }]);
   });
 
   it("with automatic entries off, a rental opens no entry", async () => {
@@ -279,7 +279,7 @@ describe("vehicle sale and rental invoices", () => {
 
     const args = { id: listing.id, soldToCustomerId: acmeId, soldPrice: 14000, soldAt: "2026-06-10", language: "de", clientMutationId: crypto.randomUUID() };
     const invoice = await call(service, "invoices.createVehicleSaleInvoice", args);
-    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_sale_listing", sourcePublicId: listing.id, documentNumber: "INV-00001" });
+    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_sale_listing", sourceId: listing.id, documentNumber: "INV-00001" });
     // The line's VIN is labelled in the document's language, as its source details are.
     expect(invoice.lineItems[0].notes).toBe("FIN: WAU123");
     expect(invoice.totals.grossAmount).toBe(14000);
@@ -314,7 +314,7 @@ describe("vehicle sale and rental invoices", () => {
 
     const args = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 9000, finalAmount: 300, clientMutationId: crypto.randomUUID() };
     const invoice = await call(service, "invoices.createVehicleRentalInvoice", args);
-    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourcePublicId: rental.id, documentNumber: "INV-00001" });
+    expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourceId: rental.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(300);
     // The rental's tax group (#45), here the Greek default, VAT 24% included.
     expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
@@ -427,10 +427,10 @@ describe("what listing and rental changes leave alone", () => {
 });
 
 describe("listings and rentals in History", () => {
-  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
+  type Entry = { id: string; action: string; entityType: string; entityId: string; changeSource: string; reversible: boolean };
   /** The History entries about one record, oldest first. */
   const history = async (service: LocalService, publicId: string) =>
-    ((await call(service, "activity.list")).entries as Entry[]).filter((entry) => entry.entityPublicId === publicId).reverse();
+    ((await call(service, "activity.list")).entries as Entry[]).filter((entry) => entry.entityId === publicId).reverse();
   const undo = (service: LocalService, entry: Entry) => mutate(service, "activity.reverse", { id: entry.id });
 
   it("records a listing's create, edit, status change and delete from the desktop app, and undoes each", async () => {

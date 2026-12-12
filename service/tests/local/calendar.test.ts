@@ -319,7 +319,7 @@ describe("recurring events", () => {
 });
 
 describe("calendar changes in History", () => {
-  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string; reversible: boolean };
+  type Entry = { id: string; action: string; entityType: string; entityId: string; changeSource: string; reversible: boolean };
   const history = async (service: LocalService) =>
     ((await service.dispatch("activity.list", {}, "desktop")) as { entries: Entry[] }).entries.slice().reverse(); // oldest first
   const undo = (service: LocalService, id: string) =>
@@ -344,7 +344,7 @@ describe("calendar changes in History", () => {
     await write(service, "calendar.deleteCalendarEvent", { id: event.recordId });
 
     const entries = await history(service);
-    expect(entries.map((e) => [e.action, e.entityType, e.entityPublicId, e.changeSource, e.reversible])).toEqual([
+    expect(entries.map((e) => [e.action, e.entityType, e.entityId, e.changeSource, e.reversible])).toEqual([
       ["create", "calendar_source", event.calendarId, "desktop", true],
       ["create", "calendar_event", event.recordId, "desktop", true],
       ["update", "calendar_event", event.recordId, "desktop", true],

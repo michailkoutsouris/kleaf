@@ -71,7 +71,7 @@ describe("leads", () => {
     expect(await read(service, "crm.listLeads", { stage: "offer" })).toHaveLength(1);
     expect(await read(service, "crm.listLeads", { stage: "new" })).toHaveLength(0);
     const db = await inspect(path);
-    expect(db.all("SELECT count(*) AS n FROM lead_activities WHERE lead_public_id = ? AND deleted_at IS NULL", gone.id)).toEqual([
+    expect(db.all("SELECT count(*) AS n FROM lead_activities WHERE lead_id = ? AND deleted_at IS NULL", gone.id)).toEqual([
       { n: 0 },
     ]);
   });
@@ -159,7 +159,7 @@ describe("due follow-ups", () => {
 });
 
 describe("lead changes in History", () => {
-  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; changeSource: string };
+  type Entry = { id: string; action: string; entityType: string; entityId: string; changeSource: string };
   const history = async (service: LocalService) =>
     ((await read(service, "activity.list")) as { entries: Entry[] }).entries.slice().reverse(); // oldest first
   const undo = (service: LocalService, id: string) =>

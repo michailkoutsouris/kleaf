@@ -131,8 +131,8 @@ test("after a forced exit during writes, a copy of representative data reopens i
   expect([0, IMPORTED]).toContain(imported); // the import is all there or not at all
   // Each save is one transaction with its History entry: none shows without the other.
   for (const saved of customers.filter((c) => c.fullName.startsWith("Crash save "))) {
-    const { entries } = await rpc(page, "activity.list", { entityPublicId: saved.publicId });
-    expect(entries, saved.fullName).toEqual([expect.objectContaining({ action: "create", entityPublicId: saved.publicId })]);
+    const { entries } = await rpc(page, "activity.list", { entityId: saved.publicId });
+    expect(entries, saved.fullName).toEqual([expect.objectContaining({ action: "create", entityId: saved.publicId })]);
   }
   expect(sha256(Buffer.from(await storedAvatar(page, avatarOwner), "base64"))).toBe(checksum);
 

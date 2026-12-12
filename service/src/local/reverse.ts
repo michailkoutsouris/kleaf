@@ -31,7 +31,7 @@ interface ActivityEntryRow {
   id: string;
   action: string;
   entity_type: string;
-  entity_public_id: string | null;
+  entity_id: string | null;
   entity_label: string | null;
   before: Record<string, any> | null;
   after: Record<string, any> | null;
@@ -66,7 +66,7 @@ export interface ReverseAnalysis {
   entryId: string;
   action: string;
   entityType: string;
-  entityPublicId: string | null;
+  entityId: string | null;
   entityLabel: string | null;
   alreadyReversed: boolean;
   reversible: boolean; // entity type supports reversal at all
@@ -185,8 +185,8 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string):
 
 function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRow, current: Row | null) {
   let blockers: ReverseBlocker[] = [];
-  if (entry.action === "create" && entry.entity_public_id) {
-    blockers = collectBlockers(db, desc, entry.entity_public_id);
+  if (entry.action === "create" && entry.entity_id) {
+    blockers = collectBlockers(db, desc, entry.entity_id);
   }
   const self = selfBlockerFor(desc, entry, current);
   return self ? [...blockers, self] : blockers;
@@ -204,13 +204,13 @@ function importMembers(db: LocalDb, entry: ActivityEntryRow) {
     .map(({ id }) => loadEntry(db, id)!);
   const counts = new Map<string, number>();
   for (const member of members) {
-    const current = loadEntity(db, desc, member.entity_public_id);
+    const current = loadEntity(db, desc, member.entity_id);
     const blockers = blockersFor(db, desc, member, current);
     if (desc.undo === "compensateStock") {
       const later = Number(
         db.get<{ n: number }>(sql`
           SELECT count(*) AS n FROM inventory_stock_movements
-          WHERE inventory_item_id = ${member.entity_public_id} AND deleted_at IS NULL
+          WHERE inventory_item_id = ${member.entity_id} AND deleted_at IS NULL
             AND NOT (reference_type = 'import' AND reference_id = ${entry.client_mutation_id})`)?.n ?? 0,
       );
       if (later > 0) blockers.push({ label: "stock movement", count: later });
@@ -228,7 +228,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
       entryId,
       action: "",
       entityType: "",
-      entityPublicId: null,
+      entityId: null,
       entityLabel: null,
       alreadyReversed: false,
       reversible: false,
@@ -242,7 +242,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
     entryId: entry.id,
     action: entry.action,
     entityType: entry.entity_type,
-    entityPublicId: entry.entity_public_id,
+    entityId: entry.entity_id,
     entityLabel: entry.entity_label,
     alreadyReversed: entry.reversed_at != null,
     effect: effectOf(entry.action, entry.entity_type),
@@ -254,7 +254,7 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
 
   const desc = descriptorFor(entry.entity_type);
   const blockers = desc
-    ? blockersFor(db, desc, entry, loadEntity(db, desc, entry.entity_public_id))
+    ? blockersFor(db, desc, entry, loadEntity(db, desc, entry.entity_id))
     : importMembers(db, entry).blockers;
   const canReverse = blockers.length === 0;
   return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
@@ -509,7 +509,7 @@ function restoreSaleLines(tx: LocalDb, entryId: string, desc: EntityDescriptor, 
 
 /** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
 function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
-  const salePublicId = entry.entity_public_id!;
+  const salePublicId = entry.entity_id!;
   const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
   const addToCustomer = (customerId: unknown, amountDelta: number, visits: number, saleDate?: unknown) =>
     applyCustomerDelta(
@@ -578,9 +578,9 @@ export function applyReverse(
     return { reversed: true };
   }
   const desc = descriptorFor(entry.entity_type)!;
-  if (!entry.entity_public_id && desc.lookup !== "singleton") return { reversed: false, reason: "no_entity" };
+  if (!entry.entity_id && desc.lookup !== "singleton") return { reversed: false, reason: "no_entity" };
 
-  const entityBefore = loadEntity(tx, desc, entry.entity_public_id);
+  const entityBefore = loadEntity(tx, desc, entry.entity_id);
   const blockers = blockersFor(tx, desc, entry, entityBefore);
   if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
   try {
@@ -589,7 +589,7 @@ export function applyReverse(
     if (desc.unique && isUniqueClash(error, desc.unique.index)) throw desc.unique.refusal();
     throw error;
   }
-  const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
+  const entityAfter = loadEntity(tx, desc, entry.entity_id);
   if (desc.recheck && entityAfter && entityAfter.deleted_at == null) desc.recheck(tx, entityAfter);
 
   recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
@@ -647,10 +647,10 @@ function recordReverse(
   tx.run(sql`UPDATE activity_log SET reversed_at = ${now} WHERE id = ${entry.id} AND reversed_at IS NULL`);
   tx.run(sql`
     INSERT INTO activity_log
-      (id, created_at, change_source, action, entity_type, entity_public_id,
+      (id, created_at, change_source, action, entity_type, entity_id,
        entity_label, before, after, client_mutation_id, reversal_of_id)
     VALUES (${crypto.randomUUID()}, ${now}, ${changeSource}, 'reverse', ${entry.entity_type},
-      ${entry.entity_public_id}, ${entry.entity_label}, ${bindable(entityBefore)}, ${bindable(entityAfter)},
+      ${entry.entity_id}, ${entry.entity_label}, ${bindable(entityBefore)}, ${bindable(entityAfter)},
       ${`reverse:${entry.id}`}, ${entry.id})
     ON CONFLICT DO NOTHING`);
 }

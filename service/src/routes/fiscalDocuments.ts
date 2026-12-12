@@ -20,8 +20,8 @@ const mapFiscalDocument = (row: FiscalDocument) => ({
   channel: row.channel,
   documentNumber: row.documentNumber,
   authorityMark: row.authorityMark,
-  saleId: row.customerSalePublicId ?? null,
-  invoiceId: row.invoicePublicId ?? null,
+  saleId: row.customerSaleId ?? null,
+  invoiceId: row.invoiceId ?? null,
   version: row.version,
   createdAt: row.createdAt,
   updatedAt: row.updatedAt,
@@ -34,12 +34,12 @@ async function resolveCovered(db: Db, args: Record<string, any>) {
   if (saleId) {
     const sale = await findLive(db, customerSales, saleId);
     if (!sale) throw new HttpError(404, "Customer sale not found");
-    return { customerSalePublicId: sale.publicId, invoicePublicId: null };
+    return { customerSaleId: sale.publicId, invoiceId: null };
   }
   if (invoiceId) {
     const invoice = await findLive(db, invoices, invoiceId);
     if (!invoice) throw new HttpError(404, "Invoice not found");
-    return { customerSalePublicId: null, invoicePublicId: invoice.publicId };
+    return { customerSaleId: null, invoiceId: invoice.publicId };
   }
   throw new HttpError(400, "Choose the sale or business document the fiscal document covers");
 }
@@ -50,8 +50,8 @@ const listFiscalDocuments = defineHandler("fiscalDocuments.listFiscalDocuments",
   const invoiceId = safeNormalizePublicId(args.invoiceId);
   const rows = await db.select().from(fiscalDocuments).where(and(
     isNull(fiscalDocuments.deletedAt),
-    ...(saleId ? [eq(fiscalDocuments.customerSalePublicId, saleId)] : []),
-    ...(invoiceId ? [eq(fiscalDocuments.invoicePublicId, invoiceId)] : []),
+    ...(saleId ? [eq(fiscalDocuments.customerSaleId, saleId)] : []),
+    ...(invoiceId ? [eq(fiscalDocuments.invoiceId, invoiceId)] : []),
   ));
   return rows.sort((l, r) => l.createdAt - r.createdAt).map(mapFiscalDocument);
 });

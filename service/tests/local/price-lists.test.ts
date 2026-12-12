@@ -299,14 +299,14 @@ describe("price list references", () => {
     const list = await saveList(service, { name: "Wholesale", items: [{ catalogItemId: widget.id, unitPrice: 90 }] });
     const customer = await saveCustomer(service, { priceListId: list.id });
     const db = await inspect(path, { writable: true });
-    expect(db.all("SELECT price_list_public_id, catalog_item_public_id FROM price_list_items")).toEqual([
-      { price_list_public_id: list.id, catalog_item_public_id: widget.id },
+    expect(db.all("SELECT price_list_id, catalog_item_id FROM price_list_items")).toEqual([
+      { price_list_id: list.id, catalog_item_id: widget.id },
     ]);
     expect(db.all("SELECT price_list_id FROM customers")).toEqual([{ price_list_id: list.id }]);
 
     const tier = (listId: string, itemId: string) =>
       db.run(
-        `INSERT INTO price_list_items (id, public_id, price_list_public_id, catalog_item_public_id, min_quantity, unit_price, created_at, updated_at)
+        `INSERT INTO price_list_items (id, public_id, price_list_id, catalog_item_id, min_quantity, unit_price, created_at, updated_at)
          VALUES (?, ?, ?, ?, 1, 5, 0, 0)`,
         crypto.randomUUID(),
         `PLI-${crypto.randomUUID().slice(0, 8)}`,
@@ -345,7 +345,7 @@ describe("deleting a catalog item in a price list", () => {
 });
 
 describe("undoing a price list change from History", () => {
-  type Entry = { id: string; action: string; entityType: string; entityPublicId: string; reversible: boolean };
+  type Entry = { id: string; action: string; entityType: string; entityId: string; reversible: boolean };
   const history = async (service: LocalService) =>
     ((await call(service, "activity.list")).entries as Entry[]).filter((e) => e.entityType === "price_list").reverse(); // oldest first
   const undo = (service: LocalService, id: string) => mutate(service, "activity.reverse", { id });
@@ -370,7 +370,7 @@ describe("undoing a price list change from History", () => {
       items: [{ catalogItemId: gadget.id, minQuantity: 5, unitPrice: 40 }],
     });
     const [, edit] = await history(service);
-    expect(edit).toMatchObject({ action: "update", entityPublicId: list.id, reversible: true });
+    expect(edit).toMatchObject({ action: "update", entityId: list.id, reversible: true });
 
     expect(await undo(service, edit.id)).toEqual({ reversed: true });
 

@@ -211,10 +211,10 @@ export async function consumePartStock(db: Db, args: {
  * invoices.createRepairOrderInvoice, which issues the document beside it.
  */
 export async function insertRepairOrderSale(db: Db, a: {
-  ro: RepairOrder; customerPublicId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
+  ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
   return recordSale(db, {
-    customerId: a.customerPublicId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,
+    customerId: a.customerId, saleDate: a.saleDate, amount: Number(a.ro.totalAmount ?? 0), currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
     lines: a.items.map((item) => ({
       productServiceId: item.productServiceId,
@@ -272,11 +272,11 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   if (a.vehicle) {
     await openCheckInFor(db, {
       vehiclePlate: a.vehicle.licensePlate,
-      vehiclePublicId: a.vehicle.publicId,
-      customerPublicId: a.header.customerId ?? null,
+      vehicleId: a.vehicle.publicId,
+      customerId: a.header.customerId ?? null,
       entryType: "service",
       relatedEntityType: "repair_order",
-      relatedPublicId: a.publicId,
+      relatedId: a.publicId,
     });
   }
   await logEntityActivity(ctx, { action: "create", entityType: "repair_order", before: null, after: await withItems(db, saved) });
@@ -297,8 +297,8 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
     // Any staff member on file, so an order keeps a technician who has since left.
     const technician = args.technicianId ? await findLive(tx, personnel, String(args.technicianId)) : null;
     if (args.technicianId && !technician) throw new HttpError(404, "Staff member not found");
-    const customerPublicId = customer?.publicId ?? vehicle.customerId ?? null;
-    customer ??= customerPublicId ? await findLive(tx, customers, customerPublicId) : null;
+    const customerId = customer?.publicId ?? vehicle.customerId ?? null;
+    customer ??= customerId ? await findLive(tx, customers, customerId) : null;
 
     const existing = requestedPublicId ? await findForUpsert(tx, repairOrders, requestedPublicId, expectedVersion) : null;
     if (hasStatus(LOCKED_REPAIR_ORDER_STATUSES, existing?.status)) throw new HttpError(409, "Invoiced repair orders cannot be edited");
@@ -309,7 +309,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
       await optionalLocation(tx, args.locationId);
     const header = {
       vehicleId: vehicle.publicId,
-      customerId: customerPublicId,
+      customerId: customerId,
       status: args.status ?? existing?.status ?? DEFAULT_REPAIR_ORDER_STATUS,
       openedAt: toOptionalString(args.openedAt) ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
@@ -382,7 +382,7 @@ const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", as
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
-    await closeCheckInFor(tx, { relatedEntityType: "repair_order", relatedPublicId: existing.publicId });
+    await closeCheckInFor(tx, { relatedEntityType: "repair_order", relatedId: existing.publicId });
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};
   });

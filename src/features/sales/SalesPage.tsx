@@ -81,7 +81,7 @@ const SalesPage = () => {
     refetch: reloadAging,
   } = useRpcQuery(api.receivables.getAging, {});
   // A customer who owes in two currencies has a row for each.
-  const owingCustomers = new Set(aging?.rows?.map((row) => row.customerPublicId)).size;
+  const owingCustomers = new Set(aging?.rows?.map((row) => row.customerId)).size;
 
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);

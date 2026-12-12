@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3fea5cdf-ed79-4d4e-9ea1-565391f32f80",
+  "id": "cb30b53f-0104-4345-bfe4-4db1adeb2bac",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -42,8 +42,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "entity_public_id": {
-          "name": "entity_public_id",
+        "entity_id": {
+          "name": "entity_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -104,7 +104,7 @@
           "name": "activity_log_entity",
           "columns": [
             "entity_type",
-            "entity_public_id"
+            "entity_id"
           ],
           "isUnique": false
         },
@@ -112,7 +112,7 @@
           "name": "activity_log_cmid",
           "columns": [
             "client_mutation_id",
-            "entity_public_id",
+            "entity_id",
             "action"
           ],
           "isUnique": true
@@ -1085,8 +1085,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "template_public_id": {
-          "name": "template_public_id",
+        "template_id": {
+          "name": "template_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1746,15 +1746,15 @@
           "notNull": true,
           "autoincrement": false
         },
-        "customer_sale_public_id": {
-          "name": "customer_sale_public_id",
+        "customer_sale_id": {
+          "name": "customer_sale_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "invoice_public_id": {
-          "name": "invoice_public_id",
+        "invoice_id": {
+          "name": "invoice_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1772,14 +1772,14 @@
         "fiscal_documents_sale": {
           "name": "fiscal_documents_sale",
           "columns": [
-            "customer_sale_public_id"
+            "customer_sale_id"
           ],
           "isUnique": false
         },
         "fiscal_documents_invoice": {
           "name": "fiscal_documents_invoice",
           "columns": [
-            "invoice_public_id"
+            "invoice_id"
           ],
           "isUnique": false
         }
@@ -1790,7 +1790,7 @@
           "tableFrom": "fiscal_documents",
           "tableTo": "customer_sales",
           "columnsFrom": [
-            "customer_sale_public_id"
+            "customer_sale_id"
           ],
           "columnsTo": [
             "public_id"
@@ -1803,7 +1803,7 @@
           "tableFrom": "fiscal_documents",
           "tableTo": "invoices",
           "columnsFrom": [
-            "invoice_public_id"
+            "invoice_id"
           ],
           "columnsTo": [
             "public_id"
@@ -3488,15 +3488,15 @@
           "notNull": true,
           "autoincrement": false
         },
-        "source_public_id": {
-          "name": "source_public_id",
+        "source_id": {
+          "name": "source_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "source_sale_public_id": {
-          "name": "source_sale_public_id",
+        "source_sale_id": {
+          "name": "source_sale_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3544,8 +3544,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "related_invoice_public_id": {
-          "name": "related_invoice_public_id",
+        "related_invoice_id": {
+          "name": "related_invoice_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3655,7 +3655,7 @@
           "name": "invoices_source",
           "columns": [
             "source_type",
-            "source_public_id"
+            "source_id"
           ],
           "isUnique": false
         },
@@ -3663,7 +3663,7 @@
           "name": "invoices_source_live",
           "columns": [
             "source_type",
-            "source_public_id"
+            "source_id"
           ],
           "isUnique": true,
           "where": "deleted_at is null"
@@ -3691,7 +3691,7 @@
           "tableFrom": "invoices",
           "tableTo": "invoices",
           "columnsFrom": [
-            "related_invoice_public_id"
+            "related_invoice_id"
           ],
           "columnsTo": [
             "public_id"
@@ -3750,8 +3750,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "lead_public_id": {
-          "name": "lead_public_id",
+        "lead_id": {
+          "name": "lead_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -3790,7 +3790,7 @@
         "lead_act_lead": {
           "name": "lead_act_lead",
           "columns": [
-            "lead_public_id"
+            "lead_id"
           ],
           "isUnique": false
         }
@@ -3801,7 +3801,7 @@
           "tableFrom": "lead_activities",
           "tableTo": "leads",
           "columnsFrom": [
-            "lead_public_id"
+            "lead_id"
           ],
           "columnsTo": [
             "public_id"
@@ -3916,15 +3916,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "customer_public_id": {
-          "name": "customer_public_id",
+        "customer_id": {
+          "name": "customer_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "quote_public_id": {
-          "name": "quote_public_id",
+        "quote_id": {
+          "name": "quote_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3995,7 +3995,7 @@
           "tableFrom": "leads",
           "tableTo": "customers",
           "columnsFrom": [
-            "customer_public_id"
+            "customer_id"
           ],
           "columnsTo": [
             "public_id"
@@ -4682,15 +4682,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "price_list_public_id": {
-          "name": "price_list_public_id",
+        "price_list_id": {
+          "name": "price_list_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "catalog_item_public_id": {
-          "name": "catalog_item_public_id",
+        "catalog_item_id": {
+          "name": "catalog_item_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -4722,15 +4722,15 @@
         "pli_list": {
           "name": "pli_list",
           "columns": [
-            "price_list_public_id"
+            "price_list_id"
           ],
           "isUnique": false
         },
         "pli_list_item": {
           "name": "pli_list_item",
           "columns": [
-            "price_list_public_id",
-            "catalog_item_public_id"
+            "price_list_id",
+            "catalog_item_id"
           ],
           "isUnique": false
         }
@@ -4741,7 +4741,7 @@
           "tableFrom": "price_list_items",
           "tableTo": "price_lists",
           "columnsFrom": [
-            "price_list_public_id"
+            "price_list_id"
           ],
           "columnsTo": [
             "public_id"
@@ -4754,7 +4754,7 @@
           "tableFrom": "price_list_items",
           "tableTo": "products_services",
           "columnsFrom": [
-            "catalog_item_public_id"
+            "catalog_item_id"
           ],
           "columnsTo": [
             "public_id"
@@ -5392,8 +5392,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "template_public_id": {
-          "name": "template_public_id",
+        "template_id": {
+          "name": "template_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -5516,7 +5516,7 @@
         "ps_template": {
           "name": "ps_template",
           "columns": [
-            "template_public_id"
+            "template_id"
           ],
           "isUnique": false
         }
@@ -6209,15 +6209,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "quote_public_id": {
-          "name": "quote_public_id",
+        "quote_id": {
+          "name": "quote_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "catalog_item_public_id": {
-          "name": "catalog_item_public_id",
+        "catalog_item_id": {
+          "name": "catalog_item_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -6305,7 +6305,7 @@
         "quote_items_quote": {
           "name": "quote_items_quote",
           "columns": [
-            "quote_public_id"
+            "quote_id"
           ],
           "isUnique": false
         }
@@ -6316,7 +6316,7 @@
           "tableFrom": "quote_items",
           "tableTo": "quotes",
           "columnsFrom": [
-            "quote_public_id"
+            "quote_id"
           ],
           "columnsTo": [
             "public_id"
@@ -6329,7 +6329,7 @@
           "tableFrom": "quote_items",
           "tableTo": "products_services",
           "columnsFrom": [
-            "catalog_item_public_id"
+            "catalog_item_id"
           ],
           "columnsTo": [
             "public_id"
@@ -6388,8 +6388,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "customer_public_id": {
-          "name": "customer_public_id",
+        "customer_id": {
+          "name": "customer_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -6458,8 +6458,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "accepted_sale_public_id": {
-          "name": "accepted_sale_public_id",
+        "accepted_sale_id": {
+          "name": "accepted_sale_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -6528,7 +6528,7 @@
         "quotes_customer": {
           "name": "quotes_customer",
           "columns": [
-            "customer_public_id"
+            "customer_id"
           ],
           "isUnique": false
         }
@@ -6539,7 +6539,7 @@
           "tableFrom": "quotes",
           "tableTo": "customers",
           "columnsFrom": [
-            "customer_public_id"
+            "customer_id"
           ],
           "columnsTo": [
             "public_id"
@@ -6552,7 +6552,7 @@
           "tableFrom": "quotes",
           "tableTo": "customer_sales",
           "columnsFrom": [
-            "accepted_sale_public_id"
+            "accepted_sale_id"
           ],
           "columnsTo": [
             "public_id"
@@ -7651,15 +7651,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "personnel_public_id": {
-          "name": "personnel_public_id",
+        "personnel_id": {
+          "name": "personnel_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "service_public_id": {
-          "name": "service_public_id",
+        "service_id": {
+          "name": "service_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -7775,14 +7775,14 @@
         "appt_personnel": {
           "name": "appt_personnel",
           "columns": [
-            "personnel_public_id"
+            "personnel_id"
           ],
           "isUnique": false
         },
         "appt_service": {
           "name": "appt_service",
           "columns": [
-            "service_public_id"
+            "service_id"
           ],
           "isUnique": false
         },
@@ -8072,15 +8072,15 @@
           "notNull": true,
           "autoincrement": false
         },
-        "vehicle_public_id": {
-          "name": "vehicle_public_id",
+        "vehicle_id": {
+          "name": "vehicle_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "customer_public_id": {
-          "name": "customer_public_id",
+        "customer_id": {
+          "name": "customer_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -8114,8 +8114,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "related_public_id": {
-          "name": "related_public_id",
+        "related_id": {
+          "name": "related_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -8148,7 +8148,7 @@
           "name": "vehicle_check_ins_related",
           "columns": [
             "related_entity_type",
-            "related_public_id"
+            "related_id"
           ],
           "isUnique": false
         }
@@ -8662,8 +8662,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "personnel_public_id": {
-          "name": "personnel_public_id",
+        "personnel_id": {
+          "name": "personnel_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -8723,7 +8723,7 @@
         "work_shifts_person": {
           "name": "work_shifts_person",
           "columns": [
-            "personnel_public_id",
+            "personnel_id",
             "date"
           ],
           "isUnique": false

@@ -34,8 +34,8 @@ function leadResponse(row: Lead) {
     source: row.source,
     stage: row.stage as LeadStage,
     valueEstimate: row.valueEstimate == null ? null : Number(row.valueEstimate),
-    customerId: row.customerPublicId,
-    quoteId: row.quotePublicId,
+    customerId: row.customerId,
+    quoteId: row.quoteId,
     nextFollowUpAt: row.nextFollowUpAt,
     wonAt: row.wonAt,
     lostAt: row.lostAt,
@@ -50,7 +50,7 @@ function leadResponse(row: Lead) {
 function activityResponse(row: LeadActivity) {
   return {
     id: row.publicId,
-    leadId: row.leadPublicId,
+    leadId: row.leadId,
     kind: row.kind,
     body: row.body,
     happenedAt: row.happenedAt,
@@ -61,7 +61,7 @@ function activityResponse(row: LeadActivity) {
 
 async function insertActivity(
   db: Db,
-  leadPublicId: string,
+  leadId: string,
   kind: EnumValue<typeof LEAD_ACTIVITY_KINDS>,
   body: string | null,
   happenedAt = Date.now(),
@@ -70,7 +70,7 @@ async function insertActivity(
   const publicId = allocatePublicId(db, "leadActivities");
   const [row] = await db.insert(leadActivities).values({
     publicId,
-    leadPublicId,
+    leadId,
     kind,
     body,
     happenedAt,
@@ -119,7 +119,7 @@ const listActivities = defineHandler("crm.listActivities", async ({ db, args }) 
     .from(leadActivities)
     .where(
       and(
-        eq(leadActivities.leadPublicId, leadId),
+        eq(leadActivities.leadId, leadId),
         isNull(leadActivities.deletedAt),
       ),
     );
@@ -132,15 +132,15 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
   if (value != null && value < 0) {
     throw new HttpError(400, "The value estimate must be zero or a positive amount");
   }
-  const customerPublicId = args.customerId
+  const customerId = args.customerId
     ? safeNormalizePublicId(args.customerId)
     : null;
-  if (args.customerId && !customerPublicId) {
+  if (args.customerId && !customerId) {
     throw new HttpError(400, "The selected customer is invalid");
   }
   const fields = {
     title,
-    ...(args.customerId !== undefined ? { customerPublicId } : {}),
+    ...(args.customerId !== undefined ? { customerId } : {}),
     contactName: String(args.contactName ?? "").trim() || null,
     companyName: String(args.companyName ?? "").trim() || null,
     phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }) ?? null,
@@ -156,8 +156,8 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
-      if (customerPublicId) {
-        if (!(await findLive(tx, customers, customerPublicId))) throw new HttpError(400, "The selected customer was not found");
+      if (customerId) {
+        if (!(await findLive(tx, customers, customerId))) throw new HttpError(400, "The selected customer was not found");
       }
       const existing = requestedId ? await findForUpsert(tx, leads, requestedId, expectedVersion) : null;
       const now = Date.now();
@@ -255,7 +255,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const lead = await requireRecord(tx, leads, id, "Lead", expectedVersion);
-      let customerId = lead.customerPublicId;
+      let customerId = lead.customerId;
       if (customerId) {
         if (!(await findLive(tx, customers, customerId))) throw new HttpError(409, "The linked customer no longer exists");
       } else {
@@ -271,7 +271,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
         customerId = created.publicId;
       }
       await updateVersioned(tx, leads, lead, expectedVersion, {
-        customerPublicId: customerId,
+        customerId: customerId,
         stage: "won",
         wonAt: lead.wonAt ?? Date.now(),
         lostAt: null,

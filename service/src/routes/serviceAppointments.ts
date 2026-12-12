@@ -58,9 +58,9 @@ async function getService(db: Db, pid: string) {
 const readSchedule = async (db: Db): Promise<ScheduleSettings> => (await readSettings(db)).schedule;
 
 /** A staff member's live appointments; cancelled, no-show and deleted ones free their time. */
-async function staffAppointments(db: Db, personnelPublicId: string) {
+async function staffAppointments(db: Db, personnelId: string) {
   const rows = await db.select().from(serviceAppointments).where(and(
-    eq(serviceAppointments.personnelPublicId, personnelPublicId),
+    eq(serviceAppointments.personnelId, personnelId),
     isNull(serviceAppointments.deletedAt),
   ));
   return rows.filter((row) => !FREEING_APPOINTMENT_STATUSES.includes(row.status));
@@ -184,15 +184,15 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       if (args.personnelId && !assignedPerson) throw new HttpError(404, "Staff member not found");
       const service = args.serviceId ? await getService(db, String(args.serviceId)) : null;
       if (args.serviceId && !service) throw new HttpError(404, "Appointment topic not found");
-      let customerPublicId: string | null = null;
+      let customerId: string | null = null;
       let selectedCustomer: typeof customers.$inferSelect | null = null;
       if (args.customerId) {
         const c = await findLive(db, customers, String(args.customerId));
         if (!c) throw new HttpError(404, "Customer not found");
         selectedCustomer = c;
-        customerPublicId = c.publicId;
+        customerId = c.publicId;
       } else if (vehicle?.customerId) {
-        customerPublicId = vehicle.customerId;
+        customerId = vehicle.customerId;
       }
 
       const scheduledStart: string = args.scheduledStart;
@@ -224,7 +224,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
       });
       assertStaffSlotFree(db, {
         publicId,
-        personnelPublicId: assignedPerson?.publicId ?? null,
+        personnelId: assignedPerson?.publicId ?? null,
         status,
         startMs: utcRange.start.getTime(),
         endMs: utcRange.end.getTime(),
@@ -234,13 +234,12 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         await optionalLocation(db, args.locationId);
       const payload = {
         vehicleId: vehicleWasProvided ? vehicle?.publicId ?? null : existing?.vehicleId ?? null,
-        customerId: customerPublicId,
-        customerPublicId,
+        customerId,
         customerName: selectedCustomer ? customerDisplayName(selectedCustomer) : toOptionalString(args.customerName),
         customerPhone: selectedCustomer?.phone ?? toOptionalPhone(args.customerPhone, { businessCountry: session.businessCountry }),
         customerEmail: selectedCustomer?.email ?? toOptionalString(args.customerEmail),
-        personnelPublicId: assignedPerson?.publicId ?? null,
-        servicePublicId: service?.publicId ?? null,
+        personnelId: assignedPerson?.publicId ?? null,
+        serviceId: service?.publicId ?? null,
         durationMinutes,
         totalPrice: args.totalPrice ?? service?.defaultPrice ?? null,
         source,
@@ -300,7 +299,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
       if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
         assertStaffSlotFree(tx, {
           publicId: existing.publicId,
-          personnelPublicId: existing.personnelPublicId,
+          personnelId: existing.personnelId,
           status,
           startMs: existing.scheduledStartUtc.getTime(),
           endMs: existing.scheduledEndUtc.getTime(),
@@ -358,7 +357,7 @@ const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.conve
           openedAt: session.today,
           mileageAtService: vehicle?.mileage ?? null,
           complaint: existing.notes,
-          technicianId: existing.personnelPublicId,
+          technicianId: existing.personnelId,
         },
       });
       const updated = await updateVersioned(tx, serviceAppointments, existing, undefined, { repairOrderId: repairOrderPublicId, status: "in_progress" });

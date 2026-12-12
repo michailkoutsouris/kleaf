@@ -116,9 +116,9 @@ export default function AppointmentsTable({
 
   const columns = useMemo<ColumnDef<ServiceAppointmentRecord>[]>(() => {
     const serviceName = (appointment: ServiceAppointmentRecord) =>
-      appointment.servicePublicId ? servicesById.get(appointment.servicePublicId)?.customName : undefined;
+      appointment.serviceId ? servicesById.get(appointment.serviceId)?.customName : undefined;
     const personName = (appointment: ServiceAppointmentRecord) => {
-      const person = appointment.personnelPublicId ? personnelById.get(appointment.personnelPublicId) : undefined;
+      const person = appointment.personnelId ? personnelById.get(appointment.personnelId) : undefined;
       return person ? staffDisplay(person, language).name : undefined;
     };
     const search = (appointment: ServiceAppointmentRecord) => [

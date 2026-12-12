@@ -180,15 +180,15 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(customerDisplayName(r), r.email, r.publicId),
     blockRefs: [
       { table: "customer_sales", column: "customer_id", label: "Sale" },
-      { table: "invoices", column: "source_public_id", label: "Invoice" },
+      { table: "invoices", column: "source_id", label: "Invoice" },
       { table: "vehicles", column: "customer_id", label: "Vehicle" },
       { table: "repair_orders", column: "customer_id", label: "Repair order" },
       { table: "service_appointments", column: "customer_id", label: "Appointment" },
       { table: "vehicle_sales_listings", column: "sold_to_customer_id", label: "Vehicle sale" },
       { table: "rental_agreements", column: "customer_id", label: "Rental" },
-      { table: "leads", column: "customer_public_id", label: "Lead" },
-      { table: "quotes", column: "customer_public_id", label: "Quote" },
-      { table: "vehicle_check_ins", column: "customer_public_id", label: "Check-in entry" },
+      { table: "leads", column: "customer_id", label: "Lead" },
+      { table: "quotes", column: "customer_id", label: "Quote" },
+      { table: "vehicle_check_ins", column: "customer_id", label: "Check-in entry" },
     ],
     cascadeRefs: [],
     deleteBlockers: [
@@ -421,7 +421,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     reversible: false,
     label: (r) => firstOf(r.publicId),
     blockRefs: [],
-    cascadeRefs: [{ table: "quote_items", column: "quote_public_id" }],
+    cascadeRefs: [{ table: "quote_items", column: "quote_id" }],
   },
   price_list: {
     type: "price_list",
@@ -429,8 +429,8 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     reversible: true,
     label: (r) => firstOf(r.name, r.publicId),
     blockRefs: [{ table: "customers", column: "price_list_id", label: "Customer" }],
-    cascadeRefs: [{ table: "price_list_items", column: "price_list_public_id" }],
-    replacedChildren: { table: "price_list_items", column: "price_list_public_id" },
+    cascadeRefs: [{ table: "price_list_items", column: "price_list_id" }],
+    replacedChildren: { table: "price_list_items", column: "price_list_id" },
     deleteBlockers: [
         {
           key: "customers",
@@ -447,7 +447,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
-    cascadeRefs: [{ table: "lead_activities", column: "lead_public_id" }],
+    cascadeRefs: [{ table: "lead_activities", column: "lead_id" }],
   },
   lead_activity: {
     type: "lead_activity",
@@ -508,7 +508,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           label: "Price list tier",
           kind: "cascade",
           table: "price_list_items",
-          where: "catalog_item_public_id = $1 AND deleted_at IS NULL",
+          where: "catalog_item_id = $1 AND deleted_at IS NULL",
           cascade: { op: "delete" },
         },
     ],
@@ -524,7 +524,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     recheck: (db, row) =>
       assertStaffSlotFree(db, {
         publicId: row.public_id,
-        personnelPublicId: row.personnel_public_id,
+        personnelId: row.personnel_id,
         status: row.status,
         startMs: row.scheduled_start_utc,
         endMs: row.scheduled_end_utc,
@@ -548,7 +548,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     reversible: true,
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
-    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_public_id", undoOnly: true }],
+    cascadeRefs: [{ table: "vehicle_check_ins", column: "related_id", undoOnly: true }],
     selfBlock: { column: "agreement_status", blockedValues: actionStatuses(RENTAL_MACHINE), label: "Completed rental agreement" },
   },
   booking: {
@@ -642,9 +642,9 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     undo: "sale",
     label: (r) => firstOf(r.publicId),
     blockRefs: [
-      { table: "invoices", column: "source_sale_public_id", label: "Invoice" },
-      { table: "invoices", column: "source_public_id", label: "Invoice" },
-      { table: "fiscal_documents", column: "customer_sale_public_id", label: "Recorded fiscal document" },
+      { table: "invoices", column: "source_sale_id", label: "Invoice" },
+      { table: "invoices", column: "source_id", label: "Invoice" },
+      { table: "fiscal_documents", column: "customer_sale_id", label: "Recorded fiscal document" },
     ],
     cascadeRefs: [],
     // Put back with the sale (its stock impacts too, by ./reverse.ts's sale undo).
@@ -653,7 +653,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       parentColumn: "customer_sale_id",
       values: (i) => ({
         product_service_id: i.productServiceId ?? null,
-        template_public_id: i.templatePublicId ?? null,
+        template_id: i.templateId ?? null,
         quantity: i.quantity ?? 0,
         unit_price: i.unitPrice ?? 0,
         discount_amount: i.discountAmount ?? 0,
@@ -714,7 +714,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     ],
     cascadeRefs: [
       { table: "repair_order_items", column: "repair_order_id" },
-      { table: "vehicle_check_ins", column: "related_public_id", undoOnly: true },
+      { table: "vehicle_check_ins", column: "related_id", undoOnly: true },
     ],
     selfBlock: { column: "status", blockedValues: actionStatuses(REPAIR_ORDER_MACHINE), label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
@@ -786,8 +786,8 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     reversible: true,
     label: (r) => firstOf(r.fullName, r.publicId),
     blockRefs: [
-      { table: "work_shifts", column: "personnel_public_id", label: "Shift" },
-      { table: "service_appointments", column: "personnel_public_id", label: "Appointment" },
+      { table: "work_shifts", column: "personnel_id", label: "Shift" },
+      { table: "service_appointments", column: "personnel_id", label: "Appointment" },
       { table: "repair_orders", column: "technician_id", label: "Repair order" },
       { table: "staff_availability", column: "personnel_public_ids", list: true, label: "Closure" },
     ],
@@ -800,7 +800,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
         label: "Upcoming appointment",
         kind: "manual",
         table: "service_appointments",
-        where: `personnel_public_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
+        where: `personnel_id = $1 AND deleted_at IS NULL AND ${APPOINTMENT_UPCOMING}`,
       },
       {
         key: "open_ros",
@@ -909,7 +909,7 @@ export async function logEntityActivity(
       changeSource: ctx.session.changeSource,
       action: input.action,
       entityType: input.entityType,
-      entityPublicId: row?.publicId ?? null,
+      entityId: row?.publicId ?? null,
       entityLabel,
       before: toSnakeRow(input.before),
       after: toSnakeRow(input.after),

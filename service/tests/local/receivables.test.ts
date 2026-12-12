@@ -55,7 +55,7 @@ describe("receivables aging", () => {
 
     expect(aging.rows).toEqual([
       {
-        customerPublicId: acme.publicId,
+        customerId: acme.publicId,
         customerName: "Acme",
         customerEmail: "ar@acme.example",
         currency: "GBP",
@@ -68,7 +68,7 @@ describe("receivables aging", () => {
         openCount: 3,
       },
       {
-        customerPublicId: beta.publicId,
+        customerId: beta.publicId,
         customerName: "Beta",
         customerEmail: null,
         currency: "GBP",
@@ -172,7 +172,7 @@ describe("the payment reminder", () => {
     expect(english.subject).toBe("Payment reminder: £550.00 + ¥1,200 outstanding");
 
     const aging = await call(service, "receivables.getAging");
-    expect(aging.rows.filter((row: { customerPublicId: string }) => row.customerPublicId === acme.publicId)).toMatchObject([
+    expect(aging.rows.filter((row: { customerId: string }) => row.customerId === acme.publicId)).toMatchObject([
       { currency: "JPY", outstanding: 1200, openCount: 1 },
       { currency: "GBP", outstanding: 550, openCount: 3 },
     ]);

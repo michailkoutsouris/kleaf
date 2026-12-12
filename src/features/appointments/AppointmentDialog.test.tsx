@@ -14,8 +14,8 @@ const diagnosis = {
   id: "APT-AAAABBBB",
   publicId: "APT-AAAABBBB",
   vehicleId: "VEH-AAAABBBB",
-  personnelPublicId: "PER-AAAABBBB",
-  servicePublicId: "PSV-AAAABBBB",
+  personnelId: "PER-AAAABBBB",
+  serviceId: "PSV-AAAABBBB",
   locationId: "LOC-AAAABBBB",
   scheduledStart: "2030-07-22T10:00",
   status: "scheduled",
@@ -69,7 +69,7 @@ describe("AppointmentDialog", () => {
   // member it never had, so it could not be saved there, and hid its vehicle.
   it("opens a workshop visit as one wherever it is opened", async () => {
     const saved = serve();
-    const bare = { ...diagnosis, personnelPublicId: null, servicePublicId: null };
+    const bare = { ...diagnosis, personnelId: null, serviceId: null };
     render(<AppointmentDialog open onClose={vi.fn()} appointment={bare} />, { wrapper });
 
     expect(screen.getByText("Vehicle")).toBeInTheDocument();

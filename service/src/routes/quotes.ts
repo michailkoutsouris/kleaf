@@ -54,8 +54,8 @@ async function issuerFor(db: Db, quote: Quote, status: string) {
   return missingIssuerDetails(profile, hasTaxId).length > 0 ? null : buildIssuerSnapshot(profile, country);
 }
 
-async function itemsForQuote(db: Db, quotePublicId: string): Promise<QuoteItem[]> {
-  return (await db.select().from(quoteItems).where(and(eq(quoteItems.quotePublicId, quotePublicId))))
+async function itemsForQuote(db: Db, quoteId: string): Promise<QuoteItem[]> {
+  return (await db.select().from(quoteItems).where(and(eq(quoteItems.quoteId, quoteId))))
     .filter((i) => i.deletedAt == null)
     .sort((a, b) => a.publicId.localeCompare(b.publicId));
 }
@@ -70,8 +70,8 @@ async function mapQuote(
 ) {
   let customerName: string | undefined;
   let customerEmail: string | undefined;
-  if (quote.customerPublicId) {
-    const c = await findLive(db, customers, quote.customerPublicId);
+  if (quote.customerId) {
+    const c = await findLive(db, customers, quote.customerId);
     if (c) {
       customerName = customerDisplayName(c) || undefined;
       customerEmail = c.email ?? undefined;
@@ -80,7 +80,7 @@ async function mapQuote(
   const items = withItems
     ? (await itemsForQuote(db, quote.publicId)).map((i) => ({
         id: i.publicId,
-        catalogItemId: i.catalogItemPublicId ?? undefined,
+        catalogItemId: i.catalogItemId ?? undefined,
         name: i.name,
         quantity: Number(i.quantity ?? 0),
         unitPrice: Number(i.unitPrice ?? 0),
@@ -97,7 +97,7 @@ async function mapQuote(
     itemNames: itemNames ?? items?.map((i) => i.name) ?? [],
     id: quote.publicId,
     documentNumber: quote.documentNumber ?? undefined,
-    customerPublicId: quote.customerPublicId ?? null,
+    customerId: quote.customerId ?? null,
     customerName,
     customerEmail,
     status: quote.status,
@@ -109,7 +109,7 @@ async function mapQuote(
     discountAmount: Number(quote.discountAmount ?? 0),
     total: Number(quote.total ?? 0),
     notes: quote.notes ?? undefined,
-    acceptedSalePublicId: quote.acceptedSalePublicId ?? undefined,
+    acceptedSaleId: quote.acceptedSaleId ?? undefined,
     notice: quote.notice ?? null,
     language: documentLanguage(quote.language), // always stored: upsert sets it
     issuerSnapshot: quote.issuerSnapshot ?? null,
@@ -124,9 +124,9 @@ async function mapQuote(
  * is the line's, else the customer's, else the catalog item's, else the
  * business default, and its price includes tax or not as the price oracle says.
  */
-async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], customer: Customer | null) {
+async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: Customer | null) {
   const now = Date.now();
-  for (const it of await itemsForQuote(db, quotePublicId)) {
+  for (const it of await itemsForQuote(db, quoteId)) {
     await db
       .update(quoteItems)
       .set({ deletedAt: now, version: NEXT_VERSION, updatedAt: now })
@@ -156,8 +156,8 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
     await db.insert(quoteItems).values({
       publicId,
       ...createStamp(now),
-      quotePublicId,
-      catalogItemPublicId: cat.publicId,
+      quoteId,
+      catalogItemId: cat.publicId,
       name: toOptionalString(raw.name) ?? cat.customName,
       quantity,
       unitPrice,
@@ -185,7 +185,7 @@ const listQuotes = defineHandler("quotes.listQuotes", async ({ db }) => {
   const allItems = await db.select().from(quoteItems);
   const namesByQuote = new Map<string, string[]>();
   for (const it of allItems.filter((i) => i.deletedAt == null).sort((a, b) => a.publicId.localeCompare(b.publicId))) {
-    namesByQuote.set(it.quotePublicId, [...(namesByQuote.get(it.quotePublicId) ?? []), it.name]);
+    namesByQuote.set(it.quoteId, [...(namesByQuote.get(it.quoteId) ?? []), it.name]);
   }
   return Promise.all(active.map((q) => mapQuote(db, q, false, namesByQuote.get(q.publicId) ?? [])));
 });
@@ -197,22 +197,22 @@ const getQuoteHandler = defineHandler("quotes.getQuote", async ({ db, args }) =>
 });
 
 const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, args }) => {
-  const customerId = safeNormalizePublicId(args.customerId);
+  const requestedCustomerId = safeNormalizePublicId(args.customerId);
   const requestedId = args.id ? safeNormalizePublicId(args.id) : null;
   return runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       let customer: Customer | null = null;
-      if (customerId) {
-        customer = await findLive(tx, customers, customerId);
+      if (requestedCustomerId) {
+        customer = await findLive(tx, customers, requestedCustomerId);
         if (!customer) throw new HttpError(404, "Customer not found");
       }
-      const customerPublicId = customer?.publicId ?? null;
+      const customerId = customer?.publicId ?? null;
       const existing = requestedId ? await findForUpsert(tx, quotes, requestedId, expectedVersion) : null;
       if (hasStatus(LOCKED_QUOTE_STATUSES, existing?.status)) throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "quotes");
       const header = {
-        customerPublicId,
+        customerId,
         status: existing ? existing.status : "draft",
         issueDate: toOptionalString(args.issueDate) ?? session.today,
         validUntil: toOptionalString(args.validUntil),
@@ -271,13 +271,13 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
     async ({ tx, expectedVersion }) => {
       const quote = await requireRecord(tx, quotes, args.id, "Quote", expectedVersion);
       assertVersion(quote, expectedVersion);
-      if (quote.status === "accepted" && quote.acceptedSalePublicId) {
+      if (quote.status === "accepted" && quote.acceptedSaleId) {
         return {
-          result: { quoteId: quote.publicId, saleId: quote.acceptedSalePublicId, status: "accepted" },
+          result: { quoteId: quote.publicId, saleId: quote.acceptedSaleId, status: "accepted" },
         };
       }
 
-      const lineItems = (await itemsForQuote(tx, quote.publicId)).filter((item) => item.catalogItemPublicId);
+      const lineItems = (await itemsForQuote(tx, quote.publicId)).filter((item) => item.catalogItemId);
       if (lineItems.length === 0) throw new HttpError(409, "The quote has no catalog-linked items to sell");
 
       // The canonical sale save, inside this transaction, so stock, the
@@ -286,12 +286,12 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
       await createSale(tx, session, {
         id: salePublicId,
         clientMutationId: args.clientMutationId,
-        customerId: quote.customerPublicId ?? undefined,
+        customerId: quote.customerId ?? undefined,
         date: toOptionalString(args.saleDate) ?? session.today,
         paymentMethod: args.paymentMethod ?? "transfer",
         paymentStatus: "unpaid",
         items: lineItems.map((item) => ({
-          catalogItemId: item.catalogItemPublicId,
+          catalogItemId: item.catalogItemId,
           quantity: Number(item.quantity ?? 1),
           unitPrice: Number(item.unitPrice ?? 0),
           discountAmount: Number(item.discountAmount ?? 0),
@@ -301,7 +301,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
       }, { type: "quote", id: quote.publicId });
 
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, {
-        status: "accepted", acceptedSalePublicId: salePublicId, issuerSnapshot: await issuerFor(tx, quote, "accepted"),
+        status: "accepted", acceptedSaleId: salePublicId, issuerSnapshot: await issuerFor(tx, quote, "accepted"),
       });
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "quote", before: quote, after: saved });
       return {

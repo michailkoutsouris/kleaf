@@ -94,7 +94,7 @@ describe("shifts", () => {
     await call(service, "shifts.deleteShift", { id: created.id, clientMutationId: crypto.randomUUID() });
 
     const entries = ((await call(service, "activity.list")).entries as any[]).filter((e) => e.entityType === "work_shift").reverse();
-    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityPublicId])).toEqual([
+    expect(entries.map((e) => [e.action, e.changeSource, e.reversible, e.entityId])).toEqual([
       ["create", "desktop", true, created.id],
       ["update", "desktop", true, created.id],
       ["delete", "desktop", true, created.id],
