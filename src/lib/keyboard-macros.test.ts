@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   installKeyboardLayer,
   masterKeyLabel,
+  pageShortcutKeys,
   registerSearchField,
   registerSearchOpener,
   setMasterKey,
@@ -41,6 +42,22 @@ describe("the keyboard layer", () => {
     uninstall = installKeyboardLayer(actions);
   });
   afterEach(() => uninstall());
+
+  it("jumps to the page whose chip shows the pressed key: D, then 1 to 9 and 0", () => {
+    const pages = Array.from({ length: 11 }, (_, index) => `/page-${index + 1}`);
+    actions.pages = () => pages;
+    const keys = pageShortcutKeys(pages);
+    expect(keys.get("/page-1")).toBe("1");
+    expect(keys.get("/page-10")).toBe("0");
+    expect(keys.has("/page-11")).toBe(false);
+
+    keydown({ code: "Digit0", altKey: true });
+    expect(actions.navigate).toHaveBeenLastCalledWith("/page-10");
+    keydown({ code: "Numpad2", altKey: true });
+    expect(actions.navigate).toHaveBeenLastCalledWith("/page-2");
+    keydown({ code: "KeyD", altKey: true });
+    expect(actions.navigate).toHaveBeenLastCalledWith([...keys].find(([, key]) => key === "D")?.[0]);
+  });
 
   it("defaults the master key to alt with the full QWERTY tab row", () => {
     const { result } = renderHook(() => useMasterKey());

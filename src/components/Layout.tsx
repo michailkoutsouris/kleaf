@@ -33,7 +33,7 @@ import { ariaShortcut } from "@/shared/desktop-contract";
 import { blurHiddenAmounts } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import { installKeyboardLayer, useMacroLabel } from "@/lib/keyboard-macros";
+import { installKeyboardLayer, pageShortcutKeys, useMacroLabel } from "@/lib/keyboard-macros";
 import { getPreference, setPreference } from "@/lib/preferences";
 import {
   DASHBOARD_PATH,
@@ -90,11 +90,8 @@ const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
   stops[Math.max(0, Math.min(stops.length - 1, next))]?.focus();
 };
 
-/** The key that, with the master key, jumps to a sidebar page: D for the dashboard, then 1 to 9 and 0 down the list. */
-const NAV_KEYS = new Map<string, string>([
-  [DASHBOARD_PATH, "D"],
-  ...NAV_MODULES.slice(0, 10).map((item, index): [string, string] => [item.path, String((index + 1) % 10)]),
-]);
+/** The key each sidebar page takes with the master key, as its chip shows it. */
+const NAV_KEYS = pageShortcutKeys(NAV_MODULES.map((item) => item.path));
 
 /**
  * A sidebar link. `active` is worked out by the parent, so React.memo skips

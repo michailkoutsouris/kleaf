@@ -165,9 +165,6 @@ const tabIndexFromCode = (key: MasterKey, code: string): number | null => {
   return index === -1 ? null : index;
 };
 
-/** Dashboard has a dedicated mnemonic shortcut. */
-const DASHBOARD_CODE = "KeyD";
-
 /** master + Backspace = previous-page toggle (tap) / peek (hold). */
 const TOGGLE_CODE = "Backspace";
 
@@ -178,16 +175,16 @@ const SEARCH_CODE = "Slash";
 const PEEK_HOLD_MS = 400;
 
 /**
- * Map a number-row code to its 0-based operations-page index, or null.
- * Digit1→0 … Digit9→8, Digit0→9 (numpad equivalents accepted). Numbering starts
- * at the FIRST operations module (the Dashboard uses its letter instead).
+ * The key each page takes with the master key: D for the dashboard, then 1 to
+ * 9 and 0 down `pages` (the sidebar's modules). The sidebar's chips and the
+ * keyboard layer both read it.
  */
-const navIndexFromCode = (code: string): number | null => {
-  const match = /^(?:Digit|Numpad)([0-9])$/.exec(code);
-  if (!match) return null;
-  const digit = Number(match[1]);
-  return digit === 0 ? 9 : digit - 1;
-};
+export const pageShortcutKeys = (pages: readonly string[]): Map<string, string> =>
+  new Map([[DASHBOARD_PATH, "D"], ...pages.slice(0, 10).map((path, index): [string, string] => [path, String((index + 1) % 10)])]);
+
+/** The page key a code presses: D, or a digit from the number row or the numpad. */
+const pageKeyFromCode = (code: string): string | null =>
+  code === "KeyD" ? "D" : (/^(?:Digit|Numpad)([0-9])$/.exec(code)?.[1] ?? null);
 
 /**
  * A text-entry target where a shortcut keypress must be ignored (so the user
@@ -327,19 +324,13 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
     if (event.repeat || !hasOnlyMasterModifier(getMasterKey(), event)) return;
     if (isTextEntryElement(event.target) || isModalOpen()) return;
 
-    const navIndex = navIndexFromCode(event.code);
-    if (navIndex !== null) {
-      const path = actions.pages()[navIndex];
+    const pageKey = pageKeyFromCode(event.code);
+    if (pageKey !== null) {
+      const path = [...pageShortcutKeys(actions.pages())].find(([, key]) => key === pageKey)?.[0];
       if (path) {
         event.preventDefault();
         actions.navigate(path);
       }
-      return;
-    }
-
-    if (event.code === DASHBOARD_CODE) {
-      event.preventDefault();
-      actions.navigate(DASHBOARD_PATH);
       return;
     }
 
