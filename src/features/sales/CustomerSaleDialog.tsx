@@ -48,6 +48,7 @@ import { formatUnitLabel } from "@/lib/unit-options";
 import { Figure } from "@/components/ui/figure";
 import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
+import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
@@ -166,7 +167,7 @@ const CustomerSaleDialog = ({
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
       setPaymentMethod(sale.paymentMethod);
-      setPaymentStatus(sale.paymentStatus ?? "paid");
+      setPaymentStatus(sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS);
       setPaidAmountInput(
         sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
       );

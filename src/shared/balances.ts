@@ -3,7 +3,7 @@
 // is overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { roundMoney } from "./tax-engine";
-import { agingBucketOf } from "./vocabularies";
+import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS } from "./vocabularies";
 
 const amountOf = (value: unknown, fallback = 0) => {
   const number = Number(value);
@@ -37,13 +37,13 @@ type SaleBalance = { amount: number | null; paidAmount: number | null; paymentSt
 
 /** What a live customer sale still has open (a sale with no payment status was paid at the till). */
 export const saleBalance = (sale: SaleBalance) =>
-  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus ?? "paid");
+  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS);
 
 type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: string | null; status?: string | null; deletedAt: number | null };
 
 /** What a live, not-cancelled purchase order or expense still owes its supplier. */
 export const billBalance = (order: BillBalance) =>
-  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus ?? "unpaid");
+  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
 
 /** Days from a YYYY-MM-DD date to `today` (0 for a future, blank or unreadable date). */
 export function daysOpen(date: string | null, today: string): number {

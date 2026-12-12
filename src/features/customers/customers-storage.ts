@@ -16,7 +16,7 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
     edit[key] !== undefined ? edit[key] : saved?.[key];
   return {
     id,
-    customerType: pick("customerType") ?? "individual",
+    customerType: pick("customerType"),
     fullName: pick("fullName") ?? "",
     companyName: pick("companyName") || undefined,
     taxId: pick("taxId") || undefined,
@@ -27,8 +27,8 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
     city: pick("city") || undefined,
     postalCode: pick("postalCode") || undefined,
     country: pick("country"),
-    customerSegment: pick("customerSegment") ?? "new",
-    preferredContactMethod: pick("preferredContactMethod") ?? "email",
+    customerSegment: pick("customerSegment"),
+    preferredContactMethod: pick("preferredContactMethod"),
     marketingConsent: Boolean(pick("marketingConsent")),
     notes: pick("notes") || undefined,
     priceListId: clearable("priceListId") || undefined,

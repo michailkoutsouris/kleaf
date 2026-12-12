@@ -17,6 +17,7 @@ import { savePayment, type Bill, type PurchaseOrder } from "./purchase-orders-st
 import { formatMoney } from "@/lib/formats";
 import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { errorToast } from "@/lib/errors";
+import { DEFAULT_BILL_PAYMENT_STATUS } from "@/shared/vocabularies";
 
 type BillStatus = Bill["status"];
 
@@ -62,7 +63,7 @@ export function billFromOrder(order: PurchaseOrder): PaymentTarget {
     id: order.id,
     name: order.id,
     amount: order.total,
-    status: order.paymentStatus ?? "unpaid",
+    status: order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS,
     paidAmount: order.paidAmount ?? 0,
   };
 }

@@ -3,6 +3,7 @@ import type { EnumValue } from "@/shared/vocabulary";
 import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
+import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
 
 export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
 
@@ -36,7 +37,7 @@ function personnelArgs(id: string, person: Partial<Personnel>) {
     iscoGroup: person.iscoGroup || undefined,
     department: person.department || undefined,
     employmentType: person.employmentType ?? "full_time",
-    employmentStatus: person.employmentStatus ?? "active",
+    employmentStatus: person.employmentStatus ?? DEFAULT_PERSONNEL_STATUS,
     startDate: person.startDate || undefined,
     endDate: person.endDate || undefined,
     weeklyHours: person.weeklyHours ?? undefined,

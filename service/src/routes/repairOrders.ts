@@ -9,7 +9,7 @@ import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
-import { OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus } from "../../../src/shared/vocabularies";
+import { DEFAULT_REPAIR_ORDER_STATUS, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -308,7 +308,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
     const header = {
       vehicleId: vehicle.publicId,
       customerId: customerPublicId,
-      status: args.status ?? existing?.status ?? "draft",
+      status: args.status ?? existing?.status ?? DEFAULT_REPAIR_ORDER_STATUS,
       openedAt: toOptionalString(args.openedAt) ?? session.today,
       mileageAtService: args.mileageAtService ?? null,
       complaint: toOptionalString(args.complaint),

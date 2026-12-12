@@ -39,6 +39,7 @@ import { CUSTOMER_TYPE, saleBuyerNames } from "@/features/customers/customer-ui"
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
+import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 
 
 interface CustomerSalesReportProps {
@@ -213,7 +214,7 @@ const CustomerSalesReport = ({
       {
         // Filter-only (hidden through initialState.columnVisibility): what is still owed on the sale.
         id: "paymentStatus",
-        accessorFn: (sale) => sale.paymentStatus ?? "paid",
+        accessorFn: (sale) => sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS,
         filterFn: arrIncludesExact,
         meta: {
           label: t("Payment status"),
@@ -236,7 +237,7 @@ const CustomerSalesReport = ({
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : labelValue(t("Outstanding"), formatAmount(owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? "paid")))}
+                    : labelValue(t("Outstanding"), formatAmount(owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS)))}
                 </Badge>
               ) : null}
               <DataTableAmountText>{formatAmount(sale.amount)}</DataTableAmountText>

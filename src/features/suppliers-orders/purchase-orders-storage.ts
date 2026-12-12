@@ -3,6 +3,7 @@ import type { EnumValue } from "@/shared/vocabulary";
 import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
+import { DEFAULT_PURCHASE_ORDER_STATUS } from "@/shared/vocabularies";
 
 /** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
 export type Bill = RpcResult<"pageData.getExpensesPageData">["bills"][number];
@@ -35,7 +36,7 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     ...(bill.id && bill.version != null ? { expectedVersion: bill.version } : {}),
     supplierId: bill.supplierId,
     orderDate: bill.date,
-    status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? "draft",
+    status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? DEFAULT_PURCHASE_ORDER_STATUS,
     shippingCost: 0,
     discountAmount: 0,
     ...(isExpense ? { subtotal: Number(bill.amount) || 0, notes: bill.name?.trim() || undefined } : {}),

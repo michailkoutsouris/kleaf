@@ -10,6 +10,8 @@ import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
+  DEFAULT_BILL_PAYMENT_STATUS,
+  DEFAULT_PURCHASE_ORDER_STATUS,
   PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
   type PaymentMethod,
@@ -128,7 +130,7 @@ async function mapPurchaseOrder(
     supplierName: supplier?.companyName ?? undefined,
     supplierEmail: supplier?.email ?? undefined,
     supplierPhone: supplier?.phone ?? undefined,
-    status: order.status ?? "draft",
+    status: order.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
     orderDate: order.orderDate ?? isoDate(order.createdAt),
     expectedDate: order.expectedDeliveryDate ?? undefined,
     receivedDate: order.receivedDate ?? undefined,
@@ -139,7 +141,7 @@ async function mapPurchaseOrder(
     total: Number(order.totalAmount ?? 0),
     paidAmount: Number(order.paidAmount ?? 0),
     currency: normalizeCurrencyCode(order.currency),
-    paymentStatus: order.paymentStatus ?? "unpaid",
+    paymentStatus: order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS,
     paymentMethod: order.paymentMethod ?? undefined,
     paymentReference: order.paymentReference ?? undefined,
     shippingAddress: order.shippingAddress ?? undefined,
@@ -314,7 +316,7 @@ export const listExpenses = async ({ db }: { db: Db }) => {
           updatedAt: o.updatedAt,
           version: o.version ?? 1,
           kind: o.kind,
-          orderStatus: o.status ?? "draft",
+          orderStatus: o.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
         };
       });
 };
@@ -367,7 +369,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
   if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
   const paymentStatus = paymentStatusOf(input.paymentStatus);
-  const status = input.status ?? "draft";
+  const status = input.status ?? DEFAULT_PURCHASE_ORDER_STATUS;
   const shippingCost = input.shippingCost ?? 0;
   const discountAmount = input.discountAmount ?? 0;
   const now = Date.now();
@@ -431,7 +433,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
           kind,
           supplierId: String(args.supplierId),
           locationId: args.locationId,
-          status: args.status ?? "draft",
+          status: args.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
           orderDate: toOptionalString(args.orderDate) ?? session.today,
           expectedDate: toOptionalString(args.expectedDate),
           notes: toOptionalString(args.notes),
@@ -553,7 +555,7 @@ async function assertOrderStatusChange(
   next: string,
   totalAmount: number,
 ) {
-  assertStatusChange(PURCHASE_ORDER_MACHINE, order ? (order.status ?? "draft") : null, next, "purchase order");
+  assertStatusChange(PURCHASE_ORDER_MACHINE, order ? (order.status ?? DEFAULT_PURCHASE_ORDER_STATUS) : null, next, "purchase order");
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&

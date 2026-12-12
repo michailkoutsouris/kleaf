@@ -51,7 +51,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
-import { CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
 
@@ -158,7 +158,7 @@ const PurchaseOrderDialog = ({
     setSupplierId(fullOrder ? String(fullOrder.supplierId) : "");
     setOrderDate(fullOrder ? fullOrder.orderDate : businessToday(timeZone));
     setExpectedDate(fullOrder?.expectedDate || "");
-    setStatus(fullOrder?.status ?? "draft");
+    setStatus(fullOrder?.status ?? DEFAULT_PURCHASE_ORDER_STATUS);
     setCurrency(fullOrder?.currency || organizationCurrency);
     setShippingCost(String(fullOrder?.shippingCost || 0));
     setDiscountAmount(String(fullOrder?.discountAmount || 0));

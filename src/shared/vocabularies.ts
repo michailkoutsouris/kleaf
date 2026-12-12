@@ -23,6 +23,8 @@ export const REPAIR_ORDER_STATUSES = defineEnum({
   cancelled: { label: "Cancelled", tone: "danger" },
 });
 export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
+/** A new repair order's status, and what a stored blank reads as. */
+export const DEFAULT_REPAIR_ORDER_STATUS: RepairOrderStatus = "draft";
 
 const RO_PLAIN = ["draft", "estimate", "approved", "in_progress", "awaiting_parts", "cancelled"] as const;
 /** Completing takes the parts from stock and invoicing makes the sale: neither is a plain status change. An invoiced order is final. */
@@ -76,6 +78,8 @@ export const LISTING_STATUSES = defineEnum({
   withdrawn: { label: "Withdrawn", tone: "neutral" },
 });
 export type ListingStatus = EnumValue<typeof LISTING_STATUSES>;
+/** A new listing's status. */
+export const DEFAULT_LISTING_STATUS: ListingStatus = "draft";
 
 const LISTING_PLAIN = ["draft", "available", "reserved", "withdrawn"] as const;
 /** A sale takes the buyer, the price and the payment: only selling reaches "sold", which is final. */
@@ -95,6 +99,8 @@ export const RENTAL_STATUSES = defineEnum({
   overdue: { label: "Overdue", tone: "warning" },
 });
 export type RentalStatus = EnumValue<typeof RENTAL_STATUSES>;
+/** A new rental's status. */
+export const DEFAULT_RENTAL_STATUS: RentalStatus = "reserved";
 
 const RENTAL_PLAIN = ["reserved", "active", "cancelled", "overdue"] as const;
 /** Returning the vehicle takes the mileage and the final amount: only it reaches "completed", which is final. */
@@ -116,6 +122,8 @@ export const RENTAL_PAYMENT_STATUSES = defineEnum({
   paid: { label: "Paid" },
   refunded: { label: "Refunded" },
 });
+/** A new rental's payment status. */
+export const DEFAULT_RENTAL_PAYMENT_STATUS: EnumValue<typeof RENTAL_PAYMENT_STATUSES> = "unpaid";
 
 export const VEHICLE_OWNERSHIPS = defineEnum({
   customer: { label: "Customer-owned" },
@@ -169,6 +177,8 @@ export const PURCHASE_ORDER_STATUSES = defineEnum({
   closed: { label: "Closed", tone: "neutral" },
 });
 export type PurchaseOrderStatus = EnumValue<typeof PURCHASE_ORDER_STATUSES>;
+/** A new purchase order's status, and what a stored blank reads as. */
+export const DEFAULT_PURCHASE_ORDER_STATUS: PurchaseOrderStatus = "draft";
 
 /** Receiving sets "partial" and "received" so quantities and status agree; cancelled and closed orders are final. */
 export const PURCHASE_ORDER_MACHINE: StatusMachine<PurchaseOrderStatus> = {
@@ -216,6 +226,12 @@ export const PAYMENT_STATUSES = defineEnum({
   paid: { label: "Paid", tone: "success" },
 });
 export type PaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
+/**
+ * What a blank payment status reads as: a customer sale with none was paid at
+ * the till; a purchase order or expense with none is still owed.
+ */
+export const DEFAULT_SALE_PAYMENT_STATUS: PaymentStatus = "paid";
+export const DEFAULT_BILL_PAYMENT_STATUS: PaymentStatus = "unpaid";
 /** The payment statuses that still owe money. */
 export const OWING_PAYMENT_STATUSES: readonly PaymentStatus[] = ["unpaid", "partial"];
 
@@ -267,6 +283,8 @@ export const QUOTE_STATUSES = defineEnum({
   declined: { label: "Declined", tone: "danger" },
 });
 export type QuoteStatus = EnumValue<typeof QUOTE_STATUSES>;
+/** A new quote's status. */
+export const DEFAULT_QUOTE_STATUS: QuoteStatus = "draft";
 
 const QUOTE_PLAIN = ["draft", "sent", "declined"] as const;
 /** Accepting a quote makes its sale: only that reaches "accepted", which is final. */
@@ -318,7 +336,7 @@ export const CONTACT_METHODS = ["email", "phone", "sms"] as const;
 export type ContactMethod = (typeof CONTACT_METHODS)[number];
 
 /** What a new customer starts with (the country is the business's own). */
-export const CUSTOMER_DEFAULTS = { customerType: "individual", preferredContactMethod: "email", marketingConsent: false } as const;
+export const CUSTOMER_DEFAULTS = { customerType: "individual", customerSegment: "new", preferredContactMethod: "email", marketingConsent: false } as const;
 
 export const LEAD_STAGES = defineEnum({
   new: { label: "New", tone: "neutral" },
@@ -406,6 +424,8 @@ export const PERSONNEL_STATUSES = defineEnum({
   on_leave: { label: "On leave", tone: "warning" },
   offboarded: { label: "Offboarded", tone: "neutral" },
 });
+/** A new staff member's status. */
+export const DEFAULT_PERSONNEL_STATUS: EnumValue<typeof PERSONNEL_STATUSES> = "active";
 
 export const PERSONNEL_PAY_TYPES = defineEnum({
   salary: { label: "Salary" },

@@ -5,6 +5,7 @@ import {
   normalizePublicId,
 } from "../lib/publicIds";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
+import { CUSTOMER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
@@ -24,15 +25,15 @@ function customerResponse(row: Customer) {
   return {
     ...row,
     id: row.publicId,
-    customerType: row.customerType ?? "individual",
+    customerType: row.customerType ?? CUSTOMER_DEFAULTS.customerType,
     avatarUrl: fileUrl(row.avatarKey),
     // Not recorded: the day the customer was added.
     customerSince: row.customerSince ?? new Date(row.createdAt).toISOString(),
     totalPurchases: row.totalPurchases ?? 0,
     totalVisits: row.totalVisits ?? 0,
     averagePurchaseValue: row.averagePurchaseValue ?? 0,
-    customerSegment: row.customerSegment ?? "new",
-    preferredContactMethod: row.preferredContactMethod ?? "email",
+    customerSegment: row.customerSegment ?? CUSTOMER_DEFAULTS.customerSegment,
+    preferredContactMethod: row.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
     marketingConsent: Boolean(row.marketingConsent),
   };
 }
@@ -71,8 +72,8 @@ export function customerFields(
     postalCode: args.postalCode?.trim() || null,
     // A converted lead takes the business country, which a business may not have.
     country: countryRequired ? toRequiredAlpha3Country(args.country, "Customer country") : normalizeCountryToAlpha3(args.country ?? "") ?? null,
-    customerSegment: args.customerSegment ?? "new",
-    preferredContactMethod: args.preferredContactMethod ?? "email",
+    customerSegment: args.customerSegment ?? CUSTOMER_DEFAULTS.customerSegment,
+    preferredContactMethod: args.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
     marketingConsent: Boolean(args.marketingConsent),
     notes: args.notes?.trim() || null,
     creditLimit:

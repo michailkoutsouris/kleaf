@@ -34,6 +34,7 @@ import { maxLengths, personnelSchema } from "@/lib/validation";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "./personnel-ui";
 import { errorToast } from "@/lib/errors";
 import { numberOrUndefined } from "@/lib/formats";
+import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
 
 const MAX = maxLengths(personnelSchema);
 
@@ -97,7 +98,7 @@ const PersonnelDialog = ({
     setDepartment(personnel?.department ?? "");
     setLocationId(personnel?.locationId ?? "");
     setEmploymentType(personnel?.employmentType ?? "full_time");
-    setEmploymentStatus(personnel?.employmentStatus ?? "active");
+    setEmploymentStatus(personnel?.employmentStatus ?? DEFAULT_PERSONNEL_STATUS);
     setStartDate(personnel?.startDate ?? "");
     setEndDate(personnel?.endDate ?? "");
     setPayType(personnel?.payType ?? "");

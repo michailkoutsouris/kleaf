@@ -30,7 +30,7 @@ import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } fr
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
-import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
+import { DEFAULT_SALE_PAYMENT_STATUS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
@@ -246,7 +246,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     (existing.saleDate ?? "") !== a.saleDate ||
     Number(existing.amount ?? 0) !== a.amount ||
     existing.paymentMethod !== a.paymentMethod ||
-    (existing.paymentStatus ?? "paid") !== a.paymentStatus ||
+    (existing.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS) !== a.paymentStatus ||
     Number(existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
     (existing.notes ?? undefined) !== a.notes
   )
@@ -504,7 +504,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         netAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.netAmount ?? i.lineTotal ?? 0), 0)),
         taxAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.taxAmount ?? 0), 0)),
         paymentMethod: sale.paymentMethod,
-        paymentStatus: (sale.paymentStatus ?? "paid") as PaymentStatus,
+        paymentStatus: sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS,
         paidAmount: Number(sale.paidAmount ?? sale.amount ?? 0),
         notes: sale.notes ?? undefined,
         sourceType: sale.sourceType ?? undefined,

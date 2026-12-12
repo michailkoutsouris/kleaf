@@ -6,7 +6,7 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { LISTING_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { DEFAULT_LISTING_STATUS, LISTING_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
 import { logEntityActivity } from "../local/activity";
@@ -80,7 +80,7 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
     const existing = requestedPublicId ? await findForUpsert(tx, vehicleSalesListings, requestedPublicId, expectedVersion) : null;
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
-    const listingStatus = args.listingStatus ?? existing?.listingStatus ?? "draft";
+    const listingStatus = args.listingStatus ?? existing?.listingStatus ?? DEFAULT_LISTING_STATUS;
     const publicId = existing?.publicId ?? requestedPublicId ?? allocatePublicId(tx, "vehicleSalesListings");
     const payload = {
       // An edit that leaves the tax group out keeps the listing's.

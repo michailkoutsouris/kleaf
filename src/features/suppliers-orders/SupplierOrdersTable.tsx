@@ -15,6 +15,7 @@ import { ZeroState } from "@/components/ui/state";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { PurchaseOrder } from "./purchase-orders-storage";
+import { DEFAULT_BILL_PAYMENT_STATUS } from "@/shared/vocabularies";
 
 /** What a supplier's orders come to: every order but the cancelled ones. */
 export const purchaseVolume = (orders: PurchaseOrder[]) =>
@@ -62,7 +63,7 @@ export function SupplierOrdersTable({
       {
         id: "payment",
         accessorKey: "paymentStatus",
-        cell: ({ row }) => <BillStatusBadge status={row.original.paymentStatus ?? "unpaid"} />,
+        cell: ({ row }) => <BillStatusBadge status={row.original.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS} />,
         meta: { label: t("Payment") },
       },
       {

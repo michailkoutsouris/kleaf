@@ -201,7 +201,7 @@ export const customerSales = sqliteTable(
     saleDate: text(),
     amount: money(),
     paymentMethod: text().$type<PaymentMethod>().notNull(),
-    paymentStatus: text(),
+    paymentStatus: text().$type<PaymentStatus>(),
     paidAmount: money(),
     notes: text(),
     // The record that made the sale by itself (quote, repair_order, rental_agreement,

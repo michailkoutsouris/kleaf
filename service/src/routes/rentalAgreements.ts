@@ -8,7 +8,7 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { RENTAL_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { DEFAULT_RENTAL_PAYMENT_STATUS, DEFAULT_RENTAL_STATUS, RENTAL_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -135,8 +135,8 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
       dailyRate,
       depositAmount: args.depositAmount ?? null,
       ...taxes,
-      paymentStatus: args.paymentStatus ?? "unpaid",
-      agreementStatus: args.agreementStatus ?? currentStatus ?? "reserved",
+      paymentStatus: args.paymentStatus ?? DEFAULT_RENTAL_PAYMENT_STATUS,
+      agreementStatus: args.agreementStatus ?? currentStatus ?? DEFAULT_RENTAL_STATUS,
       pickupLocation: toOptionalString(args.pickupLocation),
       returnLocation: toOptionalString(args.returnLocation),
       damageNotes: toOptionalString(args.damageNotes),

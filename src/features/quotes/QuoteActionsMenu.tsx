@@ -3,6 +3,7 @@ import { CheckCircleIcon, ProhibitIcon, PaperPlaneRightIcon } from "@/components
 import { t } from "@/lib/i18n";
 import { type QuoteRecord } from "./quotes-storage";
 import { isQuoteOpen } from "./quote-status";
+import { DEFAULT_QUOTE_STATUS } from "@/shared/vocabularies";
 
 
 export type QuoteHandlers = {
@@ -13,7 +14,7 @@ export type QuoteHandlers = {
 
 /** A quote's lifecycle actions, for its row's menu and its detail dialog's Actions. */
 export function quoteLifecycle(quote: QuoteRecord | null, { onSend, onAccept, onDecline }: QuoteHandlers) {
-  const status = quote?.status ?? "draft";
+  const status = quote?.status ?? DEFAULT_QUOTE_STATUS;
   const editable = isQuoteOpen(status);
 
   // Every lifecycle action stays visible in its natural order; unavailable ones
