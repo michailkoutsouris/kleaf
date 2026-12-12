@@ -18,7 +18,7 @@ import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
-import { followUpState, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { CONVERTED_LEAD_CONTACT_METHOD, followUpState, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
@@ -261,7 +261,7 @@ const convertLead = defineHandler("crm.convertLead", async ({ pool, session, arg
           phone: lead.phone,
           email: lead.email,
           country: (await readSettings(tx)).countryCode,
-          preferredContactMethod: "phone",
+          preferredContactMethod: CONVERTED_LEAD_CONTACT_METHOD,
         }, { countryRequired: false, businessCountry: session.businessCountry }));
         customerId = created.publicId;
       }

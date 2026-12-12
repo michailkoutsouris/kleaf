@@ -378,6 +378,8 @@ export type ContactMethod = EnumValue<typeof CONTACT_METHODS>;
 
 /** What a new customer starts with (the country is the business's own). */
 export const CUSTOMER_DEFAULTS = { customerType: "individual", customerSegment: "new", preferredContactMethod: "email", marketingConsent: false } as const;
+/** How a customer made from a lead prefers to be contacted (a lead is usually phoned); open question: CUSTOMER_DEFAULTS' instead? */
+export const CONVERTED_LEAD_CONTACT_METHOD = "phone" as const;
 
 export const LEAD_STAGES = defineEnum({
   new: { label: "New", tone: "neutral" },
