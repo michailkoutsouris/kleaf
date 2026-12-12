@@ -47,6 +47,20 @@ describe("recurring expenses", () => {
     expect(await call(service, "recurringExpenses.listRecurringExpenses")).toEqual([]);
   });
 
+  it("keep their supplier: the supplier cannot be deleted while one names it", async () => {
+    const { service } = await freshBusinessFile();
+    const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Landlord" });
+    const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, supplierId: supplier.id });
+
+    await expect(mutate(service, "suppliers.deleteSupplier", { id: supplier.id, cascade: true })).rejects.toMatchObject({
+      status: 409,
+      code: "DELETE_BLOCKED",
+      details: { manual: [{ key: "recurring_expenses", label: "Recurring expense", kind: "manual", count: 1 }] },
+    });
+    await mutate(service, "recurringExpenses.deleteRecurringExpense", { id: expense.id });
+    expect(await mutate(service, "suppliers.deleteSupplier", { id: supplier.id })).toEqual({ success: true });
+  });
+
   it("post a due one: one expense dated on its due date, and the next due date moved on by its cadence", async () => {
     const { service } = await freshBusinessFile();
     const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });

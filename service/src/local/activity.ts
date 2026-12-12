@@ -33,6 +33,7 @@ import {
   OPEN_RENTAL_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
+  QUOTE_MACHINE,
   RENTAL_MACHINE,
   REPAIR_ORDER_MACHINE,
   UPCOMING_APPOINTMENT_STATUSES,
@@ -71,6 +72,8 @@ const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}
 const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
 /** A listing not yet sold: a sold one is the buyer's history and never blocks its vehicle. */
 const LISTING_UNSOLD = `listing_status NOT IN ${inList(actionStatuses(LISTING_MACHINE))}`;
+/** A quote not yet accepted: even a declined one may be reopened and converted, so its lines still matter. */
+const QUOTE_UNACCEPTED = `status NOT IN ${inList(actionStatuses(QUOTE_MACHINE))}`;
 
 export type { ActivityAction };
 
@@ -234,6 +237,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "service_appointments", column: "vehicle_id", label: "Appointment" },
       { table: "vehicle_sales_listings", column: "vehicle_id", label: "Vehicle sale" },
       { table: "rental_agreements", column: "vehicle_id", label: "Rental" },
+      { table: "vehicle_check_ins", column: "vehicle_id", label: "Check-in entry" },
     ],
     cascadeRefs: [],
     deleteBlockers: [
@@ -281,6 +285,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "inventory_items", column: "primary_supplier_id", label: "Inventory item" },
       { table: "inventory_item_suppliers", column: "supplier_id", label: "Item link" },
       { table: "product_service_suppliers", column: "supplier_id", label: "Catalog product link" },
+      { table: "recurring_expenses", column: "supplier_id", label: "Recurring expense" },
     ],
     cascadeRefs: [{ table: "inventory_supplier_contacts", column: "supplier_id" }],
     deleteBlockers: [
@@ -307,6 +312,14 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           table: "purchase_orders",
           where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_OPEN}`,
           cascade: { op: "delete" },
+        },
+        // Each expense it posts names the supplier, so the owner moves or ends it first.
+        {
+          key: "recurring_expenses",
+          label: "Recurring expense",
+          kind: "manual",
+          table: "recurring_expenses",
+          where: "supplier_id = $1 AND deleted_at IS NULL",
         },
     ],
   },
@@ -465,6 +478,9 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "customer_sale_items", column: "product_service_id", label: "Sale line" },
       { table: "repair_order_items", column: "product_service_id", label: "Repair line" },
       { table: "product_service_bundle_components", column: "child_product_service_id", label: "Bundle" },
+      { table: "customer_sale_item_stock_impacts", column: "source_product_service_id", label: "Sale stock impact" },
+      { table: "price_list_items", column: "catalog_item_id", label: "Price list tier" },
+      { table: "quote_items", column: "catalog_item_id", label: "Quote" },
     ],
     cascadeRefs: [
       { table: "product_inventory_components", column: "product_service_id" },
@@ -509,6 +525,14 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           table: "price_list_items",
           where: "catalog_item_id = $1 AND deleted_at IS NULL",
           cascade: { op: "delete" },
+        },
+        // A quote converts its lines into a sale, so they keep their item until it is accepted.
+        {
+          key: "quote_lines",
+          label: "Quote",
+          kind: "manual",
+          table: "quote_items",
+          where: `catalog_item_id = $1 AND deleted_at IS NULL AND quote_id IN (SELECT public_id FROM quotes WHERE deleted_at IS NULL AND ${QUOTE_UNACCEPTED})`,
         },
     ],
   },
@@ -583,6 +607,10 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "purchase_order_items", column: "inventory_item_id", label: "Order line" },
       { table: "repair_order_items", column: "inventory_item_id", label: "Repair line" },
       { table: "product_inventory_components", column: "inventory_item_id", label: "Product component" },
+      { table: "inventory_serials", column: "inventory_item_id", label: "Serial register entry" },
+      { table: "inventory_lots", column: "inventory_item_id", label: "Lot register entry" },
+      { table: "inventory_stock_count_items", column: "inventory_item_id", label: "Stock count" },
+      { table: "purchase_order_receipt_items", column: "inventory_item_id", label: "Receipt" },
     ],
     cascadeRefs: [
       { table: "inventory_item_suppliers", column: "inventory_item_id" },

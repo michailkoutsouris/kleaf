@@ -33,6 +33,19 @@ async function quotesFile(setup?: { country: string }) {
   return { ...file, customer, consulting };
 }
 
+describe("a quoted catalog item", () => {
+  it("cannot be deleted while a quote not yet accepted lists it", async () => {
+    const { service, customer, consulting } = await quotesFile();
+    await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }],
+    });
+    const analysis = await call(service, "entities.deleteAnalyze", { entityType: "product_service", id: consulting.id });
+    expect(analysis).toMatchObject({ manual: [{ key: "quote_lines", label: "Quote", kind: "manual", count: 1 }], canDelete: false, canCascade: false });
+    await expect(mutate(service, "catalog.deleteCatalogItem", { id: consulting.id })).rejects.toMatchObject({ status: 409, code: "DELETE_BLOCKED" });
+  });
+});
+
 describe("a quote from draft to sale", () => {
   it("drafts, edits, sends and converts a quote into one customer sale, then locks it", async () => {
     const { service, customer, consulting } = await quotesFile();

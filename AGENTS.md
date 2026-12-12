@@ -584,7 +584,11 @@ later browser view are thin adapters over it. Its interface is
   blocks undoing its creation (`blockRefs`, `selfBlock`), the owned rows that
   go and come back with it (`cascadeRefs`, `replacedChildren`,
   `snapshotLines`) and its delete guard (`deleteBlockers`, run by
-  `src/local/deleteGuard.ts`). An entity whose undo is more than restoring its
+  `src/local/deleteGuard.ts`). `service/tests/entity-refs.test.ts` checks
+  that every column naming a customer, vehicle, supplier, category, location,
+  price list, catalog item, inventory item or staff member is in that entity's
+  `blockRefs` or `cascadeRefs`: a new reference column fails it until it is
+  declared. An entity whose undo is more than restoring its
   row says so on its descriptor too: `undo` (`sale`, `numbered`,
   `compensateStock`), `recheck` (its handler's own check on the record an undo
   brings back: an appointment's staff slot) and `unique` (an index an undo can
