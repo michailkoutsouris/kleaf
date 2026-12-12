@@ -2,6 +2,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { relatedListPreset } from "@/components/ui/data-table/related";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
   DataTableExpandButton,
@@ -27,7 +28,7 @@ import {
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
 import { TableBody, TableCell, TableRow } from "@/components/ui/table";
-import { formatDate, useDisplayMemo } from "@/lib/formats";
+import { formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { recordNote } from "@/lib/record-source";
@@ -36,7 +37,6 @@ import { pickWording } from "@/shared/tax-engine";
 import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
-import { useBusinessCurrency } from "@/context/BusinessContext";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
@@ -51,7 +51,19 @@ interface CustomerSalesReportProps {
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
   /** The row's menu of rarer actions (SaleActionsMenu). */
   moreActions?: (sale: CustomerSaleRecord) => ReactNode;
+  /** One customer's sales (relatedListPreset): no customer columns, no toolbar. */
+  related?: boolean;
+  /** The line shown when there are no rows (a related list). */
+  emptyLabel?: string;
+  /** The first read is running: skeleton rows under the header. */
+  loading?: boolean;
+  /** The read failed and there is nothing to show. */
+  error?: ReactNode;
+  onRetry?: () => void;
 }
+
+/** A sale's amount in the currency it was made in. */
+const money = (sale: CustomerSaleRecord, amount: number | null | undefined) => formatMoney(amount, sale.currency);
 
 const customerTypeOf = (customer: Customer | undefined) =>
   customer ? (customer.customerType === "business" ? "business" : "individual") : "";
@@ -63,8 +75,12 @@ const CustomerSalesReport = ({
   onEditSale,
   onSendForInvoicing,
   moreActions,
+  related = false,
+  emptyLabel,
+  loading,
+  error,
+  onRetry,
 }: CustomerSalesReportProps) => {
-  const { formatAmount } = useBusinessCurrency();
   const language = useLanguage();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();
@@ -231,10 +247,10 @@ const CustomerSalesReport = ({
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : labelValue(t("Outstanding"), formatAmount(owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS)))}
+                    : labelValue(t("Outstanding"), money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS)))}
                 </Badge>
               ) : null}
-              <DataTableAmountText>{formatAmount(sale.amount)}</DataTableAmountText>
+              <DataTableAmountText>{money(sale, sale.amount)}</DataTableAmountText>
             </div>
           );
         },
@@ -319,9 +335,9 @@ const CustomerSalesReport = ({
     onEditSale,
     moreActions,
     onSendForInvoicing,
-    formatAmount,
   ]);
 
+  const preset = relatedListPreset(related, ["customer", "type"], { paymentStatus: false, type: false, items: false });
   const table = useDataTable({
     data: sales,
     columns,
@@ -329,7 +345,7 @@ const CustomerSalesReport = ({
     initialState: {
       sorting: [{ id: "date", desc: true }],
       // The buyer's type and the line count are a click away, under Columns.
-      columnVisibility: { paymentStatus: false, type: false, items: false },
+      columnVisibility: preset.columnVisibility,
     },
     getRowCanExpand: (row) => Boolean(row.original.items?.length),
   });
@@ -337,8 +353,10 @@ const CustomerSalesReport = ({
   return (
     <DataTable
       table={table}
-     
-      emptyContent={t("No sales match your filters")}
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+      emptyContent={emptyLabel ?? t("No sales match your filters")}
       pendingRowIds={pendingRowIds}
       renderExpandedRow={(sale) => (
         <DataTableExpandedPanel
@@ -378,17 +396,17 @@ const CustomerSalesReport = ({
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatAmount(item.unitPrice)}
+                      {money(sale, item.unitPrice)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatAmount(item.discountAmount ?? 0)}
+                      {money(sale, item.discountAmount ?? 0)}
                     </DataTableAmountText>
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatAmount(item.taxAmount ?? 0)}
+                      {money(sale, item.taxAmount ?? 0)}
                     </DataTableAmountText>
                     {item.taxes?.length ? (
                       <DataTableSecondaryText>
@@ -403,7 +421,7 @@ const CustomerSalesReport = ({
                   </TableCell>
                   <TableCell align="right">
                     <DataTableAmountText>
-                      {formatAmount(item.lineTotal)}
+                      {money(sale, item.lineTotal)}
                     </DataTableAmountText>
                   </TableCell>
                 </TableRow>
@@ -413,7 +431,7 @@ const CustomerSalesReport = ({
         </DataTableExpandedPanel>
       )}
     >
-      <DataTableToolbar table={table} exportName="sales" />
+      {preset.toolbar ? <DataTableToolbar table={table} exportName="sales" /> : null}
     </DataTable>
   );
 };

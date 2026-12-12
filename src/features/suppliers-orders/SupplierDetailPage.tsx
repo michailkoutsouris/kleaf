@@ -8,7 +8,8 @@ import { pageState, ServicePageShell } from "@/components/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
-import { purchaseVolume, SupplierOrdersTable } from "./SupplierOrdersTable";
+import PurchaseOrdersTable from "./PurchaseOrdersTable";
+import { purchaseVolume } from "./purchase-order-ui";
 import {
   SupplierRating,
   SupplierTypeBadge,
@@ -34,7 +35,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useBusiness } from "@/context/BusinessContext";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { CHART_DAY, formatDate, formatMoney, formatTimeAgo, formatTotalsByCurrency, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { dayTotals } from "@/lib/metric-series";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { taxIdLabel } from "@/lib/tax-id-warning";
@@ -60,7 +61,7 @@ const SupplierDetailPage = () => {
   const supplierRead = useRpcQuery(api.suppliers.getSupplier, { id: parsedSupplierId }, { enabled: hasValidSupplierId });
   const supplierQueryData = supplierRead.data;
 
-  const { data: ordersQueryData } =
+  const { data: ordersQueryData, isError: ordersFailed, refetch: reloadOrders } =
     useRpcQuery(
       api.purchaseOrders.listPurchaseOrders,
       { supplierId: parsedSupplierId },
@@ -90,7 +91,7 @@ const SupplierDetailPage = () => {
       orders.filter((order) => ACTIVE_PURCHASE_ORDER_STATUSES.includes(order.status)),
     [orders],
   );
-  const totalOrderValue = useMemo(() => purchaseVolume(orders), [orders]);
+  const totalOrderValue = useMemo(() => purchaseVolume(orders, supplier?.currency ?? null), [orders, supplier?.currency]);
   const pendingValue = useMemo(
     () => openOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0),
     [openOrders],
@@ -220,7 +221,7 @@ const SupplierDetailPage = () => {
               />
               <MetricTile
                 title={t("Purchase volume")}
-                value={formatMoney(totalOrderValue, supplierCurrency)}
+                value={formatTotalsByCurrency(totalOrderValue, supplierCurrency ?? null)}
                 icon={ShoppingCartIcon}
               />
               <MetricTile
@@ -253,10 +254,14 @@ const SupplierDetailPage = () => {
 
             {/* Its orders on the page: no dialog between the supplier and them. */}
             <PageSection title={t("Purchase orders")}>
-              <SupplierOrdersTable
+              <PurchaseOrdersTable
+                related
                 orders={orders}
-                supplierCurrency={supplierCurrency}
-                loading={ordersQueryData === undefined}
+                suppliers={[supplier]}
+                loading={ordersQueryData === undefined && !ordersFailed}
+                error={ordersFailed && ordersQueryData === undefined ? t("Couldn't load data") : undefined}
+                onRetry={() => void reloadOrders()}
+                emptyLabel={t("No purchase orders yet")}
               />
             </PageSection>
 

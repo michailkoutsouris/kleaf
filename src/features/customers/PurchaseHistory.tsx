@@ -1,87 +1,41 @@
 import { useCustomerSales } from "./customer-data";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import type { Customer } from "./customers-storage";
-import { recordNote } from "@/lib/record-source";
+import CustomerSalesReport from "@/features/sales/CustomerSalesReport";
+import { Figure } from "@/components/ui/figure";
+import { HistoryDialog } from "@/components/ui/history-dialog";
+import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  DataTableDateText,
-  DataTableSecondaryText,
-} from "@/components/ui/data-table-content";
-import { ShoppingCartIcon } from "@/components/ui/phosphor-icons";
-import { TableSkeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/ui/state";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatDate } from "@/lib/formats";
-import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { customerDisplayName } from "@/shared/customer-name";
 
 /** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
 export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+  const { currencyCode } = useBusinessCurrency();
+  const { data: sales, isPending, isError, refetch } = useCustomerSales(customer?.id ?? "", { enabled: customer !== null });
   return (
-    <FormDialogShell showsMoney open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer ? customerDisplayName(customer) : undefined}>
-      {customer ? <PurchaseHistory customerId={customer.id} /> : null}
-      <FormDialogFooter cancel="Close" />
-    </FormDialogShell>
+    <HistoryDialog
+      open={customer !== null}
+      onClose={onClose}
+      title={t("Purchase History")}
+      description={customer ? customerDisplayName(customer) : undefined}
+      facts={
+        sales?.length
+          ? [
+              { label: t("Sales"), value: <Figure>{formatNumber(sales.length)}</Figure> },
+              { label: t("Total"), value: <Figure>{formatTotalsByCurrency(sales, currencyCode)}</Figure> },
+            ]
+          : undefined
+      }
+    >
+      <CustomerSalesReport
+        related
+        customers={customer ? [customer] : []}
+        sales={sales ?? []}
+        loading={isPending}
+        error={isError && sales === undefined ? t("Couldn't load data") : undefined}
+        onRetry={() => void refetch()}
+        emptyLabel={t("No purchase history found for this customer")}
+      />
+    </HistoryDialog>
   );
 }
-
-export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
-  const { formatAmount } = useBusinessCurrency();
-  const { data, isPending: loading } = useCustomerSales(customerId);
-  const sales = data ?? [];
-
-  if (loading) {
-    return (
-      <TableSkeleton rows={4} columns={4} />
-    );
-  }
-
-  if (sales.length === 0) {
-    return (
-      <EmptyState
-        icon={<ShoppingCartIcon />}
-        title={t("No purchase history found for this customer")}
-        description={t("Sales will appear here once linked to this customer")}
-      />
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div>
-        <Table>
-          <TableBody>
-            {sales.map((sale) => {
-              const saleNotes = recordNote(sale);
-
-              return (
-                <TableRow key={sale.id}>
-                  <TableCell className="pl-0 align-top">
-                    <DataTableDateText>{formatDate(sale.date)}</DataTableDateText>
-                    {saleNotes ? (
-                      <DataTableSecondaryText className="mt-0.5 overflow-visible whitespace-pre-wrap break-words text-foreground/72">
-                        {saleNotes}
-                      </DataTableSecondaryText>
-                    ) : null}
-                  </TableCell>
-                  <TableCell align="right" className="align-top">
-                    {formatAmount(sale.amount)}
-                  </TableCell>
-                  <TableCell className="capitalize align-top pr-0">
-                    {PAYMENT_METHOD.label(sale.paymentMethod) || t("N/A")}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  );
-};

@@ -7,6 +7,7 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { CheckCircleIcon, InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { relatedListPreset } from "@/components/ui/data-table/related";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -35,7 +36,7 @@ import {
 import {
   REPAIR_ORDER_STATUS,
 } from "./vehicle-ui";
-import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, vehicleSearchFields, VEHICLE_COLUMNS } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useStatusChange } from "@/hooks/use-status-change";
@@ -210,7 +211,7 @@ const RepairOrdersTable = ({
     [actingId, act, onEdit, sendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
   );
 
-  const preset = vehicleListPreset(related);
+  const preset = relatedListPreset(related, VEHICLE_COLUMNS);
   const table = useDataTable({
     data: repairOrders,
     columns,

@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { relatedListPreset } from "@/components/ui/data-table/related";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableExpandButton, DataTableExpandedPanel } from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -35,8 +36,13 @@ import { useEventCallback } from "@/hooks/use-event-callback";
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
   suppliers: InventorySupplier[];
-  onEdit: (order: PurchaseOrder) => void;
-  onReceive: (order: PurchaseOrder) => void;
+  /** Editing and receiving open the owner's dialogs; without them the list is read-only (a related list in a dialog or on the supplier's page). */
+  onEdit?: (order: PurchaseOrder) => void;
+  onReceive?: (order: PurchaseOrder) => void;
+  /** One supplier's orders (relatedListPreset): no supplier column, no toolbar. */
+  related?: boolean;
+  /** The line shown when there are no rows (a related list). */
+  emptyLabel?: string;
   /** The first load is running: skeleton rows under the real header. */
   loading?: boolean;
   /** The load failed and there is nothing to show. */
@@ -96,7 +102,10 @@ const PurchaseOrdersTable = ({
   error,
   onRetry,
   filterRequest,
+  related = false,
+  emptyLabel,
 }: PurchaseOrdersTableProps) => {
+  const readOnly = !onEdit || !onReceive;
   const [deletingOrder, setDeletingOrder] = useState<PurchaseOrder | null>(
     null,
   );
@@ -196,7 +205,7 @@ const PurchaseOrdersTable = ({
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = useEventCallback((order: PurchaseOrder) => {
     setDetailId(null);
-    onReceive(order);
+    onReceive?.(order);
   });
 
   // What an order's row menu and its detail dialog's Actions offer.
@@ -312,28 +321,34 @@ const PurchaseOrdersTable = ({
       },
       // Three at most: the frequent one (receiving), editing, and the
       // menu that holds every other step. A click on the row views it.
-      rowActionsColumn<PurchaseOrder>(
-        (order) => (
-          <>
-            <IconActionButton
-              aria-label={t("Receive items")}
-              disabled={!canReceive(order)}
-              onClick={() => openReceive(order)}
-            >
-              <PackageIcon />
-            </IconActionButton>
-            <IconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit(order)}>
-              <PencilIcon />
-            </IconActionButton>
-            <PurchaseOrderActionsMenu order={order} busy={busyId !== null} {...actionOptionsFor(order)} />
-          </>
-        ),
-        { buttons: 3 },
-      ),
+      ...(readOnly
+        ? []
+        : [
+            rowActionsColumn<PurchaseOrder>(
+              (order) => (
+                <>
+                  <IconActionButton
+                    aria-label={t("Receive items")}
+                    disabled={!canReceive(order)}
+                    onClick={() => openReceive(order)}
+                  >
+                    <PackageIcon />
+                  </IconActionButton>
+                  <IconActionButton aria-label={t("Edit")} disabled={!canEdit(order)} onClick={() => onEdit?.(order)}>
+                    <PencilIcon />
+                  </IconActionButton>
+                  <PurchaseOrderActionsMenu order={order} busy={busyId !== null} {...actionOptionsFor(order)} />
+                </>
+              ),
+              { buttons: 3 },
+            ),
+          ]),
     ],
     // The handlers read only setters, toast and these, so the cells stay current.
-    [busyId, onEdit, suppliers, actionOptionsFor, needsApproval, openReceive],
+    [busyId, onEdit, readOnly, suppliers, actionOptionsFor, needsApproval, openReceive],
   );
+
+  const preset = relatedListPreset(related, ["supplier"]);
 
   const table = useDataTable({
     data: orders,
@@ -341,6 +356,7 @@ const PurchaseOrdersTable = ({
     getRowId: (row) => row.id,
     initialState: {
       sorting: [{ id: "orderDate", desc: true }],
+      columnVisibility: preset.columnVisibility,
     },
     getRowCanExpand: (row) =>
       Number(row.original.itemCount ?? row.original.items?.length ?? 0) > 0,
@@ -362,8 +378,9 @@ const PurchaseOrdersTable = ({
         pendingRowIds={pendingRowIds}
         onRowClick={(order) => setDetailId(order.id)}
         renderExpandedRow={(order) => <PurchaseOrderItemsTable order={order} />}
+        emptyContent={emptyLabel}
       >
-        <DataTableToolbar table={table} exportName="purchase-orders" />
+        {preset.toolbar ? <DataTableToolbar table={table} exportName="purchase-orders" /> : null}
       </DataTable>
 
       <PurchaseOrderDetailDialog
@@ -371,7 +388,7 @@ const PurchaseOrdersTable = ({
         onClose={() => setDetailId(null)}
         order={detailOrder}
         busy={busyId !== null}
-        actions={detailOrder ? actionOptionsFor(detailOrder) : null}
+        actions={detailOrder && !readOnly ? actionOptionsFor(detailOrder) : null}
       />
 
       <DeleteConfirmDialog

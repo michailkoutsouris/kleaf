@@ -4,6 +4,7 @@ import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { InvoiceIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { relatedListPreset } from "@/components/ui/data-table/related";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
@@ -23,7 +24,7 @@ import {
 import {
   LISTING_STATUS,
 } from "./vehicle-ui";
-import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
+import { useVehicleLookup, vehicleColumns, VEHICLE_COLUMNS } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useStatusChange } from "@/hooks/use-status-change";
@@ -167,7 +168,7 @@ const VehicleSalesListingsTable = ({
     [vehiclesByPublicId, actingId, onEdit, onMarkSold, currencyCode, optionsFor, runStatusChange, askDelete],
   );
 
-  const preset = vehicleListPreset(related, { acquisitionCost: false });
+  const preset = relatedListPreset(related, VEHICLE_COLUMNS, { acquisitionCost: false });
   const table = useDataTable({
     data: listings,
     columns,

@@ -11,6 +11,7 @@ import {
   DataTablePrimaryText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
+import { relatedListPreset } from "@/components/ui/data-table/related";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -35,7 +36,7 @@ import {
 import type { VehicleRecord } from "@/features/vehicles/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit, startsInDateRange } from "./appointment-ui";
 import { APPOINTMENT_MACHINE, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
-import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/features/vehicles/vehicle-columns";
+import { useVehicleLookup, vehicleColumns, VEHICLE_COLUMNS } from "@/features/vehicles/vehicle-columns";
 import { useStatusChange } from "@/hooks/use-status-change";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
@@ -254,8 +255,9 @@ export default function AppointmentsTable({
     ];
   }, [actingId, anyConvertible, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, statusOptions, changeStatus, convert, askDelete]);
 
-  const preset = vehicleListPreset(
+  const preset = relatedListPreset(
     related,
+    VEHICLE_COLUMNS,
     workshop ? { contact: false, service: false } : { type: false },
   );
   const table = useDataTable({

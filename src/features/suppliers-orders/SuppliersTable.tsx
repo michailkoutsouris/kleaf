@@ -5,7 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { ClipboardTextIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { SupplierOrderHistoryDialog } from "./SupplierOrderHistoryDialog";
+import PurchaseOrdersTable from "./PurchaseOrdersTable";
+import { purchaseFacts } from "./purchase-order-ui";
+import { HistoryDialog } from "@/components/ui/history-dialog";
 import {
   SupplierRating,
   getSupplierLocation,
@@ -212,12 +214,15 @@ const SuppliersTable = ({
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete supplier")} />
 
-      <SupplierOrderHistoryDialog
+      <HistoryDialog
         open={Boolean(historySupplier)}
         onClose={() => setHistorySupplier(null)}
-        orders={historyOrders}
-        supplier={historySupplier}
-      />
+        title={t("Purchase orders")}
+        description={historySupplier?.name}
+        facts={historyOrders.length > 0 ? purchaseFacts(historyOrders, historySupplier?.currency ?? null) : undefined}
+      >
+        <PurchaseOrdersTable related orders={historyOrders} suppliers={suppliers} emptyLabel={t("No purchase orders yet")} />
+      </HistoryDialog>
     </>
   );
 };
