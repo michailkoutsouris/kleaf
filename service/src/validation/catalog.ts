@@ -11,7 +11,7 @@ const itemType = z.enum(CATALOG_ITEM_TYPES.values);
 
 
 /** A starter-template search: a type or a sector is one value or several (a page's multi-select filters). */
-export const templateSearch = {
+const templateSearch = {
   query: shortText.optional().nullable(),
   sector: z.union([shortText, z.array(shortText).max(50)]).optional().nullable(),
   type: z.union([itemType, z.array(itemType).max(10)]).optional().nullable(),

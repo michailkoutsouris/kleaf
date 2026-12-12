@@ -497,12 +497,10 @@ export const agingBucketOf = (days: number): AgingBucket =>
   [...AGING_BUCKETS].reverse().find((bucket) => days >= bucket.from)?.id ?? "current";
 
 /** The record a sale was made from (customer_sales.source_type); none for a sale entered by hand. */
-export const SALE_SOURCE_TYPES = ["quote", "repair_order", "rental_agreement", "vehicle_sales_listing"] as const;
-export type SaleSourceType = (typeof SALE_SOURCE_TYPES)[number];
+export type SaleSourceType = "quote" | "repair_order" | "rental_agreement" | "vehicle_sales_listing";
 
 /** What drafted a purchase order (purchase_orders.source_type); none for one the owner entered. */
-export const ORDER_SOURCE_TYPES = ["auto_replenishment"] as const;
-export type OrderSourceType = (typeof ORDER_SOURCE_TYPES)[number];
+export type OrderSourceType = "auto_replenishment";
 
 /** What a stock movement came from (its reference_type), and so a tracked unit (its source_type). */
 export const STOCK_REFERENCE_TYPES = ["manual", "purchase_order", "customer_sale", "repair_order", "stock_count", "import", "transfer", "reversal"] as const;
