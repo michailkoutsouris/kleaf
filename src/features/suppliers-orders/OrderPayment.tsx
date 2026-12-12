@@ -53,17 +53,22 @@ const OPTIONS: Array<{
 /** What the payment actions read from an expense or order. */
 export type PaymentTarget = Pick<Bill, "id" | "name" | "status" | "paidAmount" | "amount">;
 
-/**
- * The payment fields of a purchase order. `savePayment` only touches those, so
- * nothing else on the order is affected.
- */
-export function billFromOrder(order: PurchaseOrder): PaymentTarget {
+/** What the bill form edits and its payment menu reads: a bill as the Expenses tab lists it, or a purchase order seen as one. */
+export type BillTarget = PaymentTarget & Pick<Bill, "supplierId" | "date" | "kind" | "orderStatus" | "version">;
+
+/** A purchase order seen as a bill: an expense's title is its notes, an order has none. */
+export function billFromOrder(order: PurchaseOrder): BillTarget {
   return {
     id: order.id,
-    name: order.id,
+    name: order.kind === "expense" ? order.notes || null : null,
     amount: order.total,
     status: order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS,
     paidAmount: order.paidAmount ?? 0,
+    supplierId: order.supplierId,
+    date: order.orderDate,
+    kind: order.kind,
+    orderStatus: order.status,
+    version: order.version,
   };
 }
 

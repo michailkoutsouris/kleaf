@@ -1208,7 +1208,6 @@ export const el: Record<string, string> = {
   "Rounded corners": "Στρογγυλεμένες γωνίες",
   "Sharp corners": "Αιχμηρές γωνίες",
   "Amount is managed from Suppliers & Orders for item-based orders.": "Το ποσό διαχειρίζεται από τους Προμηθευτές και τις Παραγγελίες για εγγραφές με είδη.",
-  "Purchase order saved successfully": "Η παραγγελία αγοράς αποθηκεύτηκε επιτυχώς",
   "Reservation": "Κράτηση",
   "Listing": "Καταχώριση",
   "Add your first booking to start tracking guest stays and revenue.": "Προσθέστε την πρώτη σας κράτηση για να αρχίσετε να παρακολουθείτε διαμονές και έσοδα.",

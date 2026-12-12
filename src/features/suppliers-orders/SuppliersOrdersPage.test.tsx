@@ -70,3 +70,24 @@ describe("Suppliers & Orders metrics", () => {
     expect(rows.some((row) => row.textContent?.includes("POR-B"))).toBe(false);
   });
 });
+
+describe("an expense on the Orders tab", () => {
+  it("opens the bill form, the one editor an expense has", async () => {
+    const user = userEvent.setup();
+    serveRpc({
+      "pageData.getProcurementPageData": {
+        suppliers: [SUPPLIER],
+        orders: [{ ...order("POR-EXP1", "draft", 55), kind: "expense", notes: "Fuel" }],
+        metrics: { suppliers: 1, activeOrders: 0, receivedOrders: 0, totalOrders: 1, pendingValue: [] },
+      },
+    });
+    renderPage();
+
+    await user.click(await screen.findByRole("tab", { name: "Purchase orders" }));
+    const row = (await screen.findAllByRole("row")).find((candidate) => candidate.textContent?.includes("POR-EXP1"))!;
+    await user.click(within(row).getByRole("button", { name: "Edit" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Edit Bill" });
+    expect(within(dialog).getByRole("textbox", { name: "Name" })).toHaveValue("Fuel");
+  });
+});

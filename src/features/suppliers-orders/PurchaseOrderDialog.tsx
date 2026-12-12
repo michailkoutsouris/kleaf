@@ -134,7 +134,6 @@ const PurchaseOrderDialog = ({
   const isEditing = !!order;
   const isReadOnly =
     order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
-  const isEditingExpense = order?.kind === "expense";
 
   // The form takes the order's saved values once they arrive; a new order starts blank.
   useFormFill(open, [order, fullOrder, businessCurrency], () => {
@@ -209,26 +208,12 @@ const PurchaseOrderDialog = ({
     ),
   );
   // Totals are the sums of the rounded lines.
-  const subtotal = isEditingExpense
-    ? Number(order?.subtotal ?? 0)
-    : roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
-  const taxAmount = isEditingExpense
-    ? Number(order?.taxAmount ?? 0)
-    : roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
+  const subtotal = roundMoney(taxedLines.reduce((sum, line) => sum + line.net, 0));
+  const taxAmount = roundMoney(taxedLines.reduce((sum, line) => sum + line.tax, 0));
   const linesGross = roundMoney(taxedLines.reduce((sum, line) => sum + line.gross, 0));
-
-  const total = useMemo(() => {
-    if (isEditingExpense) {
-      return Number(order?.total ?? 0);
-    }
-
-    const shipping = Number(shippingCost) || 0;
-    const discount = Number(discountAmount) || 0;
-    return roundMoney(linesGross + shipping - discount);
-  }, [discountAmount, isEditingExpense, order?.total, shippingCost, linesGross]);
+  const total = roundMoney(linesGross + (Number(shippingCost) || 0) - (Number(discountAmount) || 0));
 
   const handleSubmit = async () => {
-    // The header both an order and an expense save; an expense has no lines.
     const header = {
       supplierId,
       orderDate,
@@ -236,38 +221,11 @@ const PurchaseOrderDialog = ({
       shippingCost: Number(shippingCost) || 0,
       discountAmount: Number(discountAmount) || 0,
       currency: (currency ?? "").trim() || businessCurrency || "",
-      // An expense keeps its payment status; payment is managed on Expenses.
+      // The order keeps its payment status; payment is managed from its menu.
       paymentStatus,
       notes: notes.trim() || undefined,
       internalNotes: internalNotes.trim() || undefined,
     };
-
-    if (isEditingExpense) {
-      const expense = form.check(purchaseOrderSchema.omit({ items: true }), header);
-      if (!expense) return;
-      setIsLoading(true);
-      try {
-        await savePurchaseOrder({
-          id: order?.id,
-          version: order?.version,
-          ...expense,
-          locationId: locationId || undefined,
-          items: [],
-        });
-        toast({
-          title: t("Changes saved"),
-          description: t("Purchase order saved successfully"),
-          actions: [toastLinks.orders()],
-        });
-        onSaved?.();
-        onClose();
-      } catch (error) {
-        errorToast(t("Couldn't save changes"), error);
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
 
     const data = form.check(purchaseOrderSchema, {
       ...header,
@@ -554,7 +512,7 @@ const PurchaseOrderDialog = ({
                   );
                 })}
               </LineItemList>
-            ) : isReadOnly || isEditingExpense ? (
+            ) : isReadOnly ? (
               <EmptyLine>{t("No items on this order.")}</EmptyLine>
             ) : null}
 

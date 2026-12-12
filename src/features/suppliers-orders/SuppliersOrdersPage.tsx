@@ -9,7 +9,8 @@ import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
-import type { Bill, PurchaseOrder } from "./purchase-orders-storage";
+import type { PurchaseOrder } from "./purchase-orders-storage";
+import { billFromOrder, type BillTarget } from "./OrderPayment";
 import type { InventorySupplier } from "./suppliers-storage";
 import SuppliersTable from "./SuppliersTable";
 import SupplierDialog from "./SupplierDialog";
@@ -48,7 +49,7 @@ const SuppliersOrdersPage = () => {
   const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
 
   const [isBillDialogOpen, setIsBillDialogOpen] = useState(false);
-  const [editingBill, setEditingBill] = useState<Bill | undefined>(undefined);
+  const [editingBill, setEditingBill] = useState<BillTarget | undefined>(undefined);
 
   const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -124,7 +125,13 @@ const SuppliersOrdersPage = () => {
     setOrderDialogOpen(true);
   };
 
+  // The Orders tab lists expenses too; an expense always opens the bill form, from either tab.
   const handleEditOrder = (order: PurchaseOrder) => {
+    if (order.kind === "expense") {
+      setEditingBill(billFromOrder(order));
+      setIsBillDialogOpen(true);
+      return;
+    }
     setEditingOrder(order);
     setOrderDialogOpen(true);
   };

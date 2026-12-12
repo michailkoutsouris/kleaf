@@ -2,7 +2,7 @@ import { useState, useId } from "react";
 
 import { useSupplierPicker } from "./supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { paymentSidecarAction, usePaymentActions } from "./OrderPayment";
+import { paymentSidecarAction, usePaymentActions, type BillTarget } from "./OrderPayment";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
@@ -15,7 +15,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { saveBill, type Bill } from "./purchase-orders-storage";
+import { saveBill } from "./purchase-orders-storage";
 import { billSchema } from "./form-schemas";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
@@ -25,7 +25,8 @@ import { roundMoney } from "@/shared/rounding";
 interface BillDialogProps {
   open: boolean;
   onClose: () => void;
-  bill?: Bill;
+  /** The expense (or an order seen as a bill) to edit; none for a new expense. */
+  bill?: BillTarget;
 }
 
 const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {

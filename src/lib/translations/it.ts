@@ -1209,7 +1209,6 @@ export const it: Record<string, string> = {
   "Rounded corners": "Angoli arrotondati",
   "Sharp corners": "Angoli vivi",
   "Amount is managed from Suppliers & Orders for item-based orders.": "Per gli ordini con articoli, l'importo è gestito da Fornitori e ordini.",
-  "Purchase order saved successfully": "Ordine di acquisto salvato correttamente",
   "Reservation": "Prenotazione",
   "Listing": "Annuncio",
   "Add your first booking to start tracking guest stays and revenue.": "Aggiunga la prima prenotazione per iniziare a monitorare i soggiorni degli ospiti e i ricavi.",
