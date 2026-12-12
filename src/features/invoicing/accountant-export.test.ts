@@ -121,7 +121,7 @@ describe("the accountant export's CSV files", () => {
 
     for (const header of headers) {
       expect(header).not.toMatch(/mydata|document type/i);
-      // The web era's "MARK" column; the recorded one is the owner's "Authority mark".
+      // No bare MARK or tax-ID column; the recorded mark is the owner's "Authority mark".
       expect(header).not.toMatch(/\bMARK\b|ΑΦΜ/);
     }
   });

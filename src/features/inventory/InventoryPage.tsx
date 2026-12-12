@@ -87,7 +87,6 @@ const InventoryPage = () => {
       left.name.localeCompare(right.name),
     [],
   );
-  // ── Server data (stale-while-revalidate) ───────────────────────────
   const {
     data: suppliersData,
     isPending: suppliersInitialLoading,

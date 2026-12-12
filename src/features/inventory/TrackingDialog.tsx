@@ -33,7 +33,7 @@ const SERIAL_STATUS = defineVocabulary({
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
 
-/** Serial/lot register for one tracked item, plus an org-wide serial lookup
+/** Serial/lot register for one tracked item, plus a business-wide serial lookup
  *  (warranty check: "a customer walks in with a unit"). */
 export function TrackingDialog({
   open,

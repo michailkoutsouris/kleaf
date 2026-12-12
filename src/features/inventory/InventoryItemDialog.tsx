@@ -104,7 +104,6 @@ const InventoryItemDialog = ({
   // Without the full record the supplier links are unknown: saving then would drop them, so the save waits for a retry.
   const detailsFailed = Boolean(item?.id) && details === undefined && detailsQuery.isError;
 
-  // Form state - Basic Info
   const [sku, setSku] = useState("");
   const [barcode, setBarcode] = useState("");
   const [name, setName] = useState("");
@@ -130,12 +129,10 @@ const InventoryItemDialog = ({
   const [weightKg, setWeightKg] = useState<string>("");
   const [notes, setNotes] = useState("");
 
-  // Form state - Pricing
   const [costPrice, setCostPrice] = useState<string>("0");
   const [sellingPrice, setSellingPrice] = useState<string>("");
   const [wholesalePrice, setWholesalePrice] = useState<string>("");
 
-  // Form state - Stock Settings
   const [currentStock, setCurrentStock] = useState<string>("0");
   const [minimumStock, setMinimumStock] = useState<string>("0");
   const [reorderQuantity, setReorderQuantity] = useState<string>("1");
@@ -146,16 +143,13 @@ const InventoryItemDialog = ({
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  // Form state - Suppliers
   const [suppliers, setSuppliers] = useState<InventoryItemSupplierDraft[]>([]);
   const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
 
 
-  // Reset form when dialog opens/closes or item changes
   useFormFill(open, [item], () => {
     form.reset();
     if (item) {
-      // Editing existing item
       setSku(item.sku);
       setBarcode(item.barcode || "");
       setName(item.name);
@@ -182,7 +176,6 @@ const InventoryItemDialog = ({
       // This item's supplier links load separately; the last item's must not linger.
       setSuppliers([]);
     } else {
-      // Adding new item - reset form
       setSku("");
       setBarcode("");
       setName("");

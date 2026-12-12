@@ -1,6 +1,3 @@
-// Client data layer for serial/lot tracking registers. Reads go through
-// useRpcQuery(api.tracking.*) in components; the only write is the serial
-// metadata edit (warranty/notes).
 import { rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
 

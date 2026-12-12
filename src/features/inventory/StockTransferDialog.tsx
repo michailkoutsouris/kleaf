@@ -50,7 +50,6 @@ const StockTransferDialog = ({
   const [busy, setBusy] = useState(false);
   // The step is checked when Transfer is pressed: what it still needs is then said under the field.
   const [checked, setChecked] = useState(false);
-  // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
   const [lotRows, setLotRows] = useState<LotDraft[]>([]);
 

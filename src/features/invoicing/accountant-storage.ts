@@ -1,6 +1,5 @@
-// Client data layer for the accountant export: one read (rpcQuery) of a
-// period's journals, which the window writes into CSV files
-// (src/features/invoicing/accountant-export.ts). Nothing is sent anywhere.
+// A period's journals for the accountant, which the window writes into CSV
+// files (accountant-export.ts). Nothing is sent anywhere.
 import { rpcQuery } from "@/lib/rpc-client";
 
 import { api, type RpcResult } from "@/lib/rpc-api";

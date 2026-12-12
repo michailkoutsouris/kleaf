@@ -41,7 +41,7 @@ interface DeliveryNoteDialogProps {
 /**
  * Issues a δελτίο αποστολής (delivery note) for a customer sale — a numbered
  * DA-series document created BEFORE the goods move. Loading/unloading
- * addresses default server-side to the organization / customer address.
+ * addresses default server-side to the business / customer address.
  */
 export function DeliveryNoteDialog({
   open,

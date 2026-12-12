@@ -5,8 +5,8 @@
 // ordinary one. A sale whose tax document was issued elsewhere and recorded
 // here still gets a plain business document: neither the PDF the Invoicing
 // page saves nor the print sheet carries the recorded number or mark, even for
-// a document that still holds web-era transmission fields or the kind's type
-// code. Quotes/pro-formas neither.
+// a record carrying tax-authority transmission fields or the kind's type code.
+// Quotes/pro-formas neither.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -67,7 +67,7 @@ const invoice = (language: "el" | "en", [documentKind, mydataDocType]: readonly 
     documentKind,
     mydataDocType,
     notice,
-    // Web-era transmission fields an old record could still carry.
+    // Transmission fields the app never stores: printing must ignore them all the same.
     mydataStatus: "submitted",
     mydataMark: recorded.authorityMark,
     mydataQrUrl: "https://mydata.aade.gr/timologio/qrcodeviewer?q=abc",

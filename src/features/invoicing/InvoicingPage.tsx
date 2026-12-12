@@ -90,7 +90,7 @@ const InvoicingPage = () => {
     refetch: reloadInvoices,
   } = useRpcQuery(api.invoices.listInvoices, {});
 
-  // Org payment identifiers (IRIS/SEPA QR + RF reference on documents).
+  // The bank account a payable document prints, with its RF reference.
   const { data: orgSettings } = useSettings();
   const paymentSettings = orgSettings?.payment ?? null;
 
@@ -342,8 +342,6 @@ const InvoicingPage = () => {
         meta: { label: t("Customer") },
       },
       {
-        // Filter-only column (source type) — hidden via
-        // initialState.columnVisibility, surfaced through the toolbar.
         // The visible "source" column sorts on a composite value, so the
         // exact-match facet needs its own bare sourceType accessor.
         id: "sourceType",
@@ -391,7 +389,7 @@ const InvoicingPage = () => {
             {DOCUMENT_LANGUAGE_OPTIONS.find((option) => option.value === getValue<string>())?.label ?? getValue<string>()}
           </DataTableSecondaryText>
         ),
-        // Matches on the DISPLAYED language (override-aware), as before.
+        // Matches the language shown, including one picked while its change saves.
         filterFn: arrIncludesExact,
         meta: {
           label: t("Language"),

@@ -1,7 +1,7 @@
 // Recorded fiscal documents: tax documents the owner issued outside the app,
 // recorded by channel, number and authority mark against a sale or a business
 // document. Entered by the owner, never verified, never printed on the app's
-// own documents. Reads use useRpcQuery(api.fiscalDocuments.listFiscalDocuments).
+// own documents.
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 import type { FiscalDocumentChannel } from "@/shared/vocabularies";

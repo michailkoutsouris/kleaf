@@ -159,8 +159,7 @@ const InventoryItemsTable = ({
             </div>
           );
         },
-        // The previous "Stock" filter buckets: low uses the server's
-        // lowStock flag, in/out derive from the current stock level.
+        // Low is the server's rule (its lowStock flag); in and out read the stock level.
         filterFn: (row, _columnId, value) => {
           const selected = Array.isArray(value) ? (value as string[]) : [];
           if (selected.length === 0) return true;

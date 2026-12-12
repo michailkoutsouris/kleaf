@@ -4,23 +4,16 @@ import type { INVENTORY_ITEM_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
-/** A category as inventory.listInventoryCategories returns it. */
 export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
 
 export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
-/** One of an item's supplier links (inventory.getInventoryItem). */
 type InventoryItemSupplier = NonNullable<InventoryItemDetail["suppliers"]>[number];
 
-/** A stock movement as inventory.listStockMovements returns it. */
 export type InventoryStockMovement = RpcResult<"inventory.listStockMovements">[number];
 
-
-
-/** A stock count as inventory.listStockCounts returns it. */
 export type InventoryStockCount = RpcResult<"inventory.listStockCounts">[number];
 
-/** An item as inventory.listInventoryItems returns it. */
 export type InventoryItem = RpcResult<"inventory.listInventoryItems">[number];
 /** An item with its supplier links and recent movements (inventory.getInventoryItem). */
 export type InventoryItemDetail = NonNullable<RpcResult<"inventory.getInventoryItem">>;

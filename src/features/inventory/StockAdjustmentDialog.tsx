@@ -67,7 +67,6 @@ const StockAdjustmentDialog = ({
 }: StockAdjustmentDialogProps) => {
   const uid = useId();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Unit tracking (strict): serial/lot detail for tracked items.
   const [serialsText, setSerialsText] = useState("");
   const [lotRows, setLotRows] = useState<LotDraft[]>([]);
   const trackingMode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
@@ -100,7 +99,6 @@ const StockAdjustmentDialog = ({
 
     const qty = data.quantity;
 
-    // Calculate actual quantity change
     let actualQuantity = qty;
     let finalMovementType = data.movementType;
 
@@ -256,7 +254,6 @@ const StockAdjustmentDialog = ({
                 {quantityError ? <FieldError id={`${uid}-quantity-error`}>{quantityError}</FieldError> : null}
               </Field>
 
-              {/* Reason (only for add/remove) */}
               {adjustmentType !== "set" && (
                 <Field>
                   <FieldLabel>{t("Reason")}</FieldLabel>
