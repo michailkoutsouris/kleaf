@@ -18,6 +18,7 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
  */
 function serve(overlapping: unknown[] = []) {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("personnel.listPersonnel")) return Response.json(personnel);
     if (url.endsWith("staffAvailability.listOverlappingAppointments")) return Response.json(overlapping);
     if (url.endsWith("staffAvailability.upsertStaffAvailability")) return Response.json({ ...closure, ...JSON.parse(String(init?.body)) });
     return Response.json([]);
@@ -62,7 +63,7 @@ describe("ClosureDialog", () => {
   it("saves one entry for several staff members", async () => {
     const user = userEvent.setup();
     const sent = serve();
-    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />, { wrapper });
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
     await pickStaff(user, "Eleni Staff");
     expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent("Maria Staff, Eleni Staff");
@@ -78,11 +79,11 @@ describe("ClosureDialog", () => {
   it("hides a deleted staff member still on a shared entry, and keeps them on it when saved", async () => {
     const user = userEvent.setup();
     const sent = serve();
-    render(<ClosureDialog open onClose={vi.fn()} closure={{ ...closure, personnelIds: ["PER-GONE0001", "PER-MARIA001"] }} personnel={personnel} />, {
+    render(<ClosureDialog open onClose={vi.fn()} closure={{ ...closure, personnelIds: ["PER-GONE0001", "PER-MARIA001"] }} />, {
       wrapper,
     });
 
-    expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Maria Staff$/);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Maria Staff$/));
     await pickStaff(user, "Eleni Staff");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -96,7 +97,7 @@ describe("ClosureDialog", () => {
   it("saves time off for everyone, which stands alone", async () => {
     const user = userEvent.setup();
     const sent = serve();
-    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />, { wrapper });
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
     await pickStaff(user, "Everyone");
     expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Everyone$/);
@@ -110,7 +111,7 @@ describe("ClosureDialog", () => {
   it("asks for a staff member, or everyone", async () => {
     const user = userEvent.setup();
     const sent = serve();
-    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />, { wrapper });
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
     await pickStaff(user, "Maria Staff");
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -124,7 +125,7 @@ describe("ClosureDialog", () => {
     const sent = serve([
       { id: "APT-1", personnelId: "PER-MARIA001", customerName: "Morning Client", scheduledStart: "2030-07-22T09:00", scheduledEnd: "2030-07-22T10:00" },
     ]);
-    render(<ClosureDialog open onClose={vi.fn()} closure={closure} personnel={personnel} />, { wrapper });
+    render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 

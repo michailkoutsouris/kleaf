@@ -9,7 +9,7 @@ import {
   billFromOrder,
 } from "./OrderPayment";
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -38,7 +38,6 @@ import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
-import type { InventorySupplier } from "./suppliers-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -60,8 +59,6 @@ interface PurchaseOrderDialogProps {
   open: boolean;
   onClose: () => void;
   order?: PurchaseOrder;
-  suppliers: InventorySupplier[];
-  inventoryItems: InventoryItem[];
   onSaved?: () => void;
 }
 
@@ -74,8 +71,6 @@ const PurchaseOrderDialog = ({
   open,
   onClose,
   order,
-  suppliers,
-  inventoryItems,
   onSaved,
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
@@ -112,17 +107,9 @@ const PurchaseOrderDialog = ({
       setSupplierId(id);
       form.clear("supplierId");
     },
-    records: suppliers,
   });
-  // Inventory items created via the sidecar quick-add, merged into the picker.
-  const [extraItems, setExtraItems] = useState<InventoryItem[]>([]);
-  const allInventoryItems = useMemo(
-    () => [
-      ...inventoryItems,
-      ...extraItems.filter((e) => !inventoryItems.some((i) => i.id === e.id)),
-    ],
-    [inventoryItems, extraItems],
-  );
+  const { data: inventoryItems } = useRpcQuery(api.inventory.listInventoryItems, {}, { enabled: open });
+  const [allInventoryItems, addInventoryItem] = useAddedRecords(inventoryItems, (item) => item.id);
   const [orderDate, setOrderDate] = useState<string>(
     businessToday(timeZone)
   );
@@ -348,9 +335,7 @@ const PurchaseOrderDialog = ({
 
   const handleInventoryItemCreated = (created?: InventoryItem) => {
     if (!created) return;
-    setExtraItems((prev) =>
-      prev.some((i) => i.id === created.id) ? prev : [...prev, created],
-    );
+    addInventoryItem(created);
     // Auto-select into the open order as a new line item.
     handleAddItem(created);
   };

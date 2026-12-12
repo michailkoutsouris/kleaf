@@ -65,10 +65,6 @@ const SuppliersOrdersPage = () => {
     null,
   );
 
-  const procurementQueryArgs = useMemo(
-    () => ({ includeInventoryItems: false }),
-    [],
-  );
   const supplierNameSort = useMemo(
     () => (left: InventorySupplier, right: InventorySupplier) =>
       left.name.localeCompare(right.name),
@@ -96,12 +92,7 @@ const SuppliersOrdersPage = () => {
     isPending: procurementInitialLoading,
     error: procurementError,
     refetch: reloadProcurement,
-  } = useRpcQuery(api.pageData.getProcurementPageData, procurementQueryArgs);
-  const { data: inventoryItemsForOrderDialog } = useRpcQuery(
-    api.inventory.listInventoryItems,
-    {},
-    { enabled: orderDialogOpen },
-  );
+  } = useRpcQuery(api.pageData.getProcurementPageData);
   const suppliers = useMemo(
     () => [...(procurementData?.suppliers ?? [])].sort(supplierNameSort),
     [procurementData?.suppliers, supplierNameSort],
@@ -110,11 +101,6 @@ const SuppliersOrdersPage = () => {
   const orders = useMemo(
     () => procurementData?.orders ?? [],
     [procurementData?.orders],
-  );
-  const inventoryItems = useMemo(
-    () =>
-      inventoryItemsForOrderDialog ?? [],
-    [inventoryItemsForOrderDialog],
   );
   const hasResolvedProcurementPage = procurementData !== undefined;
 
@@ -332,7 +318,7 @@ const SuppliersOrdersPage = () => {
 
           {/* Expenses: every live purchase order as a bill; an expense is named by its title. */}
           <TabsContent value="expenses">
-            <RecurringExpensesPanel suppliers={suppliers} />
+            <RecurringExpensesPanel />
             {expensesData !== undefined && bills.length === 0 ? (
               <ZeroState
                 icon={<StaticModuleIcon module="suppliers-orders" />}
@@ -367,7 +353,6 @@ const SuppliersOrdersPage = () => {
         open={isBillDialogOpen}
         onClose={() => setIsBillDialogOpen(false)}
         bill={editingBill}
-        suppliers={suppliers}
       />
 
       <ImportDialog definition={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
@@ -381,8 +366,6 @@ const SuppliersOrdersPage = () => {
         open={orderDialogOpen}
         onClose={handleCloseOrderDialog}
         order={editingOrder}
-        suppliers={suppliers}
-        inventoryItems={inventoryItems}
       />
 
       <ReceiveItemsDialog

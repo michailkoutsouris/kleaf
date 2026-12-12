@@ -88,7 +88,6 @@ export function ShiftsSection({
       setDialog((d) => (d ? { ...d, personnelId: id } : d));
       form.clear("person");
     },
-    records: personnel,
   });
 
   const shiftWeek = (delta: number) => {

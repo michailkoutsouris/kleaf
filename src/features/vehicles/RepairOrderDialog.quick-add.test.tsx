@@ -33,7 +33,7 @@ describe("RepairOrderDialog quick-add", () => {
     const user = userEvent.setup();
     render(
       <QueryClientProvider client={queryClient}>
-        <RepairOrderDialog open onClose={() => {}} vehicles={[]} customers={[]} productsServices={[]} inventoryItems={[]} />
+        <RepairOrderDialog open onClose={() => {}} />
       </QueryClientProvider>,
     );
 

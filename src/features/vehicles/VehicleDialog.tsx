@@ -27,7 +27,6 @@ import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/features/customers/customers-storage";
 import { maxLengths, vehicleSchema } from "@/lib/validation";
 import {
   saveVehicle,
@@ -60,8 +59,6 @@ interface VehicleDialogProps {
   open: boolean;
   onClose: () => void;
   vehicle?: VehicleRecord;
-  /** The customers to pick an owner from; the picker loads them itself when left out. */
-  customers?: Customer[];
   onSaved?: (vehicle: VehicleRecord) => void;
   /** A new vehicle's ownership, e.g. the rental fleet when added from a rental. */
   defaultOwnership?: VehicleOwnership;
@@ -79,7 +76,6 @@ const VehicleDialog = ({
   open,
   onClose,
   vehicle,
-  customers,
   onSaved,
   defaultOwnership,
 }: VehicleDialogProps) => {
@@ -122,7 +118,6 @@ const VehicleDialog = ({
       // A customer added from the sidecar becomes the owner, whatever the ownership was.
       if (id) setOwnership("customer");
     },
-    records: customers,
   });
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
 

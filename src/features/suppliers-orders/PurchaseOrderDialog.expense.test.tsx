@@ -23,6 +23,7 @@ beforeEach(() => {
       const rpc = url.replace("/api/rpc/", "");
       if (rpc === "purchaseOrders.getPurchaseOrder") return Response.json(saved);
       if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
+      if (rpc === "suppliers.listSuppliers") return Response.json([supplier]);
       if (rpc.includes(".list")) return Response.json([]);
       writes.push({ rpc, args: JSON.parse(String(init.body)) });
       return Response.json(saved);
@@ -53,7 +54,7 @@ function renderExpense(order: PurchaseOrder) {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <PurchaseOrderDialog open onClose={vi.fn()} order={order} suppliers={[supplier]} inventoryItems={[]} />
+        <PurchaseOrderDialog open onClose={vi.fn()} order={order} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

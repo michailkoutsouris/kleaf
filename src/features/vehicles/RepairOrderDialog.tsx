@@ -33,7 +33,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
-import type { Customer } from "@/features/customers/customers-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths, repairOrderSchema } from "@/lib/validation";
 import { statusesOutOfReach } from "@/shared/vocabulary";
@@ -44,9 +43,10 @@ import {
   saveRepairOrder,
   type RepairOrderLineType,
   type RepairOrderRecord,
-  type VehicleRecord,
 } from "./vehicles-storage";
-import { EntityPicker } from "@/components/ui/entity-picker";
+import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -58,33 +58,10 @@ import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
 const MAX = maxLengths(repairOrderSchema);
 
-type ProductServiceOption = {
-  id: string;
-  customName: string;
-  defaultPrice?: number;
-  taxGroupId?: string | null;
-};
-
-type InventoryItemOption = {
-  id: string;
-  itemName?: string;
-  name?: string;
-  retailPrice?: number;
-  sellingPrice?: number;
-  costPrice?: number;
-  currentStock?: number;
-  taxGroupId?: string | null;
-};
-
-
 interface RepairOrderDialogProps {
   open: boolean;
   onClose: () => void;
   repairOrder?: RepairOrderRecord;
-  vehicles: VehicleRecord[];
-  customers: Customer[];
-  productsServices: ProductServiceOption[];
-  inventoryItems: InventoryItemOption[];
 }
 
 type LineFormShape = {
@@ -115,15 +92,14 @@ const emptyLine: LineFormShape = {
   notes: "",
 };
 
-/** A part line's fields from its inventory item: name, and the item's retail price if it has one. */
-function partPatch(publicId: string, found: InventoryItemOption | undefined, price: string) {
-  const unitPrice =
-    typeof found?.retailPrice === "number" ? found.retailPrice : typeof found?.sellingPrice === "number" ? found.sellingPrice : undefined;
+/** A part line's fields from its inventory item: name, and the item's selling price if it has one. */
+function partPatch(publicId: string, found: InventoryItem | undefined, price: string) {
+  const unitPrice = found?.sellingPrice;
   return {
     inventoryItemId: publicId,
     productServiceId: "",
-    description: found?.itemName ?? found?.name ?? "",
-    unitPrice: unitPrice === undefined ? price : String(unitPrice),
+    description: found?.name ?? "",
+    unitPrice: typeof unitPrice === "number" ? String(unitPrice) : price,
   };
 }
 
@@ -137,10 +113,6 @@ const RepairOrderDialog = ({
   open,
   onClose,
   repairOrder,
-  vehicles,
-  customers,
-  productsServices,
-  inventoryItems,
 }: RepairOrderDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
@@ -152,7 +124,6 @@ const RepairOrderDialog = ({
 
   const [vehicleId, setVehicleId] = useState("");
   const [customerId, setCustomerId] = useState("");
-  const [extraProducts, setExtraProducts] = useState<ProductServiceOption[]>([]);
   const [status, setStatus] = useState<RepairOrderRecord["status"]>("estimate");
   const [openedAt, setOpenedAt] = useState("");
   const [mileageAtService, setMileageAtService] = useState("");
@@ -167,11 +138,10 @@ const RepairOrderDialog = ({
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
   const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
-  const [extraInventory, setExtraInventory] = useState<InventoryItemOption[]>([]);
-  const allInventory = useMemo(
-    () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => item.id === extra.id))],
-    [inventoryItems, extraInventory],
-  );
+  const { data: inventoryItems } = useRpcQuery(api.inventory.listInventoryItems, {}, { enabled: open });
+  const [allInventory, addInventory] = useAddedRecords(inventoryItems, (item) => item.id);
+  const { data: catalogItems } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
+  const [allProducts, addProduct] = useAddedRecords(catalogItems, (item) => item.id);
 
   // Serial-register warranty check: prefills the warranty flag when the unit
   // is known and its warranty is still active.
@@ -206,21 +176,12 @@ const RepairOrderDialog = ({
       setVehicleId(next);
       form.clear("vehicleId");
     },
-    records: vehicles,
   });
-  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId, records: customers });
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const allVehicles = vehicle.records;
   const allCustomers = customer.records;
   const technician = useStaffPicker({ value: technicianId, onChange: setTechnicianId });
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
-  const allProducts = useMemo(
-    () => [
-      ...productsServices,
-      ...extraProducts.filter((e) => !productsServices.some((p) => p.id === e.id)),
-    ],
-    [productsServices, extraProducts],
-  );
-
   const serviceItems = useMemo(
     () =>
       allProducts.map((item) => ({
@@ -234,10 +195,10 @@ const RepairOrderDialog = ({
   const partItems = useDisplayMemo(
     () =>
       allInventory.map((item) => {
-        const price = item.retailPrice ?? item.sellingPrice;
+        const price = item.sellingPrice;
         return {
           id: item.id,
-          name: item.itemName ?? item.name ?? item.id,
+          name: item.name,
           details: [
             typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
             typeof price === "number" && formatMoney(price, currencyCode),
@@ -383,7 +344,7 @@ const RepairOrderDialog = ({
   // A part made from the quick-add fills the first blank line, else a new one.
   const handlePartCreated = (created?: InventoryItem) => {
     if (!created) return;
-    setExtraInventory((prev) => (prev.some((item) => item.id === created.id) ? prev : [...prev, created]));
+    addInventory(created);
     setLines((prev) => {
       const at = prev.findIndex((line) => !line.inventoryItemId && !line.productServiceId && !line.description.trim());
       const base = at >= 0 ? prev[at] : emptyLine;
@@ -476,21 +437,7 @@ const RepairOrderDialog = ({
           mode="create"
           manualMode
           onClose={close}
-          onSaved={(created) => {
-            setExtraProducts((prev) =>
-              prev.some((p) => p.id === created.id)
-                ? prev
-                : [
-                    ...prev,
-                    {
-                      id: created.id,
-                      customName: created.customName,
-                      defaultPrice: created.defaultPrice,
-                      taxGroupId: created.taxGroupId,
-                    },
-                  ],
-            );
-          }}
+          onSaved={addProduct}
         />
       ),
     },

@@ -20,7 +20,6 @@ import { formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDi
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
-import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { maxLengths, serviceAppointmentSchema } from "@/lib/validation";
 import {
   saveServiceAppointment,
@@ -53,8 +52,6 @@ type Props = {
   open: boolean;
   onClose: () => void;
   appointment?: ServiceAppointmentRecord;
-  /** The bookable services, for the service picker on the schedule. */
-  services?: StoreCatalogItem[];
   /**
    * Where a new appointment starts: the schedule slot it was opened from, or
    * `workshop` for a visit started from Vehicles.
@@ -83,7 +80,7 @@ function workshopStart(schedule: ScheduleSettings): Date {
 type ErrorKey = "service" | "staff" | "location" | "scheduledStart";
 
 /** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
-export default function AppointmentDialog({ open, onClose, appointment, services = [], initial, onSaved }: Props) {
+export default function AppointmentDialog({ open, onClose, appointment, initial, onSaved }: Props) {
   // A workshop visit shows its vehicle, type and technician, and the service
   // (which the schedule needs) is optional. Every field is saved either way,
   // so neither form resets what only the other shows.
@@ -125,6 +122,8 @@ export default function AppointmentDialog({ open, onClose, appointment, services
     },
   });
 
+  const { data: catalog } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
+  const services = useMemo(() => catalog ?? [], [catalog]);
   const eligibleServices = useMemo(
     () => services.filter(isBookableTopic),
     [services],

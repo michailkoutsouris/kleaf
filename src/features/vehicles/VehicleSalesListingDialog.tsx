@@ -34,7 +34,6 @@ import {
 import {
   saveVehicleSalesListing,
   type VehicleAcquisitionSource,
-  type VehicleRecord,
   type VehicleSalesListingRecord,
   type VehicleSalesListingStatus,
 } from "./vehicles-storage";
@@ -55,7 +54,6 @@ interface VehicleSalesListingDialogProps {
   open: boolean;
   onClose: () => void;
   listing?: VehicleSalesListingRecord;
-  vehicles: VehicleRecord[];
   onSaved?: (listing: VehicleSalesListingRecord) => void;
 }
 
@@ -63,7 +61,6 @@ const VehicleSalesListingDialog = ({
   open,
   onClose,
   listing,
-  vehicles,
   onSaved,
 }: VehicleSalesListingDialogProps) => {
   const { timeZone } = useBusiness();
@@ -93,7 +90,6 @@ const VehicleSalesListingDialog = ({
       setVehicleId(id);
       form.clear("vehicleId");
     },
-    records: vehicles,
     ownership: "dealer_stock",
   });
 

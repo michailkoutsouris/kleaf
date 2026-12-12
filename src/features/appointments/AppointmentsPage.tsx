@@ -210,7 +210,6 @@ const AppointmentsPage = () => {
         open={appointmentDialogOpen}
         onClose={closeAppointmentDialog}
         appointment={editingAppointment}
-        services={catalog}
         initial={initial}
       />
 
@@ -219,7 +218,6 @@ const AppointmentsPage = () => {
         onClose={() => setClosureDialog(null)}
         closure={closureDialog?.closure}
         initial={closureDialog?.initial}
-        personnel={personnel}
       />
 
     </>

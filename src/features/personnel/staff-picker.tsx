@@ -18,8 +18,6 @@ interface StaffPickerArgs {
   value: string | readonly string[];
   /** Gets the picked id ("" for none) and its record; with several, the one just picked (a quick-added one). */
   onChange: (id: string, record?: Personnel) => void;
-  /** The staff to list; left out, the picker reads them itself. */
-  records?: Personnel[];
   /** Narrows the active staff further (those who can do a service). */
   filter?: (person: Personnel) => boolean;
 }
@@ -29,10 +27,10 @@ interface StaffPickerArgs {
  * and department. The picked people stay listed even when no longer active,
  * so an old record still reads their names.
  */
-export function useStaffPicker({ value, onChange, records, filter }: StaffPickerArgs): DomainPicker<Personnel> {
+export function useStaffPicker({ value, onChange, filter }: StaffPickerArgs): DomainPicker<Personnel> {
   const language = useLanguage();
-  const { data } = useRpcQuery(api.personnel.listPersonnel, {}, { enabled: records === undefined });
-  const [all, add] = useAddedRecords(records ?? data, (person) => person.id);
+  const { data } = useRpcQuery(api.personnel.listPersonnel, {});
+  const [all, add] = useAddedRecords(data, (person) => person.id);
   const listed = useMemo(() => {
     const picked = typeof value === "string" ? [value] : value;
     return all.filter((person) => picked.includes(person.id) || (isActiveStaff(person) && (!filter || filter(person))));

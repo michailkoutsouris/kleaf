@@ -36,7 +36,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
-import type { InventorySupplier } from "./suppliers-storage";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
@@ -49,13 +48,7 @@ type Cadence = RecurringExpenseRecord["cadence"];
 const CADENCE = defineVocabulary(RECURRING_EXPENSE_CADENCES.entries);
 const MAX = maxLengths(recurringExpenseSchema);
 
-interface RecurringExpensesPanelProps {
-  suppliers?: InventorySupplier[];
-}
-
-export default function RecurringExpensesPanel({
-  suppliers,
-}: RecurringExpensesPanelProps) {
+export default function RecurringExpensesPanel() {
   const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<"name" | "nextDueDate">();
@@ -88,7 +81,7 @@ export default function RecurringExpensesPanel({
   const [nextDueDate, setNextDueDate] = useState("");
   /** "" for an expense with no supplier. */
   const [supplierId, setSupplierId] = useState("");
-  const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId, records: suppliers });
+  const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId });
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {

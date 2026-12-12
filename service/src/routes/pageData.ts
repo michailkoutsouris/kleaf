@@ -128,17 +128,15 @@ const getReportsPageData = defineHandler("pageData.getReportsPageData", async (c
 });
 
 const getProcurementPageData = defineHandler("pageData.getProcurementPageData", async (ctx) => {
-  const [suppliers, orders, inventoryItems, settings] = await Promise.all([
+  const [suppliers, orders, settings] = await Promise.all([
     all(listSuppliers, ctx),
     all(listPurchaseOrders, ctx),
-    ctx.args.includeInventoryItems === true ? all(listInventoryItems, ctx) : [],
     readSettings(ctx.db),
   ]);
   const active = orders.filter((o) => (ACTIVE_PURCHASE_ORDER_STATUSES as readonly string[]).includes(o.status));
   return {
     suppliers,
     orders,
-    inventoryItems,
     metrics: {
       suppliers: suppliers.length,
       activeOrders: active.length,
@@ -185,18 +183,16 @@ const getAppointmentsPageData = defineHandler("pageData.getAppointmentsPageData"
 });
 
 const getVehiclesPageData = defineHandler("pageData.getVehiclesPageData", async (ctx) => {
-  const [vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems] = await Promise.all([
+  const [vehicles, repairOrders, appointments, listings, rentals, customers] = await Promise.all([
     all(listVehicles, ctx),
     all(listRepairOrders, ctx),
     all(listServiceAppointments, ctx),
     all(listVehicleSalesListings, ctx),
     all(listRentalAgreements, ctx),
     all(listCustomers, ctx),
-    all(listCatalogItems, ctx),
-    all(listInventoryItems, ctx),
   ]);
   return {
-    vehicles, repairOrders, appointments, listings, rentals, customers, productsServices, inventoryItems,
+    vehicles, repairOrders, appointments, listings, rentals, customers,
     metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, ctx.session.today, ctx.args.weekStartsOn),
   };
 });

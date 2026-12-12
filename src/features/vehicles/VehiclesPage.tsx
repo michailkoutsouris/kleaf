@@ -70,8 +70,6 @@ const VehiclesPage = () => {
   const listings = data?.listings ?? [];
   const rentals = data?.rentals ?? [];
   const customers = data?.customers ?? [];
-  const productsServices = data?.productsServices ?? [];
-  const inventoryItems = data?.inventoryItems ?? [];
   const metrics = data?.metrics;
   const { timeZone } = useBusiness();
   const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
@@ -346,16 +344,11 @@ const VehiclesPage = () => {
           open={vehicleDialogOpen}
           onClose={closeVehicleDialog}
           vehicle={editingVehicle}
-          customers={customers}
         />
         <RepairOrderDialog
           open={repairDialogOpen}
           onClose={closeRepairDialog}
           repairOrder={editingRepairOrder}
-          vehicles={vehicles}
-          customers={customers}
-          productsServices={productsServices}
-          inventoryItems={inventoryItems}
         />
         <AppointmentDialog
           open={appointmentDialogOpen}
@@ -367,20 +360,16 @@ const VehiclesPage = () => {
           open={listingDialogOpen}
           onClose={closeListingDialog}
           listing={editingListing}
-          vehicles={vehicles}
         />
         <MarkSoldDialog
           open={Boolean(markSoldListing)}
           onClose={() => setMarkSoldListing(null)}
           listing={markSoldListing}
-          customers={customers}
         />
         <RentalAgreementDialog
           open={rentalDialogOpen}
           onClose={closeRentalDialog}
           rental={editingRental}
-          vehicles={vehicles}
-          customers={customers}
         />
         <CloseRentalDialog
           open={Boolean(closingRental)}

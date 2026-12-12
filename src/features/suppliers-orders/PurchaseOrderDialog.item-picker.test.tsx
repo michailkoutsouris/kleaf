@@ -9,13 +9,17 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { InventorySupplier } from "./suppliers-storage";
 import { queryClient } from "@/lib/query-client";
 
-// The local service: settings in euros, and no tax groups, locations or suppliers of its own.
+// The local service: settings in euros, one supplier, the `served` inventory items, and no tax groups or locations.
+let served: InventoryItem[] = [];
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(url.endsWith("/settings.getSettings") ? { currency: "EUR", version: 1 } : url.includes(".list") ? [] : null),
-    ),
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/settings.getSettings")) return Response.json({ currency: "EUR", version: 1 });
+      if (url.endsWith("/suppliers.listSuppliers")) return Response.json([supplier]);
+      if (url.endsWith("/inventory.listInventoryItems")) return Response.json(served);
+      return Response.json(url.includes(".list") ? [] : null);
+    }),
   );
 });
 afterEach(() => queryClient.clear());
@@ -78,15 +82,17 @@ const supplier: InventorySupplier = {
   status: "active",
 } as unknown as InventorySupplier;
 
-const renderDialog = (items: InventoryItem[] = greekItems) =>
+const renderDialog = (items: InventoryItem[] = greekItems) => {
+  served = items;
   // The currency picker reads the route.
-  render(
+  return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <PurchaseOrderDialog open={true} onClose={() => {}} suppliers={[supplier]} inventoryItems={items} />
+        <PurchaseOrderDialog open={true} onClose={() => {}} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+};
 
 /** Opens the order's item picker (the shared product selector). */
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {

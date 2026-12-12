@@ -365,7 +365,6 @@ const VehicleDetailPage = () => {
         open={vehicleDialogOpen}
         onClose={() => setVehicleDialogOpen(false)}
         vehicle={vehicle}
-        customers={data?.customers ?? []}
       />
       {data ? (
         <>
@@ -376,10 +375,6 @@ const VehicleDetailPage = () => {
               setEditingRepairOrder(undefined);
             }}
             repairOrder={editingRepairOrder}
-            vehicles={data.vehicles}
-            customers={data.customers}
-            productsServices={data.productsServices}
-            inventoryItems={data.inventoryItems}
           />
           <AppointmentDialog
             open={appointmentDialogOpen}
@@ -396,13 +391,11 @@ const VehicleDetailPage = () => {
               setEditingListing(undefined);
             }}
             listing={editingListing}
-            vehicles={data.vehicles}
           />
           <MarkSoldDialog
             open={Boolean(markSoldListing)}
             onClose={() => setMarkSoldListing(null)}
             listing={markSoldListing}
-            customers={data.customers}
           />
           <RentalAgreementDialog
             open={rentalDialogOpen}
@@ -411,8 +404,6 @@ const VehicleDetailPage = () => {
               setEditingRental(undefined);
             }}
             rental={editingRental}
-            vehicles={data.vehicles}
-            customers={data.customers}
           />
           <CloseRentalDialog open={Boolean(closingRental)} onClose={() => setClosingRental(null)} rental={closingRental} />
         </>

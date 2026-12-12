@@ -15,14 +15,12 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
-import type { Customer } from "@/features/customers/customers-storage";
 import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
 import {
   saveRentalAgreement,
   type RentalAgreementRecord,
   type RentalAgreementStatus,
   type RentalPaymentStatus,
-  type VehicleRecord,
 } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -45,14 +43,12 @@ interface RentalAgreementDialogProps {
   open: boolean;
   onClose: () => void;
   rental?: RentalAgreementRecord;
-  vehicles: VehicleRecord[];
-  customers: Customer[];
   onSaved?: (rental: RentalAgreementRecord) => void;
 }
 
 type RentalField = "vehicleId" | "customerId" | "expectedReturnAt";
 
-const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
+const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreementDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<RentalField>();
@@ -83,7 +79,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       setVehicleId(id);
       form.clear("vehicleId");
     },
-    records: vehicles,
     ownership: "rental_fleet",
   });
   const customer = useCustomerPicker({
@@ -92,7 +87,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       setCustomerId(id);
       form.clear("customerId");
     },
-    records: customers,
   });
   const allCustomers = customer.records;
 

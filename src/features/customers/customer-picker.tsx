@@ -12,14 +12,12 @@ interface CustomerPickerArgs {
   value: string;
   /** Gets the picked id ("" for none) and its record. */
   onChange: (id: string, record?: Customer) => void;
-  /** The customers to list; left out, the picker reads them itself. */
-  records?: Customer[];
 }
 
 /** THE customer picker: every dialog that picks a customer lists, searches and quick-adds them alike. */
-export function useCustomerPicker({ value, onChange, records }: CustomerPickerArgs): DomainPicker<Customer> {
-  const { data } = useCustomers({ enabled: records === undefined });
-  const [all, add] = useAddedRecords(records ?? data, (customer) => customer.id);
+export function useCustomerPicker({ value, onChange }: CustomerPickerArgs): DomainPicker<Customer> {
+  const { data } = useCustomers();
+  const [all, add] = useAddedRecords(data, (customer) => customer.id);
   const options = useMemo(
     () =>
       all.map((customer) => ({

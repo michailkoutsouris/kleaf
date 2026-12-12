@@ -20,7 +20,6 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Switch } from "@/components/ui/switch";
 import { formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import type { Personnel } from "@/features/personnel/personnel-storage";
 import {
   deleteStaffAvailability,
   listOverlappingAppointments,
@@ -40,7 +39,6 @@ type Props = {
   open: boolean;
   onClose: () => void;
   closure?: StaffAvailabilityRecord;
-  personnel: Personnel[];
   /** Where a new entry starts: the stretch dragged on the schedule. */
   initial?: { start?: Date; end?: Date; personnelId?: string };
 };
@@ -55,7 +53,7 @@ type ErrorKey = "personnelIds" | "start" | "end" | "repeatUntil";
 const EVERYONE = "everyone";
 
 /** THE editor of an availability entry for some staff or everyone: time off (once or repeating) or special hours. */
-export default function ClosureDialog({ open, onClose, closure, personnel, initial }: Props) {
+export default function ClosureDialog({ open, onClose, closure, initial }: Props) {
   const uid = useId();
   const form = useFormErrors<ErrorKey>();
   const { fields, errors } = form;
@@ -105,7 +103,6 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
     value: staffIds,
     // A quick-added staff member joins the picked.
     onChange: (id) => pickStaff([...staffIds.filter((value) => value !== EVERYONE), id]),
-    records: personnel,
   });
   // A deleted staff member stays on a shared entry (undoing the delete brings
   // them back) but is neither shown nor picked; saving keeps them on it.

@@ -14,7 +14,6 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { createVehicleSaleInvoice } from "@/features/invoicing/invoices-storage";
-import type { Customer } from "@/features/customers/customers-storage";
 import { vehicleSalesListingMarkSoldSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { VehicleSalesListingRecord } from "./vehicles-storage";
@@ -24,10 +23,9 @@ interface MarkSoldDialogProps {
   open: boolean;
   onClose: () => void;
   listing: VehicleSalesListingRecord | null;
-  customers: Customer[];
 }
 
-const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogProps) => {
+const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<"soldToCustomerId">();
@@ -44,7 +42,6 @@ const MarkSoldDialog = ({ open, onClose, listing, customers }: MarkSoldDialogPro
       setCustomerId(id);
       form.clear("soldToCustomerId");
     },
-    records: customers,
   });
 
   useFormFill(open, [listing], () => {

@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "@/lib/query-client";
 import AppointmentDialog from "./AppointmentDialog";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
-import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
@@ -49,8 +48,7 @@ describe("AppointmentDialog", () => {
   // vehicle, turning a workshop diagnosis into a plain service visit.
   it("keeps the workshop type and vehicle when edited from the schedule", async () => {
     const saved = serve();
-    const services = [{ id: "PSV-AAAABBBB", customName: "Check", isActive: true } as StoreCatalogItem];
-    render(<AppointmentDialog open onClose={vi.fn()} appointment={diagnosis} services={services} />, { wrapper });
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={diagnosis} />, { wrapper });
 
     await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
 
@@ -83,9 +81,8 @@ describe("AppointmentDialog", () => {
   // Regression: a customer with no phone or email on record sent null, which the form refused.
   it("saves a customer's appointment that has no phone or email on record", async () => {
     const saved = serve();
-    const services = [{ id: "PSV-AAAABBBB", customName: "Check", isActive: true } as StoreCatalogItem];
     const appointment = { ...diagnosis, customerId: "CUS-AAAABBBB", customerName: "Ann", customerPhone: null, customerEmail: null };
-    render(<AppointmentDialog open onClose={vi.fn()} appointment={appointment} services={services} />, { wrapper });
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={appointment} />, { wrapper });
 
     await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
 

@@ -18,7 +18,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { saveBill, type Bill } from "./purchase-orders-storage";
-import type { InventorySupplier } from "./suppliers-storage";
 import { billSchema } from "@/lib/validation";
 import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
@@ -29,10 +28,9 @@ interface BillDialogProps {
   open: boolean;
   onClose: () => void;
   bill?: Bill;
-  suppliers: InventorySupplier[];
 }
 
-const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
+const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
   // An order's amount is the sum of its lines and it has no title of its own.
@@ -49,7 +47,6 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
       setSupplierId(id);
       form.clear("supplierId");
     },
-    records: suppliers,
   });
   const form = useFormErrors<"supplierId" | "amount" | "date">();
   const { fields, errors } = form;

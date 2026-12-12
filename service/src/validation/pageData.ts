@@ -17,9 +17,7 @@ export const pageDataSchemas = {
   "pageData.getDashboardPageData": noArgs,
   "pageData.getReportsPageData": noArgs,
   "pageData.getRegisterClosurePageData": noArgs,
-  "pageData.getProcurementPageData": z
-    .object({ includeInventoryItems: z.boolean().optional() })
-    .passthrough(),
+  "pageData.getProcurementPageData": noArgs,
   "pageData.getAppointmentsPageData": weekArgs,
   "pageData.getVehiclesPageData": weekArgs,
   "pageData.getPersonnelPageData": noArgs,

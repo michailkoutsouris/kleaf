@@ -22,6 +22,7 @@ beforeEach(() => {
     vi.fn(async (url: string, init: RequestInit) => {
       const rpc = url.replace("/api/rpc/", "");
       if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
+      if (rpc === "suppliers.listSuppliers") return Response.json(suppliers);
       if (rpc.includes(".list")) return Response.json([]);
       writes.push({ rpc, args: JSON.parse(String(init.body)) });
       return Response.json(null);
@@ -73,7 +74,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={true}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={undefined}
       />,
     );
@@ -104,7 +104,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={true}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={baseBill}
       />,
     );
@@ -124,7 +123,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={true}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={undefined}
       />,
     );
@@ -138,7 +136,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={false}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={undefined}
       />,
     );
@@ -146,7 +143,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={true}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={undefined}
       />,
     );
@@ -161,7 +157,6 @@ describe("BillDialog amount-input state transfer", () => {
       <BillDialog
         open={true}
         onClose={() => {}}
-        suppliers={suppliers}
         bill={undefined}
       />,
     );
@@ -182,7 +177,7 @@ describe("BillDialog amount-input state transfer", () => {
   // This dialog never writes payment: it is managed under "Manage payment".
   it("offers no payment switch on a saved bill and keeps its payment off the wire", async () => {
     const user = userEvent.setup();
-    render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={baseBill} />);
+    render(<BillDialog open={true} onClose={() => {}} bill={baseBill} />);
 
     expect(screen.queryByRole("switch")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^update bill$/i }));
@@ -203,7 +198,7 @@ describe("BillDialog's default date", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
     const user = userEvent.setup();
-    render(inBusiness(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={undefined} />, { timeZone: "America/Los_Angeles" }));
+    render(inBusiness(<BillDialog open={true} onClose={() => {}} bill={undefined} />, { timeZone: "America/Los_Angeles" }));
 
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
     await user.click(await screen.findByRole("option", { name: /^mike/i }));

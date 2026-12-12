@@ -30,14 +30,12 @@ interface SupplierPickerArgs {
   value: string;
   /** Gets the picked id ("" for none) and its record. */
   onChange: (id: string, record?: SupplierLike) => void;
-  /** The suppliers to list; left out, the picker reads them itself. */
-  records?: SupplierLike[];
 }
 
 /** THE supplier picker: every dialog that picks a supplier lists, searches and quick-adds them alike. */
-export function useSupplierPicker({ value, onChange, records }: SupplierPickerArgs): DomainPicker<SupplierLike> {
-  const { data } = useRpcQuery(api.suppliers.listSuppliers, {}, { enabled: records === undefined });
-  const [all, add] = useAddedRecords<SupplierLike>(records ?? data, (supplier) => String(supplier.id));
+export function useSupplierPicker({ value, onChange }: SupplierPickerArgs): DomainPicker<SupplierLike> {
+  const { data } = useRpcQuery(api.suppliers.listSuppliers, {});
+  const [all, add] = useAddedRecords<SupplierLike>(data, (supplier) => String(supplier.id));
   const options = useMemo(() => all.map(supplierOption), [all]);
   return {
     records: all,
