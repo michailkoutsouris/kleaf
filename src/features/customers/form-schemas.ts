@@ -2,7 +2,7 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, withEmailShape, regionField, requiredCountrySchema, normalizeOptionalPhoneField } from "@/lib/validation";
+import { argsOf, regionField, requiredCountrySchema, normalizeOptionalPhoneField } from "@/lib/validation";
 
 export const customerSchema = argsOf("customers.upsertCustomer")
   .pick({
@@ -18,11 +18,11 @@ export const customerSchema = argsOf("customers.upsertCustomer")
     preferredContactMethod: true,
     marketingConsent: true,
     notes: true,
+    email: true,
   })
   .extend({
     /** The business country (alpha-2): a phone with no country of its own is read in it. */
     businessCountry: z.string().optional(),
-    email: withEmailShape(argsOf("customers.upsertCustomer").shape.email),
     region: regionField,
     country: requiredCountrySchema,
   })

@@ -1,6 +1,6 @@
 // This feature's form schemas: each picks its fields from the RPC it saves
 // through (the helpers that read what was typed are in src/lib/validation.ts).
-import { argsOf, withEmailShape } from "@/lib/validation";
+import { argsOf } from "@/lib/validation";
 import { inOrder } from "@/shared/rpc-schemas/common";
 
 const personnelArgs = argsOf("personnel.upsertPersonnel");
@@ -29,6 +29,6 @@ export const personnelSchema = personnelArgs
     emergencyContactName: true,
     emergencyContactPhone: true,
     notes: true,
+    email: true,
   })
-  .extend({ email: withEmailShape(personnelArgs.shape.email) })
   .refine(...inOrder("startDate", "endDate", "End date must be after start date"));

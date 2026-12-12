@@ -109,7 +109,12 @@ Read before you change anything:
   text field's longest length is ONE value in `src/shared/field-limits.ts`
   (`CUSTOMER_MAX.fullName`, `NOTES_MAX`, `LINE_MAX`, …); the shared groups
   in `rpc-schemas/common.ts` (`notesText`, `lineText`, `addressArgs`,
-  `taxIdentityArgs`, `phoneArg`, `emailArg`) wrap them. A phone, an email or
+  `taxIdentityArgs`, `phoneArg`, `emailArg`) wrap them. `emailArg` carries
+  the email shape (`isEmailAddress` in `src/shared/mailto.ts`, which email
+  drafts use too), so the service, agents and every form that picks the field
+  check one rule; every handler stores a phone through `toOptionalPhone` (the
+  record's country, else the business's) and every form types it in
+  `PhoneInput`. A phone, an email or
   notes on any record use `CONTACT_MAX` and `NOTES_MAX`, a document line
   `LINE_MAX`; the other shared bounds live there too (`NAME_MIN`,
   `SEARCH_QUERY_LIMITS`, `LIST_MAX` for list reads' page caps,

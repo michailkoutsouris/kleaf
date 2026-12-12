@@ -24,6 +24,11 @@ const FLEET = {
 };
 
 describe("leads", () => {
+  it("refuse an email that is not one plain address, as every record's email", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(write(service, "crm.upsertLead", { ...FLEET, email: "kostas at transhellas" })).rejects.toMatchObject({ status: 400 });
+  });
+
   it("are created in the new stage, and a repeated client mutation id creates no second lead", async () => {
     const { service } = await freshBusinessFile();
     const lead = await write(service, "crm.upsertLead", { ...FLEET, clientMutationId: "l1" });

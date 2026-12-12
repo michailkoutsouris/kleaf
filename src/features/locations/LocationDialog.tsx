@@ -4,6 +4,7 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -221,11 +222,12 @@ export function LocationDialog({
           />
           <Field>
             <FieldLabel htmlFor={`${uid}-location-phone`}>{t("Phone")}</FieldLabel>
-            <Input
+            <PhoneInput
               id={`${uid}-location-phone`}
               value={values.phone}
               placeholder={t("Enter phone number")}
-              onChange={(e) => update("phone", e.target.value)}
+              country={values.country}
+              onChange={(phone) => update("phone", phone)}
               maxLength={MAX.phone}
             />
           </Field>

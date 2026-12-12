@@ -6,6 +6,7 @@
 // format, country spelling) stay out. Every object schema uses .passthrough() so a
 // field a schema missed is never silently stripped (handlers read explicit
 // fields and never spread raw args into the DB, so extra keys are inert).
+import { isEmailAddress } from "../mailto";
 import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
@@ -70,8 +71,15 @@ export const taxIdentityArgs = {
 
 /** A phone number as typed; the window reads it in the record's country before sending. */
 export const phoneArg = z.string().trim().max(CONTACT_MAX.phone).optional().nullable();
-/** An email address; its shape is the window's check. */
-export const emailArg = z.string().trim().toLowerCase().max(CONTACT_MAX.email).optional().nullable();
+/** An email address, blank or one plain address (isEmailAddress): the forms that pick it check the same shape. */
+export const emailArg = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(CONTACT_MAX.email)
+  .refine((value) => value === "" || isEmailAddress(value), "Invalid email format")
+  .optional()
+  .nullable();
 
 /** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
 export const money = z.number().finite().min(-MONEY_MAX, "Amount too large").max(MONEY_MAX, "Amount too large");

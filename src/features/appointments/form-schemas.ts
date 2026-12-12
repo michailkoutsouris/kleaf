@@ -2,19 +2,18 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, requiredDate, withEmailShape } from "@/lib/validation";
+import { argsOf, requiredDate } from "@/lib/validation";
 import { inOrder } from "@/shared/rpc-schemas/common";
 
 const appointmentArgs = argsOf("serviceAppointments.upsertServiceAppointment");
 export const serviceAppointmentSchema = appointmentArgs
-  .pick({ customerName: true, customerPhone: true, durationMinutes: true, totalPrice: true, scheduledEnd: true, bayLabel: true, notes: true })
+  .pick({ customerName: true, customerPhone: true, customerEmail: true, durationMinutes: true, totalPrice: true, scheduledEnd: true, bayLabel: true, notes: true })
   .extend({
     // Each left out sends null, so the server clears it.
     vehicleId: appointmentArgs.shape.vehicleId.nullable(),
     customerId: appointmentArgs.shape.customerId.nullable(),
     personnelId: appointmentArgs.shape.personnelId.nullable(),
     serviceId: appointmentArgs.shape.serviceId.nullable(),
-    customerEmail: withEmailShape(appointmentArgs.shape.customerEmail),
     scheduledStart: requiredDate(appointmentArgs.shape.scheduledStart, "Pick a start time for the appointment."),
     status: appointmentArgs.shape.status.unwrap(),
     appointmentType: appointmentArgs.shape.appointmentType.unwrap(),

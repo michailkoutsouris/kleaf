@@ -10,6 +10,7 @@ import { FieldError } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { locations, type Location, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
+import { toOptionalPhone } from "../lib/normalize";
 import type { LocationType } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
@@ -148,7 +149,8 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
         postalCode: args.postalCode?.trim() || null,
         region: args.region?.trim() || null,
         country: args.country?.trim() || null,
-        phone: args.phone?.trim() || null,
+        // Read in the location's country, else the business's, as every record's phone is.
+        phone: toOptionalPhone(args.phone, { country: args.country, businessCountry: session.businessCountry }) ?? null,
         email: args.email?.trim() || null,
         notes: args.notes?.trim() || null,
         ...(makeDefault ? { isDefault: true } : {}),

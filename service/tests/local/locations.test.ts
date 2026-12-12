@@ -30,6 +30,12 @@ describe("locations", () => {
     ]);
   });
 
+  it("store a phone as every record does: read in the location's country, else the business's", async () => {
+    const { service } = await freshBusinessFile({}, { country: "GR", currency: "EUR" });
+    const location = await save(service, { name: "Garage", type: "garage", phone: "210 123 4567" });
+    expect(location).toMatchObject({ phone: "+302101234567" });
+  });
+
   it("keep exactly one default: a second location is not it until the owner chooses it", async () => {
     const { service } = await freshBusinessFile();
     const first = await save(service, { name: "Central Warehouse", type: "warehouse" });

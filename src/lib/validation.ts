@@ -159,7 +159,8 @@ export function formObject<S>(schema: S): FormObject<S> {
  * through it picks its fields from here, so a field's limit, enum, trimming
  * and "is required" are the service's own; the form adds only how the window
  * reads a typed value (a phone in the record's country, a country name, a
- * number typed as text, an email's shape, a date picker left blank).
+ * number typed as text, a date picker left blank). An email's shape is the
+ * argument's own (emailArg), so a form that picks it checks it too.
  */
 export const argsOf = <N extends RpcName>(name: N): FormObject<(typeof rpcSchemas)[N]> => formObject<(typeof rpcSchemas)[N]>(rpcSchemas[name]);
 
@@ -177,9 +178,6 @@ export const requiredDate = <S extends z.ZodTypeAny>(field: S, message: string) 
 export const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
 
 /** An email field with the shape the window checks (the service takes any text within the limit). */
-export const withEmailShape = <S extends z.ZodTypeAny>(field: S) =>
-  field.refine((value: unknown) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)), "Invalid email format");
-
 /** Every issue a schema finds, by its top-level field, with translated messages. */
 export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
   const result = schema.safeParse(data);

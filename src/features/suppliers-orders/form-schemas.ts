@@ -2,7 +2,7 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, formObject, required, requiredDate, numberString, withEmailShape, regionField, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
+import { argsOf, formObject, required, requiredDate, numberString, regionField, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
 import { itemSupplierLink } from "@/shared/rpc-schemas/inventory";
 import { orderLineItem, receiveItem } from "@/shared/rpc-schemas/purchaseOrders";
 import { supplierContact } from "@/shared/rpc-schemas/suppliers";
@@ -49,7 +49,6 @@ const supplierContactForm = formObject(supplierContact);
 const inventorySupplierContactSchema = supplierContactForm.extend({
   // A contact row left without a name is not sent (SupplierDialog), so a sent one has one.
   name: z.string().trim().min(1).max(SUPPLIER_MAX.contactName),
-  email: withEmailShape(supplierContactForm.shape.email),
 });
 export const SUPPLIER_CONTACT_MAX = maxLengths(inventorySupplierContactSchema);
 
@@ -73,11 +72,11 @@ export const inventorySupplierProfileSchema = supplierArgs
     creditLimit: true,
     bankName: true,
     bankIban: true,
+    email: true,
   })
   .extend({
     /** The business country (alpha-2): a phone with no country of its own is read in it. */
     businessCountry: z.string().optional(),
-    email: withEmailShape(supplierArgs.shape.email),
     region: regionField,
     country: optionalCountrySchema,
     // None named: the supplier takes the business currency.
