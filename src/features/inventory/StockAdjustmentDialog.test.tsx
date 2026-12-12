@@ -1,13 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import StockAdjustmentDialog from "./StockAdjustmentDialog";
 import type { InventoryItem } from "./inventory-storage";
 
-const { createStockMovement } = vi.hoisted(() => ({ createStockMovement: vi.fn() }));
-
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("./inventory-storage", () => ({ createStockMovement }));
 
 const item = {
   id: "ITM-1",
@@ -18,6 +15,16 @@ const item = {
   allowNegativeStock: false,
 } as InventoryItem;
 
+// The local service: a movement save echoes what it was sent.
+const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => Response.json(JSON.parse(String(init?.body))));
+const sent = () =>
+  fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/inventory.createStockMovement").map(([, init]) => JSON.parse(String(init?.body)));
+
+beforeEach(() => {
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+});
+
 const open = () => render(<StockAdjustmentDialog open onClose={vi.fn()} item={item} />);
 
 describe("StockAdjustmentDialog", () => {
@@ -27,7 +34,7 @@ describe("StockAdjustmentDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
 
     expect(await screen.findByText("Please enter a valid quantity")).toBeInTheDocument();
-    expect(createStockMovement).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("refuses a removal past the stock it has once, before anything is sent", () => {
@@ -40,14 +47,11 @@ describe("StockAdjustmentDialog", () => {
   });
 
   it("sends a removal as an adjustment of minus the quantity", async () => {
-    createStockMovement.mockResolvedValue(undefined);
     open();
     fireEvent.click(screen.getByRole("radio", { name: "Remove" }));
     fireEvent.change(screen.getByLabelText(/^Quantity/), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
 
-    await waitFor(() =>
-      expect(createStockMovement).toHaveBeenCalledWith("ITM-1", expect.objectContaining({ movementType: "adjustment", quantity: -2 })),
-    );
+    await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ itemId: "ITM-1", movementType: "adjustment", quantity: -2 })]));
   });
 });
