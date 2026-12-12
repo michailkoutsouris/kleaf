@@ -51,7 +51,7 @@ const VehiclesTable = ({
   const remove = useRowDelete<VehicleRecord>(
     vehicles,
     (vehicle, options) => deleteVehicle(vehicle.publicId, options),
-    { name: vehicleHeadline },
+    { kind: "vehicle", name: vehicleHeadline },
   );
   const askDelete = remove.ask;
 

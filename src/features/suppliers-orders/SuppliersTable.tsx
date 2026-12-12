@@ -49,7 +49,7 @@ const SuppliersTable = ({
   const remove = useRowDelete<InventorySupplier>(
     suppliers,
     (supplier, options) => deleteInventorySupplier(supplier.id, options),
-    { rowId: (supplier) => supplier.id, name: (supplier) => supplier.name },
+    { kind: "inventory_supplier", rowId: (supplier) => supplier.id, name: (supplier) => supplier.name },
   );
   const askDelete = remove.ask;
   const [historySupplier, setHistorySupplier] =

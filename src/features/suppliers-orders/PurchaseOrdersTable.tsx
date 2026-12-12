@@ -32,6 +32,7 @@ import { statusMove } from "@/shared/vocabulary";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { recordDeletedToast } from "@/lib/record-toasts";
 
 interface PurchaseOrdersTableProps {
   orders: PurchaseOrder[];
@@ -136,14 +137,8 @@ const PurchaseOrdersTable = ({
     setDeletingOrder(null);
     try {
       await deletePurchaseOrder(deletingOrder.id);
-      toast({
-        title: t("Changes saved"),
-        description:
-          deletingOrder.status === "draft"
-            ? t("Purchase order deleted successfully")
-            : t("Purchase order cancelled successfully"),
-        actions: [toastLinks.history()],
-      });
+      if (deletingOrder.status === "draft") recordDeletedToast("purchase_order", deletingOrder.id);
+      else toast({ title: t("Changes saved"), description: t("Purchase order cancelled successfully"), actions: [toastLinks.history()] });
     } catch (error) {
       setRemovingId(null);
       errorToast(t("Couldn't delete"), error);

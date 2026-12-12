@@ -27,14 +27,13 @@ import {
   type OverlappingAppointment,
   type StaffAvailabilityRecord,
 } from "./staff-availability-storage";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
+import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
 
 type Props = {
   open: boolean;
@@ -154,11 +153,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
         }
       }
       await saveStaffAvailability({ id: closure?.id, expectedVersion: closure?.version, ...entry });
-      toast({
-        title: t("Changes saved"),
-        description: closure ? t("The closure was updated.") : t("The closure was added to the schedule."),
-        actions: [toastLinks.appointments()],
-      });
+      recordSavedToast("staff_availability", { isNew: !closure, link: { to: "appointments" } });
       setOverlaps(null);
       onClose();
     } catch (error) {
@@ -173,11 +168,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
     setDeleting(true);
     try {
       await deleteStaffAvailability(closure.id, closure.version);
-      toast({
-        title: t("Closure deleted"),
-        description: t("The closure was removed from the schedule."),
-        actions: [toastLinks.history()],
-      });
+      recordDeletedToast("staff_availability");
       setDeleteOpen(false);
       onClose();
     } catch (error) {

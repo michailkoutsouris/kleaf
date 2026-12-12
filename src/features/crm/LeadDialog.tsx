@@ -16,13 +16,12 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { saveLead, type LeadRecord } from "./crm-storage";
 import type { Customer } from "@/features/customers/customers-storage";
 import { t } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { LEAD_SOURCE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { leadSchema } from "./form-schemas";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(leadSchema);
 
@@ -105,13 +104,7 @@ export function LeadDialog({
         nextFollowUpAt: values.nextFollowUpAt || null,
         notes: parsed.notes || undefined,
       });
-      toast({
-        title: values.id ? t("Lead updated") : t("Lead created"),
-        description: values.id
-          ? t("Your changes to the opportunity were saved.")
-          : t("The opportunity was added to the sales pipeline."),
-        actions: [toastLinks.lead(saved.id)],
-      });
+      recordSavedToast("lead", { isNew: !values.id, name: saved.title, id: saved.id });
       onClose();
     } catch (err) {
       errorToast(t("Couldn't save the lead"), err, "We couldn't save this lead. Review the details and try again.");

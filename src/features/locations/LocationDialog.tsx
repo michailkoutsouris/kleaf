@@ -14,8 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { LOCATION_TYPE } from "./location-ui";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import {
   saveLocation,
@@ -26,6 +24,7 @@ import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { locationSchema } from "./form-schemas";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(locationSchema);
 
@@ -126,11 +125,7 @@ export function LocationDialog({
         notes: values.notes.trim() || null,
         isDefault: values.isDefault || undefined,
       });
-      toast({
-        title: location ? t("Location updated") : t("Location created"),
-        description: saved.name,
-        actions: [toastLinks.locations()],
-      });
+      recordSavedToast("location", { isNew: !location, name: saved.name });
       onSaved?.(saved);
       onClose();
     } catch (err) {

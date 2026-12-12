@@ -18,8 +18,6 @@ import { CalendarIcon } from "@/components/ui/phosphor-icons";
 import { RecurrenceFields, recurrenceError } from "@/components/ui/recurrence-fields";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import {
   CUSTOM_CALENDAR_COLOR,
   getEventPublicId,
@@ -35,6 +33,7 @@ import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { calendarEventSchema } from "./form-schemas";
 import { DEFAULT_EVENT_MS, DEFAULT_EVENT_START } from "@/shared/calendar";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 function getFormValues(
   event?: CalendarEventRecord,
@@ -164,13 +163,7 @@ export function CalendarEventDialog({
         allDay: values.allDay,
         color: values.color || CUSTOM_CALENDAR_COLOR,
       });
-      toast({
-        title: event ? t("Event updated") : t("Event created"),
-        description: event
-          ? t("The event has been updated.")
-          : t("The event has been added to your calendar."),
-          actions: [toastLinks.calendar()],
-      });
+      recordSavedToast("calendar_event", { isNew: !event, name: data.title });
       onSaved?.();
       onClose();
     } catch (error) {

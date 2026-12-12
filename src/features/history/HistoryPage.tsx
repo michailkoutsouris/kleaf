@@ -31,8 +31,7 @@ import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";
-import { RECORD_LINK_TARGETS, type LinkTarget } from "@/shared/links";
-import { ENTITY_TYPES, isEntityType, SNAPSHOT_HIDDEN_FIELDS } from "@/shared/entity-types";
+import { entityLink, isEntityType, SNAPSHOT_HIDDEN_FIELDS } from "@/shared/entity-types";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import { DependentsList } from "@/components/DependentsList";
@@ -46,9 +45,6 @@ type ReverseEffect = NonNullable<ReverseAnalysis["effect"]>;
 type ReverseReason = NonNullable<ReverseAnalysis["reason"]>;
 
 const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
-
-// Where a row with nothing to unfold leads: the record's own page, else its list.
-const isRecordTarget = (target: LinkTarget) => (RECORD_LINK_TARGETS as readonly string[]).includes(target);
 
 // The glyph tells the actions apart; only a deletion takes a colour, so a log
 // of mostly "created" rows stays quiet.
@@ -277,12 +273,9 @@ const HistoryPage = () => {
         if (!next.delete(entry.id)) next.add(entry.id);
         return next;
       });
-    const linkTarget: LinkTarget | undefined = isEntityType(entry.entityType) ? (ENTITY_TYPES[entry.entityType] as { link?: LinkTarget }).link : undefined;
-    // A record target needs the record's id; a page (the business profile) needs none.
-    const recordPath =
-      linkTarget && (entry.entityId || !isRecordTarget(linkTarget))
-        ? resolveLink({ to: linkTarget, id: entry.entityId ?? undefined }).to
-        : undefined;
+    // Where a row with nothing to unfold leads: the record's own page, else its list.
+    const link = isEntityType(entry.entityType) ? entityLink(entry.entityType, entry.entityId) : undefined;
+    const recordPath = link ? resolveLink(link).to : undefined;
     // A click on the row: an edit unfolds its changes, a deletion offers its reversal, the rest open the record.
     const rowAction =
       diffs.length > 0

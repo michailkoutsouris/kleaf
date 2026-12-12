@@ -1,5 +1,6 @@
 import { isEnumValue } from "@/shared/vocabulary";
 import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 import { useMemo, useState, useId } from "react";
 
 import { useCustomerPicker } from "@/features/customers/customer-picker";
@@ -19,8 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { vehicleSchema } from "./form-schemas";
@@ -48,6 +47,7 @@ import {
 } from "./vehicle-ui";
 import { errorToast } from "@/lib/errors";
 import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(vehicleSchema);
 
@@ -246,11 +246,7 @@ const VehicleDialog = ({
         },
         vehicle,
       );
-      toast({
-        title: t("Changes saved"),
-        description: t("Your updates have been saved."),
-        actions: [toastLinks.vehicle(saved.publicId)],
-      });
+      recordSavedToast("vehicle", { isNew: !vehicle, name: vehicleHeadline(saved) || saved.publicId, id: saved.publicId });
       onSaved?.(saved);
       onClose();
     } catch (error) {

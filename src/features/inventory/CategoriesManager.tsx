@@ -37,7 +37,7 @@ const CategoriesManager = ({
   const remove = useRowDelete<InventoryCategory>(
     categories,
     (category, options) => deleteInventoryCategory(category.id, options),
-    { rowId: (category) => category.id, name: (category) => category.name },
+    { kind: "inventory_category", rowId: (category) => category.id, name: (category) => category.name },
   );
   const askDelete = remove.ask;
 

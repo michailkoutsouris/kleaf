@@ -74,6 +74,7 @@ const QuotesPage = () => {
   );
   const quotes = useMemo(() => data ?? [], [data]);
   const remove = useRowDelete<QuoteRecord>(quotes, (quote, options) => deleteQuote(quote.id, options), {
+    kind: "quote",
     rowId: (quote) => quote.id,
     name: (quote) => quote.id,
   });

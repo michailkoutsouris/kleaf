@@ -3,7 +3,7 @@
 // the entries that stand for a whole import, the kind of record the import
 // wrote. The service's logEntityActivity, its ENTITY_REGISTRY and undo maps, and
 // the window's History page and agent notices are all keyed by EntityType.
-import type { LinkTarget } from "./links";
+import { RECORD_LINK_TARGETS, type Link, type LinkTarget } from "./links";
 
 interface EntityTypeEntry {
   /** English key of the record kind's name, such as "Customer". */
@@ -61,6 +61,18 @@ export type EntityType = keyof typeof ENTITY_TYPES;
 export type ImportEntityType = { [T in EntityType]: (typeof ENTITY_TYPES)[T] extends { imports: string } ? T : never }[EntityType];
 
 export const isEntityType = (type: string): type is EntityType => Object.hasOwn(ENTITY_TYPES, type);
+
+/**
+ * Where a record of `type` opens: its kind's link, with `id` when the link
+ * names one record. None when the kind has no place of its own, or when its
+ * link needs a record id and there is none.
+ */
+export function entityLink(type: EntityType, id?: string | null): Link | undefined {
+  const to = (ENTITY_TYPES[type] as EntityTypeEntry).link;
+  if (!to) return undefined;
+  if ((RECORD_LINK_TARGETS as readonly string[]).includes(to)) return id ? { to, id } : undefined;
+  return { to };
+}
 
 /** Snapshot columns that are the row's bookkeeping, not its fields: History neither shows nor restores them. */
 export const SNAPSHOT_META_FIELDS = ["id", "public_id", "created_at", "updated_at", "version", "deleted_at"] as const;

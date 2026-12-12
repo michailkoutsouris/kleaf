@@ -22,7 +22,7 @@ const row = (over: Partial<NotificationRecord>): NotificationRecord => ({
   source: "toast",
   kind: "success",
   title: "Changes saved",
-  body: "Customer added successfully",
+  body: "Customer: Acme Ltd",
   actions: [],
   attention: null,
   readAt: null,

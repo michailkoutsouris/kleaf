@@ -4,7 +4,6 @@ import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/fiel
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "./inventory-storage";
 import { maxLengths } from "@/lib/validation";
@@ -12,6 +11,7 @@ import { inventoryCategorySchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(inventoryCategorySchema);
 
@@ -64,12 +64,7 @@ const CategoryDialog = ({
         description: data.description,
         ...(category ? {} : { sortOrder: data.sortOrder }),
       });
-      toast({
-        title: t("Changes saved"),
-        description: category
-          ? t("Category updated successfully")
-          : t("Category added successfully"),
-      });
+      recordSavedToast("inventory_category", { isNew: !category, name: saved.name });
       onSaved?.(saved);
       onClose();
     } catch (error) {

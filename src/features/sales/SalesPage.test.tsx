@@ -285,7 +285,7 @@ describe("/operations/sales", () => {
 
     await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
-    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "SAL-AAAABBBD" })));
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "Sale: SAL-AAAABBBD" })));
     expect(service.sent("customerSales.deleteCustomerSale")).toEqual([{ id: "SAL-AAAABBBD", cascade: false, clientMutationId: expect.any(String) }]);
   });
 

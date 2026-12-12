@@ -38,7 +38,7 @@ test("a toast lands in the notification center and stays there across a lock and
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Notified Customer");
 
-  const added = () => center().locator("[data-notification]", { hasText: "Customer added successfully" });
+  const added = () => center().locator("[data-notification]", { hasText: "Customer: Notified Customer" });
   await expect(bell()).toHaveAccessibleName(/^Notifications, \d+ unread$/);
   await openCenter();
   await expect(added()).toHaveCount(1);

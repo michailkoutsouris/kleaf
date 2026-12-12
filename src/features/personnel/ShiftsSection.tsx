@@ -17,8 +17,6 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { WEEKDAY_DAY, addLocalDays, businessToday, businessTodayDate, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
@@ -32,6 +30,7 @@ import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
 
 
 /** The week containing `anchor`, starting on the format locale's first day. */
@@ -130,7 +129,7 @@ export function ShiftsSection({
         breakMinutes: Number(dialog.breakMinutes) || 0,
         notes: dialog.notes.trim() || undefined,
       });
-      toast({ title: t("Shift saved"), actions: [toastLinks.personnel()] });
+      recordSavedToast("work_shift", { isNew: !dialog.id });
       setDialog(null);
     } catch (err) {
       errorToast(t("Couldn't save the shift"), err);
@@ -144,7 +143,7 @@ export function ShiftsSection({
     setDeleteBusy(true);
     try {
       await deleteShift(deleting.id);
-      toast({ title: t("Shift deleted"), actions: [toastLinks.history()] });
+      recordDeletedToast("work_shift");
       setDeleting(null);
     } catch (err) {
       errorToast(t("Couldn't delete the shift"), err);

@@ -28,6 +28,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { errorToast } from "@/lib/errors";
+import { recordDeletedToast } from "@/lib/record-toasts";
 
 const EMPTY_FILTERS: FilterValues = {
   source: [],
@@ -154,11 +155,7 @@ export default function CrmPage() {
     setIsDeleting(true);
     try {
       await deleteLead(lead.id);
-      toast({
-        title: t("Lead deleted"),
-        description: t("The opportunity was removed from the sales pipeline."),
-        actions: [toastLinks.history()],
-      });
+      recordDeletedToast("lead", lead.title);
       setPendingDelete(null);
       // It was deleted from its own dialog: that closes with it.
       setEditing((current) => (current?.lead?.id === lead.id ? null : current));

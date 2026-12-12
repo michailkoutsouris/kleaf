@@ -17,7 +17,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -30,6 +29,7 @@ import {
 } from "./price-lists-storage";
 import { errorToast } from "@/lib/errors";
 import { PRICE_LIST_MAX } from "@/shared/field-limits";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 interface TierRow {
   catalogItemId: string;
@@ -133,7 +133,7 @@ export function PriceListsDialog({
           unitPrice: Number(r.unitPrice),
         })),
       });
-      toast({ title: t("Price list saved") });
+      recordSavedToast("price_list", { isNew: !editor.id, name: editor.name.trim() });
       setEditor(null);
     } catch (err) {
       errorToast(t("Couldn't save the price list"), err);
@@ -143,6 +143,7 @@ export function PriceListsDialog({
   };
 
   const remove = useRowDelete<PriceListRecord>(lists, (list, options) => deletePriceList(list.id, options), {
+    kind: "price_list",
     rowId: (list) => list.id,
     name: (list) => list.name,
   });

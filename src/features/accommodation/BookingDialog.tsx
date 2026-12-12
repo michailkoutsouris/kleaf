@@ -20,14 +20,13 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
 import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { maxLengths } from "@/lib/validation";
 import { bookingSchema } from "./form-schemas";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(bookingSchema);
 
@@ -193,13 +192,7 @@ const BookingDialog = ({
         await saveBooking(payload);
       }
 
-      toast({
-        title: booking ? t("Booking updated") : t("Booking saved"),
-        description: booking
-          ? t("The booking has been updated successfully.")
-          : t("The booking has been saved successfully."),
-          actions: [toastLinks.bookings()],
-      });
+      recordSavedToast("booking", { isNew: !booking, name: payload.guestName });
 
       onSaved?.();
       onClose();

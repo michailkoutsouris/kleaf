@@ -84,7 +84,7 @@ export default function AppointmentsTable({
   const remove = useRowDelete<ServiceAppointmentRecord>(
     appointments,
     (appointment, options) => deleteServiceAppointment(appointment.publicId, { ...options, expectedVersion: appointment.version }),
-    { name: (appointment) => appointment.customerName || appointment.publicId },
+    { kind: "service_appointment", name: (appointment) => appointment.customerName || appointment.publicId },
   );
   const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);

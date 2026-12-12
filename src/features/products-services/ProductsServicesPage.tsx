@@ -140,7 +140,7 @@ const ProductsServicesPage = () => {
   const remove = useRowDelete<StoreCatalogItem>(
     catalog,
     (item, options) => deleteCatalogItem(item.id, options),
-    { rowId: (item) => item.id, name: (item) => item.customName },
+    { kind: "product_service", rowId: (item) => item.id, name: (item) => item.customName },
   );
   const askDelete = remove.ask;
 

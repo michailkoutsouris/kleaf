@@ -64,7 +64,7 @@ const VehicleSalesListingsTable = ({
   const remove = useRowDelete<VehicleSalesListingRecord>(
     listings,
     (listing, options) => deleteVehicleSalesListing(listing.publicId, options),
-    { name: (listing) => listing.publicId },
+    { kind: "vehicle_sales_listing", name: (listing) => listing.publicId },
   );
   const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);

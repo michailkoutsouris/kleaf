@@ -41,6 +41,7 @@ import { maxLengths } from "@/lib/validation";
 import { recurringExpenseSchema } from "./form-schemas";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 
 type Cadence = RecurringExpenseRecord["cadence"];
@@ -116,11 +117,7 @@ export default function RecurringExpensesPanel() {
         nextDueDate: data.nextDueDate,
         supplierId: supplierId || null,
       });
-      toast({
-        title: t("Changes saved"),
-        description: t("The recurring expense was saved."),
-        actions: [toastLinks.expenses()],
-      });
+      recordSavedToast("recurring_expense", { isNew: !editing, name: data.name });
       dialog.close();
     } catch (error) {
       errorToast(t("Couldn't save"), error);
@@ -146,6 +143,7 @@ export default function RecurringExpensesPanel() {
   };
 
   const remove = useRowDelete<RecurringExpenseRecord>(expenses, (expense, options) => deleteRecurringExpense(expense.id, options), {
+    kind: "recurring_expense",
     rowId: (expense) => expense.id,
     name: (expense) => expense.name,
   });

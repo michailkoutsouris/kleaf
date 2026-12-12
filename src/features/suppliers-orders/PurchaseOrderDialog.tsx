@@ -34,8 +34,6 @@ import {
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -51,6 +49,7 @@ import { Figure, Code } from "@/components/ui/figure";
 import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 
 const MAX = maxLengths(purchaseOrderSchema);
@@ -255,15 +254,9 @@ const PurchaseOrderDialog = ({
         orderData.status = status;
       }
 
-      await savePurchaseOrder(orderData);
+      const saved = await savePurchaseOrder(orderData);
 
-      toast({
-        title: t("Changes saved"),
-        description: isEditing
-          ? t("Purchase order updated successfully")
-          : t("Purchase order created successfully"),
-          actions: [toastLinks.orders()],
-      });
+      recordSavedToast("purchase_order", { isNew: !isEditing, name: saved.id });
 
       onSaved?.();
       onClose();

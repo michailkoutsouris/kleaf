@@ -22,7 +22,7 @@ import { dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo } 
 import { deleteBooking, type Booking } from "./bookings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
-import { labelValue, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
 
@@ -41,8 +41,9 @@ interface BookingsTableProps {
 const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) => {
   const touristTaxLabel = useTouristTaxLabel();
   const remove = useRowDelete<Booking>(bookings, (booking, options) => deleteBooking(booking.id, options), {
+    kind: "booking",
     rowId: (booking) => booking.id,
-    name: (booking) => labelValue(t("Booking ID"), booking.id),
+    name: (booking) => booking.id,
   });
   const askDelete = remove.ask;
 

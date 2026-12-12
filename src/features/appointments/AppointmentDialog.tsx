@@ -12,8 +12,6 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { businessNow, formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
@@ -52,6 +50,7 @@ import {
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(serviceAppointmentSchema);
 
@@ -282,10 +281,10 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
         },
         { id: appointment?.publicId, expectedVersion: appointment?.version },
       );
-      toast({
-        title: t("Changes saved"),
-        description: appointment ? t("The appointment was updated.") : t("The appointment was added to the schedule."),
-        actions: [workshop ? toastLinks.vehicleTab("appointments") : toastLinks.appointments()],
+      recordSavedToast("service_appointment", {
+        isNew: !appointment,
+        name: saved.customerName,
+        link: { to: workshop ? "workshopAppointments" : "appointments" },
       });
       onSaved?.(saved);
       onClose();

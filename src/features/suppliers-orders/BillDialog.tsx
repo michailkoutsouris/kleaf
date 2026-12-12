@@ -12,8 +12,6 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { saveBill } from "./purchase-orders-storage";
 import { billSchema } from "./form-schemas";
@@ -21,6 +19,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, dateValueOf } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { roundMoney } from "@/shared/rounding";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 interface BillDialogProps {
   open: boolean;
@@ -82,11 +81,7 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
         kind: bill?.kind,
         orderStatus: bill?.orderStatus,
       });
-      toast({
-        title: bill ? t("Bill updated") : t("Bill created"),
-        description: t("The bill has been saved successfully."),
-        actions: [toastLinks.expenses()],
-      });
+      recordSavedToast("purchase_order", { isNew: !bill, name: name.trim() || null, link: { to: "expenses" } });
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);

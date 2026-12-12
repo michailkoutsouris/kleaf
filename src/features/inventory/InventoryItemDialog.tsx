@@ -28,8 +28,6 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { saveInventoryItem, type InventoryItem, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
@@ -59,6 +57,7 @@ import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
 import { type TrackingMode } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { Count } from "@/components/ui/count";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -290,13 +289,7 @@ const InventoryItemDialog = ({
 
       const savedItem = await saveInventoryItem(itemData);
 
-      toast({
-        title: t("Changes saved"),
-        description: item
-          ? t("Item updated successfully")
-          : t("Item added successfully"),
-          actions: [toastLinks.inventory()],
-      });
+      recordSavedToast("inventory_item", { isNew: !item, name: savedItem.name });
 
       onSaved?.(savedItem);
       onClose();

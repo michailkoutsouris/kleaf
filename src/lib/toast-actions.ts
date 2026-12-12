@@ -49,7 +49,7 @@ const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
 export const resolveLink = ({ to, id = "" }: Link): Resolved => TARGETS[to](id);
 
 /** A toast action that follows `link`; the notification history keeps the link, not the route. */
-const follow = (link: Link): LinkAction => ({ ...resolveLink(link), link });
+export const followLink = (link: Link): LinkAction => ({ ...resolveLink(link), link });
 
 const VEHICLE_TABS = {
   "repair-orders": "repairOrders",
@@ -60,30 +60,30 @@ const VEHICLE_TABS = {
 } as const satisfies Partial<Record<ModuleTabId<"vehicles">, LinkTarget>>;
 
 export const toastLinks = {
-  customer: (customerId: string) => follow({ to: "customer", id: customerId }),
-  supplier: (supplierId: string) => follow({ to: "supplier", id: supplierId }),
-  vehicle: (vehicleId: string) => follow({ to: "vehicle", id: vehicleId }),
-  invoice: (invoiceId: string) => follow({ to: "invoice", id: invoiceId }),
-  lead: (leadId: string) => follow({ to: "lead", id: leadId }),
-  inventory: () => follow({ to: "inventory" }),
-  catalog: () => follow({ to: "catalog" }),
-  orders: () => follow({ to: "orders" }),
-  expenses: () => follow({ to: "expenses" }),
-  sales: () => follow({ to: "sales" }),
-  quotes: () => follow({ to: "quotes" }),
-  appointments: () => follow({ to: "appointments" }),
-  calendar: () => follow({ to: "calendar" }),
-  personnel: () => follow({ to: "personnel" }),
-  locations: () => follow({ to: "locations" }),
-  registerClosures: () => follow({ to: "registerClosures" }),
-  reports: () => follow({ to: "reports" }),
-  bookings: () => follow({ to: "bookings" }),
+  customer: (customerId: string) => followLink({ to: "customer", id: customerId }),
+  supplier: (supplierId: string) => followLink({ to: "supplier", id: supplierId }),
+  vehicle: (vehicleId: string) => followLink({ to: "vehicle", id: vehicleId }),
+  invoice: (invoiceId: string) => followLink({ to: "invoice", id: invoiceId }),
+  lead: (leadId: string) => followLink({ to: "lead", id: leadId }),
+  inventory: () => followLink({ to: "inventory" }),
+  catalog: () => followLink({ to: "catalog" }),
+  orders: () => followLink({ to: "orders" }),
+  expenses: () => followLink({ to: "expenses" }),
+  sales: () => followLink({ to: "sales" }),
+  quotes: () => followLink({ to: "quotes" }),
+  appointments: () => followLink({ to: "appointments" }),
+  calendar: () => followLink({ to: "calendar" }),
+  personnel: () => followLink({ to: "personnel" }),
+  locations: () => followLink({ to: "locations" }),
+  registerClosures: () => followLink({ to: "registerClosures" }),
+  reports: () => followLink({ to: "reports" }),
+  bookings: () => followLink({ to: "bookings" }),
   /** A vehicle record without a page of its own opens its tab on Vehicles. */
-  vehicleTab: (tab: keyof typeof VEHICLE_TABS) => follow({ to: VEHICLE_TABS[tab] }),
+  vehicleTab: (tab: keyof typeof VEHICLE_TABS) => followLink({ to: VEHICLE_TABS[tab] }),
   /** A deletion or change can be reversed from History. */
-  history: () => follow({ to: "history" }),
-  about: () => follow({ to: "about" }),
-  businessProfile: () => follow({ to: "businessProfile" }),
+  history: () => followLink({ to: "history" }),
+  about: () => followLink({ to: "about" }),
+  businessProfile: () => followLink({ to: "businessProfile" }),
 };
 
 /** Runs the failed operation again (live only: history cannot keep a callback). */

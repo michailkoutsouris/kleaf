@@ -10,8 +10,6 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { rentalAgreementSchema } from "./form-schemas";
@@ -35,6 +33,7 @@ import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(rentalAgreementSchema);
 
@@ -149,11 +148,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
     setSubmitting(true);
     try {
       const saved = await saveRentalAgreement(data, rental);
-      toast({
-        title: t("Changes saved"),
-        description: t("Your updates have been saved."),
-        actions: [toastLinks.vehicleTab("rentals")],
-      });
+      recordSavedToast("rental_agreement", { isNew: !rental, name: saved.publicId });
       onSaved?.(saved);
       onClose();
     } catch (error) {

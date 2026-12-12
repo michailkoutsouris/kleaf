@@ -15,8 +15,6 @@ import {
 import { CUSTOMER_TYPE, CONTACT_METHOD } from "./customer-ui";
 import { Switch } from "@/components/ui/switch";
 import { saveCustomer, updateCustomer, type Customer } from "./customers-storage";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
@@ -28,7 +26,9 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+import { customerDisplayName } from "@/shared/customer-name";
 import { CUSTOMER_DEFAULTS, defaultContactMethod, type ContactMethod } from "@/shared/vocabularies";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(customerSchema);
 
@@ -170,19 +170,11 @@ const CustomerDialog = ({
 
       let savedCustomer: Customer | undefined;
       if (customer) {
-        await updateCustomer(customer, customerData);
-        toast({
-          title: t("Changes saved"),
-          description: t("Customer updated successfully"),
-          actions: [toastLinks.customer(customer.id)],
-        });
+        const updated = await updateCustomer(customer, customerData);
+        recordSavedToast("customer", { isNew: false, name: customerDisplayName(updated), id: customer.id });
       } else {
         savedCustomer = await saveCustomer(customerData);
-        toast({
-          title: t("Changes saved"),
-          description: t("Customer added successfully"),
-          actions: [toastLinks.customer(savedCustomer.id)],
-        });
+        recordSavedToast("customer", { isNew: true, name: customerDisplayName(savedCustomer), id: savedCustomer.id });
       }
 
       onSaved?.(savedCustomer);

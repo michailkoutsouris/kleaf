@@ -20,8 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitle, type OfficialJobTitle } from "@/shared/official-job-titles";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
@@ -33,6 +31,7 @@ import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from 
 import { errorToast } from "@/lib/errors";
 import { numberOrUndefined } from "@/lib/formats";
 import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(personnelSchema);
 
@@ -154,21 +153,13 @@ const PersonnelDialog = ({
         locationId: locationId || undefined,
       };
       if (personnel) {
-        await updatePersonnel(personnel, payload);
-        toast({
-          title: t("Changes saved"),
-          description: t("Personnel record updated successfully"),
-          actions: [toastLinks.personnel()],
-        });
+        const saved = await updatePersonnel(personnel, payload);
+        recordSavedToast("personnel", { isNew: false, name: saved.fullName });
       } else {
         // Not `onSaved?.(await savePersonnel(…))`: an optional call skips its arguments, so nothing saved.
         const saved = await savePersonnel(payload);
         onSaved?.(saved);
-        toast({
-          title: t("Changes saved"),
-          description: t("Personnel record added successfully"),
-          actions: [toastLinks.personnel()],
-        });
+        recordSavedToast("personnel", { isNew: true, name: saved.fullName });
       }
       onClose();
     } catch (error) {

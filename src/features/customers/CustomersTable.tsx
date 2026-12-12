@@ -50,7 +50,7 @@ const CustomersTable = ({
   const remove = useRowDelete<Customer>(
     customers,
     (customer, options) => deleteCustomer(customer.id, options),
-    { rowId: (customer) => customer.id, name: customerDisplayName },
+    { kind: "customer", rowId: (customer) => customer.id, name: customerDisplayName },
   );
   const askDelete = remove.ask;
 

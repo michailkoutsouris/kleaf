@@ -5,8 +5,6 @@ import { Switch } from "@/components/ui/switch";
 import { FieldToggle } from "@/components/ui/field";
 import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo, weekStartsOn } from "@/lib/formats";
 import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -34,6 +32,7 @@ import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { Figure } from "@/components/ui/figure";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 /** A day with sales and no closure yet, as registerClosures.listRegisterClosures suggests it. */
 export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures">["suggestions"][number];
@@ -93,6 +92,7 @@ const RegisterClosuresTable = ({
   );
   const [acceptingDate, setAcceptingDate] = useState<string | null>(null);
   const remove = useRowDelete<ClosureRow>(closures, (closure, options) => deleteRegisterClosure(closure.id, options), {
+    kind: "register_closure",
     rowId: (closure) => closure.id,
     name: (closure) => `${formatDateDisplay(closure.date)} — ${rowAmount(closure, closure.totalSales)}`,
   });
@@ -150,11 +150,7 @@ const RegisterClosuresTable = ({
         totalSales: suggestion.totalSales,
         closingCash,
       });
-      toast({
-        title: t("Register closure created"),
-        description: t("Register closure created from sales data."),
-        actions: [toastLinks.registerClosures()],
-      });
+      recordSavedToast("register_closure", { isNew: true, name: formatDateDisplay(suggestion.date) });
     } catch (error) {
       errorToast(t("Couldn't save"), error);
     } finally {

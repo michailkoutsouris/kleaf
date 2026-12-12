@@ -204,8 +204,8 @@ describe("/operations/crm", () => {
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
-        title: "Lead created",
-        description: "The opportunity was added to the sales pipeline.",
+        title: "Created",
+        description: "Lead: Seasonal fleet renewal",
         actions: [{ label: "Open lead", link: { to: "lead", id: "LED-2" }, to: "/operations/crm?lead=LED-2" }],
       }),
     );
@@ -237,8 +237,8 @@ describe("/operations/crm", () => {
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
-        title: "Lead updated",
-        description: "Your changes to the opportunity were saved.",
+        title: "Changes saved",
+        description: expect.stringMatching(/^Lead: /),
         actions: [{ label: "Open lead", link: { to: "lead", id: "LED-1" }, to: "/operations/crm?lead=LED-1" }],
       }),
     );
@@ -280,8 +280,8 @@ describe("/operations/crm", () => {
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith({
-        title: "Lead deleted",
-        description: "The opportunity was removed from the sales pipeline.",
+        title: "Deleted",
+        description: `Lead: ${lead.title}`,
         actions: [{ label: "Open History", link: { to: "history" }, to: "/operations/history" }],
       }),
     );

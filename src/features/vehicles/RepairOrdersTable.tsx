@@ -75,7 +75,7 @@ const RepairOrdersTable = ({
   const remove = useRowDelete<RepairOrderRecord>(
     repairOrders,
     (order, options) => deleteRepairOrder(order.publicId, options),
-    { name: (order) => order.publicId },
+    { kind: "repair_order", name: (order) => order.publicId },
   );
   const askDelete = remove.ask;
   const invoiceDialog = useDialogTarget<RepairOrderRecord>();

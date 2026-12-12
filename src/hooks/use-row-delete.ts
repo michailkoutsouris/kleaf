@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 
 import { errorToast } from "@/lib/errors";
-import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
-import { toastLinks } from "@/lib/toast-actions";
+import { recordDeletedToast } from "@/lib/record-toasts";
+import type { EntityType } from "@/shared/entity-types";
 
 interface RowDeleteOptions<T> {
+  /** The kind of record a row is, which the toast names. */
+  kind: EntityType;
   /** The row's id in the table (`getRowId`); a record's publicId unless said otherwise. */
   rowId?: (row: T) => string;
   /** What the dialog and the toast call the row. */
@@ -26,7 +28,7 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
 export function useRowDelete<T>(
   rows: readonly T[],
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
-  { rowId = publicIdOf, name }: RowDeleteOptions<T> = {},
+  { kind, rowId = publicIdOf, name }: RowDeleteOptions<T>,
 ) {
   const [pending, setPending] = useState<T | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -40,11 +42,7 @@ export function useRowDelete<T>(
     setPendingRowIds(new Set([rowId(pending)]));
     try {
       await remove(pending, options);
-      toast({
-        title: t("Deleted"),
-        description: name?.(pending) ?? t("The item has been removed."),
-        actions: [toastLinks.history()],
-      });
+      recordDeletedToast(kind, name?.(pending));
       setPending(null);
     } catch (error) {
       setPendingRowIds(new Set());

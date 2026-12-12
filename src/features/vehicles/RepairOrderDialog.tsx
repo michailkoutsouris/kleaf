@@ -30,8 +30,6 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths } from "@/lib/validation";
@@ -56,6 +54,7 @@ import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine"
 import { roundMoney, QUANTITY_INPUT } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(repairOrderSchema);
 
@@ -370,7 +369,7 @@ const RepairOrderDialog = ({
         ...item,
         id: items[index]?.publicId,
       }));
-      await saveRepairOrder(
+      const saved = await saveRepairOrder(
         {
           vehicleId: data.vehicleId,
           customerId: data.customerId ?? null,
@@ -390,11 +389,7 @@ const RepairOrderDialog = ({
         },
         repairOrder,
       );
-      toast({
-        title: t("Changes saved"),
-        description: t("Your updates have been saved."),
-        actions: [toastLinks.vehicleTab("repair-orders")],
-      });
+      recordSavedToast("repair_order", { isNew: !repairOrder, name: saved.publicId });
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save changes"), error);

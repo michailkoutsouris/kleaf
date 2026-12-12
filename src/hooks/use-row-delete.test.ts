@@ -19,7 +19,7 @@ describe("useRowDelete", () => {
   it("dims the row while it goes, passes cascade, and asks the server what depends on every row", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>
-      useRowDelete(rows, remove, { name: (row) => row.name }),
+      useRowDelete(rows, remove, { kind: "customer", name: (row) => row.name }),
     );
 
     act(() => result.current.ask(rows[0]));
@@ -29,12 +29,12 @@ describe("useRowDelete", () => {
     expect(remove).toHaveBeenCalledWith(rows[0], { cascade: true });
     expect(result.current.pendingRowIds.has("CUS-1")).toBe(true);
     expect(result.current.dialogProps.open).toBe(false);
-    expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "Alpha" }));
+    expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "Customer: Alpha" }));
   });
 
   it("brings the row back and says the server's reason when the delete is refused", async () => {
     const remove = vi.fn().mockRejectedValue(new Error("Linked sales exist"));
-    const { result } = renderHook(() => useRowDelete(rows, remove));
+    const { result } = renderHook(() => useRowDelete(rows, remove, { kind: "customer" }));
 
     act(() => result.current.ask(rows[0]));
     await act(() => result.current.dialogProps.onConfirm({ cascade: false }));
@@ -53,7 +53,7 @@ describe("useRowDelete", () => {
       message: "Cannot delete — still referenced by 1 customer",
       details: { blockers: [{ key: "customers", label: "Customer", kind: "manual", count: 1 }], manual: [{ key: "customers", label: "Customer", kind: "manual", count: 1 }] },
     });
-    const { result } = renderHook(() => useRowDelete(rows, vi.fn().mockRejectedValue(blocked)));
+    const { result } = renderHook(() => useRowDelete(rows, vi.fn().mockRejectedValue(blocked), { kind: "customer" }));
     setLanguage("de");
 
     act(() => result.current.ask(rows[0]));
@@ -66,7 +66,7 @@ describe("useRowDelete", () => {
 
   it("forgets the dimmed row once the list is read again", async () => {
     const remove = vi.fn().mockResolvedValue(undefined);
-    const { result, rerender } = renderHook(({ list }) => useRowDelete(list, remove), {
+    const { result, rerender } = renderHook(({ list }) => useRowDelete(list, remove, { kind: "customer" }), {
       initialProps: { list: rows },
     });
 

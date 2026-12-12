@@ -29,7 +29,6 @@ import {
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
@@ -51,6 +50,7 @@ import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
@@ -257,11 +257,7 @@ const CustomerSaleDialog = ({
         await saveCustomerSale(saleData);
       }
 
-      toast({
-        title: sale ? t("Sale updated") : t("Sale recorded"),
-        description: t("Customer sale has been saved successfully."),
-        actions: [toastLinks.sales()],
-      });
+      recordSavedToast("customer_sale", { isNew: !sale, name: sale?.id });
 
       onSaved?.();
       onClose();

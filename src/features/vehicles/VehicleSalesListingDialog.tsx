@@ -18,8 +18,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { vehicleSalesListingSchema } from "./form-schemas";
@@ -40,6 +38,7 @@ import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(vehicleSalesListingSchema);
 
@@ -149,11 +148,7 @@ const VehicleSalesListingDialog = ({
         data,
         listing,
       );
-      toast({
-        title: t("Changes saved"),
-        description: t("Your updates have been saved."),
-        actions: [toastLinks.vehicleTab("listings")],
-      });
+      recordSavedToast("vehicle_sales_listing", { isNew: !listing, name: saved.publicId });
       onSaved?.(saved);
       onClose();
     } catch (error) {

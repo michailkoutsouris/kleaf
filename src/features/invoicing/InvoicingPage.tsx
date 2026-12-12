@@ -201,7 +201,7 @@ const InvoicingPage = () => {
   const remove = useRowDelete<InvoiceRecord>(
     invoices,
     (invoice, options) => deleteInvoice(invoice.publicId, options),
-    { name: (invoice) => invoice.publicId },
+    { kind: "invoice", name: (invoice) => invoice.publicId },
   );
   const askDelete = remove.ask;
 

@@ -49,7 +49,6 @@ import { readScheduleSettings } from "@/shared/schedule";
 import { formatLocale, formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import {
   CalendarEventRecord,
   CalendarSourceId,
@@ -65,6 +64,7 @@ import { saveCalendarEvent } from "./calendar-storage";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 /** An event chip takes its calendar's colour as a quiet tint and edge (calendar.css), and names itself in full on hover. */
 function dressEvent(arg: EventMountArg) {
@@ -271,11 +271,7 @@ const CalendarPage = () => {
         allDay,
         color: rawEvent.color ?? CUSTOM_CALENDAR_COLOR,
       });
-      toast({
-        title: t("Event updated"),
-        description: t("The event has been updated."),
-        actions: [toastLinks.calendar()],
-      });
+      recordSavedToast("calendar_event", { isNew: false, name: rawEvent.title });
     } catch (error) {
       revert();
       errorToast(t("Couldn't save event"), error);

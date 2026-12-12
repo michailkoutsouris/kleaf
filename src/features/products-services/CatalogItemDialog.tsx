@@ -17,8 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createCatalogItem, updateCatalogItem, type CatalogItemArgs, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "./catalog-storage";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { NACE_SECTOR } from "./naceSectors";
@@ -49,6 +47,7 @@ import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { Figure } from "@/components/ui/figure";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -243,13 +242,7 @@ const CatalogItemDialog = ({
     setIsSubmitting(true);
     try {
       const saved = item ? await updateCatalogItem(item, payload) : await createCatalogItem({ ...payload, templateId: template?.id });
-      toast(
-        item
-          ? { title: t("Catalog item updated"), description: t("Changes saved successfully."), actions: [toastLinks.catalog()] }
-          : template
-            ? { title: t("Catalog item added"), description: t("The template is now available in your catalog."), actions: [toastLinks.catalog()] }
-            : { title: t("Catalog item added"), actions: [toastLinks.catalog()] },
-      );
+      recordSavedToast("product_service", { isNew: !item, name: saved.customName });
       onSaved?.(saved);
       onClose();
     } catch (submitError) {

@@ -13,8 +13,6 @@ import { WarningIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-ico
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import {
   deleteFiscalDocument,
   FISCAL_DOCUMENT_CHANNEL,
@@ -30,6 +28,7 @@ import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { fiscalDocumentSchema } from "./form-schemas";
+import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(fiscalDocumentSchema);
 
@@ -91,7 +90,11 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     setBusy(true);
     try {
       await saveFiscalDocument(editing ? { id: editing.id, expectedVersion: editing.version, ...fields } : { ...fields, ...target });
-      toast({ title: editing ? t("Fiscal document updated") : t("Fiscal document recorded"), description: fields.documentNumber, actions: [target?.invoiceId ? toastLinks.invoice(target.invoiceId) : toastLinks.sales()] });
+      recordSavedToast("fiscal_document", {
+        isNew: !editing,
+        name: fields.documentNumber,
+        link: target?.invoiceId ? { to: "invoice", id: target.invoiceId } : { to: "sales" },
+      });
       stopEdit();
     } catch (error) {
       errorToast(t("Couldn't save the fiscal document"), error);
@@ -107,7 +110,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
     try {
       await deleteFiscalDocument(record.id);
       if (editing?.id === record.id) stopEdit();
-      toast({ title: t("Fiscal document deleted"), description: record.documentNumber, actions: [toastLinks.history()] });
+      recordDeletedToast("fiscal_document", record.documentNumber);
     } catch (error) {
       errorToast(t("Couldn't delete the fiscal document"), error);
     } finally {

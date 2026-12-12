@@ -65,7 +65,7 @@ const RentalAgreementsTable = ({
   const remove = useRowDelete<RentalAgreementRecord>(
     rentals,
     (rental, options) => deleteRentalAgreement(rental.publicId, options),
-    { name: (rental) => rental.publicId },
+    { kind: "rental_agreement", name: (rental) => rental.publicId },
   );
   const askDelete = remove.ask;
   const vehiclesByPublicId = useVehicleLookup(vehicles);

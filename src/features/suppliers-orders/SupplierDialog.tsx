@@ -20,8 +20,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { saveInventorySupplier, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "./suppliers-storage";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
@@ -34,6 +32,7 @@ import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, Supplie
 import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
 import { errorToast } from "@/lib/errors";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(inventorySupplierProfileSchema);
 
@@ -242,13 +241,7 @@ const SupplierDialog = ({
 
       const savedSupplier = await saveInventorySupplier(supplierData);
 
-      toast({
-        title: t("Changes saved"),
-        description: supplier
-          ? t("Supplier updated successfully")
-          : t("Supplier added successfully"),
-          actions: [toastLinks.supplier(savedSupplier.id)],
-      });
+      recordSavedToast("inventory_supplier", { isNew: !supplier, name: savedSupplier.name, id: savedSupplier.id });
 
       onSaved?.(savedSupplier);
       onClose();

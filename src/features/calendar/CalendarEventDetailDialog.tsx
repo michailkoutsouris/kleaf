@@ -9,8 +9,6 @@ import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { PencilSimpleLineIcon, LinkIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from "./calendar-events";
 import { deleteCalendarEvent } from "./calendar-storage";
 import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
@@ -18,6 +16,7 @@ import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
 import { NotesDisplay } from "@/components/ui/field";
 import { Figure } from "@/components/ui/figure";
+import { recordDeletedToast } from "@/lib/record-toasts";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -54,11 +53,7 @@ export function CalendarEventDetailDialog({
     setIsDeleting(true);
     try {
       await deleteCalendarEvent(event.recordId);
-      toast({
-        title: t("Event deleted"),
-        description: t("The event has been removed from your calendar."),
-        actions: [toastLinks.history()],
-      });
+      recordDeletedToast("calendar_event", event.title);
       setConfirming(false);
       onDeleted();
       onClose();

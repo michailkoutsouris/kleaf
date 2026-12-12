@@ -23,8 +23,6 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
@@ -36,6 +34,7 @@ import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
 import { quoteLineSchema } from "./form-schemas";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 type CatalogOption = {
   id: string;
@@ -202,13 +201,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
           taxGroupId: r.taxGroupId || undefined,
         })),
       });
-      toast({
-        title: quote ? t("Quote updated") : t("Quote created"),
-        description: `${saved.id} — ${
-          quote ? t("Your changes were saved.") : t("The quote is ready to send.")
-        }`,
-        actions: [toastLinks.quotes()],
-      });
+      recordSavedToast("quote", { isNew: !quote, name: saved.id });
       onClose();
     } catch (error) {
       errorToast(t("Couldn't save the quote"), error);

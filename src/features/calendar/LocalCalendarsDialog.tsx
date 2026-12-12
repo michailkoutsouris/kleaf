@@ -12,8 +12,6 @@ import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, TrashIcon } from "@/compo
 import { EmptyState } from "@/components/ui/state";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { Switch } from "@/components/ui/switch";
 import {
   CALENDAR_SOURCE_IDS,
@@ -27,6 +25,7 @@ import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { calendarSourceSchema } from "./form-schemas";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(calendarSourceSchema);
 
@@ -45,6 +44,7 @@ export function LocalCalendarsDialog({
   const calendarForm = useDialogTarget<CalendarSourceRecord>();
   const local = useMemo(() => calendars.filter((calendar) => !BUILT_IN.has(calendar.id)), [calendars]);
   const remove = useRowDelete(local, (calendar, options) => deleteCalendar(calendar.id, options), {
+    kind: "calendar_source",
     rowId: (calendar) => calendar.id,
     name: (calendar) => calendar.title,
   });
@@ -144,7 +144,7 @@ export function CalendarFormDialog({
         color,
         defaultVisible,
       });
-      toast({ title: t("Calendar saved"), description: saved.title, actions: [toastLinks.calendar()] });
+      recordSavedToast("calendar_source", { isNew: !calendar, name: saved.title });
       onSaved?.(saved);
       onClose();
     } catch (error) {

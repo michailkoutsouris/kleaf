@@ -40,6 +40,7 @@ const PersonnelTable = ({
   filterRequest,
 }: PersonnelTableProps) => {
   const remove = useRowDelete<Personnel>(personnel, (person, options) => deletePersonnel(person.id, options), {
+    kind: "personnel",
     rowId: (person) => person.id,
     name: (person) => person.fullName,
   });

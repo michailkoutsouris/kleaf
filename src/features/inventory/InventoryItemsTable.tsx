@@ -59,7 +59,7 @@ const InventoryItemsTable = ({
   const remove = useRowDelete<InventoryItem>(
     items,
     (item, options) => deleteInventoryItem(item.id, options),
-    { rowId: (item) => item.id, name: (item) => item.name },
+    { kind: "inventory_item", rowId: (item) => item.id, name: (item) => item.name },
   );
   const askDelete = remove.ask;
 

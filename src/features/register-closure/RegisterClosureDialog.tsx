@@ -12,10 +12,8 @@ import {
   VarianceStatusBadge,
 } from "@/components/ui/reconciliation-row";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { toast } from "@/lib/toast";
-import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { afterBusinessToday, businessToday } from "@/lib/formats";
+import { afterBusinessToday, businessToday, dateValueOf, formatDate, parseDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -32,6 +30,7 @@ import { Figure } from "@/components/ui/figure";
 import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import type { RpcResult } from "@/lib/rpc-api";
+import { recordSavedToast } from "@/lib/record-toasts";
 
 /** A closure as the register page reads it. */
 export type RegisterClosureRecord = RpcResult<"pageData.getRegisterClosurePageData">["closures"][number];
@@ -251,11 +250,7 @@ const RegisterClosureDialog = ({
         locationId: data.locationId,
       });
 
-      toast({
-        title: t("Register closure saved"),
-        description: t("Register closure saved successfully."),
-        actions: [toastLinks.registerClosures()],
-      });
+      recordSavedToast("register_closure", { isNew: !closure, name: formatDate(parseDateValue(dateValueOf(data.date))) });
 
       onClose();
     } catch (error) {
