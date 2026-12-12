@@ -1,38 +1,42 @@
-// Regression tests for the bill form: a typed amount reaches the saved payload,
+// Regression tests for the bill form: a typed amount reaches the saved request,
 // a reopened dialog does not keep the previous bill's values, and a new bill
 // sends no id while an edit keeps its id and string supplier id.
-import { render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render as renderUi, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BillDialog from "./BillDialog";
-import { inBusiness } from "@/test/business";
 import type { Bill } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
+import { queryClient } from "@/lib/query-client";
+import { inBusiness } from "@/test/business";
 
-const { toast, saveBill } = vi.hoisted(() => ({
-  toast: vi.fn(),
-  saveBill: vi.fn(),
-}));
-
-// The supplier picker reads over RPC only when given no list; this test gives it one.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
-}));
-
-vi.mock("./purchase-orders-storage", async () => {
-  const actual = await vi.importActual<typeof import("./purchase-orders-storage")>(
-    "./purchase-orders-storage",
+/** The local service: every write is kept in `writes`. */
+let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  writes = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
+      if (rpc.includes(".list")) return Response.json([]);
+      writes.push({ rpc, args: JSON.parse(String(init.body)) });
+      return Response.json(null);
+    }),
   );
-  return {
-    ...actual,
-    saveBill,
-  };
 });
+afterEach(() => queryClient.clear());
+
+const render = (ui: ReactElement) => renderUi(ui, { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> });
+/** The one bill write, once it is sent. */
+const savedBill = async () => {
+  await waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0].rpc).toBe("purchaseOrders.upsertPurchaseOrder");
+  return writes[0].args;
+};
 
 const suppliers: InventorySupplier[] = [
   {
@@ -63,8 +67,7 @@ const baseBill = {
 } as Bill;
 
 describe("BillDialog amount-input state transfer", () => {
-  it("transfers a typed amount into the saveBill payload", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
+  it("sends a typed amount as the new expense's subtotal", async () => {
     const user = userEvent.setup();
     render(
       <BillDialog
@@ -84,21 +87,18 @@ describe("BillDialog amount-input state transfer", () => {
 
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
 
-    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    const payload = saveBill.mock.calls[0][0];
-    expect(payload.amount).toBe(75);
-    expect(payload.supplierId).toBe("SUP-MIKE12345");
+    const payload = await savedBill();
+    expect(payload).toMatchObject({ kind: "expense", subtotal: 75, supplierId: "SUP-MIKE12345" });
     // A new bill carries no id at all: 0 is never a saved id.
-    expect("id" in payload).toBe(false);
+    expect(payload).not.toHaveProperty("id");
     // This dialog never writes payment: a new bill is unpaid and payment is
     // changed only under "Manage payment".
-    expect(payload).not.toHaveProperty("status");
+    expect(payload).not.toHaveProperty("paymentStatus");
     expect(payload).not.toHaveProperty("paidAmount");
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("preserves the existing id and supplier when editing a bill", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(
       <BillDialog
@@ -115,15 +115,10 @@ describe("BillDialog amount-input state transfer", () => {
 
     await user.click(screen.getByRole("button", { name: /^update bill$/i }));
 
-    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    const payload = saveBill.mock.calls[0][0];
-    expect(payload.id).toBe("POR-EXISTING");
-    expect(payload.supplierId).toBe("SUP-MIKE12345");
-    expect(payload.amount).toBe(100);
+    expect(await savedBill()).toMatchObject({ id: "POR-EXISTING", supplierId: "SUP-MIKE12345", subtotal: 100 });
   });
 
   it("does not leak previous amount state across repeated create opens", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();
     const { rerender } = render(
       <BillDialog
@@ -161,8 +156,6 @@ describe("BillDialog amount-input state transfer", () => {
   });
 
   it("blocks save when amount or supplier is missing (no NaN payload) and says so under each field", async () => {
-    saveBill.mockReset();
-    toast.mockReset();
     const user = userEvent.setup();
     render(
       <BillDialog
@@ -174,7 +167,7 @@ describe("BillDialog amount-input state transfer", () => {
     );
     // No supplier, no amount.
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
-    expect(saveBill).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
     const supplier = screen.getByRole("combobox", { name: /supplier/i });
     expect(supplier).toHaveAttribute("aria-invalid", "true");
     expect(supplier).toHaveAccessibleDescription("Supplier is required");
@@ -188,16 +181,15 @@ describe("BillDialog amount-input state transfer", () => {
 
   // This dialog never writes payment: it is managed under "Manage payment".
   it("offers no payment switch on a saved bill and keeps its payment off the wire", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(<BillDialog open={true} onClose={() => {}} suppliers={suppliers} bill={baseBill} />);
 
     expect(screen.queryByRole("switch")).toBeNull();
     await user.click(screen.getByRole("button", { name: /^update bill$/i }));
 
-    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    expect(saveBill.mock.calls[0][0]).not.toHaveProperty("paidAmount");
-    expect(saveBill.mock.calls[0][0]).not.toHaveProperty("status");
+    const payload = await savedBill();
+    expect(payload).not.toHaveProperty("paidAmount");
+    expect(payload).not.toHaveProperty("paymentStatus");
   });
 });
 
@@ -208,7 +200,6 @@ describe("BillDialog's default date", () => {
 
   // 23:30 on 30 November in Los Angeles is already 1 December in UTC.
   it("is today in the business time zone", async () => {
-    saveBill.mockReset().mockResolvedValue(undefined);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-01T07:30:00Z"));
     const user = userEvent.setup();
@@ -219,7 +210,6 @@ describe("BillDialog's default date", () => {
     await user.type(screen.getByLabelText(/^amount/i), "75");
     await user.click(screen.getByRole("button", { name: /^add bill$/i }));
 
-    await waitFor(() => expect(saveBill).toHaveBeenCalledTimes(1));
-    expect(saveBill.mock.calls[0][0].date).toBe("2026-11-30");
+    expect(await savedBill()).toMatchObject({ orderDate: "2026-11-30" });
   });
 });

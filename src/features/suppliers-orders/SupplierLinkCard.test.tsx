@@ -2,8 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/use-organization-currency", () => ({ useOrganizationCurrency: () => ({ currencyCode: "EUR" }) }));
-
 import { SupplierLinkCard } from "./SupplierLinkCard";
 
 const card = (onCommit?: (patch?: object) => void) => {

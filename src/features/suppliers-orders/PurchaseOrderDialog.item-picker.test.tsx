@@ -1,35 +1,24 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrderDialog from "./PurchaseOrderDialog";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { InventorySupplier } from "./suppliers-storage";
+import { queryClient } from "@/lib/query-client";
 
-const { toast } = vi.hoisted(() => ({
-  toast: vi.fn(),
-}));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({ currencyCode: "EUR" }),
-}));
-
-// Tax groups, locations and suppliers come over RPC; this picker test runs with none loaded.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
-
-vi.mock("./purchase-orders-storage", async () => {
-  const actual = await vi.importActual<typeof import("./purchase-orders-storage")>(
-    "./purchase-orders-storage",
+// The local service: settings in euros, and no tax groups, locations or suppliers of its own.
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.endsWith("/settings.getSettings") ? { currency: "EUR", version: 1 } : url.includes(".list") ? [] : null),
+    ),
   );
-  return {
-    ...actual,
-    savePurchaseOrder: vi.fn().mockResolvedValue({ id: "POR-NEW" }),
-    updatePurchaseOrder: vi.fn().mockResolvedValue({ id: "POR-NEW" }),
-  };
 });
+afterEach(() => queryClient.clear());
 
 const greekItems: InventoryItem[] = [
   {
@@ -92,14 +81,11 @@ const supplier: InventorySupplier = {
 const renderDialog = (items: InventoryItem[] = greekItems) =>
   // The currency picker reads the route.
   render(
-    <MemoryRouter>
-      <PurchaseOrderDialog
-        open={true}
-        onClose={() => {}}
-        suppliers={[supplier]}
-        inventoryItems={items}
-      />
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <PurchaseOrderDialog open={true} onClose={() => {}} suppliers={[supplier]} inventoryItems={items} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 /** Opens the order's item picker (the shared product selector). */

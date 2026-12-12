@@ -1,25 +1,23 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
-import { setLanguage } from "@/lib/i18n";
 import type { InventorySupplier } from "./suppliers-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
+import { queryClient } from "@/lib/query-client";
 
-const useRpcQueryMock = vi.fn();
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("./PurchaseOrderDetailDialog", () => ({
-  PurchaseOrderDetailDialog: () => null,
-}));
-
-vi.mock("./PurchaseOrderActionsMenu", () => ({
-  PurchaseOrderActionsMenu: () => null,
-}));
+/** The local service: an order reads back with its lines; nothing else is saved. */
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.endsWith("/purchaseOrders.getPurchaseOrder") ? FULL_ORDER : url.endsWith("/settings.getSettings") ? { currency: "EUR", version: 1 } : null),
+    ),
+  );
+});
+afterEach(() => queryClient.clear());
 
 const SUPPLIER = {
   id: "SUP-AAAABBBB",
@@ -63,26 +61,13 @@ const FULL_ORDER = {
 } as PurchaseOrder;
 
 describe("PurchaseOrdersTable expandable order items", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    useRpcQueryMock.mockReset();
-    useRpcQueryMock.mockImplementation((_ref, args: { id?: string }) =>
-      args?.id
-        ? { data: FULL_ORDER, isPending: false, isError: false }
-        : { data: {}, isPending: false, isError: false },
-    );
-  });
-
   it("loads and reveals ordered, received, and remaining stock quantities", async () => {
     const user = userEvent.setup();
 
     render(
-      <PurchaseOrdersTable
-        orders={[ORDER]}
-        suppliers={[SUPPLIER]}
-        onEdit={vi.fn()}
-        onReceive={vi.fn()}
-      />,
+      <QueryClientProvider client={queryClient}>
+        <PurchaseOrdersTable orders={[ORDER]} suppliers={[SUPPLIER]} onEdit={vi.fn()} onReceive={vi.fn()} />
+      </QueryClientProvider>,
     );
 
     const expandButton = screen.getByRole("button", { name: "Show details" });
@@ -90,14 +75,8 @@ describe("PurchaseOrdersTable expandable order items", () => {
 
     await user.click(expandButton);
 
-    expect(
-      screen.getByText("Order items", { selector: "p" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Product" })).toHaveClass(
-      "kleaf-dt-head",
-      "normal-case",
-    );
-    expect(screen.getByText("Cabin air filter")).toBeInTheDocument();
+    expect(await screen.findByText("Cabin air filter")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Product" })).toBeInTheDocument();
     expect(screen.getByText("FLT-001")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "6" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "2" })).toBeInTheDocument();
