@@ -1,5 +1,5 @@
-// Purchase orders in the desktop window, on the business file (ticket
-// "Purchase orders and receiving on SQLite; approval without roles").
+// Purchase orders, their approval and receiving in the desktop window, on the
+// business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -41,7 +41,7 @@ async function receive(quantity: string) {
 test("the owner creates an order, approves it and receives it in part and then in full, stock rising once per receipt", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Purchase Orders Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

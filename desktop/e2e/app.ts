@@ -411,7 +411,6 @@ export async function holdToConfirm(button: Locator) {
   }).toPass({ timeout: 90_000 });
 }
 
-/** Opens `combobox` and picks the option named exactly `option`. */
 export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();

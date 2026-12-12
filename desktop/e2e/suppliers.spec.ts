@@ -1,4 +1,4 @@
-// Suppliers in the desktop window, on the business file (ticket "Suppliers on SQLite").
+// Suppliers in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -43,7 +43,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Suppliers Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

@@ -206,7 +206,7 @@ test("after a session that saves and searches customers, the app's browser profi
  * in every process, and sampling the app's processes' internet sockets covers Node
  * (the main process and the local service), which bypasses that stack.
  * shortcut: sampling misses a Node socket that opens and closes between two samples;
- * the packaged suite's blocked-egress run (desktop/e2e/offline-run.ts) is the complete check.
+ * the packaged suite's blocked-egress run (desktop/ci/offline.ts) is the complete check.
  */
 async function outboundAttempts(run: (app: ElectronApplication, page: Page) => Promise<void>) {
   const netLogPath = join(space.dir, "net-log.json");
@@ -404,7 +404,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
 test("a sale recorded in the window takes stock, and its payment reminder is a letter saved for an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
-    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
     const failures: string[] = [];
     page.on("response", (response) => {
       if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
@@ -582,7 +582,7 @@ const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟ�
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
     await createBusinessFile(app, page, join(space.dir, "Invoice Test.kleaf"));
-    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
     const failures: string[] = [];
     page.on("response", (response) => {
       if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

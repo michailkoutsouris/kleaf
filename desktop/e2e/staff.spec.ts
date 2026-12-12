@@ -1,5 +1,5 @@
-// Staff members and shifts in the desktop window, on the business file
-// (ticket "Staff, shifts and optional job titles on SQLite").
+// Staff members, their optional job titles and shifts in the desktop window,
+// on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 

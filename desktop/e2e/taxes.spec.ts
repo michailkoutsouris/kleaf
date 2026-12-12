@@ -1,5 +1,4 @@
-// Tax codes and groups in the desktop window (ticket "Tax codes and tax groups,
-// first used by customer sales"): the Greek preset's codes in Settings, edited
+// Tax codes and groups in the desktop window: the Greek preset's codes in Settings, edited
 // there, and a sale line taxed by its group.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";

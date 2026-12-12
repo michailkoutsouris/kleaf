@@ -1,6 +1,5 @@
 // Rental agreements and vehicle sales listings in the desktop window, on the
-// business file (ticket "Rentals and vehicle sales listings on SQLite"): the
-// owner rents out a fleet car and invoices its return, lists, edits, sells and
+// business file: the owner rents out a fleet car and invoices its return, lists, edits, sells and
 // invoices a dealer-stock car, deletes a listing, and History has each change
 // from the desktop app and undoes the deletion.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -45,7 +44,7 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   ({ app, page } = await launch(space.userData));
   // Greece: a new rental opens its check-in entry on its own.
   await createBusinessFile(app, page, join(space.dir, "Rentals Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

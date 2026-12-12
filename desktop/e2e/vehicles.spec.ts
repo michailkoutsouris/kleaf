@@ -1,6 +1,5 @@
 // Vehicles, repair orders and the vehicle check-in log in the desktop window,
-// on the business file (ticket "Vehicles, repair orders and the vehicle
-// check-in log on SQLite"): the owner adds a vehicle, opens a repair order for
+// on the business file: the owner adds a vehicle, opens a repair order for
 // it, completes and invoices it, keeps the check-in log, and History has each
 // change from the desktop app.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -41,7 +40,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   ({ app, page } = await launch(space.userData));
   // Greece: a new repair order opens its check-in entry on its own.
   await createBusinessFile(app, page, join(space.dir, "Workshop Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

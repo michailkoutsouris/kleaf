@@ -1,5 +1,5 @@
-// The report builder in the desktop window, on the business file (ticket
-// "Report builder on SQLite"): a report over seeded records renders its chart,
+// The report builder in the desktop window, on the business file: a report
+// over seeded records renders its chart,
 // is saved, and exports as PDF and CSV through a native save dialog, written
 // only where the business owner chooses.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";

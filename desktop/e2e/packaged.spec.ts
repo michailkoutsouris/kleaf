@@ -1,6 +1,6 @@
 // The first-milestone acceptance and the feasibility spike's checks (#12). With
 // KLEAF_APP set, these drive the installed test build: CI runs them on every
-// target with all outbound traffic blocked and monitored (desktop/e2e/offline-run.ts).
+// target with all outbound traffic blocked and monitored (desktop/ci/offline.ts).
 // Measurements go to test-results/measurements for docs/packaging-spike.md.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";

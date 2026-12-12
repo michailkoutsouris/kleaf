@@ -34,11 +34,11 @@ const windowInfo = (application: ElectronApplication) =>
     };
   });
 
-/** The CSS app-region of the element matching `selector`, which is what makes a bar drag the window. */
 /** The content is the whole window: no title bar or border of the OS's own (a pixel of rounding is neither). */
 const fills = ({ content, window }: Awaited<ReturnType<typeof windowInfo>>) =>
   (["x", "y", "width", "height"] as const).every((side) => Math.abs(content[side] - window[side]) <= 1);
 
+/** The CSS app-region of the element matching `selector`, which is what makes a bar drag the window. */
 const appRegion = (page: Page, selector: string) =>
   page.locator(selector).first().evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
 

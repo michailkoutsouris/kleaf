@@ -1,5 +1,4 @@
-// Accommodation bookings in the desktop window, on the business file (ticket
-// "Accommodation bookings with a per-stay tourist tax on SQLite"): the owner
+// Accommodation bookings in the desktop window, on the business file: the owner
 // books a stay with the business country's tourist tax (Greece's climate
 // resilience fee), edits and deletes it, and History has each, undoable.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -30,7 +29,7 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   let page: Page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Stays Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

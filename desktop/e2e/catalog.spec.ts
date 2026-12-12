@@ -1,5 +1,5 @@
 // The catalog of products and services in the desktop window, on the business
-// file (ticket "Catalog on SQLite; item type chosen by the business owner").
+// file, each item's type chosen by the business owner.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 

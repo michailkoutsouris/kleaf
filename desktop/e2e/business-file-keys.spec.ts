@@ -1,4 +1,4 @@
-// Settings > Business file security in the unpackaged desktop app: the key
+// Settings > Business file security in the desktop app: the key
 // lifecycle operations through the preload API, the main process and the
 // local service, checked afterwards on the unlock screen.
 import { expect, test, type ElectronApplication } from "@playwright/test";

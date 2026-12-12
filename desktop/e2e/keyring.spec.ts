@@ -1,4 +1,4 @@
-// "Remember on this computer" (Linux keyring) in the unpackaged desktop app.
+// "Remember on this computer" (Linux keyring) in the desktop app.
 // CI runs this file on Linux twice: with no keyring (the option is hidden), and
 // with GNOME Keyring running and KLEAF_E2E_KEYRING set (offered, and it
 // unlocks after a restart). Anywhere else, macOS and Windows included, the

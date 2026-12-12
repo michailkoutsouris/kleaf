@@ -1,4 +1,4 @@
-// Price lists in the desktop window, on the business file (ticket "Price lists on SQLite").
+// Price lists in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 

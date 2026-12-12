@@ -1,5 +1,5 @@
-// Lots, serials and stock counts in the desktop window, on the business file
-// (ticket "Lots, expiry and stock counts on SQLite").
+// Lots with their expiry, serials and stock counts in the desktop window, on
+// the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -27,7 +27,7 @@ const rpc = (name: string, args: Record<string, unknown> = {}) => mutate(page, n
 test("the owner records stock into a lot with an expiry date, looks up a serial and reconciles a due stock count", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Tracking Test.kleaf"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

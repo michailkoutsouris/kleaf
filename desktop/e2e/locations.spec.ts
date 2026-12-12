@@ -1,5 +1,5 @@
 // Locations, settings and the business profile in the desktop window, on the
-// business file (ticket "Locations and business profile on SQLite").
+// business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -80,7 +80,7 @@ test("the location picker pre-selects the default and quick-adds a new location"
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
 
-  // The vehicle dialog carries the shared picker; vehicles are not on the business file yet.
+  // The vehicle dialog carries the shared picker.
   await goTo(page, "/operations/vehicles");
   await page.getByRole("button", { name: "Add Vehicle" }).first().click();
   const picker = page.getByRole("combobox", { name: /^Location/ });
@@ -98,7 +98,7 @@ test("with the business profile left empty, every page on the business file work
   let page;
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Empty Profile.kleaf"));
-  // A page whose module is not on the business file yet gets 501; anything else failing is a fault.
+  // Any failed API call is a fault. (Nothing answers 501 now; modules not yet on the business file once did.)
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {

@@ -1,5 +1,4 @@
-// The calendar and CRM in the desktop window, on the business file (ticket
-// "Calendar and CRM on SQLite; staff timeline removed").
+// The calendar and CRM in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

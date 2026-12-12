@@ -1,6 +1,5 @@
-// The dashboard on the business file (ticket "Dashboard and Needs attention on
-// SQLite; email digests removed"): its page data and Needs attention load from
-// the business file, each item opens its record, and the desktop shell shows
+// The dashboard on the business file: its page data and Needs attention load
+// from the business file, each item opens its record, and the desktop shell shows
 // one OS notification per app start, after the first unlock, when something
 // needs attention. With KLEAF_APP set this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";

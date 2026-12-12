@@ -1,7 +1,6 @@
 // Formats follow the computer's locale, and the in-app override, whatever the
 // interface language. With KLEAF_APP set this runs on the packaged test build
-// (Seam 3). The dashboard's values join once the sales modules run on the
-// business file; until then it has none to format.
+// (Seam 3).
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 

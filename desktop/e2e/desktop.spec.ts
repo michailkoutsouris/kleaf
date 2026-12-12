@@ -1,5 +1,5 @@
-// The desktop app driven through Playwright's Electron launcher, unpackaged.
-// These become Seam 3 (packaged app) tests once the app is packaged.
+// The desktop app driven through Playwright's Electron launcher. With
+// KLEAF_APP set they drive the packaged test build (Seam 3).
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

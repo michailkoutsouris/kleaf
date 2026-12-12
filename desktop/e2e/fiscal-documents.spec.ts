@@ -1,5 +1,4 @@
-// Recorded fiscal documents in the desktop window (ticket "Recorded fiscal
-// documents; tax-authority transmission removed"): the owner records a tax
+// Recorded fiscal documents in the desktop window: the owner records a tax
 // document issued elsewhere from the sale it covers and from the business
 // document it covers, sees each listed there as entered by them and not
 // verified, and History has the change from the desktop app.
