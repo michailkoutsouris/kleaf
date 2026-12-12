@@ -9,7 +9,7 @@
 import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
 import { defineEnum, isEnumValue, type EnumValue } from "./vocabulary";
-import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus, type STAFF_AVAILABILITY_KINDS } from "./vocabularies";
+import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus, type STAFF_AVAILABILITY_KINDS } from "./vocabularies";
 
 export { isoWeekday };
 
@@ -139,6 +139,18 @@ export const toMin = (hhmm: string): number => {
 export const toHHMM = (min: number): string =>
   `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
+/**
+ * Whether a booking from `start` to `end` runs into `other`, kept `buffer`
+ * apart (any one unit: minutes or epoch ms). One may start as the other ends.
+ * A cancelled or no-show appointment frees its time. The slot finder and the
+ * grid pass the business's buffer; the service's double-booking check passes
+ * none.
+ */
+export function clashes(start: number, end: number, other: { start: number; end: number; status?: string | null }, buffer = 0): boolean {
+  if (other.status && FREEING_APPOINTMENT_STATUSES.includes(other.status)) return false;
+  return start < other.end + buffer && end > other.start - buffer;
+}
+
 export interface ExistingAppointment {
   /** "YYYY-MM-DDTHH:MM…" wall-clock time in the business time zone (how appointments are stored). */
   scheduledStart: string;
@@ -171,7 +183,7 @@ export function computeDaySlots(args: {
   // Existing appointments on this date as [startMin, endMin) intervals.
   const durationMinutes = Math.max(5, args.durationMinutes ?? args.slotMinutes);
   const bufferMinutes = Math.max(0, args.bufferMinutes ?? 0);
-  const busy: Array<[number, number]> = [];
+  const busy: Array<{ start: number; end: number }> = [];
   for (const appt of args.appointments) {
     if (!appt.scheduledStart.startsWith(args.date)) continue;
     const startHHMM = appt.scheduledStart.slice(11, 16);
@@ -182,7 +194,7 @@ export function computeDaySlots(args: {
       const endHHMM = appt.scheduledEnd.slice(11, 16);
       if (/^\d{2}:\d{2}$/.test(endHHMM) && toMin(endHHMM) > start) end = toMin(endHHMM);
     }
-    busy.push([start - bufferMinutes, end + bufferMinutes]);
+    busy.push({ start, end });
   }
 
   const slots: string[] = [];
@@ -192,18 +204,21 @@ export function computeDaySlots(args: {
   for (let start = firstStart; start + durationMinutes <= closeMin; start += args.slotMinutes) starts.push(start);
   // Back-to-back on (or only): a booking may also start the moment another one (and its buffer) ends, off the grid.
   if (args.backToBack !== "off") {
-    for (const [, bEnd] of busy) if (bEnd >= openMin && bEnd + durationMinutes <= closeMin) starts.push(bEnd);
+    for (const { end } of busy) {
+      const free = end + bufferMinutes;
+      if (free >= openMin && free + durationMinutes <= closeMin) starts.push(free);
+    }
   }
   for (const start of [...new Set(starts)].sort((a, b) => a - b)) {
     const end = start + durationMinutes;
     const slotStartMs = zonedDateTimeToUtc(`${args.date}T${toHHMM(start)}`, args.timeZone)?.getTime() ?? Number.NaN;
     if (!(slotStartMs >= args.notBeforeMs)) continue;
-    const overlapping = busy.filter(([bStart, bEnd]) => bStart < end && bEnd > start).length;
+    const overlapping = busy.filter((other) => clashes(start, end, other, bufferMinutes)).length;
     if (overlapping >= args.capacity) continue;
     if (
       args.backToBack === "only" &&
       busy.length > 0 &&
-      !busy.some(([bStart, bEnd]) => bStart === end || bEnd === start)
+      !busy.some((other) => other.start - bufferMinutes === end || other.end + bufferMinutes === start)
     ) {
       continue;
     }

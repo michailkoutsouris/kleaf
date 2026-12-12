@@ -37,6 +37,7 @@ import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { cn } from "@/lib/utils";
 import {
   availabilityFor,
+  clashes,
   closedBetween,
   DEFAULT_APPOINTMENT_MINUTES,
   isBookableTopic,
@@ -226,12 +227,8 @@ function overlaps(
   candidate: ServiceAppointmentRecord,
   bufferMinutes: number,
 ): boolean {
-  const candidateStart = minutesOfDay(new Date(candidate.scheduledStart));
-  const candidateEnd = minutesOfDay(appointmentEnd(candidate));
-  return (
-    startMinute < candidateEnd + bufferMinutes &&
-    endMinute > candidateStart - bufferMinutes
-  );
+  const other = { start: minutesOfDay(new Date(candidate.scheduledStart)), end: minutesOfDay(appointmentEnd(candidate)), status: candidate.status };
+  return clashes(startMinute, endMinute, other, bufferMinutes);
 }
 
 /** Whether a stretch of the day runs into the break or time off. */

@@ -6,6 +6,7 @@
 // and one SLOT_TAKEN.
 import { sql } from "drizzle-orm";
 
+import { clashes } from "../../../src/shared/schedule";
 import { FREEING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { RpcError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
@@ -21,15 +22,14 @@ export function assertStaffSlotFree(
   },
 ) {
   if (!appointment.personnelPublicId || FREEING_APPOINTMENT_STATUSES.includes(appointment.status)) return;
-  const clash = tx.get(sql`
-    SELECT 1 AS clash FROM service_appointments
+  // The end bound only narrows the read; clashes decides, by the window's own rule (with no buffer).
+  const others = tx.all<{ start: number; end: number; status: string }>(sql`
+    SELECT scheduled_start_utc AS start, scheduled_end_utc AS end, status FROM service_appointments
     WHERE personnel_public_id = ${appointment.personnelPublicId}
       AND public_id <> ${appointment.publicId}
       AND deleted_at IS NULL
-      AND status NOT IN (${sql.join(FREEING_APPOINTMENT_STATUSES.map((status) => sql`${status}`), sql`, `)})
-      AND scheduled_start_utc < ${appointment.endMs} AND scheduled_end_utc > ${appointment.startMs}
-    LIMIT 1`);
-  if (clash) {
+      AND scheduled_end_utc > ${appointment.startMs}`);
+  if (others.some((other) => clashes(appointment.startMs, appointment.endMs, other))) {
     throw new RpcError({
       status: 409,
       code: "SLOT_TAKEN",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appointmentMinutes, availabilityOn, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
+import { appointmentMinutes, availabilityOn, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
 import { nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
@@ -12,6 +12,14 @@ describe("the shared schedule rules", () => {
     expect([1, 17, 30, 999, Number.NaN].map(normalizeSlotMinutes)).toEqual([5, 20, 30, 240, 30]);
     // A saved interval reads by the same rule.
     expect(readScheduleSettings({ data: { schedule: { slotMinutes: 999 } } }).slotMinutes).toBe(240);
+  });
+
+  it("finds a clash by one rule: ends exclusive, the buffer kept, freed time ignored", () => {
+    const other = { start: 600, end: 660 };
+    expect(clashes(660, 720, other)).toBe(false);
+    expect(clashes(660, 720, other, 15)).toBe(true);
+    expect(clashes(630, 690, other)).toBe(true);
+    expect(clashes(630, 690, { ...other, status: "cancelled" })).toBe(false);
   });
 
   it("reads a weekday the same on any computer: from the date, not the local clock", () => {
