@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder, versionOf } from "./helpers";
+import { PASSPHRASE, tempFolder, versionOf, clientOf } from "./helpers";
 
 type Entry = { id: string; action: string; entityType: string; entityId: string; changeSource: string; reversible: boolean };
 
@@ -16,8 +16,7 @@ async function garage() {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country: "GR" });
   onTestFinished(async () => void (await service.lock()));
-  const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
-  const mutate = (name: string, args: Record<string, unknown>) => call(name, { clientMutationId: crypto.randomUUID(), ...args });
+  const { call, mutate } = clientOf(service);
   await mutate("locations.upsertLocation", { name: "Garage", type: "garage" });
   const vehicle = await mutate("vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf", licensePlate: "ABX-1234" });
   const part = await mutate("inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5 });

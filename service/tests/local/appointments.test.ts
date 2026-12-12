@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 const ALL_WEEK = Object.fromEntries(
   ["1", "2", "3", "4", "5", "6", "7"].map((day) => [day, { enabled: true, start: "09:00", end: "12:00" }]),
@@ -12,7 +12,7 @@ const ALL_WEEK = Object.fromEntries(
 async function scheduleFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  const location = await mutate(service, "locations.upsertLocation", { name: "Consultation Studio", type: "office" });
+  const location = await addLocation(service, "Consultation Studio", "office");
   const topic = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Consultation",
     defaultPrice: 50,

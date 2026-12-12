@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation } from "./helpers";
 
 const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => ({
   id,
@@ -37,7 +37,7 @@ async function taxedBusiness(pricesIncludeTax: boolean) {
     ],
     defaultTaxGroup: "vat-24",
   });
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  await addLocation(service, "HQ", "warehouse");
   const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
   const dealer = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
   const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500" });

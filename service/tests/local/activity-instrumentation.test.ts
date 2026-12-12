@@ -3,12 +3,12 @@
 // retry).
 import { describe, expect, it } from "vitest";
 
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { clientOf, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 describe("customer handlers write History", () => {
   it("logs create, update and a retried create exactly once, and list shows the result", async () => {
     const { service, path } = await freshBusinessFile();
-    const call = (name: string, args: Record<string, unknown>) => service.dispatch(name, args, "desktop") as Promise<any>;
+    const { call } = clientOf(service);
     const db = await inspect(path);
     const acts = (action: string) =>
       db
@@ -69,7 +69,7 @@ describe("customer handlers write History", () => {
 
   it("logs a delete once, and refuses an absent row writing nothing", async () => {
     const { service, path } = await freshBusinessFile();
-    const call = (name: string, args: Record<string, unknown>) => service.dispatch(name, args, "desktop") as Promise<any>;
+    const { call } = clientOf(service);
     const created = await call("customers.upsertCustomer", { fullName: "Nikos Test", country: "GR", clientMutationId: "cmid-1" });
 
     await call("customers.deleteCustomer", { id: created.publicId, clientMutationId: "cmid-del" });

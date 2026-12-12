@@ -1,7 +1,7 @@
 // Reconciling stock counts and the count-due list, on a fresh business file.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, stockOf, freshBusinessFile, inspect } from "./helpers";
+import { call, mutate, stockOf, freshBusinessFile, inspect, addLocation } from "./helpers";
 
 /** A business file with "Bolt" (15 in stock) and "Nut" (5) at the default location. */
 async function countFile() {
@@ -136,7 +136,7 @@ describe("reconciling a stock count", () => {
 describe("a stock count's location", () => {
   it("is the counted item's when none is given; an explicit one wins", async () => {
     const { service, path, add, bolt } = await countFile();
-    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const shop = await addLocation(service);
     const shelf = await add("WASH", "Washer", 3, { locationId: shop.publicId });
     const count = (id: string, itemId: string, extra: Record<string, unknown> = {}) =>
       mutate(service, "inventory.reconcileStockCount", {

@@ -4,10 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { addDays } from "../../../src/shared/business-dates";
-import { call, freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, freshBusinessFile, inspect, versionOf, addLocation } from "./helpers";
 
-const addLocation = (service: LocalService, name = "Central Workshop") =>
-  call(service, "locations.upsertLocation", { name, type: "garage", clientMutationId: crypto.randomUUID() });
 
 const saveStaff = (service: LocalService, args: Record<string, unknown>) =>
   call(service, "personnel.upsertPersonnel", {
@@ -31,7 +29,7 @@ const JOB_TITLE = {
 describe("staff members", () => {
   it("save and reload without a job title", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
 
     const saved = await saveStaff(service, {});
 
@@ -54,7 +52,7 @@ describe("staff members", () => {
 
   it("save and reload with a job title, keeping every job-title field given as it was", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
 
     const titled = await saveStaff(service, JOB_TITLE);
     expect(titled).toMatchObject(JOB_TITLE);
@@ -73,7 +71,7 @@ describe("staff members", () => {
 
   it("keep working hours, bookable services and per-service overrides unchanged", async () => {
     const { service, path } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const schedule = {
       workingHours: {
         "1": { enabled: true, start: "09:00", end: "17:00", breakStart: "13:00", breakEnd: "13:30" },
@@ -112,8 +110,8 @@ describe("a staff member's location", () => {
     const { service } = await freshBusinessFile();
     await expect(saveStaff(service, {})).rejects.toMatchObject({ status: 400, message: "Location is required" });
 
-    const workshop = await addLocation(service, "Central Workshop");
-    const store = await addLocation(service, "Downtown Store");
+    const workshop = await addLocation(service, "Central Workshop", "garage");
+    const store = await addLocation(service, "Downtown Store", "garage");
 
     expect(await saveStaff(service, {})).toMatchObject({ locationId: workshop.publicId });
     expect(await saveStaff(service, { firstName: "Eleni", locationId: store.publicId })).toMatchObject({ locationId: store.publicId });
@@ -122,7 +120,7 @@ describe("a staff member's location", () => {
 
   it("blocks deleting that location, and the delete guard lists the staff member", async () => {
     const { service } = await freshBusinessFile();
-    const workshop = await addLocation(service, "Central Workshop");
+    const workshop = await addLocation(service, "Central Workshop", "garage");
     const person = await saveStaff(service, {});
     const manual = [{ key: "personnel", label: "Personnel record", kind: "manual", count: 1 }];
     const analysis = {
@@ -151,7 +149,7 @@ describe("a staff member's location", () => {
 describe("staff member writes", () => {
   it("replay a repeated client mutation id without a duplicate row", async () => {
     const { service, path } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
 
     const args = { firstName: "Nikos", lastName: "Mastoras", employmentType: "full_time", employmentStatus: "active", clientMutationId: "p-1" };
     const first = await call(service, "personnel.upsertPersonnel", args);
@@ -174,7 +172,7 @@ describe("staff member writes", () => {
 
   it("refuse a save or delete based on a stale version", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const created = await saveStaff(service, {});
     await saveStaff(service, { id: created.publicId, department: "Workshop", expectedVersion: 1 });
 
@@ -199,7 +197,7 @@ describe("staff member changes in History", () => {
 
   it("show the desktop app as change source, and undoing an edit, a deletion and a creation restores what was there", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const created = await saveStaff(service, { ...JOB_TITLE, workingHours: { "1": { enabled: true, start: "09:00", end: "17:00" } } });
     await saveStaff(service, { id: created.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", created.publicId), department: "Workshop", workingHours: { "1": { enabled: false, start: "10:00", end: "14:00" } } });
     await call(service, "personnel.deletePersonnel", { id: created.publicId, clientMutationId: crypto.randomUUID() });
@@ -229,7 +227,7 @@ describe("staff member changes in History", () => {
 
   it("refuse to undo a staff member's creation while their shifts remain", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const person = await saveStaff(service, {});
     const shift = await call(service, "shifts.upsertShift", {
       personnelId: person.publicId, date: "2026-07-06", startTime: "09:00", endTime: "17:00", clientMutationId: crypto.randomUUID(),
@@ -243,7 +241,7 @@ describe("staff member changes in History", () => {
 
   it("count the Staff page's tiles on the service, the contracts ending soon on the business calendar", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     // Offsets well away from today, so the business day and the computer's never disagree here.
     const day = (offset: number) => addDays(new Date().toISOString().slice(0, 10), offset);
     const later = await saveStaff(service, { firstName: "Later", endDate: day(20) });
@@ -266,7 +264,7 @@ describe("staff member changes in History", () => {
 describe("work naming a staff member", () => {
   it("keeps a repair order's technician by id and refuses one not on file", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const person = await saveStaff(service, {});
     const vehicle = await call(service, "vehicles.upsertVehicle", { ownership: "customer", make: "Fiat", model: "Panda", licensePlate: "IKX-1234", clientMutationId: crypto.randomUUID() });
     const order = await call(service, "repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, technicianId: person.publicId, clientMutationId: crypto.randomUUID() });
@@ -278,7 +276,7 @@ describe("work naming a staff member", () => {
 
   it("blocks deleting a staff member with an upcoming appointment; a cascade unlinks open repair orders and deletes their time off", async () => {
     const { service } = await freshBusinessFile();
-    await addLocation(service);
+    await addLocation(service, "Central Workshop", "garage");
     const person = await saveStaff(service, {});
     const vehicle = await call(service, "vehicles.upsertVehicle", { ownership: "customer", make: "Fiat", model: "Panda", licensePlate: "IKX-1234", clientMutationId: crypto.randomUUID() });
     const order = await call(service, "repairOrders.upsertRepairOrder", { vehicleId: vehicle.id, technicianId: person.publicId, clientMutationId: crypto.randomUUID() });

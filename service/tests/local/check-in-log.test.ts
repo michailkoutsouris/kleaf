@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { call, mutate, PASSPHRASE, tempFolder, changeSettings, versionOf, refused } from "./helpers";
+import { call, mutate, PASSPHRASE, tempFolder, changeSettings, versionOf, refused, addLocation } from "./helpers";
 
 /** A business file of `country` with a garage, a customer and a plated customer vehicle. */
 async function garage(country: string) {
@@ -14,7 +14,7 @@ async function garage(country: string) {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country, currency: "EUR" });
   onTestFinished(async () => void (await service.lock()));
-  await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
+  await addLocation(service, "Garage", "garage");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "individual",
     fullName: "Nikos",

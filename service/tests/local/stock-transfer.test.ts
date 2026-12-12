@@ -3,14 +3,14 @@
 // transaction.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, freshBusinessFile, inspect, changeSettings } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, addLocation } from "./helpers";
 
 /** Two locations and a "Widget" with 10 in stock at the first. */
 async function twoLocations() {
   const file = await freshBusinessFile();
   const { service } = file;
-  const locA = await mutate(service, "locations.upsertLocation", { name: "Warehouse A", type: "warehouse" });
-  const locB = await mutate(service, "locations.upsertLocation", { name: "Store B", type: "store" });
+  const locA = await addLocation(service, "Warehouse A", "warehouse");
+  const locB = await addLocation(service, "Store B", "store");
   const item = await mutate(service, "inventory.upsertInventoryItem", {
     sku: "XFER-1",
     name: "Widget",

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
-import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, versionOf, addLocation } from "./helpers";
 
 /** A business file with a default location. */
 async function trackingFile() {
@@ -228,7 +228,7 @@ describe("a serial's warranty and notes", () => {
 describe("a transfer", () => {
   it("moves the named serials to the same SKU at the other location, and needs them named", async () => {
     const { service, path, item } = await serialFile();
-    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const shop = await addLocation(service);
     const transfer = (args: Record<string, unknown>) =>
       mutate(service, "inventory.transferStock", { itemId: item.id, toLocationId: shop.publicId, quantity: 1, ...args });
 
@@ -253,7 +253,7 @@ describe("a transfer", () => {
 
   it("moves lots with their expiry dates", async () => {
     const { service, item } = await lotFile();
-    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const shop = await addLocation(service);
     await mutate(service, "inventory.createStockMovement", {
       itemId: item.id,
       movementType: "in",

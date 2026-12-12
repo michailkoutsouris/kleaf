@@ -7,19 +7,15 @@ import { describe, expect, it } from "vitest";
 
 import { readBackup } from "../../src/local/backup";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
-import { freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer } from "./helpers";
+import { freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer, customerNames, readEnvelope } from "./helpers";
 
 type Service = ReturnType<typeof createLocalService>;
 
 /** The desktop keyring's test double: one secret per business file. */
 const keyring = () => new Map<string, string>();
 
-const readEnvelope = async (path: string) => JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
 
-const names = async (service: Service) =>
-  ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map((c) => c.fullName);
 
 /** A new service on the same business file, as after a restart: proves what is on disk. */
 async function restarted(path: string) {
@@ -47,7 +43,7 @@ describe("remember on this computer", () => {
     const next = await restarted(path);
     expect(next.status()).toMatchObject({ locked: true, keyringSlot: true });
     await next.unlock({ keyringSecret: store.get(path)! });
-    expect(await names(next)).toEqual(["Remembered Customer"]);
+    expect(await customerNames(next)).toEqual(["Remembered Customer"]);
     await next.lock();
   });
 
@@ -140,7 +136,7 @@ describe("backups and the keyring slot", () => {
       const restoredPath = join(await tempFolder(), "Restored.kleaf");
       await service.restore(backup.path!, secret, restoredPath);
       expect(service.status()).toMatchObject({ path: restoredPath, locked: false, keyringSlot: false });
-      expect(await names(service)).toEqual(["Backed Up Customer"]);
+      expect(await customerNames(service)).toEqual(["Backed Up Customer"]);
       await service.lock();
       await expect(service.unlock({ keyringSecret: store.get(path)! })).rejects.toMatchObject({
         code: "WRONG_KEYRING_SECRET",

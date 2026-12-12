@@ -5,10 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, freshBusinessFile, inspect, versionOf, clientOf, addLocation } from "./helpers";
 
-const addLocation = (service: LocalService, name = "Central Warehouse") =>
-  call(service, "locations.upsertLocation", { name, type: "warehouse", clientMutationId: crypto.randomUUID() });
 
 const saveItem = (service: LocalService, args: Record<string, unknown>) =>
   call(service, "catalog.upsertCatalogItem", { clientMutationId: crypto.randomUUID(), ...args });
@@ -16,7 +14,7 @@ const saveItem = (service: LocalService, args: Record<string, unknown>) =>
 /** A business file with a default location, ready for catalog items. */
 async function catalogFile() {
   const file = await freshBusinessFile();
-  await addLocation(file.service);
+  await addLocation(file.service, "Central Warehouse", "warehouse");
   return file;
 }
 
@@ -201,8 +199,7 @@ describe("bundles", () => {
 
 /** An inventory item and two suppliers, through their own handlers. */
 async function seedStock(service: LocalService) {
-  const mutate = (name: string, args: Record<string, unknown>) =>
-    call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+  const { mutate } = clientOf(service);
   await mutate("inventory.upsertInventoryItem", { id: "ITM-BOLT0001", sku: "SK1", name: "Bolt", currentStock: 5, costPrice: 5 });
   await mutate("suppliers.upsertSupplier", { id: "SUP-ACME0001", name: "Acme" });
   await mutate("suppliers.upsertSupplier", { id: "SUP-BETA0001", name: "Beta" });

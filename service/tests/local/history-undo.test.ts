@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChangeSource } from "../../src/routes/types";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { freshBusinessFile, inspect, versionOf, clientOf } from "./helpers";
 
 type Entry = {
   id: string;
@@ -19,17 +19,16 @@ type Entry = {
 };
 
 function client(service: LocalService) {
-  const call = (name: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
-    service.dispatch(name, args, source) as Promise<any>;
+  const { call, mutate } = clientOf(service);
   return {
     call,
     save: async (args: Record<string, unknown>, source: ChangeSource = "desktop") =>
-      (await call("customers.upsertCustomer", { country: "GR", clientMutationId: crypto.randomUUID(), ...args }, source)) as {
+      (await mutate("customers.upsertCustomer", { country: "GR", ...args }, source)) as {
         publicId: string;
       },
     history: async () => ((await call("activity.list")).entries as Entry[]).slice().reverse(), // oldest first
     undo: (entryId: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
-      call("activity.reverse", { id: entryId, clientMutationId: crypto.randomUUID(), ...args }, source),
+      mutate("activity.reverse", { id: entryId, ...args }, source),
   };
 }
 

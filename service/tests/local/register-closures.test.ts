@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, changeSettings } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, addLocation } from "./helpers";
 
 const saveClosure = (service: LocalService, args: Record<string, unknown>) =>
   mutate(service, "registerClosures.upsertRegisterClosure", args);
@@ -15,8 +15,8 @@ const listed = async (service: LocalService) => (await call(service, "registerCl
 async function closuresFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  const storeA = await mutate(service, "locations.upsertLocation", { name: "Store A", type: "store" });
-  const storeB = await mutate(service, "locations.upsertLocation", { name: "Store B", type: "store" });
+  const storeA = await addLocation(service, "Store A", "store");
+  const storeB = await addLocation(service, "Store B", "store");
   const consulting = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Consulting",
     defaultPrice: 1,

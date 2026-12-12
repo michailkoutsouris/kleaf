@@ -1507,8 +1507,11 @@ the app, and the dashboard and module pages show it).
    `routes/registry.ts` and its schema table into `src/shared/rpc-schemas/index.ts`.
 4. Test it in `service/tests/local/*.test.ts`, each on a fresh business file
    (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
-   `{ writable: true }` seeds rows directly). Take `refused(promise)` and
-   `saveCustomer(service, name)` from there too; don't redefine them per file.
+   `{ writable: true }` seeds rows directly). Take `call`/`mutate` (or
+   `clientOf(service)`), `refused(promise)`, `saveCustomer(service, name)`,
+   `addLocation(service)`, `customerNames(service)` and `readEnvelope(path)`
+   from there too; don't redefine them per file. The test passphrase lives in
+   `service/tests/passphrase.ts`, shared with the desktop tests and e2e harness.
 
 ## Desktop shell (`desktop/`)
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
 import { NOTIFICATION_RETENTION } from "../../src/routes/notifications";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 const toast = (title: string, extra: Record<string, unknown> = {}) => ({ source: "toast", kind: "success", title, ...extra });
 
@@ -131,7 +131,7 @@ describe("the Needs attention feed", () => {
   it("records each item once under its record and condition, with the action that resolves it", async () => {
     const { service } = await freshBusinessFile();
     await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+    await addLocation(service, "HQ", "warehouse");
     const pads = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
     const lead = await mutate(service, "crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: day(0) });
 
@@ -178,7 +178,7 @@ describe("the Needs attention feed", () => {
   it("keeps an item that still applies past retention, so it is not recorded again", async () => {
     const { service, path } = await freshBusinessFile();
     await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+    await addLocation(service, "HQ", "warehouse");
     const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BP", name: "Brake pads", currentStock: 2, minimumStock: 5 });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 1 });
 

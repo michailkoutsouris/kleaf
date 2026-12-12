@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, changeSettings } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, addLocation } from "./helpers";
 
 const JUNE = { from: "2026-06-01", to: "2026-06-30" };
 
@@ -86,7 +86,7 @@ async function salesPeriod() {
     defaultTaxGroup: "vat-24",
   });
   await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
-  await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await addLocation(service);
   const business = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme LLC", companyName: "Acme LLC", taxId: "094014298", country: "GRC" });
   const individual = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
   const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Consulting", defaultPrice: 100, unitLabel: "hour", itemType: "service", manualTemplate: { templateName: "Consulting" } });
@@ -159,7 +159,7 @@ describe("the accountant export's taxes", () => {
       defaultTaxGroup: "gst-pst",
     });
     await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Main", streetNumber: "1", city: "Vancouver", postalCode: "V5K" });
-    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await addLocation(service);
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme", companyName: "Acme", country: "CAN" });
     const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Work", itemType: "service", manualTemplate: { templateName: "Work" } });
     const sell = async (id: string, taxGroupId: string) => {

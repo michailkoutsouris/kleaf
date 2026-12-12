@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, freshBusinessFile, changeSettings } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, addLocation } from "./helpers";
 
 describe("the dashboard's page data", () => {
   it("adds up the bills, the register closures' takings and what is unpaid, from the business file", async () => {
@@ -13,7 +13,7 @@ describe("the dashboard's page data", () => {
     await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
     // A purchase line's tax is its tax group's (#45).
     await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    await addLocation(service, "HQ", "office");
     const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
     const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "WID", name: "Widget", currentStock: 10, costPrice: 5 });
     const order = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
@@ -70,7 +70,7 @@ describe("the dashboard's page data", () => {
   it("never adds up unpaid expenses in two currencies", async () => {
     const { service } = await freshBusinessFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    await addLocation(service, "HQ", "office");
     const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Landlord" });
     const expense = (subtotal: number, currency?: string) =>
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal, ...(currency ? { currency } : {}) });
@@ -99,7 +99,7 @@ describe("the dashboard's page data", () => {
 describe("the dashboard's unpaid bills", () => {
   it("are totalled per currency, never added across currencies (SPE-19)", async () => {
     const { service } = await freshBusinessFile({}, { country: "GB" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    await addLocation(service, "HQ", "office");
     const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
     const bill = (amount: number, currency?: string) =>
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", orderDate: "2026-11-04", subtotal: amount, paymentStatus: "unpaid", ...(currency ? { currency } : {}) });

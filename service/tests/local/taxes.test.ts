@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { computeLineTaxes } from "../../../src/shared/tax-engine";
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation } from "./helpers";
 
 const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => ({
   id,
@@ -41,7 +41,7 @@ async function taxedFile() {
     // The cases below are worked out on tax-included prices.
     pricesIncludeTax: true,
   });
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  await addLocation(service, "HQ", "warehouse");
   const item = (customName: string, defaultPrice: number, taxGroupId?: string) =>
     mutate(service, "catalog.upsertCatalogItem", {
       customName,

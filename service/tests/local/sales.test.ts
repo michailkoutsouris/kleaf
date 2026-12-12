@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, addLocation } from "./helpers";
 
 /**
  * A business file with a customer Alice, 100 Steel in stock, a made-in-house
@@ -13,7 +13,7 @@ import { call, mutate, freshBusinessFile, inspect } from "./helpers";
 async function salesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  await addLocation(service, "HQ", "warehouse");
   const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Alice", country: "GRC" });
   const steel = await mutate(service, "inventory.upsertInventoryItem", { sku: "STEEL", name: "Steel", currentStock: 100, costPrice: 2 });
   const widget = await mutate(service, "catalog.upsertCatalogItem", {

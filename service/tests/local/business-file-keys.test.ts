@@ -9,8 +9,8 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
-import { createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer } from "./helpers";
+import { createLocalService } from "../../src/local/service";
+import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer, customerNames, readEnvelope } from "./helpers";
 
 // Pass-through, so a test can make the step that puts a new key envelope in place fail.
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -20,12 +20,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 const NEW_PASSPHRASE = "a brand new passphrase";
 
-const readEnvelope = async (path: string) => JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
 
-const names = async (service: LocalService) =>
-  ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map(
-    (c) => c.fullName,
-  );
 
 /** A new service on the same business file, as after a restart: proves what is on disk. */
 async function reopened(path: string) {
@@ -44,7 +39,7 @@ describe("changing the passphrase", () => {
     const restarted = await reopened(path);
     await expect(restarted.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({ code: "WRONG_PASSPHRASE" });
     await restarted.unlock({ passphrase: NEW_PASSPHRASE });
-    expect(await names(restarted)).toEqual(["Before The Change"]);
+    expect(await customerNames(restarted)).toEqual(["Before The Change"]);
     await restarted.lock();
   });
 

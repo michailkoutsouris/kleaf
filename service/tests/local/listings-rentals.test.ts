@@ -6,7 +6,7 @@ import { dayCount } from "../../src/routes/rentalAgreements";
 import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, versionOf, refused } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, versionOf, refused, addLocation } from "./helpers";
 
 /** A business file that can record a sale through its document: a currency, and no taxes or automatic check-in entries. */
 const SELLS: CountrySetup = { country: "OTHER", currency: "EUR" };
@@ -15,7 +15,7 @@ const SELLS: CountrySetup = { country: "OTHER", currency: "EUR" };
 async function dealership(setup?: CountrySetup) {
   const file = await freshBusinessFile({}, setup);
   const { service } = file;
-  await mutate(service, "locations.upsertLocation", { name: "Lot", type: "site" });
+  await addLocation(service, "Lot", "site");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "individual",
     fullName: "Buyer",

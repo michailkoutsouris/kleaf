@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, stockOf, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, stockOf, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 /** A business file with a location, a supplier "Acme" and an item "Bolt" with 10 in stock. */
 async function procurementFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  const location = await mutate(service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
+  const location = await addLocation(service, "Central Warehouse", "warehouse");
   const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", currentStock: 10 });
   return { ...file, location, supplier, item };
@@ -360,8 +360,8 @@ describe("replenishment drafts", () => {
   it("drafts one order per preferred supplier from low-stock items, and changes no stock", async () => {
     const { service, path } = await freshBusinessFile();
     // Two locations, so only an item's own location can say where its order is received.
-    const warehouse = await mutate(service, "locations.upsertLocation", { name: "WH", type: "warehouse" });
-    await mutate(service, "locations.upsertLocation", { name: "Store", type: "store" });
+    const warehouse = await addLocation(service, "WH", "warehouse");
+    await addLocation(service, "Store", "store");
     const supplierA = await mutate(service, "suppliers.upsertSupplier", { name: "Supplier A" });
     const supplierB = await mutate(service, "suppliers.upsertSupplier", { name: "Supplier B" });
     const stocked = (sku: string, currentStock: number, minimumStock: number, reorderQuantity: number, supplierId?: string) =>

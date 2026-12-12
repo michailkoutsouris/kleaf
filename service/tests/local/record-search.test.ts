@@ -1,12 +1,12 @@
 // The command palette's record search: the service matches, the window only shows.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, freshBusinessFile } from "./helpers";
+import { call, mutate, freshBusinessFile, addLocation } from "./helpers";
 
 describe("the record search", () => {
   it("finds records by any listed field, ignoring case in any script, at most five of a kind", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+    await addLocation(service, "HQ", "office");
     await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Ελένη Παππά", country: "GRC" });
     await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", email: "jane@example.test", country: "GBR" });
     for (let i = 0; i < 7; i++) await mutate(service, "suppliers.upsertSupplier", { name: `Acme ${i}` });

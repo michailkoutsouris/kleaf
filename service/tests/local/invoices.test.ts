@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 /**
  * A business file with a business customer's sale SAL-INV00001 (2 hours of
@@ -26,7 +26,7 @@ async function invoicingFile() {
     documentTitles: presetFile.presets.GR.documentTitles,
   });
   await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
-  await mutate(service, "locations.upsertLocation", { name: "Test HQ", type: "warehouse" });
+  await addLocation(service, "Test HQ", "warehouse");
   const business = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
     fullName: "Acme LLC",

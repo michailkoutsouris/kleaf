@@ -10,7 +10,7 @@ import { AGENT_CALLS_PER_MINUTE } from "../../src/local/agents";
 import { AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
-import { mutate, freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
+import { mutate, freshBusinessFile, inspect, type ServiceOptions, addLocation } from "./helpers";
 
 const grantToken = async (service: LocalService, agentName = "Claude Desktop") =>
   ((await mutate(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string });
@@ -112,7 +112,7 @@ describe("a grant's switches", () => {
 
   it("close a rental and sell a listing through their documents, with the workshop area and changes switched on", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "locations.upsertLocation", { name: "Lot", type: "site" });
+    await addLocation(service, "Lot", "site");
     const buyer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Buyer", country: "GRC" });
     const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
     const dealer = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
@@ -257,8 +257,8 @@ const stock = (service: LocalService, token: string, input: Record<string, unkno
 async function stockFile(options?: ServiceOptions) {
   const file = await freshBusinessFile(options);
   const { service } = file;
-  const warehouse = await mutate(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
-  const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const warehouse = await addLocation(service, "Warehouse", "warehouse");
+  const shop = await addLocation(service);
   const save = (args: Record<string, unknown>) => mutate(service, "inventory.upsertInventoryItem", { locationId: warehouse.publicId, ...args });
   const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Acme" });
   const bolt = await save({
@@ -356,7 +356,7 @@ describe("every tool's row cap", () => {
       mutate(service, "inventory.upsertInventoryItem", { sku: `SKU-${n}`, name: `Item ${n}`, costPrice: 4.44, currentStock: n })],
   ] as const)("returns at most %s rows a call: a larger limit is clamped, and the result says it was truncated", async (tool, save) => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await addLocation(service);
     for (let n = 0; n < AGENT_ROW_CAP + 5; n++) await save(service, n);
     const { token } = await grantToken(service);
     const run = (input: Record<string, unknown>) => runAgentTool(service, { token, tool, input });

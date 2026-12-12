@@ -11,8 +11,11 @@ import { createLocalService } from "../../src/local/service";
 import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import type { ChangeSource } from "../../src/routes/types";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
+import { PASSPHRASE } from "../passphrase";
 
-export const PASSPHRASE = "correct horse battery staple";
+export { PASSPHRASE };
+
 
 export type ServiceOptions = Parameters<typeof createLocalService>[0];
 
@@ -68,20 +71,38 @@ export async function fingerprint(folder: string) {
 }
 
 /** An RPC as the window sends it, or as `source` (an agent, an import) does. */
-export const call = (
+export const call = <N extends RpcName>(
   service: Pick<LocalService, "dispatch">,
-  name: string,
+  name: N,
   args: Record<string, unknown> = {},
   source: ChangeSource = "desktop",
 ) => service.dispatch(name, args, source) as Promise<any>;
 
 /** A change with a fresh clientMutationId, as every submit sends one. */
-export const mutate = (
+export const mutate = <N extends RpcName>(
   service: Pick<LocalService, "dispatch">,
-  name: string,
+  name: N,
   args: Record<string, unknown> = {},
   source: ChangeSource = "desktop",
 ) => call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
+
+/** call and mutate bound to one service, for a test that talks to one business file. */
+export const clientOf = (service: Pick<LocalService, "dispatch">) => ({
+  call: <N extends RpcName>(name: N, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") => call(service, name, args, source),
+  mutate: <N extends RpcName>(name: N, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
+    mutate(service, name, args, source),
+});
+
+/** A location saved as the window saves one: the place every record needs. */
+export const addLocation = (service: Pick<LocalService, "dispatch">, name = "Shop", type = "store") =>
+  mutate(service, "locations.upsertLocation", { name, type });
+
+/** The customers' names, as the Customers list reads them. */
+export const customerNames = async (service: Pick<LocalService, "dispatch">) =>
+  ((await call(service, "customers.listCustomers")) as Array<{ fullName: string }>).map((customer) => customer.fullName);
+
+/** A business file's key envelope as it lies on disk (the raw JSON). */
+export const readEnvelope = async (path: string) => JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
 
 /** What a promise was refused with; fails the test when it resolves instead. */
 export const refused = (promise: Promise<unknown>) =>
@@ -111,7 +132,7 @@ export const stockOf = async (service: Pick<LocalService, "dispatch">, id: strin
  */
 export async function changeSettings(
   service: Pick<LocalService, "dispatch">,
-  name: string,
+  name: RpcName,
   args: Record<string, unknown>,
   source: ChangeSource = "desktop",
 ) {
@@ -123,7 +144,7 @@ export async function changeSettings(
  * The version a record is at now, as `getter` reads it (a get by id, or a list
  * the record is in, bare or as `items`): what a change to it sends as `expectedVersion`.
  */
-export async function versionOf(service: Pick<LocalService, "dispatch">, getter: string, id: string) {
+export async function versionOf(service: Pick<LocalService, "dispatch">, getter: RpcName, id: string) {
   const list = getter.includes(".list");
   const read = (await service.dispatch(getter, list ? {} : { id }, "desktop")) as any;
   const rows: Array<{ id?: string; publicId?: string; version: number }> | null = list ? (Array.isArray(read) ? read : read.items) : null;

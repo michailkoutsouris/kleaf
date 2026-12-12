@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, stockOf, freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, mutate, stockOf, freshBusinessFile, inspect, versionOf, addLocation } from "./helpers";
 
 /** A business file with a default location and a supplier, ready for inventory items. */
 async function inventoryFile() {
@@ -173,7 +173,7 @@ describe("the low-stock list", () => {
 describe("the location", () => {
   it("of a new item is the default when none is given; an explicit one wins and an edit without one keeps it", async () => {
     const { service, location } = await inventoryFile();
-    const store = await mutate(service, "locations.upsertLocation", { name: "Downtown Store", type: "store" });
+    const store = await addLocation(service, "Downtown Store", "store");
     const save = (args: Record<string, unknown>) =>
       mutate(service, "inventory.upsertInventoryItem", { sku: "W1", name: "Widget", ...args });
 

@@ -2,13 +2,13 @@
 // service's dispatch. The appointment checks live in appointments.test.ts.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, freshBusinessFile, inspect, versionOf, refused } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, versionOf, refused, addLocation } from "./helpers";
 
 /** A business file with a garage (the default location) and a customer. */
 async function garage() {
   const file = await freshBusinessFile();
   const { service } = file;
-  const location = await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
+  const location = await addLocation(service, "Garage", "garage");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "individual",
     fullName: "Owner",
@@ -209,7 +209,7 @@ describe("converting an appointment to a repair order", () => {
 
   it("gives a repair order or converted appointment without a location the vehicle's location", async () => {
     const { service, path } = await garage();
-    const yard = await mutate(service, "locations.upsertLocation", { name: "Body shop", type: "garage" });
+    const yard = await addLocation(service, "Body shop", "garage");
     const vehicle = await mutate(service, "vehicles.upsertVehicle", {
       ownership: "dealer_stock",
       make: "Fiat",

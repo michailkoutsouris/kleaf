@@ -7,11 +7,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { freshBusinessFile, inspect, versionOf, clientOf } from "./helpers";
 
 function client(service: LocalService) {
-  const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
-  const mutate = (name: string, args: Record<string, unknown>) => call(name, { clientMutationId: crypto.randomUUID(), ...args });
+  const { call, mutate } = clientOf(service);
   return {
     call,
     mutate,

@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder, saveCustomer } from "./helpers";
+import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder, saveCustomer, readEnvelope } from "./helpers";
 
 // The file system is the boundary an interrupted backup is simulated at:
 // `rename` can be held back or made to fail, `rm` made to fail; by default they are the real ones.
@@ -109,7 +109,7 @@ describe("a backup file", () => {
     const { service, path } = await businessWithRecords();
     // A device slot in the envelope (macOS, Windows and Linux add one later) must stay on this computer.
     await service.lock();
-    const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
+    const envelope = await readEnvelope(path);
     envelope.slots.device = { kdf: "device", salt: "DEVICE-SLOT-SALT", iv: "x", wrappedKey: "DEVICE-SLOT-KEY" };
     await writeFile(join(path, BUSINESS_FILE.envelope), JSON.stringify(envelope));
     await service.open(path);

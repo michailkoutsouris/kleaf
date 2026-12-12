@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused, addLocation } from "./helpers";
 
 /**
  * A garage with a business customer, a vehicle, 20 brake pads in stock and a
@@ -16,7 +16,7 @@ async function workshop() {
   await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "EUR" });
   await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
   await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
-  await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
+  await addLocation(service, "Garage", "garage");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
     fullName: "Acme Ltd",
@@ -146,7 +146,7 @@ describe("repair orders on the business file", () => {
     // The desktop vehicles e2e's order: catalog prices follow the preset's "prices include tax" and its 24% default group.
     const { service } = await freshBusinessFile({}, { country: "GR" });
     await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
-    await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
+    await addLocation(service, "Garage", "garage");
     const customer = await mutate(service, "customers.upsertCustomer", { fullName: "Nikos Papadopoulos", country: "GRC" });
     const vehicle = await mutate(service, "vehicles.upsertVehicle", { make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
     const part = await mutate(service, "inventory.upsertInventoryItem", { sku: "BRK", name: "Brake Pad", currentStock: 20, costPrice: 5, sellingPrice: 10 });

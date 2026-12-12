@@ -4,7 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import type { RpcName } from "../../../src/shared/rpc-catalogue";
+import { clientOf, freshBusinessFile, inspect, mutate } from "./helpers";
 
 type Saved = { publicId: string; version: number; fullName: string };
 
@@ -143,9 +144,6 @@ describe("lock while calls are running", () => {
 });
 
 describe("two windows moving the same item's stock", () => {
-  const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-    service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
-
   async function bolt() {
     const file = await freshBusinessFile();
     await mutate(file.service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
@@ -198,9 +196,6 @@ describe("two windows moving the same item's stock", () => {
 });
 
 describe("two windows selling from the same stock", () => {
-  const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-    service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
-
   /** 10 Bolts in stock and a catalog product that sells them one for one. */
   async function bolts() {
     const file = await freshBusinessFile();
@@ -259,18 +254,17 @@ describe("two windows selling from the same stock", () => {
 // Story 114 beyond customers: each record the window edits reports its version,
 // and a save on the version another window already moved past is refused.
 describe.each([
-  { record: "a quote", rpc: "quotes.upsertQuote", create: (ctx: Ctx) => ({ customerId: ctx.customerId, items: [{ catalogItemId: ctx.serviceId, quantity: 1, unitPrice: 100 }] }) },
-  { record: "a location", rpc: "locations.upsertLocation", create: () => ({ name: "Annex", type: "store" }) },
-  { record: "a price list", rpc: "priceLists.upsertPriceList", create: () => ({ name: "Trade", adjustmentPercent: -5, items: [] }) },
-  { record: "a lead", rpc: "crm.upsertLead", create: () => ({ title: "Fleet contract", source: "referral" }) },
-  { record: "a shift", rpc: "shifts.upsertShift", create: (ctx: Ctx) => ({ personnelId: ctx.personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00" }) },
-  { record: "a supplier", rpc: "suppliers.upsertSupplier", create: () => ({ name: "Acme Parts" }) },
-  { record: "an inventory item", rpc: "inventory.upsertInventoryItem", create: () => ({ sku: "BOLT-1", name: "Bolt" }) },
+  { record: "a quote", rpc: "quotes.upsertQuote" as RpcName, create: (ctx: Ctx) => ({ customerId: ctx.customerId, items: [{ catalogItemId: ctx.serviceId, quantity: 1, unitPrice: 100 }] }) },
+  { record: "a location", rpc: "locations.upsertLocation" as RpcName, create: () => ({ name: "Annex", type: "store" }) },
+  { record: "a price list", rpc: "priceLists.upsertPriceList" as RpcName, create: () => ({ name: "Trade", adjustmentPercent: -5, items: [] }) },
+  { record: "a lead", rpc: "crm.upsertLead" as RpcName, create: () => ({ title: "Fleet contract", source: "referral" }) },
+  { record: "a shift", rpc: "shifts.upsertShift" as RpcName, create: (ctx: Ctx) => ({ personnelId: ctx.personId, date: "2026-07-06", startTime: "09:00", endTime: "17:00" }) },
+  { record: "a supplier", rpc: "suppliers.upsertSupplier" as RpcName, create: () => ({ name: "Acme Parts" }) },
+  { record: "an inventory item", rpc: "inventory.upsertInventoryItem" as RpcName, create: () => ({ sku: "BOLT-1", name: "Bolt" }) },
 ])("two windows editing $record", ({ rpc, create }) => {
   it("refuse the edit made on the version the other window already changed", async () => {
     const { service } = await freshBusinessFile();
-    const call = (name: string, args: Record<string, unknown>) =>
-      service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+    const { mutate: call } = clientOf(service);
     await call("locations.upsertLocation", { name: "Shop", type: "store" });
     const customer = await call("customers.upsertCustomer", { fullName: "Acme", country: "GR" });
     const service1 = await call("catalog.upsertCatalogItem", {

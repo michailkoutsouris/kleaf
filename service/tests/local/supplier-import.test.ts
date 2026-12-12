@@ -5,15 +5,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
+import { freshBusinessFile, inspect, clientOf } from "./helpers";
 
 function client(service: LocalService) {
-  const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
+  const { call, mutate } = clientOf(service);
   return {
     call,
     preview: (args: Record<string, unknown>) => call("suppliers.getImportPreview", args),
-    importRows: (args: Record<string, unknown>) =>
-      call("suppliers.importSuppliers", { clientMutationId: crypto.randomUUID(), ...args }),
+    importRows: (args: Record<string, unknown>) => mutate("suppliers.importSuppliers", args),
   };
 }
 

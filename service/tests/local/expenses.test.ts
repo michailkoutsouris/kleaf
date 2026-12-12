@@ -5,13 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import type { ChangeSource } from "../../src/routes/types";
-import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, versionOf, addLocation } from "./helpers";
 
 /** A business file with a location, a supplier "Utility Co" and an item "Bolt" with 10 in stock. */
 async function expensesFile() {
   const file = await freshBusinessFile();
   const { service } = file;
-  await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await addLocation(service);
   const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Utility Co" });
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "BOLT", name: "Bolt", currentStock: 10 });
   return { ...file, supplier, item };

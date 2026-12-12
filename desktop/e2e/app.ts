@@ -11,6 +11,7 @@ import type { RpcArgsOf } from "../../src/shared/rpc-schemas";
 import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
 import { preferenceKey, type PreferenceName, type PreferenceValue } from "../../src/shared/preferences";
 import type { RpcName } from "../../src/shared/rpc-catalogue";
+import { PASSPHRASE } from "../../service/tests/passphrase";
 import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN, BUILD } from "../layout.mjs";
 import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
@@ -25,7 +26,7 @@ const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, 
  * otherwise the unpackaged app from the repository.
  */
 export const PACKAGED = harnessEnv("app") ?? null;
-export const PASSPHRASE = "correct horse battery staple";
+export { PASSPHRASE };
 /**
  * Chromium switches for the test machine, not the app (KLEAF_TEST_SWITCHES, space-separated):
  * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.

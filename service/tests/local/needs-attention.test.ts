@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation } from "./helpers";
 
 /** The business date `days` from today, in the business time zone (UTC here). */
 const day = (days: number) => addDays(dateInTimeZone("UTC"), days);
@@ -20,7 +20,7 @@ async function attentionFile() {
   const file = await freshBusinessFile();
   const { service } = file;
   await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  await addLocation(service, "HQ", "warehouse");
   const oil = await mutate(service, "inventory.upsertInventoryItem", { sku: "OIL", name: "Oil 5W30", currentStock: 0, trackingMode: "lot" });
   const lots = (args: Record<string, unknown>) => mutate(service, "inventory.createStockMovement", { itemId: oil.id, ...args });
   return { ...file, oil, lots };

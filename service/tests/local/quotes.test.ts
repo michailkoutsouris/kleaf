@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 /**
  * A business file with a customer Acme and a Consulting service at 100 with
@@ -15,7 +15,7 @@ async function quotesFile(setup?: { country: string }) {
   const file = await freshBusinessFile({}, setup);
   const { service } = file;
   await changeSettings(service, "settings.updateCountrySettings", VAT_24_ON_TOP);
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
+  await addLocation(service, "HQ", "warehouse");
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",
     fullName: "Acme",

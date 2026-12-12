@@ -7,7 +7,7 @@ import { ARGON2_FLOOR, calibrateArgon2 } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder, saveCustomer } from "./helpers";
+import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder, saveCustomer, readEnvelope } from "./helpers";
 
 const list = (service: Pick<LocalService, "dispatch">) =>
   service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ fullName: string }>>;
@@ -182,7 +182,7 @@ describe("passphrase slot cost", () => {
     await service.create(path, PASSPHRASE, SETUP);
     await service.lock();
 
-    const envelope = JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
+    const envelope = await readEnvelope(path);
     const slot = envelope.slots.passphrase;
     expect(slot.kdf).toBe("argon2id");
     expect(slot.memoryKiB).toBeGreaterThanOrEqual(ARGON2_FLOOR.memoryKiB);

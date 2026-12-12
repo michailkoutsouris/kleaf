@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import { agingOf } from "../../src/routes/receivables";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 /** The business date `days` before today, in the business time zone (UTC here). */
 const daysAgo = (days: number) => addDays(dateInTimeZone("UTC"), -days);
@@ -19,7 +19,7 @@ async function receivablesFile() {
   const { service } = file;
   await changeSettings(service, "settings.updateTimeZone", { timeZone: "UTC" });
   await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 100, currency: "GBP" });
-  await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });
+  await addLocation(service, "HQ", "office");
   const customer = (fullName: string, email?: string) =>
     mutate(service, "customers.upsertCustomer", { customerType: "business", fullName, companyName: fullName, country: "GBR", ...(email ? { email } : {}) });
   const acme = await customer("Acme", "ar@acme.example");

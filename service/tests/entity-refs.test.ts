@@ -1,6 +1,7 @@
 // Every business-file column that names an entity is in that entity's
 // registry entry (a blockRef, or an owned cascadeRef), so a new referrer can't
 // be forgotten: undoing the entity's creation waits on it, or takes it along.
+import { toSnakeCase } from "drizzle-orm/casing";
 import { getTableConfig, SQLiteTable, type AnySQLiteTable } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 
@@ -8,13 +9,11 @@ import type { EntityType } from "../../src/shared/entity-types";
 import { ENTITY_REGISTRY } from "../src/local/activity";
 import * as schema from "../src/local/schema";
 
-const snake = (k: string) => k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
-
 const tables = (Object.values(schema) as unknown[])
   .filter((t): t is AnySQLiteTable => t instanceof SQLiteTable)
   .map((t) => {
     const { name, columns } = getTableConfig(t);
-    return { name, columns: columns.map((c) => snake(c.name)) };
+    return { name, columns: columns.map((c) => toSnakeCase(c.name)) };
   });
 
 // The columns that name each entity, by the schema's naming. An entity whose

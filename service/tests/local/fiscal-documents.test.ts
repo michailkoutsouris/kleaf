@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE } from "./document-fixture";
-import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, changeSettings, versionOf, addLocation } from "./helpers";
 
 /** A business file with one customer sale SAL-FIS00001, and its sales invoice. */
 async function salesFile() {
@@ -15,7 +15,7 @@ async function salesFile() {
   const { service } = file;
   await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
   await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
-  await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await addLocation(service);
   const coffee = await mutate(service, "catalog.upsertCatalogItem", {
     customName: "Coffee",
     defaultPrice: 3,

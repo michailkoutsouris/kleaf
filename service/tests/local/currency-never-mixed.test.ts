@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, PASSPHRASE, changeSettings, addLocation } from "./helpers";
 
 const currencyOf = async (service: LocalService) => (await call(service, "settings.getSettings")).currency;
 
@@ -265,7 +265,7 @@ describe("totals never mix currencies", () => {
 describe("a record of a sale, repair, rental or register closure", () => {
   it("keeps the business currency it was made in, so a later currency change never relabels or adds it up (SPE-12)", async () => {
     const { service } = await freshBusinessFile({}, { country: "GB" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "store" });
+    await addLocation(service, "HQ", "store");
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
     const consulting = await mutate(service, "catalog.upsertCatalogItem", {
       customName: "Consulting",
@@ -332,7 +332,7 @@ describe("a record of a sale, repair, rental or register closure", () => {
 
   it("invoices a sold listing in its sale's currency, even after the business currency changed", async () => {
     const { service } = await freshBusinessFile({}, { country: "GB" });
-    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "store" });
+    await addLocation(service, "HQ", "store");
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
     const car = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf" });
     const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: car.id, listingStatus: "available" });

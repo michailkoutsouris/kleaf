@@ -18,7 +18,7 @@ import { createConnector, nativeParts, nativePeerUid } from "../../src/local/con
 import { BRIDGE as BRIDGE_NAME, nativeTarget } from "../../native/build";
 import { CONNECTOR } from "../../../desktop/layout.mjs";
 import { CONNECTOR_ENV } from "../../../src/shared/connector";
-import { mutate, freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions } from "./helpers";
+import { mutate, freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions, addLocation } from "./helpers";
 
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, BRIDGE_NAME);
@@ -44,8 +44,8 @@ const SEEDED_PRICES = /7\.63|18\.47|12\.91|0\.87|3\.29|price|cost|wholesale/i;
 async function runningApp(options: { peerUid?: (fd: number) => number; service?: ServiceOptions } = {}) {
   const file = await freshBusinessFile(options.service);
   const { service } = file;
-  const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
-  const warehouse = await mutate(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
+  const shop = await addLocation(service);
+  const warehouse = await addLocation(service, "Warehouse", "warehouse");
   for (const [customName, defaultPrice] of [["Coffee beans 1kg", 18.4], ["Espresso cup", 3.2], ["Milk frother", 59]] as const) {
     await mutate(service, "catalog.upsertCatalogItem", { customName, defaultPrice, vatRate: 24, manualTemplate: { templateName: customName } });
   }

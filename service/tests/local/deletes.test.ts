@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { call, freshBusinessFile, inspect } from "./helpers";
+import { call, freshBusinessFile, inspect, clientOf, addLocation } from "./helpers";
 
 const createCustomer = async (service: LocalService, fullName: string) =>
   (await call(service, "customers.upsertCustomer", {
@@ -257,7 +257,7 @@ describe("deleting a supplier", () => {
 
   it("reports its items and catalog product links as cascade dependents; with cascade unlinks the items and removes the links", async () => {
     const { service, path } = await freshBusinessFile();
-    await call(service, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse", clientMutationId: crypto.randomUUID() });
+    await addLocation(service, "Central Warehouse", "warehouse");
     const id = await createSupplier(service, "DG Sup");
     const item = await call(service, "inventory.upsertInventoryItem", {
       sku: "SKU1",
@@ -375,8 +375,7 @@ describe("deleting an inventory item", () => {
   async function usedItem() {
     const file = await freshBusinessFile();
     const { service, path } = file;
-    const mutate = (name: string, args: Record<string, unknown>) =>
-      call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+    const { mutate } = clientOf(service);
     await mutate("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
     const item = await mutate("inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", currentStock: 5 });
     const product = (customName: string) =>
@@ -452,8 +451,7 @@ describe("deleting an inventory item", () => {
 describe("deleting an inventory category", () => {
   it("reports its items, and with cascade leaves them without a category", async () => {
     const { service, path } = await freshBusinessFile();
-    const mutate = (name: string, args: Record<string, unknown>) =>
-      call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+    const { mutate } = clientOf(service);
     await mutate("locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
     const category = await mutate("inventory.upsertInventoryCategory", { name: "Engine" });
     const item = await mutate("inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", categoryId: category.id });

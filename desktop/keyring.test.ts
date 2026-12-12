@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PASSPHRASE } from "../service/tests/passphrase";
 import { createRemember, type SafeStorageApi } from "./keyring";
 import type { ServiceCall } from "./reply";
 
-const PASSPHRASE = "correct horse battery staple";
 const BUSINESS_FILE = "/home/owner/My business.kleaf";
 
 /**

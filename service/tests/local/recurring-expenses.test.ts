@@ -4,7 +4,7 @@
 // in one write transaction. Nothing posts on its own.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, freshBusinessFile, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, versionOf, addLocation } from "./helpers";
 
 const rent = { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: "2026-12-01" };
 
@@ -63,7 +63,7 @@ describe("recurring expenses", () => {
 
   it("post a due one: one expense dated on its due date, and the next due date moved on by its cadence", async () => {
     const { service } = await freshBusinessFile();
-    const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    const shop = await addLocation(service);
     const supplier = await mutate(service, "suppliers.upsertSupplier", { name: "Landlord" });
     const monthly = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, supplierId: supplier.id });
 
@@ -108,7 +108,7 @@ describe("recurring expenses", () => {
 
   it("post again with the same client mutation id: no second expense, and the due date moves once", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await addLocation(service);
     const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
     const post = { id: expense.id, expectedVersion: expense.version, clientMutationId: "post-december-rent" };
 
@@ -138,7 +138,7 @@ describe("recurring expenses", () => {
 
   it("post in one transaction: a post whose due-date move is refused creates no expense", async () => {
     const { service } = await freshBusinessFile();
-    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await addLocation(service);
     const expense = await mutate(service, "recurringExpenses.upsertRecurringExpense", rent);
 
     await expect(
