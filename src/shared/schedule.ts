@@ -127,7 +127,7 @@ export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSe
  * THE parser of one day's hours: each field as saved when it is valid, else
  * the fallback's (a break only when both its ends are times).
  */
-export function readDayHours(raw: unknown, fallback: DayHours): DayHours {
+function readDayHours(raw: unknown, fallback: DayHours): DayHours {
   const day = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof DayHours, unknown>>;
   const time = (value: unknown): value is string => typeof value === "string" && TIME_RE.test(value);
   const hasBreak = raw ? time(day.breakFrom) && time(day.breakTo) : time(fallback.breakFrom) && time(fallback.breakTo);
@@ -250,7 +250,7 @@ export function roundedServiceDuration(
 }
 
 /** A service's duration for one staff member: their own override (5 minutes to a day) when they have one. */
-export function staffServiceDuration(
+function staffServiceDuration(
   serviceId: string,
   durationMinutes: number,
   overrides: Record<string, { durationMinutes?: number | null }> | undefined,

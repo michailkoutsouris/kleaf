@@ -44,12 +44,8 @@ export const RECORD_WORDING = {
 
 type Kind = keyof typeof RECORD_WORDING;
 type KindWith<Key extends string> = { [K in Kind]: (typeof RECORD_WORDING)[K] extends Record<Key, string> ? K : never }[Kind];
-export type SearchKind = KindWith<"search">;
 export type AddKind = KindWith<"add">;
 export type EditKind = KindWith<"add" | "edit">;
-
-/** The search placeholder of a kind's list table. */
-export const searchWording = (kind: SearchKind) => t(RECORD_WORDING[kind].search);
 
 /** What adds a record of a kind: a page button, a quick create, a picker's quick-add. */
 export const addWording = (kind: AddKind) => t(RECORD_WORDING[kind].add);
