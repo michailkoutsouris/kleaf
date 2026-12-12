@@ -44,7 +44,7 @@ export const supplierLinkRows = (links: readonly SupplierLinkDraft[]): SupplierL
   links.map((link) => ({ ...link, key: crypto.randomUUID() }));
 
 /** A new link (to `supplierId`, or still to pick); the first one is preferred. */
-export const newSupplierLink = (rows: readonly SupplierLinkRow[], supplierId = ""): SupplierLinkRow => ({
+const newSupplierLink = (rows: readonly SupplierLinkRow[], supplierId = ""): SupplierLinkRow => ({
   key: crypto.randomUUID(),
   supplierId,
   isPrimary: rows.length === 0,

@@ -18,7 +18,7 @@ export type ImportRequest = {
 } & Record<string, unknown>;
 
 /** A value the owner picks once for the whole file, sent as `field` when no column is mapped to it. Texts are translation keys. */
-export interface ImportFileChoice {
+interface ImportFileChoice {
   field: string;
   label: string;
   /** The empty select's text, and what the dialog asks for when it is left empty. */
