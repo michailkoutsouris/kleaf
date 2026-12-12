@@ -109,12 +109,15 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     { enabled: open },
   );
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
-  const catalog = useMemo(
-    () => (catalogData ?? []).filter((c) => c.isActive !== false),
-    [catalogData],
-  );
+  const catalog = useMemo(() => catalogData ?? [], [catalogData]);
   const productItems = useMemo(
-    () => catalog.map((c) => ({ id: c.id, name: c.customName, details: [c.categoryLabel, typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)] })),
+    () =>
+      catalog.map((c) => ({
+        id: c.id,
+        name: c.customName,
+        details: [c.categoryLabel, typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)],
+        inactive: c.isActive === false,
+      })),
     [catalog, currencyCode],
   );
   const catalogById = useMemo(() => {
@@ -122,7 +125,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     catalog.forEach((c) => m.set(c.id, c));
     return m;
   }, [catalog]);
-  const hasCatalog = catalog.length > 0;
+  const hasCatalog = catalog.some((c) => c.isActive !== false);
 
   useFormFill(open, [quote], () => {
     form.reset();

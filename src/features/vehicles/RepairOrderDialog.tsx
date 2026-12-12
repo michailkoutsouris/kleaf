@@ -189,6 +189,7 @@ const RepairOrderDialog = ({
         id: item.id,
         name: item.customName,
         details: [typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currencyCode)],
+        inactive: item.isActive === false,
       })),
     [allProducts, currencyCode],
   );

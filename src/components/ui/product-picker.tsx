@@ -11,6 +11,7 @@ interface ProductPickerItem {
   code?: string | null;
   /** More facts under the name (unit, stock, price), in this order; empty ones are skipped. */
   details?: Array<string | null | undefined | false>;
+  /** An inactive item: never offered for a new pick, but still shown (marked) where it is already picked. */
   inactive?: boolean;
 }
 
@@ -19,17 +20,19 @@ type ProductPickerProps = Omit<EntityPickerProps, "options" | "searchPlaceholder
 /**
  * THE product selector: every place that picks a product, a service or an inventory item (a
  * line, a component, a bundle item, a price tier) uses it, so all of them search and read alike.
- * To add on pick, pass no `value` and act in `onChange`.
+ * To add on pick, pass no `value` and act in `onChange`. An inactive item is
+ * listed only as the current value, so a line keeps its item and no new line picks it.
  */
 export function ProductPicker({ items, placeholder, ...props }: ProductPickerProps) {
+  const { value } = props;
   const options = useDisplayMemo(
     () =>
-      items.map((item) => ({
+      items.filter((item) => !item.inactive || item.id === value).map((item) => ({
         value: item.id,
         label: item.name,
         description: [item.code, ...(item.details ?? []), item.inactive && t("Inactive")].filter(Boolean).join(" · ") || undefined,
       })),
-    [items],
+    [items, value],
   );
   return (
     <EntityPicker

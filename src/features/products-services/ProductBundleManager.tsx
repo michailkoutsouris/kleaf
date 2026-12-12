@@ -107,6 +107,7 @@ export default function ProductBundleManager({
           id: item.id,
           name: item.customName,
           details: [item.categoryLabel],
+          inactive: item.isActive === false,
         }))}
         onChange={(childProductId) => {
           if (childProductId) void save({ childProductId, quantityRequired: 1 });

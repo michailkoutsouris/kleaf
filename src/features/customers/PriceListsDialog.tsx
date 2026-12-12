@@ -76,6 +76,7 @@ export function PriceListsDialog({
         id: c.id,
         name: c.customName || c.id,
         details: [typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)],
+        inactive: c.isActive === false,
       })),
     [catalog, currencyCode],
   );
