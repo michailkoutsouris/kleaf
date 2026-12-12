@@ -7,17 +7,17 @@
 // Values are bound: booleans as 0/1 and objects as JSON text, as SQLite stores them.
 // It runs on the caller's write transaction, so the inverse and its History
 // bookkeeping commit or roll back together.
-import { sql, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 
-import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "../lib/activity";
 import { allocatePublicId } from "../lib/publicIds";
+import { applyCustomerDelta } from "../routes/customerSales";
 import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
 import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
-import { roundTo } from "./schema";
+import { customers, roundTo } from "./schema";
 import { assertStaffSlotFree } from "./staffSlots";
 import { assertStockAvailable } from "./stock";
 
@@ -545,40 +545,27 @@ function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, sn
   }));
 }
 
-/** Adds to a customer's running totals and re-derives the segment, as the sale handlers do. */
-function addToCustomerTotals(tx: LocalDb, customerPublicId: unknown, amount: number, visits: number, now: number) {
-  if (!customerPublicId || (amount === 0 && visits === 0)) return;
-  const purchases = sql`max(0, COALESCE(total_purchases, 0) + ${amount})`;
-  const totalVisits = sql`max(0, COALESCE(total_visits, 0) + ${visits})`;
-  tx.run(sql`
-    UPDATE customers SET
-      total_purchases = ${purchases},
-      total_visits = ${totalVisits},
-      average_purchase_value = CASE WHEN ${totalVisits} > 0 THEN ${purchases} * 1.0 / ${totalVisits} ELSE 0 END,
-      "version" = ${NEXT_VERSION}, updated_at = ${now}
-    WHERE public_id = ${customerPublicId}`);
-  const totals = tx.get<{ purchases: number; visits: number }>(sql`
-    SELECT total_purchases AS purchases, total_visits AS visits FROM customers
-    WHERE public_id = ${customerPublicId}`);
-  if (!totals) return;
-  tx.run(sql`
-    UPDATE customers SET customer_segment = ${deriveCustomerSegment(Number(totals.purchases), Number(totals.visits))}
-    WHERE public_id = ${customerPublicId}`);
-}
-
 /** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
 function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
   const salePublicId = entry.entity_public_id!;
   const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
+  const addToCustomer = (customerId: unknown, amountDelta: number, visits: number, saleDate?: unknown) =>
+    applyCustomerDelta(
+      tx,
+      customerId ? tx.select().from(customers).where(eq(customers.publicId, String(customerId))).get() : null,
+      amountDelta,
+      visits,
+      saleDate == null ? null : String(saleDate),
+    );
   if (entry.action === "create") {
     if (!sale || sale.deleted_at != null) return;
     returnSaleStock(tx, entry.id, salePublicId, now);
     softDelete(tx, desc, sale, now);
-    addToCustomerTotals(tx, sale.customer_id, -amount(sale), -1, now);
+    addToCustomer(sale.customer_id, -amount(sale), -1);
   } else if (entry.action === "delete" && entry.before) {
     undelete(tx, desc, sale, entry.before, now);
     restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
-    addToCustomerTotals(tx, entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, now);
+    addToCustomer(entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, entry.before.sale_date);
   } else if (entry.action === "update" && sale && entry.before) {
     returnSaleStock(tx, entry.id, salePublicId, now);
     restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
@@ -588,10 +575,10 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
     const after = entry.after ? (entry.after.customer_id ?? null) : (sale.customer_id ?? null);
     const afterAmount = entry.after ? amount(entry.after) : amount(sale);
     if (before === after) {
-      addToCustomerTotals(tx, before, amount(entry.before) - afterAmount, 0, now);
+      addToCustomer(before, amount(entry.before) - afterAmount, 0, entry.before.sale_date);
     } else {
-      addToCustomerTotals(tx, after, -afterAmount, -1, now);
-      addToCustomerTotals(tx, before, amount(entry.before), 1, now);
+      addToCustomer(after, -afterAmount, -1);
+      addToCustomer(before, amount(entry.before), 1, entry.before.sale_date);
     }
   }
 }

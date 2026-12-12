@@ -276,6 +276,17 @@ describe("History", () => {
     ]);
   });
 
+  it("undoing a date-only edit puts back the customer's last purchase date", async () => {
+    const { service, customer, widget } = await salesFile();
+    const lastPurchase = async () => (await call(service, "customers.getCustomer", { id: customer.publicId })).lastPurchaseDate;
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));
+    await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3, { date: "2026-03-15", expectedVersion: 1 }));
+    expect(await lastPurchase()).toBe("2026-03-15");
+
+    expect(await undo(service, (await saleEntries(service))[1].id)).toEqual({ reversed: true });
+    expect(await lastPurchase()).toBe("2026-02-01");
+  });
+
   it("refuses to undo a deletion while the stock it would take is gone, changing nothing", async () => {
     const { service, customer, widget, steel, stock } = await salesFile();
     await mutate(service, "customerSales.upsertCustomerSale", widgetSale(widget, customer.publicId, 3));

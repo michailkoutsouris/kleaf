@@ -56,12 +56,17 @@ const saleQty = (v: unknown) => {
   return !Number.isFinite(n) || n <= 0 ? 1 : roundTo(n, 3);
 };
 
-/** Adds a sale's amount and visit to the customer's running totals (negative to take them off). */
-async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta: number, visitDelta: number, saleDate?: string) {
+/**
+ * Adds a sale's amount and visit to the customer's running totals (negative to
+ * take them off); a sale that is added or edited also sets the last purchase
+ * date. The sale handlers and the History undo of a sale both run this, so a
+ * save and its undo change the same fields.
+ */
+export function applyCustomerDelta(db: Db, customer: Customer | null | undefined, amountDelta: number, visitDelta: number, saleDate?: string | null) {
   if (!customer) return;
   const totalPurchases = Math.max(0, Number(customer.totalPurchases ?? 0) + amountDelta);
   const totalVisits = Math.max(0, Number(customer.totalVisits ?? 0) + visitDelta);
-  await db
+  db
     .update(customers)
     .set({
       totalPurchases,
@@ -71,7 +76,8 @@ async function applyCustomerDelta(db: Db, customer: Customer | null, amountDelta
       customerSegment: deriveCustomerSegment(totalPurchases, totalVisits),
       version: NEXT_VERSION, updatedAt: Date.now(),
     })
-    .where(eq(customers.id, customer.id));
+    .where(eq(customers.id, customer.id))
+    .run();
 }
 
 /** The record that made a sale by itself: its entity type and publicId. */
@@ -105,7 +111,7 @@ export async function recordSale(db: Db, sale: {
       ...line, publicId: allocatePublicId(db, "customerSaleItems"), createdAt: now, ...buildCreateSyncFields({ now }), customerSaleId: salePublicId,
     });
   }
-  await applyCustomerDelta(db, await findLive(db, customers, sale.customerId), sale.amount, 1, sale.saleDate);
+  applyCustomerDelta(db, await findLive(db, customers, sale.customerId), sale.amount, 1, sale.saleDate);
   return salePublicId;
 }
 
@@ -422,7 +428,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     })
     .returning();
   await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), session.today);
-  await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
+  applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   await logEntityActivity(
     { db: tx, session, args },
     { action: "create", entityType: "customer_sale", before: null, after: await snapshot(tx, sale) },
@@ -441,12 +447,12 @@ async function updateSale(tx: Db, session: LocalSession, args: Record<string, an
   // Customer totals: move the sale between customers, or change its amount.
   const oldCustomer = current.customerId ? await findByPublicId(tx, customers, current.customerId) : null;
   if (oldCustomer && oldCustomer.publicId !== customer?.publicId) {
-    await applyCustomerDelta(tx, oldCustomer, -Number(current.amount ?? 0), -1);
+    applyCustomerDelta(tx, oldCustomer, -Number(current.amount ?? 0), -1);
   } else if (oldCustomer) {
-    await applyCustomerDelta(tx, oldCustomer, fields.amount - Number(current.amount ?? 0), 0, fields.saleDate);
+    applyCustomerDelta(tx, oldCustomer, fields.amount - Number(current.amount ?? 0), 0, fields.saleDate);
   }
   if (customer && oldCustomer?.publicId !== customer.publicId) {
-    await applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
+    applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
   }
 
   // Stock: give back what the sale took, then take what the edited lines need.
@@ -558,7 +564,7 @@ const deleteCustomerSale = defineHandler("customerSales.deleteCustomerSale", asy
       // History keeps the sale with its lines and the stock they took, for undo.
       const before = await snapshot(tx, sale);
       const customer = sale.customerId ? await findByPublicId(tx, customers, sale.customerId) : null;
-      await applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
+      applyCustomerDelta(tx, customer, -Number(sale.amount ?? 0), -1);
       await returnStock(tx, sale.publicId);
       await retireSaleItems(tx, await loadActiveSaleItems(tx, sale.publicId));
       await softDelete({ db: tx, session, args }, customerSales, { id: sale.publicId, expectedVersion, what: "Sale", entityType: "customer_sale", before });
