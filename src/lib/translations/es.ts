@@ -1643,7 +1643,6 @@ export const es: Record<string, string> = {
   "Off": "Desactivado",
   "PO approvals are off.": "Las aprobaciones de pedidos de compra están desactivadas.",
   "Orders at or over the threshold now require approval.": "Los pedidos iguales o superiores al umbral ahora requieren aprobación.",
-  "Serials (comma-separated)": "Números de serie (separados por comas)",
   "Accountant export": "Exportación para el contable",
   "Download CSVs": "Descargar CSV",
   "Sales journal, expenses journal, tax summary and staff hours as CSV files for your accountant's software. You choose where each file is saved; nothing is sent.": "Libro de ventas, libro de gastos, resumen de impuestos y horas del personal en archivos CSV para el programa de su contable. Usted elige dónde se guarda cada archivo; no se envía nada.",

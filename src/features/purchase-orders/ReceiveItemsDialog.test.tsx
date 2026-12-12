@@ -91,4 +91,20 @@ describe("ReceiveItemsDialog", () => {
       ]),
     );
   });
+
+  it("receives a serial-tracked line's serials typed one per line", async () => {
+    const user = userEvent.setup();
+    const tracked = { ...purchaseOrderFixture, items: [{ ...purchaseOrderFixture.items![0], trackingMode: "serial" }] } as PurchaseOrder;
+    service.answer({ "purchaseOrders.getPurchaseOrder": () => tracked });
+    renderInApp(<ReceiveItemsDialog open order={tracked} onClose={vi.fn()} onSaved={vi.fn()} />, { business: { currency: "EUR" } });
+
+    await user.type(await screen.findByRole("textbox", { name: "Serial numbers" }), "SN-1{Enter}SN-2");
+    await user.click(screen.getByRole("button", { name: "Receive items" }));
+
+    await waitFor(() =>
+      expect(service.sent("purchaseOrders.receivePurchaseOrder")).toEqual([
+        expect.objectContaining({ items: [expect.objectContaining({ serials: ["SN-1", "SN-2"] })] }),
+      ]),
+    );
+  });
 });

@@ -11,13 +11,12 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { NumberInput } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "./tracking-entry";
-import { LotRows, lotsFromRows, type LotDraft } from "./LotRows";
+import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "./LotRows";
 import { transferStock, type InventoryItem } from "./inventory-storage";
 import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
@@ -171,18 +170,7 @@ const StockTransferDialog = ({
         </Field>
 
         {item.trackingMode === "serial" ? (
-          <Field>
-            <FieldLabel htmlFor={`${uid}-transfer-serials`} required>
-              {t("Serial numbers")}
-            </FieldLabel>
-            <Textarea
-              id={`${uid}-transfer-serials`}
-              value={serialsText}
-              onChange={(e) => setSerialsText(e.target.value)}
-              placeholder={t("One serial per line, matching the quantity")}
-              rows={3}
-            />
-          </Field>
+          <SerialsField id={`${uid}-transfer-serials`} value={serialsText} onChange={setSerialsText} required />
         ) : null}
         {item.trackingMode === "lot" ? (
           <LotRows id={`${uid}-transfer-lots`} rows={lotRows} onChange={setLotRows} newQuantity={String(qty || "")} required />

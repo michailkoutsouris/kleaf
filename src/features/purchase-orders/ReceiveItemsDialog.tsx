@@ -20,7 +20,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { parseSerials } from "@/features/inventory/tracking-entry";
-import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
+import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { receivePurchaseOrder, type PurchaseOrder } from "./purchase-orders-storage";
@@ -231,8 +231,6 @@ const ReceiveItemsDialog = ({
     }
   };
 
-  const serialsLabel = t("Serials (comma-separated)");
-
   return (
     <FormDialogShell
       open={open}
@@ -324,18 +322,15 @@ const ReceiveItemsDialog = ({
                               </div>
                             ) : null}
                             {item.trackingMode === "serial" ? (
-                              <Input
-                                aria-label={labelValue(serialsLabel, item.itemName)}
-                                placeholder={serialsLabel}
-                                value={item.trackingText}
-                                onChange={(e) =>
-                                  setItems((cur) =>
-                                    cur.map((line) =>
-                                      line.itemId === item.itemId ? { ...line, trackingText: e.target.value } : line,
-                                    ),
-                                  )
-                                }
-                              />
+                              <div className="col-span-2">
+                                <SerialsField
+                                  id={`${uid}-serials-${item.orderItemId}`}
+                                  value={item.trackingText}
+                                  onChange={(trackingText) =>
+                                    setItems((cur) => cur.map((line) => (line.itemId === item.itemId ? { ...line, trackingText } : line)))
+                                  }
+                                />
+                              </div>
                             ) : null}
                             {notesOpen ? (
                               <Input

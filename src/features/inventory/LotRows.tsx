@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
-import { FieldHint, FieldLabel } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
 
@@ -87,5 +88,40 @@ export function LotRows({
       </div>
       {hint ? <FieldHint>{hint}</FieldHint> : null}
     </div>
+  );
+}
+
+/**
+ * THE serial entry of a stock movement, beside LotRows: one serial per line
+ * (parseSerials also takes commas, for a pasted list).
+ */
+export function SerialsField({
+  id,
+  value,
+  onChange,
+  required = false,
+  hint,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  hint?: ReactNode;
+}) {
+  return (
+    <Field>
+      <FieldLabel htmlFor={id} required={required}>
+        {t("Serial numbers")}
+      </FieldLabel>
+      <Textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={t("One serial per line, matching the quantity")}
+        rows={3}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+      />
+      {hint ? <FieldHint id={`${id}-hint`}>{hint}</FieldHint> : null}
+    </Field>
   );
 }

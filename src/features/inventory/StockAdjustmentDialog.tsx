@@ -20,7 +20,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { parseSerials } from "./tracking-entry";
-import { LotRows, lotsFromRows, type LotDraft } from "./LotRows";
+import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "./LotRows";
 import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { stockAdjustmentSchema } from "./form-schemas";
@@ -260,18 +260,7 @@ const StockAdjustmentDialog = ({
 
             {/* Unit tracking (strict): serial/lot detail must match the quantity */}
             {trackingMode === "serial" ? (
-              <Field>
-                <FieldLabel htmlFor={`${uid}-adj-serials`} required>
-                  {t("Serial numbers")}
-                </FieldLabel>
-                <Textarea
-                  id={`${uid}-adj-serials`}
-                  value={serialsText}
-                  onChange={(e) => setSerialsText(e.target.value)}
-                  placeholder={t("One serial per line, matching the quantity")}
-                  rows={3}
-                />
-              </Field>
+              <SerialsField id={`${uid}-adj-serials`} value={serialsText} onChange={setSerialsText} required />
             ) : null}
             {trackingMode === "lot" ? (
               <LotRows id={`${uid}-adj-lots`} rows={lotRows} onChange={setLotRows} expiry required />

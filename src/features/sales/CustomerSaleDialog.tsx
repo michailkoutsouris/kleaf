@@ -13,12 +13,11 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -31,7 +30,7 @@ import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
 import { toast } from "@/lib/toast";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/features/inventory/tracking-entry";
-import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
+import { LotRows, SerialsField, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
@@ -516,20 +515,12 @@ const CustomerSaleDialog = ({
                     </CollapsibleRegion>
 
                     {catalog?.trackingMode === "serial" ? (
-                      <Field>
-                        <FieldLabel htmlFor={`${uid}-sale-line-serials-${index}`}>{t("Serial numbers")}</FieldLabel>
-                        <Textarea
-                          id={`${uid}-sale-line-serials-${index}`}
-                          value={row.serials}
-                          onChange={(e) => updateItemRow(index, { serials: e.target.value })}
-                          placeholder={t("One serial per line, matching the quantity")}
-                          rows={2}
-                          aria-describedby={`${uid}-sale-line-serials-hint-${index}`}
-                        />
-                        <FieldHint id={`${uid}-sale-line-serials-hint-${index}`}>
-                          {t("Leave empty to sell the oldest serials first")}
-                        </FieldHint>
-                      </Field>
+                      <SerialsField
+                        id={`${uid}-sale-line-serials-${index}`}
+                        value={row.serials}
+                        onChange={(serials) => updateItemRow(index, { serials })}
+                        hint={t("Leave empty to sell the oldest serials first")}
+                      />
                     ) : null}
                     {catalog?.trackingMode === "lot" ? (
                       <LotRows
