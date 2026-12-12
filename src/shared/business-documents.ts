@@ -27,7 +27,7 @@ export interface DocumentKindTraits {
   booksSign: 1 | -1 | 0;
 }
 
-export const DOCUMENT_KIND_TRAITS: Record<BusinessDocumentKind, DocumentKindTraits> = {
+const DOCUMENT_KIND_TRAITS: Record<BusinessDocumentKind, DocumentKindTraits> = {
   invoice: { priced: true, payable: true, creditable: true, tracksDelivery: false, booksSign: 1 },
   receipt: { priced: true, payable: true, creditable: true, tracksDelivery: false, booksSign: 1 },
   credit_note: { priced: true, payable: false, creditable: false, tracksDelivery: false, booksSign: -1 },

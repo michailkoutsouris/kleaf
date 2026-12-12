@@ -148,4 +148,4 @@ function DashboardSkeleton() {
   );
 }
 
-export { DashboardSkeleton, DetailSkeleton, LinesSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };
+export { DashboardSkeleton, DetailSkeleton, LinesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };

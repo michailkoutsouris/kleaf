@@ -84,7 +84,7 @@ writes only the database.
 | `invoices` | `createCreditNote`, `createCustomerSaleInvoice`, `createDeliveryNote`, `createRepairOrderInvoice`, `createVehicleRentalInvoice`, `createVehicleSaleInvoice`, `deleteInvoice`, `getInvoice`, `issueInvoice`, `listInvoices`, `updateDeliveryStatus`, `updateInvoiceLanguage` | None (local service) |
 | `locations` | `deleteLocation`, `getLocation`, `listLocations`, `upsertLocation` | None (local service) |
 | `notifications` | `clear`, `dismiss`, `list`, `markRead`, `record`, `syncAttention`, `unreadCount` | None (local service): the notification center's history, kept in the business file; nothing is sent or shown outside the window |
-| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getDashboardPageData`, `getExpensesPageData`, `getProcurementPageData`, `getRegisterClosurePageData`, `getPersonnelPageData`, `getReportsPageData`, `getVehiclesPageData`, `searchRecords` | None (local service) |
+| `pageData` | `getAccommodationPageData`, `getAppointmentsPageData`, `getDashboardPageData`, `getExpensesPageData`, `getProcurementPageData`, `getRegisterClosurePageData`, `getPersonnelPageData`, `getReportsPageData`, `getVehiclesPageData`, `getVehicleDetailPageData`, `searchRecords` | None (local service) |
 | `personnel` | `deletePersonnel`, `listPersonnel`, `upsertPersonnel` | None |
 | `priceLists` | `deletePriceList`, `getResolvedPrices`, `listPriceLists`, `upsertPriceList` | None (local service) |
 | `productBundles` | `deleteBundleComponent`, `listBundleComponents`, `upsertBundleComponent` | None (local service) |

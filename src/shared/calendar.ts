@@ -35,14 +35,12 @@ export type BuiltInCalendarId = (typeof BUILT_IN_CALENDARS)[number]["id"];
 export type CalendarId = BuiltInCalendarId | `CLS-${string}`;
 
 /** The table an event's record lives in: an operation's, or calendarEvents for a custom event. */
-export const CALENDAR_RECORD_TABLES = [
-  "calendarEvents",
-  "customers",
-  "customerSales",
-  "registerClosures",
-  "bookings",
-  "serviceAppointments",
-  "rentalAgreements",
-  "vehicleSalesListings",
-] as const;
-export type CalendarRecordTable = (typeof CALENDAR_RECORD_TABLES)[number];
+export type CalendarRecordTable =
+  | "calendarEvents"
+  | "customers"
+  | "customerSales"
+  | "registerClosures"
+  | "bookings"
+  | "serviceAppointments"
+  | "rentalAgreements"
+  | "vehicleSalesListings";

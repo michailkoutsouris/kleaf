@@ -6,7 +6,7 @@ import * as z from "zod";
 /** The longest IBAN (34 characters) as people type it, a space every four. */
 export const IBAN_MAX = 42;
 
-export const normalizeIban = (raw: string) => raw.replace(/\s+/g, "").toUpperCase();
+const normalizeIban = (raw: string) => raw.replace(/\s+/g, "").toUpperCase();
 
 /** The mod-97 check: the first four characters moved to the end, letters as 10..35, the number mod 97 is 1. */
 export function isValidIban(raw: string): boolean {
