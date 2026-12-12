@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { amountInWords } from "./document-wording";
+import { amountInWords, documentUnit } from "./document-wording";
 import { numberWords } from "./number-words";
 
 describe("a number in words", () => {
@@ -39,5 +39,15 @@ describe("an amount in words", () => {
 
   it("has no minor part for a currency without decimals", () => {
     expect(amountInWords(1200.4, "JPY", "en")).toBe("one thousand two hundred Japanese yen");
+  });
+});
+
+describe("a line's unit on a document", () => {
+  it("is worded in the document's language and number; a symbol or a typed unit prints as it is", () => {
+    expect(documentUnit("day", 3, "el")).toBe("ημέρες");
+    expect(documentUnit("hour", 1, "en")).toBe("hour");
+    expect(documentUnit("τεμ.", 2, "de")).toBe("Stück");
+    expect(documentUnit("kg", 2.5, "fr")).toBe("kg");
+    expect(documentUnit("crate", 4, "it")).toBe("crate");
   });
 });

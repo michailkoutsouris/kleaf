@@ -700,8 +700,12 @@ and product suppliers; the products and services page reads
 `catalog.listCatalogItems` and `catalog.listTemplates` itself. `catalog.upsertCatalogItem` takes the
 owner's `itemType`; an edit without one keeps the item's. A manual item needs
 only a name: its classification code and label are optional. Units are stored as
-unit codes (`pcs`, `hour`, `service`, `night`, …) that `formatUnitLabel`
-(`src/lib/unit-options.ts`) shows in the interface language. The Greek starter
+unit codes, one vocabulary in `src/shared/units.ts` (`INVENTORY_UNITS`,
+`CATALOG_UNITS` with `vehicle` for a vehicle sale's line, `findUnit` reading
+older worded labels); the window names them with `formatUnitLabel`
+(`src/lib/unit-options.ts`), a document words them in its language with
+`documentUnit` (`document-wording.ts`), and the service types the codes it
+writes (`UnitCode`; a repair line's is `repairLineUnit`). The Greek starter
 catalog (`data/greek-starter-catalog.json`) ships with the app and is never
 copied into a business file: `catalog.listTemplates` filters it, and its
 templates have stable `TPL-NACE<code>` ids. For now every business file offers
@@ -2124,7 +2128,7 @@ under those names) and the shared limits (`MONEY_MAX` in `currency.ts`,
 which `MoneyInput` applies by default and the service's `money`/`amount`
 argument rules read; quantities and computed totals keep the wider `quantity`
 rule, rates and discounts the `percent` one, all in `src/shared/rpc-schemas/common.ts`; the RPC argument schemas themselves in `src/shared/rpc-schemas`, which the window's forms pick from; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
-`DEFAULT_UNIT` in `units.ts`; `NOTES_MAX`, `MILEAGE_MAX` and
+`DEFAULT_UNIT` and the unit codes in `units.ts`; `NOTES_MAX`, `MILEAGE_MAX` and
 `PAYMENT_ACCOUNT_MAX` in `field-limits.ts`; `SHIFT_BREAK_MINUTES` in
 `schedule.ts`; `DOCUMENT_PREFIX_MAX` in `business-documents.ts`;
 `AGENT_NAME_MAX` in `agent-access.ts`;

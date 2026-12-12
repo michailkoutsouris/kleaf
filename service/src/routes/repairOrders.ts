@@ -26,7 +26,7 @@ import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, withId, recordNotFound } from "../local/entity-store";
-import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
@@ -205,7 +205,7 @@ async function consumePartStock(db: Db, args: {
 
 
 /** A repair line's unit: labour in hours, anything else the default unit. The sale and the document both use it. */
-export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">) => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
+export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
 
 /** The customer sale an invoiced repair order records: one line per order line with its taxes, the order's total as the amount. */
 async function insertRepairOrderSale(db: Db, a: {

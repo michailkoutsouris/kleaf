@@ -9,7 +9,7 @@ import type { InvoiceRecord } from "./invoices-storage";
 import { documentPayment, type PaymentSettings } from "./payment-details";
 import { joined, presentRows, type DocumentParty, type DocumentRow, type SheetDocument } from "@/lib/printed-document";
 import { documentKindTraits, noticeText } from "@/shared/business-documents";
-import { amountInWords, documentWording } from "@/shared/document-wording";
+import { amountInWords, documentUnit, documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
 import { formatAddress } from "@/shared/address";
 
@@ -116,7 +116,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings: Payment
               [taxes.label || `${labels.vatRate} ${formatDocumentPercent(item.vatRate, locale)}`, ...taxes.notes]
             : []),
         ],
-        quantity: joined([formatDocumentNumber(item.quantity, locale), item.unit]),
+        quantity: joined([formatDocumentNumber(item.quantity, locale), documentUnit(item.unit, item.quantity, language)]),
         ...(priced ? { unitPrice: money(item.unitPrice), total: money(item.grossAmount) } : {}),
       };
     }),

@@ -10,6 +10,10 @@ import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 import type { PaymentMethod } from "./vocabularies";
 import { getCurrencyData } from "./currency";
 import { numberWords } from "./number-words";
+import { findUnit, type UnitCode } from "./units";
+
+/** The units a document words; the rest are symbols every language writes alike. */
+type WordUnits = Record<Exclude<UnitCode, "kg" | "g" | "l" | "ml" | "m" | "cm">, readonly [one: string, other: string]>;
 
 /** The minor unit's name by currency code; `default` for the rest (shortcut: one generic name per language, add a currency when its minor unit reads wrong). */
 type MinorUnits = { default: string } & Record<string, string>;
@@ -97,6 +101,8 @@ const en = {
   },
   // The total-in-words line: "<whole> <currency> <and> <minor> <minor unit>".
   amountWords: { and: "and", minorUnits: { default: "cents", GBP: "pence" } as MinorUnits },
+  // A worded unit, [one, other] by the language's plural rule; a symbol (kg, l, m) prints as itself.
+  units: { pcs: ["piece", "pieces"], box: ["box", "boxes"], pack: ["pack", "packs"], set: ["set", "sets"], hour: ["hour", "hours"], day: ["day", "days"], night: ["night", "nights"], service: ["service", "services"], session: ["session", "sessions"], guest: ["guest", "guests"], vehicle: ["vehicle", "vehicles"] } as WordUnits,
   email: {
     greeting: (name: string) => `Hello ${name},`,
     body: (customer: string | undefined, document: string, issuer: string) =>
@@ -195,6 +201,7 @@ const el: DocumentWording = {
     purposes: { sale: "Πώληση", return: "Επιστροφή", storage: "Φύλαξη", internal_transfer: "Ενδοδιακίνηση" },
   },
   amountWords: { and: "και", minorUnits: { default: "λεπτά" } },
+  units: { pcs: ["τεμάχιο", "τεμάχια"], box: ["κουτί", "κουτιά"], pack: ["πακέτο", "πακέτα"], set: ["σετ", "σετ"], hour: ["ώρα", "ώρες"], day: ["ημέρα", "ημέρες"], night: ["διανυκτέρευση", "διανυκτερεύσεις"], service: ["υπηρεσία", "υπηρεσίες"], session: ["συνεδρία", "συνεδρίες"], guest: ["άτομο", "άτομα"], vehicle: ["όχημα", "οχήματα"] },
   email: {
     greeting: (name) => `Αγαπητέ/ή ${name},`,
     body: (customer, document, issuer) => `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
@@ -290,6 +297,7 @@ const de: DocumentWording = {
     purposes: { sale: "Verkauf", return: "Rücksendung", storage: "Lagerung", internal_transfer: "Interne Umlagerung" },
   },
   amountWords: { and: "und", minorUnits: { default: "Cent" } },
+  units: { pcs: ["Stück", "Stück"], box: ["Karton", "Kartons"], pack: ["Packung", "Packungen"], set: ["Set", "Sets"], hour: ["Stunde", "Stunden"], day: ["Tag", "Tage"], night: ["Nacht", "Nächte"], service: ["Leistung", "Leistungen"], session: ["Sitzung", "Sitzungen"], guest: ["Gast", "Gäste"], vehicle: ["Fahrzeug", "Fahrzeuge"] },
   email: {
     greeting: (name) => `Guten Tag ${name},`,
     body: (customer, document, issuer) =>
@@ -386,6 +394,7 @@ const fr: DocumentWording = {
     purposes: { sale: "Vente", return: "Retour", storage: "Stockage", internal_transfer: "Transfert interne" },
   },
   amountWords: { and: "et", minorUnits: { default: "centimes" } },
+  units: { pcs: ["pièce", "pièces"], box: ["boîte", "boîtes"], pack: ["paquet", "paquets"], set: ["lot", "lots"], hour: ["heure", "heures"], day: ["jour", "jours"], night: ["nuit", "nuits"], service: ["prestation", "prestations"], session: ["séance", "séances"], guest: ["personne", "personnes"], vehicle: ["véhicule", "véhicules"] },
   email: {
     greeting: (name) => `Bonjour ${name},`,
     body: (customer, document, issuer) =>
@@ -482,6 +491,7 @@ const es: DocumentWording = {
     purposes: { sale: "Venta", return: "Devolución", storage: "Almacenamiento", internal_transfer: "Traslado interno" },
   },
   amountWords: { and: "con", minorUnits: { default: "céntimos" } },
+  units: { pcs: ["unidad", "unidades"], box: ["caja", "cajas"], pack: ["paquete", "paquetes"], set: ["juego", "juegos"], hour: ["hora", "horas"], day: ["día", "días"], night: ["noche", "noches"], service: ["servicio", "servicios"], session: ["sesión", "sesiones"], guest: ["huésped", "huéspedes"], vehicle: ["vehículo", "vehículos"] },
   email: {
     greeting: (name) => `Estimado/a ${name}:`,
     body: (customer, document, issuer) => `Estimado/a ${customer || "cliente"}:\n\nAdjuntamos ${document}.\n\n${issuer}`,
@@ -577,6 +587,7 @@ const it: DocumentWording = {
     purposes: { sale: "Vendita", return: "Reso", storage: "Deposito", internal_transfer: "Trasferimento interno" },
   },
   amountWords: { and: "e", minorUnits: { default: "centesimi" } },
+  units: { pcs: ["pezzo", "pezzi"], box: ["scatola", "scatole"], pack: ["confezione", "confezioni"], set: ["set", "set"], hour: ["ora", "ore"], day: ["giorno", "giorni"], night: ["notte", "notti"], service: ["servizio", "servizi"], session: ["sessione", "sessioni"], guest: ["ospite", "ospiti"], vehicle: ["veicolo", "veicoli"] },
   email: {
     greeting: (name) => `Gentile ${name},`,
     body: (customer, document, issuer) => `Gentile ${customer || "cliente"},\n\nin allegato trova ${document}.\n\n${issuer}`,
@@ -627,4 +638,14 @@ export function amountInWords(amount: number | undefined, currency: string, lang
   const { and, minorUnits } = WORDING[language].amountWords;
   const main = `${numberWords(whole, language)} ${currencyName(currency, language, whole)}`;
   return minor ? `${main} ${and} ${numberWords(minor, language)} ${minorUnits[currency] ?? minorUnits.default}` : main;
+}
+
+/** A line's unit as its document prints it: worded in `language` for `quantity`, a symbol or a typed unit as it is. */
+export function documentUnit(unit: string | null | undefined, quantity: number, language: Language): string {
+  const code = findUnit(unit);
+  if (!code) return unit?.trim() ?? "";
+  const units: Partial<WordUnits> = WORDING[language].units;
+  const words = units[code as keyof WordUnits];
+  if (!words) return code;
+  return new Intl.PluralRules(language).select(quantity) === "one" ? words[0] : words[1];
 }

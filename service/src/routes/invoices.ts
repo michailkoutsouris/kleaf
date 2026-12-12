@@ -34,7 +34,7 @@ import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
 import { formatDocumentDate } from "../../../src/shared/document-format";
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
-import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
 import { formatAddress, streetLine } from "../../../src/shared/address";
 
@@ -524,7 +524,7 @@ const createVehicleSaleInvoice = sourceInvoice(
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, paymentMethod,
       customer,
       lineItems: [{
-        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, quantity: 1, unit: "vehicle",
+        ...sold.line, id: listing.publicId, description: vehicleHeadline(vehicle) || vehicle.licensePlate || w.vehicle, quantity: 1, unit: "vehicle" satisfies UnitCode,
         unitPrice: Number(listing.soldPrice ?? 0), notes: vehicle.vin ? `${w.vin}: ${vehicle.vin}` : undefined,
       }],
       sourceMetadata: [
@@ -573,7 +573,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       paymentMethod, customer,
       lineItems: [{
         ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
-        quantity: rentalDays, unit: "day",
+        quantity: rentalDays, unit: "day" satisfies UnitCode,
         unitPrice: moneyOrZero(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
