@@ -56,8 +56,7 @@ export function setFormatOverride(locale: string | null) {
   setPreference("formatLocale", (locale && readLocale(locale)) || null);
 }
 
-// ── Discreet mode ──────────────────────────────────────────────────────────
-// A preference of this computer: every amount on screen reads as hidden. It is here because the
+// Discreet mode is a preference of this computer: every amount on screen reads as hidden. It is here because the
 // amount formatter is what hides them, so no page has to remember to (docs/discreet-mode.md).
 // The style sheet blurs what is hidden (index.css, "Discreet mode"): the preferences store marks <html>.
 
@@ -236,7 +235,6 @@ export function formatTimeAgo(value: Date | string | number, now = Date.now(), s
   return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always", style }).format(count, unit);
 }
 
-// ── The business time zone ──────────────────────────────────────────────────
 // The business file's own zone (Settings > Business time zone; components take
 // it from useBusiness(), context/BusinessContext.tsx) decides what today, this
 // month and a business date are. Times still display in the computer's zone.
@@ -292,8 +290,6 @@ export const businessTodayDate = (timeZone: string): Date => new Date(`${busines
 /** A date picker's `disabledDates` for a date that cannot be in the future: any day after the business's today. */
 export const afterBusinessToday = (timeZone: string) => (day: Date) => day > businessTodayDate(timeZone);
 
-// ── Amounts ─────────────────────────────────────────────────────────────────
-
 /**
  * An amount in its currency, in the format locale. Every amount on screen takes
  * the business currency (useOrganizationCurrency) or its record's own; with
@@ -312,7 +308,7 @@ export function formatMoney(
   const currency = getCurrencyData(currencyCode);
   const value = Number(amount ?? 0);
   const fallbackDigits = currency?.decimals ?? 2;
-  // With a currency, the number formatter hides the amount itself (lib/formats.ts).
+  // With a currency, the number formatter hides the amount itself (hiddenFormat).
   if (!currency && isDiscreet()) return hiddenAmount();
 
   return formatNumber(

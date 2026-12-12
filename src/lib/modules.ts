@@ -279,8 +279,6 @@ export function moduleForPath(pathname: string): ModuleId | undefined {
   return (Object.keys(MODULES) as ModuleId[]).find((id) => pathname === MODULES[id].path || pathname.startsWith(`${MODULES[id].path}/`));
 }
 
-// ── The sidebar ────────────────────────────────────────────────────────────
-
 export type NavItem = { id: ModuleId; path: string; label: string; icon: PhosphorIcon };
 export type NavGroup = { id: NavGroupId; label?: string; items: NavItem[] };
 
@@ -310,8 +308,6 @@ export const PALETTE_PAGES = NAV_GROUPS.flatMap((group) => group.items).flatMap(
   );
   return [page, ...tabPages];
 });
-
-// ── Quick create: start a record from anywhere ─────────────────────────────
 
 /** The records the dashboard and the palette start; each opens its form on its page. */
 export const QUICK_CREATE = {
@@ -345,8 +341,6 @@ export function useQuickCreate(handlers: Partial<Record<QuickCreateId, () => voi
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [requested, navigate, location.pathname, location.search, location.key]);
 }
-
-// ── What a page reads from its address ─────────────────────────────────────
 
 const NO_TABS: readonly ModuleTab[] = [];
 

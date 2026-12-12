@@ -229,7 +229,6 @@ const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.N
 /** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
 const notesField = z.string().trim().max(NOTES_MAX).optional();
 
-// Customer validation schema
 export const customerSchema = z.object({
   /** The business country (alpha-2): a phone with no country of its own is read in it. */
   businessCountry: z.string().optional(),
@@ -611,7 +610,6 @@ export const customerSaleSchema = z.object({
 });
 
 
-// Catalog item validation schema
 export const catalogItemSchema = z.object({
   customName: z
     .string()
@@ -682,10 +680,8 @@ export function issueText(issue: z.ZodIssue): string {
     : t(issue.message);
 }
 
-// ────────────────────────────────────────────────────────────────────
 // Dialogs keep string form state (inputs are strings) and these schemas
 // preprocess strings to numbers, so what useFormErrors' check returns is typed.
-// ────────────────────────────────────────────────────────────────────
 
 const requiredMoneyString = () =>
   numberString(
@@ -697,9 +693,6 @@ const requiredMoneyString = () =>
 
 const optionalMoneyString = () =>
   numberString(z.number().min(0, "Amount cannot be negative").max(MONEY_MAX, "Amount too large").optional());
-
-// Register Closure — opening/closing cash + per-method sales.
-// Shape is form-layer: money fields accept string input and coerce.
 
 // Drawer variance at or above this forces an explanatory note (industry
 // convention: a discrepancy over ~1 unit demands a re-count or a reason).
@@ -761,7 +754,6 @@ export const registerClosureSchema = z
 
 export type RegisterClosureInput = z.infer<typeof registerClosureSchema>;
 
-// Stock Adjustment
 export const stockAdjustmentSchema = z.object({
   adjustmentType: z.enum(["add", "remove", "set"]),
   quantity: numberString(
@@ -803,11 +795,6 @@ export const businessProfileSchema = z.object({
   postalCode: z.string().max(BUSINESS_PROFILE_MAX.postalCode).trim().optional(),
   region: z.string().max(BUSINESS_PROFILE_MAX.region).trim().optional(),
 });
-
-// ────────────────────────────────────────────────────────────────────
-// Vehicles operation — schemas for vehicles, repair orders,
-// service appointments, sales listings, and rental agreements.
-// ────────────────────────────────────────────────────────────────────
 
 const REPAIR_ORDER_ITEM_LINE_TYPE_VALUES = [
   "labor",

@@ -34,7 +34,6 @@ export function defineEnum<T extends string>(entries: Record<T, EnumEntry>): Enu
 export const isEnumValue = <T extends string>(definition: EnumDefinition<T>, value: unknown): value is T =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(definition.entries, value);
 
-// ── Status machines ─────────────────────────────────────────────────────────
 // A record's status changes two ways: a plain status change (a table's
 // status menu, the status RPC), or a dedicated action that does more than
 // set the status (completing a repair order takes its parts from stock,

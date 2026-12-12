@@ -34,9 +34,10 @@ function partsAt(epochMs: number, timeZone: string) {
 }
 
 /**
- * Convert a browser-style local date/time into the corresponding UTC instant.
- * Explicit-offset values are respected as-is. The iterative conversion also
- * handles daylight-saving offsets without relying on the Worker's own zone.
+ * A local date/time ("YYYY-MM-DDTHH:mm") on the clock in `timeZone` as its UTC
+ * instant; a value with an explicit offset is taken as it is. The iterative
+ * conversion handles daylight-saving changes without relying on the
+ * computer's own zone.
  */
 export function zonedDateTimeToUtc(
   value: string,
@@ -114,7 +115,6 @@ export function appointmentUtcRange(args: {
   return { start, end };
 }
 
-// ── the business time zone ──────────────────────────────────────────────────
 // A business file's settings hold one IANA zone that decides what "today",
 // this month and a business document's date are (Settings > Business time
 // zone). These helpers work out dates in it; nothing else in the handlers

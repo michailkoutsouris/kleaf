@@ -23,8 +23,6 @@ export type AgentActivity = { agent: string; changes: LoggedChange[] };
 /** Where the preload puts the API in the window: `globalThis.kleafDesktop`. */
 export const DESKTOP_GLOBAL = "kleafDesktop";
 
-// ── replies ─────────────────────────────────────────────────────────────────
-
 /** A refused call's body (src/shared/errors.ts); word it with errorText. */
 export type DesktopError = Partial<ErrorBody>;
 export type DesktopReply<T = unknown> = { status: number; body: T };
@@ -33,8 +31,6 @@ type Reply<T> = DesktopReply<T | DesktopError>;
 
 /** Whether the shell answered with success: the body is then the result, not an error. */
 export const succeeded = <T>(reply: DesktopReply<T | DesktopError>): reply is DesktopReply<T> => reply.status === 200;
-
-// ── values ──────────────────────────────────────────────────────────────────
 
 /**
  * `keyringUnlock`: the unlock screen tries "Remember on this computer" before asking for the passphrase.
@@ -64,8 +60,6 @@ export type LastCheck = { at: string; ok: boolean };
 export type UpdateChannel = "github" | "store" | "manual";
 /** Automatic updates (desktop/updates.ts): `on` is the setting, `ready` a downloaded version waiting for Restart to update. */
 export type UpdateState = { on: boolean; lastCheck: LastCheck | null; ready: string | null; channel: UpdateChannel };
-
-// ── the window's chrome ─────────────────────────────────────────────────────
 
 /** "native": the OS draws the window buttons (macOS's traffic lights). "custom": the app draws them (Windows, Linux). */
 export type WindowControls = "native" | "custom";
@@ -110,8 +104,6 @@ export function ariaShortcut(id: MenuCommand, { mac = false } = {}) {
   const keys = "aria" in command ? command.aria : command.accelerator.replace("CmdOrCtrl", "Control");
   return mac && command.accelerator.startsWith("CmdOrCtrl") ? `${keys} ${keys.replace("Control", "Meta")}` : keys;
 }
-
-// ── calls, events and values ────────────────────────────────────────────────
 
 /** Every call the window can make: its arguments and its answer. */
 export type DesktopCalls = {

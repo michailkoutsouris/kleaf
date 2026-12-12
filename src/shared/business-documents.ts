@@ -73,7 +73,6 @@ export const SOURCE_PAYMENT_METHOD = {
 /** Wording by language code. */
 type Wording = Record<string, string>;
 
-/** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
 /**
  * The business-profile details an issued document prints, with their labels
  * (English keys the window translates). The service refuses to issue while one
@@ -141,6 +140,7 @@ export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefi
   };
 }
 
+/** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
 export type DocumentValidity = {
   requiresCertifiedChannel: boolean | null;
   notice: { text: Wording; canTurnOff: boolean; on: boolean } | null;

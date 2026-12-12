@@ -8,8 +8,6 @@ import { defineEnum, type EnumValue, type StatusMachine } from "./vocabulary";
 // Status tones (DESIGN.md): the accent marks the one status that is live work,
 // green a finished step, amber one that waits on something, red one that stopped.
 
-// ── Workshop ────────────────────────────────────────────────────────────────
-
 /** A repair order line: work, a stock part, or anything else. */
 export const REPAIR_ORDER_LINE_TYPES = ["labor", "part", "misc"] as const;
 export type RepairOrderLineType = (typeof REPAIR_ORDER_LINE_TYPES)[number];
@@ -153,8 +151,6 @@ export const CHECK_IN_ENTRY_TYPES = defineEnum({
   other: { label: "Other" },
 });
 
-// ── Procurement ─────────────────────────────────────────────────────────────
-
 // The accent marks the status an order waits in for its delivery.
 export const PURCHASE_ORDER_STATUSES = defineEnum({
   draft: { label: "Draft", tone: "neutral" },
@@ -246,8 +242,6 @@ export const SUPPLIER_PAYMENT_METHODS = defineEnum({
 /** What a new supplier starts with. */
 export const SUPPLIER_DEFAULTS = { type: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer" } as const;
 
-// ── Sales and documents ─────────────────────────────────────────────────────
-
 /** How a sale, invoice, quote or purchase order is paid: one vocabulary for all of them (a supplier's preferred method is SUPPLIER_PAYMENT_METHODS). */
 export const PAYMENT_METHODS = defineEnum({
   cash: { label: "Cash" },
@@ -297,8 +291,6 @@ export const NEXT_DELIVERY_STATUS: Readonly<Record<DeliveryStatus, DeliveryStatu
   delivered: null,
 };
 
-// ── Customers and leads ─────────────────────────────────────────────────────
-
 /** Only VIP takes the accent; the other segments stay neutral. */
 export const CUSTOMER_SEGMENTS = defineEnum({
   new: { label: "New", tone: "neutral" },
@@ -341,8 +333,6 @@ export const LEAD_ACTIVITY_KINDS = defineEnum({
 /** The kinds a person logs by hand; stage changes are logged by moving the lead. */
 export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] as const;
 
-// ── Stock ───────────────────────────────────────────────────────────────────
-
 /** How many days a stocked item goes without a count before a cycle count is due. */
 export const COUNT_DUE_DAYS = 90;
 
@@ -372,8 +362,6 @@ export const STOCK_MOVEMENT_TYPES = defineEnum({
   initial: { label: "Initial", tone: "neutral" },
 });
 export type StockMovementType = EnumValue<typeof STOCK_MOVEMENT_TYPES>;
-
-// ── People and places ───────────────────────────────────────────────────────
 
 export const PERSONNEL_EMPLOYMENT_TYPES = defineEnum({
   full_time: { label: "Full-time" },
@@ -442,8 +430,6 @@ export type BookingPlatform = EnumValue<typeof BOOKING_PLATFORMS>;
 /** A new booking's platform: the service stores it for a booking saved without one, and reads an older one stored without one as it. */
 export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 
-// ── Receivables ─────────────────────────────────────────────────────────────
-
 /**
  * How long an open sale has been due, by days since its sale date: each bucket
  * holds the ages from its `from` up to the next bucket's. The last one is
@@ -460,8 +446,6 @@ export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
 /** The bucket a sale `days` past its date falls in. */
 export const agingBucketOf = (days: number): AgingBucket =>
   [...AGING_BUCKETS].reverse().find((bucket) => days >= bucket.from)?.id ?? "current";
-
-// ── Stored kinds with no labels of their own ────────────────────────────────
 
 /** What an invoice record was issued from. */
 export type InvoiceSourceType =

@@ -41,8 +41,6 @@ export type { MasterKey } from "@/lib/preferences";
 /** In the order the Preferences switch lists them. */
 export const MASTER_KEYS: MasterKey[] = ["control", "alt", "meta"];
 
-// ── State: the master key and whether it is held ───────────────────────────
-
 let held = false;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((listener) => listener());
@@ -75,8 +73,6 @@ export const useMasterKey = (): MasterKey => useSyncExternalStore(subscribe, get
 
 /** True while the master key is held on its own where a shortcut can act. */
 export const useMacroHeld = (): boolean => useSyncExternalStore(subscribe, () => held);
-
-// ── Platform and labels ─────────────────────────────────────────────────────
 
 type Platform = "mac" | "windows" | "linux";
 
@@ -121,8 +117,6 @@ export function useMacroLabel(): ((key: string) => string) | null {
   const { prefix } = masterKeyLabel(key);
   return (shortcut) => `${prefix}${shortcut}`;
 }
-
-// ── Key matching ─────────────────────────────────────────────────────────────
 
 /** The `event.key` a lone press of the master modifier reports. */
 const MASTER_EVENT_KEY: Record<MasterKey, string> = {
@@ -195,8 +189,6 @@ const navIndexFromCode = (code: string): number | null => {
   return digit === 0 ? 9 : digit - 1;
 };
 
-// ── The typing and dialog rules ─────────────────────────────────────────────
-
 /**
  * A text-entry target where a shortcut keypress must be ignored (so the user
  * can still type). The typing rule every global shortcut uses.
@@ -225,8 +217,6 @@ const isShown = (element: HTMLElement | null): element is HTMLElement => {
   const style = window.getComputedStyle(element);
   return style.display !== "none" && style.visibility !== "hidden";
 };
-
-// ── Controls the shortcuts reach ────────────────────────────────────────────
 
 type SearchField = { element: () => HTMLInputElement | null; focus: () => void };
 type SearchOpener = { element: () => HTMLElement | null; open: () => void };
@@ -270,8 +260,6 @@ const switchTab = (index: number): boolean => {
   const bar = bars.find((one) => one.element()?.offsetParent != null) ?? bars[0];
   return bar ? bar.select(index) : false;
 };
-
-// ── The listener ────────────────────────────────────────────────────────────
 
 /** What the shell does for a shortcut. */
 export type KeyboardActions = {

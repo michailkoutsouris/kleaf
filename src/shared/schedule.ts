@@ -1,11 +1,11 @@
 // The internal appointment schedule's rules and slot engine, for the window
 // and the local service alike. The rules live in the business file's settings
 // (settings.data.schedule) and are saved by settings.updateScheduleSettings;
-// slot times are wall-clock times in the business time zone. Working hours belong to each staff member; the
-// business's weekly hours, special hours and closures are their fallback. A
-// staff member's time off and one-day hours are the availability entries for
-// them (staffAvailability.*: theirs, shared or everyone's), read through
-// staffDay below, here and in the window.
+// slot times are wall-clock times in the business time zone. Working hours
+// belong to each staff member; the business's weekly hours, special hours and
+// closures are their fallback. A staff member's time off and one-day hours are
+// the availability entries for them (staffAvailability.*: theirs, shared or
+// everyone's), read through staffDay below, here and in the window.
 import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
 import type { EnumValue } from "./vocabulary";
@@ -103,8 +103,6 @@ export function dueThisWeek<T extends { scheduledStart?: string | null; status?:
     return day >= start && day < end && UPCOMING_APPOINTMENT_STATUSES.includes((appointment.status ?? "scheduled") as AppointmentStatus);
   });
 }
-
-// ── slot engine ─────────────────────────────────────────────────────────────
 
 export const toMin = (hhmm: string): number => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -236,8 +234,6 @@ export function topicForStaff(
     price: price != null && Number.isFinite(Number(price)) ? Math.max(0, Number(price)) : Number(topic.defaultPrice) || 0,
   };
 }
-
-// ── staff availability ──────────────────────────────────────────────────────
 
 /**
  * Time off ("off") or working hours that replace the usual ones ("hours") for
