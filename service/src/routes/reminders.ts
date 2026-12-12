@@ -17,12 +17,13 @@ import {
   serviceAppointments,
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
+import { readSettings } from "../local/business-settings";
 import type { LocalDb } from "../local/database";
 import type { Link } from "../../../src/shared/links";
 import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLowStock } from "../local/stock";
-import { billBalance, isOverdue, saleBalance } from "../../../src/shared/balances";
+import { billBalance, currencyOf, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
 export type Reminder = AttentionFacts & {
@@ -47,7 +48,7 @@ const LOT_EXPIRY_HORIZON_DAYS = 30;
 export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, lots, followUps] = await Promise.all([
+  const [items, sales, orders, appts, recurring, customerRows, lots, followUps, { currency: businessCurrency }] = await Promise.all([
     db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
@@ -56,6 +57,7 @@ export async function remindersOn(db: LocalDb, today: string) {
     db.select().from(customers).where(and(isNull(customers.deletedAt))),
     db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
     listDueFollowUps(db, today),
+    readSettings(db),
   ]);
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
@@ -90,6 +92,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       title: customerName.get(sale.customerId ?? "") ?? sale.publicId,
       entityId: sale.publicId,
       amount: outstanding,
+      currency: currencyOf(sale, businessCurrency),
       date: saleDate,
       meta: { customerId: sale.customerId ?? "" },
       link: sale.customerId ? { to: "customer", id: sale.customerId } : { to: "sales" },
@@ -107,6 +110,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       title: order.publicId,
       entityId: order.publicId,
       amount: outstanding,
+      currency: currencyOf(order, businessCurrency),
       date: order.orderDate ?? undefined,
       link: { to: order.kind === "expense" ? "expenses" : "orders" },
     });
@@ -142,6 +146,8 @@ export async function remindersOn(db: LocalDb, today: string) {
       title: rec.name,
       entityId: rec.publicId,
       amount: num(rec.amount),
+      // A recurring expense is drawn up in the business currency of its day.
+      currency: businessCurrency,
       date: rec.nextDueDate,
       meta: { overdue },
       link: { to: "expenses" },

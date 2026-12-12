@@ -26,7 +26,8 @@ import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { CHART_DAY, businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { CHART_DAY, businessToday, formatDate, formatNumber, formatTotalsByCurrency } from "@/lib/formats";
+import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -88,8 +89,10 @@ const SalesPage = () => {
   const [vatQuarter, setVatQuarter] = useState<number>(
     () => Math.floor((Number(businessToday(timeZone).slice(5, 7)) - 1) / 3) + 1,
   );
-  const vatSummary = pageData?.vat.quarters[vatQuarter - 1] ?? { lines: 0, net: 0, vat: 0, gross: 0, days: [] };
-  const vatDailySeries = vatSummary.days.map(({ date, total }) => ({
+  const vatSummary = pageData?.vat.quarters[vatQuarter - 1] ?? { lines: 0, net: [], vat: [], gross: [], days: [] };
+  // Figures list every currency; the meter and the chart plot the business currency's.
+  const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, businessCurrency);
+  const vatDailySeries = inCurrency(vatSummary.days, businessCurrency, businessCurrency).map(({ date, total }) => ({
     label: formatDate(`${date}T00:00:00`, CHART_DAY),
     total,
   }));
@@ -112,22 +115,24 @@ const SalesPage = () => {
   );
 
   // The all-time figures are the server's.
-  const metrics = pageData?.metrics ?? { customersWithSales: 0, totalRevenue: 0, totalTransactions: 0, averageTransaction: 0 };
+  const metrics = pageData?.metrics ?? { customersWithSales: 0, revenue: [], totalTransactions: 0, averageTransaction: [] };
 
-  // The tiles' periods: each sale counts on its business date.
+  // The tiles' periods: each sale counts on its business date; amounts plot the business currency's sales.
   const tileSeries = useMemo(() => {
-    const amount = (sale: CustomerSaleRecord) => Number(sale.amount) || 0;
+    const amount = (sale: CustomerSaleRecord) => sale.amount;
+    const inBusiness = inCurrency(sales, businessCurrency, businessCurrency);
     return {
-      revenue: dailySeries(sales, (sale) => sale.date, { timeZone, value: amount }),
+      revenue: dailySeries(inBusiness, (sale) => sale.date, { timeZone, value: amount }),
       count: dailySeries(sales, (sale) => sale.date, { timeZone }),
-      revenueByMonth: monthlySeries(sales, (sale) => sale.date, { timeZone, value: amount }),
+      businessCount: dailySeries(inBusiness, (sale) => sale.date, { timeZone }),
+      revenueByMonth: monthlySeries(inBusiness, (sale) => sale.date, { timeZone, value: amount }),
       countByMonth: monthlySeries(sales, (sale) => sale.date, { timeZone }),
     };
-  }, [sales, timeZone]);
+  }, [sales, timeZone, businessCurrency]);
   const averagePeriods = Object.fromEntries(
     DAY_PERIODS.map((period) => {
       const revenue = periodFigures(tileSeries.revenue, period);
-      const count = periodFigures(tileSeries.count, period);
+      const count = periodFigures(tileSeries.businessCount, period);
       const average = (total: number, n: number) => (n > 0 ? total / n : 0);
       return [
         period,
@@ -172,7 +177,7 @@ const SalesPage = () => {
               title={t("Total Revenue")}
               periods={{
                 all: {
-                  value: formatVatAmount(metrics.totalRevenue),
+                  value: totals(metrics.revenue),
                   hint: t("By month"),
                   chart: <Sparkline values={tileSeries.revenueByMonth} />,
                 },
@@ -198,7 +203,7 @@ const SalesPage = () => {
               variant="compare"
               title={t("Average Transaction")}
               periods={{
-                all: { value: formatVatAmount(metrics.averageTransaction) },
+                all: { value: totals(metrics.averageTransaction) },
                 ...averagePeriods,
               }}
               icon={CalculatorIcon}
@@ -269,17 +274,17 @@ const SalesPage = () => {
                   <MetricTile
                     variant="progress"
                     title={t("VAT collected")}
-                    value={formatVatAmount(vatSummary.vat)}
-                    unit={ofTotal(formatVatAmount(vatSummary.gross))}
-                    chart={<Meter part={vatSummary.vat} total={vatSummary.gross} />}
+                    value={totals(vatSummary.vat)}
+                    unit={ofTotal(totals(vatSummary.gross))}
+                    chart={<Meter part={amountIn(vatSummary.vat, businessCurrency)} total={amountIn(vatSummary.gross, businessCurrency)} />}
                   />
                   <MetricTile
                     title={t("Net sales")}
-                    value={formatVatAmount(vatSummary.net)}
+                    value={totals(vatSummary.net)}
                   />
                   <MetricTile
                     title={t("Gross")}
-                    value={formatVatAmount(vatSummary.gross)}
+                    value={totals(vatSummary.gross)}
                   />
                 </div>
                 <Card className="min-w-0">

@@ -22,7 +22,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
+import { businessToday, formatDate, formatMoney, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
 import { api } from "@/lib/rpc-api";
 
 /** How far a closure's drawer was off (cash total mismatches), as an absolute amount. */
@@ -128,12 +129,13 @@ const RegisterClosurePage = () => {
   );
 
   // The page's totals are the server's; the tiles' daily pictures come from the closures below.
-  const metrics = pageData?.metrics ?? { totalCashSales: 0, totalDeclaredSales: 0, totalCardSales: 0, totalCashMismatch: 0 };
+  const metrics = pageData?.metrics ?? { totalCashSales: [], totalDeclaredSales: [], totalCardSales: [], totalCashMismatch: [] };
+  const currency = pageData?.currency ?? null;
 
-  const formatMetricAmount = useDisplayMemo(
-    () => (amount: number) => formatMoney(amount, pageData?.currency),
-    [pageData?.currency],
-  );
+  const formatMetricAmount = useDisplayMemo(() => (amount: number) => formatMoney(amount, currency), [currency]);
+  // A total lists every currency; the charts and meters plot the business currency's.
+  const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, currency);
+  const inBusiness = (amounts: CurrencyTotal[]) => amountIn(amounts, currency);
 
   // The register's last week: a check for each day it was closed.
   const closedDays = useMemo(() => {
@@ -146,15 +148,17 @@ const RegisterClosurePage = () => {
     .sort((left, right) => right.date.localeCompare(left.date));
   const series = useMemo(() => {
     const byDay = (valueOf: (closure: RegisterClosureRecord) => number) =>
-      dailySeries(closures, (closure) => closure.date, { timeZone, value: valueOf });
+      dailySeries(inCurrency(closures, currency, currency), (closure) => closure.date, { timeZone, value: valueOf });
     return {
       declared: byDay((closure) => closure.totalSales),
       card: byDay((closure) => closure.cardSales),
       cash: byDay((closure) => closure.cashSales),
       mismatch: byDay(cashMismatch),
     };
-  }, [closures, timeZone]);
-  const tenderTotal = metrics.totalCardSales + metrics.totalCashSales;
+  }, [closures, timeZone, currency]);
+  const cardSales = inBusiness(metrics.totalCardSales);
+  const cashSales = inBusiness(metrics.totalCashSales);
+  const tenderTotal = cardSales + cashSales;
 
   // A tile's all-time view, then the last day, 7 and 30 days of its series.
   const periods = (all: MetricView, daily: number[], chart: "line" | "bars" = "line") => ({
@@ -180,7 +184,7 @@ const RegisterClosurePage = () => {
               onSelect={showAll}
               periods={periods(
                 {
-                  value: formatMetricAmount(metrics.totalDeclaredSales),
+                  value: totals(metrics.totalDeclaredSales),
                   hint: t("Closed {{count}} of 7 days", { count: closedDays.filter(Boolean).length }),
                   chart: <DayChecks days={closedDays} />,
                 },
@@ -194,13 +198,13 @@ const RegisterClosurePage = () => {
               onSelect={showAll}
               periods={periods(
                 {
-                  value: formatMetricAmount(metrics.totalCardSales),
-                  hint: shareOfTotal(metrics.totalCardSales, tenderTotal),
+                  value: totals(metrics.totalCardSales),
+                  hint: shareOfTotal(cardSales, tenderTotal),
                   chart: (
                     <Breakdown
                       segments={[
-                        { key: "card", label: t("Card"), value: metrics.totalCardSales, display: formatMetricAmount(metrics.totalCardSales), tone: "info" },
-                        { key: "cash", label: t("Cash"), value: metrics.totalCashSales, display: formatMetricAmount(metrics.totalCashSales), tone: "neutral" },
+                        { key: "card", label: t("Card"), value: cardSales, display: formatMetricAmount(cardSales), tone: "info" },
+                        { key: "cash", label: t("Cash"), value: cashSales, display: formatMetricAmount(cashSales), tone: "neutral" },
                       ]}
                     />
                   ),
@@ -215,9 +219,9 @@ const RegisterClosurePage = () => {
               onSelect={showAll}
               periods={periods(
                 {
-                  value: formatMetricAmount(metrics.totalCashSales),
+                  value: totals(metrics.totalCashSales),
                   unit: ofTotal(formatMetricAmount(tenderTotal)),
-                  chart: <Meter part={metrics.totalCashSales} total={tenderTotal} />,
+                  chart: <Meter part={cashSales} total={tenderTotal} />,
                 },
                 series.cash,
               )}
@@ -230,12 +234,12 @@ const RegisterClosurePage = () => {
               onSelect={showAll}
               periods={periods(
                 {
-                  value: formatMetricAmount(metrics.totalCashMismatch),
+                  value: totals(metrics.totalCashMismatch),
                   hint: t("{{count}} with a mismatch", { count: mismatchedClosures.length }),
                   items: mismatchedClosures.map((closure) => ({
                     key: closure.id,
                     label: formatDate(closure.date),
-                    detail: formatMetricAmount(cashMismatch(closure)),
+                    detail: formatMoney(cashMismatch(closure), closure.currency),
                   })),
                 },
                 series.mismatch,

@@ -25,6 +25,7 @@ function renderPage(page: RpcFixture<"pageData.getRegisterClosurePageData"> | Pr
 const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
   {
     locationId: null,
+    currency: "USD",
     notes: undefined,
     version: 1,
     deletedAt: null,
@@ -57,6 +58,7 @@ const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
   },
   {
     locationId: null,
+    currency: "USD",
     notes: undefined,
     version: 1,
     deletedAt: null,
@@ -100,7 +102,12 @@ describe("/operations/register-closure", () => {
       baseRegisterAmount: 100,
       currency: "USD",
       // The server's totals (service/src/routes/pageData.ts): the page shows them as sent.
-      metrics: { totalCashSales: 200, totalDeclaredSales: 300, totalCardSales: 100, totalCashMismatch: 12 },
+      metrics: {
+        totalCashSales: [{ currency: "USD", amount: 200 }],
+        totalDeclaredSales: [{ currency: "USD", amount: 300 }],
+        totalCardSales: [{ currency: "USD", amount: 100 }],
+        totalCashMismatch: [{ currency: "USD", amount: 12 }],
+      },
     });
 
     // Each tile's figure leads its description.

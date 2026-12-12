@@ -7,6 +7,7 @@ export interface DailySale {
   id: string;
   date: string;
   totalSales: number;
+  currency: string | null;
 }
 
 type RegisterClosureMutationPayload = {

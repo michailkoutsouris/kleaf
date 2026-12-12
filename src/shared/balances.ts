@@ -53,11 +53,28 @@ export function daysOpen(date: string | null, today: string): number {
 /** An open sale is overdue once it leaves the current aging bucket (over 30 days). */
 export const isOverdue = (saleDate: string | null, today: string) => OVERDUE_AGING_BUCKETS.includes(agingBucketOf(daysOpen(saleDate, today)));
 
+/** One currency's total: a money aggregate is a list of these, never one number over mixed currencies. */
+export type CurrencyTotal = { currency: string | null; amount: number };
+
+/** A row's currency: its own, or the business currency when it names none. */
+export const currencyOf = (row: { currency?: string | null }, businessCurrency: string | null) => row.currency ?? businessCurrency;
+
+/**
+ * The rows in one currency. Charts, meters and period comparisons plot one
+ * currency (the business currency); their text figures list every currency.
+ */
+export const inCurrency = <T extends { currency?: string | null }>(rows: readonly T[], currency: string | null, businessCurrency: string | null) =>
+  rows.filter((row) => currencyOf(row, businessCurrency) === currency);
+
+/** One currency's amount in a list of totals (0 when it has none). */
+export const amountIn = (totals: readonly CurrencyTotal[], currency: string | null) =>
+  totals.find((total) => total.currency === currency)?.amount ?? 0;
+
 /** Amounts summed per currency (a row with none is in the business currency), never added across currencies. */
-export function totalsByCurrency(rows: Array<{ currency: string | null; amount: number }>, businessCurrency: string | null) {
+export function totalsByCurrency(rows: Array<{ currency?: string | null; amount: number }>, businessCurrency: string | null): CurrencyTotal[] {
   const totals = new Map<string | null, number>();
   for (const row of rows) {
-    const currency = row.currency ?? businessCurrency;
+    const currency = currencyOf(row, businessCurrency);
     totals.set(currency, (totals.get(currency) ?? 0) + row.amount);
   }
   return [...totals]

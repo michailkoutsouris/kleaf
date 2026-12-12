@@ -7,7 +7,7 @@ import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/u
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, dateValueOf, formatDate, parseDateValue, useDisplayMemo, weekStartsOn } from "@/lib/formats";
+import { businessToday, dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo, weekStartsOn } from "@/lib/formats";
 import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
@@ -42,6 +42,9 @@ export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures
 export type ClosureRow = RegisterClosureRecord & { suggestion?: ClosureSuggestion };
 
 /** A saved closure, not a suggested day: what the page's CSV export writes. */
+/** A closure's amount in the currency it was made in. */
+const rowAmount = (closure: ClosureRow, amount: number) => formatMoney(amount, closure.currency);
+
 export const isSavedClosure = (row: ClosureRow): boolean => !row.suggestion;
 
 interface RegisterClosuresTableProps {
@@ -82,7 +85,7 @@ const RegisterClosuresTable = ({
   instanceRef,
 }: RegisterClosuresTableProps) => {
   const { timeZone } = useBusiness();
-  const { formatAmount } = useBusinessCurrency();
+  const { currencyCode, formatAmount } = useBusinessCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
@@ -91,7 +94,7 @@ const RegisterClosuresTable = ({
   const [acceptingDate, setAcceptingDate] = useState<string | null>(null);
   const remove = useRowDelete<ClosureRow>(closures, (closure, options) => deleteRegisterClosure(closure.id, options), {
     rowId: (closure) => String(closure.id),
-    name: (closure) => `${formatDateDisplay(closure.date)} — ${formatAmount(closure.totalSales)}`,
+    name: (closure) => `${formatDateDisplay(closure.date)} — ${rowAmount(closure, closure.totalSales)}`,
   });
   const askDelete = remove.ask;
   const [warningDialog, setWarningDialog] = useState<{
@@ -118,6 +121,7 @@ const RegisterClosuresTable = ({
         expectedCardSales: getExpectedCardBankSales(suggestion.totalSales, suggestion.cashSales),
         warnings: [],
         locationId: null,
+        currency: currencyCode,
         notes: undefined,
         version: 0,
         createdAt: 0,
@@ -126,7 +130,7 @@ const RegisterClosuresTable = ({
         suggestion,
       }));
     return [...closures, ...suggested];
-  }, [closures, suggestions, showSuggestions, dismissedSuggestions, baseRegisterAmount]);
+  }, [closures, suggestions, showSuggestions, dismissedSuggestions, baseRegisterAmount, currencyCode]);
 
   // A closure that is off opens its warnings first (they lead on to editing); any other opens its edit.
   const handleRowClick = (closure: ClosureRow) => {
@@ -187,9 +191,9 @@ const RegisterClosuresTable = ({
         return (
           <DataTableAmountText
             className={off ? "text-warning-foreground" : row.original.suggestion ? "text-muted-foreground" : undefined}
-            title={off ? t("Expected {{amount}}", { amount: formatAmount(expected(row.original)) }) : undefined}
+            title={off ? t("Expected {{amount}}", { amount: rowAmount(row.original, expected(row.original)) }) : undefined}
           >
-            {formatAmount(amount(row.original))}
+            {rowAmount(row.original, amount(row.original))}
           </DataTableAmountText>
         );
       },
@@ -206,7 +210,7 @@ const RegisterClosuresTable = ({
       id,
       accessorFn: amount,
       cell: ({ row }) => (
-        <DataTableSecondaryText><Figure>{formatAmount(amount(row.original))}</Figure></DataTableSecondaryText>
+        <DataTableSecondaryText><Figure>{rowAmount(row.original, amount(row.original))}</Figure></DataTableSecondaryText>
       ),
       meta: { label, align: "right", money: true },
     });

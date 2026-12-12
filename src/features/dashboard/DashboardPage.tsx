@@ -27,6 +27,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, CHART_MONTH, DAY_HEADING, businessToday, businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
 import { addMonths, daysBetween, hourInTimeZone } from "@/shared/business-dates";
+import { amountIn, inCurrency, type CurrencyTotal } from "@/shared/balances";
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -113,15 +114,18 @@ const DashboardPage = () => {
   } = useRpcQuery(api.pageData.getDashboardPageData, {});
 
   const bills = dashboardData?.bills ?? [];
-  const sales = useMemo(() => dashboardData?.sales ?? [], [dashboardData]);
+  const allSales = dashboardData?.sales;
   const loaded = dashboardData !== undefined;
 
   const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(() => currentSeason(timeZone));
   const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
 
   const { currencyCode, formatAmount: formatMoney } = useBusinessCurrency();
-  // Today's, this month's and all-time figures are the server's, counted on the business day.
+  // Today's, this month's and all-time figures are the server's, counted on the business day, one per currency.
   const metrics = dashboardData?.metrics;
+  const totals = (amounts: CurrencyTotal[]) => formatTotalsByCurrency(amounts, currencyCode);
+  // The charts plot the takings in the business currency.
+  const sales = useMemo(() => inCurrency(allSales ?? [], currencyCode, currencyCode), [allSales, currencyCode]);
 
   // The tiles' pictures: the days' takings, and every month's since the first sale.
   const salesSeries = useMemo(
@@ -145,15 +149,15 @@ const DashboardPage = () => {
     return monthlyRevenue(sales, timeZone, revenueTimeframe === "all" ? undefined : Number(revenueTimeframe));
   }, [sales, revenueTimeframe, timeZone]);
 
-  const hasAnyData = sales.length > 0 || bills.length > 0;
+  const hasAnyData = (allSales?.length ?? 0) > 0 || bills.length > 0;
   const unpaidBills = bills.filter((bill) => OWING_PAYMENT_STATUSES.includes(bill.status)).length;
   const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
     if (metrics) {
     sellingPeriods.today = {
       ...sellingPeriods.today,
-      value: formatMoney(metrics.todaySales),
-      hint: labelValue(t("Yesterday"), formatMoney(metrics.yesterdaySales)),
-      change: { current: metrics.todaySales, previous: metrics.yesterdaySales },
+      value: totals(metrics.todaySales),
+      hint: labelValue(t("Yesterday"), totals(metrics.yesterdaySales)),
+      change: { current: amountIn(metrics.todaySales, currencyCode), previous: amountIn(metrics.yesterdaySales, currencyCode) },
     };
   }
 
@@ -231,17 +235,17 @@ const DashboardPage = () => {
                 <MetricTile
                   variant="compare"
                   title={t("This month")}
-                  value={formatMoney(metrics.monthSales)}
-                  hint={labelValue(t("Last month"), formatMoney(metrics.lastMonthSales))}
+                  value={totals(metrics.monthSales)}
+                  hint={labelValue(t("Last month"), totals(metrics.lastMonthSales))}
                   // No change chip: the month so far against a whole month would read as a fall.
-                  chart={<CompareBars current={metrics.monthSales} previous={metrics.lastMonthSales} labels={[t("This month"), t("Last month")]} />}
+                  chart={<CompareBars current={amountIn(metrics.monthSales, currencyCode)} previous={amountIn(metrics.lastMonthSales, currencyCode)} labels={[t("This month"), t("Last month")]} />}
                   icon={TrendUpIcon}
                   to={REGISTER_CLOSURE_PATH}
                 />
                 <MetricTile
                   variant="breakdown"
                   title={t("Outstanding payments")}
-                  value={formatTotalsByCurrency(metrics.unpaidAmounts, currencyCode)}
+                  value={totals(metrics.unpaidAmounts)}
                   chart={
                     // Bills still owed against bills settled: counts, so currencies never mix.
                     <Breakdown
@@ -256,7 +260,7 @@ const DashboardPage = () => {
                 />
                 <MetricTile
                   title={t("All time income")}
-                  value={formatMoney(metrics.allTimeIncome)}
+                  value={totals(metrics.allTimeIncome)}
                   hint={t("By month")}
                   chart={<Sparkline values={monthlyIncome} />}
                   icon={StorefrontIcon}

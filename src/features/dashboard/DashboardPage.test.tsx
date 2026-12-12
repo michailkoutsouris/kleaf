@@ -10,16 +10,17 @@ import DashboardPage from "./DashboardPage";
 type PageData = RpcFixture<"pageData.getDashboardPageData">;
 
 // Two days of sales: the business's 30 November and its 1 December.
-const sale = (date: string, totalSales: number) => ({ id: date, date, totalSales });
+const sale = (date: string, totalSales: number) => ({ id: date, date, totalSales, currency: "GBP" });
+const inBusiness = (amount: number) => [{ currency: "GBP", amount }];
 // The server counts the figures on the business day (service/src/routes/pageData.ts); the page shows them.
 const metrics = (overrides: PageData["metrics"] = {}): PageData["metrics"] => ({
   totalBills: 0,
   unpaidAmounts: [],
-  todaySales: 45,
-  yesterdaySales: 120,
-  monthSales: 45,
-  lastMonthSales: 120,
-  allTimeIncome: 165,
+  todaySales: inBusiness(45),
+  yesterdaySales: inBusiness(120),
+  monthSales: inBusiness(45),
+  lastMonthSales: inBusiness(120),
+  allTimeIncome: inBusiness(165),
   ...overrides,
 });
 

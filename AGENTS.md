@@ -302,7 +302,13 @@ Read before you change anything:
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never
-  a sum across currencies. Changing it relabels nothing: customer sales, repair
+  a sum across currencies: the service sends money aggregates as
+  `CurrencyTotal[]` (`totalsByCurrency`, src/shared/balances.ts), a single
+  record's amount with its record's currency (Needs attention facts, closures),
+  and charts, meters and period comparisons plot the business currency's rows
+  (`inCurrency`, `amountIn`) while their text figures list every currency.
+  A register closure is checked against the day's sales in its own currency.
+  Changing it relabels nothing: customer sales, repair
   orders, rental agreements and register closures keep the business currency
   they were made in (`currency`), as purchase orders, bookings and documents do,
   and a document takes its source's. The euro lives only in the country preset data:
@@ -1102,8 +1108,10 @@ and `desktop/e2e/bookings.spec.ts`.
 `pageData.getDashboardPageData` reads the Expenses tab's suppliers and
 expenses (each with its currency, the business currency when it names none),
 the register closures as each day's takings and the settings, and totals
-today, this month and all time on the business date. What is unpaid is never
-added across currencies: `unpaidAmounts` has one total per currency.
+today, this month and all time on the business date. No figure is added
+across currencies: `unpaidAmounts` and the sales figures are one total per
+currency (`CurrencyTotal[]`), as are the Sales page's revenue, average and
+quarters of tax and the Register Closure page's totals.
 `reminders.listReminders` computes Needs attention when it is read, by
 category: low stock (`low_stock`), sales unpaid after 30 days (`receivable`),
 unpaid bills (`bill_due`), appointments within 2 days (`appointment`),

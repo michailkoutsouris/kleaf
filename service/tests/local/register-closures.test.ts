@@ -298,7 +298,12 @@ describe("the Register Closure page's read", () => {
       suggestions: [{ date: D2, cashSales: 10, cardSales: 0, totalSales: 10 }],
       baseRegisterAmount: 150,
       currency: "GBP",
-      metrics: { totalCashSales: 30, totalDeclaredSales: 80, totalCardSales: 50, totalCashMismatch: 2 },
+      metrics: {
+        totalCashSales: [{ currency: "GBP", amount: 30 }],
+        totalDeclaredSales: [{ currency: "GBP", amount: 80 }],
+        totalCardSales: [{ currency: "GBP", amount: 50 }],
+        totalCashMismatch: [{ currency: "GBP", amount: 2 }],
+      },
     });
   });
 });

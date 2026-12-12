@@ -118,6 +118,67 @@ describe("totals never mix currencies", () => {
     expect(counted.meta.totals).toEqual([{ currency: null, total: 3 }]);
   });
 
+  it("sales page, dashboard, register closures and Needs attention: one figure per currency", async () => {
+    const { service, path } = await freshBusinessFile();
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });
+    const { year } = (await call(service, "pageData.getReportsPageData", {})).vat;
+    // Sales and closures kept the currency of their day when the business currency changed.
+    const db = await inspect(path, { writable: true });
+    const sale = (id: string, date: string, currency: string | null, amount: number, paymentStatus = "paid") =>
+      db.run(
+        `INSERT INTO customer_sales (id, created_at, updated_at, public_id, sale_date, amount, payment_method, payment_status, currency)
+         VALUES (?, 0, 0, ?, ?, ?, 'cash', ?, ?)`,
+        crypto.randomUUID(), id, date, amount, paymentStatus, currency,
+      );
+    sale("SAL-CUR00001", `${year}-01-10`, "EUR", 100);
+    sale("SAL-CUR00002", `${year}-01-10`, "USD", 30);
+    sale("SAL-CUR00003", `${year}-01-11`, null, 10); // names no currency: the business currency's
+    sale("SAL-CUR00004", "2020-01-01", "EUR", 7, "unpaid"); // long overdue
+    const closure = (id: string, date: string, currency: string, totalSales: number) =>
+      db.run(
+        `INSERT INTO register_closures (id, created_at, updated_at, public_id, date, cash_sales, card_sales, total_sales, closing_cash, currency)
+         VALUES (?, 0, 0, ?, ?, ?, 0, ?, ?, ?)`,
+        crypto.randomUUID(), id, date, totalSales, totalSales, totalSales, currency,
+      );
+    closure("RCL-CUR00001", `${year}-01-10`, "EUR", 100);
+    closure("RCL-CUR00002", `${year}-01-11`, "USD", 10);
+
+    const reports = await call(service, "pageData.getReportsPageData", {});
+    expect(reports.metrics.revenue).toEqual([
+      { currency: "EUR", amount: 107 },
+      { currency: "USD", amount: 40 },
+    ]);
+    expect(reports.metrics.averageTransaction).toEqual([
+      { currency: "EUR", amount: 53.5 },
+      { currency: "USD", amount: 20 },
+    ]);
+    expect(reports.vat.quarters[0].days).toEqual([
+      { date: `${year}-01-10`, currency: "EUR", total: 100 },
+      { date: `${year}-01-10`, currency: "USD", total: 30 },
+      { date: `${year}-01-11`, currency: "USD", total: 10 },
+    ]);
+
+    const dashboard = await call(service, "pageData.getDashboardPageData", {});
+    expect(dashboard.metrics.allTimeIncome).toEqual([
+      { currency: "EUR", amount: 100 },
+      { currency: "USD", amount: 10 },
+    ]);
+
+    // A closure is checked against the day's sales in its own currency; a new day's suggestion in the business currency.
+    const closures = await call(service, "pageData.getRegisterClosurePageData", {});
+    const byId = new Map(closures.closures.map((c: any) => [c.id, c]));
+    expect(byId.get("RCL-CUR00001")).toMatchObject({ currency: "EUR", expectedTotalSales: 100 });
+    expect(byId.get("RCL-CUR00002")).toMatchObject({ currency: "USD", expectedTotalSales: 10 });
+    expect(closures.metrics.totalDeclaredSales).toEqual([
+      { currency: "EUR", amount: 100 },
+      { currency: "USD", amount: 10 },
+    ]);
+    expect(closures.suggestions).toEqual([]); // 2020-01-01's only sale is in EUR
+
+    const { reminders } = await call(service, "reminders.listReminders", {});
+    expect(reminders.find((r: any) => r.id === "receivable:SAL-CUR00004")).toMatchObject({ amount: 7, currency: "EUR" });
+  });
+
   it("procurement page: the open orders' worth is one total per currency", async () => {
     const { service, path } = await freshBusinessFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "USD" });

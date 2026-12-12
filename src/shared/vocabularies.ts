@@ -692,12 +692,14 @@ export type ActivityAction = "create" | "update" | "delete" | "reverse";
  * service builds them (reminders.listReminders), the window and the
  * notification keys narrow on the category.
  */
-export type AttentionFacts = { entityId?: string; amount?: number; date?: string } & (
+/** An amount on a Needs attention item, in its record's currency (never the business's of today). */
+type AttentionMoney = { amount: number; currency: string | null };
+export type AttentionFacts = { entityId?: string; date?: string } & (
   | { category: "low_stock"; meta: { stock: number; min: number } }
-  | { category: "receivable"; meta: { customerId: string } }
-  | { category: "bill_due" }
+  | ({ category: "receivable"; meta: { customerId: string } } & AttentionMoney)
+  | ({ category: "bill_due" } & AttentionMoney)
   | { category: "appointment" }
-  | { category: "recurring_due"; meta: { overdue: boolean } }
+  | ({ category: "recurring_due"; meta: { overdue: boolean } } & AttentionMoney)
   | { category: "expiring_lot"; meta: { lotNumber: string; quantity: number; expired: boolean } }
   | { category: "follow_up" }
 );

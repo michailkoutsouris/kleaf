@@ -13,7 +13,7 @@ import {
   OPEN_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
 } from "../../../src/shared/vocabularies";
-import { owed, paidAmountFor, totalsByCurrency } from "../../../src/shared/balances";
+import { currencyOf, inCurrency, owed, paidAmountFor, totalsByCurrency } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { iso } from "../lib/normalize";
 import type { LocalDb } from "../local/database";
@@ -85,8 +85,8 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
 // reminders.listReminders.
 
 type Expense = { amount: number; currency: string | null; paidAmount: number; status: string };
-/** A register closure is the dashboard's day of takings: its date and totalSales. */
-type DaySale = { date: string; totalSales: number };
+/** A register closure is the dashboard's day of takings: its date, totalSales and currency. */
+type DaySale = { date: string; totalSales: number; currency: string | null };
 
 /**
  * What the bills still owe, one total per currency (a bill keeps its own; one
@@ -100,7 +100,7 @@ function unpaidAmounts(bills: Expense[], businessCurrency: string | null) {
 function dashboardMetrics(bills: Expense[], sales: DaySale[], today: string, businessCurrency: string | null) {
   const month = today.slice(0, 7);
   const lastMonth = addMonths(`${month}-01`, -1).slice(0, 7);
-  const sum = (rows: DaySale[]) => roundMoney(rows.reduce((s, x) => s + x.totalSales, 0));
+  const sum = (rows: DaySale[]) => totalsByCurrency(rows.map((x) => ({ currency: x.currency, amount: x.totalSales })), businessCurrency);
   return {
     totalBills: bills.length,
     unpaidAmounts: unpaidAmounts(bills, businessCurrency),
@@ -129,51 +129,60 @@ const getAccommodationPageData = defineHandler("pageData.getAccommodationPageDat
   };
 });
 
-type QuarterSale = { date: string; amount: number; items?: Array<{ lineTotal: number; netAmount: number; taxAmount: number }> };
+type QuarterSale = { date: string; amount: number; currency: string | null; items?: Array<{ lineTotal: number; netAmount: number; taxAmount: number }> };
 
 /**
  * The business year's four quarters of tax, each line's net and tax as the tax
- * engine saved them (lineTotal is the gross), and the quarter's gross per day.
- * Sale dates are business dates, so the quarter is read from the date itself.
+ * engine saved them (lineTotal is the gross), and the quarter's gross per day,
+ * each one per currency. Sale dates are business dates, so the quarter is read
+ * from the date itself.
  */
-function vatQuarters(sales: QuarterSale[], year: string) {
-  const quarters = [1, 2, 3, 4].map((quarter) => ({ quarter, lines: 0, net: 0, vat: 0, gross: 0, days: new Map<string, number>() }));
+function vatQuarters(sales: QuarterSale[], year: string, businessCurrency: string | null) {
+  type Line = { currency: string | null; amount: number };
+  const quarters = [1, 2, 3, 4].map((quarter) => ({ quarter, lines: 0, net: [] as Line[], vat: [] as Line[], gross: [] as Line[], days: new Map<string, Line[]>() }));
   for (const sale of sales) {
     if (sale.date?.slice(0, 4) !== year) continue;
     const q = quarters[Math.floor((Number(sale.date.slice(5, 7)) - 1) / 3)];
     if (!q) continue;
+    const currency = currencyOf(sale, businessCurrency);
     for (const item of sale.items ?? []) {
       q.lines += 1;
-      q.net += item.netAmount;
-      q.vat += item.taxAmount;
-      q.gross += item.lineTotal;
+      q.net.push({ currency, amount: item.netAmount });
+      q.vat.push({ currency, amount: item.taxAmount });
+      q.gross.push({ currency, amount: item.lineTotal });
     }
     const day = sale.date.slice(0, 10);
-    q.days.set(day, (q.days.get(day) ?? 0) + sale.amount);
+    q.days.set(day, [...(q.days.get(day) ?? []), { currency, amount: sale.amount }]);
   }
-  return quarters.map(({ days, ...q }) => ({
+  return quarters.map(({ net, vat, gross, days, ...q }) => ({
     ...q,
-    net: roundMoney(q.net),
-    vat: roundMoney(q.vat),
-    gross: roundMoney(q.gross),
-    days: [...days].sort(([a], [b]) => a.localeCompare(b)).map(([date, total]) => ({ date, total: roundMoney(total) })),
+    net: totalsByCurrency(net, businessCurrency),
+    vat: totalsByCurrency(vat, businessCurrency),
+    gross: totalsByCurrency(gross, businessCurrency),
+    days: [...days]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .flatMap(([date, rows]) => totalsByCurrency(rows, businessCurrency).map(({ currency, amount }) => ({ date, currency, total: amount }))),
   }));
 }
 
 const getReportsPageData = defineHandler("pageData.getReportsPageData", async (ctx) => {
-  const [customers, sales] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx)]);
-  const totalRevenue = roundMoney(sales.reduce((sum, sale) => sum + sale.amount, 0));
-  const totalTransactions = sales.length;
+  const [customers, sales, settings] = await Promise.all([all(listCustomers, ctx), all(listCustomerSales, ctx), readSettings(ctx.db)]);
+  const businessCurrency = settings.currency;
+  const revenue = totalsByCurrency(sales, businessCurrency);
   const vatYear = ctx.session.today.slice(0, 4);
   return {
     customers,
     sales,
-    vat: { year: Number(vatYear), quarters: vatQuarters(sales, vatYear) },
+    vat: { year: Number(vatYear), quarters: vatQuarters(sales, vatYear, businessCurrency) },
     metrics: {
       customersWithSales: new Set(sales.filter((s) => s.customerId != null).map((s) => s.customerId)).size,
-      totalRevenue,
-      totalTransactions,
-      averageTransaction: totalTransactions > 0 ? roundMoney(totalRevenue / totalTransactions) : 0,
+      revenue,
+      totalTransactions: sales.length,
+      /** Each currency's revenue over its own sales. */
+      averageTransaction: revenue.map(({ currency, amount }) => ({
+        currency,
+        amount: roundMoney(amount / inCurrency(sales, currency, businessCurrency).length),
+      })),
     },
   };
 });
@@ -206,16 +215,19 @@ const getRegisterClosurePageData = defineHandler("pageData.getRegisterClosurePag
   const [{ items, suggestions }, settings] = await Promise.all([all(listRegisterClosures, ctx), readSettings(ctx.db)]);
   const cashMismatch = (warnings: ClosureWarning[]) =>
     warnings.reduce((sum, w) => (w.type === "cash_total_mismatch" ? sum + Math.abs(w.variance) : sum), 0);
+  // Each closure counts in the currency it was made in.
+  const total = (amount: (closure: (typeof items)[number]) => number) =>
+    totalsByCurrency(items.map((c) => ({ currency: c.currency, amount: amount(c) })), settings.currency);
   return {
     closures: items,
     suggestions,
     baseRegisterAmount: settings.baseRegisterAmount,
     currency: settings.currency,
     metrics: {
-      totalCashSales: roundMoney(items.reduce((sum, c) => sum + c.cashSales, 0)),
-      totalDeclaredSales: roundMoney(items.reduce((sum, c) => sum + c.totalSales, 0)),
-      totalCardSales: roundMoney(items.reduce((sum, c) => sum + c.cardSales, 0)),
-      totalCashMismatch: roundMoney(items.reduce((sum, c) => sum + cashMismatch(c.warnings), 0)),
+      totalCashSales: total((c) => c.cashSales),
+      totalDeclaredSales: total((c) => c.totalSales),
+      totalCardSales: total((c) => c.cardSales),
+      totalCashMismatch: total((c) => cashMismatch(c.warnings)),
     },
   };
 });

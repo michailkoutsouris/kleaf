@@ -87,9 +87,10 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
 ];
 
 // The server's figures for SALES_FIXTURES (service/src/routes/pageData.ts): the page shows them as sent.
-const quarter = (n: number) => ({ quarter: n, lines: 0, net: 0, vat: 0, gross: 0, days: [] as Array<{ date: string; total: number }> });
+const quarter = (n: number) => ({ quarter: n, lines: 0, net: [], vat: [], gross: [], days: [] as Array<{ date: string; currency: string | null; total: number }> });
+const gbp = (amount: number) => [{ currency: "GBP", amount }];
 const SERVER_FIGURES = {
-  metrics: { customersWithSales: 1, totalRevenue: 450, totalTransactions: 3, averageTransaction: 150 },
+  metrics: { customersWithSales: 1, revenue: gbp(450), totalTransactions: 3, averageTransaction: gbp(150) },
   vat: { year: 2026, quarters: [quarter(1), quarter(2), quarter(3), quarter(4)] },
 };
 
@@ -135,6 +136,18 @@ describe("/operations/sales", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
   });
 
+  it("shows revenue once per currency, never added across currencies", async () => {
+    page = {
+      customers: CUSTOMERS_FIXTURES,
+      sales: SALES_FIXTURES,
+      ...SERVER_FIGURES,
+      metrics: { ...SERVER_FIGURES.metrics, revenue: [{ currency: "EUR", amount: 20 }, { currency: "GBP", amount: 450 }] },
+    };
+    renderPage();
+
+    expect(await screen.findByText("€20.00 · £450.00")).toBeInTheDocument();
+  });
+
   it("shows the quarter's tax as the server added it up", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-03-15T12:00:00Z"));
@@ -155,7 +168,7 @@ describe("/operations/sales", () => {
       ],
       ...SERVER_FIGURES,
       // The server's sums of the lines as saved (service/tests/local/reports-page.test.ts checks them).
-      vat: { year: 2026, quarters: [{ ...quarter(1), lines: 2, net: 60, vat: 1.2, gross: 61.2, days: [{ date: "2026-03-01", total: 61.2 }] }, quarter(2), quarter(3), quarter(4)] },
+      vat: { year: 2026, quarters: [{ ...quarter(1), lines: 2, net: gbp(60), vat: gbp(1.2), gross: gbp(61.2), days: [{ date: "2026-03-01", currency: "GBP", total: 61.2 }] }, quarter(2), quarter(3), quarter(4)] },
     };
 
     renderPage();

@@ -19,9 +19,11 @@ describe("the Sales page's tax by quarter", () => {
     const page = await call(service, "pageData.getReportsPageData");
     const line = page.sales.find((s: any) => s.date === `${year}-02-10`).items[0];
     const [q1, q2, q3] = page.vat.quarters;
-    expect(q1).toMatchObject({ quarter: 1, lines: 2, net: line.netAmount * 2, vat: line.taxAmount * 2, gross: line.lineTotal * 2 });
+    const { currency } = page.sales[0];
+    const one = (amount: number) => [{ currency, amount }];
+    expect(q1).toMatchObject({ quarter: 1, lines: 2, net: one(line.netAmount * 2), vat: one(line.taxAmount * 2), gross: one(line.lineTotal * 2) });
     expect(q1.days.map((d: any) => d.date)).toEqual([`${year}-02-10`, `${year}-03-31`]);
-    expect(q2).toMatchObject({ quarter: 2, lines: 1, gross: line.lineTotal });
-    expect(q3).toMatchObject({ lines: 0, gross: 0, days: [] });
+    expect(q2).toMatchObject({ quarter: 2, lines: 1, gross: one(line.lineTotal) });
+    expect(q3).toMatchObject({ lines: 0, gross: [], days: [] });
   });
 });

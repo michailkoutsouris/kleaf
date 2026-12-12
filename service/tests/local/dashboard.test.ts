@@ -57,8 +57,8 @@ describe("the dashboard's page data", () => {
     expect(dashboard.metrics).toMatchObject({
       totalBills: 1,
       unpaidAmounts: [{ currency: "EUR", amount: 62 }],
-      allTimeIncome: 100,
-      todaySales: 20,
+      allTimeIncome: [{ currency: "EUR", amount: 100 }],
+      todaySales: [{ currency: "EUR", amount: 20 }],
     });
     expect(dashboard.bills).toEqual([expect.objectContaining({ id: order.id, amount: 62, currency: "EUR", status: "unpaid" })]);
     expect(dashboard.sales).toEqual([

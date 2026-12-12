@@ -13,7 +13,6 @@ import type { ReminderCategory } from "@/shared/vocabularies";
 import { resolveLink } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { useBusinessCurrency } from "@/context/BusinessContext";
 
 const CATEGORY_META: Record<ReminderCategory, { icon: typeof PackageIcon; group: GroupKey }> = {
   low_stock: { icon: PackageIcon, group: "stock" },
@@ -42,7 +41,6 @@ const GROUP_PREVIEW = 3;
 // them; each row opens the record where it is resolved (the reminder's action).
 export function NeedsAttentionCard() {
   const navigate = useNavigate();
-  const { formatAmount } = useBusinessCurrency();
   const { data, isPending } = useRpcQuery(api.reminders.listReminders, {});
 
   const reminders = useMemo(() => data?.reminders ?? [], [data?.reminders]);
@@ -114,7 +112,7 @@ export function NeedsAttentionCard() {
                             />
                             <span className="min-w-0 shrink truncate font-medium">{r.title}</span>
                             <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                              {formatAttentionDetail(r, formatAmount)}
+                              {formatAttentionDetail(r)}
                             </span>
                             <CaretRightIcon
                               aria-hidden

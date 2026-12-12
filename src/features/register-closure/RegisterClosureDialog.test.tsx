@@ -42,6 +42,7 @@ const reconciliationFixture: RegisterClosureReconciliationData = {
 };
 
 const closureFixture: RegisterClosureRecord = {
+  currency: null,
   notes: undefined,
   version: 1,
   deletedAt: null,

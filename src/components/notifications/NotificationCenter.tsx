@@ -14,7 +14,7 @@ import { resolveLink } from "@/lib/toast-actions";
 import { RECORD_DATE_TIME, TIME, formatDate, formatTimeAgo } from "@/lib/formats";
 import { businessDayTitle } from "@/lib/date-periods";
 import { dateInTimeZone } from "@/shared/business-dates";
-import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
+import { useBusiness } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
 import {
   clearNotifications,
@@ -50,7 +50,6 @@ const failed = (error: unknown) => errorToast(t("Couldn't save changes"), error)
 export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClose: () => void }>(
   function NotificationCenter({ open, onClose }, ref) {
     const navigate = useNavigate();
-    const { formatAmount } = useBusinessCurrency();
     const { timeZone } = useBusiness();
     const { data, isPending, isError, refetch } = useRpcQuery(api.notifications.list, {}, { enabled: open });
     const rows = useMemo(() => data ?? [], [data]);
@@ -167,7 +166,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                     {day.map((row) => {
                       const kind = KIND[row.kind] ?? KIND.info;
                       const Icon = kind.icon;
-                      const body = row.attention ? formatAttentionDetail(row.attention, formatAmount) : row.body;
+                      const body = row.attention ? formatAttentionDetail(row.attention) : row.body;
                       return (
                         <li
                           key={row.id}

@@ -15,6 +15,7 @@ import { businessWrapper } from "@/test/business";
 
 
 const closureFixture: RegisterClosureRecord = {
+  currency: "GBP",
   version: 1,
   deletedAt: null,
   id: "RCL-AAAABBBB",
