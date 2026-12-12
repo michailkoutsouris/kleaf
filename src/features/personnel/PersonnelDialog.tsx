@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job-titles";
+import { findOfficialJobTitle, type OfficialJobTitle } from "@/shared/official-job-titles";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { TaxIdField } from "@/components/ui/tax-id-fields";
@@ -90,7 +90,7 @@ const PersonnelDialog = ({
     setPreferredName(personnel?.preferredName ?? "");
     setSelectedTitle(
       personnel
-        ? findOfficialJobTitleByUri(personnel.officialTitleUri)
+        ? findOfficialJobTitle(personnel.officialTitleCode)
         : initialTitle ?? null,
     );
     setDepartment(personnel?.department ?? "");
@@ -124,12 +124,7 @@ const PersonnelDialog = ({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       preferredName: preferredName.trim() || undefined,
-      officialTitleUri: selectedTitle?.uri,
       officialTitleCode: selectedTitle?.code,
-      officialTitleLabelEn: selectedTitle?.labelEn,
-      officialTitleLabelEl: selectedTitle?.labelEl,
-      iscoCode: selectedTitle?.iscoCode,
-      iscoGroup: selectedTitle?.iscoGroup || undefined,
       department: department.trim() || undefined,
       employmentType,
       employmentStatus,

@@ -9,19 +9,10 @@ describe("personnelSchema", () => {
     const result = personnelSchema.safeParse(staffMember);
 
     expect(result.success).toBe(true);
-    expect(result.success ? result.data.officialTitleUri : "refused").toBeUndefined();
+    expect(result.success ? result.data.officialTitleCode : "refused").toBeUndefined();
   });
 
-  it("keeps a job title picked from ESCO, and refuses one from elsewhere", () => {
-    const title = {
-      officialTitleUri: "http://data.europa.eu/esco/occupation/f2b15a0e-e65a-438a-affb-29b9d50b77d1",
-      officialTitleCode: "7231.1",
-      officialTitleLabelEn: "automotive mechanic",
-      officialTitleLabelEl: "μηχανικός αυτοκινήτων",
-      iscoCode: "7231",
-    };
-
-    expect(personnelSchema.parse({ ...staffMember, ...title })).toMatchObject(title);
-    expect(personnelSchema.safeParse({ ...staffMember, ...title, officialTitleUri: "http://example.com/job" }).success).toBe(false);
+  it("keeps a job title as its ESCO code", () => {
+    expect(personnelSchema.parse({ ...staffMember, officialTitleCode: "7231.10" })).toMatchObject({ officialTitleCode: "7231.10" });
   });
 });

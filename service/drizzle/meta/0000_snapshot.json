@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "02890e9b-d1e9-4c9b-b6d6-9b928f5830ca",
+  "id": "38c6faa2-94ba-4b87-8bf7-3837a17a5afb",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -4355,43 +4355,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "official_title_uri": {
-          "name": "official_title_uri",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "official_title_code": {
           "name": "official_title_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "official_title_label_en": {
-          "name": "official_title_label_en",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "official_title_label_el": {
-          "name": "official_title_label_el",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "isco_code": {
-          "name": "isco_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "isco_group": {
-          "name": "isco_group",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

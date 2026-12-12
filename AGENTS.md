@@ -1206,8 +1206,11 @@ recorded once across unlocks).
 Staff members (`personnel.*`, PER-) and their worked shifts (`shifts.*`, WSH-)
 run on the business file. A staff member is an ordinary record and grants no
 access. Working hours, bookable services and per-service overrides are JSON
-text. The official job title (an ESCO occupation) is optional: each title field
-is kept as given, and a save without one clears it. Shift hours are computed on
+text. The official job title (an ESCO occupation) is optional and stored only as
+its ESCO code (`officialTitleCode`, checked against the dataset); its URI,
+English and Greek labels and ISCO code and group are read on every response
+from `src/shared/official-job-titles.ts`, never stored. A save without one
+clears it. Shift hours are computed on
 save (`computeShiftHours`). Both log to History as `personnel` and `work_shift`.
 Undoing a staff member's creation waits until no shift, appointment or repair order names them. Deleting one is refused while they have an upcoming appointment; a cascade delete takes them off open repair orders (closed ones and worked shifts keep naming them) and deletes their availability entries. The
 accountant export lists the period's shifts. Tests:

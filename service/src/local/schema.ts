@@ -1473,12 +1473,7 @@ export const personnel = sqliteTable(
     lastName: text().notNull(),
     fullName: text().notNull(),
     preferredName: text(),
-    officialTitleUri: text(),
-    officialTitleCode: text(),
-    officialTitleLabelEn: text(),
-    officialTitleLabelEl: text(),
-    iscoCode: text(),
-    iscoGroup: text(),
+    officialTitleCode: text(), // an ESCO occupation code; labels come from src/shared/official-job-titles.ts
     department: text(),
     locationId: text(), // LOC- publicId; mandatory on create
     employmentType: text().$type<V<typeof PERSONNEL_EMPLOYMENT_TYPES>>().notNull(),

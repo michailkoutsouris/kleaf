@@ -1,4 +1,4 @@
-import { amount, calendarDate, clockTime, deleteArgs, emailArg, idArg, inOrder, money, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, quantity, shortText, z } from "./common";
+import { amount, calendarDate, clockTime, deleteArgs, emailArg, idArg, inOrder, money, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, quantity, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -15,13 +15,9 @@ const upsertPersonnel = z
     firstName: z.string().trim().min(1, "First name is required").max(PERSONNEL_MAX.name),
     lastName: z.string().trim().min(1, "Last name is required").max(PERSONNEL_MAX.name),
     preferredName: z.string().trim().max(PERSONNEL_MAX.name).optional().nullable(),
-    // The official job title is optional; one that is picked comes from ESCO.
-    officialTitleUri: shortText.startsWith("http://data.europa.eu/esco/occupation/", "Official title must come from ESCO").optional().nullable(),
+    // The official job title is optional: an ESCO occupation's code, which the
+    // service checks against the dataset (src/shared/official-job-titles.ts).
     officialTitleCode: z.string().trim().max(PERSONNEL_MAX.officialTitleCode).optional().nullable(),
-    officialTitleLabelEn: z.string().trim().max(PERSONNEL_MAX.officialTitleLabelEn).optional().nullable(),
-    officialTitleLabelEl: z.string().trim().max(PERSONNEL_MAX.officialTitleLabelEl).optional().nullable(),
-    iscoCode: z.string().trim().max(PERSONNEL_MAX.iscoCode).optional().nullable(),
-    iscoGroup: z.string().trim().max(PERSONNEL_MAX.iscoGroup).optional().nullable(),
     department: z.string().trim().max(PERSONNEL_MAX.department).optional().nullable(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),

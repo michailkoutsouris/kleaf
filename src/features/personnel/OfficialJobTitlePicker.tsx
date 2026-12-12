@@ -5,7 +5,7 @@ import type { PickerFieldProps } from "@/components/ui/field";
 import {
   OFFICIAL_JOB_TITLES,
   type OfficialJobTitle,
-} from "./official-job-titles";
+} from "@/shared/official-job-titles";
 import { officialTitleCodes, officialTitleLabel } from "./personnel-ui";
 import { t, useLanguage, type Language } from "@/lib/i18n";
 

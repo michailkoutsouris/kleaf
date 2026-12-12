@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { addDays } from "../../../src/shared/business-dates";
-import { call, freshBusinessFile, inspect, versionOf, addLocation } from "./helpers";
+import { call, freshBusinessFile, inspect, refused, versionOf, addLocation } from "./helpers";
 
 
 const saveStaff = (service: LocalService, args: Record<string, unknown>) =>
@@ -17,11 +17,12 @@ const saveStaff = (service: LocalService, args: Record<string, unknown>) =>
     ...args,
   });
 
+// A title is stored by its ESCO code; the rest is read from the dataset.
 const JOB_TITLE = {
-  officialTitleUri: "http://data.europa.eu/esco/occupation/f2b15a0e-e65a-438a-affb-29b9d50b77d1",
-  officialTitleCode: "7231.1",
-  officialTitleLabelEn: "automotive mechanic",
-  officialTitleLabelEl: "μηχανικός αυτοκινήτων",
+  officialTitleUri: "http://data.europa.eu/esco/occupation/4ad4024e-d1d3-4dea-b6d1-2c7948111dce",
+  officialTitleCode: "7231.10",
+  officialTitleLabelEn: "vehicle technician",
+  officialTitleLabelEl: "τεχνικός οχημάτων",
   iscoCode: "7231",
   iscoGroup: "Motor vehicle mechanics and repairers",
 };
@@ -50,23 +51,24 @@ describe("staff members", () => {
     expect(await call(service, "personnel.listPersonnel")).toEqual([saved]);
   });
 
-  it("save and reload with a job title, keeping every job-title field given as it was", async () => {
-    const { service } = await freshBusinessFile();
+  it("store a job title as its ESCO code and read its labels from the dataset", async () => {
+    const { service, path } = await freshBusinessFile();
     await addLocation(service, "Central Workshop", "garage");
 
-    const titled = await saveStaff(service, JOB_TITLE);
+    const titled = await saveStaff(service, { officialTitleCode: "7231.10" });
     expect(titled).toMatchObject(JOB_TITLE);
-    // Only some fields given: those are kept, the rest stay empty.
-    const partial = await saveStaff(service, { firstName: "Eleni", officialTitleLabelEn: "Receptionist" });
-    expect(partial).toMatchObject({ officialTitleLabelEn: "Receptionist", officialTitleUri: null, iscoCode: null });
-
     const list = await call(service, "personnel.listPersonnel");
     expect(list.find((p: any) => p.publicId === titled.publicId)).toMatchObject(JOB_TITLE);
-    expect(list.find((p: any) => p.publicId === partial.publicId)).toMatchObject({ officialTitleLabelEn: "Receptionist" });
+    // Only the code is stored: no label in one language to drift from it.
+    const columns = (await inspect(path)).all("SELECT name FROM pragma_table_info('personnel')");
+    expect(columns.map((c) => c.name as string).filter((name) => /title|isco/.test(name))).toEqual(["official_title_code"]);
+
+    // A code the dataset does not have is refused.
+    expect((await refused(saveStaff(service, { firstName: "Eleni", officialTitleCode: "9999.99" }))).message).toMatch("Official title must come from ESCO");
 
     // Saving the staff member again without a title removes it.
     const untitled = await saveStaff(service, { id: titled.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", titled.publicId) });
-    expect(untitled).toMatchObject({ publicId: titled.publicId, officialTitleUri: null, officialTitleLabelEn: null, iscoCode: null });
+    expect(untitled).toMatchObject({ publicId: titled.publicId, officialTitleCode: null, officialTitleUri: null, officialTitleLabelEn: null, iscoCode: null });
   });
 
   it("keep working hours, bookable services and per-service overrides unchanged", async () => {

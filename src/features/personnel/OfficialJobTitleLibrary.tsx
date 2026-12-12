@@ -20,7 +20,7 @@ import {
   OFFICIAL_JOB_TITLES,
   ISCO_MAJOR_GROUPS,
   type OfficialJobTitle,
-} from "./official-job-titles";
+} from "@/shared/official-job-titles";
 import { officialTitleCodes, officialTitleLabel } from "./personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
 

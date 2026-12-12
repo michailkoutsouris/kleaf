@@ -20,7 +20,7 @@ import { DAY_MONTH, formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { t } from "@/lib/i18n";
-import type { OfficialJobTitle } from "./official-job-titles";
+import type { OfficialJobTitle } from "@/shared/official-job-titles";
 import type { Personnel } from "./personnel-storage";
 import { api } from "@/lib/rpc-api";
 

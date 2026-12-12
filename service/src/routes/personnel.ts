@@ -6,6 +6,8 @@ import { isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
+import { FieldError } from "../local/imports";
+import { findOfficialJobTitle } from "../../../src/shared/official-job-titles";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { personnel, type Person, createStamp } from "../local/schema";
@@ -16,9 +18,16 @@ import { findForUpsert, softDelete, updateVersioned } from "../local/entity-stor
 
 /** A staff member as every read and save returns it: the publicId is its id. */
 function personnelResponse(row: Person) {
+  // The stored ESCO code's title, read from the dataset in both languages.
+  const title = findOfficialJobTitle(row.officialTitleCode);
   return {
     ...row,
     id: row.publicId,
+    officialTitleUri: title?.uri ?? null,
+    officialTitleLabelEn: title?.labelEn ?? null,
+    officialTitleLabelEl: title?.labelEl ?? null,
+    iscoCode: title?.iscoCode ?? null,
+    iscoGroup: title?.iscoGroup || null,
     workingHours: row.workingHours ?? undefined,
     bookableServiceIds: row.bookableServiceIds ?? [],
     bookableServiceOverrides: row.bookableServiceOverrides ?? {},
@@ -44,19 +53,17 @@ export const listPersonnel = defineHandler("personnel.listPersonnel", async ({ d
 
 function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, businessCountry: string) {
   const { firstName, lastName } = args;
-  // The job title is optional: each field is kept as given, and a save without one clears it.
-  const titleField = (v: unknown) => toOptionalString(v) ?? null;
+  // The job title is optional (a save without one clears it); one given is an ESCO code the dataset has.
+  const officialTitleCode = toOptionalString(args.officialTitleCode) ?? null;
+  if (officialTitleCode && !findOfficialJobTitle(officialTitleCode)) {
+    throw new FieldError("officialTitleCode", "Official title must come from ESCO");
+  }
   return {
     firstName,
     lastName,
     fullName: `${firstName} ${lastName}`.trim(),
     preferredName: toOptionalString(args.preferredName),
-    officialTitleUri: titleField(args.officialTitleUri),
-    officialTitleCode: titleField(args.officialTitleCode),
-    officialTitleLabelEn: titleField(args.officialTitleLabelEn),
-    officialTitleLabelEl: titleField(args.officialTitleLabelEl),
-    iscoCode: titleField(args.iscoCode),
-    iscoGroup: titleField(args.iscoGroup),
+    officialTitleCode,
     department: toOptionalString(args.department),
     employmentType: args.employmentType,
     employmentStatus: args.employmentStatus,

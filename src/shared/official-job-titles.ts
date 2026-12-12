@@ -1,6 +1,8 @@
 // The optional official job titles: ESCO occupations, a dataset in data/
-// (source and licence in data/README.md).
-import file from "../../../data/official-job-titles.json";
+// (source and licence in data/README.md). A staff member stores only the
+// title's ESCO code; its URI, labels and ISCO group are read from here, so a
+// label is never stored in one language.
+import file from "../../data/official-job-titles.json";
 
 export type OfficialJobTitle = {
   id: string;
@@ -16,8 +18,10 @@ export const OFFICIAL_JOB_TITLE_SOURCE = file.source;
 
 export const OFFICIAL_JOB_TITLES: readonly OfficialJobTitle[] = file.titles;
 
-export const findOfficialJobTitleByUri = (uri: string | undefined | null) =>
-  OFFICIAL_JOB_TITLES.find((title) => title.uri === uri) ?? null;
+const BY_CODE = new Map(OFFICIAL_JOB_TITLES.map((title) => [title.code, title]));
+
+/** The title with this ESCO code, or null for none or an unknown code. */
+export const findOfficialJobTitle = (code: string | undefined | null): OfficialJobTitle | null => (code ? BY_CODE.get(code) ?? null : null);
 
 /** The ten ISCO-08 major groups, by the first digit of an ISCO code. */
 export const ISCO_MAJOR_GROUPS = [
