@@ -55,6 +55,13 @@ describe("supplier saves", () => {
     expect(await call(service, "inventory.getInventorySupplier", { id: saved.id })).toEqual(saved);
   });
 
+  it("take only active or inactive as a status, and read a missing one as active", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(save(service, { name: "Acme", status: "archived" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    expect((await save(service, { name: "Acme" })).status).toBe("active");
+    expect((await save(service, { name: "Beta", status: "inactive" })).status).toBe("inactive");
+  });
+
   it("store a tax ID that fails its country's check exactly as typed: the check only warns", async () => {
     const { service, path } = await freshBusinessFile();
     // Fabricated: a Greek ΑΦΜ with a wrong check digit, typed with its prefix and spaces.

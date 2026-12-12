@@ -17,7 +17,7 @@ import {
   z,
 } from "./common";
 import { avatarUpload } from "./files";
-import { STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
+import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import {
   ADDRESS_MAX,
@@ -32,9 +32,8 @@ import {
   TAX_IDENTITY_MAX,
 } from "../../../src/shared/field-limits";
 
-// Statuses/types are plain text columns and the handlers accept arbitrary
-// strings ("active" / "inactive" get special-cased) — bounded string, no enum.
-const boundedStatus = z.string().max(50).optional().nullable();
+// Items and suppliers are active or inactive (their isActive column).
+const activeStatus = z.enum(INVENTORY_ITEM_STATUSES.values).optional().nullable();
 
 const supplierContact = z
   .object({
@@ -74,7 +73,7 @@ const upsertInventorySupplier = z
     bankIban: z.string().max(SUPPLIER_MAX.bankIban).optional().nullable(),
     rating: quantity.optional().nullable(),
     notes: notesText.optional().nullable(),
-    status: boundedStatus,
+    status: activeStatus,
     contacts: z.array(supplierContact).max(1000).optional().nullable(),
   })
   .passthrough();
@@ -132,7 +131,7 @@ const upsertInventoryItem = z
     warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),
-    status: boundedStatus,
+    status: activeStatus,
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
   })
   .passthrough();
@@ -199,7 +198,7 @@ const reconcileStockCount = z
     id: idArg,
     countNumber: shortText.optional().nullable(),
     countType: z.string().max(50).optional().nullable(),
-    status: boundedStatus,
+    status: z.string().max(50).optional().nullable(),
     notes: notesText.optional().nullable(),
     // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),
@@ -210,7 +209,7 @@ const listSuppliers = z
   .object({
     q: shortText.optional().nullable(),
     limit: pageSize(500),
-    status: boundedStatus,
+    status: activeStatus,
   })
   .passthrough();
 
@@ -220,7 +219,7 @@ const listItems = z
     limit: pageSize(500),
     categoryId: optionalIdArg,
     supplierId: optionalIdArg,
-    status: boundedStatus,
+    status: activeStatus,
     lowStock: z.boolean().optional().nullable(),
   })
   .passthrough();

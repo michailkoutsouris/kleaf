@@ -26,7 +26,7 @@ import {
   type InventoryItem as Item,
   type InventoryStockMovement as Movement,
 } from "../local/schema";
-import { COUNT_DUE_DAYS } from "../../../src/shared/vocabularies";
+import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
 import { importLocationMatcher, optionalLocation, requireLocation, resolveLocation } from "./locations";
@@ -278,7 +278,7 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
   if (args.categoryId) items = items.filter((i) => i.categoryId === normalizePublicId(String(args.categoryId)));
   if (args.supplierId) items = items.filter((i) => i.primarySupplierId === normalizePublicId(String(args.supplierId)));
   if (args.status) {
-    const wantActive = args.status === "active";
+    const wantActive = isActiveStatus(args.status);
     items = items.filter((i) => (i.isActive !== false) === wantActive);
   }
   if (args.lowStock) {
@@ -359,7 +359,7 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     trackStock: args.trackStock !== false,
     allowNegativeStock: Boolean(args.allowNegativeStock),
     storageNotes: toOptionalString(args.notes),
-    isActive: (args.status ?? "active") === "active",
+    isActive: isActiveStatus(args.status),
     // An edit without a tracking mode keeps the item's.
     trackingMode: itemTrackingMode(args.trackingMode === undefined ? (existing ?? {}) : args),
     warrantyMonths:

@@ -349,6 +349,9 @@ export const INVENTORY_ITEM_STATUSES = defineEnum({
   inactive: { label: "Inactive", tone: "neutral" },
 });
 
+/** An item's or supplier's isActive column from its status; no status means active. */
+export const isActiveStatus = (status: EnumValue<typeof INVENTORY_ITEM_STATUSES> | null | undefined) => status !== "inactive";
+
 export const STOCK_MOVEMENT_TYPES = defineEnum({
   in: { label: "Stock In", tone: "neutral" },
   out: { label: "Stock Out", tone: "neutral" },

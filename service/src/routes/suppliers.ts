@@ -4,7 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
+import { isActiveStatus, SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { descriptorFor } from "../lib/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
@@ -122,7 +122,7 @@ export const listInventorySuppliers = defineHandler("inventory.listInventorySupp
   const limit = args.limit ?? 500;
   let suppliers = await liveSuppliers(db);
   if (args.status) {
-    const wantActive = args.status === "active";
+    const wantActive = isActiveStatus(args.status);
     suppliers = suppliers.filter((s) => (s.isActive !== false) === wantActive);
   }
   if (q) {
@@ -162,7 +162,7 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
     bankIban: toOptionalString(args.bankIban),
     rating: args.rating ?? null,
     notes: toOptionalString(args.notes),
-    isActive: args.status !== "inactive",
+    isActive: isActiveStatus(args.status),
   };
 }
 
