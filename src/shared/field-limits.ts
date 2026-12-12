@@ -115,7 +115,7 @@ export const TRACKING_CODE_MAX = 120;
 export const WARRANTY_MONTHS_MAX = 240;
 
 /** A price list's name, and its adjustment in percent (-100 is free, 1000 is eleven times the price). */
-export const PRICE_LIST_MAX = { name: 200, adjustment: { min: -100, max: 1000 } } as const;
+export const PRICE_LIST_MAX = { name: 200, adjustment: { min: -100, max: 1000 }, tierMinQuantity: 1 } as const;
 
 /** The most starter templates one search lists: more than the starter catalog holds, so a page can ask for them all. */
 export const TEMPLATE_LIST_MAX = 2000;

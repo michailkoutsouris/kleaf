@@ -2629,6 +2629,7 @@ export const el: Record<string, string> = {
   "Only delivery notes carry a delivery status": "Μόνο τα δελτία αποστολής έχουν κατάσταση παράδοσης",
   "Location is invalid": "Η τοποθεσία δεν είναι έγκυρη",
   "A tier price must be zero or more": "Η τιμή κλίμακας πρέπει να είναι μηδέν ή περισσότερο",
+  "A tier starts at quantity 1 or more": "Μια κλίμακα ξεκινά από ποσότητα 1 ή περισσότερο",
   "Item {{item}} has two tiers from quantity {{quantity}}": "Το είδος {{item}} έχει δύο κλίμακες από την ποσότητα {{quantity}}",
   "Only direct product catalog items can define components": "Συστατικά ορίζουν μόνο τα απλά προϊόντα του καταλόγου",
   "Bundle item quantity must be greater than zero": "Η ποσότητα του στοιχείου πακέτου πρέπει να είναι πάνω από μηδέν",

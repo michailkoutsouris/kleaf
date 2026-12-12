@@ -8,7 +8,8 @@ import type { RpcTable } from "../rpc-catalogue";
 const tier = z
   .object({
     catalogItemId: idArg,
-    minQuantity: quantity.optional(),
+    // A tier starts at quantity 1 or more; left out, at 1.
+    minQuantity: quantity.min(PRICE_LIST_MAX.tierMinQuantity, "A tier starts at quantity 1 or more").default(PRICE_LIST_MAX.tierMinQuantity),
     unitPrice: linePrice,
   });
 

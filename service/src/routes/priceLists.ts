@@ -116,7 +116,7 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
       const tiers = rawItems.map((item: any) => {
         const catalogItemId = normalizePublicId(String(item.catalogItemId ?? ""));
         if (!known.has(catalogItemId)) throw recordNotFound("product_service", catalogItemId);
-        const minQuantity = Math.max(1, Number(item.minQuantity) || 1);
+        const { minQuantity } = item;
         const unitPrice = money(item.unitPrice);
         if (!Number.isFinite(unitPrice) || unitPrice < 0) throw new HttpError(400, "A tier price must be zero or more");
         const key = `${catalogItemId}|${minQuantity}`;

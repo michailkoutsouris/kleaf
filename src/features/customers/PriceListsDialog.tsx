@@ -130,7 +130,7 @@ export function PriceListsDialog({
         notes: editor.notes.trim() || undefined,
         items: validTiers.map((r) => ({
           catalogItemId: r.catalogItemId,
-          minQuantity: Math.max(1, Number(r.minQuantity) || 1),
+          minQuantity: r.minQuantity.trim() === "" ? undefined : Number(r.minQuantity),
           unitPrice: Number(r.unitPrice),
         })),
       });
@@ -216,7 +216,7 @@ export function PriceListsDialog({
                           <FieldLabel htmlFor={`${uid}-pls-tier-qty-${index}`}>{t("From quantity")}</FieldLabel>
                           <NumberInput
                             id={`${uid}-pls-tier-qty-${index}`}
-                            min={1}
+                            min={PRICE_LIST_MAX.tierMinQuantity}
                             step="1"
                             value={row.minQuantity}
                             onChange={(e) => patchTier(index, { minQuantity: e.target.value })}

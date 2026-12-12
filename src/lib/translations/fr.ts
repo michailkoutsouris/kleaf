@@ -2630,6 +2630,7 @@ export const fr: Record<string, string> = {
   "Only delivery notes carry a delivery status": "Seuls les bons de livraison ont un statut de livraison",
   "Location is invalid": "L'emplacement n'est pas valide",
   "A tier price must be zero or more": "Un prix par palier doit être de zéro ou plus",
+  "A tier starts at quantity 1 or more": "Un palier commence à la quantité 1 ou plus",
   "Item {{item}} has two tiers from quantity {{quantity}}": "L'article {{item}} a deux paliers à partir de la quantité {{quantity}}",
   "Only direct product catalog items can define components": "Seuls les produits directs du catalogue peuvent avoir des composants",
   "Bundle item quantity must be greater than zero": "La quantité d'un élément du lot doit être supérieure à zéro",

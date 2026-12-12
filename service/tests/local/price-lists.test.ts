@@ -122,6 +122,10 @@ describe("price lists", () => {
         ],
       }),
     ).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/has two tiers from quantity/) });
+    // A tier starts at quantity 1: a lower one is refused, never raised to 1 behind the owner's back.
+    await expect(
+      saveList(service, { name: "Half", items: [{ catalogItemId: widget.id, minQuantity: 0.5, unitPrice: 5 }] }),
+    ).rejects.toMatchObject({ status: 400 });
     expect((await call(service, "priceLists.listPriceLists")).map((l: PriceList) => l.name)).toEqual(["Wholesale v2"]);
   });
 
