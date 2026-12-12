@@ -1860,14 +1860,11 @@ export const mutationReceipts = sqliteTable(
     id: pk(),
     clientMutationId: text().notNull(),
     operationName: text().notNull(),
-    requestHash: text(),
-    status: text().notNull().default("completed"),
-    claimedAt: integer(),
+    requestHash: text().notNull(),
     completedAt: integer(),
     result: text({ mode: "json" }),
   },
   (t) => [
-    index("mutation_receipts_org_cmid").on(t.clientMutationId),
     uniqueIndex("mutation_receipts_org_operation_cmid").on(
       t.operationName,
       t.clientMutationId,

@@ -94,7 +94,7 @@ describe("customer import", () => {
       ["create", "customer", "Anna Konstantinou", "desktop"],
     ]);
     const db = await inspect(path);
-    expect(db.all("SELECT count(*) AS n FROM mutation_receipts WHERE status = 'completed'")).toEqual([{ n: 1 }]);
+    expect(db.all("SELECT count(*) AS n FROM mutation_receipts")).toEqual([{ n: 1 }]);
   });
 
   it("imports nothing when any row fails the checks, and reports those rows", async () => {

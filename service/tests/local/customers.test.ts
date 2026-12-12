@@ -23,7 +23,7 @@ describe("customer saves", () => {
     expect(repeated).toEqual(first);
     const db = await inspect(path);
     expect(db.all("SELECT public_id FROM customers")).toEqual([{ public_id: first.publicId }]);
-    expect(db.all("SELECT status FROM mutation_receipts")).toEqual([{ status: "completed" }]);
+    expect(db.all("SELECT count(*) AS n FROM mutation_receipts")).toEqual([{ n: 1 }]);
   });
 
   it("return the row the window reads: the publicId as id, the day it was added as customer since", async () => {

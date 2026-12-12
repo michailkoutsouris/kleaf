@@ -416,8 +416,7 @@ later browser view are thin adapters over it. Its interface is
   can't be read: reading it as empty would forget the backup folder and the
   automatic backups to prune).
   Dispatch and the mutation contract: `INVALID_CHANGE_SOURCE`,
-  `READ_CANNOT_WRITE` (a read tried to write),
-  `MUTATION_IN_PROGRESS`, `RECEIPT_CLAIM_FAILED`, `RECEIPT_STATE_CONFLICT`.
+  `READ_CANNOT_WRITE` (a read tried to write).
   Adapters and agents: `NOT_FOUND` (an adapter route or operation that doesn't
   exist), `TOOL_NOT_FOUND` (an unknown agent tool), `CONNECTOR_UNSUPPORTED`
   (no local connector on this platform), `CONNECTOR_FOLDER_UNSAFE` (its folder

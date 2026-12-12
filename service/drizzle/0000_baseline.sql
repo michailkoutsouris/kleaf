@@ -620,14 +620,11 @@ CREATE TABLE `mutation_receipts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`client_mutation_id` text NOT NULL,
 	`operation_name` text NOT NULL,
-	`request_hash` text,
-	`status` text DEFAULT 'completed' NOT NULL,
-	`claimed_at` integer,
+	`request_hash` text NOT NULL,
 	`completed_at` integer,
 	`result` text
 );
 --> statement-breakpoint
-CREATE INDEX `mutation_receipts_org_cmid` ON `mutation_receipts` (`client_mutation_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `mutation_receipts_org_operation_cmid` ON `mutation_receipts` (`operation_name`,`client_mutation_id`);--> statement-breakpoint
 CREATE TABLE `notifications` (
 	`id` text PRIMARY KEY NOT NULL,

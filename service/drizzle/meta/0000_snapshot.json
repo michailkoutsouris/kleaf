@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c7fc7b7c-2e49-40b7-be5e-cf46b33ae3d2",
+  "id": "1be895f8-01bc-4955-8446-592aa4d434ab",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -4209,22 +4209,7 @@
           "name": "request_hash",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": "'completed'"
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "completed_at": {
@@ -4243,13 +4228,6 @@
         }
       },
       "indexes": {
-        "mutation_receipts_org_cmid": {
-          "name": "mutation_receipts_org_cmid",
-          "columns": [
-            "client_mutation_id"
-          ],
-          "isUnique": false
-        },
         "mutation_receipts_org_operation_cmid": {
           "name": "mutation_receipts_org_operation_cmid",
           "columns": [

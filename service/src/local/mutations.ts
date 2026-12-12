@@ -5,7 +5,6 @@ import { and, eq, sql } from "drizzle-orm";
 
 import { canonicalRequestHash } from "../lib/request-hash";
 import { RpcError } from "../lib/rpc-error";
-import { receiptReplay, type MutationReceiptClaim } from "../lib/sync";
 import type { LocalDb, LocalPool } from "./database";
 import { mutationReceipts } from "./schema";
 
@@ -26,85 +25,48 @@ export type MutationCtx = { pool: LocalPool; args: Record<string, any> };
  */
 export const NEXT_VERSION = sql<number>`"version" + 1`;
 
-async function claimMutationReceipt<T>(
-  tx: LocalDb,
-  { operation, mutationId, requestHash }: { operation: string; mutationId: string; requestHash: string },
-): Promise<MutationReceiptClaim<T>> {
-  const now = Date.now();
-  const inserted = await tx
-    .insert(mutationReceipts)
-    .values({
-      operationName: operation,
-      clientMutationId: mutationId,
-      requestHash,
-      status: "claimed",
-      claimedAt: now,
-    })
-    .onConflictDoNothing()
-    .returning({ id: mutationReceipts.id });
-  if (inserted[0]) return { kind: "claimed", receiptId: inserted[0].id };
-
-  const [existing] = await tx
-    .select({
-      requestHash: mutationReceipts.requestHash,
-      status: mutationReceipts.status,
-      result: mutationReceipts.result,
-    })
-    .from(mutationReceipts)
-    .where(
-      and(
-        eq(mutationReceipts.operationName, operation),
-        eq(mutationReceipts.clientMutationId, mutationId),
-      ),
-    )
-    .limit(1);
-  if (!existing) {
-    throw new RpcError({
-      status: 503,
-      code: "RECEIPT_CLAIM_FAILED",
-      message: "The mutation receipt could not be claimed.",
-    });
-  }
-  return receiptReplay<T>(existing, requestHash);
-}
-
 /**
- * A mutation boundary: receipt claim, domain writes and receipt completion
+ * A mutation boundary: the receipt lookup, the domain writes and the receipt
  * share one write transaction on the business file, so a failure leaves
  * nothing. The receipt is kept under the RPC's name and the call's
- * clientMutationId (dispatch refuses a write without one), keyed to a hash
- * of its arguments.
+ * clientMutationId (dispatch refuses a write without one), keyed to a hash of
+ * its arguments: the same call again returns the first result, the same id
+ * with other arguments is refused. With one writer at a time no other call
+ * runs between the lookup and the insert.
  */
 export async function runMutation<T>(
   { pool, args }: MutationCtx,
   mutate: (context: LocalMutationExecutionContext) => Promise<MutationResult<T>>,
 ): Promise<T> {
-  const operation = pool.operation ?? "";
-  const mutationId = String(args.clientMutationId ?? "").trim();
+  const operationName = pool.operation ?? "";
+  const clientMutationId = String(args.clientMutationId ?? "").trim();
   const requestHash = await canonicalRequestHash(args);
 
   return pool.transaction(async (tx) => {
-    const claim = await claimMutationReceipt<T>(tx, { operation, mutationId, requestHash });
-    if (claim.kind === "replay") return claim.result;
+    const [receipt] = await tx
+      .select({ requestHash: mutationReceipts.requestHash, result: mutationReceipts.result })
+      .from(mutationReceipts)
+      .where(and(eq(mutationReceipts.operationName, operationName), eq(mutationReceipts.clientMutationId, clientMutationId)))
+      .limit(1);
+    if (receipt) {
+      if (receipt.requestHash !== requestHash) {
+        throw new RpcError({
+          status: 409,
+          code: "IDEMPOTENCY_KEY_REUSED",
+          message: "This mutation ID was already used with different arguments.",
+        });
+      }
+      return receipt.result as T;
+    }
 
     const outcome = await mutate({ tx, expectedVersion: args.expectedVersion ?? undefined });
-    const completedAt = Date.now();
-    const completed = await tx
-      .update(mutationReceipts)
-      .set({
-        status: "completed",
-        result: outcome.result ?? null,
-        completedAt,
-      })
-      .where(and(eq(mutationReceipts.id, claim.receiptId), eq(mutationReceipts.status, "claimed")))
-      .returning({ id: mutationReceipts.id });
-    if (!completed[0]) {
-      throw new RpcError({
-        status: 409,
-        code: "RECEIPT_STATE_CONFLICT",
-        message: "The mutation receipt is no longer claimable.",
-      });
-    }
+    await tx.insert(mutationReceipts).values({
+      operationName,
+      clientMutationId,
+      requestHash,
+      result: outcome.result ?? null,
+      completedAt: Date.now(),
+    });
     return outcome.result;
   });
 }
