@@ -23,11 +23,13 @@ const metrics = (overrides: PageData["metrics"] = {}): PageData["metrics"] => ({
   ...overrides,
 });
 
+type Reminders = RpcFixture<"reminders.listReminders">["reminders"];
+
 /** The local service: the dashboard's bills and figures. */
-const serve = (pageMetrics = metrics(), bills: PageData["bills"] = []) =>
+const serve = (pageMetrics = metrics(), bills: PageData["bills"] = [], sales = [sale("2026-11-30", 120), sale("2026-12-01", 45)], reminders: Reminders = []) =>
   serveRpc({
-    "pageData.getDashboardPageData": { bills, sales: [sale("2026-11-30", 120), sale("2026-12-01", 45)], metrics: pageMetrics },
-    "reminders.listReminders": { reminders: [], counts: { total: 0, warning: 0 } },
+    "pageData.getDashboardPageData": { bills, sales, metrics: pageMetrics },
+    "reminders.listReminders": { reminders, counts: { total: reminders.length, warning: 0 } },
   });
 
 /** The dashboard of a business in pounds. */
@@ -98,5 +100,17 @@ describe("the dashboard's outstanding payments", () => {
     serve(metrics({ unpaidAmounts: [{ currency: "GBP", amount: 10 }] }), [bill("POR-1", 10, "GBP")]);
     renderDashboard();
     await expect(tile("Outstanding payments")).resolves.toHaveAttribute("href", "/operations/suppliers-orders?tab=expenses");
+  });
+});
+
+describe("a business with no sales or bills yet", () => {
+  it("still shows what needs attention beside the empty sales figures", async () => {
+    const lowStock: Reminders = [
+      { id: "low_stock:ITM-OIL00001", category: "low_stock", severity: "warning", title: "Oil 5W30", entityId: "ITM-OIL00001", link: { to: "inventory", id: "ITM-OIL00001" } },
+    ];
+    serve(metrics(), [], [], lowStock);
+    renderDashboard();
+    expect(await screen.findByText("No data")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Oil 5W30/ })).toBeInTheDocument();
   });
 });

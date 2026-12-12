@@ -209,6 +209,8 @@ const DashboardPage = () => {
             description={formatDate(businessTodayDate(timeZone), DAY_HEADING)}
           />
 
+          <NeedsAttentionCard />
+
           {!hasAnyData ? (
             <ZeroState
               icon={<StaticModuleIcon module="sales" />}
@@ -234,8 +236,6 @@ const DashboardPage = () => {
             />
           ) : (
             <>
-              <NeedsAttentionCard />
-
               <div className="kleaf-metric-grid">
                 <MetricTile
                   variant="hero"
