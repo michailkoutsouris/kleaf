@@ -26,7 +26,8 @@ function customerResponse(row: Customer) {
     customerType: row.customerType ?? CUSTOMER_DEFAULTS.customerType,
     avatarUrl: fileUrl(row.avatarKey),
     // Not recorded: the day the customer was added.
-    customerSince: row.customerSince ?? new Date(row.createdAt).toISOString(),
+    // A customer is one since the record was made.
+    customerSince: new Date(row.createdAt).toISOString(),
     totalPurchases: row.totalPurchases ?? 0,
     totalVisits: row.totalVisits ?? 0,
     averagePurchaseValue: row.averagePurchaseValue ?? 0,

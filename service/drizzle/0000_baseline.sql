@@ -220,7 +220,6 @@ CREATE TABLE `customers` (
 	`city` text,
 	`postal_code` text,
 	`country` text,
-	`customer_since` text,
 	`last_purchase_date` text,
 	`total_purchases` real,
 	`total_visits` real,
@@ -273,7 +272,6 @@ CREATE TABLE `inventory_categories` (
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`name` text NOT NULL,
-	`slug` text,
 	`description` text,
 	`parent_category_id` text,
 	`sort_order` integer
@@ -319,7 +317,6 @@ CREATE TABLE `inventory_items` (
 	`selling_price` real,
 	`wholesale_price` real,
 	`current_stock` real,
-	`reserved_stock` real,
 	`minimum_stock` real,
 	`reorder_quantity` real,
 	`warehouse_location` text,
@@ -414,7 +411,6 @@ CREATE TABLE `inventory_stock_counts` (
 	`count_type` text,
 	`location_id` text,
 	`status` text,
-	`scheduled_at` integer,
 	`completed_at` integer,
 	`notes` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
@@ -782,7 +778,6 @@ CREATE TABLE `product_service_templates` (
 	`item_type` text,
 	`vat_rate` real,
 	`unit_label` text,
-	`is_custom` integer,
 	`description` text,
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL
@@ -1216,7 +1211,6 @@ CREATE TABLE `vehicle_sales_listings` (
 	`acquisition_cost` real,
 	`acquisition_date` text,
 	`acquisition_source` text,
-	`trade_in_vehicle_id` text,
 	`asking_price` real,
 	`minimum_price` real,
 	`listing_status` text NOT NULL,

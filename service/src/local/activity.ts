@@ -233,7 +233,6 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "repair_orders", column: "vehicle_id", label: "Repair order" },
       { table: "service_appointments", column: "vehicle_id", label: "Appointment" },
       { table: "vehicle_sales_listings", column: "vehicle_id", label: "Vehicle sale" },
-      { table: "vehicle_sales_listings", column: "trade_in_vehicle_id", label: "Trade-in" },
       { table: "rental_agreements", column: "vehicle_id", label: "Rental" },
     ],
     cascadeRefs: [],

@@ -219,7 +219,6 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
     vatRate: money(mt.vatRate, defaultTaxRate((await readSettings(db)).tax)),
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
     description: toOptionalString(mt.description),
-    isCustom: true,
     ...createStamp(now),
   }).returning();
   return saved!;

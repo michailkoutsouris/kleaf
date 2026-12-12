@@ -22,7 +22,7 @@ type CalendarSourceRow = typeof calendarSources.$inferSelect;
 /** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
 type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
 /** What an operation event is, as an English key the window words (service/tests/blocker-labels.test.ts checks each is translated). */
-export const CALENDAR_EVENT_LABELS = ["Customer since", "Last purchase", "Sale", "Register closure", "Booking", "Appointment", "Rental", "Acquired", "Listed", "Sold"] as const;
+export const CALENDAR_EVENT_LABELS = ["Last purchase", "Sale", "Register closure", "Booking", "Appointment", "Rental", "Acquired", "Listed", "Sold"] as const;
 
 type CalendarEventProjection = {
   id: string; calendarId: CalendarId; title: string; start: string; end?: string; allDay: boolean;
@@ -182,7 +182,6 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
 
   for (const customer of customerRows.filter(activeRow)) {
     const link: Link = { to: "customer", id: customer.publicId };
-    pushEvent(events, { id: `customer:${customer.publicId}:since`, calendarId: "customers", label: "Customer since", title: customerDisplayName(customer), start: customer.customerSince ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", link, status: customer.customerSegment ?? undefined });
     pushEvent(events, { id: `customer:${customer.publicId}:last-purchase`, calendarId: "customers", label: "Last purchase", title: customerDisplayName(customer), start: customer.lastPurchaseDate ?? "", allDay: true, editable: false, source: "operation", recordId: customer.publicId, recordTable: "customers", link, status: customer.customerSegment ?? undefined, amount: customer.totalPurchases ?? undefined });
   }
   const customerByPublicId = new Map(customerRows.map((c) => [c.publicId, c] as const));

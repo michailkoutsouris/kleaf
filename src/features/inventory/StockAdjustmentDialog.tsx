@@ -192,17 +192,7 @@ const StockAdjustmentDialog = ({
               items={[
                 {
                   label: t("Current Stock"),
-                  value: (
-                    <>
-                      {formatQuantity(item.currentStock, item.unit)}
-                      {(item.reservedStock ?? 0) > 0 ? (
-                        <span className="font-body text-xs font-normal text-muted-foreground">
-                          {" "}
-                          ({t("{{count}} reserved", { count: item.reservedStock })})
-                        </span>
-                      ) : null}
-                    </>
-                  ),
+                  value: formatQuantity(item.currentStock, item.unit),
                 },
                 {
                   label: t("New stock"),

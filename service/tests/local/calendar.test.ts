@@ -64,20 +64,22 @@ describe("custom events", () => {
 });
 
 describe("the projection of other modules", () => {
-  it("shows a customer's first and last purchase dates on the Customers calendar", async () => {
+  it("shows a customer's last purchase date on the Customers calendar", async () => {
     const { service, path } = await freshBusinessFile();
     const customer = (await write(service, "customers.upsertCustomer", { fullName: "Jane Doe", country: "GR" })) as {
       publicId: string;
     };
+    // A customer with no purchase has no day on the calendar.
+    expect((await page(service)).events.filter((e) => e.recordId === customer.publicId)).toEqual([]);
     // Customer sales keep this date; here it is set directly.
-    (await inspect(path, { writable: true })).run("UPDATE customers SET customer_since = '2026-05-02'");
+    (await inspect(path, { writable: true })).run("UPDATE customers SET last_purchase_date = '2026-05-02'");
 
     const data = await page(service);
     expect(data.events.filter((e) => e.recordId === customer.publicId)).toEqual([
       expect.objectContaining({
-        id: `customer:${customer.publicId}:since`,
+        id: `customer:${customer.publicId}:last-purchase`,
         calendarId: "customers",
-        label: "Customer since",
+        label: "Last purchase",
         title: "Jane Doe",
         link: { to: "customer", id: customer.publicId },
         start: "2026-05-02",

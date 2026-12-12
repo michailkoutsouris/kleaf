@@ -546,12 +546,6 @@ const InventoryItemDialog = ({
                     {item.currentStock} {formatUnitLabel(item.unit)}
                   </Figure>
                 </LabelValue>
-                {(item.reservedStock ?? 0) > 0 ? (
-                  <>
-                    {" "}
-                    ({t("{{count}} reserved", { count: item.reservedStock ?? 0 })})
-                  </>
-                ) : null}
               </p>
               <FieldHint>{t("Use stock adjustment to modify current stock levels")}</FieldHint>
             </div>

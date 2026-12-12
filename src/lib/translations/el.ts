@@ -2674,8 +2674,6 @@ export const el: Record<string, string> = {
   "Notifications, {{count}} unread|one": "Ειδοποιήσεις, {{count}} μη αναγνωσμένη",
   "{{count}} tiers": "{{count}} κλίμακες",
   "Duration of {{name}} in minutes": "Διάρκεια {{name}} σε λεπτά",
-  "{{count}} reserved": "{{count}} δεσμευμένα",
-  "{{count}} reserved|one": "{{count}} δεσμευμένο",
   "On demand": "Κατ' απαίτηση",
   "Status: {{status}}": "Κατάσταση: {{status}}",
   "Record: {{id}}": "Εγγραφή: {{id}}",

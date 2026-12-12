@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cb30b53f-0104-4345-bfe4-4db1adeb2bac",
+  "id": "4f3c6e72-8e3d-4c16-8e5e-5ff2efc71d65",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -1507,13 +1507,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "customer_since": {
-          "name": "customer_since",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "last_purchase_date": {
           "name": "last_purchase_date",
           "type": "text",
@@ -1869,13 +1862,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "description": {
           "name": "description",
           "type": "text",
@@ -2168,13 +2154,6 @@
         },
         "current_stock": {
           "name": "current_stock",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "reserved_stock": {
-          "name": "reserved_stock",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -2809,13 +2788,6 @@
         "status": {
           "name": "status",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "scheduled_at": {
-          "name": "scheduled_at",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -5285,13 +5257,6 @@
         "unit_label": {
           "name": "unit_label",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "is_custom": {
-          "name": "is_custom",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -8227,13 +8192,6 @@
         },
         "acquisition_source": {
           "name": "acquisition_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "trade_in_vehicle_id": {
-          "name": "trade_in_vehicle_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

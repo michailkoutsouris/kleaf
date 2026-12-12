@@ -90,7 +90,7 @@ const CALENDAR_DATA: CalendarPageData = {
     {
       id: "customer:CUS-001",
       calendarId: "customers",
-      title: "Customer since: Anna",
+      title: "Last purchase: Anna",
       start: "2026-05-02",
       allDay: true,
       editable: false,
@@ -157,7 +157,7 @@ describe("/operations/calendar", () => {
     expect(await screen.findByText("Showing 2 of 3 events · Upcoming: 2")).toBeInTheDocument();
     expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
     expect(screen.getByText("Team planning")).toBeInTheDocument();
-    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+    expect(screen.queryByText("Last purchase: Anna")).not.toBeInTheDocument();
   });
 
   it("filters rendered events from calendar checkboxes and search", async () => {
@@ -180,7 +180,7 @@ describe("/operations/calendar", () => {
     await user.type(screen.getByPlaceholderText("Search events"), "office");
 
     await waitFor(() => expect(screen.getByText("Team planning")).toBeInTheDocument());
-    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+    expect(screen.queryByText("Last purchase: Anna")).not.toBeInTheDocument();
   });
 
   it("starts the week on the format locale's first day and formats in that locale", async () => {
@@ -229,7 +229,7 @@ describe("/operations/calendar", () => {
     act(() => refreshAfterChange("records"));
 
     expect(await screen.findByText("Lift inspection")).toBeInTheDocument();
-    expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
+    expect(screen.queryByText("Last purchase: Anna")).not.toBeInTheDocument();
   });
 
   it("keeps the last range's events under the stale-data notice when a new range fails", async () => {

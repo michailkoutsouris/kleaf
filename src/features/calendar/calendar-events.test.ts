@@ -45,7 +45,7 @@ const events: CalendarEventRecord[] = [
   {
     id: "customer:CUS-001",
     calendarId: "customers",
-    title: "Customer since: Anna",
+    title: "Last purchase: Anna",
     start: "2026-05-02",
     allDay: true,
     editable: false,

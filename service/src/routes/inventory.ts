@@ -170,7 +170,6 @@ function itemBase(
     sellingPrice: item.sellingPrice ?? undefined,
     wholesalePrice: item.wholesalePrice ?? undefined,
     currentStock,
-    reservedStock: Number(item.reservedStock ?? 0),
     minimumStock: Number(item.minimumStock ?? 0),
     reorderQuantity: Number(item.reorderQuantity ?? 1),
     primarySupplierId: sup?.publicId ?? undefined,
@@ -308,7 +307,6 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     sellingPrice: args.sellingPrice === undefined ? null : (args.sellingPrice ?? 0),
     wholesalePrice: args.wholesalePrice === undefined ? null : (args.wholesalePrice ?? 0),
     currentStock: args.currentStock ?? 0,
-    reservedStock: 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
     warehouseLocation: toOptionalString(args.warehouseLocation),
@@ -577,10 +575,10 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       const notes = toOptionalString(args.notes);
       const outMovementId = allocatePublicId(tx, "inventoryStockMovements");
       // A destination without the item gets a copy of it, minus what belongs to the source's place
-      // (bin, storage notes, reserved stock), holding what the transfer brings.
+      // (bin, storage notes), holding what the transfer brings.
       const {
         id: _id, publicId: _publicId, createdAt: _createdAt, updatedAt: _updatedAt, version: _version, deletedAt: _deletedAt,
-        warehouseLocation: _bin, notes: _notes, reservedStock: _reserved, ...copy
+        warehouseLocation: _bin, notes: _notes, ...copy
       } = source;
       const now = Date.now();
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
@@ -658,7 +656,6 @@ async function mapStockCount(db: Db, count: Count) {
     countType: count.countType ?? undefined,
     status: count.status ?? undefined,
     locationId: count.locationId ?? undefined,
-    scheduledAt: count.scheduledAt ? iso(count.scheduledAt) : undefined,
     completedAt: count.completedAt ? iso(count.completedAt) : undefined,
     notes: count.notes ?? undefined,
     createdAt: iso(count.createdAt),

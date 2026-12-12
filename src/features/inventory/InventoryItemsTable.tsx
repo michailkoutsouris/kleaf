@@ -135,12 +135,6 @@ const InventoryItemsTable = ({
               <DataTableNumericText>
                 {formatQuantity(item.currentStock, item.unit)}
               </DataTableNumericText>
-              {(item.reservedStock ?? 0) > 0 ? (
-                <span className="text-xs text-muted-foreground">
-                  {" "}
-                  ({t("{{count}} reserved", { count: item.reservedStock })})
-                </span>
-              ) : null}
             </div>
           );
         },
