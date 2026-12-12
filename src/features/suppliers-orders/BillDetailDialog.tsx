@@ -17,6 +17,7 @@ import type { Bill } from "./purchase-orders-storage";
 import { OrderHistory, OrderLines, useOrderDetail } from "./order-detail";
 import { Figure } from "@/components/ui/figure";
 import { isEnumValue } from "@/shared/vocabulary";
+import { owed } from "@/shared/balances";
 import { PAYMENT_STATUSES } from "@/shared/vocabularies";
 
 // The fields whose changes make the payment history.
@@ -50,7 +51,7 @@ export function BillDetailDialog({
 
   if (!view) return null;
 
-  const remaining = Math.max(0, view.amount - view.paidAmount);
+  const remaining = owed(view.amount, view.paidAmount, view.status);
   const code = String(view.id);
 
   return (

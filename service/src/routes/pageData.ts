@@ -6,7 +6,7 @@ import { DATE_RE, dueThisWeek } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney as r2 } from "../../../src/shared/tax-engine";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
-import { owed, totalsByCurrency } from "../local/balances";
+import { owed, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
 import { listCatalogItems } from "./catalog";

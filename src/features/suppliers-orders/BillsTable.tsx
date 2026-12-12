@@ -26,6 +26,7 @@ import { dateValueOf, formatDate, formatMoney, useDisplayMemo } from "@/lib/form
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill } from "./purchase-orders-storage";
+import { owed } from "@/shared/balances";
 import type { InventorySupplier } from "./suppliers-storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
 
@@ -116,7 +117,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
             PAYMENT_STATUS.label(bill.status),
             formatDateLabel(bill.date),
           ],
-          searchAmounts: (bill) => [bill.amount, bill.paidAmount, Math.max(0, bill.amount - bill.paidAmount)],
+          searchAmounts: (bill) => [bill.amount, bill.paidAmount, owed(bill.amount, bill.paidAmount, bill.status)],
         },
         enableHiding: false,
       },
@@ -181,10 +182,10 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
       },
       {
         id: "remaining",
-        accessorFn: (bill) => Math.max(0, bill.amount - bill.paidAmount),
+        accessorFn: (bill) => owed(bill.amount, bill.paidAmount, bill.status),
         cell: ({ row }) => (
           <DataTableAmountText>
-            {formatMoney(Math.max(0, row.original.amount - row.original.paidAmount), organizationCurrency)}
+            {formatMoney(owed(row.original.amount, row.original.paidAmount, row.original.status), organizationCurrency)}
           </DataTableAmountText>
         ),
         meta: { label: t("Remaining"), align: "right" },

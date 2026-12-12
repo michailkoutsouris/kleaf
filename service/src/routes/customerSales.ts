@@ -29,6 +29,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
+import { paidAmountFor } from "../../../src/shared/balances";
 import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
@@ -365,8 +366,7 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
   const prepared = await prepareSaleItems(tx, Array.isArray(args.items) ? args.items : [], customer);
   // Receivables: fully paid by default; a partial payment is clamped to [0, total].
   const paymentStatus: PaymentStatus = isEnumValue(PAYMENT_STATUSES, args.paymentStatus) ? args.paymentStatus : "paid";
-  const paidAmount =
-    paymentStatus === "paid" ? prepared.total : paymentStatus === "unpaid" ? 0 : Math.max(0, Math.min(prepared.total, money(args.paidAmount)));
+  const paidAmount = paidAmountFor(paymentStatus, prepared.total, args.paidAmount);
   const fields: SaleFields = {
     customerId: customer?.publicId,
     saleDate: String(args.date),

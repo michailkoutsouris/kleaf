@@ -13,7 +13,7 @@ import { customers, customerSales, roundTo } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { agingBucketOf } from "../../../src/shared/vocabularies";
-import { daysOpen, saleBalance, totalsByCurrency } from "../local/balances";
+import { daysOpen, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
 import { findLive } from "../local/entity-store";
 

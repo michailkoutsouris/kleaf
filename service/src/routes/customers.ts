@@ -16,7 +16,7 @@ import { requireTaxGroup } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/tax-engine";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
-import { saleBalance } from "../local/balances";
+import { saleBalance } from "../../../src/shared/balances";
 import { toOptionalPhone } from "../lib/normalize";
 
 /** A customer as every read, save and page returns it: the publicId is its id, with the window's defaults. */

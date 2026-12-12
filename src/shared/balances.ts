@@ -1,8 +1,25 @@
-// What customers owe the business and what it owes its suppliers: the open
-// balance of a sale or bill, when a sale is overdue, and per-currency totals.
-// Receivables, reminders, the credit check and the dashboard all use these.
-import { agingBucketOf } from "../../../src/shared/vocabularies";
-import { roundTo } from "./schema";
+// What customers owe the business and what it owes its suppliers: what a
+// payment status leaves paid, the open balance of a sale or bill, when a sale
+// is overdue, and per-currency totals. The service's saves, receivables,
+// reminders, credit check and dashboard, and the window's tables, use these.
+import { roundMoney } from "./tax-engine";
+import { agingBucketOf } from "./vocabularies";
+
+const amountOf = (value: unknown, fallback = 0) => {
+  const number = Number(value);
+  return roundMoney(Number.isFinite(number) ? number : fallback);
+};
+
+/**
+ * What a document of `total` has been paid under its payment status: all of
+ * it once paid, nothing while unpaid, and while partly paid the `requested`
+ * amount (`fallback` when it is no number) held between 0 and the total.
+ */
+export function paidAmountFor(paymentStatus: string, total: number, requested: unknown, fallback = 0): number {
+  if (paymentStatus === "paid") return amountOf(total);
+  if (paymentStatus === "unpaid") return 0;
+  return Math.max(0, Math.min(amountOf(total), amountOf(requested, fallback)));
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -13,7 +30,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export function owed(total: number | null, paidAmount: number | null, paymentStatus: string): number {
   if (paymentStatus === "paid") return 0;
   const paid = paymentStatus === "partial" ? Number(paidAmount ?? 0) : 0;
-  return roundTo(Math.max(0, Number(total ?? 0) - paid), 2);
+  return roundMoney(Math.max(0, Number(total ?? 0) - paid));
 }
 
 type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: string | null; deletedAt: number | null };
@@ -45,7 +62,7 @@ export function totalsByCurrency(rows: Array<{ currency: string | null; amount: 
     totals.set(currency, (totals.get(currency) ?? 0) + row.amount);
   }
   return [...totals]
-    .map(([currency, amount]) => ({ currency, amount: roundTo(amount, 2) }))
+    .map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }))
     .filter(({ amount }) => amount > 0)
     .sort((a, b) => String(a.currency).localeCompare(String(b.currency)));
 }

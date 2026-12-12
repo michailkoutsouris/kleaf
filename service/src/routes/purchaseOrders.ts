@@ -5,6 +5,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { LineTax } from "../../../src/shared/tax-engine";
+import { paidAmountFor } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
@@ -46,17 +47,6 @@ const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
 
 /** A stored or sent payment status; none (or an unknown one) is unpaid. */
 const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
-function computePaidAmount(
-  status: PaymentStatus,
-  totalAmount: number,
-  nextPaid: number | null | undefined,
-  fallback = 0,
-) {
-  if (status === "paid") return money(totalAmount, totalAmount);
-  if (status === "unpaid") return 0;
-  const normalized = money(nextPaid, fallback);
-  return Math.max(0, Math.min(money(totalAmount, 0), normalized));
-}
 
 async function mapOrderItem(db: Db, item: OrderItem) {
   const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
@@ -317,7 +307,7 @@ export const listExpenses = async ({ db }: { db: Db }) => {
           amount,
           // An expense that names no currency is in the business currency (as in the accountant export).
           currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
-          paidAmount: computePaidAmount(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
+          paidAmount: paidAmountFor(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
           status: ps,
           date: o.orderDate ?? isoDate(o.createdAt),
           createdAt: o.createdAt,
@@ -415,7 +405,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     subtotal: totals.subtotal,
     taxAmount: totals.taxAmount,
     totalAmount: total,
-    paidAmount: computePaidAmount(paymentStatus, total, input.paidAmount),
+    paidAmount: paidAmountFor(paymentStatus, total, input.paidAmount),
   });
   await logEntityActivity(ctx, { action: "create", entityType: "purchase_order", before: null, after: created });
   return created;
@@ -516,7 +506,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
       }
       const nextTotal = money(Number(set.totalAmount ?? existing.totalAmount ?? 0), 0);
       if (args.status != null) await assertOrderStatusChange(tx, existing, String(args.status), nextTotal);
-      set.paidAmount = computePaidAmount(
+      set.paidAmount = paidAmountFor(
         nextPaymentStatus,
         nextTotal,
         args.paidAmount,

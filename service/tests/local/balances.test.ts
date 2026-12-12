@@ -1,7 +1,7 @@
-// The one rule for what a sale or bill still owes, and when a sale is overdue.
+// The one rule for what a sale or bill has paid and still owes, and when a sale is overdue.
 import { describe, expect, it } from "vitest";
 
-import { billBalance, isOverdue, saleBalance, totalsByCurrency } from "../../src/local/balances";
+import { billBalance, isOverdue, paidAmountFor, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 
 describe("balances", () => {
   it("counts a paid amount only on a partly paid document", () => {
@@ -13,6 +13,15 @@ describe("balances", () => {
     const bill = { totalAmount: 50, paidAmount: 0, deletedAt: null };
     expect(billBalance({ ...bill, paymentStatus: null })).toBe(50);
     expect(billBalance({ ...bill, paymentStatus: "unpaid", status: "cancelled" })).toBe(0);
+  });
+
+  it("pays all of a paid document, none of an unpaid one, and holds a part payment inside the total", () => {
+    expect(paidAmountFor("paid", 80.004, 5)).toBe(80);
+    expect(paidAmountFor("unpaid", 80, 5)).toBe(0);
+    expect(paidAmountFor("partial", 80, 30)).toBe(30);
+    expect(paidAmountFor("partial", 80, 300)).toBe(80);
+    expect(paidAmountFor("partial", 80, -3)).toBe(0);
+    expect(paidAmountFor("partial", 80, undefined, 12)).toBe(12);
   });
 
   it("is overdue after 30 days, like the aging buckets", () => {

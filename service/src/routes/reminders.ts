@@ -22,7 +22,7 @@ import type { Link } from "../../../src/shared/links";
 import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isLowStock } from "../local/stock";
-import { billBalance, isOverdue, saleBalance } from "../local/balances";
+import { billBalance, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
 export interface Reminder extends AttentionFacts {

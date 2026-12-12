@@ -495,8 +495,9 @@ later browser view are thin adapters over it. Its interface is
   (customers: a save, an import row, a converted lead), `createPurchaseOrder`
   (purchaseOrders: the order form, replenishment drafts and a posted
   recurring expense, which alone may have no supplier), `moveStock` (stock).
-- Balances: what a sale or bill still owes is `saleBalance` / `billBalance`
-  (`src/local/balances.ts`): nothing once paid, all of it while unpaid, the
+- Balances: what a save records as paid is `paidAmountFor`, and what a sale or
+  bill still owes is `owed` / `saleBalance` / `billBalance` (`src/shared/balances.ts`,
+  which the window's tables read too): nothing once paid, all of it while unpaid, the
   rest while partly paid. A sale is overdue once it leaves the current aging
   bucket (`isOverdue`, over 30 days), and money across documents is summed
   with `totalsByCurrency`, never across currencies.

@@ -37,6 +37,7 @@ import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/features/customers/customer-ui";
 import { useBusinessCurrency } from "@/context/BusinessContext";
+import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
 
 
@@ -227,15 +228,15 @@ const CustomerSalesReport = ({
         accessorFn: (sale) => Number(sale.amount) || 0,
         cell: ({ row }) => {
           const sale = row.original;
-          const owed = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
+          const open = sale.paymentStatus === "unpaid" || sale.paymentStatus === "partial";
           return (
             // Only a sale that is still owed carries a badge: paid is the rule.
             <div className="flex items-center justify-end gap-2">
-              {owed ? (
+              {open ? (
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : labelValue(t("Outstanding"), formatAmount(Math.max(0, Number(sale.amount) - Number(sale.paidAmount ?? 0))))}
+                    : labelValue(t("Outstanding"), formatAmount(owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? "paid")))}
                 </Badge>
               ) : null}
               <DataTableAmountText>{formatAmount(sale.amount)}</DataTableAmountText>
