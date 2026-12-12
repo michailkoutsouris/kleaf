@@ -54,7 +54,7 @@ export const readSeries = (row: Row) =>
  * the row keeps the version each one was last written at under
  * `data.sectionVersions`; a section never written counts as 0.
  */
-export const GENERAL_SECTION = "general";
+const GENERAL_SECTION = "general";
 const SECTION_VERSIONS = "sectionVersions";
 
 type SettingsData = Record<string, unknown>;
