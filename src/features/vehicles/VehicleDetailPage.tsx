@@ -3,7 +3,7 @@ import { MODULES, recordPath } from "@/lib/modules";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
-import { ServicePageShell } from "@/components/ServicePageShell";
+import { pageState, ServicePageShell } from "@/components/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,7 +53,8 @@ const VehicleDetailPage = () => {
   const { id: vehicleId } = useParams();
   const navigate = useNavigate();
 
-  const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
+  const pageRead = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
+  const pageData = pageRead.data;
   // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
   const data = pageData;
 
@@ -126,13 +127,12 @@ const VehicleDetailPage = () => {
   );
 
   if (!vehicle) {
-    const missing = data !== undefined;
     return (
       <ServicePageShell
         title={t("Vehicles")}
         breadcrumbs={breadcrumbs}
-        state={isPending ? "loading" : missing ? "ready" : "error"}
-        onRetry={() => void refetch()}
+        state={pageState(pageRead)}
+        onRetry={() => void pageRead.refetch()}
       >
         <ZeroState
           icon={<FileMagnifyingGlassIcon />}

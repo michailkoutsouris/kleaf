@@ -12,7 +12,7 @@ import {
   CustomerSegmentBadge,
   CUSTOMER_TYPE,
 } from "./customer-ui";
-import { ServicePageShell } from "@/components/ServicePageShell";
+import { pageState, ServicePageShell } from "@/components/ServicePageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,16 +40,11 @@ const CustomerDetailPage = () => {
   const parsedCustomerId = customerId?.trim() ?? "";
   const hasValidCustomerId = parsedCustomerId.length > 0;
 
-  const { data: customer, isPending: customerInitialLoading } = useCustomer(parsedCustomerId, {
-    enabled: hasValidCustomerId,
-  });
-  const { data: salesData, isPending: customerSalesInitialLoading } = useCustomerSales(parsedCustomerId, {
-    enabled: hasValidCustomerId,
-  });
+  const customerRead = useCustomer(parsedCustomerId, { enabled: hasValidCustomerId });
+  const salesRead = useCustomerSales(parsedCustomerId, { enabled: hasValidCustomerId });
+  const { data: customer } = customerRead;
+  const { data: salesData } = salesRead;
   const sales = useMemo(() => salesData ?? [], [salesData]);
-  const isLoading =
-    hasValidCustomerId &&
-    (customerInitialLoading || customerSalesInitialLoading);
   const hasResolvedCustomerDetail = customer !== undefined && salesData !== undefined;
 
   const chartData = useDisplayMemo(() => {
@@ -169,7 +164,11 @@ const CustomerDetailPage = () => {
             />
           ) : undefined
         }
-        state={isLoading ? "loading" : "ready"}
+        state={pageState(customerRead, salesRead)}
+        onRetry={() => {
+          void customerRead.refetch();
+          void salesRead.refetch();
+        }}
         metrics={
           customer ? (
             <div className="kleaf-metric-grid">

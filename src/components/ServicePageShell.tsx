@@ -18,10 +18,23 @@ import { cn } from "@/lib/utils";
    • A DETAIL page also passes `breadcrumbs` (`<Breadcrumbs>`): the head
      shows the trail and the record's heading stays in the page, with
      `media` (its avatar) beside it and `description` (`<DetailFacts>`,
-     one line of key facts) under it. A record that is not there is a
-     `ZeroState` in the content, not an error.
+     one line of key facts) under it. Its `state` is `pageState(reads)`:
+     loading while a read is pending, error (with `onRetry`) when one
+     failed with nothing cached, ready otherwise; a record that is not
+     there (the read succeeded without it) is a `ZeroState` in the
+     content, not an error.
    • A page and its content share a centered width limit in the panel.
      `width="narrow"` is available for short, text-focused pages. */
+
+type PageState = "ready" | "loading" | "error";
+
+/** What a page shows for its reads (useRpcQuery results): a failure without data, then a first load, else the page. */
+export const pageState = (...reads: { data: unknown; isPending: boolean; isError: boolean }[]): PageState =>
+  reads.some((read) => read.data === undefined && read.isError)
+    ? "error"
+    : reads.some((read) => read.data === undefined && read.isPending)
+      ? "loading"
+      : "ready";
 
 interface ServicePageShellProps {
   title: ReactNode;
@@ -37,7 +50,7 @@ interface ServicePageShellProps {
   badge?: ReactNode;
   metrics?: ReactNode;
   /** The first load is running, or it failed: shown instead of the metrics and the content. */
-  state?: "ready" | "loading" | "error";
+  state?: PageState;
   /** The page's own loading shape, when it is not a list or a detail page. */
   skeleton?: ReactNode;
   onRetry?: () => void;

@@ -4,7 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarBlankIcon, ClipboardTextIcon, CoinsIcon, PencilIcon, ShoppingCartIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
-import { ServicePageShell } from "@/components/ServicePageShell";
+import { pageState, ServicePageShell } from "@/components/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
@@ -54,12 +54,8 @@ const SupplierDetailPage = () => {
   const parsedSupplierId = supplierId?.trim() ?? "";
   const hasValidSupplierId = parsedSupplierId.length > 0;
 
-  const { data: supplierQueryData, isPending: supplierInitialLoading } =
-    useRpcQuery(
-      api.inventory.getInventorySupplier,
-      { id: parsedSupplierId },
-      { enabled: hasValidSupplierId },
-    );
+  const supplierRead = useRpcQuery(api.inventory.getInventorySupplier, { id: parsedSupplierId }, { enabled: hasValidSupplierId });
+  const supplierQueryData = supplierRead.data;
 
   const { data: ordersQueryData } =
     useRpcQuery(
@@ -79,8 +75,7 @@ const SupplierDetailPage = () => {
   const contacts = useMemo(() => supplier?.contacts ?? [], [supplier?.contacts]);
   const suppliedProducts = useMemo(() => productsQueryData ?? [], [productsQueryData]);
 
-  // The supplier alone decides loading and not-found: its orders follow when they load.
-  const isLoading = hasValidSupplierId && supplierInitialLoading;
+  // The supplier alone decides the page's state: its orders follow when they load.
   const hasResolvedSupplierDetail = supplierQueryData !== undefined;
 
   const primaryContact = useMemo<InventorySupplierContact | null>(() => {
@@ -216,7 +211,8 @@ const SupplierDetailPage = () => {
             />
           ) : undefined
         }
-        state={isLoading ? "loading" : "ready"}
+        state={pageState(supplierRead)}
+        onRetry={() => void supplierRead.refetch()}
         metrics={
           supplier ? (
             <div className="kleaf-metric-grid">

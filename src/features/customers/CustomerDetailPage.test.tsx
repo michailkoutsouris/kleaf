@@ -143,6 +143,22 @@ describe("CustomerDetailPage", () => {
     expect(screen.getByText("This customer record could not be located.")).toBeInTheDocument();
   });
 
+  it("shows a failed read as an error with a retry, not as a missing customer", async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = serve(CUSTOMER_FIXTURE);
+    const working = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url, init) =>
+      url.endsWith("customers.getCustomer") ? Response.json({ code: "INTERNAL", message: "Disk error" }, { status: 500 }) : working(url, init),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(screen.queryByText("No customer found")).not.toBeInTheDocument();
+    fetchMock.mockImplementation(working);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: /Acme SA/, level: 1 })).toBeInTheDocument();
+  });
+
   // Regression: the page mapped the customer with its own copy that dropped
   // these, so saving the edit dialog from here cleared them and skipped the
   // stale-save check.
