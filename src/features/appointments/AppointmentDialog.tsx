@@ -56,7 +56,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
 import { recordSavedToast } from "@/lib/record-toasts";
-import { walkInLabel } from "@/features/customers/customer-ui";
+import { walkInLabel } from "@/lib/walk-in";
 
 const MAX = maxLengths(serviceAppointmentSchema);
 

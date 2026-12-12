@@ -47,7 +47,7 @@ import {
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
-import { customerOrWalkIn } from "@/features/customers/customer-ui";
+import { customerOrWalkIn } from "@/lib/walk-in";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";

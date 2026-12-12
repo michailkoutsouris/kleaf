@@ -138,16 +138,18 @@ describe("the Needs attention feed", () => {
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 2 });
     expect(await mutate(service, "notifications.syncAttention")).toEqual({ recorded: 0 });
     const rows = await call(service, "notifications.list");
-    expect(rows.find((n: any) => n.title === "Brake pads")).toMatchObject({
+    // The window words an attention row's title from its facts: the service stores none.
+    expect(rows.find((n: any) => n.attention?.name === "Brake pads")).toMatchObject({
       source: "attention",
+      title: "",
       kind: "info",
       dedupeKey: `attention:low_stock:${pads.id}:low`,
       actions: [{ to: "inventory" }],
       body: null,
-      attention: { category: "low_stock", entityId: pads.id, meta: { stock: 2, min: 5 } },
+      attention: { category: "low_stock", name: "Brake pads", entityId: pads.id, meta: { stock: 2, min: 5 } },
       readAt: null,
     });
-    const followUp = rows.find((n: any) => n.title === "Fleet contract");
+    const followUp = rows.find((n: any) => n.attention?.name === "Fleet contract");
     expect(followUp).toMatchObject({
       dedupeKey: `attention:follow_up:${lead.id}:${day(0)}`,
       actions: [{ to: "lead", id: lead.id }],

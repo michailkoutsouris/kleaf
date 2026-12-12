@@ -1,9 +1,22 @@
-// One Needs attention item's detail line, worded in the window's language from
-// what the local service computed (reminders.listReminders). The dashboard's
-// Needs attention card and the notification center's attention rows share it.
+// One Needs attention item's title and detail line, worded in the window's
+// language from the facts the local service computed (reminders.listReminders).
+// The dashboard's Needs attention card and the notification center's
+// attention rows share them.
 import { formatDate, formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
-import type { AttentionFacts } from "@/shared/vocabularies";
+import { defineVocabulary } from "@/lib/vocabulary";
+import { walkInLabel } from "@/lib/walk-in";
+import { APPOINTMENT_TYPES, type AttentionFacts } from "@/shared/vocabularies";
+
+const APPOINTMENT_TYPE_LABEL = defineVocabulary(APPOINTMENT_TYPES.entries).label;
+
+/** The title: the record's own name, else what lists call such a record (a walk-in customer, the appointment's type), else its id. */
+export function formatAttentionTitle(r: AttentionFacts): string {
+  if (r.name) return r.name;
+  if (r.category === "receivable") return walkInLabel();
+  if (r.category === "appointment") return APPOINTMENT_TYPE_LABEL(r.meta.appointmentType);
+  return r.entityId ?? "";
+}
 
 /** The detail line, from the facts the service sent (it sends no text of its own). */
 export function formatAttentionDetail(r: AttentionFacts): string {

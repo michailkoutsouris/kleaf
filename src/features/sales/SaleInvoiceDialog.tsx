@@ -5,7 +5,7 @@ import { createCustomerSaleInvoice } from "@/features/invoicing/invoices-storage
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "./sales-storage";
-import { customerOrWalkIn } from "@/features/customers/customer-ui";
+import { customerOrWalkIn } from "@/lib/walk-in";
 
 interface SaleInvoiceDialogProps {
   open: boolean;

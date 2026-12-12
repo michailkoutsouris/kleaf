@@ -50,7 +50,7 @@ import { errorToast } from "@/lib/errors";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
-import { walkInLabel } from "@/features/customers/customer-ui";
+import { walkInLabel } from "@/lib/walk-in";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 

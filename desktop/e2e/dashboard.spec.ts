@@ -51,7 +51,7 @@ async function seedAttention() {
     items: [{ catalogItemId: work.id, quantity: 1, unitPrice: 100 }],
   });
   const supplier = await mutate(page, "suppliers.upsertSupplier", { name: "Power Co" });
-  const bill = await mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
+  await mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal: 120, notes: "Electricity" });
   await mutate(page, "recurringExpenses.upsertRecurringExpense", { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: today });
   await mutate(page, "serviceAppointments.upsertServiceAppointment", {
     customerName: "Maria Visit",
@@ -62,7 +62,6 @@ async function seedAttention() {
   });
   await mutate(page, "crm.upsertLead", { title: "Fleet contract", nextFollowUpAt: today });
   await mutate(page, "registerClosures.upsertRegisterClosure", { date: today, openingCash: 100, cashSales: 20, cardSales: 0, totalSales: 20, closingCash: 120 });
-  return { bill };
 }
 
 /** Records the OS notifications the main process shows from now on, instead of showing them. */
@@ -81,14 +80,14 @@ test("the dashboard loads from the business file, and Needs attention lists the 
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Dashboard Test.kleaf"));
   const failures = watchApiFailures(page, /\/api\/rpc\/(pageData\.getDashboardPageData|reminders\.listReminders)$/);
-  const { bill } = await seedAttention();
+  await seedAttention();
 
   await goTo(page, "/dashboard");
   // The heading carries the count badge once the reminders load: match its start.
   await expect(page.getByRole("heading", { name: /^Needs attention/ })).toBeVisible();
   // The reminders are grouped by what is done about them, inside one region.
   const card = page.getByRole("region", { name: /^Needs attention/ });
-  for (const title of ["Brake pads", "Engine oil", "Jane Owing", bill.id, "Office rent", "Maria Visit", "Fleet contract"]) {
+  for (const title of ["Brake pads", "Engine oil", "Jane Owing", "Power Co", "Office rent", "Maria Visit", "Fleet contract"]) {
     await expect(card.getByRole("button", { name: new RegExp(title) })).toBeVisible();
   }
   await expect(card.getByRole("button", { name: /Engine oil/ })).toContainText("Expiring lot · L-SOON (4)");

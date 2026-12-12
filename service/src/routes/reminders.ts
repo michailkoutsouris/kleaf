@@ -15,6 +15,7 @@ import {
   purchaseOrders,
   recurringExpenses,
   serviceAppointments,
+  inventorySuppliers,
 } from "../local/schema";
 import { listDueFollowUps } from "./crm";
 import { readSettings } from "../local/business-settings";
@@ -26,11 +27,10 @@ import { isLotExpired, isLowStock } from "../local/stock";
 import { billBalance, currencyOf, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
+/** An item's facts (its record's own name among them, when it has one): the window words its title and detail. */
 export type Reminder = AttentionFacts & {
   id: string;
   severity: Severity;
-  /** The record's own name or id: the window words the rest from the category, amount, date and meta. */
-  title: string;
   /** Where it is resolved. */
   link: Link;
 };
@@ -48,13 +48,14 @@ const LOT_EXPIRY_HORIZON_DAYS = 30;
 export async function remindersOn(db: LocalDb, today: string) {
   const daysFromNow = (n: number) => addDays(today, n);
 
-  const [items, sales, orders, appts, recurring, customerRows, lots, followUps, { currency: businessCurrency }] = await Promise.all([
+  const [items, sales, orders, appts, recurring, customerRows, supplierRows, lots, followUps, { currency: businessCurrency }] = await Promise.all([
     db.select().from(inventoryItems).where(and(isNull(inventoryItems.deletedAt))),
     db.select().from(customerSales).where(and(isNull(customerSales.deletedAt))),
     db.select().from(purchaseOrders).where(and(isNull(purchaseOrders.deletedAt))),
     db.select().from(serviceAppointments).where(and(isNull(serviceAppointments.deletedAt))),
     db.select().from(recurringExpenses).where(and(isNull(recurringExpenses.deletedAt))),
     db.select().from(customers).where(and(isNull(customers.deletedAt))),
+    db.select({ publicId: inventorySuppliers.publicId, name: inventorySuppliers.name }).from(inventorySuppliers),
     db.select().from(inventoryLots).where(and(isNull(inventoryLots.deletedAt))),
     listDueFollowUps(db, today),
     readSettings(db),
@@ -62,6 +63,8 @@ export async function remindersOn(db: LocalDb, today: string) {
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
   const itemName = new Map(items.map((i) => [i.publicId, i.name]));
+  // A deleted supplier still names its unpaid bills.
+  const supplierName = new Map(supplierRows.map((s) => [s.publicId, s.name]));
   const reminders: Reminder[] = [];
 
   for (const it of items) {
@@ -72,7 +75,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `low_stock:${it.publicId}`,
       category: "low_stock",
       severity: stock <= 0 ? "warning" : "info",
-      title: it.name,
+      name: it.name,
       entityId: it.publicId,
       meta: { stock, min },
       link: { to: "inventory" },
@@ -89,7 +92,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `receivable:${sale.publicId}`,
       category: "receivable",
       severity: "warning",
-      title: customerName.get(sale.customerId ?? "") ?? sale.publicId,
+      name: customerName.get(sale.customerId ?? ""),
       entityId: sale.publicId,
       amount: outstanding,
       currency: currencyOf(sale, businessCurrency),
@@ -107,7 +110,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `bill_due:${order.publicId}`,
       category: "bill_due",
       severity: "info",
-      title: order.publicId,
+      name: supplierName.get(order.supplierId),
       entityId: order.publicId,
       amount: outstanding,
       currency: currencyOf(order, businessCurrency),
@@ -126,9 +129,10 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `appointment:${ap.publicId}`,
       category: "appointment",
       severity: "info",
-      title: ap.customerName || ap.appointmentType,
+      name: ap.customerName || undefined,
       entityId: ap.publicId,
       date: start,
+      meta: { appointmentType: ap.appointmentType },
       link: { to: "appointments" },
     });
   }
@@ -143,7 +147,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `recurring_due:${rec.publicId}`,
       category: "recurring_due",
       severity: overdue ? "warning" : "info",
-      title: rec.name,
+      name: rec.name,
       entityId: rec.publicId,
       amount: num(rec.amount),
       // A recurring expense is drawn up in the business currency of its day.
@@ -163,7 +167,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `expiring_lot:${lot.publicId}`,
       category: "expiring_lot",
       severity: expired ? "warning" : "info",
-      title: itemName.get(lot.inventoryItemId) ?? lot.inventoryItemId,
+      name: itemName.get(lot.inventoryItemId),
       entityId: lot.inventoryItemId,
       date: lot.expiryDate,
       meta: { lotNumber: lot.lotNumber, quantity: num(lot.quantityRemaining), expired },
@@ -178,7 +182,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `follow_up:${lead.id}`,
       category: "follow_up",
       severity: "info",
-      title: lead.title,
+      name: lead.title,
       entityId: lead.id,
       date: lead.nextFollowUpAt ?? undefined,
       link: { to: "lead", id: lead.id },

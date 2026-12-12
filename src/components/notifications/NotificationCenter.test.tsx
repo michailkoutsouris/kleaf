@@ -71,7 +71,7 @@ describe("the notification center", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(now);
     list = [
-      row({ id: "a", createdAt: now.getTime() - 60_000, title: "Brake pads", source: "attention", kind: "warning", body: "Out of stock", attention: { category: "low_stock", meta: { stock: 2, min: 5 } } }),
+      row({ id: "a", createdAt: now.getTime() - 60_000, title: "", source: "attention", kind: "warning", body: "Out of stock", attention: { category: "low_stock", name: "Brake pads", meta: { stock: 2, min: 5 } } }),
       row({ id: "b", createdAt: new Date(2026, 11, 2, 12).getTime(), title: "Sale deleted", readAt: Date.now() }),
       row({ id: "c", createdAt: new Date(2026, 11, 1, 12).getTime(), kind: "error", title: "Couldn't print" }),
     ];

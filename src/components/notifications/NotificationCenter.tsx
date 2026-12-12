@@ -9,7 +9,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { NOTIFICATION_TONE, TONE_ICON, TONE_TEXT } from "@/components/ui/tone";
 import { errorToast } from "@/lib/errors";
-import { formatAttentionDetail } from "@/lib/attention-detail";
+import { formatAttentionDetail, formatAttentionTitle } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
 import { RECORD_DATE_TIME, TIME, formatDate, formatTimeAgo } from "@/lib/formats";
 import { businessDayTitle } from "@/lib/date-periods";
@@ -160,6 +160,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                     {day.map((row) => {
                       const tone = NOTIFICATION_TONE[row.kind] ?? "info";
                       const Icon = TONE_ICON[tone];
+                      const title = row.attention ? formatAttentionTitle(row.attention) : row.title;
                       const body = row.attention ? formatAttentionDetail(row.attention) : row.body;
                       return (
                         <li
@@ -178,7 +179,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-2">
                               <p className={cn("min-w-0 flex-1 break-words text-control leading-5", row.readAt ? "font-medium" : "font-semibold")}>
-                                {row.title}
+                                {title}
                                 {row.readAt ? null : <span className="sr-only">, {t("Unread")}</span>}
                               </p>
                               <time
@@ -193,7 +194,7 @@ export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClo
                                 variant="quiet"
                                 size="icon-sm"
                                 className="-my-1 shrink-0 self-start"
-                                aria-label={labelValue(t("Dismiss"), row.title)}
+                                aria-label={labelValue(t("Dismiss"), title)}
                                 tooltip={t("Dismiss")}
                                 onClick={() => dismissNotification(row.id).catch(failed)}
                               >

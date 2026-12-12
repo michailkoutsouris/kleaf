@@ -712,11 +712,16 @@ export type ActivityAction = "create" | "update" | "delete" | "reverse";
  */
 /** An amount on a Needs attention item, in its record's currency (never the business's of today). */
 type AttentionMoney = { amount: number; currency: string | null };
-export type AttentionFacts = { entityId?: string; date?: string } & (
+export type AttentionFacts = {
+  entityId?: string;
+  date?: string;
+  /** The record's own name, when it has one (an item, a customer, a supplier, an expense, a lead): the window names the rest. */
+  name?: string;
+} & (
   | { category: "low_stock"; meta: { stock: number; min: number } }
   | ({ category: "receivable"; meta: { customerId: string } } & AttentionMoney)
   | ({ category: "bill_due" } & AttentionMoney)
-  | { category: "appointment" }
+  | { category: "appointment"; meta: { appointmentType: AppointmentType } }
   | ({ category: "recurring_due"; meta: { overdue: boolean } } & AttentionMoney)
   | { category: "expiring_lot"; meta: { lotNumber: string; quantity: number; expired: boolean } }
   | { category: "follow_up" }

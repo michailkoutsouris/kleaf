@@ -169,9 +169,9 @@ function condition(r: Reminder): string {
   }
 }
 
-/** What a notification keeps of a reminder: its facts, not its id, wording or link. */
+/** What a notification keeps of a reminder: its facts, not its id or link. */
 function attentionFacts(r: Reminder): AttentionFacts {
-  const { id, severity, title, link, ...facts } = r;
+  const { id, severity, link, ...facts } = r;
   return facts as AttentionFacts;
 }
 
@@ -207,7 +207,8 @@ const syncAttention = defineHandler("notifications.syncAttention", async (ctx) =
         {
           source: "attention",
           kind: r.severity === "warning" ? "warning" : "info",
-          title: r.title,
+          // The window words an attention row's title from its facts, in its own language.
+          title: "",
           body: null,
           actions: [r.link],
           attention: attentionFacts(r),

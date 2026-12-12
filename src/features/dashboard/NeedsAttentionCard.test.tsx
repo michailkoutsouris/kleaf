@@ -13,7 +13,7 @@ const reminders: RpcFixture<"reminders.listReminders">["reminders"] = [
     id: "expiring_lot:LTN-SOON0001",
     category: "expiring_lot",
     severity: "info",
-    title: "Oil 5W30",
+    name: "Oil 5W30",
     entityId: "ITM-OIL00001",
     date: "2026-12-10",
     meta: { lotNumber: "L-SOON", quantity: 4, expired: false },
@@ -23,7 +23,7 @@ const reminders: RpcFixture<"reminders.listReminders">["reminders"] = [
     id: "follow_up:LED-FLEET001",
     category: "follow_up",
     severity: "info",
-    title: "Fleet contract",
+    name: "Fleet contract",
     entityId: "LED-FLEET001",
     date: "2026-12-01",
     link: { to: "lead", id: "LED-FLEET001" },
@@ -32,12 +32,31 @@ const reminders: RpcFixture<"reminders.listReminders">["reminders"] = [
     id: "receivable:SAL-ATTN0001",
     category: "receivable",
     severity: "warning",
-    title: "Jane",
+    name: "Jane",
     entityId: "SAL-ATTN0001",
     amount: 100,
     date: "2026-10-17",
     meta: { customerId: "CUS-JANE0001" },
     link: { to: "customer", id: "CUS-JANE0001" },
+  },
+  {
+    id: "receivable:SAL-WALK0001",
+    category: "receivable",
+    severity: "warning",
+    entityId: "SAL-WALK0001",
+    amount: 20,
+    date: "2026-10-17",
+    meta: { customerId: "" },
+    link: { to: "sales" },
+  },
+  {
+    id: "appointment:APT-NONAME01",
+    category: "appointment",
+    severity: "info",
+    entityId: "APT-NONAME01",
+    date: "2026-12-02",
+    meta: { appointmentType: "tire_swap" },
+    link: { to: "appointments" },
   },
 ];
 
@@ -75,6 +94,12 @@ describe("the Needs attention card", () => {
     await renderCard();
     expect(screen.getByRole("button", { name: /Oil 5W30/ })).toHaveTextContent("Expiring lot · L-SOON (4) · 10/12/2026");
     expect(screen.getByRole("button", { name: /Fleet contract/ })).toHaveTextContent("Follow-up due · 01/12/2026");
+  });
+
+  it("words a record without a name of its own as lists do: a walk-in customer, the appointment's type", async () => {
+    await renderCard();
+    expect(screen.getByRole("button", { name: /Walk-in customer/ })).toHaveTextContent("Owes");
+    expect(screen.getByRole("button", { name: /Tire Swap/ })).toHaveTextContent("Upcoming appointment");
   });
 
   it.each(Object.keys(LANGUAGES) as Language[])("labels both new categories in %s", async (language) => {

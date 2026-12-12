@@ -35,7 +35,7 @@ import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { customerOrWalkIn } from "@/features/customers/customer-ui";
+import { customerOrWalkIn } from "@/lib/walk-in";
 
 type Props = {
   open: boolean;

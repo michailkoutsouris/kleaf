@@ -13,10 +13,6 @@ import { defineVocabulary } from "@/lib/vocabulary";
 import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "@/shared/vocabularies";
 
 /** A customer's segment. Only VIP takes the accent; the other segments stay neutral. */
-/** What screens call a record with no customer: the term its documents print (document-wording's walkInCustomer). */
-export const walkInLabel = () => t("Walk-in customer");
-/** A record's customer as screens name it: its stored name, else the walk-in term. */
-export const customerOrWalkIn = (name: string | null | undefined) => name?.trim() || walkInLabel();
 
 export const CUSTOMER_SEGMENT = defineVocabulary(CUSTOMER_SEGMENTS.entries, { new: SparkleIcon, regular: UserCheckIcon, vip: CrownIcon, inactive: ProhibitIcon });
 

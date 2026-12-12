@@ -97,11 +97,16 @@ describe("Needs attention", () => {
     ]);
     const { reminders } = await call(service, "reminders.listReminders");
     expect(reminders.find((r: any) => r.category === "expiring_lot")).toMatchObject({
-      title: "Oil 5W30",
+      name: "Oil 5W30",
       date: day(10),
       meta: { lotNumber: "L-SOON", quantity: 4 },
     });
-    expect(reminders.find((r: any) => r.category === "follow_up")).toMatchObject({ title: "Fleet contract", date: day(0) });
+    expect(reminders.find((r: any) => r.category === "follow_up")).toMatchObject({ name: "Fleet contract", date: day(0) });
+    // Facts, not wording: a bill names its supplier, an appointment carries its type, a sale its customer.
+    expect(reminders.find((r: any) => r.category === "bill_due")).toMatchObject({ name: "Power Co", entityId: bill.id });
+    expect(reminders.find((r: any) => r.category === "appointment")).toMatchObject({ name: "Maria", meta: { appointmentType: "service" } });
+    expect(reminders.find((r: any) => r.category === "receivable")).toMatchObject({ name: "Jane" });
+    expect(reminders.every((r: any) => !("title" in r))).toBe(true);
     // Each opens the record where it is resolved: the card and the notification center both follow it.
     // The service sends where, as a link; the window words the label and builds the route.
     expect(Object.fromEntries(reminders.map((r: any) => [r.category, r.link]))).toEqual({

@@ -33,7 +33,7 @@ import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
 import { quoteLineSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
-import { walkInLabel } from "@/features/customers/customer-ui";
+import { walkInLabel } from "@/lib/walk-in";
 
 type CatalogOption = {
   id: string;

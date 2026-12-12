@@ -25,7 +25,7 @@ import { type QuoteRecord } from "./quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
-import { customerOrWalkIn } from "@/features/customers/customer-ui";
+import { customerOrWalkIn } from "@/lib/walk-in";
 
 
 interface QuoteDetailDialogProps {

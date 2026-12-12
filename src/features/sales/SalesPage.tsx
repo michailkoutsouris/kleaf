@@ -42,7 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { customerOrWalkIn } from "@/features/customers/customer-ui";
+import { customerOrWalkIn } from "@/lib/walk-in";
 
 const TabsContent = moduleTabPanel("sales");
 

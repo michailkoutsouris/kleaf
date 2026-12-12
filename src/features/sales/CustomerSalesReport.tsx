@@ -38,7 +38,7 @@ import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
-import { customerOrWalkIn, walkInLabel } from "@/features/customers/customer-ui";
+import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 
 
 interface CustomerSalesReportProps {

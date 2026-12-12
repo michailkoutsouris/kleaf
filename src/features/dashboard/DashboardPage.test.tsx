@@ -107,7 +107,7 @@ describe("the dashboard's outstanding payments", () => {
 describe("a business with no sales or bills yet", () => {
   it("still shows what needs attention beside the empty sales figures", async () => {
     const lowStock: Reminders = [
-      { id: "low_stock:ITM-OIL00001", category: "low_stock", severity: "warning", title: "Oil 5W30", entityId: "ITM-OIL00001", link: { to: "inventory", id: "ITM-OIL00001" }, meta: { stock: 2, min: 5 } },
+      { id: "low_stock:ITM-OIL00001", category: "low_stock", severity: "warning", name: "Oil 5W30", entityId: "ITM-OIL00001", link: { to: "inventory", id: "ITM-OIL00001" }, meta: { stock: 2, min: 5 } },
     ];
     serve(metrics(), [], [], lowStock);
     renderDashboard();

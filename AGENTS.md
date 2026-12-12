@@ -1156,10 +1156,15 @@ is empty, and none for later unlocks. Tests:
 `service/tests/local/dashboard.test.ts`, `needs-attention.test.ts`,
 `src/features/dashboard/NeedsAttentionCard.test.tsx`,
 `desktop/attention-notice.test.ts` and `desktop/e2e/dashboard.spec.ts`. Each
-reminder is data only: its category, the record's own name or id as `title`,
-`amount`, `date`, `meta`, and its `link` (where it is resolved, see "Links"
-below), which the card opens and the notification center keeps. It carries no
-text: the window words the detail line (`src/lib/attention-detail.ts`).
+reminder is data only: its category, the record's own `name` when it has one
+(an item, a customer, a bill's supplier, an expense, a lead, an appointment's
+customer), the record id, `amount`, `date`, `meta` (an appointment's type), and
+its `link` (where it is resolved, see "Links" below), which the card opens and
+the notification center keeps. It carries no text: the window words the title
+and the detail line (`formatAttentionTitle`/`formatAttentionDetail`,
+`src/lib/attention-detail.ts`; a record with no name of its own is named as
+lists name it: the walk-in customer, the appointment's type), and an attention
+notification stores no title of its own.
 `AttentionFacts` (`src/shared/vocabularies.ts`) is a union by category, so
 each category's `meta` is typed (a lot's `expired`, stock's `stock` and
 `min`); the detail line and the notification keys narrow on the category.

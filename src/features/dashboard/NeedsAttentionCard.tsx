@@ -8,7 +8,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { TONE_TEXT } from "@/components/ui/tone";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { formatAttentionDetail } from "@/lib/attention-detail";
+import { formatAttentionDetail, formatAttentionTitle } from "@/lib/attention-detail";
 import type { ReminderCategory } from "@/shared/vocabularies";
 import { resolveLink } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -110,7 +110,7 @@ export function NeedsAttentionCard() {
                                 TONE_TEXT[r.severity === "warning" ? "warning" : "neutral"],
                               )}
                             />
-                            <span className="min-w-0 shrink truncate font-medium">{r.title}</span>
+                            <span className="min-w-0 shrink truncate font-medium">{formatAttentionTitle(r)}</span>
                             <span className="min-w-0 flex-1 truncate text-muted-foreground">
                               {formatAttentionDetail(r)}
                             </span>

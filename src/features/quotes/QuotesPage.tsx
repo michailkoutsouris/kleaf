@@ -55,7 +55,7 @@ import { convertQuoteToSale, deleteQuote, updateQuoteStatus, type QuoteRecord } 
 import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
-import { customerOrWalkIn, walkInLabel } from "@/features/customers/customer-ui";
+import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 
 /** The filters a metric tile opens the quotes table with (useTileFilters). */
 const QUOTE_FILTERS = {
