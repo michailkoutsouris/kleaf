@@ -20,9 +20,12 @@ describe("tax-ID warning", () => {
     expect(taxIdWarning("GRC", "  ")).toBeNull();
   });
 
-  it("falls back to the label in the preset's own language", () => {
+  it("falls back to the English label, then the preset's own, like every preset wording", () => {
     setLanguage("fr");
-    expect(taxIdWarning("DEU", "DE123")).toContain("USt-IdNr.");
+    expect(taxIdWarning("DEU", "DE123")).toContain("VAT ID (USt-IdNr.)");
+    setLanguage("de");
+    expect(taxIdLabel("GRC")).toBe("Tax ID (AFM)");
+    setLanguage("en");
   });
 
   it("labels the tax-ID field as the country's preset does, and plain Tax ID without one", () => {

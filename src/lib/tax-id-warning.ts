@@ -5,6 +5,7 @@
 // at setup) and are worded here the same way.
 import { resolveCountryInput } from "@/shared/country";
 import { checkTaxId, COUNTRY_PRESETS, type CountryPreset } from "@/shared/country-presets";
+import { pickWording } from "@/shared/tax-engine";
 
 import { getLanguage, t } from "./i18n";
 
@@ -17,8 +18,8 @@ function presetOf(country: string | null | undefined): CountryPreset | null {
 /** The tax-ID rule of `country`'s preset, or null. */
 const taxIdRule = (country: string | null | undefined) => presetOf(country)?.taxId ?? null;
 
-/** A preset's own term (its tax ID's, its registry's): in the interface language when it has one, else in the preset's own. */
-const labelOf = ({ label = {} }: { label?: Record<string, string> }) => label[getLanguage()] ?? Object.values(label)[0];
+/** A preset's own term (its tax ID's, its registry's), in the interface language by the pickWording rule. */
+const labelOf = ({ label }: { label?: Record<string, string> }) => pickWording(label, getLanguage());
 
 /** The business registry's field labels, from the business file's `businessRegistry` setting; null where it has none. */
 export function businessRegistryLabels(registry: CountryPreset["businessRegistry"] | null | undefined): { number: string; office: string } | null {

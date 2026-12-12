@@ -6,7 +6,7 @@ import type { CountrySettings } from "./country-presets";
 import type { DocumentIssueKind } from "./vocabularies";
 import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
-import type { LineTax } from "./tax-engine";
+import { pickWording, type LineTax, type Wording } from "./tax-engine";
 import type { DeliveryPurpose, DeliveryStatus, PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
@@ -32,8 +32,8 @@ export type DocumentTitles = Record<string, Partial<Record<BusinessDocumentKind,
 
 /** A kind's title in `language`, else in English, else in the first language the titles have. */
 export function documentTitle(titles: DocumentTitles | null | undefined, kind: BusinessDocumentKind, language: string): string {
-  const all = titles ?? {};
-  return all[language]?.[kind] ?? all.en?.[kind] ?? Object.values(all).find((byKind) => byKind[kind])?.[kind] ?? "";
+  const byLanguage = Object.fromEntries(Object.entries(titles ?? {}).map(([code, byKind]) => [code, byKind[kind] ?? ""]));
+  return pickWording(byLanguage, language);
 }
 
 /** The document series as saved (settings `documentSeries`, by kind), each kind not saved at its default. */
@@ -64,9 +64,6 @@ export const SOURCE_PAYMENT_METHOD = {
   vehicle_sale_listing: "transfer",
   vehicle_rental: "card",
 } as const satisfies Record<string, PaymentMethod>;
-
-/** Wording by language code. */
-type Wording = Record<string, string>;
 
 /**
  * The business-profile details an issued document prints, with their labels
@@ -162,9 +159,8 @@ export function documentNotice(validity: DocumentValidity | null | undefined): D
  */
 export function noticeText(notice: DocumentNotice | undefined, language: string): string {
   if (!notice) return "";
-  const texts = Object.values(notice.text).filter(Boolean);
-  if (notice.nonFiscal) return [...new Set(texts)].join(" / ");
-  return notice.text[language] || notice.text.en || texts[0] || "";
+  if (notice.nonFiscal) return [...new Set(Object.values(notice.text).filter(Boolean))].join(" / ");
+  return pickWording(notice.text, language);
 }
 
 // What an invoice record stores in its JSON columns (service/src/local/schema.ts
