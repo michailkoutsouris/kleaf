@@ -33,7 +33,6 @@ const walk = (dir) => {
 };
 walk(SRC);
 
-// String literals that look like utility-class lists: 4+ classes, 30+ chars.
 const LITERAL = /"([^"\n]{30,})"/g;
 // Class lists start lowercase (or with `!`/`[`/`-`); UI copy starts with a capital.
 const looksLikeClasses = (s) =>
@@ -42,7 +41,7 @@ const looksLikeClasses = (s) =>
   s.split(/\s+/).every((c) => /^[!a-z0-9:_[\]()/.,%#&>*~+='"-]+$/i.test(c)) &&
   /[a-z]-/.test(s);
 
-const seen = new Map(); // literal -> Set<file>
+const seen = new Map();
 for (const f of files) {
   const text = readFileSync(f, "utf-8");
   for (const m of text.matchAll(LITERAL)) {
@@ -72,13 +71,10 @@ for (const r of rows) {
 }
 console.log(`\n${rows.length} repeated class literals (>= ${minRepeat} occurrences).`);
 
-/* ------------------------------------------------------------------ */
-/*  Structural pattern audit — drift the literal scan can't see.       */
-/*  Each finding is a place that bypasses a canonical primitive        */
-/*  (see AGENTS.md "Shared UI primitives"). ESLint holds the rules    */
-/*  an AST selector can say (raw dialog parts, <kbd>); these are the   */
-/*  ones it cannot.                                                    */
-/* ------------------------------------------------------------------ */
+// Structural drift the literal scan can't see: each finding is a place that
+// bypasses a canonical primitive (AGENTS.md "Shared UI primitives"). ESLint
+// holds the rules an AST selector can say (raw dialog parts, <kbd>); these are
+// the ones it cannot.
 
 const isUi = (f) => f.includes("/components/ui/");
 const findings = [];
