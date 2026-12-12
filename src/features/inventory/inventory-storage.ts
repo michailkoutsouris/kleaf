@@ -10,7 +10,7 @@ export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[n
 export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
 /** One of an item's supplier links (inventory.getInventoryItem). */
-export type InventoryItemSupplier = NonNullable<InventoryItemDetail["suppliers"]>[number];
+type InventoryItemSupplier = NonNullable<InventoryItemDetail["suppliers"]>[number];
 
 /** A stock movement as inventory.listStockMovements returns it. */
 export type InventoryStockMovement = RpcResult<"inventory.listStockMovements">[number];

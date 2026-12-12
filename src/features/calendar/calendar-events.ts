@@ -1,8 +1,8 @@
 import type { EventInput } from "@fullcalendar/core";
 import { t } from "@/lib/i18n";
+import type { RpcResult } from "@/lib/rpc-api";
 import { resolveLink } from "@/lib/toast-actions";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, type BuiltInCalendarId } from "@/shared/calendar";
-import type { Link } from "@/shared/links";
 import type { RecurrenceRule } from "@/shared/recurrence";
 
 export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar.id);
@@ -10,55 +10,16 @@ export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar
 type BuiltInCalendarSourceId = BuiltInCalendarId;
 export type CalendarSourceId = BuiltInCalendarSourceId | (string & {});
 
-export type CalendarSourceRecord = {
-  id: CalendarSourceId;
-  title: string;
-  color: string;
-  defaultVisible: boolean;
-  /** Set on local calendars (CLS- ids), which the owner edits. */
-  version?: number;
-};
-
-export type CalendarEventRecord = {
-  id: string;
-  calendarId: CalendarSourceId;
-  title: string;
-  start: string;
-  end?: string;
-  allDay: boolean;
-  editable: boolean;
-  source: "operation" | "custom";
-  recordId?: string;
-  recordTable?: string;
-  /** An operation event's kind (an English key), worded before `title`, the record's name. */
-  label?: string;
-  /** Where an operation event's record opens. */
-  link?: Link;
-  status?: string;
-  description?: string;
-  location?: string;
-  color?: string;
-  amount?: number;
-  recurrence?: RecurrenceRule;
-  recurrenceMasterStart?: string;
-  recurrenceMasterEnd?: string;
-  /** Set on local events, which the owner edits. */
-  version?: number;
-};
+export type CalendarPageData = RpcResult<"calendar.listCalendarPageData">;
 
 /** A calendar as the service sends it: a built-in one is its id alone (see withCalendarLook). */
-export type CalendarSourceData = Omit<CalendarSourceRecord, "title" | "color"> & { title?: string; color?: string };
+export type CalendarSourceData = CalendarPageData["calendars"][number];
 
-export type CalendarPageData = {
-  calendars: CalendarSourceData[];
-  events: CalendarEventRecord[];
-  metrics: {
-    totalEvents: number;
-    customEvents: number;
-    operationEvents: number;
-    upcomingEvents: number;
-  };
-};
+/** A calendar as the window shows it: withCalendarLook gives a built-in one its title and colour. */
+export type CalendarSourceRecord = CalendarSourceData & { title: string; color: string };
+
+/** An event as the service sends it; withEventTitle words its title in the window's language. */
+export type CalendarEventRecord = CalendarPageData["events"][number];
 
 export type CalendarEventFormValues = {
   id?: string;

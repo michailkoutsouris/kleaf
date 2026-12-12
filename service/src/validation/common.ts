@@ -49,8 +49,6 @@ export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_00
 /** A percentage: a tax rate or a discount, 0 to 100. */
 export const percent = z.number().finite().min(0).max(100);
 
-/** Epoch-milliseconds timestamp (bigint columns arrive as JS numbers). */
-
 /** ISO-ish date string ("2026-03-15" or full ISO). Format is validated by the
  *  client; here we only bound it. */
 export const dateString = z.string().max(64);

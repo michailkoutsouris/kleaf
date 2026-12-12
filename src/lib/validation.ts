@@ -3,7 +3,7 @@ import * as z from "zod";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
-import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, CONTACT_METHODS, CUSTOMER_TYPES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../shared/schedule";
 import {
   ADDRESS_MAX,
@@ -233,7 +233,7 @@ const notesField = z.string().trim().max(NOTES_MAX).optional();
 export const customerSchema = z.object({
   /** The business country (alpha-2): a phone with no country of its own is read in it. */
   businessCountry: z.string().optional(),
-  customerType: z.enum(["individual", "business"], {
+  customerType: z.enum(CUSTOMER_TYPES.values, {
     errorMap: () => ({ message: "Invalid customer type" }),
   }),
   fullName: z
@@ -252,7 +252,7 @@ export const customerSchema = z.object({
   phone: phoneField,
   ...addressFields,
   country: requiredCountrySchema,
-  preferredContactMethod: z.enum(["email", "phone", "sms"], {
+  preferredContactMethod: z.enum(CONTACT_METHODS, {
     errorMap: () => ({ message: "Invalid contact method" }),
   }),
   marketingConsent: z.boolean(),

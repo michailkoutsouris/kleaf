@@ -25,7 +25,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { formatDate, formatNumber, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
-import { formatPhoneDisplayValue } from "@/shared/phone";
+import { DataTableContactLink } from "@/components/ui/data-table-content";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
@@ -282,7 +282,7 @@ const CustomerDetailPage = () => {
                         label: t("Email"),
                         value: (
                           <>
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email || <NotRecorded />}</span>
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{customer.email ? <DataTableContactLink kind="email" value={customer.email} /> : <NotRecorded />}</span>
                             {customer.preferredContactMethod === "email" ? consentBadge : null}
                           </>
                         ),
@@ -291,7 +291,7 @@ const CustomerDetailPage = () => {
                         label: t("Phone"),
                         value: (
                           <>
-                            <span>{customer.phone ? formatPhoneDisplayValue(customer.phone) || customer.phone : <NotRecorded />}</span>
+                            <span>{customer.phone ? <DataTableContactLink kind="phone" value={customer.phone} /> : <NotRecorded />}</span>
                             {customer.preferredContactMethod === "phone" ? consentBadge : null}
                           </>
                         ),

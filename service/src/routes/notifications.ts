@@ -3,22 +3,22 @@
 // first. Notifications are not business records: they write no History, carry
 // no version, and the file keeps only the newest NOTIFICATION_RETENTION.rows
 // of the last NOTIFICATION_RETENTION.days days (pruned on every record).
-import type { AttentionFacts } from "../../../src/shared/vocabularies";
+import type { AttentionFacts, NotificationSource } from "../../../src/shared/vocabularies";
 import { and, desc, eq, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 
 import type { LocalDb } from "../local/database";
-import { runMutation } from "../local/mutations";
+import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
 import type { Link } from "../../../src/shared/links";
 import { notifications, type NotificationRow } from "../local/schema";
 import { remindersOn, type Reminder } from "./reminders";
-import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type NewNotification = {
-  source: "toast" | "update" | "attention";
+  source: NotificationSource;
   kind: "success" | "error" | "warning" | "info";
   title: string;
   body?: string | null;
@@ -140,16 +140,16 @@ const markRead = defineHandler("notifications.markRead", async (ctx) => {
 });
 
 // Dismissed rows stay (hidden), so their dedupe key still holds; an attention row is kept while its item applies.
-// `id` hides that one notification; none hides them all.
-const hide = (ctx: LocalRpcCtx<object>, id?: string) =>
-  runMutation(ctx, async ({ tx }) => {
-    const hidden = await tx
-      .update(notifications)
-      .set({ dismissedAt: Date.now() })
-      .where(and(shown(), ...(id !== undefined ? [eq(notifications.id, id)] : [])))
-      .returning({ id: notifications.id });
-    return { result: { dismissed: hidden.length } };
-  });
+// `id` hides that one notification; none hides them all. Each handler calls
+// runMutation itself: check-mutation-executors looks for it in the handler source.
+const hideTx = (id?: string) => async ({ tx }: LocalMutationExecutionContext) => {
+  const hidden = await tx
+    .update(notifications)
+    .set({ dismissedAt: Date.now() })
+    .where(and(shown(), ...(id !== undefined ? [eq(notifications.id, id)] : [])))
+    .returning({ id: notifications.id });
+  return { result: { dismissed: hidden.length } };
+};
 
 // What makes a Needs attention item new: the same record in a new condition (low, then out of stock) or on a new date.
 const CONDITION: Record<Reminder["category"], (r: Reminder) => string> = {
@@ -214,7 +214,7 @@ export const notificationHandlers = {
   "notifications.unreadCount": unreadCount,
   "notifications.record": record,
   "notifications.markRead": markRead,
-  "notifications.dismiss": defineHandler("notifications.dismiss", (ctx) => hide(ctx, ctx.args.id)),
-  "notifications.clear": defineHandler("notifications.clear", (ctx) => hide(ctx)),
+  "notifications.dismiss": defineHandler("notifications.dismiss", (ctx) => runMutation(ctx, hideTx(ctx.args.id))),
+  "notifications.clear": defineHandler("notifications.clear", (ctx) => runMutation(ctx, hideTx())),
   "notifications.syncAttention": syncAttention,
 } satisfies RpcTable<RpcHandler>;

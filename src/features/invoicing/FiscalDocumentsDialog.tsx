@@ -20,10 +20,10 @@ import {
   deleteFiscalDocument,
   FISCAL_DOCUMENT_CHANNELS,
   saveFiscalDocument,
-  type FiscalDocumentChannel,
   type FiscalDocumentRecord,
   type FiscalDocumentTarget,
 } from "./fiscal-documents-storage";
+import type { FiscalDocumentChannel } from "@/shared/vocabularies";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";

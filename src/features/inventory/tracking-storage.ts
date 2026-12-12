@@ -2,47 +2,11 @@
 // useRpcQuery(api.tracking.*) in components; the only write is the serial
 // metadata edit (warranty/notes).
 import { rpcQuery } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";
+export type SerialLookupMatch = RpcResult<"tracking.lookupSerial">["matches"][number];
 
-export interface SerialRecord {
-  id: string; // SER-
-  itemId: string;
-  serialNumber: string;
-  status: SerialStatus;
-  receivedAt: number;
-  sourceType: string | null;
-  sourceId: string | null;
-  soldAt: number | null;
-  soldRefType: string | null;
-  soldRefId: string | null;
-  warrantyMonths: number | null;
-  warrantyUntil: string | null;
-  warrantyActive: boolean | null;
-  notes: string | null;
-  version: number;
-}
-
-export interface LotRecord {
-  id: string; // LTN-
-  itemId: string;
-  lotNumber: string;
-  expiryDate: string | null;
-  quantityReceived: number;
-  quantityRemaining: number;
-  receivedAt: number;
-  sourceType: string | null;
-  sourceId: string | null;
-  notes: string | null;
-}
-
-export interface SerialLookupMatch extends SerialRecord {
-  itemName: string;
-  sku: string;
-}
-
-export async function lookupSerial(serialNumber: string): Promise<{ found: boolean; matches: SerialLookupMatch[] }> {
+export async function lookupSerial(serialNumber: string) {
   return rpcQuery(api.tracking.lookupSerial, { serialNumber });
 }
 

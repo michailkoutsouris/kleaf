@@ -23,9 +23,6 @@ export interface InventorySupplierContact {
 /** A supplier as inventory.listInventorySuppliers returns it. */
 export type InventorySupplier = RpcResult<"inventory.listInventorySuppliers">[number];
 
-/** A supplier with its contacts (inventory.getInventorySupplier). */
-export type InventorySupplierDetail = NonNullable<RpcResult<"inventory.getInventorySupplier">>;
-
 export const saveInventorySupplier = async (
   supplier: Partial<InventorySupplier> & { contacts?: InventorySupplierContact[] },
 ) => {

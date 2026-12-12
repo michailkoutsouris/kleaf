@@ -86,7 +86,6 @@ import {
 import { cn } from "@/lib/utils";
 import { errorToast } from "@/lib/errors";
 
-const CHART_TYPES: ReportChartType[] = ["bar", "line", "area", "pie", "table"];
 const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
   bar: ChartBarIcon,
   line: ChartLineIcon,
@@ -640,7 +639,7 @@ export default function ReportsPage() {
                 ariaLabel={t("Chart type")}
                 value={state?.chartType ?? "bar"}
                 onValueChange={(chartType) => patch({ chartType })}
-                items={CHART_TYPES.map((c) => {
+                items={(catalog?.chartTypes ?? []).map((c) => {
                   const Icon = CHART_ICONS[c];
                   return { value: c, label: t(CHART_LABELS[c]), content: <><Icon aria-hidden="true" /><span>{t(CHART_LABELS[c])}</span></> };
                 })}

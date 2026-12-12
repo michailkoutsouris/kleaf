@@ -283,10 +283,10 @@ export function availabilityOn(entry: StaffAvailability, date: string): { from: 
 }
 
 /** A closed stretch of a staff member's day, and the entry that closes it. */
-export interface ClosedTime {
+export interface ClosedTime<E extends StaffAvailability = StaffAvailability> {
   from: number;
   to: number;
-  entry: StaffAvailability;
+  entry: E;
 }
 
 /** The business's rules a staff member's day falls back on. */
@@ -304,21 +304,21 @@ export function businessDayHours(schedule: BusinessHours, date: string): DayHour
  * fallback, or an "hours" entry's; none on a business closure), their break,
  * and the stretches their time off closes.
  */
-export function staffDay(args: {
+export function staffDay<E extends StaffAvailability>(args: {
   date: string;
   schedule: BusinessHours;
   /** The staff member's weekly hours (personnel.workingHours, keyed by ISO weekday). */
   weekly: unknown;
   /** The availability entries for the staff member (availabilityFor). */
-  entries: readonly StaffAvailability[];
-}): { hours: DayHours; breakTime: { from: number; to: number } | null; closed: ClosedTime[] } {
+  entries: readonly E[];
+}): { hours: DayHours; breakTime: { from: number; to: number } | null; closed: ClosedTime<E>[] } {
   const raw = ((args.weekly ?? {}) as Record<string, Record<string, unknown> | undefined>)[String(isoWeekday(args.date))];
   let hours = staffDayHours(raw, businessDayHours(args.schedule, args.date));
   let breakTime =
     raw && typeof raw.breakStart === "string" && typeof raw.breakEnd === "string" && TIME_RE.test(raw.breakStart) && TIME_RE.test(raw.breakEnd)
       ? { from: toMin(raw.breakStart), to: toMin(raw.breakEnd) }
       : null;
-  const closed: ClosedTime[] = [];
+  const closed: ClosedTime<E>[] = [];
   for (const entry of args.entries) {
     const covered = availabilityOn(entry, args.date);
     if (!covered) continue;

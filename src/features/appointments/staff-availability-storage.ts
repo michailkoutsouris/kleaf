@@ -3,14 +3,10 @@
 // submit). The schedule and the Appointments settings read them with
 // useRpcQuery(api.staffAvailability.listStaffAvailability, {}).
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 import type { StaffAvailability } from "@/shared/schedule";
 
-export interface StaffAvailabilityRecord extends StaffAvailability {
-  id: string;
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-}
+export type StaffAvailabilityRecord = RpcResult<"staffAvailability.listStaffAvailability">[number];
 
 export type StaffAvailabilitySavePayload = Omit<StaffAvailability, "id"> & {
   /** Set when editing an existing entry. */

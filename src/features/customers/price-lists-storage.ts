@@ -3,28 +3,9 @@
 // writes are awaited RPC mutations with a fresh clientMutationId; the one
 // refresh rule (query-client.ts) refreshes the reads.
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-interface PriceListTier {
-  id?: string; // PLI-
-  catalogItemId: string; // PSV-
-  minQuantity: number;
-  unitPrice: number;
-}
-
-export interface PriceListRecord {
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-  id: string; // PLS-
-  name: string;
-  adjustmentPercent: number;
-  /** Whether the list's prices include tax. */
-  pricesIncludeTax: boolean;
-  notes: string | null;
-  items: PriceListTier[];
-  createdAt: number;
-  updatedAt: number | null;
-}
+export type PriceListRecord = RpcResult<"priceLists.listPriceLists">[number];
 
 export interface PriceListSavePayload {
   /** An edit: the version the record was opened at. */
@@ -37,31 +18,6 @@ export interface PriceListSavePayload {
   notes?: string;
   items: Array<{ catalogItemId: string; minQuantity: number; unitPrice: number }>;
 }
-
-type ResolvedPriceSource = "tier" | "adjustment" | "default";
-
-interface ResolvedPrice {
-  catalogItemId: string;
-  quantity: number;
-  unitPrice: number | null;
-  source: ResolvedPriceSource;
-  minQuantity?: number;
-  /** A list's price as the list says; a catalog price as the business default says. */
-  pricesIncludeTax: boolean;
-}
-
-export interface ResolvedPricesResult {
-  priceListId: string | null;
-  priceListName: string | null;
-  prices: ResolvedPrice[];
-}
-
-export interface CreditStatus {
-  creditLimit: number | null;
-  outstanding: number;
-  available: number | null;
-}
-
 
 export async function savePriceList({ version, ...input }: PriceListSavePayload): Promise<PriceListRecord> {
   const saved = await rpcMutation(api.priceLists.upsertPriceList, {
@@ -82,7 +38,7 @@ export async function deletePriceList(id: string): Promise<void> {
 export async function getResolvedPrices(
   customerId: string | undefined,
   lines: Array<{ catalogItemId: string; quantity: number }>,
-): Promise<ResolvedPricesResult> {
+) {
   return rpcQuery(api.priceLists.getResolvedPrices, {
     customerId: customerId || undefined,
     lines,

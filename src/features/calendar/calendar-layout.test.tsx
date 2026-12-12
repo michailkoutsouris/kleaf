@@ -40,7 +40,6 @@ describe("calendar layout", () => {
   beforeEach(() => {
     localStorage.clear();
     updateSize.mockClear();
-    Element.prototype.setPointerCapture = () => undefined;
   });
 
   it("sets the day columns' width by dragging a divider, keeps it per view, and resets it on double-click", () => {

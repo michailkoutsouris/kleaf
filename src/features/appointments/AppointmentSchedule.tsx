@@ -174,7 +174,7 @@ type DaySchedule = {
   start: number;
   end: number;
   breakTime: { from: number; to: number } | null;
-  closed: ClosedTime[];
+  closed: ClosedTime<StaffAvailabilityRecord>[];
 };
 
 function daySchedule(
@@ -1214,7 +1214,7 @@ function ScheduleGrid({
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => {
                         event.stopPropagation();
-                        onEditClosure(entry as StaffAvailabilityRecord);
+                        onEditClosure(entry);
                       }}
                       aria-label={`${entry.notes || t("Closure")} ${formatTime(from)}`}
                     >

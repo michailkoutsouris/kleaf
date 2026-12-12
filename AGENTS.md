@@ -147,9 +147,13 @@ Read before you change anything:
   `export type Customer = RpcResult<"customers.listCustomers">[number]`. When a
   field's type is wrong at the window, fix it at the source: an enum column
   gets `.$type<EnumValue<typeof X>>()` in `service/src/local/schema.ts` and a
-  `z.enum(X.values)` in its schema, a JSON column its shape type. Invoices are
-  the one exception left: their JSON columns are untyped, so
-  `invoices-storage.ts` reads a returned row as its `InvoiceRecord`.
+  `z.enum(X.values)` in its schema, a JSON column its shape type. A save
+  payload is `RpcArgs<"module.upsert…">` too, unless the storage function takes
+  the edit's `version` in place of `expectedVersion`: the schemas pass extra
+  keys through, so `Omit<RpcArgs<…>, …>` would keep only the index signature,
+  and those payloads stay written out. Invoices are the one record exception
+  left: their JSON columns are untyped, so `invoices-storage.ts` reads a
+  returned row as its `InvoiceRecord`.
 - **Translations:** `t(key, params?, language?)` from `src/lib/i18n.ts`, with one
   file per language in `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`)
   keyed by the English source text. User-facing strings always go through `t()`.

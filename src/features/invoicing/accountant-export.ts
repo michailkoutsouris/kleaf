@@ -8,7 +8,8 @@ import { pickWording, TAX_KIND_LABELS } from "@/shared/tax-engine";
 
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
-import { FISCAL_DOCUMENT_CHANNELS, type FiscalDocumentChannel } from "./fiscal-documents-storage";
+import type { FiscalDocumentChannel } from "@/shared/vocabularies";
+import { FISCAL_DOCUMENT_CHANNELS } from "./fiscal-documents-storage";
 import { getLanguage, t } from "@/lib/i18n";
 import { roundMoney as r2 } from "@/shared/tax-engine";
 

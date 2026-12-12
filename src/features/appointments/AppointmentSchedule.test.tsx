@@ -208,6 +208,9 @@ describe("AppointmentSchedule platform toggles", () => {
       endTime: "11:00",
       recurrence: { frequency: "daily", interval: 1 },
       notes: "Dentist",
+      createdAt: 0,
+      updatedAt: null,
+      version: 1,
     };
     const opened: StaffAvailabilityRecord[] = [];
     renderSchedule({ availability: [entry], onEditClosure: (closure) => opened.push(closure) });
@@ -231,7 +234,11 @@ describe("AppointmentSchedule platform toggles", () => {
       allDay: false,
       startTime: "10:00",
       endTime: "11:00",
+      recurrence: null,
       notes: "Team meeting",
+      createdAt: 0,
+      updatedAt: null,
+      version: 1,
     };
     renderSchedule({ availability: [entry] });
     expect(screen.getAllByRole("button", { name: "Team meeting 10:00" })).toHaveLength(2);

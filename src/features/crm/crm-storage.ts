@@ -4,42 +4,14 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type LeadStage = EnumValue<typeof LEAD_STAGES>;
 export type LeadActivityKind = EnumValue<typeof LEAD_ACTIVITY_KINDS>;
 
-export interface LeadRecord {
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-  id: string; // LED-
-  title: string;
-  contactName: string | null;
-  companyName: string | null;
-  phone: string | null;
-  email: string | null;
-  source: string | null;
-  stage: LeadStage;
-  valueEstimate: number | null;
-  customerId: string | null;
-  quoteId: string | null;
-  nextFollowUpAt: string | null;
-  wonAt: number | null;
-  lostAt: number | null;
-  lostReason: string | null;
-  notes: string | null;
-  createdAt: number;
-  updatedAt: number | null;
-}
+export type LeadRecord = RpcResult<"crm.listLeads">[number];
 
-export interface LeadActivityRecord {
-  id: string; // LDA-
-  leadId: string;
-  kind: LeadActivityKind;
-  body: string | null;
-  happenedAt: number;
-  createdAt: number;
-}
+export type LeadActivityRecord = RpcResult<"crm.listActivities">[number];
 
 export interface LeadSavePayload {
   /** An edit: the version the record was opened at. */

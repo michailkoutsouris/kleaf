@@ -36,6 +36,12 @@ const closure: StaffAvailabilityRecord = {
   startDate: "2030-07-22",
   endDate: "2030-07-22",
   allDay: true,
+  startTime: null,
+  endTime: null,
+  recurrence: null,
+  notes: null,
+  createdAt: 0,
+  updatedAt: null,
 };
 
 const pickStaff = async (user: ReturnType<typeof userEvent.setup>, ...names: string[]) => {

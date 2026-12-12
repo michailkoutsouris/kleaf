@@ -2,21 +2,9 @@
 // mutation id per submit). The Staff page reads them with
 // useRpcQuery(api.shifts.listShifts, { from, to }).
 import { rpcMutation } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-export interface ShiftRecord {
-  /** The version this record was loaded at: a save on an older one is refused. */
-  version?: number;
-  id: string;
-  personnelId: string;
-  personName: string | null;
-  date: string;
-  startTime: string;
-  endTime: string;
-  breakMinutes: number;
-  hours: number;
-  notes: string | null;
-}
+export type ShiftRecord = RpcResult<"shifts.listShifts">[number];
 
 export interface ShiftSavePayload {
   /** An edit: the version the record was opened at. */

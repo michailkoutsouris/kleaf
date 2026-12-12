@@ -84,6 +84,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Typecheck
         run: bun run typecheck
+      - name: Every write handler goes through the mutation executor
+        run: bun run check:mutation-executors
       - name: Unit tests
         run: bun run test
 

@@ -1,8 +1,8 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES, RecurringExpenseCadence } from "@/shared/vocabularies";
+import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 /** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
 export type Bill = RpcResult<"pageData.getExpensesPageData">["bills"][number];
@@ -190,30 +190,11 @@ export const deletePurchaseOrder = async (id: string): Promise<void> => {
   });
 };
 
-export interface RecurringExpenseRecord {
-  id: string;
-  name: string;
-  supplierId: string | null;
-  amount: number;
-  cadence: RecurringExpenseCadence;
-  nextDueDate: string;
-  isActive: boolean;
-  notes?: string;
-  version: number;
-}
+export type RecurringExpenseRecord = RpcResult<"recurringExpenses.listRecurringExpenses">[number];
 
-export const saveRecurringExpense = async (payload: {
-  id?: string;
-  /** The version an edit was made on (a new expense has none). */
-  expectedVersion?: number;
-  name: string;
-  supplierId?: string | null;
-  amount: number;
-  cadence: RecurringExpenseCadence;
-  nextDueDate: string;
-  isActive?: boolean;
-  notes?: string;
-}): Promise<RecurringExpenseRecord> => {
+export const saveRecurringExpense = async (
+  payload: RpcArgs<"recurringExpenses.upsertRecurringExpense">,
+): Promise<RecurringExpenseRecord> => {
   const id = payload.id ?? publicIdWith("REX");
   const saved = await rpcMutation(
     api.recurringExpenses.upsertRecurringExpense,

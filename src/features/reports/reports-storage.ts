@@ -12,7 +12,6 @@ export type ReportCatalog = RpcResult<"reports.getReportSchema">;
 export type ReportSourceDef = ReportCatalog["sources"][number];
 export type ReportDimensionDef = ReportSourceDef["dimensions"][number];
 export type ReportResult = RpcResult<"reports.getReportData">;
-export type FilterOption = RpcResult<"reports.getFilterOptions">["options"][number];
 export type SavedReportRecord = RpcResult<"reports.listReports">[number];
 
 /** The full report definition — stored verbatim as a saved report's config. */
