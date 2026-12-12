@@ -6,7 +6,8 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { DEFAULT_LISTING_STATUS, LISTING_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
+import { DEFAULT_LISTING_STATUS, LISTING_MACHINE, type PaymentMethod, LOCKED_LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
 import { logEntityActivity } from "../local/activity";
@@ -118,7 +119,7 @@ publicId, ...createStamp(now), ...payload,
 const deleteVehicleSalesListing = defineHandler("vehicleSalesListings.deleteVehicleSalesListing", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const listing = await findLive(tx, vehicleSalesListings, args.id);
-    if (listing?.listingStatus === "sold") throw new HttpError(409, "Sold listings cannot be deleted");
+    if (hasStatus(LOCKED_LISTING_STATUSES, listing?.listingStatus)) throw new HttpError(409, "Sold listings cannot be deleted");
     await softDelete({ db: tx, session, args }, vehicleSalesListings, { id: args.id, expectedVersion, what: "Listing", entityType: "vehicle_sales_listing" });
     return { result: { success: true } };
   }));

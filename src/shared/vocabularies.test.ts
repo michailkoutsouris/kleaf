@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { actionStatuses, statusMove, statusesOutOfReach } from "./vocabulary";
+import { actionStatuses, hasStatus, statusMove, statusesOutOfReach } from "./vocabulary";
 import {
+  CLOSED_LISTING_STATUSES,
+  CLOSED_RENTAL_STATUSES,
+  CLOSED_REPAIR_ORDER_STATUSES,
+  EDITABLE_QUOTE_STATUSES,
+  LOCKED_LISTING_STATUSES,
+  LOCKED_QUOTE_STATUSES,
+  LOCKED_RENTAL_STATUSES,
+  LOCKED_REPAIR_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
   PURCHASE_ORDER_STATUSES,
   REPAIR_ORDER_MACHINE,
@@ -13,6 +21,21 @@ describe("actionStatuses", () => {
   it("names the statuses only a dedicated action reaches", () => {
     expect(actionStatuses(REPAIR_ORDER_MACHINE)).toEqual(["completed", "invoiced"]);
     expect(actionStatuses(PURCHASE_ORDER_MACHINE)).toEqual(["partial", "received"]);
+  });
+});
+
+describe("locked statuses", () => {
+  it("are statuses the window already treats as closed, so it never offers an edit the service refuses", () => {
+    for (const status of LOCKED_REPAIR_ORDER_STATUSES) expect(CLOSED_REPAIR_ORDER_STATUSES).toContain(status);
+    for (const status of LOCKED_RENTAL_STATUSES) expect(CLOSED_RENTAL_STATUSES).toContain(status);
+    for (const status of LOCKED_LISTING_STATUSES) expect(CLOSED_LISTING_STATUSES).toContain(status);
+    for (const status of LOCKED_QUOTE_STATUSES) expect(EDITABLE_QUOTE_STATUSES).not.toContain(status);
+  });
+
+  it("match a stored status column, which may be empty", () => {
+    expect(hasStatus(LOCKED_QUOTE_STATUSES, "accepted")).toBe(true);
+    expect(hasStatus(LOCKED_QUOTE_STATUSES, "sent")).toBe(false);
+    expect(hasStatus(LOCKED_QUOTE_STATUSES, null)).toBe(false);
   });
 });
 

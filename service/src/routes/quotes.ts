@@ -20,7 +20,8 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
-import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
+import { QUOTE_MACHINE, LOCKED_QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
@@ -207,7 +208,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
       }
       const customerPublicId = customer?.publicId ?? null;
       const existing = requestedId ? await findForUpsert(tx, quotes, requestedId, expectedVersion) : null;
-      if (existing?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be edited");
+      if (hasStatus(LOCKED_QUOTE_STATUSES, existing?.status)) throw new HttpError(409, "Accepted quotes cannot be edited");
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "quotes");
       const header = {
@@ -255,7 +256,7 @@ const updateQuoteStatus = defineHandler("quotes.updateQuoteStatus", async ({ poo
 const deleteQuote = defineHandler("quotes.deleteQuote", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const quote = await findLive(tx, quotes, args.id);
-    if (quote?.status === "accepted") throw new HttpError(409, "Accepted quotes cannot be deleted");
+    if (hasStatus(LOCKED_QUOTE_STATUSES, quote?.status)) throw new HttpError(409, "Accepted quotes cannot be deleted");
     await softDelete({ db: tx, session, args }, quotes, { id: args.id, expectedVersion, what: "Quote", entityType: "quote" });
     return { result: { success: true } };
   }));

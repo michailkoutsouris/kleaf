@@ -48,6 +48,8 @@ export const REPAIR_ORDER_MACHINE: StatusMachine<RepairOrderStatus> = {
 };
 /** A repair order the tables no longer edit or delete: invoiced (final) or cancelled. */
 export const CLOSED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["invoiced", "cancelled"];
+/** A repair order the service refuses to edit or delete: invoiced. Cancelled ones can be reopened. */
+export const LOCKED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["invoiced"];
 /** A repair order still being worked on. */
 export const OPEN_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
 
@@ -94,6 +96,8 @@ export const LISTING_MACHINE: StatusMachine<ListingStatus> = {
 };
 /** A listing the tables no longer edit or delete: sold (final) or withdrawn. */
 export const CLOSED_LISTING_STATUSES: readonly ListingStatus[] = ["sold", "withdrawn"];
+/** A listing the service refuses to delete: sold. */
+export const LOCKED_LISTING_STATUSES: readonly ListingStatus[] = ["sold"];
 
 export const RENTAL_STATUSES = defineEnum({
   reserved: { label: "Reserved", tone: "neutral" },
@@ -115,6 +119,8 @@ export const RENTAL_MACHINE: StatusMachine<RentalStatus> = {
 };
 /** A rental the tables no longer edit or delete: completed (final) or cancelled. */
 export const CLOSED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed", "cancelled"];
+/** A rental the service refuses to edit or delete: completed. */
+export const LOCKED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed"];
 /** A rental that holds its vehicle: it blocks deleting the vehicle or the customer. */
 export const OPEN_RENTAL_STATUSES: readonly RentalStatus[] = ["reserved", "active", "overdue"];
 /** A rental whose vehicle is out now. */
@@ -299,6 +305,8 @@ export const QUOTE_MACHINE: StatusMachine<QuoteStatus> = {
 };
 /** A quote that can still be edited and sent. */
 export const EDITABLE_QUOTE_STATUSES: readonly QuoteStatus[] = ["draft", "sent"];
+/** A quote the service refuses to edit or delete: accepted (its sale exists). */
+export const LOCKED_QUOTE_STATUSES: readonly QuoteStatus[] = ["accepted"];
 
 export const DELIVERY_PURPOSES = defineEnum({
   sale: { label: "Sale" },

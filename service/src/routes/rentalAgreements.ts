@@ -8,7 +8,8 @@
 
 import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
-import { DEFAULT_RENTAL_PAYMENT_STATUS, DEFAULT_RENTAL_STATUS, RENTAL_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { hasStatus } from "../../../src/shared/vocabulary";
+import { DEFAULT_RENTAL_PAYMENT_STATUS, DEFAULT_RENTAL_STATUS, RENTAL_MACHINE, type PaymentMethod, LOCKED_RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -119,7 +120,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
     const dailyRate = args.dailyRate ?? 0;
     const existing = requestedPublicId ? await findForUpsert(tx, rentalAgreements, requestedPublicId, expectedVersion) : null;
     const currentStatus = existing?.agreementStatus ?? null;
-    if (currentStatus === "completed") throw new HttpError(409, "Completed rentals cannot be edited");
+    if (hasStatus(LOCKED_RENTAL_STATUSES, currentStatus)) throw new HttpError(409, "Completed rentals cannot be edited");
     // Returning the vehicle is its own action: an edit only makes a plain status change.
     if (args.agreementStatus != null) assertStatusChange(RENTAL_MACHINE, currentStatus, String(args.agreementStatus), "rental");
     // An edit that leaves the tax group out keeps the rental's.
@@ -178,7 +179,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
 const deleteRentalAgreement = defineHandler("rentalAgreements.deleteRentalAgreement", async ({ pool, session, args }) =>
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const rental = await findLive(tx, rentalAgreements, args.id);
-    if (rental?.agreementStatus === "completed") throw new HttpError(409, "Completed rentals cannot be deleted");
+    if (hasStatus(LOCKED_RENTAL_STATUSES, rental?.agreementStatus)) throw new HttpError(409, "Completed rentals cannot be deleted");
     await softDelete({ db: tx, session, args }, rentalAgreements, { id: args.id, expectedVersion, what: "Rental agreement", entityType: "rental_agreement" });
     return { result: { success: true } };
   }));
