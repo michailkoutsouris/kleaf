@@ -245,7 +245,7 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
   };
 }
 
-export const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
+const listTemplates = defineHandler("catalog.listTemplates", async ({ db, args }) => {
   const businessRate = defaultTaxRate((await readSettings(db)).tax);
   const q = searchKey(String(args.query ?? ""));
   // A type or a sector is one value or several (the page's multi-select filters); none means all.

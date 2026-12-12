@@ -2,6 +2,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
+import { TEMPLATE_LIST_MAX } from "@/shared/field-limits";
 import { isEnumValue } from "@/shared/vocabulary";
 import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -116,17 +117,17 @@ const ProductsServicesPage = () => {
       // The server filters by every chosen type and sector.
       type: types.length > 0 ? types : undefined,
       sector: templateFilters.sector.length > 0 ? templateFilters.sector : undefined,
-      includeCatalog: false,
+      limit: TEMPLATE_LIST_MAX,
     };
   }, [templateFilters, deferredQuery]);
 
   // The rows found last stay up while the next search or filter is read.
-  const { data: productsData } = useRpcQuery(
-    api.pageData.getProductsServicesPageData,
+  const { data: templateRows } = useRpcQuery(
+    api.catalog.listTemplates,
     productQueryArgs,
     { placeholderData: keepPreviousData },
   );
-  const hasResolvedProductsPage = productsData !== undefined;
+  const hasResolvedProductsPage = templateRows !== undefined;
 
   const {
     data: catalogRows,
@@ -146,8 +147,8 @@ const ProductsServicesPage = () => {
   // Stable reference per query result — the table's data identity drives
   // TanStack Table's auto-reset behavior.
   const templates = useMemo(
-    () => productsData?.templates ?? [],
-    [productsData],
+    () => templateRows ?? [],
+    [templateRows],
   );
 
   const activeCatalogCount = useMemo(

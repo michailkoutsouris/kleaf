@@ -109,8 +109,8 @@ describe("the Greek starter catalog", () => {
     const services = await call(service, "catalog.listTemplates", { type: "service", limit: 2000 });
     expect(services.every((t: any) => t.itemType === "service")).toBe(true);
     // The page's multi-select filters send several sectors (and types) at once.
-    const lodgingOrServices = await call(service, "pageData.getProductsServicesPageData", { sector: ["I", "S"], type: ["service", "product"] });
-    const sectors = new Set(lodgingOrServices.templates.map((t: any) => t.sectorCode));
+    const lodgingOrServices = await call(service, "catalog.listTemplates", { sector: ["I", "S"], type: ["service", "product"], limit: 2000 });
+    const sectors = new Set(lodgingOrServices.map((t: any) => t.sectorCode));
     expect([...sectors].sort()).toEqual(["I", "S"]);
     expect(await call(service, "catalog.listTemplates", { limit: 5 })).toHaveLength(5);
   });
@@ -137,12 +137,7 @@ describe("the Greek starter catalog", () => {
       categoryCode: "9621",
       categoryLabel: "Δραστηριότητες κομμωτηρίων και κουρείων",
     });
-    // The page's read offers the templates and counts the catalog.
-    expect(await call(service, "pageData.getProductsServicesPageData", { query: "κομμωτ" })).toEqual({
-      templates: [expect.objectContaining({ id: "TPL-NACE9621" })],
-      catalog: [expect.objectContaining({ id: item.id })],
-      metrics: { catalogCount: 1, activeCatalogCount: 1, inactiveCatalogCount: 0, templateCount: 1 },
-    });
+    expect(await call(service, "catalog.listCatalogItems", {})).toEqual([expect.objectContaining({ id: item.id })]);
   });
 });
 

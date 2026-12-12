@@ -241,7 +241,6 @@ export const RPC_CATALOGUE = {
       getExpensesPageData: READ,
       getProcurementPageData: READ,
       getPersonnelPageData: READ,
-      getProductsServicesPageData: READ,
       getRegisterClosurePageData: READ,
       getReportsPageData: READ,
       getVehiclesPageData: READ,

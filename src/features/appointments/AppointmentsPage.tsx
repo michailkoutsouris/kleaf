@@ -49,11 +49,8 @@ const AppointmentsPage = () => {
     { weekStartsOn: weekStartsOn() },
   );
 
-  const { data: productsData, isPending: productsInitialLoading } =
-    useRpcQuery(
-      api.pageData.getProductsServicesPageData,
-      {},
-    );
+  const { data: catalogRows, isPending: productsInitialLoading } =
+    useRpcQuery(api.catalog.listCatalogItems);
   const { data: personnelRows, isPending: personnelInitialLoading } =
     useRpcQuery(
       api.personnel.listPersonnel,
@@ -75,7 +72,7 @@ const AppointmentsPage = () => {
   );
   // The counts are the server's: it decides which appointments are open and upcoming.
   const counts = appointmentsPageData?.metrics;
-  const catalog = productsData?.catalog ?? [];
+  const catalog = catalogRows ?? [];
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
   const locations = useMemo(() => locationRows ?? [], [locationRows]);
   const { timeZone } = useBusiness();

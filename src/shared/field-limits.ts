@@ -72,6 +72,9 @@ export const CATALOG_ITEM_MAX = {
 /** A stock movement's batch or lot number. */
 export const BATCH_NUMBER_MAX = 100;
 
+/** The most starter templates one search lists: more than the starter catalog holds, so a page can ask for them all. */
+export const TEMPLATE_LIST_MAX = 2000;
+
 export const BUSINESS_PROFILE_MAX = {
   companyName: 200,
   taxId: 30,

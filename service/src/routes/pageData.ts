@@ -9,8 +9,7 @@ import { ACTIVE_PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies
 import { owed, totalsByCurrency } from "../local/balances";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
-import { listCatalogItems, listTemplates } from "./catalog";
-import { TEMPLATE_LIST_MAX } from "../validation/catalog";
+import { listCatalogItems } from "./catalog";
 import { listCustomers } from "./customers";
 import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
@@ -75,23 +74,6 @@ const getAccommodationPageData = defineHandler("pageData.getAccommodationPageDat
     metrics: {
       totalBookings: rows.length,
       confirmedBookings: rows.filter((b) => b.bookingStatus === "confirmed").length,
-    },
-  };
-});
-
-const getProductsServicesPageData = defineHandler("pageData.getProductsServicesPageData", async (ctx) => {
-  const { query, type, sector, limit, includeCatalog } = ctx.args;
-  const templates = await listTemplates({ ...ctx, args: { query, type, sector, limit: limit ?? TEMPLATE_LIST_MAX } });
-  const catalog = includeCatalog === false ? [] : await all(listCatalogItems, ctx);
-  const activeCatalogCount = catalog.filter((item) => item.isActive).length;
-  return {
-    templates,
-    catalog,
-    metrics: {
-      catalogCount: catalog.length,
-      activeCatalogCount,
-      inactiveCatalogCount: catalog.length - activeCatalogCount,
-      templateCount: templates.length,
     },
   };
 });
@@ -271,7 +253,6 @@ export const pageDataHandlers = {
   "pageData.searchRecords": searchRecords,
   "pageData.getDashboardPageData": getDashboardPageData,
   "pageData.getAccommodationPageData": getAccommodationPageData,
-  "pageData.getProductsServicesPageData": getProductsServicesPageData,
   "pageData.getReportsPageData": getReportsPageData,
   "pageData.getProcurementPageData": getProcurementPageData,
   "pageData.getExpensesPageData": getExpensesPageData,

@@ -5,12 +5,10 @@ import { deleteArgs, importColumn, importSchemas, money, mutationBase, noArgs, n
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { CATALOG_ITEM_MAX } from "../../../src/shared/field-limits";
+import { CATALOG_ITEM_MAX, TEMPLATE_LIST_MAX } from "../../../src/shared/field-limits";
 
 const itemType = z.enum(CATALOG_ITEM_TYPES.values);
 
-/** The most starter templates one search lists: more than the starter catalog holds, so a page can ask for them all. */
-export const TEMPLATE_LIST_MAX = 2000;
 
 /** A starter-template search: a type or a sector is one value or several (a page's multi-select filters). */
 export const templateSearch = {

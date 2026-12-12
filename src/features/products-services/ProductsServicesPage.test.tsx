@@ -206,44 +206,22 @@ function getTemplateMatches(args?: {
   });
 }
 
-/** The local service's products page data for a template search. */
-function buildProductsPageData(args?: {
-  query?: string;
-  type?: string[];
-  sector?: string[];
-}) {
-  const templates = getTemplateMatches(args);
-  const activeCatalogCount = CATALOG_FIXTURES.filter((item) => item.isActive)
-    .length;
-
-  return {
-    catalog: CATALOG_FIXTURES,
-    templates,
-    metrics: {
-      catalogCount: CATALOG_FIXTURES.length,
-      activeCatalogCount,
-      inactiveCatalogCount: CATALOG_FIXTURES.length - activeCatalogCount,
-      templateCount: templates.length,
-    },
-  };
-}
-
 /**
- * The local service: the products page data for the template search it is
- * asked, and the catalog (`catalog`: a promise that never settles is still
- * loading, a Response is its answer as sent).
+ * The local service: the starter templates for the search it is asked
+ * (`templates`), and the catalog (`catalog`: a promise that never settles is
+ * still loading, a Response is its answer as sent).
  */
 let catalog: unknown = CATALOG_FIXTURES;
-let pageData: ((args: Parameters<typeof buildProductsPageData>[0]) => unknown) | Promise<never> = buildProductsPageData;
+let templates: typeof getTemplateMatches | Promise<never> = getTemplateMatches;
 beforeEach(() => {
   catalog = CATALOG_FIXTURES;
-  pageData = buildProductsPageData;
+  templates = getTemplateMatches;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       const args = JSON.parse(String(init.body));
-      if (url.endsWith("/pageData.getProductsServicesPageData"))
-        return Response.json(typeof pageData === "function" ? pageData(args) : await pageData);
+      if (url.endsWith("/catalog.listTemplates"))
+        return Response.json(typeof templates === "function" ? templates(args) : await templates);
       if (url.endsWith("/catalog.listCatalogItems")) {
         const answer = await catalog;
         return answer instanceof Response ? answer : Response.json(answer);
@@ -291,7 +269,7 @@ describe("/operations/products-services", () => {
   });
 
   it("shows the route skeleton instead of empty states before the first page-data result resolves", async () => {
-    pageData = new Promise<never>(() => {});
+    templates = new Promise<never>(() => {});
     catalog = new Promise<never>(() => {});
 
     renderPage();

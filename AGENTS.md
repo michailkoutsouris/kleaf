@@ -600,8 +600,8 @@ its own row with its own version.
 
 The catalog (`routes/catalog.ts`, `routes/productCatalogLinks.ts`) is on the
 business file: items, the owner's own templates, bundles, inventory components
-and product suppliers, plus the products and services page's read
-(`pageData.getProductsServicesPageData`). `catalog.upsertCatalogItem` takes the
+and product suppliers; the products and services page reads
+`catalog.listCatalogItems` and `catalog.listTemplates` itself. `catalog.upsertCatalogItem` takes the
 owner's `itemType`; an edit without one keeps the item's. A manual item needs
 only a name: its classification code and label are optional. Units are stored as
 unit codes (`pcs`, `hour`, `service`, `night`, …) that `formatUnitLabel`
