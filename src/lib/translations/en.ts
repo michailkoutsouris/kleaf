@@ -1329,7 +1329,7 @@ export const en: Record<string, string> = {
   "Select location": "Select location",
   "Select type": "Select type",
   "e.g. Central Warehouse": "e.g. Central Warehouse",
-  "Auto (e.g. WHS-01)": "Auto (e.g. WHS-01)",
+  "Auto (e.g. {{code}})": "Auto (e.g. {{code}})",
   "Add any internal notes about this location": "Add any internal notes about this location",
   "Create your first location — new products, personnel and orders require one.": "Create your first location — new products, personnel and orders require one.",
   "Records assigned to this location must be reassigned before it can be deleted.": "Records assigned to this location must be reassigned before it can be deleted.",

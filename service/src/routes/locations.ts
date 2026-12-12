@@ -11,20 +11,9 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { locations, type Location, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { toOptionalPhone } from "../lib/normalize";
-import type { LocationType } from "../../../src/shared/vocabularies";
+import { LOCATION_CODE_PREFIX, locationCode, type LocationType } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
-
-// Auto-code prefixes: a location saved without a code gets the next free
-// "<PREFIX>-NN" for its type (WHS-01, OFC-01, …).
-const TYPE_CODE_PREFIX: Record<string, string> = {
-  warehouse: "WHS",
-  store: "STR",
-  office: "OFC",
-  garage: "GRG",
-  site: "SIT",
-  other: "LOC",
-};
 
 function locationResponse(row: Location, defaultId: string | undefined) {
   return { ...row, id: row.publicId, isDefault: row.publicId === defaultId };
@@ -129,14 +118,15 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
       const existing = args.id ? await findForUpsert(tx, locations, args.id, expectedVersion) : null;
       let code = typeof args.code === "string" ? args.code.trim() : "";
       if (!code) {
-        const prefix = TYPE_CODE_PREFIX[type] ?? "LOC";
+        // The next free "<PREFIX>-NN" for its type (LOCATION_CODE_PREFIX).
+        const prefix = LOCATION_CODE_PREFIX[type];
         const rows = await tx.select({ code: locations.code }).from(locations).where(NOT_DELETED());
         const pattern = new RegExp(`^${prefix}-(\\d+)$`, "i");
         const max = rows.reduce((value, row) => {
           const match = row.code ? pattern.exec(row.code.trim()) : null;
           return match ? Math.max(value, Number(match[1])) : value;
         }, 0);
-        code = `${prefix}-${String(max + 1).padStart(2, "0")}`;
+        code = locationCode(type, max + 1);
       }
       // Only ever set: the default changes by choosing another location.
       const makeDefault = args.isDefault === true || (!existing && !(await findDefault(tx)));

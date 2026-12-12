@@ -29,7 +29,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { locationSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
-import type { LocationType } from "@/shared/vocabularies";
+import { locationCode, type LocationType } from "@/shared/vocabularies";
 import { dialogWording } from "@/lib/record-wording";
 
 const MAX = maxLengths(locationSchema);
@@ -176,7 +176,7 @@ export function LocationDialog({
               <Input
                 id={`${uid}-location-code`}
                 value={values.code}
-                placeholder={t("Auto (e.g. WHS-01)")}
+                placeholder={t("Auto (e.g. {{code}})", { code: locationCode(values.type, 1) })}
                 onChange={(e) => update("code", e.target.value)}
                 maxLength={MAX.code}
               />

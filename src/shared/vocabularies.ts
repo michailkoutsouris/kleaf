@@ -621,6 +621,19 @@ export const LOCATION_TYPES = defineEnum({
 });
 export type LocationType = EnumValue<typeof LOCATION_TYPES>;
 
+/** The prefix of a location's automatic code, per type: a warehouse saved without a code becomes WHS-01, WHS-02, ... */
+export const LOCATION_CODE_PREFIX = {
+  warehouse: "WHS",
+  store: "STR",
+  office: "OFC",
+  garage: "GRG",
+  site: "SIT",
+  other: "LOC",
+} as const satisfies Record<LocationType, string>;
+
+/** A location's automatic code: its type's prefix and a two-digit number. */
+export const locationCode = (type: LocationType, number: number) => `${LOCATION_CODE_PREFIX[type]}-${String(number).padStart(2, "0")}`;
+
 /** Where a booking came from: booked with the business itself, or through a platform. */
 export const BOOKING_PLATFORMS = defineEnum({
   direct: { label: "Direct" },

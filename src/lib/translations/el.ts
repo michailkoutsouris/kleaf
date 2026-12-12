@@ -1328,7 +1328,7 @@ export const el: Record<string, string> = {
   "Select location": "Επιλέξτε τοποθεσία",
   "Select type": "Επιλέξτε τύπο",
   "e.g. Central Warehouse": "π.χ. Κεντρική Αποθήκη",
-  "Auto (e.g. WHS-01)": "Αυτόματος (π.χ. WHS-01)",
+  "Auto (e.g. {{code}})": "Αυτόματος (π.χ. {{code}})",
   "Add any internal notes about this location": "Προσθέστε εσωτερικές σημειώσεις για αυτήν την τοποθεσία",
   "Create your first location — new products, personnel and orders require one.": "Δημιουργήστε την πρώτη σας τοποθεσία — νέα προϊόντα, προσωπικό και παραγγελίες απαιτούν μία.",
   "Records assigned to this location must be reassigned before it can be deleted.": "Οι εγγραφές αυτής της τοποθεσίας πρέπει πρώτα να μεταφερθούν σε άλλη για να διαγραφεί.",

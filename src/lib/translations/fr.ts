@@ -1329,7 +1329,7 @@ export const fr: Record<string, string> = {
   "Select location": "Sélectionnez un emplacement",
   "Select type": "Sélectionnez un type",
   "e.g. Central Warehouse": "ex. Entrepôt central",
-  "Auto (e.g. WHS-01)": "Automatique (ex. WHS-01)",
+  "Auto (e.g. {{code}})": "Automatique (ex. {{code}})",
   "Add any internal notes about this location": "Ajoutez des notes internes sur cet emplacement",
   "Create your first location — new products, personnel and orders require one.": "Créez votre premier emplacement — les nouveaux produits, membres du personnel et commandes en exigent un.",
   "Records assigned to this location must be reassigned before it can be deleted.": "Les enregistrements rattachés à cet emplacement doivent être réaffectés avant de pouvoir le supprimer.",
