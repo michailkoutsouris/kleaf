@@ -3,14 +3,13 @@ import { useState, type FormEvent, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { DataTableRowActions } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -249,10 +248,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         </FieldSection>
 
         <FormDialogFooter cancel={editing ? "Cancel" : "Close"} onCancel={editing ? stopEdit : onClose} busy={busy}>
-          <Button onClick={submit} type="submit" loading={busy}>
-            {editing ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!editing} onClick={submit} loading={busy}>
             {editing ? t("Save changes") : t("Record fiscal document")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
       <DeleteConfirmDialog

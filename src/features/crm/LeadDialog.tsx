@@ -7,10 +7,10 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { FloppyDiskIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon } from "@/components/ui/phosphor-icons";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveLead, type LeadRecord } from "./crm-storage";
@@ -295,10 +295,9 @@ export function LeadDialog({
           cancel="Cancel"
           busy={busy}
         >
-          <Button onClick={onSave} type="submit" loading={busy}>
-            {values.id ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!values.id} onClick={onSave} loading={busy}>
             {values.id ? t("Update lead") : t("Create lead")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

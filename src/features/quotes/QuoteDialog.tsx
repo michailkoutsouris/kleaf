@@ -12,14 +12,11 @@ import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { NumberInput } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
-import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { SlidersHorizontalIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
@@ -460,10 +457,9 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
         <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <Button type="submit" onClick={() => void submit()} loading={busy}>
-            {quote ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!quote} onClick={() => void submit()} loading={busy}>
             {quote ? t("Save changes") : t("Create quote")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

@@ -10,10 +10,10 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
@@ -320,10 +320,9 @@ export function PriceListsDialog({
             </Button>
           ) : null}
           {editor ? (
-            <Button type="submit" onClick={onSave} loading={busy} disabled={!editorValid}>
-              {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
+            <SaveButton isNew={!editor.id} onClick={onSave} loading={busy} disabled={!editorValid}>
               {editor.id ? t("Update price list") : t("Create price list")}
-            </Button>
+            </SaveButton>
           ) : (
             <Button type="button" onClick={() => openEditor()}>
               <PlusIcon className="mr-1" />

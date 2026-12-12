@@ -1,17 +1,13 @@
 import { useState, useId } from "react";
 
 import { useVehiclePicker } from "./vehicle-picker";
-import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -21,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -290,10 +285,9 @@ const VehicleSalesListingDialog = ({
         </FieldSection>
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
-          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? t("Update Listing") : t("Add Listing")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

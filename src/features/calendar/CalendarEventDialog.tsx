@@ -5,7 +5,6 @@ import {
   toDateInputValue,
   type EventDialogPreset,
 } from "./calendar-shared";
-import { Button } from "@/components/ui/button";
 import { CalendarFormDialog } from "./LocalCalendarsDialog";
 import { ColorInput } from "@/components/ui/color-input";
 import { useAddedRecords } from "@/components/ui/entity-picker";
@@ -13,9 +12,9 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -364,10 +363,9 @@ export function CalendarEventDialog({
         </FieldSection>
 
         <FormDialogFooter cancel="Cancel" busy={isSaving}>
-          <Button type="submit" onClick={() => void handleSubmit()} loading={isSaving}>
-            {event ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!event} onClick={() => void handleSubmit()} loading={isSaving}>
             {event ? t("Update Event") : t("Add Event")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

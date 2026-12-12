@@ -1,15 +1,13 @@
 import { useState, useId } from "react";
 
-import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
@@ -319,10 +317,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
         <NotesSection value={notes} onChange={setNotes} />
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
-          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? t("Update Rental") : t("Add Rental")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

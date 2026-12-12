@@ -4,7 +4,6 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FactList, type Fact } from "@/components/ui/page-header";
@@ -23,8 +22,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { NACE_SECTOR } from "./naceSectors";
-import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import ProductComponentsManager from "./ProductComponentsManager";
 import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
@@ -450,17 +448,16 @@ const CatalogItemDialog = ({
         />
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
-          <Button
-            type="submit"
+          <SaveButton
+            isNew={mode === "create"}
             onClick={handleSubmit}
             loading={isSubmitting}
             disabled={mode === "create" && !template && !manualMode}
           >
-            {mode === "create" ? <PlusIcon /> : <FloppyDiskIcon />}
             {mode === "create"
               ? t("Add Catalog Item")
               : t("Update Catalog Item")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

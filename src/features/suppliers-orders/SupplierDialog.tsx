@@ -25,8 +25,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { PlusIcon, TrashIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, SupplierRating } from "./supplier-ui";
@@ -570,10 +570,9 @@ const SupplierDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* Its contacts are saved with it, so it waits for them to be read. */}
-          <Button onClick={handleSubmit} type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
-            {supplier ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!supplier} onClick={handleSubmit} loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
             {supplier ? t("Update Supplier") : t("Add Supplier")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

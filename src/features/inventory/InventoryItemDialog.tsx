@@ -33,8 +33,8 @@ import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { MODULES } from "@/lib/modules";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { PlusIcon } from "@/components/ui/phosphor-icons";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
 import { SupplierLinkCard } from "@/features/suppliers-orders/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
@@ -747,15 +747,14 @@ const InventoryItemDialog = ({
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
-          <Button
-            type="submit"
+          <SaveButton
+            isNew={!item}
             onClick={() => void handleSubmit()}
             loading={isSubmitting}
             disabled={isLoadingDetails || detailsFailed}
           >
-            {item ? <FloppyDiskIcon /> : <PlusIcon />}
             {item ? t("Update Item") : t("Add item")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

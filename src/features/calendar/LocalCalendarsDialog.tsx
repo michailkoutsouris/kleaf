@@ -5,9 +5,9 @@ import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -193,10 +193,9 @@ export function CalendarFormDialog({
           </FieldToggle>
         </div>
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <Button onClick={submit} type="submit" loading={busy}>
-            {calendar ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!calendar} onClick={submit} loading={busy}>
             {calendar ? t("Save") : t("Add calendar")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useId } from "react";
-import { PlusIcon, TrashIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -13,7 +13,7 @@ import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
   DocumentTotals,
@@ -745,10 +745,9 @@ const RepairOrderDialog = ({
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
-          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? t("Update Repair Order") : t("Add Repair Order")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

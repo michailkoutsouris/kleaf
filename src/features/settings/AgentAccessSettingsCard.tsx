@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -387,10 +387,9 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
         </p>
       </div>
       <FormDialogFooter cancel="Cancel" busy={busy}>
-        <Button type="submit" onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
-          <PlusIcon />
+        <SaveButton isNew onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
           {t("Create grant")}
-        </Button>
+        </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
   );

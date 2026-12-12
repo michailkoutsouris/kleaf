@@ -1,14 +1,9 @@
 import { useState, useId } from "react";
 
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/field";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { saveInventoryCategory, type InventoryCategory } from "./inventory-storage";
@@ -128,10 +123,9 @@ const CategoryDialog = ({
       </div>
 
       <FormDialogFooter cancel="Cancel" busy={saving}>
-        <Button type="submit" onClick={handleSave} loading={saving}>
-          {category ? <FloppyDiskIcon /> : <PlusIcon />}
+        <SaveButton isNew={!category} onClick={handleSave} loading={saving}>
           {category ? t("Update Category") : t("Add Category")}
-        </Button>
+        </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
   );

@@ -3,17 +3,15 @@ import { useState, useId } from "react";
 import { useSupplierPicker } from "./supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { paymentSidecarAction, usePaymentActions } from "./OrderPayment";
-import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -174,10 +172,9 @@ const BillDialog = ({ open, onClose, bill }: BillDialogProps) => {
         </FieldSection>
 
         <FormDialogFooter cancel="Cancel" busy={saving}>
-          <Button type="submit" onClick={() => void handleSaveBill()} loading={saving}>
-            {bill ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!bill} onClick={() => void handleSaveBill()} loading={saving}>
             {bill ? t("Update Bill") : t("Add Bill")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

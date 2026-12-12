@@ -4,17 +4,13 @@ import { useMemo, useState, useId } from "react";
 
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
   Select,
@@ -23,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -541,10 +536,9 @@ const VehicleDialog = ({
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
-          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
-            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEdit} onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? t("Update Vehicle") : t("Add Vehicle")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

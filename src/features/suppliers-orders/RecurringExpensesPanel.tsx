@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, ArrowClockwiseIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useSupplierPicker } from "./supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -11,10 +11,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldRow } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import {
   Select,
@@ -350,10 +347,9 @@ export default function RecurringExpensesPanel() {
           />
         </FieldRow>
         <FormDialogFooter cancel="Cancel" busy={saving}>
-          <Button type="submit" onClick={handleSave} loading={saving}>
-            {editing ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!editing} onClick={handleSave} loading={saving}>
             {editing ? t("Update recurring expense") : t("Add recurring expense")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </FormDialogShell>
     </>

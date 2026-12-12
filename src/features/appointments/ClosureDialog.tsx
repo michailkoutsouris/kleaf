@@ -12,7 +12,7 @@ import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-p
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { FloppyDiskIcon, TrashIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
@@ -329,10 +329,9 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
             cancel="Cancel"
             busy={submitting}
           >
-            <Button type="submit" onClick={() => void submit()} loading={submitting}>
-              <FloppyDiskIcon />
+            <SaveButton onClick={() => void submit()} loading={submitting}>
               {t("Save")}
-            </Button>
+            </SaveButton>
           </FormDialogFooter>
         </div>
       </FormDialogShell>

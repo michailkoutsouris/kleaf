@@ -1,13 +1,8 @@
 import { useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
-import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import {
-  FormDialogFooter,
-  FormDialogShell,
-} from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -243,10 +238,9 @@ export function LocationDialog({
         />
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <Button onClick={submit} type="submit" loading={busy}>
-            {location ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!location} onClick={submit} loading={busy}>
             {location ? t("Save changes") : t("Create location")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

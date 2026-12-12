@@ -16,9 +16,9 @@ import {
 } from "@/components/ui/dialog";
 import { DialogPaneContext, useDialogPane } from "@/components/ui/dialog-keys";
 import { DialogSidecarHost, SidecarLayoutReset, useInSidecarLayout, type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import { FieldRegistryContext, type FieldRegistry } from "@/components/ui/field";
-import { XIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Separator } from "@/components/ui/separator";
 import { noteDiscreetModeBlocked } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
@@ -261,16 +261,31 @@ const FormDialogFooter = ({ className, children, leading, cancel, onCancel, busy
       {React.Children.map(children, (child) => {
         if (!React.isValidElement(child)) return child;
         const button = child as FooterChild;
-        if (button.props.type !== "submit" || button.props.holdToConfirm) return child;
+        if (child.type !== SaveButton && (button.props.type !== "submit" || button.props.holdToConfirm)) return child;
         return React.cloneElement(button, { ref: setSubmit });
       })}
     </div>
   );
 };
 
+/**
+ * THE save of a form dialog, last in its FormDialogFooter, and the button
+ * Enter presses. A new record's save shows a plus, a saved one's a floppy
+ * disk; the label stays the dialog's own ("Add Customer", "Update Bill").
+ */
+const SaveButton = React.forwardRef<HTMLButtonElement, Omit<ButtonProps, "type"> & { isNew?: boolean }>(
+  ({ isNew = false, children, ...props }, ref) => (
+    <Button ref={ref} type="submit" {...props}>
+      {isNew ? <PlusIcon /> : <FloppyDiskIcon />}
+      {children}
+    </Button>
+  ),
+);
+SaveButton.displayName = "SaveButton";
+
 const FormDialogShell = (props: FormDialogShellProps) => <Shell {...props} />;
 
 /** ConfirmDialog's base (ui/confirm-dialog.tsx); everything else uses ConfirmDialog. */
 const ConfirmationShell = (props: Omit<ShellProps, "confirmation">) => <Shell {...props} confirmation />;
 
-export { ConfirmationShell, FormDialogShell, FormDialogFooter };
+export { ConfirmationShell, FormDialogShell, FormDialogFooter, SaveButton };

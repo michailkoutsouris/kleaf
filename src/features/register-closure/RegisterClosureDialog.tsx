@@ -4,7 +4,6 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { LabelValue } from "@/components/ui/label-value";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -18,10 +17,10 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { WarningIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "./register-closures-storage";
 import {
   computeClosureWarnings,
@@ -483,10 +482,9 @@ const RegisterClosureDialog = ({
         </NotesSection>
 
         <FormDialogFooter cancel="Cancel" busy={loading}>
-          <Button type="submit" onClick={() => void submit()} loading={loading} disabled={!date}>
-            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEdit} onClick={() => void submit()} loading={loading} disabled={!date}>
             {isEdit ? t("Update Register Closure") : t("Add Register Closure")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

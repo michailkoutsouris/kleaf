@@ -8,11 +8,11 @@ import { DateNavigator } from "@/components/ui/date-navigator";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldHint, FieldLabel, FieldRow } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { isActiveStaff, useStaffPicker } from "./staff-picker";
 import { Input, NumberInput } from "@/components/ui/input";
-import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -307,10 +307,9 @@ export function ShiftsSection({
               </Field>
             </div>
             <FormDialogFooter cancel="Cancel" busy={busy}>
-              <Button type="submit" onClick={() => void onSave()} loading={busy}>
-                {dialog.id ? <FloppyDiskIcon /> : <PlusIcon />}
+              <SaveButton isNew={!dialog.id} onClick={() => void onSave()} loading={busy}>
                 {dialog.id ? t("Update shift") : t("Add shift")}
-              </Button>
+              </SaveButton>
             </FormDialogFooter>
           </FormDialogShell>
         ) : null}

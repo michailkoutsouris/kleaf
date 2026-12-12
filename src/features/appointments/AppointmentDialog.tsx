@@ -5,13 +5,11 @@ import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "@/features/vehicles/vehicle-picker";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
-import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
@@ -423,10 +421,9 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
         ) : null}
 
         <FormDialogFooter cancel="Cancel" busy={submitting}>
-          <Button type="submit" onClick={() => void submit()} loading={submitting}>
-            {appointment ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!appointment} onClick={() => void submit()} loading={submitting}>
             {appointment ? t("Update Appointment") : t("Add Appointment")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

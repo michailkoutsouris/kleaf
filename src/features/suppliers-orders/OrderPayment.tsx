@@ -2,13 +2,12 @@ import { useState, type ComponentType, type FormEvent, type ReactElement, useId 
 
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
-import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, ProhibitIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -227,10 +226,9 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
           </Field>
         </div>
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <Button onClick={submit} type="submit" loading={busy}>
-            <FloppyDiskIcon />
+          <SaveButton onClick={submit} loading={busy}>
             {t("Save changes")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

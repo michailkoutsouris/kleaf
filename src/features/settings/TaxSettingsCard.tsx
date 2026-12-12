@@ -3,9 +3,9 @@ import { Fragment, useState, type FormEvent, type ReactNode, useId } from "react
 import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
-import { PencilIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
@@ -280,10 +280,9 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
         </FieldToggle>
       </div>
       <FormDialogFooter cancel="Cancel" busy={busy}>
-        <Button type="submit" onClick={submit} loading={busy}>
-          {record ? <FloppyDiskIcon /> : <PlusIcon />}
+        <SaveButton isNew={!record} onClick={submit} loading={busy}>
           {record ? t("Save changes") : t("Add tax code")}
-        </Button>
+        </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
   );
@@ -375,10 +374,9 @@ function TaxGroupDialog({
         </FieldToggle>
       </div>
       <FormDialogFooter cancel="Cancel" busy={busy}>
-        <Button type="submit" onClick={submit} loading={busy}>
-          {record ? <FloppyDiskIcon /> : <PlusIcon />}
+        <SaveButton isNew={!record} onClick={submit} loading={busy}>
           {record ? t("Save changes") : t("Add tax group")}
-        </Button>
+        </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
   );

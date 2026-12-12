@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { DialogScrollBody } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { InsetList } from "@/components/ui/list";
 import { ClockIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -121,10 +121,9 @@ export function LeadActivityDialog({
         </div>
 
         <FormDialogFooter cancel="Cancel" busy={busy}>
-          <Button onClick={submit} type="submit" loading={busy} disabled={!happenedAt}>
-            <PlusIcon />
+          <SaveButton isNew onClick={submit} loading={busy} disabled={!happenedAt}>
             {t("Log activity")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

@@ -3,14 +3,13 @@ import { useState, useId } from "react";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { OfficialJobTitlePicker } from "./OfficialJobTitlePicker";
-import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -21,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job-titles";
@@ -417,10 +415,9 @@ const PersonnelDialog = ({
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
-          <Button type="submit" onClick={() => void handleSubmit()} loading={isSubmitting}>
-            {personnel ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!personnel} onClick={() => void handleSubmit()} loading={isSubmitting}>
             {personnel ? t("Update Personnel") : t("Add Personnel")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

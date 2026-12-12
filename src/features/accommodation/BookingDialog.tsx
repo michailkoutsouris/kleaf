@@ -1,5 +1,4 @@
 import { useEffect, useState, useId } from "react";
-import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -16,7 +15,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
-import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
@@ -24,7 +22,7 @@ import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { bookingSchema, maxLengths } from "@/lib/validation";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
@@ -458,10 +456,9 @@ const BookingDialog = ({
         </FieldSection>
 
         <FormDialogFooter cancel="Cancel" busy={saving}>
-          <Button type="submit" onClick={() => void handleSave()} loading={saving}>
-            {booking ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!booking} onClick={() => void handleSave()} loading={saving}>
             {booking ? t("Update Booking") : t("Add Booking")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

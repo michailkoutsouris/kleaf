@@ -1,5 +1,4 @@
 import { useState, useId } from "react";
-import { Button } from "@/components/ui/button";
 import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
@@ -15,13 +14,12 @@ import {
 } from "@/components/ui/select";
 import { CUSTOMER_TYPE, CONTACT_METHOD } from "./customer-ui";
 import { Switch } from "@/components/ui/switch";
-import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomer, updateCustomer, type Customer } from "./customers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { customerSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -380,10 +378,9 @@ const CustomerDialog = ({
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
-          <Button onClick={handleSubmit} type="submit" loading={isSubmitting}>
-            {customer ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!customer} onClick={handleSubmit} loading={isSubmitting}>
             {customer ? t("Update Customer") : t("Add Customer")}
-          </Button>
+          </SaveButton>
         </FormDialogFooter>
       </div>
     </FormDialogShell>

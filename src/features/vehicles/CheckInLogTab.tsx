@@ -12,7 +12,7 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
@@ -312,10 +312,9 @@ export function CheckInLogTab({
           </FieldSection>
           <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
           <FormDialogFooter cancel="Cancel" busy={busy}>
-            <Button onClick={submitManualEntry} type="submit" loading={busy}>
-              <PlusIcon />
+            <SaveButton isNew onClick={submitManualEntry} loading={busy}>
               {t("Check in a vehicle")}
-            </Button>
+            </SaveButton>
           </FormDialogFooter>
         </div>
       </FormDialogShell>

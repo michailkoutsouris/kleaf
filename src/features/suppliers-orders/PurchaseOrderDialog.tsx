@@ -32,14 +32,14 @@ import {
 } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { PlusIcon, TrashIcon, SlidersHorizontalIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
-import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { roundMoney } from "@/shared/rounding";
@@ -623,10 +623,9 @@ const PurchaseOrderDialog = ({
 
       <FormDialogFooter cancel={isReadOnly ? "Close" : "Cancel"} busy={isLoading}>
         {!isReadOnly && (
-          <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
-            {isEditing ? <FloppyDiskIcon /> : <PlusIcon />}
+          <SaveButton isNew={!isEditing} onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
             {isEditing ? t("Update Purchase Order") : t("Add Purchase Order")}
-          </Button>
+          </SaveButton>
         )}
       </FormDialogFooter>
     </FormDialogShell>

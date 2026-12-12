@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   FormDialogFooter,
   FormDialogShell,
+  SaveButton,
 } from "@/components/ui/form-dialog-shell";
 import { XIcon } from "@/components/ui/phosphor-icons";
 
@@ -33,9 +34,9 @@ function Shell({
           <XIcon />
           Cancel
         </Button>
-        <Button type="submit" onClick={onSubmit} disabled={submitDisabled}>
+        <SaveButton onClick={onSubmit} disabled={submitDisabled}>
           Save
-        </Button>
+        </SaveButton>
       </FormDialogFooter>
     </FormDialogShell>
   );
