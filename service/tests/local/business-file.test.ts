@@ -7,17 +7,10 @@ import { ARGON2_FLOOR, calibrateArgon2 } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder } from "./helpers";
+import { fingerprint, freshBusinessFile, PASSPHRASE, SETUP, tempFolder, saveCustomer } from "./helpers";
 
 const list = (service: Pick<LocalService, "dispatch">) =>
   service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ fullName: string }>>;
-
-const saveCustomer = (service: Pick<LocalService, "dispatch">, fullName: string, extra: Record<string, unknown> = {}) =>
-  service.dispatch(
-    "customers.upsertCustomer",
-    { fullName, country: "GR", clientMutationId: crypto.randomUUID(), ...extra },
-    "desktop",
-  ) as Promise<{ publicId: string; version: number }>;
 
 describe("business file lifecycle", () => {
   it("creates a business file, locks it and unlocks it with the passphrase", async () => {

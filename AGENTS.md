@@ -1494,7 +1494,8 @@ the app, and the dashboard and module pages show it).
    `routes/registry.ts` and its schema table into `src/shared/rpc-schemas/index.ts`.
 4. Test it in `service/tests/local/*.test.ts`, each on a fresh business file
    (`tests/local/helpers.ts`; `inspect()` gives raw-SQL access, and
-   `{ writable: true }` seeds rows directly).
+   `{ writable: true }` seeds rows directly). Take `refused(promise)` and
+   `saveCustomer(service, name)` from there too; don't redefine them per file.
 
 ## Desktop shell (`desktop/`)
 

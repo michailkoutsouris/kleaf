@@ -10,7 +10,7 @@ import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { FOLDER_LOOK_FILE } from "../../src/local/folder-look";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
+import { fingerprint, freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer } from "./helpers";
 
 // Pass-through, so a test can make the step that puts a new key envelope in place fail.
 vi.mock("node:fs/promises", async (importOriginal) => {
@@ -26,9 +26,6 @@ const names = async (service: LocalService) =>
   ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map(
     (c) => c.fullName,
   );
-
-const saveCustomer = (service: LocalService, fullName: string) =>
-  service.dispatch("customers.upsertCustomer", { fullName, country: "GR", clientMutationId: crypto.randomUUID() }, "desktop");
 
 /** A new service on the same business file, as after a restart: proves what is on disk. */
 async function reopened(path: string) {

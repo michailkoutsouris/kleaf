@@ -3,15 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE, VAT_24_ON_TOP } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const refused = (promise: Promise<unknown>) =>
-  promise.then(
-    () => {
-      throw new Error("expected a refusal");
-    },
-    (error: any) => error,
-  );
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, refused } from "./helpers";
 
 /**
  * A garage with a business customer, a vehicle, 20 brake pads in stock and a

@@ -3,18 +3,11 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { PASSPHRASE, SETUP, tempFolder } from "./helpers";
+import { PASSPHRASE, SETUP, tempFolder, saveCustomer } from "./helpers";
 
 const names = async (service: LocalService) =>
   ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map(
     (c) => c.fullName,
-  );
-
-const saveCustomer = (service: LocalService, fullName: string) =>
-  service.dispatch(
-    "customers.upsertCustomer",
-    { fullName, country: "GR", clientMutationId: crypto.randomUUID() },
-    "desktop",
   );
 
 describe("several business files", () => {

@@ -2,15 +2,7 @@
 // service's dispatch. The appointment checks live in appointments.test.ts.
 import { describe, expect, it } from "vitest";
 
-import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const refused = (promise: Promise<unknown>) =>
-  promise.then(
-    () => {
-      throw new Error("expected a refusal");
-    },
-    (error: any) => error,
-  );
+import { call, mutate, freshBusinessFile, inspect, versionOf, refused } from "./helpers";
 
 /** A business file with a garage (the default location) and a customer. */
 async function garage() {

@@ -83,6 +83,24 @@ export const mutate = (
   source: ChangeSource = "desktop",
 ) => call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
 
+/** What a promise was refused with; fails the test when it resolves instead. */
+export const refused = (promise: Promise<unknown>) =>
+  promise.then(
+    () => {
+      throw new Error("expected a refusal");
+    },
+    (error: any) => error,
+  );
+
+/** A customer saved as the window saves one (a person in Greece unless `extra` says otherwise). */
+export const saveCustomer = (service: Pick<LocalService, "dispatch">, fullName: string, extra: Record<string, unknown> = {}) =>
+  mutate(service, "customers.upsertCustomer", { fullName, country: "GR", ...extra }) as Promise<{
+    id: string;
+    publicId: string;
+    version: number;
+    fullName: string;
+  }>;
+
 /** An inventory item's stock on hand, as the service reports it. */
 export const stockOf = async (service: Pick<LocalService, "dispatch">, id: string) =>
   (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;

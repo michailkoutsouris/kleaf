@@ -9,7 +9,7 @@ import { readBackup } from "../../src/local/backup";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
-import { freshBusinessFile, PASSPHRASE, tempFolder } from "./helpers";
+import { freshBusinessFile, PASSPHRASE, tempFolder, saveCustomer } from "./helpers";
 
 type Service = ReturnType<typeof createLocalService>;
 
@@ -17,9 +17,6 @@ type Service = ReturnType<typeof createLocalService>;
 const keyring = () => new Map<string, string>();
 
 const readEnvelope = async (path: string) => JSON.parse(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
-
-const saveCustomer = (service: Service, fullName: string) =>
-  service.dispatch("customers.upsertCustomer", { fullName, country: "GR", clientMutationId: crypto.randomUUID() }, "desktop");
 
 const names = async (service: Service) =>
   ((await service.dispatch("customers.listCustomers", {}, "desktop")) as Array<{ fullName: string }>).map((c) => c.fullName);

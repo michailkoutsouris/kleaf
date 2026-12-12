@@ -6,15 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { call, mutate, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
-
-const refused = (promise: Promise<unknown>) =>
-  promise.then(
-    () => {
-      throw new Error("expected a refusal");
-    },
-    (error: any) => error,
-  );
+import { call, mutate, PASSPHRASE, tempFolder, changeSettings, versionOf, refused } from "./helpers";
 
 /** A business file of `country` with a garage, a customer and a plated customer vehicle. */
 async function garage(country: string) {

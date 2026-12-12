@@ -6,15 +6,7 @@ import { dayCount } from "../../src/routes/rentalAgreements";
 import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const refused = (promise: Promise<unknown>) =>
-  promise.then(
-    () => {
-      throw new Error("expected a refusal");
-    },
-    (error: any) => error,
-  );
+import { call, mutate, freshBusinessFile, inspect, versionOf, refused } from "./helpers";
 
 /** A business file that can record a sale through its document: a currency, and no taxes or automatic check-in entries. */
 const SELLS: CountrySetup = { country: "OTHER", currency: "EUR" };

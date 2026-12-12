@@ -7,7 +7,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService } from "../../src/local/service";
-import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
+import { fingerprint, freshBusinessFile, inspect, PASSPHRASE, SETUP, tempFolder, saveCustomer } from "./helpers";
 
 // The file system is the boundary an interrupted backup is simulated at:
 // `rename` can be held back or made to fail, `rm` made to fail; by default they are the real ones.
@@ -25,13 +25,6 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 });
 
 type Service = Awaited<ReturnType<typeof freshBusinessFile>>["service"];
-
-const saveCustomer = (service: Service, fullName: string, extra: Record<string, unknown> = {}) =>
-  service.dispatch(
-    "customers.upsertCustomer",
-    { fullName, country: "GR", clientMutationId: crypto.randomUUID(), ...extra },
-    "desktop",
-  ) as Promise<{ publicId: string; version: number }>;
 
 const listCustomers = (service: Service) =>
   service.dispatch("customers.listCustomers", {}, "desktop") as Promise<Array<{ publicId: string; fullName: string }>>;
