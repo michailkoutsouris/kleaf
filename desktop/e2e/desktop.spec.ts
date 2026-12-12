@@ -1,6 +1,6 @@
 // The desktop app driven through Playwright's Electron launcher. With
 // KLEAF_APP set they drive the packaged test build (Seam 3).
-import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+import { expect, test, type ElectronApplication, type Page, type Request } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -225,32 +225,54 @@ test("customers are listed, created and edited, and a stale save in a second win
   expect(stored.map((c: { fullName: string }) => c.fullName)).toEqual(["Newer Change"]);
 });
 
+/**
+ * Watches the requests `page` makes from now on. Every page load syncs the window's Needs attention
+ * items: a notification write, announced to every window, that refreshes each bell. That is a change,
+ * not a poll. `goToSettled` waits until the current page's sync and the bell read sent after it have
+ * answered, loads `path`, and waits for the same there, so nothing of either load is still to come.
+ */
+function requestsOf(page: Page) {
+  const calls: Request[] = [];
+  const done = new Set<Request>();
+  page.on("request", (request) => calls.push(request));
+  page.on("requestfinished", (request) => done.add(request));
+  page.on("requestfailed", (request) => done.add(request));
+  const settled = () => {
+    const urls = calls.map((request) => request.url());
+    const sync = urls.lastIndexOf(`${APP_ORIGIN}/api/rpc/notifications.syncAttention`);
+    return sync >= 0 && urls.lastIndexOf(`${APP_ORIGIN}/api/rpc/notifications.unreadCount`) > sync && calls.every((request) => done.has(request));
+  };
+  async function goToSettled(path: string) {
+    await expect.poll(settled).toBe(true);
+    calls.length = 0;
+    await goTo(page, path);
+    await expect.poll(settled).toBe(true);
+  }
+  return { calls, goToSettled };
+}
+
 test("saving a customer in one window refreshes the customer list in another, without polling or a reload", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
+  const first = requestsOf(page);
   await createBusinessFile(app, page, join(space.dir, "Refresh Test.kleaf"));
-  await goTo(page, "/operations/customers");
+  await first.goToSettled("/operations/customers");
   const opened = app.waitForEvent("window");
   await clickMenu(app, "new-window");
   const second = await opened;
-  await goTo(second, "/operations/customers");
+  const { calls, goToSettled } = requestsOf(second);
+  await goToSettled("/operations/customers");
   await expect(second.getByText("No customers yet")).toBeVisible();
   await second.evaluate(() => ((window as never as { sameDocument: boolean }).sameDocument = true));
 
   // Left alone, the second window asks the service for nothing: there is no poll.
-  const calls: string[] = [];
-  second.on("request", (request) => calls.push(request.url()));
-  // Opening the windows can still record a notification, which is announced to both and refreshes
-  // the bell: that is a change, not a poll, so the three quiet seconds are counted once it has passed.
-  await expect(async () => {
-    calls.length = 0;
-    await second.waitForTimeout(3_000);
-    expect(calls).toEqual([]);
-  }).toPass({ timeout: 30_000 });
+  calls.length = 0;
+  await second.waitForTimeout(3_000);
+  expect(calls).toEqual([]);
 
   await addCustomer(page, "Seen In Both Windows");
   await expect(second.getByText("Seen In Both Windows").first()).toBeVisible();
-  expect(calls).toContain(`${APP_ORIGIN}/api/rpc/customers.listCustomers`);
+  expect(calls.map((request) => request.url())).toContain(`${APP_ORIGIN}/api/rpc/customers.listCustomers`);
   expect(await second.evaluate(() => (window as never as { sameDocument?: boolean }).sameDocument)).toBe(true);
 });
 

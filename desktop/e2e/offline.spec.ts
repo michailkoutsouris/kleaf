@@ -208,7 +208,7 @@ test("after a session that saves and searches customers, the app's browser profi
  * shortcut: sampling misses a Node socket that opens and closes between two samples;
  * the packaged suite's blocked-egress run (desktop/ci/offline.ts) is the complete check.
  */
-async function outboundAttempts(run: (app: ElectronApplication, page: Page) => Promise<void>) {
+async function outboundAttempts(run: (app: ElectronApplication, page: Page, sockets: ReadonlySet<string>) => Promise<void>) {
   const netLogPath = join(space.dir, "net-log.json");
   ({ app, page } = await launch(space.userData, {}, [`--log-net-log=${netLogPath}`]));
   const watched = app;
@@ -222,7 +222,9 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
     }
   })();
   try {
-    await run(app, page);
+    await run(app, page, sockets);
+    // A drain for connections attempted as the run ends: nothing reports when the last attempt has been sampled.
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
   } finally {
     sampling = false;
     await sampler;
@@ -250,7 +252,7 @@ type NetLog = {
 };
 
 test("the traffic monitor notices a host lookup in Chromium and an internet socket in Node", async () => {
-  const seen = await outboundAttempts(async (app) => {
+  const seen = await outboundAttempts(async (app, _page, sockets) => {
     await expect(app.evaluate(({ session }) => session.defaultSession.resolveHost("localhost").then(() => "resolved"))).resolves.toBe("resolved");
     // Binding a UDP socket opens it on every interface without sending anything.
     await app.evaluate(async () => {
@@ -258,7 +260,7 @@ test("the traffic monitor notices a host lookup in Chromium and an internet sock
       await new Promise<void>((resolve) => socket.bind(0, "0.0.0.0", resolve));
       setTimeout(() => socket.close(), 1_000);
     });
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await expect.poll(() => [...sockets]).toContainEqual(expect.stringMatching(/^UDP \*:\d+$/));
   });
 
   expect(seen.network).toEqual(expect.arrayContaining([expect.stringMatching(/HOST_RESOLVER/)]));
@@ -285,6 +287,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await page.getByRole("button", { name: "Add Customer" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Add Customer" });
     await dialog.getByLabel(/full name/i).pressSequentially("Typed custmer naem wiht mispellings", { delay: 20 });
+    // A drain while the misspellings are on screen: nothing reports that a spellchecker has looked at them.
     await page.waitForTimeout(1_000);
     await dialog.getByRole("button", { name: "Cancel" }).click();
 
@@ -313,7 +316,6 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await answerBackupFolderStep(app, page);
     await goTo(page, "/operations/customers");
     await expect(page.getByText("Egress Check Customer").first()).toBeVisible();
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -395,7 +397,6 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     await confirmation.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Appointment confirmation.*Μαρία Παπαδοπούλου.*Consultation.*Alex Staff/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -483,7 +484,6 @@ test("a sale recorded in the window takes stock, and its payment reminder is a l
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     expect(failures).toEqual([]);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -570,7 +570,6 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
         ["quote", "update", "desktop"],
       ]),
     );
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -680,7 +679,6 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
       ["create", "INV-00001", "desktop"],
     ]);
     expect(failures).toEqual([]);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -763,7 +761,6 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`${title} ${number}`));
       await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     }
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
