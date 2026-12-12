@@ -966,8 +966,8 @@ export const quotes = sqliteTable(
     documentNumber: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }).$type<DocumentNotice>(),
-    // The language the quote is written in (src/shared/document-wording.ts); null reads as English (FALLBACK_LANGUAGE).
-    language: text(),
+    // The language the quote is written in (src/shared/document-wording.ts); upsert always sets it.
+    language: text().$type<Language>().notNull(),
     // The issuer as it was when the quote left draft (IssuerSnapshot); null on a draft, which prints the live profile.
     issuerSnapshot: text({ mode: "json" }).$type<IssuerSnapshot>(),
   },

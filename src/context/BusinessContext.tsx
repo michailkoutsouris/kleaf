@@ -6,7 +6,8 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { computerTimeZone } from "@/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "@/shared/country";
-import { businessFormatLocale } from "@/shared/country-presets";
+import { businessDocumentLanguage, businessFormatLocale } from "@/shared/country-presets";
+import type { Language } from "@/shared/i18n-core";
 import { normalizeCurrencyCode } from "@/shared/currency";
 
 /** The settings read; every component that needs a setting reads it here. */
@@ -30,6 +31,8 @@ export type Business = {
   currencyCode: string | null;
   /** The format its documents print dates and numbers in (businessFormatLocale). */
   documentLocale: string;
+  /** The language a new document starts in, and a document without one reads in. */
+  documentLanguage: Language;
 };
 
 /** The business a set of settings describes; tests build one to wrap a component in. */
@@ -43,6 +46,7 @@ export function businessOf(settings?: { country?: string | null; timeZone?: stri
     timeZone: settings?.timeZone || computerTimeZone(),
     currencyCode: normalizeCurrencyCode(settings?.currency) ?? null,
     documentLocale: businessFormatLocale(country),
+    documentLanguage: businessDocumentLanguage(country),
   };
 }
 

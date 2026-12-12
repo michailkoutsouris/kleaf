@@ -22,7 +22,6 @@ import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { currentLanguage } from "@/lib/preferences";
 import { isDraftInvoice } from "./invoice-document";
 import { InvoicePreview } from "./InvoicePreview";
 import { DOCUMENT_ISSUE_KIND } from "./invoice-format";
@@ -78,12 +77,12 @@ const InvoiceDraftDialog = ({
   fields,
   onConfirm,
 }: InvoiceDraftDialogProps) => {
-  const { timeZone, countryAlpha2 } = useBusiness();
+  const { timeZone, countryAlpha2, documentLanguage } = useBusiness();
   const navigate = useNavigate();
   // Which of the two saves is running: its button shows it.
   const [submitting, setSubmitting] = useState<"draft" | "issue" | null>(null);
   const [created, setCreated] = useState<InvoiceRecord | null>(null);
-  const [language, setLanguage] = useState<Language>(currentLanguage);
+  const [language, setLanguage] = useState<Language>(documentLanguage);
   const [issueDate, setIssueDate] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -98,7 +97,7 @@ const InvoiceDraftDialog = ({
   useFormFill(open, [startingPaymentMethod], () => {
     setCreated(null);
     setSubmitting(null);
-    setLanguage(currentLanguage());
+    setLanguage(documentLanguage);
     setDueDate("");
     setNotes("");
     setPaymentMethod(startingPaymentMethod);

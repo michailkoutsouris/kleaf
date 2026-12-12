@@ -24,6 +24,10 @@ export const formatDocumentPercent = (rate: number, locale: string): string =>
 /** A quantity. */
 export const formatDocumentNumber = (value: number, locale: string): string => new Intl.NumberFormat(locale).format(value);
 
+/** A wall-clock time ("14:30") as the business writes times. */
+export const formatDocumentTime = (clock: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(`1970-01-01T${clock}:00Z`));
+
 /**
  * A date in digits; "—" when there is none. A date-only value ("2026-11-30") is
  * that calendar day; a moment reads in `timeZone` (the computer's when left out).

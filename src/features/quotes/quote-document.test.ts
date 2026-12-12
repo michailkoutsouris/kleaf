@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import presetFile from "../../../data/country-presets.json";
 import { setFormatOverride } from "@/lib/formats";
-import { setLanguage } from "@/lib/i18n";
 import { quoteDocument } from "./quote-document";
 import type { QuoteRecord } from "./quotes-storage";
 import { buildIssuerSnapshot } from "@/shared/business-documents";
@@ -148,12 +147,6 @@ describe("a quote as a document for the customer", () => {
     expect(quoteDocument({ ...QUOTE, language: "de", documentNumber: undefined }, PROFILE, TITLES, "en-GB").title).toBe(
       "Quote / Pro-forma invoice QUO-AAAA1111",
     );
-  });
-
-  it("is written in the interface language when the quote has none", () => {
-    setLanguage("de");
-    // The service always sends one now; the fallback stays for a quote read from elsewhere.
-    expect(quoteDocument({ ...QUOTE, language: undefined } as unknown as QuoteRecord, PROFILE, TITLES, "en-GB").total?.[0]).toBe("Zu zahlen");
   });
 
   it("is written in the quote's own language, whatever the interface's (SPE-9); dates and figures follow the business", () => {

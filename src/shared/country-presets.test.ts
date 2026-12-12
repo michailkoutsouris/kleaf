@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { documentTitle } from "@/shared/business-documents";
-import { checkTaxId, type CountryPreset, findCountryPresetProblems, presetDocumentLanguage } from "@/shared/country-presets";
+import { checkTaxId, type CountryPreset, findCountryPresetProblems, businessDocumentLanguage } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
 
@@ -41,10 +41,10 @@ describe("country presets", () => {
 });
 
 describe("a business's document language", () => {
-  it("is its country preset's first language, none without a preset", () => {
-    expect(presetDocumentLanguage("GR")).toBe("el");
-    expect(presetDocumentLanguage("DE")).toBe("de");
-    expect(presetDocumentLanguage(null)).toBeUndefined();
+  it("is its country preset's first document language, English without one", () => {
+    expect(businessDocumentLanguage("GR")).toBe("el");
+    expect(businessDocumentLanguage("DE")).toBe("de");
+    expect(businessDocumentLanguage(null)).toBe("en");
   });
 });
 

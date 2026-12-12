@@ -111,7 +111,7 @@ async function mapQuote(
     notes: quote.notes ?? undefined,
     acceptedSaleId: quote.acceptedSaleId ?? undefined,
     notice: quote.notice ?? null,
-    language: documentLanguage(quote.language), // always stored: upsert sets it
+    language: quote.language,
     issuerSnapshot: quote.issuerSnapshot ?? null,
     version: quote.version,
     items,

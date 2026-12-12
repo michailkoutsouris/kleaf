@@ -20,17 +20,15 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { SlidersHorizontalIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
-import { currentLanguage } from "@/lib/preferences";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { saveQuote, type QuoteRecord } from "./quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
 import { quoteLineSchema } from "./form-schemas";
@@ -87,7 +85,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
   const [customerId, setCustomerId] = useState("");
   const [validUntil, setValidUntil] = useState("");
-  const [language, setLanguage] = useState<Language>(currentLanguage());
+  const { documentLanguage: businessLanguage } = useBusiness();
+  const [language, setLanguage] = useState<Language>(businessLanguage);
   const [notes, setNotes] = useState("");
   const lines = useLineRows(emptyLine);
   const { rows, update: updateRow, remove: handleRemoveItem } = lines;
@@ -127,13 +126,13 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     if (quote) {
       setCustomerId(quote.customerId ?? "");
       setValidUntil(quote.validUntil ?? "");
-      setLanguage(documentLanguage(quote.language, currentLanguage()));
+      setLanguage(quote.language);
       setNotes(quote.notes ?? "");
       // Line rows are filled from the full quote below.
     } else {
       setCustomerId("");
       setValidUntil("");
-      setLanguage(currentLanguage());
+      setLanguage(businessLanguage);
       setNotes("");
       lines.reset([]);
     }

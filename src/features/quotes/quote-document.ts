@@ -2,11 +2,10 @@
 // printed-document.ts): the business profile, customer, lines, totals and
 // validity, in the quote's language and currency.
 import { fileName } from "@/shared/file-name";
-import { currentLanguage } from "@/lib/preferences";
 import { joined, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "./quotes-storage";
 import { buildIssuerSnapshot, documentTitle, noticeText, type DocumentTitles, type IssuerProfile } from "@/shared/business-documents";
-import { documentLanguage, documentWording } from "@/shared/document-wording";
+import { documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
 import { formatDocumentDate, formatDocumentMoney, formatDocumentNumber } from "@/shared/document-format";
 import { formatAddress } from "@/shared/address";
@@ -25,7 +24,7 @@ export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "
 export function quoteDocument(quote: QuoteRecord, profile: IssuerProfile | null | undefined, titles: DocumentTitles | null | undefined, locale: string): SheetDocument {
   const number = quoteDisplayNumber(quote);
   // The quote is written in its own language, whatever the interface's.
-  const language = documentLanguage(quote.language, currentLanguage());
+  const language = quote.language;
   const money = (value: number) => formatDocumentMoney(value, quote.currency, locale);
   const wording = documentWording(language);
   const { labels, template } = wording;

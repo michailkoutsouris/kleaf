@@ -15,7 +15,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { businessNow, formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
-import { t, useLanguage } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { serviceAppointmentSchema } from "./form-schemas";
 import {
@@ -31,8 +31,6 @@ import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "./appointment-confirmation";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { useBusiness } from "@/context/BusinessContext";
-import { presetDocumentLanguage } from "@/shared/country-presets";
-import { documentLanguage } from "@/shared/document-wording";
 import type { Language } from "@/shared/i18n-core";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -91,7 +89,6 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   // (which the schedule needs) is optional. Every field is saved either way,
   // so neither form resets what only the other shows.
   const workshop = appointment ? isWorkshopVisit(appointment) : Boolean(initial?.workshop);
-  const language = useLanguage();
   const business = useBusiness();
   // The letter's language: chosen here, else the business's document language.
   const [chosenLetterLanguage, setLetterLanguage] = useState<Language | null>(null);
@@ -211,18 +208,19 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     { enabled: open && Boolean(appointment) },
   );
   const bookedPerson = staff.records.find((person) => person.id === appointment?.personnelId);
-  const letterLanguage = chosenLetterLanguage ?? documentLanguage(presetDocumentLanguage(business.country), language);
+  const letterLanguage = chosenLetterLanguage ?? business.documentLanguage;
   const confirmation =
     appointment
       ? appointmentConfirmation({
           appointment,
           topic: services.find((service) => service.id === appointment.serviceId)?.customName,
-          staff: bookedPerson ? staffDisplay(bookedPerson, language).name : undefined,
+          staff: bookedPerson ? staffDisplay(bookedPerson, letterLanguage).name : undefined,
           location: locations?.find((location) => location.publicId === appointment.locationId)?.name,
           business: businessProfile?.companyName ?? undefined,
           // The stored customer name is the customer's label (a business's company); the letter greets the person.
           addressee: customer.records.find((record) => record.id === appointment.customerId)?.fullName,
           language: letterLanguage,
+          locale: business.documentLocale,
         })
       : null;
 
