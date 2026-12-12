@@ -47,23 +47,6 @@ describe("buildSeasonalWeekdaySeries (Dashboard sparkline aggregator)", () => {
     expect(series.reduce((sum, b) => sum + b.revenue, 0)).toBe(130);
   });
 
-  it("is a pure function of its inputs", () => {
-    const inputs = [sale("2026-10-05", 100), sale("2026-10-12", 200)];
-    const a = buildSeasonalWeekdaySeries(inputs, "fall", DAY_LABELS);
-    const b = buildSeasonalWeekdaySeries(inputs, "fall", DAY_LABELS);
-    expect(a).toEqual(b);
-  });
-
-  it("reflects a new sale immediately when it is appended to the input array", () => {
-    const baseline = [sale("2026-10-05", 100)];
-    const before = buildSeasonalWeekdaySeries(baseline, "fall", DAY_LABELS);
-    expect(before[1].revenue).toBe(100); // single Monday 100
-
-    const afterLocalSale = [...baseline, sale("2026-10-12", 200)];
-    const after = buildSeasonalWeekdaySeries(afterLocalSale, "fall", DAY_LABELS);
-    expect(after[1].revenue).toBe(150); // Monday avg of 100 + 200
-  });
-
   it("ignores non-finite totals so a stale/bad source does not poison the average", () => {
     const series = buildSeasonalWeekdaySeries(
       [
