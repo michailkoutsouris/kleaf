@@ -2,7 +2,7 @@
 // period, and the separator and decimal mark the owner picks shape the files it
 // writes. Each file is a browser-style download, which the desktop app saves
 // through a native save dialog; nothing is sent.
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,7 +57,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => setFormatOverride(null));
+afterEach(() => {
+  setFormatOverride(null);
+  vi.useRealTimers();
+});
 
 // jsdom's Blob has no text(); FileReader drops the byte-order mark as it decodes.
 const text = (blob: Blob) =>
@@ -72,23 +75,15 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, field: string, o
   await user.click(screen.getByRole("option", { name: option }));
 };
 
-/** Picks `date` ("YYYY-MM-DD") in the calendar picker the label `field` names. */
-const pickDate = async (user: ReturnType<typeof userEvent.setup>, field: RegExp, date: string) => {
-  const [year, month, day] = date.split("-").map(Number);
-  await user.click(screen.getByRole("button", { name: field }));
-  // One picker is open at a time: its year and month selects are the only ones.
-  await user.selectOptions(screen.getByRole("combobox", { name: "Choose the Year" }), String(year));
-  await user.selectOptions(screen.getByRole("combobox", { name: "Choose the Month" }), String(month - 1));
-  await user.click(within(screen.getByRole("grid")).getByRole("button", { name: new RegExp(`\\b${day}, ${year}`) }));
-};
-
 describe("the accountant export dialog", () => {
   it("reads the export for the chosen period and writes the files with the chosen separator and decimal mark", async () => {
+    // In June the period starts on the previous month, May.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-10T12:00:00Z"));
     const user = userEvent.setup();
     render(<AccountantExportDialog open onClose={vi.fn()} />);
 
-    await pickDate(user, /^From/, "2026-05-01");
-    await pickDate(user, /^To/, "2026-05-31");
+    expect(screen.getByRole("button", { name: /^Date range/ })).toBeInTheDocument();
     await choose(user, "Column separator", "Semicolon (;)");
     await choose(user, "Decimal mark", "Comma (1234,56)");
     await user.click(screen.getByRole("button", { name: /download csvs/i }));

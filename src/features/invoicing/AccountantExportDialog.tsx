@@ -3,7 +3,7 @@ import { useState, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldRow, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { DatePickerField } from "@/components/ui/date-picker-field";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DownloadIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
@@ -44,12 +44,13 @@ export function AccountantExportDialog({
 }) {
   const uid = useId();
   const { timeZone } = useBusiness();
-  const [from, setFrom] = useState(() => previousMonthRange(timeZone).from);
-  const [to, setTo] = useState(() => previousMonthRange(timeZone).to);
+  // The range picker keeps from <= to; a half-picked range waits for its end.
+  const [period, setPeriod] = useState<{ from?: string; to?: string }>(() => previousMonthRange(timeZone));
+  const { from = "", to = "" } = period;
   const [format, setFormat] = useState(localeCsvFormat);
   const [busy, setBusy] = useState(false);
 
-  const rangeValid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
+  const rangeValid = Boolean(from && to);
 
   const onDownload = async () => {
     setBusy(true);
@@ -77,25 +78,7 @@ export function AccountantExportDialog({
     >
       <div>
         <FieldSection title={t("Period")}>
-          <FieldRow>
-            <DatePickerField
-              id={`${uid}-acc-from`}
-              label={t("From")}
-              required
-              value={from}
-              onChange={setFrom}
-              displayFormat={{ dateStyle: "medium" }}
-            />
-            <DatePickerField
-              id={`${uid}-acc-to`}
-              label={t("To")}
-              required
-              value={to}
-              onChange={setTo}
-              displayFormat={{ dateStyle: "medium" }}
-              error={rangeValid ? undefined : t("The period must end on or after the day it starts.")}
-            />
-          </FieldRow>
+          <DateRangePicker id={`${uid}-acc-period`} label={t("Date range")} required value={period} onChange={setPeriod} />
         </FieldSection>
 
         {/* Pre-set from this computer's number format, so most people never touch it. */}
