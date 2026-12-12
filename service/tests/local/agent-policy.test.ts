@@ -215,7 +215,7 @@ describe("over the sample business", () => {
 const UNREAD = ["reports.getFilterOptions", "serviceAppointments.getAvailableSlots", "tracking.lookupSerial"];
 // prettier-ignore
 const NUMBERS = [
-  "appointmentDurationMinutes", "breakMinutes", "bufferMinutes", "checkedInAt", "checkedOutAt", "checked_in_at", "checked_out_at",
+  "appointmentDurationMinutes", "breakMinutes", "bufferMinutes", "checkedInAt", "checkedOutAt", "checked_in_at", "checked_out_at", "completedAt",
   "componentCount", "countedQuantity", "createdAt", "created_at", "currentStock", "customEvents", "durationMinutes", "duration_minutes",
   "expectedQuantity", "happenedAt", "happened_at", "hours", "interval", "itemCount", "mileage", "mileage_at_service", "min", "minimumStock", "modulus",
   "numGuests", "numNights", "num_guests", "num_nights", "openOrderCount", "operationEvents", "productCount", "quantity",
