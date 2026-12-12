@@ -35,7 +35,7 @@ import VehicleSalesListingsTable from "./VehicleSalesListingsTable";
 import VehicleSalesListingDialog from "./VehicleSalesListingDialog";
 import MarkSoldDialog from "./MarkSoldDialog";
 import { ColorDot } from "@/components/ui/color-dot";
-import { vehicleColorHex, vehicleColorLabel } from "./vehicle-data";
+import { vehicleColorHex, vehicleColorLabel, vehicleMakeLabel } from "./vehicle-data";
 import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
@@ -258,7 +258,7 @@ const VehicleDetailPage = () => {
               <CardContent>
                 <FactList
                   items={[
-                    { label: t("Make"), value: vehicle.make || <NotRecorded /> },
+                    { label: t("Make"), value: vehicleMakeLabel(vehicle.make) || <NotRecorded /> },
                     { label: t("Model"), value: vehicle.model || <NotRecorded /> },
                     { label: t("Year"), value: vehicle.year ?? <NotRecorded /> },
                     {

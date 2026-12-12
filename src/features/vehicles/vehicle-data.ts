@@ -1,7 +1,8 @@
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
+import { VEHICLE_BODY_TYPES, VEHICLE_COLORS, VEHICLE_DRIVE_TYPES, type VehicleColor } from "@/shared/vocabularies";
 import { MODEL_YEAR } from "@/shared/field-limits";
+import { OTHER_MAKE } from "@/shared/vehicle-label";
 
 // Curated automotive reference data for Vehicle dialog dropdowns.
 //
@@ -51,11 +52,11 @@ export const VEHICLE_MAKES = [
   "Toyota",
   "Volkswagen",
   "Volvo",
-  "Other",
+  OTHER_MAKE,
 ] as const;
 
-/** The make picked for a vehicle no listed make fits: its model is typed, not picked. */
-export const OTHER_MAKE = "Other" satisfies (typeof VEHICLE_MAKES)[number];
+/** A vehicle's make in words: a listed or typed make is a name, shown as it is; only the other-make code is worded. */
+export const vehicleMakeLabel = (make?: string | null) => (make === OTHER_MAKE ? t("Other") : (make ?? ""));
 
 type VehicleMake = (typeof VEHICLE_MAKES)[number];
 
@@ -374,7 +375,7 @@ const VEHICLE_MODELS_BY_MAKE: Record<VehicleMake, readonly string[]> = {
     "EX30",
     "EX90",
   ],
-  Other: [],
+  [OTHER_MAKE]: [],
 };
 
 export function getModelsForMake(make: string | undefined): readonly string[] {
@@ -387,62 +388,51 @@ export const VEHICLE_BODY_TYPE = defineVocabulary(VEHICLE_BODY_TYPES.entries);
 
 export const VEHICLE_DRIVE_TYPE = defineVocabulary(VEHICLE_DRIVE_TYPES.entries);
 
-interface VehicleColor {
-  /** Stable id stored on the record; also its untranslated label key, passed through `t()` in the UI. */
-  value: string;
-  /** Visual swatch color (CSS color string). */
-  hex: string;
-}
-
-export const VEHICLE_COLORS: readonly VehicleColor[] = [
-  { value: "Black", hex: "#0a0a0a" },
-  { value: "White", hex: "#fafafa" },
-  { value: "Pearl White", hex: "#f5f5f4" },
-  { value: "Silver", hex: "#c0c0c0" },
-  { value: "Light Grey", hex: "#a1a1aa" },
-  { value: "Grey", hex: "#6b7280" },
-  { value: "Dark Grey", hex: "#3f3f46" },
-  { value: "Anthracite", hex: "#1f2937" },
-  { value: "Champagne", hex: "#d4af96" },
-  { value: "Beige", hex: "#e7d2b6" },
-  { value: "Cream", hex: "#f5e6c8" },
-  { value: "Gold", hex: "#d4af37" },
-  { value: "Bronze", hex: "#9c6f3a" },
-  { value: "Brown", hex: "#7c5a3a" },
-  { value: "Maroon", hex: "#7f1d1d" },
-  { value: "Red", hex: "#dc2626" },
-  { value: "Dark Red", hex: "#991b1b" },
-  { value: "Pink", hex: "#ec4899" },
-  { value: "Orange", hex: "#f97316" },
-  { value: "Yellow", hex: "#facc15" },
-  { value: "Lime", hex: "#a3e635" },
-  { value: "Light Green", hex: "#86efac" },
-  { value: "Green", hex: "#16a34a" },
-  { value: "Dark Green", hex: "#14532d" },
-  { value: "British Racing Green", hex: "#004225" },
-  { value: "Turquoise", hex: "#06b6d4" },
-  { value: "Light Blue", hex: "#7dd3fc" },
-  { value: "Blue", hex: "#2563eb" },
-  { value: "Dark Blue", hex: "#1e3a8a" },
-  { value: "Navy", hex: "#1e293b" },
-  { value: "Purple", hex: "#7c3aed" },
-  { value: "Magenta", hex: "#d946ef" },
-  { value: "Other", hex: "transparent" },
-];
-
-const colorOf = (color?: string | null) => {
-  const name = color?.trim().toLowerCase();
-  return name ? VEHICLE_COLORS.find((candidate) => candidate.value.toLowerCase() === name) : undefined;
+/** Each listed colour's swatch, for its `ColorDot`. */
+const VEHICLE_COLOR_HEX: Record<VehicleColor, string> = {
+  black: "#0a0a0a",
+  white: "#fafafa",
+  pearl_white: "#f5f5f4",
+  silver: "#c0c0c0",
+  light_grey: "#a1a1aa",
+  grey: "#6b7280",
+  dark_grey: "#3f3f46",
+  anthracite: "#1f2937",
+  champagne: "#d4af96",
+  beige: "#e7d2b6",
+  cream: "#f5e6c8",
+  gold: "#d4af37",
+  bronze: "#9c6f3a",
+  brown: "#7c5a3a",
+  maroon: "#7f1d1d",
+  red: "#dc2626",
+  dark_red: "#991b1b",
+  pink: "#ec4899",
+  orange: "#f97316",
+  yellow: "#facc15",
+  lime: "#a3e635",
+  light_green: "#86efac",
+  green: "#16a34a",
+  dark_green: "#14532d",
+  british_racing_green: "#004225",
+  turquoise: "#06b6d4",
+  light_blue: "#7dd3fc",
+  blue: "#2563eb",
+  dark_blue: "#1e3a8a",
+  navy: "#1e293b",
+  purple: "#7c3aed",
+  magenta: "#d946ef",
+  other: "transparent",
 };
+
+export const VEHICLE_COLOR = defineVocabulary(VEHICLE_COLORS.entries);
 
 /** A vehicle's paint as a CSS colour, for its `ColorDot`; undefined for a colour not in the list. */
-export const vehicleColorHex = (color?: string | null) => colorOf(color)?.hex;
+export const vehicleColorHex = (color?: string | null) =>
+  color && Object.hasOwn(VEHICLE_COLOR_HEX, color) ? VEHICLE_COLOR_HEX[color as VehicleColor] : undefined;
 
 /** A vehicle's paint in words: a listed colour in the interface language, a typed one as typed. */
-export const vehicleColorLabel = (color?: string | null) => {
-  const listed = colorOf(color);
-  return listed ? t(listed.value) : (color ?? "");
-};
+export const vehicleColorLabel = (color?: string | null) => VEHICLE_COLOR.label(color);
 
 /** The Year picker's years, newest first, with a `stored` year outside the offered range kept so it can be saved again. */
 export function vehicleYearOptions(stored?: string): string[] {

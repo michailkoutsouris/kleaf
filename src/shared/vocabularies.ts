@@ -210,6 +210,46 @@ export const VEHICLE_DRIVE_TYPES = defineEnum({
   other: { label: "Other" },
 });
 
+/** A vehicle's paint: a code stored on the record, its label a translation key. A colour typed by an agent or an import is kept as typed. */
+export const VEHICLE_COLORS = defineEnum({
+  black: { label: "Black" },
+  white: { label: "White" },
+  pearl_white: { label: "Pearl White" },
+  silver: { label: "Silver" },
+  light_grey: { label: "Light Grey" },
+  grey: { label: "Grey" },
+  dark_grey: { label: "Dark Grey" },
+  anthracite: { label: "Anthracite" },
+  champagne: { label: "Champagne" },
+  beige: { label: "Beige" },
+  cream: { label: "Cream" },
+  gold: { label: "Gold" },
+  bronze: { label: "Bronze" },
+  brown: { label: "Brown" },
+  maroon: { label: "Maroon" },
+  red: { label: "Red" },
+  dark_red: { label: "Dark Red" },
+  pink: { label: "Pink" },
+  orange: { label: "Orange" },
+  yellow: { label: "Yellow" },
+  lime: { label: "Lime" },
+  light_green: { label: "Light Green" },
+  green: { label: "Green" },
+  dark_green: { label: "Dark Green" },
+  british_racing_green: { label: "British Racing Green" },
+  turquoise: { label: "Turquoise" },
+  light_blue: { label: "Light Blue" },
+  blue: { label: "Blue" },
+  dark_blue: { label: "Dark Blue" },
+  navy: { label: "Navy" },
+  purple: { label: "Purple" },
+  magenta: { label: "Magenta" },
+  other: { label: "Other" },
+});
+
+export type VehicleColor = EnumValue<typeof VEHICLE_COLORS>;
+
+
 export const ACQUISITION_SOURCES = defineEnum({
   trade_in: { label: "Trade-in" },
   auction: { label: "Auction" },

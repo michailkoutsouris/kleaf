@@ -42,14 +42,15 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { ColorDot } from "@/components/ui/color-dot";
 import {
   VEHICLE_BODY_TYPE,
-  VEHICLE_COLORS,
+  VEHICLE_COLOR,
   VEHICLE_DRIVE_TYPE,
   VEHICLE_MAKES,
-  OTHER_MAKE,
-  vehicleColorLabel,
+  vehicleColorHex,
+  vehicleMakeLabel,
   getModelsForMake,
   vehicleYearOptions,
 } from "./vehicle-data";
+import { OTHER_MAKE } from "@/shared/vehicle-label";
 import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
@@ -131,11 +132,7 @@ const VehicleDialog = ({
 
   const makeOptions = useDisplayMemo(
     () =>
-      VEHICLE_MAKES.map((value) => {
-        // Makes are names, shown as they are; only "Other" is a word to translate.
-        const label = value === OTHER_MAKE ? t(value) : value;
-        return { value, label, keywords: [value, label] };
-      }),
+      VEHICLE_MAKES.map((value) => ({ value, label: vehicleMakeLabel(value), keywords: [vehicleMakeLabel(value)] })),
     [],
   );
 
@@ -161,11 +158,10 @@ const VehicleDialog = ({
 
   const colorOptions = useDisplayMemo(
     () =>
-      VEHICLE_COLORS.map((entry) => ({
-        value: entry.value,
-        label: vehicleColorLabel(entry.value),
-        leftAdornment: <ColorDot color={entry.hex} />,
-        keywords: [entry.value, vehicleColorLabel(entry.value)],
+      VEHICLE_COLOR.options().map((option) => ({
+        value: option.value,
+        label: option.label,
+        leftAdornment: <ColorDot color={vehicleColorHex(option.value)} />,
       })),
     [],
   );

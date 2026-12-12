@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "@/lib/i18n";
 import { MODEL_YEAR } from "@/shared/field-limits";
 
-import { vehicleColorLabel, vehicleYearOptions } from "./vehicle-data";
+import { OTHER_MAKE, vehicleHeadline } from "@/shared/vehicle-label";
+
+import { vehicleColorHex, vehicleColorLabel, vehicleMakeLabel, vehicleYearOptions } from "./vehicle-data";
 
 describe("the vehicle Year picker", () => {
   it("offers the years the service accepts, newest first", () => {
@@ -22,11 +24,24 @@ describe("the vehicle Year picker", () => {
 describe("vehicleColorLabel", () => {
   afterEach(() => setLanguage("en"));
 
-  it("translates a listed colour, whatever its case, and keeps a typed one as typed", () => {
+  it("words a listed colour's code in the interface language, and keeps a typed one as typed", () => {
     setLanguage("el");
-    expect(vehicleColorLabel("black")).toBe(t("Black"));
-    expect(vehicleColorLabel("Black")).not.toBe("Black");
+    expect(vehicleColorLabel("pearl_white")).toBe(t("Pearl White"));
+    expect(vehicleColorLabel("pearl_white")).not.toBe("Pearl White");
+    expect(vehicleColorHex("pearl_white")).toBe("#f5f5f4");
     expect(vehicleColorLabel("Midnight Purple")).toBe("Midnight Purple");
+    expect(vehicleColorHex("Midnight Purple")).toBeUndefined();
     expect(vehicleColorLabel(null)).toBe("");
+  });
+});
+
+describe("the other-make code", () => {
+  afterEach(() => setLanguage("en"));
+
+  it("is worded where a make shows, a listed make stays a name, and a headline leaves it out", () => {
+    setLanguage("el");
+    expect(vehicleMakeLabel(OTHER_MAKE)).toBe(t("Other"));
+    expect(vehicleMakeLabel("Toyota")).toBe("Toyota");
+    expect(vehicleHeadline({ make: OTHER_MAKE, model: "Roadster", year: 1962 })).toBe("1962 Roadster");
   });
 });

@@ -21,6 +21,7 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { vehicleHeadline } from "@/shared/vehicle-label";
 
 interface CommandAction {
   id: string;
@@ -159,7 +160,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
         result(
           "vehicles",
           row.publicId,
-          [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
+          vehicleHeadline(row) || row.publicId,
           row.licensePlate || row.publicId,
           recordPath("vehicles", row.publicId),
         ),
