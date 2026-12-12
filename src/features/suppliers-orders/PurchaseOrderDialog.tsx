@@ -20,7 +20,16 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
@@ -34,7 +43,12 @@ import {
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
-import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
+import {
+  savePurchaseOrder,
+  type PurchaseOrder,
+  type PurchaseOrderItem,
+  type PurchaseOrderLineDraft,
+} from "./purchase-orders-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -46,7 +60,12 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure, Code } from "@/components/ui/figure";
-import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import {
+  DEFAULT_PURCHASE_ORDER_STATUS,
+  CLOSED_PURCHASE_ORDER_STATUSES,
+  type PaymentStatus,
+  type PurchaseOrderStatus,
+} from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -125,7 +144,7 @@ const PurchaseOrderDialog = ({
   const [discountAmount, setDiscountAmount] = useState<string>("0");
   // Preserved across saves; payment is managed via "Manage payment".
   const [paymentStatus, setPaymentStatus] =
-    useState<PurchaseOrderPaymentStatus>("unpaid");
+    useState<PaymentStatus>("unpaid");
   const [notes, setNotes] = useState<string>("");
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");

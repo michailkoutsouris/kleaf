@@ -1,11 +1,17 @@
 import { VocabularyBadge } from "@/components/ui/badge";
-import type { PurchaseOrder, PurchaseOrderStatus } from "./purchase-orders-storage";
+import type { PurchaseOrder } from "./purchase-orders-storage";
 import { Figure } from "@/components/ui/figure";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { totalsByCurrency } from "@/shared/balances";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { ACTIVE_PURCHASE_ORDER_STATUSES, isLiveExpense, OWING_PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import {
+  ACTIVE_PURCHASE_ORDER_STATUSES,
+  isLiveExpense,
+  OWING_PAYMENT_STATUSES,
+  PURCHASE_ORDER_STATUSES,
+  type PurchaseOrderStatus,
+} from "@/shared/vocabularies";
 import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 
 // Colour is the status: the accent marks the one an order waits in for its

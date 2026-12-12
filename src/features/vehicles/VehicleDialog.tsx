@@ -1,5 +1,11 @@
 import { isEnumValue } from "@/shared/vocabulary";
-import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
+import {
+  VEHICLE_BODY_TYPES,
+  VEHICLE_DRIVE_TYPES,
+  type VehicleFuelType,
+  type VehicleOwnership,
+  type VehicleTransmission,
+} from "@/shared/vocabularies";
 import { vehicleHeadline } from "@/shared/vehicle-label";
 import { useMemo, useState, useId } from "react";
 
@@ -9,7 +15,15 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -23,13 +37,7 @@ import {
 import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { vehicleSchema } from "./form-schemas";
-import {
-  saveVehicle,
-  type VehicleFuelType,
-  type VehicleOwnership,
-  type VehicleRecord,
-  type VehicleTransmission,
-} from "./vehicles-storage";
+import { saveVehicle, type VehicleRecord } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ColorDot } from "@/components/ui/color-dot";
 import {

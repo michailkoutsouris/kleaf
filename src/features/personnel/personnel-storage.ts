@@ -1,13 +1,8 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
 
-export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
 
-export type PersonnelStatus = EnumValue<typeof PERSONNEL_STATUSES>;
-export type PersonnelPayType = EnumValue<typeof PERSONNEL_PAY_TYPES>;
 
 type PersonnelAppointmentTopicOverride = {
   durationMinutes?: number | null;

@@ -7,7 +7,15 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -24,13 +32,18 @@ import { findOfficialJobTitle, type OfficialJobTitle } from "@/shared/official-j
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { TaxIdField } from "@/components/ui/tax-id-fields";
-import { savePersonnel, updatePersonnel, type Personnel, type PersonnelEmploymentType, type PersonnelPayType, type PersonnelStatus } from "./personnel-storage";
+import { savePersonnel, updatePersonnel, type Personnel } from "./personnel-storage";
 import { maxLengths } from "@/lib/validation";
 import { personnelSchema } from "./form-schemas";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS } from "./personnel-ui";
 import { errorToast } from "@/lib/errors";
 import { numberOrUndefined } from "@/lib/formats";
-import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
+import {
+  DEFAULT_PERSONNEL_STATUS,
+  type PersonnelEmploymentType,
+  type PersonnelPayType,
+  type PersonnelStatus,
+} from "@/shared/vocabularies";
 import { recordSavedToast } from "@/lib/record-toasts";
 
 const MAX = maxLengths(personnelSchema);

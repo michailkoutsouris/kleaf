@@ -1,6 +1,5 @@
-import type { QuoteStatus } from "./quotes-storage";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { EDITABLE_QUOTE_STATUSES, QUOTE_STATUSES } from "@/shared/vocabularies";
+import { EDITABLE_QUOTE_STATUSES, QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
 
 /** A quote's status words. Sent is the status that waits on someone, so it alone takes the accent. */
 export const QUOTE_STATUS = defineVocabulary(QUOTE_STATUSES.entries);

@@ -1,12 +1,9 @@
 // CRM leads and their activity. A committed write refreshes every read
 // (query-client.ts).
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
+import type { LeadActivityKind, LeadStage } from "@/shared/vocabularies";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
-export type LeadStage = EnumValue<typeof LEAD_STAGES>;
-export type LeadActivityKind = EnumValue<typeof LEAD_ACTIVITY_KINDS>;
 
 export type LeadRecord = RpcResult<"crm.listLeads">[number];
 

@@ -95,6 +95,7 @@ export const APPOINTMENT_TYPES = defineEnum({
   bodywork: { label: "Bodywork" },
   other: { label: "Other" },
 });
+export type AppointmentType = EnumValue<typeof APPOINTMENT_TYPES>;
 
 export const LISTING_STATUSES = defineEnum({
   draft: { label: "Draft", tone: "neutral" },
@@ -154,6 +155,7 @@ export const RENTAL_PAYMENT_STATUSES = defineEnum({
   paid: { label: "Paid" },
   refunded: { label: "Refunded" },
 });
+export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
 /** A new rental's payment status. */
 export const DEFAULT_RENTAL_PAYMENT_STATUS: EnumValue<typeof RENTAL_PAYMENT_STATUSES> = "unpaid";
 
@@ -162,6 +164,7 @@ export const VEHICLE_OWNERSHIPS = defineEnum({
   dealer_stock: { label: "Dealer Stock" },
   rental_fleet: { label: "Rental Fleet" },
 });
+export type VehicleOwnership = EnumValue<typeof VEHICLE_OWNERSHIPS>;
 
 export const VEHICLE_FUEL_TYPES = defineEnum({
   petrol: { label: "Petrol" },
@@ -172,6 +175,7 @@ export const VEHICLE_FUEL_TYPES = defineEnum({
   cng: { label: "CNG" },
   other: { label: "Other" },
 });
+export type VehicleFuelType = EnumValue<typeof VEHICLE_FUEL_TYPES>;
 
 export const VEHICLE_TRANSMISSIONS = defineEnum({
   manual: { label: "Manual" },
@@ -180,6 +184,7 @@ export const VEHICLE_TRANSMISSIONS = defineEnum({
   dct: { label: "DCT" },
   other: { label: "Other" },
 });
+export type VehicleTransmission = EnumValue<typeof VEHICLE_TRANSMISSIONS>;
 export const VEHICLE_BODY_TYPES = defineEnum({
   hatchback: { label: "Hatchback" },
   sedan: { label: "Sedan" },
@@ -212,6 +217,7 @@ export const ACQUISITION_SOURCES = defineEnum({
   dealer: { label: "Dealer" },
   other: { label: "Other" },
 });
+export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
 
 export const CHECK_IN_ENTRY_TYPES = defineEnum({
   service: { label: "Service" },
@@ -220,6 +226,7 @@ export const CHECK_IN_ENTRY_TYPES = defineEnum({
   parking: { label: "Parking" },
   other: { label: "Other" },
 });
+export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
 // The accent marks the status an order waits in for its delivery.
 export const PURCHASE_ORDER_STATUSES = defineEnum({
@@ -305,6 +312,7 @@ export const SUPPLIER_TYPES = defineEnum({
   service_provider: { label: "Service Provider" },
   other: { label: "Other" },
 });
+export type SupplierType = EnumValue<typeof SUPPLIER_TYPES>;
 
 export const SUPPLIER_PAYMENT_TERMS = defineEnum({
   immediate: { label: "Immediate" },
@@ -316,6 +324,7 @@ export const SUPPLIER_PAYMENT_TERMS = defineEnum({
   net_90: { label: "Net 90 days" },
   custom: { label: "Custom" },
 });
+export type SupplierPaymentTerms = EnumValue<typeof SUPPLIER_PAYMENT_TERMS>;
 
 export const SUPPLIER_PAYMENT_METHODS = defineEnum({
   bank_transfer: { label: "Bank transfer" },
@@ -324,6 +333,7 @@ export const SUPPLIER_PAYMENT_METHODS = defineEnum({
   credit_card: { label: "Credit Card" },
   other: { label: "Other" },
 });
+export type SupplierPaymentMethod = EnumValue<typeof SUPPLIER_PAYMENT_METHODS>;
 
 /** What a new supplier starts with. */
 export const SUPPLIER_DEFAULTS = { type: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer" } as const;
@@ -444,6 +454,7 @@ export const LEAD_ACTIVITY_KINDS = defineEnum({
   meeting: { label: "Meeting" },
   stage_change: { label: "Stage change" },
 });
+export type LeadActivityKind = EnumValue<typeof LEAD_ACTIVITY_KINDS>;
 /** The kinds a person logs by hand; stage changes are logged by moving the lead. */
 /** Where a lead came from. */
 export const LEAD_SOURCES = defineEnum({
@@ -466,12 +477,14 @@ export const CATALOG_ITEM_TYPES = defineEnum({
   service: { label: "Service" },
   bundle: { label: "Bundle" },
 });
+export type CatalogItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 
 // The common status is neutral: the accent is not spent on every row.
 export const INVENTORY_ITEM_STATUSES = defineEnum({
   active: { label: "Active", tone: "neutral" },
   inactive: { label: "Inactive", tone: "neutral" },
 });
+export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
 /** An item's or supplier's isActive column from its status; no status means active. */
 export const isActiveStatus = (status: EnumValue<typeof INVENTORY_ITEM_STATUSES> | null | undefined) => status !== "inactive";
@@ -516,12 +529,14 @@ export const PERSONNEL_EMPLOYMENT_TYPES = defineEnum({
   temporary: { label: "Temporary" },
   intern: { label: "Intern" },
 });
+export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
 
 export const PERSONNEL_STATUSES = defineEnum({
   active: { label: "Active", tone: "neutral" },
   on_leave: { label: "On leave", tone: "warning" },
   offboarded: { label: "Offboarded", tone: "neutral" },
 });
+export type PersonnelStatus = EnumValue<typeof PERSONNEL_STATUSES>;
 /** A new staff member's status. */
 export const DEFAULT_PERSONNEL_STATUS: EnumValue<typeof PERSONNEL_STATUSES> = "active";
 
@@ -530,6 +545,7 @@ export const PERSONNEL_PAY_TYPES = defineEnum({
   hourly: { label: "Hourly" },
   contract: { label: "Contract" },
 });
+export type PersonnelPayType = EnumValue<typeof PERSONNEL_PAY_TYPES>;
 
 /** A staff availability entry: time off, or working hours that replace the usual ones on its dates. */
 export const STAFF_AVAILABILITY_KINDS = defineEnum({

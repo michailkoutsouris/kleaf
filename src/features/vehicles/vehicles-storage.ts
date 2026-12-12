@@ -1,19 +1,7 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, RepairOrderLineType, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
+import type { CheckInEntryType, ListingStatus, RentalStatus, RepairOrderStatus } from "@/shared/vocabularies";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
-export type { RepairOrderLineType };
-
-
-export type VehicleOwnership = EnumValue<typeof VEHICLE_OWNERSHIPS>;
-export type VehicleFuelType = EnumValue<typeof VEHICLE_FUEL_TYPES>;
-export type VehicleTransmission = EnumValue<typeof VEHICLE_TRANSMISSIONS>;
-export type RepairOrderStatus = EnumValue<typeof REPAIR_ORDER_STATUSES>;
-export type VehicleSalesListingStatus = EnumValue<typeof LISTING_STATUSES>;
-export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
-export type RentalAgreementStatus = EnumValue<typeof RENTAL_STATUSES>;
-export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
 
 export type VehicleRecord = RpcResult<"vehicles.listVehicles">[number];
 
@@ -102,7 +90,6 @@ export async function completeRepairOrder(id: string, version: number) {
   return saved;
 }
 
-export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
 /** A vehicle in or out of the yard (VCI-), as checkInLog.listEntries returns it. */
 export type CheckInEntry = RpcResult<"checkInLog.listEntries">[number];
@@ -148,7 +135,7 @@ export async function deleteVehicleSalesListing(id: string, options: { cascade?:
 
 export async function updateVehicleSalesListingStatus(
   record: { publicId: string; version?: number },
-  listingStatus: VehicleSalesListingStatus,
+  listingStatus: ListingStatus,
 ) {
   const saved = await rpcMutation(
     api.vehicleSalesListings.updateVehicleSalesListingStatus,
@@ -181,7 +168,7 @@ export async function deleteRentalAgreement(id: string, options: { cascade?: boo
 
 export async function updateRentalAgreementStatus(
   record: { publicId: string; version?: number },
-  agreementStatus: RentalAgreementStatus,
+  agreementStatus: RentalStatus,
 ) {
   const saved = await rpcMutation(
     api.rentalAgreements.updateRentalAgreementStatus,

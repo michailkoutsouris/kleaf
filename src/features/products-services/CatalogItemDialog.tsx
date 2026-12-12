@@ -4,7 +4,17 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
@@ -16,7 +26,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { createCatalogItem, updateCatalogItem, type CatalogItemArgs, type ProductServiceItemType, type ProductServiceTemplate, type StoreCatalogItem } from "./catalog-storage";
+import {
+  createCatalogItem,
+  updateCatalogItem,
+  type CatalogItemArgs,
+  type ProductServiceTemplate,
+  type StoreCatalogItem,
+} from "./catalog-storage";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { NACE_SECTOR } from "./naceSectors";
@@ -48,6 +64,7 @@ import { errorToast } from "@/lib/errors";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { Figure } from "@/components/ui/figure";
 import { recordSavedToast } from "@/lib/record-toasts";
+import type { CatalogItemType } from "@/shared/vocabularies";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -110,7 +127,7 @@ const CatalogItemDialog = ({
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   // The owner decides the item type; a template or classification code only suggests it.
-  const [itemType, setItemType] = useState<ProductServiceItemType>("product");
+  const [itemType, setItemType] = useState<CatalogItemType>("product");
   const unitOptions = useMemo(
     () => getUnitSelectOptions(getCatalogUnitOptions(), formState.unitLabel),
     [formState.unitLabel],
@@ -178,7 +195,7 @@ const CatalogItemDialog = ({
 
   const handleManualChange = (
     field: keyof CatalogManualTemplateState,
-    value: string | ProductServiceItemType
+    value: string | CatalogItemType
   ) => {
     setManualState((prev) => ({
       ...prev,
@@ -295,7 +312,7 @@ const CatalogItemDialog = ({
               <FieldLabel htmlFor={`${uid}-itemType`}>{t("Item type")}</FieldLabel>
               <Select
                 value={itemType}
-                onValueChange={(value: ProductServiceItemType) => setItemType(value)}
+                onValueChange={(value: CatalogItemType) => setItemType(value)}
               >
                 <SelectTrigger id={`${uid}-itemType`}>
                   <SelectValue placeholder={t("Select item type")} />

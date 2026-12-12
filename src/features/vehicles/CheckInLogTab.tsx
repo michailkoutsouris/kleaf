@@ -9,25 +9,52 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
-import { DataTableCodeText, DataTableDateText, DataTablePlaceholder, DataTablePrimaryText } from "@/components/ui/data-table-content";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
+import {
+  DataTableCodeText,
+  DataTableDateText,
+  DataTablePlaceholder,
+  DataTablePrimaryText,
+} from "@/components/ui/data-table-content";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+} from "@/components/ui/field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { CarIcon, DotsThreeIcon, KeyIcon, PlusIcon, SignOutIcon, SparkleIcon, TrashIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
+import {
+  CarIcon,
+  DotsThreeIcon,
+  KeyIcon,
+  PlusIcon,
+  SignOutIcon,
+  SparkleIcon,
+  TrashIcon,
+  WrenchIcon,
+} from "@/components/ui/phosphor-icons";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { RECORD_DATE_TIME, formatDate, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { CHECK_IN_ENTRY_TYPES } from "@/shared/vocabularies";
+import { CHECK_IN_ENTRY_TYPES, type CheckInEntryType } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { addCheckInEntry, closeCheckInEntry, deleteCheckInEntry, type CheckInEntry, type CheckInEntryType } from "./vehicles-storage";
+import {
+  addCheckInEntry,
+  closeCheckInEntry,
+  deleteCheckInEntry,
+  type CheckInEntry,
+} from "./vehicles-storage";
 import { setCheckInAutoEntries } from "@/features/settings/settings-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useSettings } from "@/context/BusinessContext";

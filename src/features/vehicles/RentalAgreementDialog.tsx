@@ -13,12 +13,7 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { labelValue, t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { rentalAgreementSchema } from "./form-schemas";
-import {
-  saveRentalAgreement,
-  type RentalAgreementRecord,
-  type RentalAgreementStatus,
-  type RentalPaymentStatus,
-} from "./vehicles-storage";
+import { saveRentalAgreement, type RentalAgreementRecord } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
@@ -30,7 +25,12 @@ import {
 import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
-import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
+import {
+  RENTAL_MACHINE,
+  RENTAL_STATUSES,
+  type RentalPaymentStatus,
+  type RentalStatus,
+} from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -62,7 +62,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
   const [dailyRate, setDailyRate] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
   const [paymentStatus, setPaymentStatus] = useState<RentalPaymentStatus>("unpaid");
-  const [agreementStatus, setAgreementStatus] = useState<RentalAgreementStatus>("reserved");
+  const [agreementStatus, setAgreementStatus] = useState<RentalStatus>("reserved");
   const [pickupLocation, setPickupLocation] = useState("");
   const [returnLocation, setReturnLocation] = useState("");
   const [damageNotes, setDamageNotes] = useState("");
@@ -186,7 +186,7 @@ const RentalAgreementDialog = ({ open, onClose, rental, onSaved }: RentalAgreeme
               <FieldLabel htmlFor={`${uid}-rental-status`}>{t("Status")}</FieldLabel>
               <Select
                 value={agreementStatus}
-                onValueChange={(value) => setAgreementStatus(value as RentalAgreementStatus)}
+                onValueChange={(value) => setAgreementStatus(value as RentalStatus)}
               >
                 <SelectTrigger id={`${uid}-rental-status`}>
                   <SelectValue />

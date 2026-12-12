@@ -12,7 +12,16 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldHint,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -35,12 +44,11 @@ import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths } from "@/lib/validation";
 import { repairOrderSchema } from "./form-schemas";
 import { statusesOutOfReach } from "@/shared/vocabulary";
-import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
+import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES, type RepairOrderLineType } from "@/shared/vocabularies";
 import { lookupSerial } from "@/features/inventory/tracking-storage";
 import { Switch } from "@/components/ui/switch";
 import {
   saveRepairOrder,
-  type RepairOrderLineType,
   type RepairOrderRecord,
 } from "./vehicles-storage";
 import { EntityPicker, useAddedRecords } from "@/components/ui/entity-picker";

@@ -8,7 +8,16 @@ import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import {
@@ -19,7 +28,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { saveInventorySupplier, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "./suppliers-storage";
+import {
+  saveInventorySupplier,
+  type InventorySupplier,
+  type InventorySupplierContact,
+} from "./suppliers-storage";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
@@ -28,8 +41,18 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { maxLengths } from "@/lib/validation";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema } from "./form-schemas";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, SupplierRating } from "./supplier-ui";
-import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
+import {
+  SUPPLIER_PAYMENT_METHOD,
+  SUPPLIER_PAYMENT_TERMS,
+  SUPPLIER_TYPE,
+  SupplierRating,
+} from "./supplier-ui";
+import {
+  SUPPLIER_DEFAULTS,
+  type SupplierPaymentMethod,
+  type SupplierPaymentTerms,
+  type SupplierType,
+} from "@/shared/vocabularies";
 import { ErrorState } from "@/components/ui/state";
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
@@ -62,7 +85,7 @@ const SupplierDialog = ({
   const [taxId, setTaxId] = useState("");
   const [taxOffice, setTaxOffice] = useState("");
   const [supplierType, setSupplierType] =
-    useState<InventorySupplierType>(SUPPLIER_DEFAULTS.type);
+    useState<SupplierType>(SUPPLIER_DEFAULTS.type);
   const [notes, setNotes] = useState("");
   const [rating, setRating] = useState<number>(0);
 
@@ -77,9 +100,9 @@ const SupplierDialog = ({
   const [country, setCountry] = useState(business.countryAlpha3);
 
   const [paymentTerms, setPaymentTerms] =
-    useState<InventorySupplierPaymentTerms>(SUPPLIER_DEFAULTS.paymentTerms);
+    useState<SupplierPaymentTerms>(SUPPLIER_DEFAULTS.paymentTerms);
   const [paymentMethod, setPaymentMethod] =
-    useState<InventorySupplierPaymentMethod>(SUPPLIER_DEFAULTS.paymentMethod);
+    useState<SupplierPaymentMethod>(SUPPLIER_DEFAULTS.paymentMethod);
   const [creditLimit, setCreditLimit] = useState<string>("");
   const [currency, setCurrency] = useState<string | null>(null);
   const [bankName, setBankName] = useState("");
@@ -287,7 +310,7 @@ const SupplierDialog = ({
               <FieldLabel>{t("Supplier Type")}</FieldLabel>
               <Select
                 value={supplierType}
-                onValueChange={(value: InventorySupplierType) => setSupplierType(value)}
+                onValueChange={(value: SupplierType) => setSupplierType(value)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -487,7 +510,7 @@ const SupplierDialog = ({
               <FieldLabel>{t("Payment Terms")}</FieldLabel>
               <Select
                 value={paymentTerms}
-                onValueChange={(value: InventorySupplierPaymentTerms) => setPaymentTerms(value)}
+                onValueChange={(value: SupplierPaymentTerms) => setPaymentTerms(value)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -502,7 +525,7 @@ const SupplierDialog = ({
               <FieldLabel>{t("Payment method")}</FieldLabel>
               <Select
                 value={paymentMethod}
-                onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
+                onValueChange={(value: SupplierPaymentMethod) => setPaymentMethod(value)}
               >
                 <SelectTrigger>
                   <SelectValue />

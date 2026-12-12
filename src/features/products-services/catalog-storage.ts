@@ -1,9 +1,6 @@
-import type { EnumValue } from "@/shared/vocabulary";
-import type { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
-export type ProductServiceItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
 
 /** A starter or own template as catalog.listTemplates returns it. */
 export type ProductServiceTemplate = RpcResult<"catalog.listTemplates">[number];

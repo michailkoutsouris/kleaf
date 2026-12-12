@@ -30,13 +30,30 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { isLowStock, moveStock } from "../local/stock";
-import { inventoryItems, inventorySuppliers, purchaseOrderItems, purchaseOrderReceiptItems, purchaseOrderReceipts, purchaseOrders, createStamp } from "../local/schema";
+import {
+  inventoryItems,
+  inventorySuppliers,
+  purchaseOrderItems,
+  purchaseOrderReceiptItems,
+  purchaseOrderReceipts,
+  purchaseOrders,
+  createStamp,
+} from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedIncrease, itemTrackingMode, requestedDetail } from "../local/stock";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, type HistoryCtx, recordNotFound } from "../local/entity-store";
+import {
+  findByPublicId,
+  findForUpsert,
+  findLive,
+  requireRecord,
+  softDelete,
+  updateVersioned,
+  type HistoryCtx,
+  recordNotFound,
+} from "../local/entity-store";
 import { searchKey } from "../../../src/shared/search";
 
 type Order = typeof purchaseOrders.$inferSelect;
@@ -70,7 +87,7 @@ const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
 const qty = (v: unknown, f = 0) => roundQuantity(finite(v, f));
 
 /** A stored or sent payment status; none (or an unknown one) is unpaid. */
-export const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
+const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
 
 async function mapOrderItem(db: Db, item: OrderItem) {
   const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;

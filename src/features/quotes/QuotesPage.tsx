@@ -32,7 +32,15 @@ import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  FileTextIcon,
+  PaperPlaneRightIcon,
+  PencilIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -43,14 +51,8 @@ import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber } from "./quote-document";
-import {
-  convertQuoteToSale,
-  deleteQuote,
-  updateQuoteStatus,
-  type QuoteRecord,
-  type QuoteStatus,
-} from "./quotes-storage";
-import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
+import { convertQuoteToSale, deleteQuote, updateQuoteStatus, type QuoteRecord } from "./quotes-storage";
+import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 

@@ -12,20 +12,27 @@ import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/f
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { businessNow, formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
+import {
+  businessNow,
+  formatDuration,
+  parseDateTimeValue,
+  toDateTimeValue,
+  toDateValue,
+  useDisplayMemo,
+} from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { serviceAppointmentSchema } from "./form-schemas";
-import {
-  saveServiceAppointment,
-  type ServiceAppointmentRecord,
-  type ServiceAppointmentStatus,
-  type ServiceAppointmentType,
-} from "./appointments-storage";
+import { saveServiceAppointment, type ServiceAppointmentRecord } from "./appointments-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit } from "./appointment-ui";
-import { APPOINTMENT_MACHINE, APPOINTMENT_STATUSES } from "@/shared/vocabularies";
+import {
+  APPOINTMENT_MACHINE,
+  APPOINTMENT_STATUSES,
+  type AppointmentStatus,
+  type AppointmentType,
+} from "@/shared/vocabularies";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "./appointment-confirmation";
@@ -106,8 +113,8 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   const [startAt, setStartAt] = useState<Date>();
   const [endAt, setEndAt] = useState<Date>();
   const [resource, setResource] = useState("");
-  const [status, setStatus] = useState<ServiceAppointmentStatus>("scheduled");
-  const [appointmentType, setAppointmentType] = useState<ServiceAppointmentType>("service");
+  const [status, setStatus] = useState<AppointmentStatus>("scheduled");
+  const [appointmentType, setAppointmentType] = useState<AppointmentType>("service");
   const [notes, setNotes] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const vehicle = useVehiclePicker({ value: vehicleId, onChange: setVehicleId });
@@ -297,7 +304,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   const statusField = (
     <Field>
       <FieldLabel htmlFor={`${uid}-status`}>{t("Status")}</FieldLabel>
-      <Select value={status} onValueChange={(value) => setStatus(value as ServiceAppointmentStatus)}>
+      <Select value={status} onValueChange={(value) => setStatus(value as AppointmentStatus)}>
         <SelectTrigger id={`${uid}-status`}>
           <SelectValue />
         </SelectTrigger>
@@ -342,7 +349,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
               <EntityPicker {...customer.picker} label={t("Customer")} clearable />
               <Field>
                 <FieldLabel htmlFor={`${uid}-type`}>{t("Type")}</FieldLabel>
-                <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as ServiceAppointmentType)}>
+                <Select value={appointmentType} onValueChange={(value) => setAppointmentType(value as AppointmentType)}>
                   <SelectTrigger id={`${uid}-type`}>
                     <SelectValue />
                   </SelectTrigger>

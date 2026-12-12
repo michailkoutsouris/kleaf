@@ -2,11 +2,18 @@ import { type ComponentType } from "react";
 
 import { ActionsMenu, type ActionsMenuOption } from "@/components/ui/actions-menu";
 import type { Tone } from "@/components/ui/tone";
-import { ArrowLeftIcon, CheckCircleIcon, PackageIcon, PaperPlaneRightIcon, ShieldCheckIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import {
+  ArrowLeftIcon,
+  CheckCircleIcon,
+  PackageIcon,
+  PaperPlaneRightIcon,
+  ShieldCheckIcon,
+  TrashIcon,
+} from "@/components/ui/phosphor-icons";
 import { PO_STATUS } from "./purchase-order-ui";
 import { t } from "@/lib/i18n";
-import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
-import type { PurchaseOrder, PurchaseOrderStatus } from "./purchase-orders-storage";
+import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, type PurchaseOrderStatus } from "@/shared/vocabularies";
+import type { PurchaseOrder } from "./purchase-orders-storage";
 
 export interface PurchaseOrderActionOptions {
   /** Valid status transitions from the current status (cancel excluded — that

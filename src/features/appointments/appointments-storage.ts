@@ -2,11 +2,8 @@
 // RPC mutations; the committed change refreshes every read (query-client.ts).
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "@/shared/vocabularies";
+import type { AppointmentStatus, AppointmentType } from "@/shared/vocabularies";
 
-export type ServiceAppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
-export type ServiceAppointmentType = EnumValue<typeof APPOINTMENT_TYPES>;
 
 export type ServiceAppointmentRecord = RpcResult<"serviceAppointments.listServiceAppointments">[number];
 
@@ -24,8 +21,8 @@ export type ServiceAppointmentSavePayload = {
   scheduledStart: string;
   scheduledEnd?: string | null;
   bayLabel?: string | null;
-  status: ServiceAppointmentStatus;
-  appointmentType: ServiceAppointmentType;
+  status: AppointmentStatus;
+  appointmentType: AppointmentType;
   notes?: string | null;
   locationId?: string | null;
 };
@@ -103,7 +100,7 @@ export async function deleteServiceAppointment(
 export async function updateServiceAppointmentStatus(
   id: string,
   version: number | undefined,
-  status: ServiceAppointmentStatus,
+  status: AppointmentStatus,
 ) {
   const saved = await rpcMutation(
     api.serviceAppointments.updateServiceAppointmentStatus,

@@ -9,7 +9,17 @@ import {
 import { LabelValue } from "@/components/ui/label-value";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldHint,
+  FieldLabel,
+  FieldRow,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,7 +35,7 @@ import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
-import { saveInventoryItem, type InventoryItem, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
+import { saveInventoryItem, type InventoryItem, type InventoryItemSupplierDraft } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
@@ -54,7 +64,7 @@ import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
 import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
-import { type TrackingMode } from "@/shared/vocabularies";
+import { type TrackingMode, type InventoryItemStatus } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { Count } from "@/components/ui/count";
 import { recordSavedToast } from "@/lib/record-toasts";

@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
-import { LEAD_MACHINE } from "@/shared/vocabularies";
+import { followUpState, LEAD_MACHINE, type LeadStage } from "@/shared/vocabularies";
 import { statusMove } from "@/shared/vocabulary";
 import { LeadActivityDialog, LeadTimelineDialog } from "./LeadActivityDialog";
 import { LeadBoard } from "./LeadBoard";
 import { LeadDialog } from "./LeadDialog";
 import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
-import { followUpState } from "@/shared/vocabularies";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -13,12 +12,19 @@ import { Button } from "@/components/ui/button";
 import { FilterToolbar, type FilterValues } from "@/components/ui/data-table/data-table-toolbar";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal, shareOfTotal } from "@/components/ui/metric-tile";
-import { ArrowRightIcon, CheckCircleIcon, ChatCircleIcon, HandshakeIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  ChatCircleIcon,
+  HandshakeIcon,
+  PlusIcon,
+  XIcon,
+} from "@/components/ui/phosphor-icons";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadStage } from "./crm-storage";
+import { convertLead, deleteLead, updateLeadStage, type LeadRecord } from "./crm-storage";
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { useLinkedRecord } from "@/lib/modules";

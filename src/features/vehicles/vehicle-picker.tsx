@@ -7,7 +7,8 @@ import { t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import type { VehicleOwnership, VehicleRecord } from "./vehicles-storage";
+import type { VehicleRecord } from "./vehicles-storage";
+import type { VehicleOwnership } from "@/shared/vocabularies";
 
 interface VehiclePickerArgs {
   value: string;

@@ -1,13 +1,25 @@
-import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
+import {
+  FactoryIcon,
+  HandshakeIcon,
+  ShoppingBagIcon,
+  StorefrontIcon,
+  TruckIcon,
+  WrenchIcon,
+} from "@/components/ui/phosphor-icons";
 
 import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCountryDisplayName } from "@/shared/country";
-import type { InventorySupplier, InventorySupplierType } from "./suppliers-storage";
+import type { InventorySupplier } from "./suppliers-storage";
 import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS as PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
+import {
+  SUPPLIER_PAYMENT_METHODS,
+  SUPPLIER_PAYMENT_TERMS as PAYMENT_TERMS,
+  SUPPLIER_TYPES,
+  type SupplierType,
+} from "@/shared/vocabularies";
 import { cn } from "@/lib/utils";
 
 /** A supplier's kind; its icon stands in for the supplier's photo until it has one. */
@@ -23,7 +35,7 @@ function getSupplierLocation(supplier: InventorySupplier) {
 }
 
 interface SupplierTypeBadgeProps {
-  type: InventorySupplierType;
+  type: SupplierType;
   className?: string;
 }
 

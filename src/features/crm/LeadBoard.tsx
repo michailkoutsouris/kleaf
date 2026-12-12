@@ -3,11 +3,12 @@ import { ColorDot } from "@/components/ui/color-dot";
 import { Count } from "@/components/ui/count";
 import { Figure } from "@/components/ui/figure";
 import { ScrollFades } from "@/components/ui/scroll-fades";
-import type { LeadRecord, LeadStage } from "./crm-storage";
+import type { LeadRecord } from "./crm-storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { LeadCard } from "./LeadCard";
 import { LEAD_STAGE } from "./lead-ui";
+import type { LeadStage } from "@/shared/vocabularies";
 
 /** The pipeline: one column per stage; a lead dropped on another column moves to that stage. */
 export function LeadBoard({

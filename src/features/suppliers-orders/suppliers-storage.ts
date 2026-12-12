@@ -1,12 +1,7 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
-export type InventorySupplierType = EnumValue<typeof SUPPLIER_TYPES>;
-export type InventorySupplierPaymentMethod = EnumValue<typeof SUPPLIER_PAYMENT_METHODS>;
-export type InventorySupplierPaymentTerms = EnumValue<typeof SUPPLIER_PAYMENT_TERMS>;
 
 export interface InventorySupplierContact {
   id?: string;

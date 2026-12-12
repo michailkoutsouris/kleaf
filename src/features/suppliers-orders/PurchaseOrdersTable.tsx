@@ -7,10 +7,19 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { relatedListPreset } from "@/components/ui/data-table/related";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
-import { DataTableExpandButton, DataTableExpandedPanel } from "@/components/ui/data-table/data-table-expansion";
+import {
+  DataTableExpandButton,
+  DataTableExpandedPanel,
+} from "@/components/ui/data-table/data-table-expansion";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { DataTableAmountText, DataTableCodeText, DataTableDateText, DataTableNumericText, DataTablePrimaryText } from "@/components/ui/data-table-content";
+import {
+  DataTableAmountText,
+  DataTableCodeText,
+  DataTableDateText,
+  DataTableNumericText,
+  DataTablePrimaryText,
+} from "@/components/ui/data-table-content";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { PurchaseOrderActionsMenu, type PurchaseOrderActionOptions } from "./PurchaseOrderActionsMenu";
 import { PurchaseOrderDetailDialog } from "./PurchaseOrderDetailDialog";
@@ -25,9 +34,20 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type PurchaseOrder, type PurchaseOrderStatus } from "./purchase-orders-storage";
+import {
+  approvePurchaseOrder,
+  deletePurchaseOrder,
+  savePurchaseOrder,
+  type PurchaseOrder,
+} from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import {
+  APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
+  CLOSED_PURCHASE_ORDER_STATUSES,
+  PURCHASE_ORDER_MACHINE,
+  RECEIVABLE_PURCHASE_ORDER_STATUSES,
+  type PurchaseOrderStatus,
+} from "@/shared/vocabularies";
 import { statusMove } from "@/shared/vocabulary";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";

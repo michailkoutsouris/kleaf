@@ -3,9 +3,9 @@ import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/lib/i18n";
-import type { ProductServiceItemType } from "./catalog-storage";
 import { maxLengths } from "@/lib/validation";
 import { catalogManualTemplateSchema } from "./form-schemas";
+import type { CatalogItemType } from "@/shared/vocabularies";
 
 const MAX = maxLengths(catalogManualTemplateSchema);
 
@@ -13,7 +13,7 @@ export interface CatalogManualTemplateState {
   categoryCode: string;
   categoryLabel: string;
   templateName: string;
-  itemType: ProductServiceItemType;
+  itemType: CatalogItemType;
   description: string;
 }
 

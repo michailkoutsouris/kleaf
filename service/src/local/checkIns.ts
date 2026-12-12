@@ -15,7 +15,7 @@ export type CheckInRelated = { relatedEntityType: "repair_order" | "rental_agree
 export const holdsVehicle = (type: CheckInRelated["relatedEntityType"], status: string): boolean =>
   (type === "repair_order" ? OPEN_REPAIR_ORDER_STATUSES : ON_RENT_STATUSES).some((open) => open === status);
 
-export const findCheckInFor = (db: LocalDb, related: CheckInRelated) =>
+const findCheckInFor = (db: LocalDb, related: CheckInRelated) =>
   db.select().from(vehicleCheckIns).where(and(
     eq(vehicleCheckIns.relatedEntityType, related.relatedEntityType),
     eq(vehicleCheckIns.relatedId, related.relatedId),

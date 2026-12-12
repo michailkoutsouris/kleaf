@@ -1,14 +1,10 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
-import { DEFAULT_PURCHASE_ORDER_STATUS } from "@/shared/vocabularies";
+import { DEFAULT_PURCHASE_ORDER_STATUS, type PurchaseOrderStatus } from "@/shared/vocabularies";
 
 /** A supplier bill as the Expenses tab lists it: a purchase order seen as an expense (service listExpenses). */
 export type Bill = RpcResult<"pageData.getExpensesPageData">["bills"][number];
 
-export type PurchaseOrderStatus = EnumValue<typeof PURCHASE_ORDER_STATUSES>;
-export type PurchaseOrderPaymentStatus = EnumValue<typeof PAYMENT_STATUSES>;
 
 /** An order line as purchaseOrders.getPurchaseOrder returns it. */
 export type PurchaseOrderItem = NonNullable<NonNullable<RpcResult<"purchaseOrders.getPurchaseOrder">>["items"]>[number];

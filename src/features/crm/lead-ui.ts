@@ -1,8 +1,20 @@
-import type { LeadRecord, LeadStage } from "./crm-storage";
-import { ArrowsLeftRightIcon, EnvelopeIcon, NotePencilIcon, PhoneIcon, UsersIcon } from "@/components/ui/phosphor-icons";
+import type { LeadRecord } from "./crm-storage";
+import {
+  ArrowsLeftRightIcon,
+  EnvelopeIcon,
+  NotePencilIcon,
+  PhoneIcon,
+  UsersIcon,
+} from "@/components/ui/phosphor-icons";
 import { formatDate, RECORD_DATE } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { CLOSED_LEAD_STAGES, LEAD_ACTIVITY_KINDS, LEAD_SOURCES, LEAD_STAGES } from "@/shared/vocabularies";
+import {
+  CLOSED_LEAD_STAGES,
+  LEAD_ACTIVITY_KINDS,
+  LEAD_SOURCES,
+  LEAD_STAGES,
+  type LeadStage,
+} from "@/shared/vocabularies";
 
 // A stage takes a colour only for how a lead ended; an open stage is neutral.
 export const LEAD_STAGE = defineVocabulary(LEAD_STAGES.entries);

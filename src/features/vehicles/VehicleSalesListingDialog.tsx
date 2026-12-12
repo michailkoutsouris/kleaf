@@ -22,12 +22,7 @@ import { t } from "@/lib/i18n";
 import { maxLengths } from "@/lib/validation";
 import { vehicleSalesListingSchema } from "./form-schemas";
 
-import {
-  saveVehicleSalesListing,
-  type VehicleAcquisitionSource,
-  type VehicleSalesListingRecord,
-  type VehicleSalesListingStatus,
-} from "./vehicles-storage";
+import { saveVehicleSalesListing, type VehicleSalesListingRecord } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import {
   ACQUISITION_SOURCE,
@@ -36,7 +31,12 @@ import {
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, numberOrUndefined } from "@/lib/formats";
 import { statusesOutOfReach } from "@/shared/vocabulary";
-import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
+import {
+  LISTING_MACHINE,
+  LISTING_STATUSES,
+  type ListingStatus,
+  type VehicleAcquisitionSource,
+} from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { recordSavedToast } from "@/lib/record-toasts";
 
@@ -70,7 +70,7 @@ const VehicleSalesListingDialog = ({
   const [askingPrice, setAskingPrice] = useState("");
   const [minimumPrice, setMinimumPrice] = useState("");
   const [listingStatus, setListingStatus] =
-    useState<VehicleSalesListingStatus>("draft");
+    useState<ListingStatus>("draft");
   const [description, setDescription] = useState("");
   const [featurePoints, setFeaturePoints] = useState("");
   /** The listing's own tax group; "" takes the buyer's, else the business default. */
@@ -176,7 +176,7 @@ const VehicleSalesListingDialog = ({
             />
             <Field>
               <FieldLabel htmlFor={`${uid}-listing-status`}>{t("Status")}</FieldLabel>
-              <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as VehicleSalesListingStatus)}>
+              <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as ListingStatus)}>
                 <SelectTrigger id={`${uid}-listing-status`}>
                   <SelectValue />
                 </SelectTrigger>

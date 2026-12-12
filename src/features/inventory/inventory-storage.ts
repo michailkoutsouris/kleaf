@@ -1,11 +1,9 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { EnumValue } from "@/shared/vocabulary";
-import type { INVENTORY_ITEM_STATUSES, StockReferenceType } from "@/shared/vocabularies";
+import type { StockReferenceType } from "@/shared/vocabularies";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
 
-export type InventoryItemStatus = EnumValue<typeof INVENTORY_ITEM_STATUSES>;
 
 type InventoryItemSupplier = NonNullable<InventoryItemDetail["suppliers"]>[number];
 

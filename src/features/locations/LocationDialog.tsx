@@ -1,7 +1,15 @@
 import { useState, type FormEvent, useId } from "react";
 
 import { AddressFields } from "@/components/ui/address-fields";
-import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldSection,
+  FieldToggle,
+  NotesSection,
+  useFormFill,
+} from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -15,16 +23,13 @@ import {
 } from "@/components/ui/select";
 import { LOCATION_TYPE } from "./location-ui";
 import { t } from "@/lib/i18n";
-import {
-  saveLocation,
-  type LocationRecord,
-  type LocationType,
-} from "./locations-storage";
+import { saveLocation, type LocationRecord } from "./locations-storage";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { locationSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
+import type { LocationType } from "@/shared/vocabularies";
 
 const MAX = maxLengths(locationSchema);
 
