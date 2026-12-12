@@ -14,6 +14,7 @@ export const saleFixture = ({
   customerOtherName: "",
   date: "2026-01-01",
   amount: fields.amount ?? 0,
+  currency: null,
   // As the service reads a sale with no tax: all net, and paid in full.
   netAmount: fields.amount ?? 0,
   taxAmount: 0,

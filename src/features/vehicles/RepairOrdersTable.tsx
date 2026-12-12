@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import RepairOrderInvoiceDialog from "./RepairOrderInvoiceDialog";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { CLOSED_REPAIR_ORDER_STATUSES, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -45,7 +47,6 @@ interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];
   vehicles: VehicleRecord[];
   onEdit: (order: RepairOrderRecord) => void;
-  onSendForInvoicing?: (order: RepairOrderRecord) => void;
   /** One vehicle's orders on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows (a related list). */
@@ -58,7 +59,6 @@ const RepairOrdersTable = ({
   repairOrders,
   vehicles,
   onEdit,
-  onSendForInvoicing,
   related = false,
   emptyLabel,
   filterRequest,
@@ -71,6 +71,8 @@ const RepairOrdersTable = ({
     { name: (order) => order.publicId },
   );
   const askDelete = remove.ask;
+  const invoiceDialog = useDialogTarget<RepairOrderRecord>();
+  const { openEdit: sendForInvoicing } = invoiceDialog;
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const { data: staff } = useRpcQuery(api.personnel.listPersonnel, {});
   const technicianName = useMemo(() => {
@@ -179,10 +181,10 @@ const RepairOrdersTable = ({
                   <CheckCircleIcon />
                 </IconActionButton>
               ) : null}
-              {!closed && onSendForInvoicing ? (
+              {!closed ? (
                 <IconActionButton
                   aria-label={t("Send for invoicing")}
-                  onClick={() => onSendForInvoicing(order)}
+                  onClick={() => sendForInvoicing(order)}
                   disabled={acting}
                 >
                   <InvoiceIcon />
@@ -205,7 +207,7 @@ const RepairOrdersTable = ({
         { buttons: 4 },
       ),
     ],
-    [actingId, act, onEdit, onSendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
+    [actingId, act, onEdit, sendForInvoicing, vehiclesByPublicId, currencyCode, optionsFor, technicianName, runStatusChange, askDelete],
   );
 
   const preset = vehicleListPreset(related);
@@ -232,6 +234,10 @@ const RepairOrdersTable = ({
         {preset.toolbar ? <DataTableToolbar table={table} exportName="repair-orders" /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Repair Order")} />
+      {/* Mounted from the first invoicing on: the draft reads the business's invoice settings. */}
+      {invoiceDialog.record ? (
+        <RepairOrderInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} order={invoiceDialog.record} />
+      ) : null}
     </>
   );
 };

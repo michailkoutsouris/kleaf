@@ -500,6 +500,8 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         customerOtherName: customer ? customerOtherName(customer) : "",
         date: sale.saleDate ?? "",
         amount: Number(sale.amount ?? 0),
+        // The currency the sale was made in: its amounts are never shown in another.
+        currency: sale.currency,
         // A document's totals are the sums of its rounded lines.
         netAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.netAmount ?? i.lineTotal ?? 0), 0)),
         taxAmount: roundMoney(lines.reduce((sum, i) => sum + Number(i.taxAmount ?? 0), 0)),

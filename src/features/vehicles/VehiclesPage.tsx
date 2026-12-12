@@ -4,8 +4,6 @@ import { useModuleTab, type ModuleTabId } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
-import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
-import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
@@ -16,8 +14,8 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
+import { useBusiness } from "@/context/BusinessContext";
+import { formatNumber, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
 import type {
@@ -40,7 +38,6 @@ import MarkSoldDialog from "./MarkSoldDialog";
 import RentalAgreementDialog from "./RentalAgreementDialog";
 import RentalAgreementsTable from "./RentalAgreementsTable";
 import CloseRentalDialog from "./CloseRentalDialog";
-import { createRepairOrderInvoice } from "@/features/invoicing/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
@@ -50,7 +47,6 @@ const TabsContent = moduleTabPanel("vehicles");
 const NEW_WORKSHOP_VISIT = { workshop: true };
 
 const VehiclesPage = () => {
-  const { formatAmount } = useBusinessCurrency();
 
   // The address keeps the tab, so a reload or a link lands on it.
   const [activeTab, handleTabChange] = useModuleTab("vehicles");
@@ -86,8 +82,6 @@ const VehiclesPage = () => {
   const vehicleDialog = useDialogTarget<VehicleRecord>();
 
   const repairDialog = useDialogTarget<RepairOrderRecord>();
-  const [invoicingRepairOrder, setInvoicingRepairOrder] =
-    useState<RepairOrderRecord | null>(null);
 
   const appointmentDialog = useDialogTarget<ServiceAppointmentRecord>();
 
@@ -211,7 +205,6 @@ const VehiclesPage = () => {
                 repairOrders={repairOrders}
                 vehicles={vehicles}
                 onEdit={repairDialog.openEdit}
-                onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
                 filterRequest={requested("repair-orders")}
               />
             )}
@@ -303,44 +296,6 @@ const VehiclesPage = () => {
           open={Boolean(closingRental)}
           onClose={() => setClosingRental(null)}
           rental={closingRental}
-        />
-        <InvoiceDraftDialog
-          open={Boolean(invoicingRepairOrder)}
-          onClose={() => setInvoicingRepairOrder(null)}
-          title={t("Send for invoicing")}
-          paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_repair_order}
-          customerId={invoicingRepairOrder?.customerId}
-          sourceDetails={
-            invoicingRepairOrder
-              ? [
-                  {
-                    label: t("Repair order"),
-                    value: invoicingRepairOrder.publicId,
-                  },
-                  ...(invoicingRepairOrder.complaint
-                    ? [{ label: t("Complaint"), value: invoicingRepairOrder.complaint }]
-                    : []),
-                  {
-                    label: t("Opened"),
-                    value: formatDate(invoicingRepairOrder.openedAt, RECORD_DATE),
-                  },
-                  {
-                    label: t("Items"),
-                    value: String(invoicingRepairOrder.items?.length ?? 0),
-                  },
-                  {
-                    label: t("Total Amount"),
-                    value: formatAmount(invoicingRepairOrder.totalAmount ?? 0),
-                  },
-                ]
-              : []
-          }
-          onConfirm={(values) => {
-            if (!invoicingRepairOrder) {
-              throw new Error(t("Repair order not found"));
-            }
-            return createRepairOrderInvoice(invoicingRepairOrder.publicId, values);
-          }}
         />
       </>
     </>

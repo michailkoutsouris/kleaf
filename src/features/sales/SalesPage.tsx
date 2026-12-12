@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useQuickCreate, useModuleTab } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon } from "@/components/ui/phosphor-icons";
 import { LabelValue } from "@/components/ui/label-value";
@@ -8,7 +9,7 @@ import { ReceivablesSection } from "./ReceivablesSection";
 import { SaleActionsMenu } from "./SaleActionsMenu";
 import CustomerSaleDialog from "./CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
+import SaleInvoiceDialog from "./SaleInvoiceDialog";
 import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
@@ -30,7 +31,6 @@ import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { deleteCustomerSale, type CustomerSaleRecord } from "./sales-storage";
-import { createCustomerSaleInvoice } from "@/features/invoicing/invoices-storage";
 import { DeliveryNoteDialog } from "@/features/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/features/invoicing/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -50,18 +50,9 @@ const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 const SalesPage = () => {
   const { timeZone } = useBusiness();
   const { currencyCode: businessCurrency, formatAmount: formatVatAmount } = useBusinessCurrency();
-  const [saleDialog, setSaleDialog] = useState<{
-    open: boolean;
-    sale?: CustomerSaleRecord;
-  }>({ open: false });
-  const [deliveryDialog, setDeliveryDialog] = useState<{
-    open: boolean;
-    sale: CustomerSaleRecord | null;
-  }>({ open: false, sale: null });
-  const [invoiceDialog, setInvoiceDialog] = useState<{
-    open: boolean;
-    sale: CustomerSaleRecord | null;
-  }>({ open: false, sale: null });
+  const saleDialog = useDialogTarget<CustomerSaleRecord>();
+  const deliveryDialog = useDialogTarget<CustomerSaleRecord>();
+  const invoiceDialog = useDialogTarget<CustomerSaleRecord>();
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
 
@@ -104,37 +95,12 @@ const SalesPage = () => {
   }));
 
 
-  const handleAddSale = useCallback(() => {
-    setSaleDialog({ open: true });
-  }, []);
+  const handleAddSale = saleDialog.openNew;
   useQuickCreate({ sale: handleAddSale });
 
-  const handleEditSale = useCallback(
-    (sale: CustomerSaleRecord) => {
-      setSaleDialog({ open: true, sale });
-    },
-    []
-  );
-
-  const handleCloseSaleDialog = useCallback(() => {
-    setSaleDialog({ open: false });
-  }, []);
-
-  const handleSendForInvoicing = useCallback(
-    (sale: CustomerSaleRecord) => {
-      setInvoiceDialog({ open: true, sale });
-    },
-    [],
-  );
 
   const handleFiscalDocuments = useCallback((sale: CustomerSaleRecord) => setFiscalFor(sale), []);
 
-  const handleIssueDeliveryNote = useCallback(
-    (sale: CustomerSaleRecord) => {
-      setDeliveryDialog({ open: true, sale });
-    },
-    [],
-  );
 
   useSetPageActions(
     <>
@@ -271,12 +237,12 @@ const SalesPage = () => {
                 sales={sales}
                 pendingRowIds={remove.pendingRowIds}
                
-                onEditSale={handleEditSale}
-                onSendForInvoicing={handleSendForInvoicing}
+                onEditSale={saleDialog.openEdit}
+                onSendForInvoicing={invoiceDialog.openEdit}
                 moreActions={(sale) => (
                   <SaleActionsMenu
                     sale={sale}
-                    onDeliveryNote={handleIssueDeliveryNote}
+                    onDeliveryNote={deliveryDialog.openEdit}
                     onFiscalDocuments={handleFiscalDocuments}
                     onDelete={askDelete}
                   />
@@ -338,8 +304,8 @@ const SalesPage = () => {
 
       <CustomerSaleDialog
         open={saleDialog.open}
-        onClose={handleCloseSaleDialog}
-        sale={saleDialog.sale}
+        onClose={saleDialog.close}
+        sale={saleDialog.record}
       />
 
       <DeleteConfirmDialog
@@ -359,56 +325,26 @@ const SalesPage = () => {
         }
       />
 
-      {invoiceDialog.open ? (
-        <InvoiceDraftDialog
-          open={invoiceDialog.open}
-          onClose={() => setInvoiceDialog({ open: false, sale: null })}
-          title={t("Send for invoicing")}
-          customerId={invoiceDialog.sale?.customerId}
-          sourceDetails={
-            invoiceDialog.sale
-              ? [
-                  { label: t("Customer"), value: buyerName(invoiceDialog.sale) || t("Unknown customer") },
-                  { label: t("Sale ID"), value: invoiceDialog.sale.id },
-                  { label: t("Date"), value: formatDate(invoiceDialog.sale.date) },
-                  {
-                    label: t("Items"),
-                    value: String(invoiceDialog.sale.items?.length ?? 0),
-                  },
-                  {
-                    label: t("Amount"),
-                    value: formatVatAmount(invoiceDialog.sale.amount),
-                  },
-                ]
-              : []
-          }
-          onConfirm={(values) => {
-            if (!invoiceDialog.sale) {
-              throw new Error(t("Sale not found"));
-            }
-            return createCustomerSaleInvoice(invoiceDialog.sale.id, values);
-          }}
-        />
-      ) : null}
+      <SaleInvoiceDialog open={invoiceDialog.open} onClose={invoiceDialog.close} sale={invoiceDialog.record} />
 
       {fiscalFor ? (
         <FiscalDocumentsDialog open onClose={() => setFiscalFor(null)} target={{ saleId: fiscalFor.id }} subject={fiscalFor.id} />
       ) : null}
 
-      {deliveryDialog.open ? (
+      {deliveryDialog.record ? (
         <DeliveryNoteDialog
           open={deliveryDialog.open}
-          onClose={() => setDeliveryDialog({ open: false, sale: null })}
-          saleId={deliveryDialog.sale?.id ?? null}
+          onClose={deliveryDialog.close}
+          saleId={deliveryDialog.record?.id ?? null}
           saleSummary={
-            deliveryDialog.sale ? (
+            deliveryDialog.record ? (
               <div className="space-y-1">
                 <div className="font-medium">
-                  {buyerName(deliveryDialog.sale) || t("Unknown customer")}
+                  {buyerName(deliveryDialog.record) || t("Unknown customer")}
                 </div>
                 <div className="text-muted-foreground">
-                  {deliveryDialog.sale.id} ·{" "}
-                  {t("{{count}} items", { count: deliveryDialog.sale.items?.length ?? 0 })}
+                  {deliveryDialog.record.id} ·{" "}
+                  {t("{{count}} items", { count: deliveryDialog.record.items?.length ?? 0 })}
                 </div>
               </div>
             ) : null

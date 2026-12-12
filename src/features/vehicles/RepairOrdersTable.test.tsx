@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrdersTable from "./RepairOrdersTable";
@@ -103,5 +104,19 @@ describe("RepairOrdersTable", () => {
     );
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeEnabled());
     expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent("In Progress");
+  });
+
+  it("invoices an order from any list of them, a vehicle's own page included", async () => {
+    const user = userEvent.setup();
+    renderInApp(
+      <MemoryRouter>
+        <RepairOrdersTable related repairOrders={[repairOrder]} vehicles={[vehicle]} onEdit={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await user.click(screen.getByRole("button", { name: "Send for invoicing" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Send for invoicing" });
+    expect(dialog).toHaveTextContent("ROR-STK00001");
   });
 });
