@@ -28,12 +28,8 @@ import { addProductComponent, removeProductComponent, type ProductInventoryCompo
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
-import { isLowMargin, profitMargin } from "@/shared/margin";
+import { componentCost, isLowMargin, profitMargin } from "@/shared/margin";
 import { errorToast } from "@/lib/errors";
-
-/** A component's cost with its waste, as the service computes it (service/src/routes/productCatalogLinks.ts). */
-const componentCost = (component: Pick<ProductInventoryComponent, "quantityRequired" | "unitCost" | "wastePercent">) =>
-  component.quantityRequired * component.unitCost * (1 + (component.wastePercent || 0) / 100);
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -115,7 +111,8 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
     }
   };
 
-  const totalComponentCost = useMemo(() => components.reduce((sum, component) => sum + componentCost(component), 0), [components]);
+  // The service's totalCost per row; a row being edited has its own recomputed in editComponent.
+  const totalComponentCost = useMemo(() => components.reduce((sum, component) => sum + (component.totalCost ?? 0), 0), [components]);
 
   /** Typing changes the row; leaving the field saves it (one write, not one per keystroke). */
   const editComponent = (component: ProductInventoryComponent, patch: Partial<ProductInventoryComponent>) =>
@@ -243,7 +240,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                     />
                   </TableCell>
                   <TableCell numeric className="text-xs font-medium">
-                    {formatCurrency(componentCost(component))}
+                    {formatCurrency(component.totalCost ?? 0)}
                   </TableCell>
                   <TableCell>
                     <IconActionButton

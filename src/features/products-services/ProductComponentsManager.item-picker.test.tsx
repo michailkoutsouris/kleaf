@@ -55,7 +55,7 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       const rpc = url.replace("/api/rpc/", "");
-      // The total the service sends; the page works out its own as quantities change.
+      // The service sends each row's totalCost; the page works out its own as quantities change.
       if (rpc === "productComponents.listProductComponents") return Response.json({ components, totalComponentCost: 0 });
       if (rpc === "inventory.listInventoryItems") return Response.json(inventoryItemsFixture);
       if (rpc !== "productComponents.upsertProductComponent") return Response.json(null);
@@ -124,7 +124,7 @@ describe("ProductComponentsManager inventory item picker", () => {
 
 describe("ProductComponentsManager costs", () => {
   it("counts the waste in the total and saves a quantity once it is left, not per keystroke", async () => {
-    components = [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10 }];
+    components = [{ id: "PIC-1", inventoryItemId: "ITM-A", itemName: "Kettle", quantityRequired: 2, unitCost: 10, wastePercent: 10, totalCost: 22 }];
     const user = userEvent.setup();
     renderManager();
 

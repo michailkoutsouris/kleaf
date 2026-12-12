@@ -21,6 +21,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
+import { componentCost } from "../../../src/shared/margin";
 
 type Product = typeof productsServices.$inferSelect;
 type InvItem = typeof inventoryItems.$inferSelect;
@@ -109,7 +110,7 @@ function mapComponent(c: Component, inv: InvItem) {
     unitCost,
     wastePercent,
     notes: c.notes ?? undefined,
-    totalCost: quantityRequired * unitCost * (1 + wastePercent / 100),
+    totalCost: componentCost({ quantityRequired, unitCost, wastePercent }),
   };
 }
 
