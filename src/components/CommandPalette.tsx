@@ -13,8 +13,8 @@ import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { cn } from "@/lib/utils";
-import { MagnifyingGlassIcon, CarIcon, UserIcon, BuildingsIcon, PackageIcon, TagIcon } from "@/components/ui/phosphor-icons";
-import { modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type QuickCreateId } from "@/lib/modules";
+import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
+import { moduleRecords, modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type ModuleId, type QuickCreateId } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -121,45 +121,45 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
   // the search term, so they bypass the navigation-command filter.
   const entityCommands = useDisplayMemo<CommandAction[]>(() => {
     if (!entitySearchEnabled || !found) return [];
-    const result = (id: string, title: string, description: string, icon: CommandAction["icon"], category: string, path: string): CommandAction => ({
-      id,
-      title,
-      description,
-      icon,
-      category,
-      keywords: [],
-      action: () => {
-        navigate(path);
-        onOpenChange(false);
-      },
-    });
+    // Icon and group come from the record's module; `to` is the record's own page, else its module's list.
+    const result = (module: ModuleId, id: string, title: string, description: string, to: string): CommandAction => {
+      const { icon, label } = moduleRecords(module);
+      return {
+        id: `entity-${module}-${id}`,
+        title,
+        description,
+        icon,
+        category: t(label),
+        keywords: [],
+        action: () => {
+          navigate(to);
+          onOpenChange(false);
+        },
+      };
+    };
     return [
       ...found.customers.map((row) =>
         result(
-          `entity-customer-${row.id}`,
+          "customers",
+          row.id,
           customerDisplayName(row) || row.id,
           [customerOtherName(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
-          UserIcon,
-          t("Customers"),
           recordPath("customers", row.id),
         ),
       ),
-      ...found.inventoryItems.map((row) =>
-        result(`entity-inventory-${row.id}`, row.name, row.sku || row.id, PackageIcon, t("Inventory Items"), modulePath("inventory")),
-      ),
+      ...found.inventoryItems.map((row) => result("inventory", row.id, row.name, row.sku || row.id, modulePath("inventory"))),
       ...found.suppliers.map((row) =>
-        result(`entity-supplier-${row.id}`, row.name, row.taxId || row.id, BuildingsIcon, t("Suppliers"), recordPath("suppliers-orders", row.id)),
+        result("suppliers-orders", row.id, row.name, row.taxId || row.id, recordPath("suppliers-orders", row.id)),
       ),
       ...found.catalogItems.map((row) =>
-        result(`entity-catalog-${row.id}`, row.customName, row.categoryLabel || row.id, TagIcon, t("Products & Services"), modulePath("products-services")),
+        result("products-services", row.id, row.customName, row.categoryLabel || row.id, modulePath("products-services")),
       ),
       ...found.vehicles.map((row) =>
         result(
-          `entity-vehicle-${row.publicId}`,
+          "vehicles",
+          row.publicId,
           [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
           row.licensePlate || row.publicId,
-          CarIcon,
-          t("Vehicles"),
           recordPath("vehicles", row.publicId),
         ),
       ),

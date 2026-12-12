@@ -54,6 +54,8 @@ type ModuleDefinition = {
   tabs?: readonly ModuleTab[];
   /** How one record is addressed: its own page (`path/segment/:id`) or a query parameter the page opens it from. */
   record?: { segment: string } | { param: string };
+  /** What its records are called as a group (the palette's search results), when not the module's label. */
+  recordsLabel?: string;
   palette?: PaletteEntry;
 };
 
@@ -147,6 +149,7 @@ export const MODULES = {
     group: "stock",
     // An item's lot register.
     record: { param: "lots" },
+    recordsLabel: "Inventory Items",
     tabs: [
       { id: "items", label: "Inventory Items" },
       { id: "categories", label: "Categories" },
@@ -161,6 +164,7 @@ export const MODULES = {
     icon: TruckIcon,
     group: "purchasing",
     record: { segment: "supplier" },
+    recordsLabel: "Suppliers",
     tabs: [
       { id: "suppliers", label: "Suppliers" },
       { id: "orders", label: "Purchase orders" },
@@ -331,6 +335,12 @@ export const PALETTE_PAGES = NAV_GROUPS.flatMap((group) => group.items).flatMap(
   );
   return [page, ...tabPages];
 });
+
+/** A module's records as a group, for search results: the module's icon and what its records are called. */
+export const moduleRecords = (id: ModuleId) => {
+  const { icon, label, recordsLabel } = definition(id);
+  return { icon, label: recordsLabel ?? label };
+};
 
 /** The records the dashboard and the palette start; each opens its form on its page. */
 export const QUICK_CREATE = {
