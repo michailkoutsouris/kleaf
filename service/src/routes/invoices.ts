@@ -24,7 +24,7 @@ import { runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
-import { dayCount, returnRental } from "./rentalAgreements";
+import { chargedDays, returnRental } from "./rentalAgreements";
 import { invoiceRepairOrder, listLineItems, repairLineUnit, type RepairOrderItem } from "./repairOrders";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
@@ -550,8 +550,11 @@ const createVehicleRentalInvoice = sourceInvoice(
         finalAmount: args.finalAmount ?? undefined, damageNotes: args.damageNotes ?? undefined,
       });
     }
-    const rentalDays = dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
+    const rentalDays = chargedDays(rental);
     const rented = await recordedSaleLine(tx, rental.customerSaleId, language);
+    // The day rate as agreed, unless a final amount replaced days times rate on return.
+    const dailyRate = rental.dailyRate ?? 0;
+    const unitPrice = roundMoney(rentalDays * dailyRate) === rented.line.unitPrice ? dailyRate : moneyOrZero(rented.line.unitPrice / rentalDays);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
     const locale = (await readSettings(tx)).documentLocale;
@@ -564,7 +567,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       lineItems: [{
         ...rented.line, id: rental.publicId, description: `${w.rental} · ${vehicleHeadline(vehicle) || vehicle?.licensePlate || w.vehicle}`,
         quantity: rentalDays, unit: "day" satisfies UnitCode,
-        unitPrice: moneyOrZero(rented.line.unitPrice / rentalDays), notes: rental.damageNotes ?? undefined,
+        unitPrice, notes: rental.damageNotes ?? undefined,
       }],
       sourceMetadata: [
         ...detail("rentalId", rental.publicId),

@@ -307,8 +307,9 @@ describe("vehicle sale and rental invoices", () => {
     const invoice = await call(service, "invoices.createVehicleRentalInvoice", args);
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourceId: rental.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(300);
-    // The rental's tax group (#45), here the Greek default, VAT 24% included.
-    expect(invoice.lineItems).toMatchObject([{ quantity: 4, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
+    // The rental's tax group (#45), here the Greek default, VAT 24% included. The days are the
+    // charged ones (pickup to expected return), so the final amount reads as 3 days at 100.
+    expect(invoice.lineItems).toMatchObject([{ quantity: 3, unitPrice: 100, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("completed");
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(9000);
     // The sale keeps the rental as its source, and no words about it.
@@ -339,7 +340,8 @@ describe("vehicle sale and rental invoices", () => {
 
     const english = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05", language: "en" });
     expect(english.language).toBe("en");
-    expect(english.lineItems).toMatchObject([{ unit: "day", description: expect.stringMatching(/^Rental · /) }]);
+    // Returned a day late with no final amount: the agreed 3 days at the agreed rate.
+    expect(english.lineItems).toMatchObject([{ unit: "day", quantity: 3, unitPrice: 50, description: expect.stringMatching(/^Rental · /) }]);
     expect(metadata(english)).toMatchObject({ rentalPeriod: "01/06/2026 – 05/06/2026", vehicle: expect.any(String) });
 
     const greek = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05" });

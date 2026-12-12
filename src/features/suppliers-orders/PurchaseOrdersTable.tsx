@@ -29,7 +29,6 @@ import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type Purc
 import type { InventorySupplier } from "./suppliers-storage";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { statusMove } from "@/shared/vocabulary";
-import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
@@ -146,16 +145,6 @@ const PurchaseOrdersTable = ({
     }
   };
 
-  // Approval workflow: orders at/over the threshold need approving before
-  // they can advance or receive stock.
-  const { data: orgSettings } = useSettings();
-  const approvalThreshold =
-    orgSettings?.procurement?.poApprovalThreshold ?? null;
-  const needsApproval = useCallback((order: PurchaseOrder) =>
-    approvalThreshold != null &&
-    (order.total ?? 0) >= approvalThreshold &&
-    !order.approvedAt &&
-    !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status), [approvalThreshold]);
 
   const handleApprove = useEventCallback(async (order: PurchaseOrder) => {
     setBusyId(order.id);
@@ -191,8 +180,8 @@ const PurchaseOrdersTable = ({
   // dialog's own, confirmed, last option.
   const availableStatusesFor = useCallback((order: PurchaseOrder): PurchaseOrderStatus[] =>
     PURCHASE_ORDER_MACHINE.moves[order.status].filter(
-      (s) => s !== "cancelled" && !(needsApproval(order) && APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(s)),
-    ), [needsApproval]);
+      (s) => s !== "cancelled" && !(order.needsApproval && APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(s)),
+    ), []);
 
   // Opening the receive flow closes our dialogs first so it isn't stacked.
   const openReceive = useEventCallback((order: PurchaseOrder) => {
@@ -203,14 +192,14 @@ const PurchaseOrdersTable = ({
   // What an order's row menu and its detail dialog's Actions offer.
   const actionOptionsFor = useCallback((order: PurchaseOrder): PurchaseOrderActionOptions => ({
     availableStatuses: availableStatusesFor(order),
-    canApprove: needsApproval(order),
+    canApprove: order.needsApproval,
     canReceive: canReceive(order),
     canDelete: canDelete(order),
     onStatusChange: (target, status) => void handleStatusChange(target, status),
     onApprove: (target) => void handleApprove(target),
     onReceive: openReceive,
     onDelete: handleDeleteClick,
-  }), [availableStatusesFor, needsApproval, handleStatusChange, handleApprove, openReceive, handleDeleteClick]);
+  }), [availableStatusesFor, handleStatusChange, handleApprove, openReceive, handleDeleteClick]);
 
   const columns = useDisplayMemo<ColumnDef<PurchaseOrder>[]>(
     () => [
@@ -298,7 +287,7 @@ const PurchaseOrdersTable = ({
           return (
             <span className="inline-flex items-center gap-1 whitespace-nowrap">
               <PurchaseOrderStatusBadge status={order.status} />
-              {needsApproval(order) ? (
+              {order.needsApproval ? (
                 <Badge tone="warning">{t("Needs approval")}</Badge>
               ) : null}
             </span>
@@ -337,7 +326,7 @@ const PurchaseOrdersTable = ({
           ]),
     ],
     // The handlers read only setters, toast and these, so the cells stay current.
-    [busyId, onEdit, readOnly, suppliers, actionOptionsFor, needsApproval, openReceive],
+    [busyId, onEdit, readOnly, suppliers, actionOptionsFor, openReceive],
   );
 
   const preset = relatedListPreset(related, ["supplier"]);

@@ -42,6 +42,9 @@ export function dayCount(pickup: string, expectedReturn: string) {
   return Math.max(1, Math.ceil((end - start) / DAY_MS));
 }
 
+/** The days a rental is charged for: pickup to the expected return, whenever it comes back. */
+export const chargedDays = (rental: Pick<Rental, "pickupAt" | "expectedReturnAt">) => dayCount(rental.pickupAt, rental.expectedReturnAt);
+
 
 /**
  * A rental's taxes on `amount` (its days times the daily rate, or its final
@@ -69,7 +72,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const { rental: existing, vehicle, customer } = a;
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
-    : dayCount(existing.pickupAt, existing.expectedReturnAt) * (existing.dailyRate ?? 0);
+    : chargedDays(existing) * (existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
   const salePublicId = await recordSale(db, {

@@ -297,9 +297,10 @@ describe("approval", () => {
       mutate(service, "purchaseOrders.upsertPurchaseOrder", { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), status: "received" }),
     ).rejects.toMatchObject({ status: 409, message: "A purchase order becomes received only through its receive action" });
 
+    expect(await call(service, "purchaseOrders.getPurchaseOrder", { id: po.id })).toMatchObject({ needsApproval: true });
     const approve = { id: po.id, expectedVersion: await versionOf(service, "purchaseOrders.getPurchaseOrder", po.id), clientMutationId: "ap-1" };
     const approved = await call(service, "purchaseOrders.approvePurchaseOrder", approve);
-    expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(String) });
+    expect(approved).toMatchObject({ status: "approved", approvedAt: expect.any(String), needsApproval: false });
     expect(await call(service, "purchaseOrders.approvePurchaseOrder", approve)).toEqual(approved);
 
     expect(

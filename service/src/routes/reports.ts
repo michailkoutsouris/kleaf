@@ -233,7 +233,6 @@ const TIME_GRANULARITIES: Array<{ field: string; label: string }> = [
   { field: "year", label: "Year" },
 ];
 const TIME_FIELDS = new Set(TIME_GRANULARITIES.map((g) => g.field));
-const SORTS = new Set(["value_desc", "value_asc", "label_asc", "label_desc"]);
 const DEFAULT_LIMIT = 100;
 
 /** A registry entry by its key: never an inherited property such as "constructor". */
@@ -373,9 +372,8 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
   if (src.baseWhere) where.push(sql.raw(`(${src.baseWhere})`));
 
   // Date range on the primary date column.
-  const range = (args.dateRange ?? {}) as { from?: unknown; to?: unknown };
-  const from = typeof range.from === "string" && range.from ? range.from.slice(0, 10) : null;
-  const to = typeof range.to === "string" && range.to ? range.to.slice(0, 10) : null;
+  const from = args.dateRange?.from || null;
+  const to = args.dateRange?.to || null;
   const dateColumn = sql.raw(src.dateColumn);
   if (src.dateFormat === "epoch-ms") {
     if (from) where.push(sql`${dateColumn} >= ${dayStartMs(from, timeZone)}`);
@@ -402,7 +400,7 @@ const getReportData = defineHandler("reports.getReportData", async ({ db, sessio
       ? sql`coalesce(${sql.raw(src.currencyColumn)}, ${businessCurrency})`
       : sql`${businessCurrency}`;
   const value = metric.agg === "count" ? sql`COUNT(*)` : sql.raw(`${metric.agg.toUpperCase()}(${metric.expr})`);
-  const sort = SORTS.has(String(args.sort)) ? String(args.sort) : group.kind === "time" ? "label_asc" : "value_desc";
+  const sort = args.sort ?? (group.kind === "time" ? "label_asc" : "value_desc");
   const orderBy = sql.raw(
     sort === "label_asc" ? "report_dim ASC NULLS LAST" :
     sort === "label_desc" ? "report_dim DESC NULLS LAST" :

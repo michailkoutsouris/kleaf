@@ -333,7 +333,8 @@ describe("deleting a supplier", () => {
         id,
         itemCount: 1,
         productCount: 1,
-        openOrderCount: 1,
+        // A draft blocks the delete but is not an open order yet (ACTIVE_PURCHASE_ORDER_STATUSES).
+        openOrderCount: 0,
       });
       const db = await inspect(path);
       expect(db.all("SELECT primary_supplier_id FROM inventory_items")).toEqual([{ primary_supplier_id: id }]);

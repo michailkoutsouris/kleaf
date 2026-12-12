@@ -11,6 +11,7 @@ import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
+  CLOSED_PURCHASE_ORDER_STATUSES,
   DEFAULT_BILL_PAYMENT_STATUS,
   DEFAULT_PURCHASE_ORDER_STATUS,
   PAYMENT_STATUSES,
@@ -95,8 +96,10 @@ async function mapReceipt(db: Db, receipt: Receipt) {
 async function mapPurchaseOrder(
   db: Db,
   order: Order,
-  opts?: { includeItems?: boolean; includeReceipts?: boolean },
+  opts?: { includeItems?: boolean; includeReceipts?: boolean; approvalThreshold?: number | null },
 ) {
+  const approvalThreshold =
+    opts?.approvalThreshold !== undefined ? opts.approvalThreshold : (await readSettings(db)).procurement.poApprovalThreshold;
   const supplier = order.supplierId ? await findLive(db, inventorySuppliers, order.supplierId) : null;
   const allItems = (
     await db.select().from(purchaseOrderItems)
@@ -150,6 +153,7 @@ async function mapPurchaseOrder(
     internalNotes: order.internalNotes ?? undefined,
     sourceType: order.sourceType ?? undefined,
     approvedAt: order.approvedAt ? iso(order.approvedAt) : undefined,
+    needsApproval: orderNeedsApproval(order, approvalThreshold),
     version: order.version,
     createdAt: iso(order.createdAt),
     updatedAt: iso(order.updatedAt),
@@ -264,6 +268,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
       searchKey([o.publicId, sups.get(o.supplierId ?? "")?.name].filter(Boolean).join(" ")).includes(q),
     );
   }
+  const approvalThreshold = (await readSettings(db)).procurement.poApprovalThreshold;
   return Promise.all(
     orders
       .sort((l, r) =>
@@ -272,7 +277,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
         r.publicId.localeCompare(l.publicId),
       )
       .slice(0, limit)
-      .map((o) => mapPurchaseOrder(db, o)),
+      .map((o) => mapPurchaseOrder(db, o, { approvalThreshold })),
   );
 });
 
@@ -500,9 +505,14 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
 });
 
 // Orders at or over the business's approval threshold need an approval before
-// they can advance or receive stock.
-function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt">, threshold: number | null): boolean {
-  return threshold != null && (order.totalAmount ?? 0) >= threshold && order.approvedAt == null;
+// they can advance or receive stock; an order done with needs none.
+function orderNeedsApproval(order: Pick<Order, "totalAmount" | "approvedAt" | "status">, threshold: number | null): boolean {
+  return (
+    threshold != null &&
+    (order.totalAmount ?? 0) >= threshold &&
+    order.approvedAt == null &&
+    !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status as PurchaseOrderStatus)
+  );
 }
 
 const APPROVAL_REQUIRED = "This purchase order requires approval first";
@@ -523,7 +533,7 @@ async function assertOrderStatusChange(
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
-    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null, status: order?.status ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
   ) {
     throw new HttpError(409, APPROVAL_REQUIRED);
   }

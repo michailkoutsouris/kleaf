@@ -4,7 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { isActiveStatus, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
+import { ACTIVE_PURCHASE_ORDER_STATUSES, isActiveStatus, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { descriptorFor, logEntityActivity } from "../local/activity";
@@ -69,8 +69,12 @@ function supplierBase(s: Supplier) {
 }
 
 // The supplier's delete blockers (ENTITY_REGISTRY), counted per supplier, by the list field that shows them.
-const DEPENDENT_COUNTS = { itemCount: "items", productCount: "product_links", openOrderCount: "open_pos" } as const;
-type DependentCounts = Record<keyof typeof DEPENDENT_COUNTS, number>;
+const DEPENDENT_COUNTS = { itemCount: "items", productCount: "product_links" } as const;
+type DependentCounts = Record<keyof typeof DEPENDENT_COUNTS | "openOrderCount", number>;
+// Open orders are the active ones, as the supplier's page counts them.
+const OPEN_ORDER_COUNT = sql.raw(
+  `(SELECT count(*) FROM purchase_orders WHERE supplier_id = s.public_id AND deleted_at IS NULL AND status IN (${ACTIVE_PURCHASE_ORDER_STATUSES.map((status) => `'${status}'`).join(",")})) AS "openOrderCount"`,
+);
 
 /** Each supplier's live items, catalog product links and open purchase orders, in one read. */
 function dependentCounts(db: LocalDb): (publicId: string) => DependentCounts {
@@ -81,10 +85,10 @@ function dependentCounts(db: LocalDb): (publicId: string) => DependentCounts {
     return sql.raw(`(SELECT count(*) FROM "${rule.table}" WHERE ${rule.where.replaceAll("$1", "s.public_id")}) AS "${field}"`);
   });
   const rows = db.all<{ supplier: string } & DependentCounts>(sql`
-    SELECT s.public_id AS supplier, ${sql.join(columns, sql.raw(", "))}
+    SELECT s.public_id AS supplier, ${sql.join([...columns, OPEN_ORDER_COUNT], sql.raw(", "))}
     FROM inventory_suppliers s WHERE s.deleted_at IS NULL`);
   const bySupplier = new Map(rows.map(({ supplier, ...counts }) => [supplier, counts]));
-  const none = Object.fromEntries(Object.keys(DEPENDENT_COUNTS).map((field) => [field, 0])) as DependentCounts;
+  const none: DependentCounts = { itemCount: 0, productCount: 0, openOrderCount: 0 };
   return (publicId) => bySupplier.get(publicId) ?? none;
 }
 

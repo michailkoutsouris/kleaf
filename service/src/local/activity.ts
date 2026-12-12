@@ -29,7 +29,7 @@ import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { isEntityType, type EntityType } from "../../../src/shared/entity-types";
 import {
   LISTING_MACHINE,
-  OPEN_PURCHASE_ORDER_STATUSES,
+  UNCLOSED_PURCHASE_ORDER_STATUSES,
   OPEN_RENTAL_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   PURCHASE_ORDER_MACHINE,
@@ -66,7 +66,7 @@ interface BlockerRule {
 // into the SQL as literals. Each is a status condition only: the rule adds
 // `deleted_at IS NULL` itself.
 const inList = (values: readonly string[]) => `(${values.map((value) => `'${value}'`).join(",")})`;
-const PO_OPEN = `status IN ${inList(OPEN_PURCHASE_ORDER_STATUSES)}`;
+const PO_UNCLOSED = `status IN ${inList(UNCLOSED_PURCHASE_ORDER_STATUSES)}`;
 const RO_OPEN = `status IN ${inList(OPEN_REPAIR_ORDER_STATUSES)}`;
 const APPOINTMENT_UPCOMING = `status IN ${inList(UPCOMING_APPOINTMENT_STATUSES)}`;
 const RENTAL_OPEN = `agreement_status IN ${inList(OPEN_RENTAL_STATUSES)}`;
@@ -311,7 +311,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_orders",
-          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_OPEN}`,
+          where: `supplier_id = $1 AND deleted_at IS NULL AND ${PO_UNCLOSED}`,
           cascade: { op: "delete" },
         },
         // Each expense it posts names the supplier, so the owner moves or ends it first.
@@ -631,7 +631,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
           label: "Open purchase order",
           kind: "cascade",
           table: "purchase_order_items",
-          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_OPEN})`,
+          where: `inventory_item_id = $1 AND purchase_order_id IN (SELECT public_id FROM purchase_orders WHERE deleted_at IS NULL AND ${PO_UNCLOSED})`,
           cascade: { op: "delete" },
         },
         {

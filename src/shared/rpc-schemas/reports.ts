@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/reports.ts. Types/bounds only — the
 // handler enforces registry membership (which source/metric/dimension names are
 // real) since zod can't know the server-side whitelist.
-import { deleteArgs, mutationBase, noArgs, optionalIdArg, pageSize, z, keyText, referenceText } from "./common";
+import { calendarDate, deleteArgs, mutationBase, noArgs, optionalIdArg, pageSize, z, keyText, referenceText } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { REPORT_NAME_MAX, LIST_MAX } from "../field-limits";
 import { REPORT_AGGREGATIONS, REPORT_CHART_TYPES } from "../vocabularies";
@@ -27,11 +27,12 @@ const reportQuery = z
       .optional(),
     dateRange: z
       .object({
-        from: keyText.optional().nullable(),
-        to: keyText.optional().nullable(),
+        from: calendarDate.optional().nullable(),
+        to: calendarDate.optional().nullable(),
       })
       .optional(),
-    sort: keyText.optional(),
+    // Left out: time groups read in label order, the others by value, largest first.
+    sort: z.enum(["value_desc", "value_asc", "label_asc", "label_desc"]).optional(),
     limit: pageSize(LIST_MAX.reportRows),
   });
 
