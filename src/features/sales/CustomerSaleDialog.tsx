@@ -1,4 +1,5 @@
 import { useState, useMemo, useId } from "react";
+import { useLineRows } from "@/hooks/use-line-rows";
 import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
 import { EmptyLine } from "@/components/ui/state";
 import { api } from "@/lib/rpc-api";
@@ -53,9 +54,8 @@ import { QUANTITY_INPUT } from "@/shared/rounding";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
+/** A line being edited; its row key (useLineRows) names its fields, so errors follow the line, not its position. */
 type DraftSaleItem = {
-  /** Stable for the life of the draft: errors and React keys follow the line, not its position. */
-  key: string;
   id?: string;
   catalogItemId: string | "";
   quantity: string;
@@ -121,7 +121,8 @@ const CustomerSaleDialog = ({
     const rows = catalogRows ?? [];
     return [...rows, ...addedItems.filter((added) => !rows.some((item) => item.id === added.id))];
   }, [catalogRows, addedItems]);
-  const [itemRows, setItemRows] = useState<DraftSaleItem[]>([]);
+  const lines = useLineRows(createDraftItem);
+  const { rows: itemRows, update: updateItemRow } = lines;
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const form = useFormErrors<string>();
   const { fields, errors } = form;
@@ -169,7 +170,6 @@ const CustomerSaleDialog = ({
       );
       setNotes(sale.notes || "");
       const mappedItems = (sale.items || []).map((item) => ({
-        key: newRowKey(),
         id: item.id,
         catalogItemId: item.catalogItemId,
         quantity: item.quantity?.toString() ?? "1",
@@ -184,7 +184,7 @@ const CustomerSaleDialog = ({
         // A line saved with a note opens showing it (its tax group is in the line's caption).
         showMore: Boolean(item.notes),
       }));
-      setItemRows(mappedItems);
+      lines.reset(mappedItems);
     } else {
       setCustomerId("");
       setDate(businessToday(timeZone));
@@ -193,7 +193,7 @@ const CustomerSaleDialog = ({
       setPaidAmountInput("");
       setNotes("");
       // An empty line to fill, not a guessed item: a quick save must not sell something unpicked.
-      setItemRows([createDraftItem()]);
+      lines.reset([]);
     }
   });
 
@@ -276,14 +276,8 @@ const CustomerSaleDialog = ({
 
   const handleAddItem = () => {
     if (!hasCatalogItems) return;
-    setItemRows((prev) => [...prev, createDraftItem()]);
+    lines.add();
     form.clear("items");
-  };
-
-  const updateItemRow = (index: number, updates: Partial<DraftSaleItem>) => {
-    setItemRows((prev) =>
-      prev.map((row, idx) => (idx === index ? { ...row, ...updates } : row))
-    );
   };
 
   const handleCatalogChange = (index: number, value: string) => {
@@ -304,7 +298,7 @@ const CustomerSaleDialog = ({
 
   const handleRemoveItem = (index: number) => {
     const removed = itemRows[index];
-    setItemRows((prev) => prev.filter((_, idx) => idx !== index));
+    lines.remove(index);
     if (removed) LINE_FIELDS.forEach((field) => form.clear(`${removed.key}.${field}`));
   };
 
@@ -334,11 +328,7 @@ const CustomerSaleDialog = ({
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
     setAddedItems((prev) => [...prev, created]);
     // It fills the first unpicked line, so the new sale's empty line is not left behind.
-    setItemRows((prev) => {
-      const empty = prev.findIndex((row) => !row.catalogItemId);
-      if (empty < 0) return [...prev, createDraftItem(created)];
-      return prev.map((row, idx) => (idx === empty ? { ...createDraftItem(created), key: row.key } : row));
-    });
+    lines.fill(createDraftItem(created), (row) => !row.catalogItemId);
     form.clear("items");
   };
 
@@ -482,7 +472,6 @@ const CustomerSaleDialog = ({
                           variant="danger"
                           size="icon-sm"
                           onClick={() => handleRemoveItem(index)}
-                          disabled={itemRows.length === 1}
                           aria-label={t("Remove item")}
                         >
                           <TrashIcon />
@@ -633,18 +622,16 @@ const CustomerSaleDialog = ({
 
 export default CustomerSaleDialog;
 
-let rowKeySeed = 0;
-const newRowKey = () => `line-${++rowKeySeed}`;
-
-const createDraftItem = (catalog?: StoreCatalogItem): DraftSaleItem => ({
-  key: newRowKey(),
-  catalogItemId: catalog?.id ?? "",
-  quantity: "1",
-  unitPrice: catalog ? catalog.defaultPrice.toString() : "",
-  discountAmount: "0",
-  taxGroupId: "",
-  notes: "",
-  serials: "",
-  lots: [],
-  showMore: false,
-});
+function createDraftItem(catalog?: StoreCatalogItem): DraftSaleItem {
+  return {
+    catalogItemId: catalog?.id ?? "",
+    quantity: "1",
+    unitPrice: catalog ? catalog.defaultPrice.toString() : "",
+    discountAmount: "0",
+    taxGroupId: "",
+    notes: "",
+    serials: "",
+    lots: [],
+    showMore: false,
+  };
+}

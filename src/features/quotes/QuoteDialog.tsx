@@ -1,4 +1,5 @@
 import { useMemo, useState, useId } from "react";
+import { useLineRows } from "@/hooks/use-line-rows";
 
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
@@ -46,7 +47,7 @@ type CatalogOption = {
   isActive?: boolean;
 };
 
-type LineRow = {
+type QuoteLine = {
   catalogItemId: string;
   quantity: string;
   unitPrice: string;
@@ -57,17 +58,17 @@ type LineRow = {
   showMore: boolean;
 };
 
-const emptyLine: LineRow = {
+const emptyLine = (): QuoteLine => ({
   catalogItemId: "",
   quantity: "1",
   unitPrice: "",
   discountAmount: "0",
   taxGroupId: "",
   showMore: false,
-};
+});
 
 /** A line as quoteLineSchema reads it. */
-const lineValues = (row: LineRow) => ({
+const lineValues = (row: QuoteLine) => ({
   catalogItemId: row.catalogItemId,
   quantity: Number(row.quantity),
   unitPrice: Number(row.unitPrice),
@@ -89,7 +90,8 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const [validUntil, setValidUntil] = useState("");
   const [language, setLanguage] = useState<Language>(currentLanguage());
   const [notes, setNotes] = useState("");
-  const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
+  const lines = useLineRows(emptyLine);
+  const { rows, update: updateRow, remove: handleRemoveItem } = lines;
   const [busy, setBusy] = useState(false);
   // Why nothing could be saved, under the first line's fields; cleared as they are filled.
   const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
@@ -134,29 +136,24 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
       setValidUntil("");
       setLanguage(currentLanguage());
       setNotes("");
-      setRows([{ ...emptyLine }]);
+      lines.reset([]);
     }
   });
 
   useFormFill(open, [quote, fullQuote], () => {
     const items = fullQuote?.items;
     if (!quote || !items) return;
-    setRows(
-      items.length
-        ? items.map((i) => ({
-            catalogItemId: i.catalogItemId ?? "",
-            quantity: String(i.quantity),
-            unitPrice: String(i.unitPrice),
-            discountAmount: String(i.discountAmount ?? 0),
-            taxGroupId: i.taxGroupId ?? "",
-            showMore: false,
-          }))
-        : [{ ...emptyLine }],
+    lines.reset(
+      items.map((i) => ({
+        catalogItemId: i.catalogItemId ?? "",
+        quantity: String(i.quantity),
+        unitPrice: String(i.unitPrice),
+        discountAmount: String(i.discountAmount ?? 0),
+        taxGroupId: i.taxGroupId ?? "",
+        showMore: false,
+      })),
     );
   });
-
-  const updateRow = (index: number, patch: Partial<LineRow>) =>
-    setRows((cur) => cur.map((r, i) => (i === index ? { ...r, ...patch } : r)));
 
   const onPickCatalog = (index: number, value: string) => {
     const cat = catalogById.get(value);
@@ -169,13 +166,6 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     pricing.customerPrice(value, Number(rows[index]?.quantity) || 1, (unitPrice) => updateRow(index, { unitPrice }));
   };
 
-  // Remove is always available: the sole line resets to empty instead of being
-  // undeletable.
-  const handleRemoveItem = (index: number) =>
-    setRows((cur) =>
-      cur.length === 1 ? [{ ...emptyLine }] : cur.filter((_, i) => i !== index),
-    );
-
   const pricing = useLinePricing({
     open,
     customerId,
@@ -184,14 +174,14 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
     lines: rows,
   });
   const lineTotals = pricing.taxes;
-  const automaticTaxGroup = (r: LineRow) => pricing.automaticTaxGroup(r.catalogItemId);
+  const automaticTaxGroup = (r: QuoteLine) => pricing.automaticTaxGroup(r.catalogItemId);
 
   const validRows = rows.filter((r) => quoteLineSchema.safeParse(lineValues(r)).success);
 
   const submit = async () => {
     // A quote needs one complete line: say what the first line lacks, under the field.
     if (validRows.length === 0) {
-      form.check(quoteLineSchema, lineValues(rows[0] ?? emptyLine));
+      form.check(quoteLineSchema, lineValues(rows[0] ?? emptyLine()));
       return;
     }
     form.reset();
@@ -228,16 +218,10 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   };
 
   const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
-    setRows((cur) => {
-      const firstEmpty = cur.findIndex((r) => !r.catalogItemId);
-      const line: LineRow = {
-        ...emptyLine,
-        catalogItemId: created.id,
-        unitPrice: created.defaultPrice != null ? String(created.defaultPrice) : "",
-      };
-      if (firstEmpty >= 0) return cur.map((r, i) => (i === firstEmpty ? line : r));
-      return [...cur, line];
-    });
+    lines.fill(
+      { ...emptyLine(), catalogItemId: created.id, unitPrice: created.defaultPrice != null ? String(created.defaultPrice) : "" },
+      (row) => !row.catalogItemId,
+    );
   };
 
   const sidecarActions: SidecarAction[] = [
@@ -286,7 +270,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
             <LineItemList>
               {rows.map((row, index) => {
                 const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
-                const moreId = `${uid}-quote-line-more-${index}`;
+                const moreId = `${uid}-quote-line-more-${row.key}`;
                 // Only the first line reports: a quote needs one complete line, and that is where it starts.
                 const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
                 const invalid = (field: keyof typeof errors) => ({
@@ -299,7 +283,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
                   form.clear(field);
                 };
                 return (
-                  <LineItemRow key={index}>
+                  <LineItemRow key={row.key}>
                     <LineItemFields>
                       <ProductPicker
                         name={index === 0 ? "catalogItemId" : undefined}
@@ -426,7 +410,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
             </LineItemList>
           )}
 
-          <LineItemsFooter addDisabled={!hasCatalog} onAdd={() => setRows((cur) => [...cur, { ...emptyLine }])}>
+          <LineItemsFooter addDisabled={!hasCatalog} onAdd={() => lines.add()}>
             {hasCatalog ? (
               <DocumentTotals
                 net={pricing.net}

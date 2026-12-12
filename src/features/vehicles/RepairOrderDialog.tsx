@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useId } from "react";
+import { useLineRows } from "@/hooks/use-line-rows";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
@@ -80,7 +81,7 @@ type LineFormShape = {
   showMore?: boolean;
 };
 
-const emptyLine: LineFormShape = {
+const emptyLine = (): LineFormShape => ({
   lineType: "labor",
   productServiceId: "",
   inventoryItemId: "",
@@ -90,7 +91,7 @@ const emptyLine: LineFormShape = {
   discountAmount: "0",
   taxGroupId: "",
   notes: "",
-};
+});
 
 /** A part line's fields from its inventory item: name, and the item's selling price if it has one. */
 function partPatch(publicId: string, found: InventoryItem | undefined, price: string) {
@@ -137,7 +138,8 @@ const RepairOrderDialog = ({
   const [discountAmount, setDiscountAmount] = useState("0");
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
-  const [lines, setLines] = useState<LineFormShape[]>([{ ...emptyLine }]);
+  const lineRows = useLineRows(emptyLine);
+  const { rows: lines, update: updateLine, remove: removeLine } = lineRows;
   const { data: inventoryItems } = useRpcQuery(api.inventory.listInventoryItems, {}, { enabled: open });
   const [allInventory, addInventory] = useAddedRecords(inventoryItems, (item) => item.id);
   const { data: catalogItems } = useRpcQuery(api.catalog.listCatalogItems, {}, { enabled: open });
@@ -212,10 +214,8 @@ const RepairOrderDialog = ({
       setDiscountAmount(typeof repairOrder.discountAmount === "number" ? String(repairOrder.discountAmount) : "0");
       setNotes(repairOrder.notes ?? "");
       setLocationId(repairOrder.locationId ?? "");
-      setLines(
-        repairOrder.items.length === 0
-          ? [{ ...emptyLine }]
-          : repairOrder.items.map((item) => ({
+      lineRows.reset(
+        repairOrder.items.map((item) => ({
               publicId: item.publicId,
               lineType: item.lineType,
               productServiceId: item.productServiceId ?? "",
@@ -226,7 +226,7 @@ const RepairOrderDialog = ({
               discountAmount: String(item.discountAmount ?? 0),
               taxGroupId: item.taxGroupId ?? "",
               notes: item.notes ?? "",
-            })),
+        })),
       );
     } else {
       setVehicleId("");
@@ -244,7 +244,7 @@ const RepairOrderDialog = ({
       setDiscountAmount("0");
       setNotes("");
       setLocationId("");
-      setLines([{ ...emptyLine }]);
+      lineRows.reset([]);
     }
   });
 
@@ -297,14 +297,6 @@ const RepairOrderDialog = ({
     };
   })();
 
-  const updateLine = (index: number, patch: Partial<LineFormShape>) => {
-    setLines((prev) => {
-      const next = [...prev];
-      next[index] = { ...next[index], ...patch };
-      return next;
-    });
-  };
-
   const handleProductServicePick = (index: number, publicId: string | undefined) => {
     if (!publicId) {
       updateLine(index, { productServiceId: "" });
@@ -331,12 +323,13 @@ const RepairOrderDialog = ({
   const handlePartCreated = (created?: InventoryItem) => {
     if (!created) return;
     addInventory(created);
-    setLines((prev) => {
-      const at = prev.findIndex((line) => !line.inventoryItemId && !line.productServiceId && !line.description.trim());
-      const base = at >= 0 ? prev[at] : emptyLine;
-      const line = { ...base, lineType: "part" as const, ...partPatch(created.id, created, base.unitPrice) };
-      return at >= 0 ? prev.map((existing, i) => (i === at ? line : existing)) : [...prev, line];
-    });
+    lineRows.fill(
+      (row) => {
+        const base = row ?? emptyLine();
+        return { ...base, lineType: "part" as const, ...partPatch(created.id, created, base.unitPrice) };
+      },
+      (line) => !line.inventoryItemId && !line.productServiceId && !line.description.trim(),
+    );
   };
 
   const onSubmit = async () => {
@@ -418,9 +411,6 @@ const RepairOrderDialog = ({
     technician.quickAdd,
     location.quickAdd,
   ];
-
-  const removeLine = (index: number) =>
-    setLines((prev) => (prev.length === 1 ? [{ ...emptyLine }] : prev.filter((_, i) => i !== index)));
 
   return (
     <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="4xl" title={isEdit ? t("Edit Repair Order") : t("Add Repair Order")}>
@@ -523,13 +513,13 @@ const RepairOrderDialog = ({
         <FieldSection title={t("Items")} stacked>
           <LineItemList>
             {lines.map((line, index) => {
-              const moreId = `${uid}-repair-line-more-${index}`;
+              const moreId = `${uid}-repair-line-more-${line.key}`;
               return (
-                <LineItemRow key={index}>
+                <LineItemRow key={line.key}>
                   <LineItemFields>
                     <div className="grid min-w-0 gap-3 grid-cols-[6.5rem_minmax(0,1fr)]">
                       <Field>
-                        <FieldLabel htmlFor={`${uid}-repair-line-type-${index}`}>{t("Type")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-repair-line-type-${line.key}`}>{t("Type")}</FieldLabel>
                         <Select
                           value={line.lineType}
                           onValueChange={(value) =>
@@ -540,7 +530,7 @@ const RepairOrderDialog = ({
                             })
                           }
                         >
-                          <SelectTrigger id={`${uid}-repair-line-type-${index}`}>
+                          <SelectTrigger id={`${uid}-repair-line-type-${line.key}`}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -550,7 +540,7 @@ const RepairOrderDialog = ({
                       </Field>
                       {line.lineType === "labor" ? (
                         <ProductPicker
-                          id={`${uid}-repair-line-item-${index}`}
+                          id={`${uid}-repair-line-item-${line.key}`}
                           label={t("Service")}
                           items={serviceItems}
                           value={line.productServiceId}
@@ -561,7 +551,7 @@ const RepairOrderDialog = ({
                         />
                       ) : line.lineType === "part" ? (
                         <ProductPicker
-                          id={`${uid}-repair-line-item-${index}`}
+                          id={`${uid}-repair-line-item-${line.key}`}
                           label={t("Part")}
                           items={partItems}
                           value={line.inventoryItemId}
@@ -572,9 +562,9 @@ const RepairOrderDialog = ({
                         />
                       ) : (
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-repair-line-item-${index}`}>{t("Description")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-item-${line.key}`}>{t("Description")}</FieldLabel>
                           <Input
-                            id={`${uid}-repair-line-item-${index}`}
+                            id={`${uid}-repair-line-item-${line.key}`}
                             value={line.description}
                             onChange={(event) => updateLine(index, { description: event.target.value })}
                             // A line left blank stays blank; its document words it this way.
@@ -584,9 +574,9 @@ const RepairOrderDialog = ({
                       )}
                     </div>
                     <Field>
-                      <FieldLabel htmlFor={`${uid}-repair-line-quantity-${index}`}>{t("Quantity")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-quantity-${line.key}`}>{t("Quantity")}</FieldLabel>
                       <NumberInput
-                        id={`${uid}-repair-line-quantity-${index}`}
+                        id={`${uid}-repair-line-quantity-${line.key}`}
                         inputMode="decimal"
                         {...QUANTITY_INPUT}
                         value={line.quantity}
@@ -594,17 +584,17 @@ const RepairOrderDialog = ({
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`${uid}-repair-line-price-${index}`}>{t("Unit price")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-price-${line.key}`}>{t("Unit price")}</FieldLabel>
                       <MoneyInput
-                        id={`${uid}-repair-line-price-${index}`}
+                        id={`${uid}-repair-line-price-${line.key}`}
                         value={line.unitPrice}
                         onChange={(event) => updateLine(index, { unitPrice: event.target.value })}
                       />
                     </Field>
                     <Field>
-                      <FieldLabel htmlFor={`${uid}-repair-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                      <FieldLabel htmlFor={`${uid}-repair-line-discount-${line.key}`}>{t("Discount")}</FieldLabel>
                       <MoneyInput
-                        id={`${uid}-repair-line-discount-${index}`}
+                        id={`${uid}-repair-line-discount-${line.key}`}
                         value={line.discountAmount}
                         onChange={(event) => updateLine(index, { discountAmount: event.target.value })}
                       />
@@ -639,18 +629,18 @@ const RepairOrderDialog = ({
                     <FieldRow id={moreId}>
                       {line.lineType !== "misc" ? (
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-repair-line-description-${index}`}>{t("Description")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-repair-line-description-${line.key}`}>{t("Description")}</FieldLabel>
                           <Input
-                            id={`${uid}-repair-line-description-${index}`}
+                            id={`${uid}-repair-line-description-${line.key}`}
                             value={line.description}
                             onChange={(event) => updateLine(index, { description: event.target.value })}
                           />
                         </Field>
                       ) : null}
                       <Field>
-                        <FieldLabel htmlFor={`${uid}-repair-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                        <FieldLabel htmlFor={`${uid}-repair-line-tax-group-${line.key}`}>{t("Tax group")}</FieldLabel>
                         <TaxGroupSelect
-                          id={`${uid}-repair-line-tax-group-${index}`}
+                          id={`${uid}-repair-line-tax-group-${line.key}`}
                           value={line.taxGroupId}
                           onChange={(taxGroupId) => updateLine(index, { taxGroupId })}
                           inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(line)))}
@@ -664,7 +654,7 @@ const RepairOrderDialog = ({
           </LineItemList>
 
           <LineItemsFooter
-            onAdd={() => setLines((prev) => [...prev, { ...emptyLine }])}
+            onAdd={() => lineRows.add()}
             extra={
               <Field className="w-36">
                 <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>

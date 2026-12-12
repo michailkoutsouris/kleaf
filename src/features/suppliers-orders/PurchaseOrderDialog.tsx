@@ -1,4 +1,5 @@
 import { useState, useMemo, useId } from "react";
+import { useLineRows } from "@/hooks/use-line-rows";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "./supplier-picker";
@@ -62,8 +63,19 @@ interface PurchaseOrderDialogProps {
 }
 
 /** A line on the form: what is saved, plus what the row shows. */
-type OrderLineItem = PurchaseOrderLineDraft &
-  Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived">> & { tempId?: string };
+type OrderLineItem = Omit<PurchaseOrderLineDraft, "unitPrice"> & {
+  /** As typed while it is edited (a number from the order or the picked item). */
+  unitPrice: number | string;
+} &
+  Partial<Pick<PurchaseOrderItem, "itemName" | "sku" | "quantityReceived">> & {
+    /** The line's tax group is shown (it opens on a line that has its own). */
+    showMore?: boolean;
+  };
+
+// Lines are added by picking an item, so an order has no blank line to fill.
+const noBlankLine = (): OrderLineItem => {
+  throw new Error("A purchase order line comes from a picked item");
+};
 
 
 const PurchaseOrderDialog = ({
@@ -90,14 +102,6 @@ const PurchaseOrderDialog = ({
   const fullOrder = order ? orderQuery.data : undefined;
   const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
   const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
-  // Lines whose tax group is open.
-  const [openLines, setOpenLines] = useState<ReadonlySet<string>>(new Set());
-  const toggleLine = (lineId: string) =>
-    setOpenLines((current) => {
-      const next = new Set(current);
-      if (!next.delete(lineId)) next.add(lineId);
-      return next;
-    });
 
   const [supplierId, setSupplierId] = useState<string>("");
   const supplier = useSupplierPicker({
@@ -127,7 +131,8 @@ const PurchaseOrderDialog = ({
   const [internalNotes, setInternalNotes] = useState<string>("");
   const [locationId, setLocationId] = useState<string>("");
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
-  const [items, setItems] = useState<OrderLineItem[]>([]);
+  const lines = useLineRows(noBlankLine, { keepOne: false });
+  const items = lines.rows;
 
   const isEditing = !!order;
   const isReadOnly =
@@ -147,10 +152,7 @@ const PurchaseOrderDialog = ({
     setNotes(fullOrder?.notes || "");
     setInternalNotes(fullOrder?.internalNotes || "");
     setLocationId(fullOrder?.locationId ?? "");
-    const lines = fullOrder?.items ?? [];
-    setItems(lines.map((item, idx) => ({ ...item, tempId: `existing-${idx}` })));
-    // A line with its own tax group opens on it.
-    setOpenLines(new Set(lines.flatMap((item, idx) => (item.taxGroupId ? [`existing-${idx}`] : []))));
+    lines.reset((fullOrder?.items ?? []).map((item) => ({ ...item, showMore: Boolean(item.taxGroupId) })));
   });
 
   // An order is in its supplier's currency, else the business currency.
@@ -162,8 +164,7 @@ const PurchaseOrderDialog = ({
   }, [allInventoryItems, items]);
 
   const handleAddItem = (inventoryItem: InventoryItem) => {
-    const newItem: OrderLineItem = {
-      tempId: `new-${Date.now()}`,
+    lines.add({
       itemId: inventoryItem.id,
       itemName: inventoryItem.name,
       sku: inventoryItem.sku,
@@ -172,27 +173,10 @@ const PurchaseOrderDialog = ({
       unitPrice: inventoryItem.costPrice || 0,
       discountPercent: 0,
       taxGroupId: null,
-    };
-    setItems([...items, newItem]);
+    });
     form.clear("items");
   };
 
-  const handleRemoveItem = (tempId: string) => {
-    setItems(items.filter((item) => item.tempId !== tempId));
-  };
-
-  const handleItemChange = (
-    tempId: string,
-    field: keyof OrderLineItem,
-    value: string | number
-  ) => {
-    setItems(
-      items.map((item) => {
-        if (item.tempId !== tempId) return item;
-        return { ...item, [field]: value };
-      })
-    );
-  };
 
   // Each line through the tax engine as the local service saves it: its own
   // group, else the stock item's, else the business default; its price follows the business default basis.
@@ -395,9 +379,9 @@ const PurchaseOrderDialog = ({
             {items.length > 0 ? (
               <LineItemList>
                 {items.map((item, index) => {
-                  const lineId = item.tempId!;
+                  const lineId = item.key;
                   const moreId = `${uid}-po-line-more-${lineId}`;
-                  const showMore = openLines.has(lineId);
+                  const showMore = Boolean(item.showMore);
                   return (
                     <LineItemRow key={lineId}>
                       <LineItemFields>
@@ -412,7 +396,7 @@ const PurchaseOrderDialog = ({
                             id={`${uid}-po-line-qty-${lineId}`}
                             {...QUANTITY_INPUT}
                             value={item.quantityOrdered}
-                            onChange={(e) => handleItemChange(lineId, "quantityOrdered", Number(e.target.value))}
+                            onChange={(e) => lines.update(index, { quantityOrdered: Number(e.target.value) })}
                             disabled={isReadOnly}
                           />
                         </Field>
@@ -422,7 +406,7 @@ const PurchaseOrderDialog = ({
                             id={`${uid}-po-line-price-${lineId}`}
                             currencyCode={currency}
                             value={item.unitPrice}
-                            onChange={(e) => handleItemChange(lineId, "unitPrice", e.target.value)}
+                            onChange={(e) => lines.update(index, { unitPrice: e.target.value })}
                             disabled={isReadOnly}
                           />
                         </Field>
@@ -434,7 +418,7 @@ const PurchaseOrderDialog = ({
                             max="100"
                             step="1"
                             value={item.discountPercent || 0}
-                            onChange={(e) => handleItemChange(lineId, "discountPercent", Number(e.target.value))}
+                            onChange={(e) => lines.update(index, { discountPercent: Number(e.target.value) })}
                             disabled={isReadOnly}
                           />
                         </Field>
@@ -448,7 +432,7 @@ const PurchaseOrderDialog = ({
                             aria-expanded={showMore}
                             aria-controls={moreId}
                             data-state={showMore ? "on" : "off"}
-                            onClick={() => toggleLine(lineId)}
+                            onClick={() => lines.update(index, { showMore: !showMore })}
                           >
                             <SlidersHorizontalIcon />
                           </Button>
@@ -457,7 +441,7 @@ const PurchaseOrderDialog = ({
                               type="button"
                               variant="danger"
                               size="icon-sm"
-                              onClick={() => handleRemoveItem(lineId)}
+                              onClick={() => lines.remove(index)}
                               aria-label={t("Remove item")}
                             >
                               <TrashIcon />
@@ -483,7 +467,7 @@ const PurchaseOrderDialog = ({
                             <TaxGroupSelect
                               id={`${uid}-po-line-tax-group-${lineId}`}
                               value={item.taxGroupId ?? ""}
-                              onChange={(taxGroupId) => handleItemChange(lineId, "taxGroupId", taxGroupId)}
+                              onChange={(taxGroupId) => lines.update(index, { taxGroupId })}
                               inheritLabel={labelValue(t("Automatic"), groupLabel(itemTaxGroup(item.itemId) ?? taxSettings.defaultTaxGroup ?? null))}
                               disabled={isReadOnly}
                             />
