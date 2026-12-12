@@ -3,12 +3,12 @@ import { useDialogTarget } from "@/hooks/use-dialog-target";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
-import { Button } from "@/components/ui/button";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PencilSimpleLineIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { EmptyState } from "@/components/ui/state";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -20,6 +20,7 @@ import {
 } from "./calendar-events";
 import { deleteCalendar, saveCalendar } from "./calendar-storage";
 import { t } from "@/lib/i18n";
+import { dialogWording, RECORD_WORDING } from "@/lib/record-wording";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -74,7 +75,7 @@ export function LocalCalendarsDialog({
                 title={calendar.title}
                 trailing={
                   <>
-                    <IconActionButton aria-label={t("Edit calendar")} onClick={() => calendarForm.openEdit(calendar)}>
+                    <IconActionButton aria-label={t(RECORD_WORDING.calendar_source.edit)} onClick={() => calendarForm.openEdit(calendar)}>
                       <PencilSimpleLineIcon />
                     </IconActionButton>
                     <IconActionButton tone="danger" aria-label={t("Delete calendar")} onClick={() => remove.ask(calendar)}>
@@ -87,10 +88,7 @@ export function LocalCalendarsDialog({
           </InsetList>
         )}
         <FormDialogFooter cancel="Close">
-          <Button type="submit" onClick={calendarForm.openNew}>
-            <PlusIcon />
-            {t("Add calendar")}
-          </Button>
+          <AddRecordButton kind="calendar_source" type="submit" onClick={calendarForm.openNew} />
         </FormDialogFooter>
       </FormDialogShell>
 
@@ -159,7 +157,7 @@ export function CalendarFormDialog({
       open={open}
       onClose={onClose}
       fields={form.fields}
-      title={calendar ? t("Edit calendar") : t("Add calendar")}
+      title={dialogWording("calendar_source", !calendar).title}
       size="md"
     >
       <div>
@@ -196,7 +194,7 @@ export function CalendarFormDialog({
         </div>
         <FormDialogFooter cancel="Cancel" busy={busy}>
           <SaveButton isNew={!calendar} onClick={submit} loading={busy}>
-            {calendar ? t("Save") : t("Add calendar")}
+            {dialogWording("calendar_source", !calendar).save}
           </SaveButton>
         </FormDialogFooter>
       </div>

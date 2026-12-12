@@ -75,4 +75,17 @@ describe("StockAdjustmentDialog", () => {
     expect(sent()).toEqual([]);
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock adjusted. New stock: 8 Pieces" }));
   });
+
+  it("keeps 'Set to' for a serial item as a movement naming the serials", async () => {
+    render(<StockAdjustmentDialog open onClose={vi.fn()} item={{ ...item, trackingMode: "serial" }} />);
+    fireEvent.click(screen.getByRole("radio", { name: "Set To" }));
+    fireEvent.change(screen.getByLabelText(/^New Stock Level/), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText(/^Serial numbers/), { target: { value: "SN-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+
+    await waitFor(() =>
+      expect(sent()).toEqual([expect.objectContaining({ movementType: "adjustment", quantity: 1, serials: ["SN-9"] })]),
+    );
+    expect(service.sent("inventory.reconcileStockCount")).toEqual([]);
+  });
 });

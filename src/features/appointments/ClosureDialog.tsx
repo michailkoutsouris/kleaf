@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { Switch } from "@/components/ui/switch";
 import { businessToday, formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
+import { dialogWording } from "@/lib/record-wording";
 import {
   deleteStaffAvailability,
   listOverlappingAppointments,
@@ -250,7 +251,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
         open={open && !closureDelete.pending && overlaps === null}
         onClose={onClose}
         quickAdd={[staff.quickAdd]}
-        title={closure ? t("Edit closure") : t("Add closure")}
+        title={dialogWording("staff_availability", !closure).title}
         size="3xl"
       >
         <div>
@@ -315,8 +316,8 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
             cancel="Cancel"
             busy={submitting}
           >
-            <SaveButton onClick={() => void submit()} loading={submitting}>
-              {t("Save")}
+            <SaveButton isNew={!closure} onClick={() => void submit()} loading={submitting}>
+              {dialogWording("staff_availability", !closure).save}
             </SaveButton>
           </FormDialogFooter>
         </div>

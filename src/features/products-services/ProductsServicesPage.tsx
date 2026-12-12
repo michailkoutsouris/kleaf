@@ -404,7 +404,7 @@ const ProductsServicesPage = () => {
             >
               {item.isActive ? <ProhibitIcon /> : <CheckCircleIcon />}
             </IconActionButton>
-            <IconActionButton onClick={() => openEditDialog(item)} aria-label={t("Edit catalog item")}>
+            <IconActionButton onClick={() => openEditDialog(item)} aria-label={t(RECORD_WORDING.product_service.edit)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" onClick={() => askDelete(item)} aria-label={t("Delete item")}>

@@ -186,6 +186,13 @@ describe("the slot engine on the internal schedule", () => {
     expect(await slotsOn(service, staffId, { durationMinutes: 30 })).toEqual(["09:30", "11:15", "11:30"]);
   });
 
+  it("holds a booking saved without an end for its duration, not the rest of the day", async () => {
+    const { service, staffId } = await scheduleFile();
+    await saveSchedule(service, { slotMinutes: 60 });
+    await book(service, staffId, "09:00", "", { scheduledEnd: null, durationMinutes: 60 });
+    expect(await slotsOn(service, staffId)).toEqual(["10:00", "11:00"]);
+  });
+
   it("follows the back-to-back rule: off keeps to the grid, on also starts right after a booking, only offers just those", async () => {
     const { service, staffId } = await scheduleFile();
     await book(service, staffId, "09:00", "09:30");

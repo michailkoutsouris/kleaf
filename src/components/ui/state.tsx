@@ -59,10 +59,10 @@ const EmptyState = ({
 /* What a page, a list or a dialog shows instead of its content, each with
    one home:
 
-   • loading: the content's own shape (`DataTable loading`, the page shell's
-     `state="loading"`, the skeletons in ui/skeleton.tsx);
-   • error: ErrorState, what happened and Try again (the page shell's
-     `state="error"` frames it in a card);
+   • loading: the content's own shape (`DataTable loading`, the page shell
+     while its `reads` first load, the skeletons in ui/skeleton.tsx);
+   • error: ErrorState, what happened and Try again (the page shell frames
+     it in a card when one of its `reads` failed);
    • empty (there are no records yet, or the record is missing): ZeroState,
      an EmptyState in a card, with the action that adds the first one or
      leads away; it replaces the whole table, there are no columns worth

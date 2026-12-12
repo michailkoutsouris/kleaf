@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import type { ColumnDef } from "@tanstack/react-table";
-import { PlusIcon, ArrowClockwiseIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { ArrowClockwiseIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
 import { DatePickerField } from "@/components/ui/date-picker-field";
@@ -253,10 +253,7 @@ export default function RecurringExpensesPanel() {
               </span>
             ) : null}
           </DisclosureButton>
-          <Button variant="outline" size="sm" onClick={openCreate}>
-            <PlusIcon />
-            {t("Add recurring expense")}
-          </Button>
+          <AddRecordButton kind="recurring_expense" variant="outline" size="sm" onClick={openCreate} />
         </div>
         <CollapsibleRegion open={sectionOpen}>
           <div id={regionId} className="border-t border-border p-3">

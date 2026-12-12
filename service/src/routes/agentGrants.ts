@@ -27,7 +27,7 @@ const mapGrant = (row: GrantRow, { today, agents }: LocalSession) => ({
   lastUsedAt: agents.lastUsed.get(row.publicId) ?? row.lastUsedAt ?? null,
   /** A bridge with this grant's token is attached to the app this moment. */
   connected: (agents.connections.get(row.tokenHash) ?? 0) > 0,
-  createdAt: new Date(row.createdAt).toISOString(),
+  createdAt: row.createdAt,
   enabled: row.enabled,
   canRead: row.canRead,
   canChange: row.canChange,

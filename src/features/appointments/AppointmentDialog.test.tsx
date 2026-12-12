@@ -81,14 +81,15 @@ describe("AppointmentDialog", () => {
     expect(saved()[0]).not.toHaveProperty("customerEmail");
   });
 
-  it("keeps showing the service an appointment was booked for after it is deactivated", async () => {
+  it("keeps showing the service an appointment was booked for after it is deactivated, marked inactive", async () => {
     serveRpc({
       "catalog.listCatalogItems": () => [{ id: "PSV-AAAABBBB", customName: "Old wash", isActive: false, durationMinutes: 30 }] as never,
     });
     const visit = { ...diagnosis, appointmentType: "service", vehicleId: null } as ServiceAppointmentRecord;
     render(<AppointmentDialog open onClose={vi.fn()} appointment={visit} />, { wrapper });
 
-    expect(await screen.findByText("Old wash")).toBeInTheDocument();
+    await userEvent.setup().click(await screen.findByText("Old wash"));
+    expect(await screen.findByText(/· Inactive$/)).toBeInTheDocument();
   });
 
   // The Vehicles workshop books a new visit for tomorrow at 09:00 with no end.

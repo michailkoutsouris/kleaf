@@ -14,7 +14,7 @@ const grants: RpcFixture<"agentGrants.listGrants"> = [
     agentName: "Claude Desktop",
     clientLabel: "claude-ai 0.14.1",
     lastUsedAt: null,
-    createdAt: "2026-11-20T10:00:00.000Z",
+    createdAt: Date.UTC(2026, 10, 20, 10),
     enabled: true,
     canRead: true,
     canChange: false,
@@ -66,7 +66,7 @@ describe("Agent access settings", () => {
   it("asks for the agent's name, warns what the agent may do with the data, and shows the token only once", async () => {
     const user = userEvent.setup();
     const api = fakeDesktop({ on: true });
-    created = ({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: "", token: "kleaf_shown_once" });
+    created = ({ id: "AGT-TEST0002", agentName: "Cursor", clientLabel: null, createdAt: 0, token: "kleaf_shown_once" });
     render(<AgentAccessSettingsCard api={api} />);
 
     await user.click(screen.getByRole("button", { name: "Create agent grant" }));
@@ -89,7 +89,7 @@ describe("Agent access settings", () => {
 
   it("picks the agent's logo from its name until one is picked by hand, and keeps it with the grant", async () => {
     const user = userEvent.setup();
-    created = ({ id: "AGT-TEST0004", agentName: "Helper", clientLabel: null, createdAt: "", token: "kleaf_icon" });
+    created = ({ id: "AGT-TEST0004", agentName: "Helper", clientLabel: null, createdAt: 0, token: "kleaf_icon" });
     render(<AgentAccessSettingsCard api={fakeDesktop({ on: true })} />);
     await user.click(screen.getByRole("button", { name: "Create agent grant" }));
     const dialog = within(screen.getByRole("dialog"));
@@ -112,7 +112,7 @@ describe("Agent access settings", () => {
   it("sets an agent up with the MCP configuration, or one setup prompt that carries the token and the skill", async () => {
     const user = userEvent.setup();
     const api = fakeDesktop({ on: true, bridgePath: "/Applications/kleaf.app/kleaf-mcp" });
-    created = ({ id: "AGT-TEST0003", agentName: "Codex", clientLabel: null, createdAt: "", token: "kleaf_setup_token" });
+    created = ({ id: "AGT-TEST0003", agentName: "Codex", clientLabel: null, createdAt: 0, token: "kleaf_setup_token" });
     render(<AgentAccessSettingsCard api={api} />);
 
     const setUp = screen.getByRole("button", { name: "Set up MCP" });

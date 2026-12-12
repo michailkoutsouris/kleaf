@@ -99,8 +99,11 @@ const StockAdjustmentDialog = ({
     if (!data) return;
 
     const qty = data.quantity;
-    const delta = data.adjustmentType === "remove" ? -qty : qty;
-    const finalMovementType = data.adjustmentType === "remove" && data.movementType === "in" ? "out" : data.movementType;
+    // A count names no serials or lots, so "Set to" on a tracked item stays a movement that names them.
+    const asCount = data.adjustmentType === "set" && !trackingMode;
+    const delta = data.adjustmentType === "remove" ? -qty : data.adjustmentType === "set" ? qty - item.currentStock : qty;
+    const finalMovementType =
+      data.adjustmentType === "set" ? "adjustment" : data.adjustmentType === "remove" && data.movementType === "in" ? "out" : data.movementType;
 
     setIsSubmitting(true);
 
@@ -111,7 +114,7 @@ const StockAdjustmentDialog = ({
       // "Set to" is a count: the service works out the difference from the stock it holds, on the version this
       // dialog opened at, so a move saved meanwhile refuses it instead of being undone.
       const newStock =
-        data.adjustmentType === "set"
+        asCount
           ? (await reconcileInventoryStockCount(item, qty, { notes: data.notes ?? undefined })).currentStock
           : (
               await createStockMovement(item.id, {
@@ -204,10 +207,7 @@ const StockAdjustmentDialog = ({
                 items={[
                   { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
                   { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
-                  // A count has no serials or lots to name, so a tracked item is only added to or taken from.
-                  ...(trackingMode
-                    ? []
-                    : [{ value: "set" as const, label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> }]),
+                  { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
                 ]}
               />
             </Field>

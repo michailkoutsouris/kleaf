@@ -2,14 +2,15 @@ import { useMemo } from "react";
 
 import { STAFF_AVAILABILITY_KIND } from "./appointment-ui";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
-import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { InsetList, ListRow } from "@/components/ui/list";
-import { CalendarXIcon, PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { CalendarXIcon, PencilIcon } from "@/components/ui/phosphor-icons";
+import { AddRecordButton } from "@/components/ui/add-record-button";
 import { RECURRENCE_FREQUENCY } from "@/components/ui/recurrence-fields";
 import { SettingsEmptyState, SettingsPanel, SettingsSection } from "@/components/ui/settings-panel";
 import { RECORD_DATE, formatDate, parseDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 
@@ -50,10 +51,7 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
       title={t("Staff closures")}
       description={t("Time off and special working hours for staff members or everyone, once or repeating.")}
       actions={
-        <Button type="button" variant="outline" onClick={onAdd}>
-          <PlusIcon />
-          {t("Add closure")}
-        </Button>
+        <AddRecordButton kind="staff_availability" type="button" variant="outline" onClick={onAdd} />
       }
     >
       {availability.length === 0 ? (
@@ -68,7 +66,7 @@ export function StaffClosuresSettings({ personnel, availability, onAdd, onEdit }
                 title={entry.everyone ? t("Everyone") : entry.personnelIds.flatMap((id) => nameById.get(id) ?? []).join(", ")}
                 description={entrySummary(entry)}
                 trailing={
-                  <IconActionButton onClick={() => onEdit(entry)} aria-label={t("Edit closure")}>
+                  <IconActionButton onClick={() => onEdit(entry)} aria-label={t(RECORD_WORDING.staff_availability.edit)}>
                     <PencilIcon />
                   </IconActionButton>
                 }

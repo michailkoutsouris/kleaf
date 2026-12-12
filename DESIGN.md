@@ -890,7 +890,7 @@ Checklist:
   media={<ProfileAvatarButton … />}
   title={<span className="inline-flex flex-wrap items-center gap-2.5">{customer.full_name}<CustomerSegmentBadge … /></span>}
   description={<DetailFacts items={[{ label: t("Code"), value: customer.id }, { label: t("Type"), value: … }]} />}
-  state={isPending ? "loading" : "ready"}
+  reads={[customerRead, invoicesRead]}
   metrics={<div className="kleaf-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>

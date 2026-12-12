@@ -331,7 +331,7 @@ const RegisterClosuresTable = ({
         }
         return (
           <>
-            <IconActionButton aria-label={t("Edit closure")} onClick={() => onEdit(row)}>
+            <IconActionButton aria-label={t(RECORD_WORDING.register_closure.edit)} onClick={() => onEdit(row)}>
               <PencilIcon />
             </IconActionButton>
             <IconActionButton tone="danger" aria-label={t("Delete")} onClick={() => askDelete(row)}>

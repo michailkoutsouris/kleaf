@@ -63,7 +63,7 @@ describe("ClosureDialog", () => {
 
     await pickStaff(user, "Eleni Staff");
     expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent("Maria Staff, Eleni Staff");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(sent("staffAvailability.upsertStaffAvailability")).toEqual([
@@ -81,7 +81,7 @@ describe("ClosureDialog", () => {
 
     await waitFor(() => expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Maria Staff$/));
     await pickStaff(user, "Eleni Staff");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(sent("staffAvailability.upsertStaffAvailability")).toEqual([
@@ -97,7 +97,7 @@ describe("ClosureDialog", () => {
 
     await pickStaff(user, "Everyone");
     expect(screen.getByRole("combobox", { name: /Staff members/ })).toHaveTextContent(/^Everyone$/);
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
       expect(sent("staffAvailability.upsertStaffAvailability")).toEqual([expect.objectContaining({ personnelIds: [], everyone: true })]),
@@ -110,7 +110,7 @@ describe("ClosureDialog", () => {
     render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
     await pickStaff(user, "Maria Staff");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect(await screen.findByText("Choose a staff member before saving the closure.")).toBeInTheDocument();
     expect(sent("staffAvailability.upsertStaffAvailability")).toEqual([]);
@@ -123,7 +123,7 @@ describe("ClosureDialog", () => {
     ]);
     render(<ClosureDialog open onClose={vi.fn()} closure={closure} />, { wrapper });
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     const warning = await screen.findByRole("alertdialog", { name: "Appointments during this closure" });
     expect(sent("staffAvailability.listOverlappingAppointments")).toEqual([

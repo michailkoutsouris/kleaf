@@ -157,7 +157,10 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     return shown.map((service) => ({
       value: service.id,
       label: service.customName,
-      description: formatDuration(topicForStaff(service, selectedPerson).durationMinutes),
+      // Marked as ProductPicker marks a line's inactive item: it stays on the record but reads as unavailable.
+      description: [formatDuration(topicForStaff(service, selectedPerson).durationMinutes), !isBookableTopic(service) && t("Inactive")]
+        .filter(Boolean)
+        .join(" · "),
       keywords: [service.customName, service.categoryLabel],
     }));
   }, [eligibleServices, selectedPerson, selectedService]);

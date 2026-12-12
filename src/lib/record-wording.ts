@@ -40,6 +40,8 @@ export const RECORD_WORDING = {
   service_appointment: { search: "Search appointments", add: "Add appointment", edit: "Edit appointment" },
   lead: { add: "Add lead", edit: "Edit lead" },
   calendar_event: { add: "Add event", edit: "Edit event" },
+  calendar_source: { add: "Add calendar", edit: "Edit calendar" },
+  staff_availability: { add: "Add closure", edit: "Edit closure" },
 } as const satisfies Record<string, { search?: string; pick?: string; none?: string; add?: string; edit?: string }>;
 
 type Kind = keyof typeof RECORD_WORDING;

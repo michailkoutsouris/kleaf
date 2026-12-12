@@ -8,6 +8,7 @@ import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { RECORD_DATE, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { RECORD_WORDING } from "@/lib/record-wording";
 import { WarningIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
@@ -15,7 +16,7 @@ interface RegisterClosureWarningDialogProps {
   open: boolean;
   onClose: () => void;
   closure: RegisterClosureRecord | null;
-  /** Offers Edit closure as the way on from the warnings. */
+  /** Offers Edit register closure as the way on from the warnings. */
   onEdit?: (closure: RegisterClosureRecord) => void;
 }
 
@@ -143,7 +144,7 @@ const RegisterClosureWarningDialog = ({
             }}
           >
             <PencilIcon />
-            {t("Edit closure")}
+            {t(RECORD_WORDING.register_closure.edit)}
           </Button>
         ) : null}
       </FormDialogFooter>

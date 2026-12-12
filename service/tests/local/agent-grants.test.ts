@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalService } from "../../src/local/service";
 import { freshBusinessFile, inspect, PASSPHRASE, SETUP } from "./helpers";
 
-type Grant = { id: string; agentName: string; clientLabel: string | null; createdAt: string; token?: string };
+type Grant = { id: string; agentName: string; clientLabel: string | null; createdAt: number; token?: string };
 
 const createGrant = (service: LocalService, agentName: string, clientMutationId: string = crypto.randomUUID()) =>
   service.dispatch("agentGrants.createGrant", { agentName, clientMutationId }, "desktop") as Promise<Grant>;

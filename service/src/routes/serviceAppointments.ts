@@ -150,7 +150,11 @@ const getAvailableSlots = defineHandler("serviceAppointments.getAvailableSlots",
       const startTime = appointment.scheduledStart.slice(11, 16);
       if (!appointment.scheduledStart.startsWith(date) || !TIME_RE.test(startTime)) return [];
       const start = toMin(startTime);
-      const endTime = appointment.scheduledEnd?.startsWith(date) ? appointment.scheduledEnd.slice(11, 16) : "";
+      // Saved without an end (an agent booking, say), it lasts its duration, as the schedule grid draws it.
+      if (!appointment.scheduledEnd) {
+        return [{ start, end: Math.min(start + (appointment.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES), DAY_MINUTES) }];
+      }
+      const endTime = appointment.scheduledEnd.startsWith(date) ? appointment.scheduledEnd.slice(11, 16) : "";
       // An appointment running past midnight holds the rest of its start day.
       return [{ start, end: TIME_RE.test(endTime) && toMin(endTime) > start ? toMin(endTime) : DAY_MINUTES }];
     });

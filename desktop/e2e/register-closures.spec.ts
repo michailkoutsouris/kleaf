@@ -60,14 +60,14 @@ test("the owner closes the register against the day's sales, edits the closure, 
   await expect(dialog.getByText("Balanced")).toBeVisible();
   await dialog.getByRole("button", { name: "Close the register" }).click();
   await expect(dialog).toBeHidden();
-  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit closure" }) });
+  const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Edit register closure" }) });
   await expect(row).toHaveCount(1);
   await expect(row.getByText("Reconciled")).toBeVisible();
   let [closure] = (await rpc(page, "registerClosures.listRegisterClosures")).items;
   expect(closure).toMatchObject({ date: today, locationId: store.publicId, openingCash: 100, cashSales: 30, cardSales: 50, totalSales: 80, closingCash: 130 });
 
   // A recount: 5 short in the drawer, with the note the difference needs.
-  await row.getByRole("button", { name: "Edit closure" }).click();
+  await row.getByRole("button", { name: "Edit register closure" }).click();
   dialog = page.getByRole("dialog", { name: "Edit register closure" });
   await dialog.getByLabel(/^Closing Cash/).fill("125");
   await expect(dialog.getByText("Short")).toBeVisible();
