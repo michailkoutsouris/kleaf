@@ -3,7 +3,7 @@ import { expect, test, type ElectronApplication, type Page } from "@playwright/t
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, storePreference, workspace } from "./app";
+import { holdToConfirm, answerSaveDialog, createBusinessFile, goTo, launch, rpc, storePreference, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -124,9 +124,7 @@ test("the owner adds, edits and deletes events and local calendars, sees them in
     await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
     await expect(reverse).toBeHidden();
   }
-  const data = await page.evaluate(() =>
-    fetch("/api/rpc/calendar.listCalendarPageData", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const data = await rpc(page, "calendar.listCalendarPageData");
   const garage = data.calendars.find((c: { title: string }) => c.title === "Garage");
   expect(data.events.map((e: { title: string; calendarId: string }) => [e.title, e.calendarId])).toEqual([["Team sync", garage?.id]]);
 });
@@ -163,9 +161,7 @@ test("the owner works a lead through the pipeline to a customer", async () => {
   await card.dragTo(stage("Won"));
   await expect(page.getByText("Lead won!").first()).toBeVisible();
   await expect(stage("Won").locator("[data-lead-id]")).toHaveCount(1);
-  const customers = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const customers = await rpc(page, "customers.listCustomers");
   expect(customers.map((c: { fullName: string; companyName: string }) => [c.fullName, c.companyName])).toEqual([
     ["Kostas P.", "TransHellas"],
   ]);

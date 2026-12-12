@@ -68,6 +68,7 @@ test("the Content Security Policy refuses an injected inline script and a remote
 
   const outcome = await page.evaluate(async () => {
     const violations: string[] = [];
+    (window as never as { violations: string[] }).violations = violations;
     document.addEventListener("securitypolicyviolation", (event) =>
       violations.push(`${event.effectiveDirective} ${event.blockedURI}`),
     );
@@ -81,15 +82,14 @@ test("the Content Security Policy refuses an injected inline script and a remote
       img.src = "https://example.invalid/pixel.png";
       document.body.append(img);
     });
-    await new Promise((resolve) => setTimeout(resolve, 100)); // violation events are queued
-    return { injected: (window as never as { injected?: boolean }).injected ?? null, image, violations };
+    return { injected: (window as never as { injected?: boolean }).injected ?? null, image };
   });
 
-  expect(outcome).toEqual({
-    injected: null,
-    image: "refused",
-    violations: expect.arrayContaining(["script-src-elem inline", "img-src https://example.invalid/pixel.png"]),
-  });
+  expect(outcome).toEqual({ injected: null, image: "refused" });
+  // Violation events are queued: wait for both reports.
+  await expect
+    .poll(() => page.evaluate(() => (window as never as { violations: string[] }).violations))
+    .toEqual(expect.arrayContaining(["script-src-elem inline", "img-src https://example.invalid/pixel.png"]));
 });
 
 test("the permission handler grants the camera and denies every other permission", async () => {

@@ -3,7 +3,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, choose, createBusinessFile, goTo, launch, storePreference, workspace } from "./app";
+import { holdToConfirm, choose, createBusinessFile, goTo, launch, mutate, storePreference, workspace } from "./app";
 import type { Language } from "../../src/shared/i18n-core";
 
 let space: Awaited<ReturnType<typeof workspace>>;
@@ -26,13 +26,7 @@ const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText
 async function openCatalog(name: string) {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, `${name}.kleaf`));
-  const saved = await page.evaluate(() =>
-    fetch("/api/rpc/locations.upsertLocation", {
-      method: "POST",
-      body: JSON.stringify({ name: "Central Warehouse", type: "warehouse", clientMutationId: crypto.randomUUID() }),
-    }).then((response) => response.status),
-  );
-  expect(saved).toBe(200);
+  await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
   await goTo(page, "/operations/products-services");
   await expect(page.getByRole("heading", { name: "Products & Services" }).first()).toBeVisible();
 }

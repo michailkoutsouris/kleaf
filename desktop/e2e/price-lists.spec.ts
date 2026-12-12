@@ -2,7 +2,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { addCustomer, choose, createBusinessFile, goTo, holdToConfirm, launch, workspace } from "./app";
+import { addCustomer, choose, createBusinessFile, goTo, holdToConfirm, launch, mutate, rpc, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -17,17 +17,6 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-/** Calls an RPC from the window, as the RPC client does. */
-const rpc = (name: string, args: Record<string, unknown>) =>
-  page.evaluate(
-    ([rpcName, rpcArgs]) =>
-      fetch(`/api/rpc/${rpcName}`, {
-        method: "POST",
-        body: JSON.stringify({ ...rpcArgs, clientMutationId: crypto.randomUUID() }),
-      }).then(async (response) => ({ status: response.status, body: await response.json() })),
-    [name, args] as const,
-  );
-
 /** Opens the one customer's edit dialog from its table row, picks `priceList` (one scrolling page, no tabs) and saves. */
 async function assignPriceList(priceList: string) {
   await page.getByRole("button", { name: "Edit customer", exact: true }).click();
@@ -40,15 +29,9 @@ async function assignPriceList(priceList: string) {
 test("the owner creates, edits and deletes a price list with tiers and assigns it to a customer", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Price Lists Test.kleaf"));
-  expect((await rpc("locations.upsertLocation", { name: "HQ", type: "warehouse" })).status).toBe(200);
+  await mutate(page, "locations.upsertLocation", { name: "HQ", type: "warehouse" });
   for (const [customName, defaultPrice] of [["Widget", 100], ["Gadget", 50]] as const) {
-    const saved = await rpc("catalog.upsertCatalogItem", {
-      customName,
-      defaultPrice,
-      itemType: "product",
-      manualTemplate: { templateName: customName },
-    });
-    expect(saved.status).toBe(200);
+    await mutate(page, "catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } });
   }
   // Every call these pages make runs on the business file.
   const failures: string[] = [];
@@ -90,17 +73,17 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
 
   // Assign it to the customer: their prices now come from the list.
   await assignPriceList("Trade");
-  const customer = (await rpc("customers.listCustomers", {})).body[0];
+  const customer = (await rpc(page, "customers.listCustomers"))[0];
   expect(customer.priceListId).toBeTruthy();
-  const widget = (await rpc("catalog.listCatalogItems", {})).body.find((item: { customName: string }) => item.customName === "Widget");
-  const resolved = await rpc("priceLists.getResolvedPrices", {
+  const widget = (await rpc(page, "catalog.listCatalogItems")).find((item: { customName: string }) => item.customName === "Widget");
+  const resolved = await rpc(page, "priceLists.getResolvedPrices", {
     customerId: customer.publicId,
     lines: [
       { catalogItemId: widget.id, quantity: 12 },
       { catalogItemId: widget.id, quantity: 1 },
     ],
   });
-  expect(resolved.body).toMatchObject({
+  expect(resolved).toMatchObject({
     priceListName: "Trade",
     prices: [{ unitPrice: 80, source: "tier" }, { unitPrice: 90, source: "adjustment" }],
   });
@@ -128,9 +111,9 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
 test("a sale from a tax-included list and one from a tax-excluded list show their totals", async () => {
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, join(space.dir, "Price List Taxes Test.kleaf"));
-  expect((await rpc("locations.upsertLocation", { name: "Shop", type: "store" })).status).toBe(200);
+  await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   for (const [customName, defaultPrice] of [["Gadget", 5], ["Widget", 12.4]] as const) {
-    expect((await rpc("catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } })).status).toBe(200);
+    await mutate(page, "catalog.upsertCatalogItem", { customName, defaultPrice, itemType: "product", manualTemplate: { templateName: customName } });
   }
 
   // Two lists with a 10.00 Widget tier: Retail includes the Greek preset's 24% VAT, Wholesale does not.
@@ -152,8 +135,8 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
   const lists = page.getByRole("dialog", { name: "Price lists" });
   await expect(lists.getByText("No adjustment · Tax excluded · 1 tier (Widget)")).toBeVisible();
   await lists.getByRole("button", { name: "Close", exact: true }).click();
-  for (const list of (await rpc("priceLists.listPriceLists", {})).body as Array<{ id: string; name: string }>) {
-    expect((await rpc("customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id })).status).toBe(200);
+  for (const list of await rpc<Array<{ id: string; name: string }>>(page, "priceLists.listPriceLists")) {
+    await mutate(page, "customers.upsertCustomer", { fullName: `${list.name} buyer`, country: "GRC", priceListId: list.id });
   }
 
   // Each buyer's Widget is priced 10.00 from their list.
@@ -176,7 +159,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await expect(dialog).toBeHidden();
   }
 
-  const sales = (await rpc("customerSales.listCustomerSales", {})).body as Array<Record<string, unknown>>;
+  const sales = await rpc<Array<Record<string, unknown>>>(page, "customerSales.listCustomerSales");
   expect(sales.map(({ customerName, amount, netAmount, taxAmount }) => ({ customerName, amount, netAmount, taxAmount }))).toEqual(
     expect.arrayContaining([
       { customerName: "Retail buyer", amount: 10, netAmount: 8.06, taxAmount: 1.94 },

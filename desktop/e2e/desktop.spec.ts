@@ -19,6 +19,7 @@ import {
   launch,
   PASSPHRASE,
   recordErrorBoxes,
+  rpc,
   startAgain,
   storePreference,
   unlock,
@@ -153,8 +154,7 @@ for (const event of ["suspend", "lock-screen"]) {
     await app.evaluate(({ powerMonitor }, name) => void powerMonitor.emit(name), event);
     await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
     expect(await page.evaluate(() => document.body.innerHTML.includes("Seen Before Sleep"))).toBe(false);
-    const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
-    expect(status).toBe(423);
+    await expect(rpc(page, "customers.listCustomers")).rejects.toThrow("customers.listCustomers: 423");
 
     // Waking the computer or unlocking the screen opens nothing by itself.
     await app.evaluate(({ powerMonitor }) => void (powerMonitor.emit("resume"), powerMonitor.emit("unlock-screen")));
@@ -184,8 +184,7 @@ test("the idle period is set in settings, applies at once, locks the app once it
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 90_000 });
   expect(Date.now() - idleFrom).toBeGreaterThan(45_000);
   expect(await page.locator("body").innerText()).not.toContain("Idle Customer");
-  const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
-  expect(status).toBe(423);
+  await expect(rpc(page, "customers.listCustomers")).rejects.toThrow("customers.listCustomers: 423");
 
   await app.close();
   ({ app, page } = await launch(space.userData));
@@ -222,9 +221,7 @@ test("customers are listed, created and edited, and a stale save in a second win
     "This record changed elsewhere. Your unsaved changes were kept for review.",
   );
 
-  const stored = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const stored = await rpc(page, "customers.listCustomers");
   expect(stored.map((c: { fullName: string }) => c.fullName)).toEqual(["Newer Change"]);
 });
 
@@ -400,9 +397,9 @@ test("a browser-style download opens a native save dialog and writes only where 
   await expect.poll(() => readFileSync(chosen, "utf8")).toBe("Name\r\nExported Customer\r\n");
 
   // Cancelling the dialog writes nothing anywhere.
-  await answerSaveDialog(app, undefined);
+  const answered = await answerSaveDialog(app, undefined);
   await download("cancelled.csv");
-  await page.waitForTimeout(1_000);
+  await expect.poll(answered).toBe(1);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
 });
@@ -434,9 +431,7 @@ test("customers are imported from a CSV file in the window, shown in History and
   await page.getByRole("button", { name: "Reverse" }).first().click();
   await holdToConfirm(page.getByRole("alertdialog", { name: "Reverse action?" }).getByRole("button", { name: "Hold to reverse" }));
   await expect(page.getByText("Action reversed").first()).toBeVisible();
-  const listed = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const listed = await rpc(page, "customers.listCustomers");
   expect(listed).toEqual([]);
 });
 
@@ -446,9 +441,7 @@ test("a customer's avatar is added, shown in the list and the detail view, and s
   await createBusinessFile(app, page, join(space.dir, "Avatar Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Avatar Customer");
-  const [{ publicId }] = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const [{ publicId }] = await rpc<Array<{ publicId: string }>>(page, "customers.listCustomers");
   const detail = `/operations/customers/customer/${publicId}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Customer" }).first();

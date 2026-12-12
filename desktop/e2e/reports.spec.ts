@@ -57,12 +57,13 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   const chosen = join(space.dir, "chosen");
   await mkdir(chosen);
   const exportAs = async (format: "PDF document" | "CSV spreadsheet", file: string | undefined) => {
-    await answerSaveDialog(app!, file);
+    const answered = await answerSaveDialog(app!, file);
     await page.getByRole("button", { name: "Export" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Export reports" });
     await dialog.getByText(format).click();
     await dialog.getByRole("button", { name: "Export" }).click();
     await expect(dialog).toBeHidden();
+    await expect.poll(answered).toBe(1);
   };
 
   await exportAs("PDF document", join(chosen, "spend.pdf"));
@@ -77,7 +78,6 @@ test("a report over seeded records renders its chart, is saved and exports as PD
 
   // Cancelling the dialog writes nothing anywhere.
   await exportAs("CSV spreadsheet", undefined);
-  await page.waitForTimeout(1_000);
   expect(readdirSync(chosen).sort()).toEqual(["spend.csv", "spend.pdf"]);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(failures).toEqual([]);

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import config, { windowsTargets } from "./electron-builder.config";
@@ -24,8 +25,10 @@ describe("the installers electron-builder writes", () => {
   });
 
   it("give macOS its own icon, with Apple's padding", () => {
-    expect(config.mac?.icon).toBe("icon-mac.png");
-    expect(existsSync("desktop/resources/icon-mac.png")).toBe(true);
+    const icon = config.mac?.icon;
+    expect(icon).toBeTruthy();
+    expect(icon).not.toBe("icon.png"); // the Windows and Linux icon has no padding
+    expect(existsSync(join(config.directories!.buildResources!, icon!))).toBe(true);
   });
 
   it("keep the NSIS installer's Open in kleaf verb for .kleaf folders (story 18)", () => {

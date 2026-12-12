@@ -37,9 +37,8 @@ test("the owner records a staff member without a job title, adds one later and l
   await page.getByRole("button", { name: "Add Personnel" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Personnel" });
   // The job title is optional: its label carries no required mark, unlike the name's.
-  await expect(dialog.getByText("Official Title", { exact: true })).toBeVisible();
-  await expect(dialog.locator("label", { hasText: "Official Title" }).locator(".kleaf-dialog-required")).toHaveCount(0);
-  await expect(dialog.locator("label", { hasText: "First Name" }).locator(".kleaf-dialog-required")).toHaveCount(1);
+  await expect(dialog.getByLabel(/^Official Title$/)).toBeVisible();
+  await expect(dialog.getByLabel(/^First Name\s*\*$/)).toBeVisible();
   await dialog.getByRole("textbox", { name: /First Name/ }).fill("Nikos");
   await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
   await dialog.getByRole("button", { name: "Add Personnel" }).click();

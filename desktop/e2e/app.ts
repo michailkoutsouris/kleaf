@@ -115,12 +115,20 @@ async function seedSettings(userData: string, change: (saved: DesktopSettings) =
   await writeFile(file, JSON.stringify(change(saved)));
 }
 
-/** Makes the next native save dialog (business file or download) answer `filePath`. */
+/**
+ * Makes the next native save dialog (business file or download) answer
+ * `filePath`. Returns how many times a save dialog has been answered since,
+ * so a test of a cancelled save knows the app got that far.
+ */
 export async function answerSaveDialog(app: ElectronApplication, filePath: string | undefined) {
   await app.evaluate(({ dialog }, chosen) => {
-    dialog.showSaveDialog = (async () => ({ canceled: !chosen, filePath: chosen ?? "" })) as never;
-    dialog.showSaveDialogSync = (() => chosen) as never;
+    const state = globalThis as { saveDialogsAnswered?: number };
+    state.saveDialogsAnswered = 0;
+    const answer = () => void (state.saveDialogsAnswered! += 1);
+    dialog.showSaveDialog = (async () => (answer(), { canceled: !chosen, filePath: chosen ?? "" })) as never;
+    dialog.showSaveDialogSync = (() => (answer(), chosen)) as never;
   }, filePath);
+  return () => app.evaluate(() => (globalThis as { saveDialogsAnswered?: number }).saveDialogsAnswered);
 }
 
 /** Makes the next native open dialog answer `folder`. */
@@ -237,8 +245,9 @@ export async function goTo(page: Page, path: string) {
 /** Chooses the business currency (an ISO 4217 code) in Settings and saves it if it changed. */
 export async function setBusinessCurrency(page: Page, code: string) {
   await goTo(page, "/settings/organization");
-  await page.waitForLoadState("networkidle"); // the saved settings fill the form first
-  await page.locator("#organizationCurrency").click();
+  const picker = page.getByRole("combobox", { name: "Business currency" });
+  await expect(picker).toContainText(/\b[A-Z]{3}\b/); // the saved settings fill the form first: a code, not the placeholder
+  await picker.click();
   await page.getByPlaceholder("Search currency").fill(code);
   await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
   // Save stays disabled when the file already uses that currency: nothing to save then.
@@ -287,9 +296,7 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
 
 /** The id of the one customer named `fullName`, from the service. */
 export async function customerId(page: Page, fullName: string): Promise<string> {
-  const customers: Array<{ publicId: string; fullName: string }> = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const customers = await rpc<Array<{ publicId: string; fullName: string }>>(page, "customers.listCustomers");
   return customers.find((c) => c.fullName === fullName)!.publicId;
 }
 
@@ -316,17 +323,14 @@ export async function addAvatar(page: Page, publicId: string) {
 
 /** The stored bytes of the customer's avatar, as the app serves them (base64). */
 export async function storedAvatar(page: Page, publicId: string): Promise<string> {
-  return page.evaluate(async (id) => {
-    const customer: { avatarUrl?: string | null } = await fetch("/api/rpc/customers.getCustomer", {
-      method: "POST",
-      body: JSON.stringify({ id }),
-    }).then((r) => r.json());
-    if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
-    const bytes = new Uint8Array((await fetch(customer.avatarUrl).then((r) => r.arrayBuffer())) as ArrayBuffer);
+  const customer = await rpc<{ avatarUrl?: string | null }>(page, "customers.getCustomer", { id: publicId });
+  if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+  return page.evaluate(async (url) => {
+    const bytes = new Uint8Array((await fetch(url).then((r) => r.arrayBuffer())) as ArrayBuffer);
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary);
-  }, publicId);
+  }, customer.avatarUrl);
 }
 
 export { recordMeasurements } from "../ci/measurements";
@@ -376,7 +380,6 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
     { name, args },
   ) as Promise<T>;
 
-
 /** Calls a mutating RPC from the window with a fresh clientMutationId, as every submit does. */
 export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
   rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
@@ -420,11 +423,10 @@ export async function choose(combobox: Locator, option: string | RegExp) {
 export async function pickDate(trigger: Locator, date: string) {
   const [year, month, day] = date.split("-").map(Number);
   await trigger.click();
-  const calendar = trigger.page().locator(".kleaf-cal").last();
-  const [monthSelect, yearSelect] = [calendar.locator("select").nth(0), calendar.locator("select").nth(1)];
-  await yearSelect.selectOption(String(year));
-  await monthSelect.selectOption(String(month - 1));
-  await calendar.locator(".kleaf-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
+  const calendar = trigger.page().getByRole("dialog").last(); // the picker's popover, opened last
+  await calendar.getByRole("combobox", { name: "Choose the Year" }).selectOption(String(year));
+  await calendar.getByRole("combobox", { name: "Choose the Month" }).selectOption(String(month - 1));
+  await calendar.getByRole("grid").getByRole("button").filter({ hasText: new RegExp(`^${day}$`) }).click();
 }
 
 /** One of a table row's rarer actions: picked from its More actions menu. */
