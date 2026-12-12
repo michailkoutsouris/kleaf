@@ -21,7 +21,6 @@ export type PublicIdTable = Exclude<PublicIdTableName, "taxCodes" | "taxGroups">
 
 const MAX_PUBLIC_ID_ATTEMPTS = 32;
 
-/** The id source of each open business file's write connection, when it was given one. */
 const idSources = new WeakMap<LocalDb, RandomBytes>();
 
 /**

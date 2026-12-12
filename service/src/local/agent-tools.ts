@@ -1,8 +1,7 @@
-// The tools an agent grant allows, in the shape of the old in-app assistant's
-// tool registry (commit 1d4c6f5, service/src/bro/tools.ts): each is a thin,
-// declarative wrapper over one RPC. They run only through the local service's
-// dispatch, with the grant's change source, so validation, the read/mutation
-// classification and History attribution apply. No raw SQL, no file access.
+// The tools an agent grant allows, each a thin declarative wrapper over one
+// RPC. They run only through the local service's dispatch, with the grant's
+// change source, so validation, the read/mutation classification and History
+// attribution apply. No raw SQL, no file access.
 // A grant's switches decide what its agent reaches (agent-policy.ts, #81): catalog search and the
 // stock summary are the two list tools (listTool); every other operation goes through
 // list_operations, read_records and change_records. Every tool is declared the same way, with

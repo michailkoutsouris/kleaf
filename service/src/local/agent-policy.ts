@@ -44,8 +44,6 @@ export function refusal(grant: AgentPermissions, policy: OperationPolicy): strin
   return null;
 }
 
-// ── See prices ──────────────────────────────────────────────────────────────
-
 /**
  * A field that holds money, by its name, in the window's camelCase or a History snapshot's
  * snake_case. Over-hiding is harmless here (paidAt, priceListId).
@@ -90,8 +88,6 @@ export function moneyFieldIn(value: unknown, path = ""): string | null {
   return null;
 }
 
-// ── row cap ─────────────────────────────────────────────────────────────────
-
 /**
  * `value` with every list cut to `cap` rows, and whether any was cut. A record's `id` is its
  * public id, the one every operation takes: some reads return the row's internal key there.
@@ -112,8 +108,6 @@ export function capRows(value: unknown, cap: number): { value: unknown; truncate
   };
   return { value: walk(value), truncated };
 }
-
-// ── what an operation takes ─────────────────────────────────────────────────
 
 /** Fields the local service fills in itself: an agent does not send them. */
 const SERVICE_FIELDS = new Set(["clientMutationId"]);

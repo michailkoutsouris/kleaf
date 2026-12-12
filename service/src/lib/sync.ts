@@ -1,4 +1,4 @@
-// Server-authoritative row metadata and the idempotency receipt rules
+// Row version stamps and the idempotency receipt rules
 // (../local/mutations.ts stores the receipts in the business file).
 import { RpcError } from "./rpc-error";
 
@@ -28,7 +28,6 @@ export function receiptReplay<T>(receipt: {
   return { kind: "replay", result: receipt.result as T };
 }
 
-/** A new row's version and update stamp. */
 export function buildCreateSyncFields(args: { now: number }) {
   return { version: 1, updatedAt: args.now };
 }

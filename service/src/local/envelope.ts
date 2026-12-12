@@ -115,7 +115,7 @@ async function unwrap(kek: Uint8Array, slot: WrappedKey, additionalData: Uint8Ar
   }
 }
 
-// ── recovery key text: 32 secret bytes + 3 checksum bytes, base32, groups of 4 ──
+// Recovery key text: 32 secret bytes + 3 checksum bytes, base32, in groups of 4.
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 async function checksum(secret: Uint8Array) {

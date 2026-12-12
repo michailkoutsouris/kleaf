@@ -36,7 +36,6 @@ export async function writeFileAtomic(file: string, data: string | Uint8Array | 
     .catch(() => undefined);
 }
 
-/** The file's text, or null when it doesn't exist. Any other failure is thrown. */
 export async function readFileIfExists(file: string): Promise<string | null> {
   try {
     return await readFile(file, "utf8");
@@ -63,9 +62,7 @@ export function createJsonFile<T extends object>(file: string) {
 
   return {
     read,
-    /** Replaces the whole file. */
     write: (value: T) => inTurn(() => replace(value)),
-    /** Merges `change` into what the file holds. */
     update: (change: Partial<T>) => inTurn(async () => replace({ ...(await read()), ...change })),
   };
 }

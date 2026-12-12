@@ -1,7 +1,5 @@
-// Light value normalizers used by the RPC handlers.
 import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../../../src/shared/phone";
 
-/** An epoch-ms stamp as an ISO date and time; now when there is none. */
 export const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
 
 export function toOptionalString(value: unknown): string | undefined {

@@ -38,7 +38,6 @@ export type AgentActivity = {
   connections: ReadonlyMap<string, number>;
 };
 
-/** The open business file's connections, as agent access needs them. */
 type OpenFile = { reader: LocalDb; writer: LocalDb };
 
 /**

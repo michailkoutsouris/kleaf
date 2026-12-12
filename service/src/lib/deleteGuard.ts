@@ -1,6 +1,5 @@
 // Delete-guard engine: before deleting an entity, report the dependent rows that
-// block the delete (so the UI can inform instead of optimistic-delete-then-revert),
-// classified as:
+// block the delete, classified as:
 //   - "cascade": safe OPERATIONAL dependents that can be auto-resolved with the
 //     delete (open purchase orders, appointments, link rows, supplier/category
 //     references) — either soft-deleted or unlinked.

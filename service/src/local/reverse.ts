@@ -281,8 +281,6 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
   return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
 }
 
-// ── the generic inverses ───────────────────────────────────────────────────
-
 function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: number) {
   for (const ref of desc.cascadeRefs) {
     db.run(sql`
@@ -482,10 +480,9 @@ function compensateStock(tx: LocalDb, entry: ActivityEntryRow, item: Row, now: n
   return { before, after: entry.after ? after : null };
 }
 
-// ── customer sales ─────────────────────────────────────────────────────────
 // A sale's lines, the stock they took and the customer's totals move with the
-// sale. The entry's snapshots carry the lines (`items`) and stock impacts (`stock_impacts`), in
-// the camelCase of the rows they were taken from.
+// sale. The entry's snapshots carry the lines (`items`) and stock impacts
+// (`stock_impacts`), in the camelCase of the rows they were taken from.
 
 /** Gives back the stock the sale's live impacts took and retires them. */
 function returnSaleStock(tx: LocalDb, entryId: string, salePublicId: string, now: number) {

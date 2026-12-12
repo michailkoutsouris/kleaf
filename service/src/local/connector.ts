@@ -58,7 +58,6 @@ const pipeRefused = (why: string) =>
     message: `kleaf could not open a private connection for agents on this computer, so the local connector stays off. ${why}`.trim(),
   });
 
-/** What listens while the connector is on. */
 interface Listening {
   address: string;
   close(): Promise<void>;

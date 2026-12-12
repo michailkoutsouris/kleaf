@@ -1,6 +1,7 @@
-// The delete guard on a business file. It keeps the fixed allow-list in
-// each entity's `deleteBlockers` in ENTITY_REGISTRY (../lib/activity.ts): every
-// table, column and WHERE fragment comes from it, and only the entity's publicId is bound as a value. With one writer there is nothing to lock.
+// The delete guard on a business file. It keeps the fixed allow-list in each
+// entity's `deleteBlockers` in ENTITY_REGISTRY (../lib/activity.ts): every
+// table, column and WHERE fragment comes from it, and only the entity's
+// publicId is bound as a value. With one writer there is nothing to lock.
 import { sql } from "drizzle-orm";
 
 import { descriptorFor } from "../lib/activity";

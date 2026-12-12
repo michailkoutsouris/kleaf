@@ -91,8 +91,6 @@ export function connectionSettings({ raw }: Connection) {
   };
 }
 
-// ── one writer at a time ────────────────────────────────────────────────────
-
 /** Runs `work` once every earlier caller has finished: a process-wide mutex. */
 export const exclusive = serialQueue();
 

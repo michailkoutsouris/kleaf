@@ -114,8 +114,6 @@ export const toSnakeRow = (
   return out;
 };
 
-// ── entity registry ─────────────────────────────────────────────────────────
-// Master/leaf entities first, then the stock and money entities and the rest.
 export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
   customer: {
     type: "customer",
@@ -505,7 +503,6 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
     cascadeRefs: [],
   },
 
-  // ── stock and money entities (undone by their own strategies), then the rest ──
   inventory_item: {
     type: "inventory_item",
     table: "inventory_items",

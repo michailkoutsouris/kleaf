@@ -90,14 +90,11 @@ const roundedReal = (decimals: number) =>
     toDriver: (value) => roundTo(Number(value), decimals),
   });
 
-/** Money: REAL, rounded to 2 decimals on save. */
 export const money = roundedReal(2);
-/** Rates and percentages: REAL, rounded to 4 decimals on save. */
 export const rate = roundedReal(4);
-/** Quantities: REAL, rounded to 3 decimals on save. */
 export const quantity = roundedReal(3);
 
-// ── shared column builders (fresh instances per table) ─────────────────────
+// Column builders return fresh instances: one per table.
 const pk = () =>
   text("id")
     .primaryKey()
@@ -114,8 +111,6 @@ const syncState = () => ({
 });
 
 const bool = () => integer({ mode: "boolean" });
-
-// ── price lists ─────────────────────────────────────────────────────────────
 
 /**
  * Customer price lists: per-item quantity tiers (price_list_items) plus a
@@ -139,8 +134,6 @@ export const priceLists = sqliteTable(
     uniqueIndex("price_lists_public").on(t.publicId),
   ],
 );
-
-// ── customers ───────────────────────────────────────────────────────────────
 
 export const customers = sqliteTable(
   "customers",
@@ -189,8 +182,6 @@ export const customers = sqliteTable(
 
 export type Customer = typeof customers.$inferSelect;
 
-// ── customer sales ──────────────────────────────────────────────────────────
-
 /** A sale (SAL-) with its payment: paid, partial (`paid_amount` of `amount`) or unpaid. */
 export const customerSales = sqliteTable(
   "customer_sales",
@@ -220,8 +211,6 @@ export const customerSales = sqliteTable(
   ],
 );
 
-// ── locations ───────────────────────────────────────────────────────────────
-
 /**
  * Warehouses, stores, offices, garages and sites. Records that carry a
  * location store its LOC- publicId in `location_id`. One live location is the
@@ -236,7 +225,7 @@ export const locations = sqliteTable(
     ...syncState(),
     name: text().notNull(),
     code: text(), // short internal code, e.g. "WHS-01"
-    type: text().$type<V<typeof LOCATION_TYPES>>().notNull(), // warehouse | store | office | garage | site | other
+    type: text().$type<V<typeof LOCATION_TYPES>>().notNull(),
     address: text(),
     city: text(),
     postalCode: text(),
@@ -395,7 +384,7 @@ export const vehicleCheckIns = sqliteTable(
     vehiclePlate: text().notNull(),
     vehiclePublicId: text(),
     customerPublicId: text(),
-    entryType: text().$type<V<typeof CHECK_IN_ENTRY_TYPES>>().notNull(), // service | rental | wash | parking | other
+    entryType: text().$type<V<typeof CHECK_IN_ENTRY_TYPES>>().notNull(),
     checkedInAt: integer().notNull(),
     checkedOutAt: integer(),
     // An automatic entry's business record.
@@ -519,8 +508,6 @@ export const vehicleSalesListings = sqliteTable(
   ],
 );
 
-// ── suppliers ───────────────────────────────────────────────────────────────
-
 export const inventorySuppliers = sqliteTable(
   "inventory_suppliers",
   {
@@ -582,8 +569,6 @@ export const inventorySupplierContacts = sqliteTable(
   ],
 );
 
-// ── catalog ─────────────────────────────────────────────────────────────────
-
 /**
  * The owner's own templates, one per manual catalog item's classification
  * code (optional) and name. The Greek starter catalog is not stored here: it
@@ -626,7 +611,7 @@ export const productsServices = sqliteTable(
     defaultPrice: money(),
     vatRate: rate(),
     taxGroupId: text(), // the item's default tax group (an id from settings); none means the business default
-    itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(), // product | service | bundle, chosen by the owner
+    itemType: text().$type<V<typeof CATALOG_ITEM_TYPES>>(), // chosen by the owner
     unitLabel: text(), // a unit code ("pcs", "hour", …) the UI shows in its language
     locationId: text(), // LOC- publicId; mandatory on create
     isMadeInHouse: bool(),
@@ -743,8 +728,6 @@ export const productServiceBundleComponents = sqliteTable(
   ],
 );
 
-// ── inventory ───────────────────────────────────────────────────────────────
-
 export const inventoryCategories = sqliteTable(
   "inventory_categories",
   {
@@ -793,7 +776,7 @@ export const inventoryItems = sqliteTable(
     trackStock: bool(),
     allowNegativeStock: bool(),
     storageNotes: text(),
-    trackingMode: text().$type<TrackingMode>(), // null | serial | lot
+    trackingMode: text().$type<TrackingMode>(),
     warrantyMonths: integer(),
     isActive: bool(),
     // The item's default tax group (settings), as a catalog item has; null follows the business default.
@@ -953,8 +936,6 @@ export type CustomerSale = typeof customerSales.$inferSelect;
 export type CustomerSaleItem = typeof customerSaleItems.$inferSelect;
 export type CustomerSaleItemStockImpact = typeof customerSaleItemStockImpacts.$inferSelect;
 
-// ── quotes ──────────────────────────────────────────────────────────────────
-
 /**
  * Quotes/pro-formas (QUO-): draft → sent → accepted or declined. Accepting one
  * converts it into a customer sale, which `accepted_sale_public_id` names. A
@@ -968,7 +949,7 @@ export const quotes = sqliteTable(
     publicId: text().notNull(),
     ...syncState(),
     customerPublicId: text(),
-    status: text().$type<V<typeof QUOTE_STATUSES>>().notNull(), // draft | sent | accepted | declined
+    status: text().$type<V<typeof QUOTE_STATUSES>>().notNull(),
     issueDate: text(),
     validUntil: text(),
     currency: text(),
@@ -983,7 +964,7 @@ export const quotes = sqliteTable(
     documentNumber: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }).$type<DocumentNotice>(),
-    // The language the quote is written in (src/shared/document-wording.ts); null reads as Greek.
+    // The language the quote is written in (src/shared/document-wording.ts); null reads as English (FALLBACK_LANGUAGE).
     language: text(),
     // The issuer as it was when the quote left draft (IssuerSnapshot); null on a draft, which prints the live profile.
     issuerSnapshot: text({ mode: "json" }).$type<IssuerSnapshot>(),
@@ -1045,8 +1026,6 @@ export const quoteItems = sqliteTable(
 
 export type Quote = typeof quotes.$inferSelect;
 export type QuoteItem = typeof quoteItems.$inferSelect;
-
-// ── invoices ────────────────────────────────────────────────────────────────
 
 /**
  * Issued business documents (INV-): invoices, receipts, credit notes and
@@ -1123,8 +1102,6 @@ export const invoiceSequences = sqliteTable(
 
 export type Invoice = typeof invoices.$inferSelect;
 
-// ── recorded fiscal documents ───────────────────────────────────────────────
-
 /**
  * A tax document issued outside the app (through the tax authority's own app,
  * a provider or a fiscal device) that the owner records (FDC-): its channel,
@@ -1139,7 +1116,7 @@ export const fiscalDocuments = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(), // FDC-XXXXXXXX
     ...syncState(),
-    channel: text().$type<FiscalDocumentChannel>().notNull(), // authority_app | provider | fiscal_device
+    channel: text().$type<FiscalDocumentChannel>().notNull(),
     documentNumber: text().notNull(),
     authorityMark: text().notNull(),
     customerSalePublicId: text(),
@@ -1163,8 +1140,6 @@ export const fiscalDocuments = sqliteTable(
 );
 
 export type FiscalDocument = typeof fiscalDocuments.$inferSelect;
-
-// ── register closures ───────────────────────────────────────────────────────
 
 /** A location's daily register closure (RCL-): the declared takings and the counted drawer. */
 export const registerClosures = sqliteTable(
@@ -1198,14 +1173,9 @@ export const registerClosures = sqliteTable(
 
 export type RegisterClosure = typeof registerClosures.$inferSelect;
 
-// ── accommodation bookings ──────────────────────────────────────────────────
-
 /**
  * An accommodation booking (BKG-): the guest, the stay and its amounts, with
- * one per-stay tourist or city tax (`touristTax`, the Greek climate fee before).
- * The retired platform integrations' tables (accommodation config, tax
- * submissions, platform credentials, sync logs, webhooks, webhook events,
- * processed emails, booking documents) are not carried into the business file.
+ * one per-stay tourist or city tax (`touristTax`).
  */
 export const bookings = sqliteTable(
   "bookings",
@@ -1257,7 +1227,7 @@ export const inventorySerials = sqliteTable(
     ...syncState(),
     inventoryItemId: text().notNull(), // ITM- publicId
     serialNumber: text().notNull(),
-    status: text().$type<SerialStatus>().notNull(), // in_stock | sold | consumed | removed
+    status: text().$type<SerialStatus>().notNull(),
     receivedAt: integer().notNull(),
     sourceType: text(), // purchase_order | manual | transfer | reversal
     sourceId: text(),
@@ -1355,8 +1325,6 @@ export const inventoryStockCountItems = sqliteTable(
     index("inv_count_item_item").on(t.inventoryItemId),
   ],
 );
-
-// ── purchase orders ─────────────────────────────────────────────────────────
 
 /** Orders to suppliers. Only receiving one (a receipt) changes stock. */
 export const purchaseOrders = sqliteTable(
@@ -1468,8 +1436,6 @@ export const purchaseOrderReceiptItems = sqliteTable(
   ],
 );
 
-// ── recurring expenses ──────────────────────────────────────────────────────
-
 /**
  * Rent, utilities, subscriptions: an amount, a cadence and the next due date.
  * Posting a due one (by hand, never on its own) creates its expense (a
@@ -1485,7 +1451,7 @@ export const recurringExpenses = sqliteTable(
     name: text().notNull(),
     supplierId: text(), // SUP- publicId, optional
     amount: money().notNull(),
-    cadence: text().$type<V<typeof RECURRING_EXPENSE_CADENCES>>().notNull(), // weekly | monthly | quarterly | yearly
+    cadence: text().$type<V<typeof RECURRING_EXPENSE_CADENCES>>().notNull(),
     nextDueDate: text().notNull(), // YYYY-MM-DD
     isActive: bool(),
     notes: text(),
@@ -1495,8 +1461,6 @@ export const recurringExpenses = sqliteTable(
     index("recurring_expenses_next_due").on(t.nextDueDate),
   ],
 );
-
-// ── staff and shifts ────────────────────────────────────────────────────────
 
 /**
  * Staff members: ordinary records of who works where, when and on what. A
@@ -1593,7 +1557,7 @@ export const staffAvailability = sqliteTable(
     // The staff members it is for (PER-), empty when it is for everyone.
     personnelPublicIds: text({ mode: "json" }).$type<string[]>().notNull(),
     everyone: bool().notNull().default(false),
-    kind: text().$type<V<typeof STAFF_AVAILABILITY_KINDS>>().notNull(), // off | hours
+    kind: text().$type<V<typeof STAFF_AVAILABILITY_KINDS>>().notNull(),
     startDate: text().notNull(), // YYYY-MM-DD
     endDate: text().notNull(), // YYYY-MM-DD; the start date for a repeating entry
     allDay: bool(),
@@ -1608,8 +1572,6 @@ export const staffAvailability = sqliteTable(
 );
 
 export type StaffAvailabilityRow = typeof staffAvailability.$inferSelect;
-
-// ── calendar ────────────────────────────────────────────────────────────────
 
 /** Custom events. `calendar_id` is a built-in calendar id ("custom", …) or a local calendar's CLS- publicId. */
 export const calendarEvents = sqliteTable(
@@ -1653,8 +1615,6 @@ export const calendarSources = sqliteTable(
   ],
 );
 
-// ── CRM ─────────────────────────────────────────────────────────────────────
-
 export const leads = sqliteTable(
   "leads",
   {
@@ -1668,7 +1628,7 @@ export const leads = sqliteTable(
     phone: text(),
     email: text(),
     source: text(), // referral | phone | walk_in | website | other
-    stage: text().$type<V<typeof LEAD_STAGES>>().notNull(), // new | contacted | offer | won | lost
+    stage: text().$type<V<typeof LEAD_STAGES>>().notNull(),
     valueEstimate: money(),
     customerPublicId: text(), // CUS- once converted or linked
     quotePublicId: text(), // QUO- when an offer went out
@@ -1698,7 +1658,7 @@ export const leadActivities = sqliteTable(
     publicId: text().notNull(), // LDA-XXXXXXXX
     ...syncState(),
     leadPublicId: text().notNull(),
-    kind: text().$type<V<typeof LEAD_ACTIVITY_KINDS>>().notNull(), // note | call | email | meeting | stage_change
+    kind: text().$type<V<typeof LEAD_ACTIVITY_KINDS>>().notNull(),
     body: text(),
     happenedAt: integer().notNull(),
   },
@@ -1716,12 +1676,10 @@ export const leadActivities = sqliteTable(
 export type Lead = typeof leads.$inferSelect;
 export type LeadActivity = typeof leadActivities.$inferSelect;
 
-// ── settings ────────────────────────────────────────────────────────────────
-
 /**
- * The business file's settings: one row, absent until the owner first saves.
- * `data` holds the payment, procurement and (until the internal schedule)
- * booking settings as JSON.
+ * The business file's settings: one row, written with the business file
+ * (createSettings, business-settings.ts). `data` holds the sections the
+ * settings handlers save, as JSON.
  */
 export const settings = sqliteTable(
   "settings",
@@ -1736,8 +1694,6 @@ export const settings = sqliteTable(
 );
 
 export type Settings = typeof settings.$inferSelect;
-
-// ── business profile ────────────────────────────────────────────────────────
 
 /**
  * The optional issuer details a business prints on its business documents:
@@ -1765,8 +1721,6 @@ export const businessProfile = sqliteTable(
 
 export type BusinessProfile = typeof businessProfile.$inferSelect;
 
-// ── attachments ─────────────────────────────────────────────────────────────
-
 /**
  * Uploaded files (today: customer and supplier avatars), kept as rows so they
  * are encrypted with the records that point at them (`avatarKey` holds the id).
@@ -1781,8 +1735,6 @@ export const files = sqliteTable(
   },
 );
 
-// ── History ─────────────────────────────────────────────────────────────────
-
 export const activityLog = sqliteTable(
   "activity_log",
   {
@@ -1790,7 +1742,7 @@ export const activityLog = sqliteTable(
     createdAt: integer().notNull(),
     // Where the change came from: "desktop" or "mcp:<agent name>".
     changeSource: text(),
-    action: text().$type<ActivityAction>().notNull(), // create | update | delete | reverse
+    action: text().$type<ActivityAction>().notNull(),
     entityType: text().notNull(),
     entityPublicId: text(),
     entityLabel: text(),
@@ -1811,8 +1763,6 @@ export const activityLog = sqliteTable(
   ],
 );
 
-// ── agent grants ────────────────────────────────────────────────────────────
-
 /**
  * Permissions for named AI agents to read through the local connector. The
  * token is shown once and only its SHA-256 is kept, so a grant works only on
@@ -1829,8 +1779,7 @@ export const agentGrants = sqliteTable(
     agentName: text().notNull(),
     tokenHash: text().notNull(),
     revokedAt: integer(),
-    // What this agent may do (#81, src/local/agent-policy.ts). The defaults are what a grant
-    // made before these columns allowed: reading the catalog and stock, without prices.
+    // What this agent may do (#81, src/local/agent-policy.ts).
     enabled: bool().notNull().default(true),
     canRead: bool().notNull().default(true),
     canChange: bool().notNull().default(false),
@@ -1850,8 +1799,6 @@ export const agentGrants = sqliteTable(
     uniqueIndex("agent_grants_token").on(t.tokenHash),
   ],
 );
-
-// ── saved reports ───────────────────────────────────────────────────────────
 
 /**
  * A report builder definition the owner saved (RPT-): disposable config, with
@@ -1875,8 +1822,6 @@ export const savedReports = sqliteTable(
 
 export type SavedReport = typeof savedReports.$inferSelect;
 
-// ── notifications ───────────────────────────────────────────────────────────
-
 /**
  * The notification center's history (routes/notifications.ts): every toast
  * shown, the update alert and each new Needs attention item. Not a business
@@ -1890,8 +1835,8 @@ export const notifications = sqliteTable(
   {
     id: pk(),
     createdAt: integer().notNull(),
-    source: text().$type<NotificationSource>().notNull(), // toast | update | attention
-    kind: text().$type<NotificationKind>().notNull(), // success | error | warning | info
+    source: text().$type<NotificationSource>().notNull(),
+    kind: text().$type<NotificationKind>().notNull(),
     title: text().notNull(),
     body: text(),
     actions: text({ mode: "json" }).$type<Link[]>().notNull(),
@@ -1908,8 +1853,6 @@ export const notifications = sqliteTable(
 );
 
 export type NotificationRow = typeof notifications.$inferSelect;
-
-// ── idempotency receipts ────────────────────────────────────────────────────
 
 export const mutationReceipts = sqliteTable(
   "mutation_receipts",
