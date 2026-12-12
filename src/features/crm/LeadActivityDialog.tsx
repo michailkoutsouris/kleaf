@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
@@ -6,6 +6,8 @@ import { DialogScrollBody } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { InsetList } from "@/components/ui/list";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { EmptyLine, ErrorState } from "@/components/ui/state";
 import { ClockIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -132,14 +134,13 @@ export function LeadActivityDialog({
 }
 
 function LeadTimeline({ lead }: { lead: LeadRecord }) {
-  const { data } = useRpcQuery(api.crm.listActivities, {
+  const { data: activities, isPending, error, refetch } = useRpcQuery(api.crm.listActivities, {
     leadId: lead.id,
   });
-  const activities = useMemo(() => data ?? [], [data]);
 
-  if (activities.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("No activity yet.")}</p>;
-  }
+  if (isPending) return <LinesSkeleton />;
+  if (error) return <ErrorState onRetry={() => void refetch()} />;
+  if (activities.length === 0) return <EmptyLine>{t("No activity yet.")}</EmptyLine>;
 
   return (
     <DialogScrollBody className="max-h-[40vh]">

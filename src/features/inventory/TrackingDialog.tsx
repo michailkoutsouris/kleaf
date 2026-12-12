@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState, ErrorState } from "@/components/ui/state";
+import { EmptyLine, EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessToday, formatDate } from "@/lib/formats";
@@ -112,7 +112,7 @@ export function TrackingDialog({
             {lookupResult !== null ? (
               <div className="space-y-1 text-sm" role="status">
                 {lookupResult.length === 0 ? (
-                  <p className="text-muted-foreground">{t("No serial found with that number.")}</p>
+                  <EmptyLine>{t("No serial found with that number.")}</EmptyLine>
                 ) : (
                   lookupResult.map((m) => (
                     <p key={m.id}>
