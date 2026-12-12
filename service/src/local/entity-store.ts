@@ -213,16 +213,31 @@ export async function softDelete<T extends EntityTable>(
   const now = Date.now();
   if (entityType && descriptorFor(entityType)?.deleteBlockers) guardDelete(ctx.db, entityType, row.publicId, ctx.args.cascade === true, now);
   await updateVersioned(ctx.db, table, row, expectedVersion, { deletedAt: now } as Partial<T["$inferInsert"]>);
-  // Owned children (the History registry's cascadeRefs, but the undo-only ones) go with it.
-  for (const child of (entityType && descriptorFor(entityType)?.cascadeRefs) || []) {
-    if (child.undoOnly) continue;
-    ctx.db.run(sql`
-      UPDATE ${sql.identifier(child.table)}
-      SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}
-      WHERE ${ownedBy(child, row.publicId)} AND deleted_at IS NULL`);
-  }
+  if (entityType) deleteOwnedChildren(ctx.db, entityType, row.publicId, now);
   if (entityType) await logEntityActivity(ctx, { action: "delete", entityType, before: before ?? row, after: null });
   return { row, deleted: true };
+}
+
+/**
+ * Soft-deletes the children `entityType` owns (its History cascadeRefs) at
+ * `now`, each with a version bump and update stamp, so History undo brings
+ * them back by that deletedAt. The undo-only ones (the check-in register)
+ * go only when History undoes the record's creation (`includeUndoOnly`).
+ */
+export function deleteOwnedChildren(
+  db: LocalDb,
+  entityType: EntityType,
+  publicId: string,
+  now: number,
+  options: { includeUndoOnly?: boolean } = {},
+) {
+  for (const child of descriptorFor(entityType)?.cascadeRefs ?? []) {
+    if (child.undoOnly && !options.includeUndoOnly) continue;
+    db.run(sql`
+      UPDATE ${sql.identifier(child.table)}
+      SET deleted_at = ${now}, version = ${NEXT_VERSION}, updated_at = ${now}
+      WHERE ${ownedBy(child, publicId)} AND deleted_at IS NULL`);
+  }
 }
 
 /**

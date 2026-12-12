@@ -8,7 +8,7 @@
 // It runs on the caller's write transaction, so the inverse and its History
 // bookkeeping commit or roll back together.
 import { roundQuantity } from "../../../src/shared/rounding";
-import { eq, sql, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL, type SQLChunk } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
 import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
@@ -19,6 +19,7 @@ import type { ChangeSource } from "../routes/types";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
+import { deleteOwnedChildren } from "./entity-store";
 import { customers } from "./schema";
 import { assertStockAvailable } from "./stock";
 
@@ -123,8 +124,7 @@ const isImport = (entityType: string) => importedType(entityType) !== undefined;
 export const isReversible = (entityType: string) =>
   isImport(entityType) || Boolean(descriptorFor(entityType)?.reversible);
 
-const identifier = (name: string) => sql.raw(`"${name}"`);
-const list = (parts: SQL[]) => sql.join(parts, sql.raw(", "));
+const list = (parts: SQLChunk[]) => sql.join(parts, sql.raw(", "));
 
 const bindable = (value: unknown) =>
   typeof value === "boolean" ? Number(value) : value !== null && typeof value === "object" ? JSON.stringify(value) : (value ?? null);
@@ -147,12 +147,12 @@ function loadEntry(db: LocalDb, entryId: string): ActivityEntryRow | null {
 
 function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null): Row | null {
   if (desc.lookup === "singleton") {
-    return db.get<Row>(sql`SELECT * FROM ${identifier(desc.table)} LIMIT 1`) ?? null;
+    return db.get<Row>(sql`SELECT * FROM ${sql.identifier(desc.table)} LIMIT 1`) ?? null;
   }
   if (!publicId) return null;
   return (
     db.get<Row>(sql`
-      SELECT * FROM ${identifier(desc.table)} WHERE public_id = ${publicId} LIMIT 1`) ?? null
+      SELECT * FROM ${sql.identifier(desc.table)} WHERE public_id = ${publicId} LIMIT 1`) ?? null
   );
 }
 
@@ -176,7 +176,7 @@ function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string):
     const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
     const extra = group.where ? sql.raw(` AND (${group.where})`) : sql``;
     const n = Number(
-      db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0,
+      db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${sql.identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0,
     );
     if (n > 0) byLabel.set(group.label, (byLabel.get(group.label) ?? 0) + n);
   }
@@ -261,13 +261,9 @@ export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
 }
 
 function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: number) {
-  for (const ref of desc.cascadeRefs) {
-    db.run(sql`
-      UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}
-      WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" IS NULL`);
-  }
+  deleteOwnedChildren(db, desc.type, entity.public_id, now, { includeUndoOnly: true });
   const columns = columnsOf(db, desc.table);
-  db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+  db.run(sql`UPDATE ${sql.identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
 /** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay. */
@@ -277,10 +273,10 @@ function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, aft
   for (const [column, value] of Object.entries(before)) {
     if (META_COLS.has(column) || !columns.has(column)) continue;
     if (after && JSON.stringify(after[column]) === JSON.stringify(value)) continue;
-    sets.push(sql`${identifier(column)} = ${bindable(value)}`);
+    sets.push(sql`${sql.identifier(column)} = ${bindable(value)}`);
   }
   if (sets.length === 0) return;
-  db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+  db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
 }
 
 /** Puts back the children listed before an edit, unless the edit left their content as it was. */
@@ -292,13 +288,13 @@ function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: R
   if (content(before.items) === content(after?.items)) return;
   const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((item: Row) => item.id))}))`;
   const columns = columnsOf(db, children.table);
-  const ofEntity = sql`${identifier(children.column)} = ${entity.public_id}`;
+  const ofEntity = sql`${sql.identifier(children.column)} = ${entity.public_id}`;
   db.run(sql`
-    UPDATE ${identifier(children.table)}
+    UPDATE ${sql.identifier(children.table)}
     SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])}
     WHERE ${ofEntity} AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
   db.run(sql`
-    UPDATE ${identifier(children.table)}
+    UPDATE ${sql.identifier(children.table)}
     SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])}
     WHERE ${ofEntity} AND "deleted_at" IS NOT NULL AND "public_id" IN ${listed}`);
 }
@@ -320,12 +316,12 @@ function upsertChildRows(
     const fields = { ...parent, ...values(row) };
     const columns = Object.keys(fields);
     tx.run(sql`
-      INSERT INTO ${identifier(table)}
-        (id, public_id, created_at, updated_at, ${list(columns.map(identifier))})
+      INSERT INTO ${sql.identifier(table)}
+        (id, public_id, created_at, updated_at, ${list(columns.map((column) => sql.identifier(column)))})
       VALUES (${crypto.randomUUID()}, ${row.publicId}, ${now}, ${now},
         ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
       ON CONFLICT (public_id) DO UPDATE SET
-        ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
+        ${list(columns.map((column) => sql`${sql.identifier(column)} = excluded.${sql.identifier(column)}`))},
         deleted_at = NULL, "version" = ${NEXT_VERSION}, updated_at = ${now}`);
   }
 }
@@ -336,9 +332,9 @@ function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, befo
   if (!lines || !Array.isArray(before.items)) return;
   const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((line: Row) => line.publicId))}))`;
   db.run(sql`
-    UPDATE ${identifier(lines.table)}
+    UPDATE ${sql.identifier(lines.table)}
     SET ${list([sql`"deleted_at" = ${now}`, ...touched(columnsOf(db, lines.table), now)])}
-    WHERE ${identifier(lines.parentColumn)} = ${entity.public_id}
+    WHERE ${sql.identifier(lines.parentColumn)} = ${entity.public_id}
       AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
   upsertChildRows(db, lines.table, { [lines.parentColumn]: entity.public_id }, before.items, lines.values, now);
 }
@@ -351,10 +347,10 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
     for (const ref of entity.deleted_at == null ? [] : desc.cascadeRefs) {
       const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
       db.run(sql`
-        UPDATE ${identifier(ref.table)} SET ${list(sets)}
+        UPDATE ${sql.identifier(ref.table)} SET ${list(sets)}
         WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
     }
-    db.run(sql`UPDATE ${identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+    db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
     return;
   }
   // The row was hard-removed: insert it again from the pre-delete snapshot.
@@ -363,7 +359,7 @@ function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, befor
     column === "deleted_at" ? sql`NULL` : sql`${bindable(value)}`,
   );
   db.run(sql`
-    INSERT INTO ${identifier(table)} (${list(kept.map(([column]) => identifier(column)))})
+    INSERT INTO ${sql.identifier(table)} (${list(kept.map(([column]) => sql.identifier(column)))})
     VALUES (${list(values)}) ON CONFLICT DO NOTHING`);
 }
 
@@ -604,7 +600,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
     // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {
       tx.run(sql`
-        UPDATE ${identifier(desc.table)} SET ${list([sql`cancelled_at = ${now}`, ...touched(columnsOf(tx, desc.table), now)])}
+        UPDATE ${sql.identifier(desc.table)} SET ${list([sql`cancelled_at = ${now}`, ...touched(columnsOf(tx, desc.table), now)])}
         WHERE id = ${entityBefore.id}`);
     }
   } else if (entry.action === "create") {

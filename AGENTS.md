@@ -517,7 +517,10 @@ later browser view are thin adapters over it. Its interface is
   runs the entity's delete guard and deletes the children it owns
   (`cascadeRefs`, except the `undoOnly` ones only undoing its creation
   removes: a check-in log entry) at the record's own `deletedAt`, and logs the History
-  entry. A deletion is `deletedAt` alone, and so is undoing one in History:
+  entry. Those children go through `deleteOwnedChildren` (entity-store), which
+  History undo of a creation also calls (`includeUndoOnly`), so every cascaded
+  row gets a version bump and update stamp. Table and column names in raw SQL
+  go through drizzle's `sql.identifier`, never a hand-quoted `sql.raw`. A deletion is `deletedAt` alone, and so is undoing one in History:
   neither touches `isActive`, which exists only where the owner switches a
   record off (catalog items, stock items, suppliers, recurring expenses).
   Never add an `isActive` column that only mirrors `deletedAt`.

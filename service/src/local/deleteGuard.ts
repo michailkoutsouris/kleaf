@@ -57,14 +57,12 @@ function manualBlockerMessage(a: DeleteAnalysis): string {
   return `Resolve these first: ${countedLabels(a.manual)}`;
 }
 
-const identifier = (name: string) => sql.raw(`"${name}"`);
-
 /** Which dependents block deleting this entity, classified cascade or manual. No writes. */
 export function analyzeDelete(db: LocalDb, entityType: string, publicId: string): DeleteAnalysis {
   const blockers: DeleteBlocker[] = [];
   for (const rule of descriptorFor(entityType)?.deleteBlockers ?? []) {
     const row = db.get<{ n: number }>(sql`
-      SELECT count(*) AS n FROM ${identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
+      SELECT count(*) AS n FROM ${sql.identifier(rule.table)} WHERE ${guardWhereSql(rule.where, publicId)}`);
     const count = Number(row?.n ?? 0);
     if (count > 0) blockers.push({ key: rule.key, label: rule.label, kind: rule.kind, count });
   }
@@ -110,9 +108,9 @@ export function guardDelete(
     const set =
       rule.cascade.op === "delete"
         ? sql`deleted_at = ${now}`
-        : sql.join(rule.cascade.columns.map((column) => sql`${identifier(column)} = NULL`), sql.raw(", "));
+        : sql.join(rule.cascade.columns.map((column) => sql`${sql.identifier(column)} = NULL`), sql.raw(", "));
     tx.run(sql`
-      UPDATE ${identifier(rule.table)}
+      UPDATE ${sql.identifier(rule.table)}
       SET ${set}, version = ${NEXT_VERSION}, updated_at = ${now}
       WHERE ${where}`);
   }

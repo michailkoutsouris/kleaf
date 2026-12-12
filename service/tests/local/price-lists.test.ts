@@ -126,6 +126,20 @@ describe("price lists", () => {
     expect((await call(service, "priceLists.listPriceLists")).map((l: PriceList) => l.name)).toEqual(["Wholesale v2"]);
   });
 
+  it("undoing a list's creation removes its tiers with it, each with a new version", async () => {
+    const { service, path, widget } = await pricedFile();
+    const list = await saveList(service, { name: "Wholesale", items: [{ catalogItemId: widget.id, minQuantity: 1, unitPrice: 90 }] });
+    const entries = (await call(service, "activity.list")).entries as Array<{ id: string; entityId: string; action: string }>;
+    const created = entries.find((e) => e.entityId === list.id && e.action === "create")!;
+    expect(await mutate(service, "activity.reverse", { id: created.id })).toEqual({ reversed: true });
+
+    const { all } = await inspect(path);
+    const [parent] = all("SELECT deleted_at FROM price_lists WHERE public_id = ?", list.id);
+    expect(all("SELECT deleted_at, version FROM price_list_items WHERE price_list_id = ?", list.id)).toEqual([
+      { deleted_at: parent.deleted_at, version: 2 },
+    ]);
+  });
+
   it("price a customer's lines through their list, and others at the default price", async () => {
     const { service, widget, gadget } = await pricedFile();
     const list = await saveList(service, {
