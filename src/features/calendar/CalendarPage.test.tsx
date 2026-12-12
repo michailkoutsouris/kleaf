@@ -101,7 +101,7 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import CalendarService from "./CalendarService";
+import CalendarPage from "./CalendarPage";
 
 const CALENDAR_DATA: CalendarPageData = {
   calendars: [
@@ -184,7 +184,7 @@ describe("/operations/calendar", () => {
   });
 
   it("counts the events shown and shows only default-visible calendars initially", async () => {
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     // The server's upcoming count stays in view beside what is shown.
     expect(await screen.findByText("Showing 2 of 3 events · Upcoming: 2")).toBeInTheDocument();
@@ -199,7 +199,7 @@ describe("/operations/calendar", () => {
   it("filters rendered events from calendar checkboxes and search", async () => {
     const user = userEvent.setup();
 
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     await waitFor(() => {
       expect(screen.getByText("Sale: Anna")).toBeInTheDocument();
@@ -230,14 +230,14 @@ describe("/operations/calendar", () => {
 
   it("starts the week on the format locale's first day and formats in that locale", async () => {
     setFormatOverride("en-US");
-    const { unmount } = render(<CalendarService />);
+    const { unmount } = render(<CalendarPage />);
     const calendar = await screen.findByTestId("full-calendar");
     expect(calendar).toHaveAttribute("data-first-day", "0");
     expect(calendar).toHaveAttribute("data-locale", "en-US");
     unmount();
 
     setFormatOverride("de-DE");
-    render(<CalendarService />);
+    render(<CalendarPage />);
     expect(await screen.findByTestId("full-calendar")).toHaveAttribute("data-first-day", "1");
     setFormatOverride(null);
   });
@@ -245,7 +245,7 @@ describe("/operations/calendar", () => {
   it("changes FullCalendar views from the shared view controls, with no staff timeline", async () => {
     const user = userEvent.setup();
 
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     expect(
       screen.getAllByRole("radio").map((radio) => radio.textContent),
@@ -258,7 +258,7 @@ describe("/operations/calendar", () => {
   });
 
   it("shows a newly added local calendar's events, as it shows by default", async () => {
-    const { rerender } = render(<CalendarService />);
+    const { rerender } = render(<CalendarPage />);
     await screen.findByText("Team planning");
 
     useRpcQueryMock.mockReturnValue({
@@ -285,19 +285,19 @@ describe("/operations/calendar", () => {
       isPending: false,
       hasResolvedOnce: true,
     });
-    rerender(<CalendarService />);
+    rerender(<CalendarPage />);
 
     expect(await screen.findByText("Lift inspection")).toBeInTheDocument();
     expect(screen.queryByText("Customer since: Anna")).not.toBeInTheDocument();
   });
 
   it("keeps the last range's events under the stale-data notice when a new range fails", async () => {
-    const { rerender } = render(<CalendarService />);
+    const { rerender } = render(<CalendarPage />);
     await screen.findByText("Team planning");
 
     // A new range's failed query has no data: placeholderData only covers pending.
     useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
-    rerender(<CalendarService />);
+    rerender(<CalendarPage />);
 
     expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
     expect(screen.getByText("Team planning")).toBeInTheDocument();
@@ -306,7 +306,7 @@ describe("/operations/calendar", () => {
 
   it("shows the error state when the first load fails", () => {
     useRpcQueryMock.mockReturnValue({ data: undefined, isPending: false, error: new Error("offline") });
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     expect(screen.getByText("Unable to load data. Please try again.")).toBeInTheDocument();
   });
@@ -326,7 +326,7 @@ describe("/operations/calendar", () => {
       hasResolvedOnce: true,
     });
 
-    render(<CalendarService />);
+    render(<CalendarPage />);
     await user.click(screen.getByRole("button", { name: "Local calendars" }));
     const dialog = await screen.findByRole("dialog", { name: "Local calendars" });
     expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Workshop"]);
@@ -353,7 +353,7 @@ describe("/operations/calendar", () => {
     const user = userEvent.setup();
     window.localStorage.setItem(preferenceKey("calendarView"), JSON.stringify("dayGridMonth"));
 
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
       "data-view",
@@ -373,7 +373,7 @@ describe("/operations/calendar", () => {
       JSON.stringify("resourceTimelineMonth"),
     );
 
-    render(<CalendarService />);
+    render(<CalendarPage />);
 
     expect(await screen.findByTestId("full-calendar")).toHaveAttribute(
       "data-view",

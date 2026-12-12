@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setFormatOverride } from "@/lib/formats";
 import { businessWrapper } from "@/test/business";
-import Dashboard from "./Dashboard";
+import DashboardPage from "./DashboardPage";
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
@@ -32,7 +32,7 @@ vi.mock("@/lib/rpc-hooks", () => ({
 const renderDashboard = () =>
   render(
     <MemoryRouter>
-      <Dashboard />
+      <DashboardPage />
     </MemoryRouter>,
   );
 const tileText = (title: string) => screen.getByText(title, { exact: true }).closest(".kleaf-metric-tile")!.textContent;
@@ -68,7 +68,7 @@ describe("the dashboard's today", () => {
 
     render(
       <MemoryRouter>
-        <Dashboard />
+        <DashboardPage />
       </MemoryRouter>,
       { wrapper: businessWrapper({ timeZone: zone }) },
     );

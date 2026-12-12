@@ -9,7 +9,7 @@ vi.mock("@/context/BusinessContext", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/context/BusinessContext")>();
   return { ...actual, useBusiness: () => actual.businessOf({ country: business.country }) };
 });
-import OrganizationSettings from "./OrganizationSettings";
+import SettingsPage from "./SettingsPage";
 
 import presetFile from "../../../data/country-presets.json";
 
@@ -43,7 +43,7 @@ describe("Business profile settings", () => {
 
     render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     // The fields are editable at once; Save is enabled by the first change.
@@ -84,7 +84,7 @@ describe("Business profile settings", () => {
     saved.settings = { baseRegisterAmount: 100, currency: "EUR", country: "DE", businessRegistry: null, version: 1 };
     const { unmount } = render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole("textbox", { name: "VAT ID (USt-IdNr.)" })).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("Business profile settings", () => {
     saved.settings = { ...saved.settings, businessRegistry: { number: { label: { en: "Register number" } }, office: { label: { en: "Register court" } } } };
     render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole("textbox", { name: "Register number" })).toBeInTheDocument();
@@ -109,7 +109,7 @@ describe("Business country", () => {
     saved.settings = { baseRegisterAmount: 100, currency: "CHF", country: "OTHER", timeZone: "Europe/Zurich", version: 1 };
     const { unmount } = render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
 
@@ -120,7 +120,7 @@ describe("Business country", () => {
     saved.settings = { ...saved.settings, currency: "EUR", country: "GR" };
     render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole("textbox", { name: "Business country" })).toHaveValue("Greece");
@@ -131,7 +131,7 @@ describe("Settings sections bar", () => {
   it("switches the active settings panel", async () => {
     render(
       <MemoryRouter>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     const bar = screen.getByRole("tablist", { name: "Settings sections" });
@@ -144,7 +144,7 @@ describe("About from a link", () => {
   it("selects the inline About tab the address names", async () => {
     render(
       <MemoryRouter initialEntries={["/settings/organization?tab=about"]}>
-        <OrganizationSettings />
+        <SettingsPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");

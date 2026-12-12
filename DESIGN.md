@@ -651,7 +651,7 @@ Rules for anyone changing a gate screen:
 ## Recipes
 
 Every module follows these. Customers is the reference: read
-`features/customers/CustomerService.tsx`, `features/customers/CustomersTable.tsx`,
+`features/customers/CustomersPage.tsx`, `features/customers/CustomersTable.tsx`,
 `features/customers/CustomerDialog.tsx` and
 `features/customers/CustomerDetailPage.tsx` before starting a module.
 

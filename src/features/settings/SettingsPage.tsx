@@ -20,7 +20,7 @@ import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const OrganizationSettings = () => {
+const SettingsPage = () => {
   // The open section is in the address (?tab=), so a link can land on it.
   const [tab, setTab] = useModuleTab("settings");
 
@@ -104,4 +104,4 @@ const OrganizationSettings = () => {
   );
 };
 
-export default OrganizationSettings;
+export default SettingsPage;

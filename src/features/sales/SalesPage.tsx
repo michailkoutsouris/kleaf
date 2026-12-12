@@ -49,7 +49,7 @@ import {
 // Ordinals differ by language ("1er trimestre", "1ο Τρίμηνο"), so each quarter is its own key.
 const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 
-const SalesService = () => {
+const SalesPage = () => {
   const { timeZone } = useBusiness();
   const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
   const [saleDialog, setSaleDialog] = useState<{
@@ -444,4 +444,4 @@ const SalesService = () => {
   );
 };
 
-export default SalesService;
+export default SalesPage;

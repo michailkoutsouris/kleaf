@@ -24,9 +24,9 @@ vi.mock("@/lib/rpc-hooks", () => ({
   useRpcQuery: () => ({ data: { entries: log.entries }, isPending: false }),
 }));
 
-import HistoryService from "./HistoryService";
+import HistoryPage from "./HistoryPage";
 
-describe("HistoryService", () => {
+describe("HistoryPage", () => {
   beforeEach(() => {
     setLanguage("en");
     log.entries = [
@@ -39,7 +39,7 @@ describe("HistoryService", () => {
   it("shows where each change came from in place of a person", () => {
     render(
       <MemoryRouter>
-        <HistoryService />
+        <HistoryPage />
       </MemoryRouter>,
     );
 
@@ -52,7 +52,7 @@ describe("HistoryService", () => {
   it("gives each row its time under the day's heading, not the date again", () => {
     render(
       <MemoryRouter>
-        <HistoryService />
+        <HistoryPage />
       </MemoryRouter>,
     );
 
@@ -70,7 +70,7 @@ describe("HistoryService", () => {
     render(
       <MemoryRouter initialEntries={["/operations/history"]}>
         <Routes>
-          <Route path="/operations/history" element={<HistoryService />} />
+          <Route path="/operations/history" element={<HistoryPage />} />
           <Route path="/operations/customers/customer/:id" element={<p>Customer page</p>} />
         </Routes>
       </MemoryRouter>,

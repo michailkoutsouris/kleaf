@@ -32,7 +32,7 @@ const EMPTY_FILTERS: FilterValues = {
   followUp: [],
 };
 
-export default function CrmService() {
+export default function CrmPage() {
   const { timeZone } = useBusiness();
   const { currencyCode } = useOrganizationCurrency();
 

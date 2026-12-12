@@ -24,7 +24,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
-const AccommodationService = () => {
+const AccommodationPage = () => {
   // A tile opens the list below it unfiltered (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
@@ -136,4 +136,4 @@ const AccommodationService = () => {
   );
 };
 
-export default AccommodationService;
+export default AccommodationPage;

@@ -33,7 +33,7 @@ const cashMismatch = (closure: RegisterClosureRecord) =>
     0,
   );
 
-const RegisterClosureService = () => {
+const RegisterClosurePage = () => {
   const { timeZone } = useBusiness();
   // A tile opens the list below it unfiltered (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
@@ -301,4 +301,4 @@ const RegisterClosureService = () => {
   );
 };
 
-export default RegisterClosureService;
+export default RegisterClosurePage;

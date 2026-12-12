@@ -53,7 +53,7 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import RegisterClosureService from "./RegisterClosureService";
+import RegisterClosurePage from "./RegisterClosurePage";
 
 const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
   {
@@ -143,7 +143,7 @@ describe("/operations/register-closure", () => {
 
   it("projects the refreshed register closure metrics using the page currency", () => {
 
-    render(<RegisterClosureService />, { wrapper: MemoryRouter });
+    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
 
     expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
     expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("/operations/register-closure", () => {
       },
     });
 
-    render(<RegisterClosureService />, { wrapper: MemoryRouter });
+    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("register-closures-table")).toBeInTheDocument();
     expect(
@@ -183,7 +183,7 @@ describe("/operations/register-closure", () => {
       isPending: true,
     });
 
-    render(<RegisterClosureService />, { wrapper: MemoryRouter });
+    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
 
     expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("Total Cash Sales")).not.toBeInTheDocument();

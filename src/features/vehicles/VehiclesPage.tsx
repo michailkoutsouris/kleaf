@@ -49,7 +49,7 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
-const VehiclesService = () => {
+const VehiclesPage = () => {
   const { formatAmount } = useOrganizationCurrency();
 
   // The address keeps the tab, so a reload or a link lands on it.
@@ -439,4 +439,4 @@ const VehiclesService = () => {
   );
 };
 
-export default VehiclesService;
+export default VehiclesPage;

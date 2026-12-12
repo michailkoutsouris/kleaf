@@ -67,7 +67,7 @@ type ProductsPageMetrics = {
   templateCount: number;
 };
 
-const ProductsServices = () => {
+const ProductsServicesPage = () => {
 
   const { value: templateQuery, setValue: setTemplateQuery, deferredValue: deferredQuery } = useDeferredSearch();
   const [templateFilters, setTemplateFilters] = useState<FilterValues>({
@@ -648,4 +648,4 @@ const ProductsServices = () => {
   );
 };
 
-export default ProductsServices;
+export default ProductsServicesPage;

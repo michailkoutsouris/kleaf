@@ -306,7 +306,7 @@ function ReportChart({
 }
 
 // ── page ─────────────────────────────────────────────────────────────────────
-export default function ReportBuilderService() {
+export default function ReportsPage() {
   const { currencyCode } = useOrganizationCurrency();
   const { timeZone } = useBusiness();
 

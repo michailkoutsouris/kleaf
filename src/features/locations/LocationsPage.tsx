@@ -20,7 +20,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type { LocationRecord } from "./locations-storage";
 
-const LocationsService = () => {
+const LocationsPage = () => {
   const { timeZone } = useBusiness();
   const [locationDialog, setLocationDialog] = useState<{
     open: boolean;
@@ -153,4 +153,4 @@ const LocationsService = () => {
   );
 };
 
-export default LocationsService;
+export default LocationsPage;

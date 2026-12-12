@@ -34,7 +34,7 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
-const SuppliersAndOrdersService = () => {
+const SuppliersOrdersPage = () => {
   const { timeZone } = useBusiness();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, handleTabChange] = useModuleTab("suppliers-orders");
@@ -426,4 +426,4 @@ const SuppliersAndOrdersService = () => {
   );
 };
 
-export default SuppliersAndOrdersService;
+export default SuppliersOrdersPage;

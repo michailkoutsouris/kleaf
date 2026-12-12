@@ -45,7 +45,7 @@ type InventoryPageMetrics = {
   inventoryValue: number;
 };
 
-const InventoryService = () => {
+const InventoryPage = () => {
   const { timeZone } = useBusiness();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
@@ -453,4 +453,4 @@ const InventoryService = () => {
   );
 };
 
-export default InventoryService;
+export default InventoryPage;

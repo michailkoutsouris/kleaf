@@ -63,7 +63,7 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
   (left.issueDate ?? "").localeCompare(right.issueDate ?? "") ||
   Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
 
-const InvoicingService = () => {
+const InvoicingPage = () => {
   const { currencyCode: businessCurrency } = useOrganizationCurrency();
   const navigate = useNavigate();
   const [languageOverrides, setLanguageOverrides] = useState<
@@ -611,4 +611,4 @@ const InvoicingService = () => {
   );
 };
 
-export default InvoicingService;
+export default InvoicingPage;

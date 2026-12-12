@@ -45,7 +45,7 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import AccommodationService from "./AccommodationService";
+import AccommodationPage from "./AccommodationPage";
 
 // Rows as the local service returns them (pageData.getAccommodationPageData).
 const row = (overrides: Record<string, unknown>) => ({
@@ -81,7 +81,7 @@ describe("/operations/accommodation", () => {
   it("filters All Bookings by search/listing/platform and updates showing count", async () => {
     const user = userEvent.setup();
 
-    render(<AccommodationService />, { wrapper: MemoryRouter });
+    render(<AccommodationPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     const bookingsTable = screen.getByRole("table");
@@ -147,7 +147,7 @@ describe("/operations/accommodation", () => {
       data: { bookings: [...BOOKINGS_FIXTURES.slice(0, 2), { ...BOOKINGS_FIXTURES[2], bookingStatus: "cancelled" }] },
     });
     const user = userEvent.setup();
-    render(<AccommodationService />, { wrapper: MemoryRouter });
+    render(<AccommodationPage />, { wrapper: MemoryRouter });
     await user.type(
       await screen.findByPlaceholderText(/Search bookings \(guest, listing, booking ID, dates, etc\.\)/i),
       "beta",
@@ -169,7 +169,7 @@ describe("/operations/accommodation", () => {
       isPending: false,
     });
 
-    render(<AccommodationService />, { wrapper: MemoryRouter });
+    render(<AccommodationPage />, { wrapper: MemoryRouter });
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(screen.getByText("Showing 3 of 3")).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe("/operations/accommodation", () => {
   it("sorts All Bookings by listing name in both directions", async () => {
     const user = userEvent.setup();
 
-    render(<AccommodationService />, { wrapper: MemoryRouter });
+    render(<AccommodationPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 

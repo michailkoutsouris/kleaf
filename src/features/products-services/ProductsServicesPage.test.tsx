@@ -61,7 +61,7 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import ProductsServices from "./ProductsServices";
+import ProductsServicesPage from "./ProductsServicesPage";
 
 const CATALOG_FIXTURES = [
   {
@@ -332,7 +332,7 @@ describe("/operations/products-services", () => {
   });
 
   it("keeps cached catalog rows visible while the page syncs in the background", async () => {
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
@@ -340,7 +340,7 @@ describe("/operations/products-services", () => {
 
   it("keeps the rows it loaded last when a refresh fails, and says so", async () => {
     setRpcResponses({ catalogError: new Error("The business file is locked.") });
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
     expect(screen.getByText("This list couldn't be refreshed. It shows what was loaded last.")).toBeInTheDocument();
@@ -354,7 +354,7 @@ describe("/operations/products-services", () => {
       catalogPending: true,
     });
 
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
     expect(screen.queryByText("Your catalog is empty")).not.toBeInTheDocument();
@@ -364,7 +364,7 @@ describe("/operations/products-services", () => {
   it("filters the store catalog, updates result counts, and resets cleanly", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
@@ -424,7 +424,7 @@ describe("/operations/products-services", () => {
   it("sorts store catalog rows by price ascending and descending", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     expect(await screen.findByText("Apple Juice")).toBeInTheDocument();
 
@@ -441,7 +441,7 @@ describe("/operations/products-services", () => {
   it("applies template type and sector filters and shows a zero-record state for unmatched search", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 
@@ -503,7 +503,7 @@ describe("/operations/products-services", () => {
   it("shows every template on one page and sorts the merged templates", async () => {
     const user = userEvent.setup();
 
-    render(<ProductsServices />);
+    render(<ProductsServicesPage />);
 
     await user.click(await screen.findByRole("tab", { name: "Template library" }));
 

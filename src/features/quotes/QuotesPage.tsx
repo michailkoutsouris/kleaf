@@ -53,7 +53,7 @@ import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
-const QuotesService = () => {
+const QuotesPage = () => {
   const { currencyCode } = useOrganizationCurrency();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
@@ -422,4 +422,4 @@ const QuotesService = () => {
   );
 };
 
-export default QuotesService;
+export default QuotesPage;

@@ -190,7 +190,7 @@ const DashboardSkeleton = () => (
 // The first screen after unlock, in the order it is read: what needs attention,
 // the few figures of the day, then where sales are going. The day's frequent
 // tasks start from the buttons beside the greeting.
-const Dashboard = () => {
+const DashboardPage = () => {
   const navigate = useNavigate();
   const { timeZone } = useBusiness();
   // ── Server data (stale-while-revalidate) ────────────────────────────
@@ -439,4 +439,4 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+export default DashboardPage;

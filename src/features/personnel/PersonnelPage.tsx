@@ -22,7 +22,7 @@ import type { OfficialJobTitle } from "./official-job-titles";
 import type { Personnel } from "./personnel-storage";
 import { api } from "@/lib/rpc-api";
 
-const PersonnelService = () => {
+const PersonnelPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPersonnel, setEditingPersonnel] = useState<Personnel | undefined>();
   const [initialTitle, setInitialTitle] = useState<OfficialJobTitle | null>(null);
@@ -179,4 +179,4 @@ const PersonnelService = () => {
   );
 };
 
-export default PersonnelService;
+export default PersonnelPage;

@@ -23,7 +23,7 @@ import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
-type CustomerServiceMetrics = {
+type CustomerMetrics = {
   totalCustomers: number;
   newThisMonth: number;
   vipCustomers: number;
@@ -34,7 +34,7 @@ type CustomerServiceMetrics = {
   newPerDay: number[];
 };
 
-const CustomerService = () => {
+const CustomersPage = () => {
   const [priceListsOpen, setPriceListsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -53,7 +53,7 @@ const CustomerService = () => {
   const hasResolvedCustomerPage = customerRows !== undefined;
 
   const { timeZone } = useBusiness();
-  const metrics = useMemo<CustomerServiceMetrics>(() => {
+  const metrics = useMemo<CustomerMetrics>(() => {
     const currentMonthPrefix = businessToday(timeZone).slice(0, 7);
     const totalPurchaseValue = customers.reduce((sum, customer) => {
       return sum + Number(customer.averagePurchaseValue ?? 0);
@@ -192,4 +192,4 @@ const CustomerService = () => {
   );
 };
 
-export default CustomerService;
+export default CustomersPage;

@@ -182,7 +182,7 @@ const dayLabel = (day: string, timeZone: string) => {
   return formatDate(`${day}T12:00:00`, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 };
 
-const HistoryService = () => {
+const HistoryPage = () => {
   const { data, isPending, error, refetch } = useRpcQuery(
     api.activity.list,
     { limit: 200 },
@@ -534,4 +534,4 @@ function RowMain({ onClick, children }: { onClick?: () => void; children: ReactN
   );
 }
 
-export default HistoryService;
+export default HistoryPage;

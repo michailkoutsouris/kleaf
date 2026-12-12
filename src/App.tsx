@@ -23,79 +23,79 @@ import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
-const Dashboard = lazy(() => import("@/features/dashboard/Dashboard"));
+const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const NotFound = lazy(() => import("@/components/NotFound"));
-const OrganizationSettings = lazy(
-  () => import("@/features/settings/OrganizationSettings"),
+const SettingsPage = lazy(
+  () => import("@/features/settings/SettingsPage"),
 );
-const AccommodationService = lazy(
-  () => import("@/features/accommodation/AccommodationService"),
+const AccommodationPage = lazy(
+  () => import("@/features/accommodation/AccommodationPage"),
 );
-const InventoryService = lazy(
-  () => import("@/features/inventory/InventoryService"),
+const InventoryPage = lazy(
+  () => import("@/features/inventory/InventoryPage"),
 );
-const CustomerService = lazy(() => import("@/features/customers/CustomerService"));
+const CustomersPage = lazy(() => import("@/features/customers/CustomersPage"));
 const CustomerDetailPage = lazy(
   () => import("@/features/customers/CustomerDetailPage"),
 );
-const SalesService = lazy(() => import("@/features/sales/SalesService"));
-const ReportBuilderService = lazy(
-  () => import("@/features/reports/ReportBuilderService"),
+const SalesPage = lazy(() => import("@/features/sales/SalesPage"));
+const ReportsPage = lazy(
+  () => import("@/features/reports/ReportsPage"),
 );
-const LocationsService = lazy(
-  () => import("@/features/locations/LocationsService"),
+const LocationsPage = lazy(
+  () => import("@/features/locations/LocationsPage"),
 );
-const SuppliersAndOrdersService = lazy(
-  () => import("@/features/suppliers-orders/SuppliersAndOrdersService"),
+const SuppliersOrdersPage = lazy(
+  () => import("@/features/suppliers-orders/SuppliersOrdersPage"),
 );
 const SupplierDetailPage = lazy(
   () => import("@/features/suppliers-orders/SupplierDetailPage"),
 );
-const RegisterClosureService = lazy(
-  () => import("@/features/register-closure/RegisterClosureService"),
+const RegisterClosurePage = lazy(
+  () => import("@/features/register-closure/RegisterClosurePage"),
 );
-const PersonnelService = lazy(
-  () => import("@/features/personnel/PersonnelService"),
+const PersonnelPage = lazy(
+  () => import("@/features/personnel/PersonnelPage"),
 );
-const VehiclesService = lazy(() => import("@/features/vehicles/VehiclesService"));
+const VehiclesPage = lazy(() => import("@/features/vehicles/VehiclesPage"));
 const VehicleDetailPage = lazy(
   () => import("@/features/vehicles/VehicleDetailPage"),
 );
-const AppointmentsService = lazy(
-  () => import("@/features/appointments/AppointmentsService"),
+const AppointmentsPage = lazy(
+  () => import("@/features/appointments/AppointmentsPage"),
 );
-const QuotesService = lazy(
-  () => import("@/features/quotes/QuotesService"),
+const QuotesPage = lazy(
+  () => import("@/features/quotes/QuotesPage"),
 );
-const CrmService = lazy(() => import("@/features/crm/CrmService"));
-const InvoicingService = lazy(
-  () => import("@/features/invoicing/InvoicingService"),
+const CrmPage = lazy(() => import("@/features/crm/CrmPage"));
+const InvoicingPage = lazy(
+  () => import("@/features/invoicing/InvoicingPage"),
 );
-const CalendarService = lazy(() => import("@/features/calendar/CalendarService"));
-const HistoryService = lazy(() => import("@/features/history/HistoryService"));
-const ProductsServices = lazy(() => import("@/features/products-services/ProductsServices"));
+const CalendarPage = lazy(() => import("@/features/calendar/CalendarPage"));
+const HistoryPage = lazy(() => import("@/features/history/HistoryPage"));
+const ProductsServicesPage = lazy(() => import("@/features/products-services/ProductsServicesPage"));
 
 // Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
 const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {
-  dashboard: Dashboard,
-  sales: SalesService,
-  invoicing: InvoicingService,
-  quotes: QuotesService,
-  customers: CustomerService,
-  crm: CrmService,
-  "register-closure": RegisterClosureService,
-  "products-services": ProductsServices,
-  inventory: InventoryService,
-  "suppliers-orders": SuppliersAndOrdersService,
-  calendar: CalendarService,
-  appointments: AppointmentsService,
-  vehicles: VehiclesService,
-  accommodation: AccommodationService,
-  reports: ReportBuilderService,
-  history: HistoryService,
-  personnel: PersonnelService,
-  locations: LocationsService,
-  settings: OrganizationSettings,
+  dashboard: DashboardPage,
+  sales: SalesPage,
+  invoicing: InvoicingPage,
+  quotes: QuotesPage,
+  customers: CustomersPage,
+  crm: CrmPage,
+  "register-closure": RegisterClosurePage,
+  "products-services": ProductsServicesPage,
+  inventory: InventoryPage,
+  "suppliers-orders": SuppliersOrdersPage,
+  calendar: CalendarPage,
+  appointments: AppointmentsPage,
+  vehicles: VehiclesPage,
+  accommodation: AccommodationPage,
+  reports: ReportsPage,
+  history: HistoryPage,
+  personnel: PersonnelPage,
+  locations: LocationsPage,
+  settings: SettingsPage,
 };
 const RECORD_PAGES: Partial<Record<RecordModuleId, LazyExoticComponent<ComponentType>>> = {
   customers: CustomerDetailPage,

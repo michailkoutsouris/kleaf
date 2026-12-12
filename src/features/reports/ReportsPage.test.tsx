@@ -57,7 +57,7 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import ReportBuilderService from "./ReportBuilderService";
+import ReportsPage from "./ReportsPage";
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { deleteReport, saveReport } from "./reports-storage";
 
@@ -67,7 +67,7 @@ const renderPage = () =>
   render(
     <PageActionsProvider>
       <TopBarActions />
-      <ReportBuilderService />
+      <ReportsPage />
     </PageActionsProvider>,
   );
 

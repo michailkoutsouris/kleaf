@@ -76,12 +76,12 @@ vi.mock("@/components/ServicePageShell", () => ({
   ),
 }));
 
-import CrmService from "./CrmService";
+import CrmPage from "./CrmPage";
 
-const renderCrmService = (path = "/operations/crm") =>
+const renderCrmPage = (path = "/operations/crm") =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <CrmService />
+      <CrmPage />
     </MemoryRouter>,
   );
 
@@ -157,7 +157,7 @@ describe("/operations/crm", () => {
   });
 
   it("opens the lead a link names, as Needs attention's due follow-ups do", async () => {
-    renderCrmService("/operations/crm?lead=LED-1");
+    renderCrmPage("/operations/crm?lead=LED-1");
     const dialog = await screen.findByRole("dialog", { name: "Edit lead" });
     expect(within(dialog).getByDisplayValue("Fleet service contract")).toBeInTheDocument();
   });
@@ -167,7 +167,7 @@ describe("/operations/crm", () => {
     const leadsKey = rpcQueryKey("crm.listLeads", {});
     queryClient.setQueryData(leadsKey, [lead]);
     readLeadsFromCache(leadsKey);
-    renderCrmService();
+    renderCrmPage();
 
     expect(screen.getByLabelText("Edit lead")).toBeInTheDocument();
     // No dots menu: a lead has nothing else to do, so Delete takes its place.
@@ -229,7 +229,7 @@ describe("/operations/crm", () => {
     queryClient.setQueryData(leadsKey, [lead]);
     readLeadsFromCache(leadsKey);
     updateLeadStageMock.mockRejectedValue(new Error("refused"));
-    renderCrmService();
+    renderCrmPage();
 
     const source = document.querySelector<HTMLElement>("[data-stage='new']");
     const target = document.querySelector<HTMLElement>("[data-stage='contacted']");
@@ -250,7 +250,7 @@ describe("/operations/crm", () => {
 
   it("uses a title and description for every CRM success toast", async () => {
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const pageAction = pageActionsMock.mock.calls.at(-1)?.[0] as ReactNode;
     render(pageAction);
@@ -355,7 +355,7 @@ describe("/operations/crm", () => {
       }),
     );
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -376,7 +376,7 @@ describe("/operations/crm", () => {
 
   it("opens the activity log from a click on the card, not from its buttons", async () => {
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -396,7 +396,7 @@ describe("/operations/crm", () => {
   });
 
   it("links a lead's email and phone for the mail and phone apps", () => {
-    renderCrmService();
+    renderCrmPage();
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']")!;
     const hrefs = within(card).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual(expect.arrayContaining([expect.stringMatching(/^mailto:/), expect.stringMatching(/^tel:\+/)]));
@@ -404,7 +404,7 @@ describe("/operations/crm", () => {
 
   it("opens new activity directly from its dedicated card action", async () => {
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -419,7 +419,7 @@ describe("/operations/crm", () => {
 
   it("logs a timestamped activity from the history sidecar", async () => {
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -458,7 +458,7 @@ describe("/operations/crm", () => {
   it("localizes the new activity sidecar in Greek", async () => {
     setLanguage("el");
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -503,7 +503,7 @@ describe("/operations/crm", () => {
       return { data: [] };
     });
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -520,7 +520,7 @@ describe("/operations/crm", () => {
 
   it("keeps long Greek interface text out of the visible card actions", () => {
     setLanguage("el");
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -534,7 +534,7 @@ describe("/operations/crm", () => {
   it("says under the title why a lead cannot be saved", async () => {
     setLanguage("en");
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     const pageAction = pageActionsMock.mock.calls.at(-1)?.[0] as ReactNode;
     render(pageAction);
@@ -557,7 +557,7 @@ describe("/operations/crm", () => {
       }
       return { data: [] };
     });
-    renderCrmService();
+    renderCrmPage();
 
     const card = document.querySelector<HTMLElement>("[data-lead-id='LED-1']");
     expect(card).not.toBeNull();
@@ -572,7 +572,7 @@ describe("/operations/crm", () => {
       return { data: [] };
     });
     const user = userEvent.setup();
-    renderCrmService();
+    renderCrmPage();
 
     await user.click(screen.getByRole("button", { name: "New lead" }));
     await user.click(screen.getByText("Select an existing customer"));

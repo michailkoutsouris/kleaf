@@ -32,7 +32,7 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 
-const AppointmentsService = () => {
+const AppointmentsPage = () => {
 
   const [activeTab, handleTabChange] = useModuleTab("appointments");
 
@@ -243,4 +243,4 @@ const AppointmentsService = () => {
   );
 };
 
-export default AppointmentsService;
+export default AppointmentsPage;

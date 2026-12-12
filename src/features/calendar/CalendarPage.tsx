@@ -71,7 +71,7 @@ function dressEvent(arg: EventMountArg) {
   arg.el.setAttribute("data-tip", arg.event.title);
 }
 
-const CalendarService = () => {
+const CalendarPage = () => {
   const calendarRef = useRef<FullCalendar | null>(null);
   const calendarShellRef = useRef<HTMLDivElement | null>(null);
   const [range, setRange] = useState(() => getCalendarRangeForDate());
@@ -479,4 +479,4 @@ const CalendarService = () => {
   );
 };
 
-export default CalendarService;
+export default CalendarPage;

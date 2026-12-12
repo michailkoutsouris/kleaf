@@ -200,6 +200,11 @@ const FEATURE_RELATIVE_IMPORTS = {
   regex: "^\\.\\./(\\.\\./)?[^.]",
   message: "Import a file of this feature by ./file, and another feature's file by @/features/<id>/<file>.",
 };
+// A page (every *Page.tsx) is mounted by the shell only: a feature reuses another's file, never its page.
+const FEATURE_PAGE_IMPORTS = {
+  group: ["@/features/*/*Page", "@/features/*/*Page.tsx"],
+  message: "Never import another feature's page: move the piece you need into its own file in that feature and import that.",
+};
 // src/shared is the code the window and the local service share: plain TypeScript, no window code.
 const SHARED_IMPORTS = {
   group: ["@/*", "react", "react-dom", "react/*"],
@@ -294,7 +299,7 @@ export default tseslint.config(
   // no-restricted-imports: the same, one block per disjoint group.
   {
     files: ["src/features/**/*.{ts,tsx}"],
-    rules: imports(RESTRICTED_PATHS, [PHOSPHOR_IMPORTS, FEATURE_RELATIVE_IMPORTS]),
+    rules: imports(RESTRICTED_PATHS, [PHOSPHOR_IMPORTS, FEATURE_RELATIVE_IMPORTS, FEATURE_PAGE_IMPORTS]),
   },
   {
     // Shared window code stays independent of the features; only the shell (App, Layout) mounts them.
