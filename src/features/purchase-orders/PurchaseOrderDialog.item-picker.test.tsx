@@ -99,6 +99,14 @@ describe("PurchaseOrderDialog inventory item picker", () => {
     expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 
+  it("offers no inactive item for a new line", async () => {
+    const user = userEvent.setup();
+    renderDialog(greekItems.map((item, index) => (index === 0 ? ({ ...item, status: "inactive" } as InventoryItem) : item)));
+    await openPicker(user);
+    expect(screen.queryByRole("option", { name: /Βραστήρας δωματίου/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+  });
+
   it("finds an item by its Latin SKU even when names are Greek, best match first", async () => {
     const user = userEvent.setup();
     renderDialog();

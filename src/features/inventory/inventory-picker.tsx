@@ -10,11 +10,13 @@ import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItem } from "./inventory-storage";
 import { addWording } from "@/lib/record-wording";
 
-type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock">;
+type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock" | "status">;
 
 /**
  * An inventory item in the ProductPicker: its SKU, unit, stock and `price`
  * (what the line pays: the cost on a purchase, the selling price on a repair).
+ * An inactive item, like an inactive catalog item, is offered to no new line
+ * and stays only on the lines that already hold it.
  */
 export const inventoryPickerItem = (item: InventoryRow, price: number | null | undefined, currency: string | null | undefined) => ({
   id: item.id,
@@ -25,6 +27,7 @@ export const inventoryPickerItem = (item: InventoryRow, price: number | null | u
     typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
     typeof price === "number" && formatMoney(price, currency),
   ],
+  inactive: item.status === "inactive",
 });
 
 /** The "Add item" sidecar, handing the saved item to `onSaved`. */
