@@ -7,8 +7,8 @@ import { PencilIcon, TrashIcon, CheckIcon, EyeIcon, XIcon } from "@/components/u
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, dateValueOf, formatDate, parseDateValue, useDisplayMemo } from "@/lib/formats";
-import { addDays, addMonths } from "@/shared/business-dates";
+import { businessToday, dateValueOf, formatDate, parseDateValue, useDisplayMemo, weekStartsOn } from "@/lib/formats";
+import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -70,24 +70,7 @@ const formatDateDisplay = (stored: string) => {
   return date ? formatDate(date) : stored;
 };
 
-/** The first business date a period filter keeps: periods count back from the business day. */
-function getTimeSpanCutoff(span: string, timeZone: string): string | null {
-  const today = businessToday(timeZone);
-  switch (span) {
-    case "7d":
-      return addDays(today, -7);
-    case "30d":
-      return addDays(today, -30);
-    case "3m":
-      return addMonths(today, -3);
-    case "6m":
-      return addMonths(today, -6);
-    case "1y":
-      return addMonths(today, -12);
-    default:
-      return null;
-  }
-}
+const PERIOD_FILTERS = ["7d", "30d", "3m", "6m", "1y"] as const;
 
 const RegisterClosuresTable = ({
   closures,
@@ -261,22 +244,16 @@ const RegisterClosuresTable = ({
         filterFn: (row, columnId, value) => {
           const selected = Array.isArray(value) ? (value as string[]) : [];
           if (selected.length === 0) return true;
-          const cutoff = getTimeSpanCutoff(selected[0], timeZone);
-          if (!cutoff) return true;
-          return row.getValue<string>(columnId) >= cutoff;
+          const period = PERIOD_FILTERS.find((id) => id === selected[0]);
+          if (!period) return true;
+          return row.getValue<string>(columnId) >= DATE_PERIODS[period].range(businessToday(timeZone), weekStartsOn()).from;
         },
         enableSorting: false,
         enableHiding: false,
         meta: {
           label: t("Period"),
           variant: "select",
-          options: [
-            { value: "7d", label: t("Last 7 days") },
-            { value: "30d", label: t("Last 30 days") },
-            { value: "3m", label: t("Last 3 months") },
-            { value: "6m", label: t("Last 6 months") },
-            { value: "1y", label: t("Last year") },
-          ],
+          options: PERIOD_FILTERS.map((id) => ({ value: id, label: t(DATE_PERIODS[id].label) })),
         },
       },
       declared("totalSales", t("Total (Z)"), (c) => c.totalSales, (c) => c.expectedTotalSales, "sales_total_mismatch"),

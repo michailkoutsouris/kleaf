@@ -32,7 +32,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { CalculatorIcon, ChartBarIcon, ChartLineIcon, ChartLineUpIcon, ChartPieIcon, CoinsIcon, ExportIcon, FloppyDiskIcon, HashIcon, PlusIcon, ArrowClockwiseIcon, type PhosphorIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -61,8 +61,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
-import { addDays, addMonths } from "@/shared/business-dates";
+import { businessToday, formatNumber, useDisplayMemo, weekStartsOn } from "@/lib/formats";
+import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -99,22 +99,8 @@ const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
 const sliceOpacity = (index: number, count: number) =>
   count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
 
-const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
 // Counted from the business day, so "Today" is the business's today whatever the computer's zone.
-const DATE_PRESETS: Array<{ key: string; label: string; range: (today: string) => DateRangeValue }> = [
-  { key: "today", label: "Today", range: (today) => ({ from: today, to: today }) },
-  {
-    key: "week",
-    label: "This week",
-    range: (today) => {
-      const dow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
-      return { from: addDays(today, -dow), to: addDays(today, 6 - dow) };
-    },
-  },
-  { key: "month", label: "This month", range: (today) => ({ from: monthStart(today), to: addDays(addMonths(monthStart(today), 1), -1) }) },
-  { key: "lastMonth", label: "Last month", range: (today) => ({ from: addMonths(monthStart(today), -1), to: addDays(monthStart(today), -1) }) },
-  { key: "year", label: "This year", range: (today) => ({ from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` }) },
-];
+const DATE_PRESETS = (["today", "week", "month", "lastMonth", "year"] as const).map((key) => ({ key, ...DATE_PERIODS[key] }));
 
 interface BuilderState {
   source: string;
@@ -465,7 +451,7 @@ export default function ReportsPage() {
   const hasRows = (result?.rows.length ?? 0) > 0;
   // The first answer for a selection is on its way: the figures and the chart hold their place.
   const resultLoading = !result && isFetching;
-  const activePreset = DATE_PRESETS.find((p) => { const r = p.range(businessToday(timeZone)); return r.from === state?.from && r.to === state?.to; })?.key;
+  const activePreset = DATE_PRESETS.find((p) => { const r = p.range(businessToday(timeZone), weekStartsOn()); return r.from === state?.from && r.to === state?.to; })?.key;
 
   // The page's actions, in the page head: exporting, then the one primary (saving what is shown).
   useSetPageActions(
@@ -566,7 +552,7 @@ export default function ReportsPage() {
                     key={p.key}
                     size="sm"
                     pressed={activePreset === p.key}
-                    onClick={() => { const r = p.range(businessToday(timeZone)); patch({ from: r.from ?? "", to: r.to ?? "" }); }}
+                    onClick={() => { const r = p.range(businessToday(timeZone), weekStartsOn()); patch({ from: r.from, to: r.to }); }}
                   >
                     {t(p.label)}
                   </Toggle>
