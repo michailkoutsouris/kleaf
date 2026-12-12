@@ -1,6 +1,6 @@
 import { BuildingsIcon, ProhibitIcon, CrownIcon, SparkleIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
 
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
@@ -62,15 +62,13 @@ function CustomerSegmentBadge({ segment, className }: { segment: Customer["custo
   const { formatAmount } = useBusinessCurrency();
   const criteria = getCustomerSegmentCriteria(segment, formatAmount);
   return (
-    <Badge
-      icon={CUSTOMER_SEGMENT.icon(segment)}
-      tone={CUSTOMER_SEGMENT.tone(segment)}
+    <VocabularyBadge
+      vocabulary={CUSTOMER_SEGMENT}
+      value={segment}
       className={cn("cursor-default", className)}
       data-tip={criteria}
       aria-description={criteria}
-    >
-      {CUSTOMER_SEGMENT.label(segment)}
-    </Badge>
+    />
   );
 }
 

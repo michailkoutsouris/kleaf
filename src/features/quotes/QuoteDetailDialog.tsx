@@ -6,7 +6,7 @@ import { QUOTE_STATUS } from "./quote-status";
 import { quoteLifecycle } from "./QuoteActionsMenu";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { noticeText } from "@/shared/business-documents";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -112,7 +112,7 @@ export function QuoteDetailDialog({
       title={
         <span className="inline-flex items-center gap-2">
           {quoteDisplayNumber(quote)}
-          <Badge tone={QUOTE_STATUS.tone(status)}>{QUOTE_STATUS.label(status)}</Badge>
+          <VocabularyBadge vocabulary={QUOTE_STATUS} value={status} />
         </span>
       }
       description={quote.customerName ?? t("No customer")}

@@ -1,7 +1,7 @@
 import { useState, type ComponentType, type FormEvent, type ReactElement, useId } from "react";
 
 import { ActionsMenu, type ActionsMenuSection } from "@/components/ui/actions-menu";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
@@ -21,7 +21,7 @@ import { errorToast } from "@/lib/errors";
 type BillStatus = Bill["status"];
 
 export const BillStatusBadge = ({ status }: { status: BillStatus }) => (
-  <Badge tone={PAYMENT_STATUS.tone(status)}>{PAYMENT_STATUS.label(status)}</Badge>
+  <VocabularyBadge vocabulary={PAYMENT_STATUS} value={status} />
 );
 
 const OPTIONS: Array<{

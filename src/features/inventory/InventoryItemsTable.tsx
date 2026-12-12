@@ -5,7 +5,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { INVENTORY_ITEM_STATUS, STOCK_LEVEL, stockLevel, type StockLevel } from "./inventory-ui";
 import { PencilIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
@@ -166,7 +166,7 @@ const InventoryItemsTable = ({
         accessorFn: stockLevel,
         cell: ({ getValue }) => {
           const level = getValue<StockLevel>();
-          return <Badge tone={STOCK_LEVEL.tone(level)} icon={STOCK_LEVEL.icon(level)}>{STOCK_LEVEL.label(level)}</Badge>;
+          return <VocabularyBadge vocabulary={STOCK_LEVEL} value={level} />;
         },
         enableSorting: false,
         meta: {
@@ -199,9 +199,7 @@ const InventoryItemsTable = ({
         id: "status",
         accessorKey: "status",
         cell: ({ row }) => (
-          <Badge tone={INVENTORY_ITEM_STATUS.tone(row.original.status)}>
-            {INVENTORY_ITEM_STATUS.label(row.original.status)}
-          </Badge>
+          <VocabularyBadge vocabulary={INVENTORY_ITEM_STATUS} value={row.original.status} />
         ),
         filterFn: arrIncludesExact,
         meta: {

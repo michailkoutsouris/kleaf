@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { eventStatusVocabulary, sourceTitle } from "./calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -102,9 +102,7 @@ export function CalendarEventDetailDialog({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-1.5">
               {event.status ? (
-                <Badge tone={status?.tone(event.status) ?? "neutral"} icon={null}>
-                  {status?.label(event.status) ?? event.status}
-                </Badge>
+                status ? <VocabularyBadge vocabulary={status} value={event.status} /> : <Badge tone="neutral">{event.status}</Badge>
               ) : null}
               <Badge tone="neutral" icon={null}>
                 {event.allDay ? t("All-day") : t("Timed")}

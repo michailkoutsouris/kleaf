@@ -1,6 +1,6 @@
 import { useMemo, useState, useId } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -164,9 +164,7 @@ export function TrackingDialog({
                     <TableRow key={s.id}>
                       <TableCell className="font-mono text-xs font-medium">{s.serialNumber}</TableCell>
                       <TableCell>
-                        <Badge tone={SERIAL_STATUS.tone(s.status) ?? "neutral"}>
-                          {SERIAL_STATUS.label(s.status)}
-                        </Badge>
+                        <VocabularyBadge vocabulary={SERIAL_STATUS} value={s.status} />
                       </TableCell>
                       <TableCell>{dateFmt(s.receivedAt)}</TableCell>
                       <TableCell>{dateFmt(s.soldAt)}</TableCell>

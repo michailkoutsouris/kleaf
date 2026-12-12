@@ -6,7 +6,7 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { PencilIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
@@ -90,9 +90,7 @@ const LocationsTable = ({
         accessorKey: "type",
         cell: ({ row }) => {
           return (
-            <Badge tone="neutral" icon={LOCATION_TYPE.icon(row.original.type) ?? LOCATION_TYPE.icon("other")}>
-              {LOCATION_TYPE.label(row.original.type)}
-            </Badge>
+            <VocabularyBadge vocabulary={LOCATION_TYPE} value={row.original.type} />
           );
         },
         sortingFn: (a, b) =>

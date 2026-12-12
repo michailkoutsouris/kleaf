@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type FormEvent, useId } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -137,9 +137,7 @@ export function CheckInLogTab({
         id: "entryType",
         accessorKey: "entryType",
         cell: ({ row }) => (
-          <Badge tone="neutral">
-            {ENTRY_TYPE.label(row.original.entryType)}
-          </Badge>
+          <VocabularyBadge vocabulary={ENTRY_TYPE} value={row.original.entryType} />
         ),
         enableSorting: false,
         meta: { label: t("Type") },

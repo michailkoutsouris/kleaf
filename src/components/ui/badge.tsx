@@ -3,6 +3,7 @@ import * as React from "react";
 import { WarningIcon, CheckCircleIcon, CircleIcon, ProhibitIcon, InfoIcon } from "@/components/ui/phosphor-icons";
 import { TONE_TINT, type Tone } from "@/components/ui/tone";
 import { cn } from "@/lib/utils";
+import type { Vocabulary } from "@/lib/vocabulary";
 
 /* THE status/label chip: a 4px tinted chip in a `Tone` (ui/tone.ts, the
    `kleaf-tone-*` classes in index.css) whose format is always ICON + LABEL.
@@ -45,4 +46,21 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
 );
 Badge.displayName = "Badge";
 
-export { Badge };
+/**
+ * A vocabulary's value as a badge, the one way a status or type is shown in a
+ * cell or header: its label, its tone (neutral when it has none) and its icon
+ * (else the tone's).
+ */
+function VocabularyBadge<T extends string>({
+  vocabulary,
+  value,
+  ...props
+}: Omit<BadgeProps, "tone" | "icon" | "children"> & { vocabulary: Vocabulary<T>; value: string | null | undefined }) {
+  return (
+    <Badge tone={vocabulary.tone(value) ?? "neutral"} icon={vocabulary.icon(value)} {...props}>
+      {vocabulary.label(value)}
+    </Badge>
+  );
+}
+
+export { Badge, VocabularyBadge };

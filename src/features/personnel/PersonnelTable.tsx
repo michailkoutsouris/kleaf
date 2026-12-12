@@ -4,7 +4,7 @@ import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { PERSONNEL_EMPLOYMENT_TYPE, PERSONNEL_PAY_TYPE, PERSONNEL_STATUS, staffDisplay } from "./personnel-ui";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header";
@@ -135,9 +135,7 @@ const PersonnelTable = ({
         cell: ({ row }) => {
           const status = row.original.employmentStatus;
           return (
-            <Badge tone={PERSONNEL_STATUS.tone(status)} icon={PERSONNEL_STATUS.icon(status)}>
-              {PERSONNEL_STATUS.label(status)}
-            </Badge>
+            <VocabularyBadge vocabulary={PERSONNEL_STATUS} value={status} />
           );
         },
         filterFn: arrIncludesExact,

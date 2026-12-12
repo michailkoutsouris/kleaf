@@ -5,7 +5,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import {
   DataTableCodeText,
   DataTableDateText,
@@ -23,7 +23,6 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { recordNote, stockMovementSource } from "@/lib/record-source";
-import { ClockIcon } from "@/components/ui/phosphor-icons";
 import { STOCK_MOVEMENT_TYPE } from "./inventory-ui";
 import { STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
 
@@ -34,9 +33,7 @@ interface StockMovementsTableProps {
 }
 
 const getMovementBadge = (type: string) => (
-  <Badge tone={STOCK_MOVEMENT_TYPE.tone(type) ?? "neutral"} icon={STOCK_MOVEMENT_TYPE.icon(type) ?? ClockIcon}>
-    {STOCK_MOVEMENT_TYPE.label(type)}
-  </Badge>
+  <VocabularyBadge vocabulary={STOCK_MOVEMENT_TYPE} value={type} />
 );
 
 const formatDate = (dateString: string | undefined) => {

@@ -10,7 +10,7 @@ import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -251,9 +251,7 @@ const QuotesPage = () => {
         id: "status",
         accessorKey: "status",
         cell: ({ row }) => (
-          <Badge tone={QUOTE_STATUS.tone(row.original.status)}>
-            {QUOTE_STATUS.label(row.original.status)}
-          </Badge>
+          <VocabularyBadge vocabulary={QUOTE_STATUS} value={row.original.status} />
         ),
         sortingFn: (a, b) =>
           QUOTE_STATUS.values.indexOf(a.original.status) - QUOTE_STATUS.values.indexOf(b.original.status),

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
 import { DialogScrollBody } from "@/components/ui/dialog";
@@ -150,9 +150,7 @@ function LeadTimeline({ lead }: { lead: LeadRecord }) {
         {activities.map((activity) => (
           <li key={activity.id} className="py-2.5 text-sm first:pt-0">
             <div className="flex items-center justify-between gap-2">
-              <Badge tone="neutral">
-                {LEAD_ACTIVITY.label(activity.kind)}
-              </Badge>
+              <VocabularyBadge vocabulary={LEAD_ACTIVITY} value={activity.kind} />
               <span className="text-xs tabular-nums text-muted-foreground">
                 {formatDate(activity.happenedAt, { dateStyle: "short", timeStyle: "medium" })}
               </span>

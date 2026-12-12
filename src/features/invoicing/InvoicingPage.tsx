@@ -10,7 +10,7 @@ import { InvoiceActionsMenu, type InvoiceAction } from "./InvoiceActionsMenu";
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { useDocumentActions } from "@/components/documents/DocumentActions";
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
@@ -285,9 +285,7 @@ const InvoicingPage = () => {
                 <Badge tone="danger">{t("Cancelled")}</Badge>
               ) : null}
               {invoice.documentKind === "delivery_note" ? (
-                <Badge tone={DELIVERY_STATUS.tone(invoice.deliveryDetails?.status ?? "issued")}>
-                  {DELIVERY_STATUS.label(invoice.deliveryDetails?.status ?? "issued")}
-                </Badge>
+                <VocabularyBadge vocabulary={DELIVERY_STATUS} value={invoice.deliveryDetails?.status ?? "issued"} />
               ) : null}
             </span>
           );

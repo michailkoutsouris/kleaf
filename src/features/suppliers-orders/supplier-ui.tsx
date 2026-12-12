@@ -1,6 +1,6 @@
 import { FactoryIcon, HandshakeIcon, ShoppingBagIcon, StorefrontIcon, TruckIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCountryDisplayName } from "@/shared/country";
 import type { InventorySupplier, InventorySupplierType } from "./suppliers-storage";
@@ -28,9 +28,7 @@ interface SupplierTypeBadgeProps {
 
 function SupplierTypeBadge({ type, className }: SupplierTypeBadgeProps) {
   return (
-    <Badge icon={SUPPLIER_TYPE.icon(type)} tone="neutral" className={cn("cursor-default", className)}>
-      {SUPPLIER_TYPE.label(type)}
-    </Badge>
+    <VocabularyBadge vocabulary={SUPPLIER_TYPE} value={type} className={cn("cursor-default", className)} />
   );
 }
 

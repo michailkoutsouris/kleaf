@@ -7,7 +7,7 @@ import { isEnumValue } from "@/shared/vocabulary";
 import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import {
@@ -266,9 +266,7 @@ const ProductsServicesPage = () => {
         id: "type",
         accessorKey: "itemType",
         cell: ({ row }) => (
-          <Badge tone="neutral" icon={null}>
-            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
-          </Badge>
+          <VocabularyBadge vocabulary={CATALOG_ITEM_TYPE} value={row.original.itemType} />
         ),
         enableSorting: false,
         meta: { label: t("Type") },
@@ -350,9 +348,7 @@ const ProductsServicesPage = () => {
         id: "type",
         accessorFn: (item) => item.itemType,
         cell: ({ row }) => (
-          <Badge tone="neutral" icon={null}>
-            {CATALOG_ITEM_TYPE.label(row.original.itemType)}
-          </Badge>
+          <VocabularyBadge vocabulary={CATALOG_ITEM_TYPE} value={row.original.itemType} />
         ),
         filterFn: arrIncludesExact,
         meta: {

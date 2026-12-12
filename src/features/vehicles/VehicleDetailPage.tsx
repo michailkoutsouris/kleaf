@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 
 import { pageState, ServicePageShell } from "@/components/ServicePageShell";
-import { Badge } from "@/components/ui/badge";
+import { VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DotGrid } from "@/components/ui/metric-charts";
@@ -159,9 +159,7 @@ const VehicleDetailPage = () => {
         }
         title={headline}
         badge={
-          <Badge tone="neutral" icon={null}>
-              {VEHICLE_OWNERSHIP.label(vehicle.ownership)}
-            </Badge>
+          <VocabularyBadge vocabulary={VEHICLE_OWNERSHIP} value={vehicle.ownership} />
         }
         description={
           <DetailFacts
