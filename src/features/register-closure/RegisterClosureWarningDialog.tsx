@@ -8,7 +8,7 @@ import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { RECORD_DATE, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { WarningIcon, PencilIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
 
 interface RegisterClosureWarningDialogProps {
@@ -137,11 +137,7 @@ const RegisterClosureWarningDialog = ({
         ) : null}
       </div>
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
+      <FormDialogFooter cancel="Close">
         {onEdit ? (
           <Button
             type="submit"

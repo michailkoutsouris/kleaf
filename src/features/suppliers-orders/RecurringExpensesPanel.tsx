@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { useSupplierPicker } from "./supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -356,12 +356,8 @@ export default function RecurringExpensesPanel({
             placeholder={t("No supplier")}
           />
         </FieldRow>
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button type="submit" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
+        <FormDialogFooter cancel="Cancel" busy={saving}>
+          <Button type="submit" onClick={handleSave} loading={saving}>
             {editing ? <FloppyDiskIcon /> : <PlusIcon />}
             {editing ? t("Update recurring expense") : t("Add recurring expense")}
           </Button>

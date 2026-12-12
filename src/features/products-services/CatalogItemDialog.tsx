@@ -22,7 +22,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { NACE_SECTOR } from "./naceSectors";
-import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import ProductComponentsManager from "./ProductComponentsManager";
 import CatalogManualTemplateFields, {
@@ -459,16 +459,7 @@ const CatalogItemDialog = ({
           maxLength={MAX.notes}
         />
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           <Button
             type="submit"
             onClick={handleSubmit}

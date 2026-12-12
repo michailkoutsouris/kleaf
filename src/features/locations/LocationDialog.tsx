@@ -3,7 +3,7 @@ import { useState, type FormEvent, useId } from "react";
 import { AddressFields } from "@/components/ui/address-fields";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
-import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -242,11 +242,7 @@ export function LocationDialog({
           rows={3}
         />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button onClick={submit} type="submit" loading={busy}>
             {location ? <FloppyDiskIcon /> : <PlusIcon />}
             {location ? t("Save changes") : t("Create location")}

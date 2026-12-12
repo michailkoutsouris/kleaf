@@ -17,7 +17,7 @@ import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible
 import { Field, FieldLabel, FieldSection } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, CopyIcon, DownloadIcon, LinkIcon, PauseCircleIcon, PlusIcon, RobotIcon, TrashIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsEmptyState, SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -386,11 +386,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
           {t("History shows what the agent does as MCP: {{name}}. The grant lasts until you revoke it.", { name: agentName.trim() || t("Agent name") })}
         </p>
       </div>
-      <FormDialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={() => void create()} disabled={!agentName.trim()} loading={busy}>
           <PlusIcon />
           {t("Create grant")}

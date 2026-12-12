@@ -12,7 +12,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { isActiveStaff, useStaffPicker } from "./staff-picker";
 import { Input, NumberInput } from "@/components/ui/input";
-import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { SectionHeader } from "@/components/ui/section-header";
 import { SettingsPanel } from "@/components/ui/settings-panel";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -307,11 +307,7 @@ export function ShiftsSection({
                 />
               </Field>
             </div>
-            <FormDialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialog(null)} disabled={busy}>
-                <XIcon />
-                {t("Cancel")}
-              </Button>
+            <FormDialogFooter cancel="Cancel" busy={busy}>
               <Button type="submit" onClick={() => void onSave()} loading={busy}>
                 {dialog.id ? <FloppyDiskIcon /> : <PlusIcon />}
                 {dialog.id ? t("Update shift") : t("Add shift")}

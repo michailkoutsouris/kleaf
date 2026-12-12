@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
-import { SignOutIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { SignOutIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -311,19 +311,7 @@ export function CheckInLogTab({
             </FieldRow>
           </FieldSection>
           <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDialogOpen(false);
-                form.reset();
-              }}
-              disabled={busy}
-            >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
+          <FormDialogFooter cancel="Cancel" busy={busy}>
             <Button onClick={submitManualEntry} type="submit" loading={busy}>
               <PlusIcon />
               {t("Check in a vehicle")}

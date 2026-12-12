@@ -2,7 +2,7 @@ import { useMemo, useState, useCallback } from "react";
 import { modulePath, useLinkedRecord } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
-import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CalendarCheckIcon, CheckIcon, DownloadIcon, CoinsIcon, EyeIcon, FileTextIcon, InvoiceIcon, ReceiptIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -548,19 +548,15 @@ const InvoicingPage = () => {
             allowDismiss
           >
             <DocumentSheet document={printed(previewInvoice)} className="kleaf-frame shrink-0" />
-            <FormDialogFooter>
-              {/* The document's wording follows its language: changed here, where the result shows. */}
-              <div className="mr-auto w-40">
-                <DocumentLanguageSelect value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language} onChange={(value) => void handleLanguageChange(previewInvoice, value)} aria-label={t("Invoice language")} disabled={languageUpdatingId === previewInvoice.publicId} />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setPreviewInvoice(null)}
-              >
-                <XIcon />
-                {t("Close")}
-              </Button>
+            <FormDialogFooter
+              // The document's wording follows its language: changed here, where the result shows.
+              leading={
+                <div className="mr-auto w-40">
+                  <DocumentLanguageSelect value={languageOverrides[previewInvoice.publicId] ?? previewInvoice.language} onChange={(value) => void handleLanguageChange(previewInvoice, value)} aria-label={t("Invoice language")} disabled={languageUpdatingId === previewInvoice.publicId} />
+                </div>
+              }
+              cancel="Close"
+            >
               <Button
                 type="submit"
                 onClick={() => void documents.savePdf(printed(previewInvoice))}

@@ -6,10 +6,9 @@ import { eventStatusVocabulary, sourceTitle } from "./calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Badge, VocabularyBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DialogClose } from "@/components/ui/dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FactList, type Fact } from "@/components/ui/page-header";
-import { PencilSimpleLineIcon, LinkIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PencilSimpleLineIcon, LinkIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from "./calendar-events";
@@ -113,24 +112,17 @@ export function CalendarEventDetailDialog({
           </div>
         ) : null}
 
-        <FormDialogFooter>
-          {canModifyCustomEvent ? (
-            <Button
-              type="button"
-              variant="danger"
-              className="mr-auto"
-              onClick={() => setConfirming(true)}
-            >
-              <TrashIcon />
-              {t("Delete")}
-            </Button>
-          ) : null}
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <XIcon />
-              {t("Close")}
-            </Button>
-          </DialogClose>
+        <FormDialogFooter
+          leading={
+            canModifyCustomEvent ? (
+              <Button type="button" variant="danger" className="mr-auto" onClick={() => setConfirming(true)}>
+                <TrashIcon />
+                {t("Delete")}
+              </Button>
+            ) : null
+          }
+          cancel="Close"
+        >
           {event?.link ? (
             <Button asChild variant={canModifyCustomEvent ? "outline" : "default"}>
               <Link to={eventRoute(event)!}>

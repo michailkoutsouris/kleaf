@@ -1,6 +1,4 @@
 import { purchaseVolume, SupplierOrdersTable } from "./SupplierOrdersTable";
-import { Button } from "@/components/ui/button";
-import { XIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -53,12 +51,7 @@ function SupplierOrderHistoryDialog({
         ) : null}
         <SupplierOrdersTable orders={orders} supplierCurrency={supplier?.currency} />
       </div>
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }

@@ -3,12 +3,11 @@ import { useMemo, useState, type FormEvent, useId } from "react";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
-import { DialogClose } from "@/components/ui/dialog";
 import { ColorInput } from "@/components/ui/color-input";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PencilSimpleLineIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { EmptyState } from "@/components/ui/state";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -85,13 +84,7 @@ export function LocalCalendarsDialog({
             ))}
           </InsetList>
         )}
-        <FormDialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              <XIcon />
-              {t("Close")}
-            </Button>
-          </DialogClose>
+        <FormDialogFooter cancel="Close">
           <Button type="submit" onClick={() => setEditing("new")}>
             <PlusIcon />
             {t("Add calendar")}
@@ -199,11 +192,7 @@ export function CalendarFormDialog({
             <Switch id={`${uid}-local-calendar-visible`} checked={defaultVisible} onCheckedChange={setDefaultVisible} />
           </FieldToggle>
         </div>
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button onClick={submit} type="submit" loading={busy}>
             {calendar ? <FloppyDiskIcon /> : <PlusIcon />}
             {calendar ? t("Save") : t("Add calendar")}

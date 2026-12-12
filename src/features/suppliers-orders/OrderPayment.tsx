@@ -8,7 +8,7 @@ import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
-import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -226,11 +226,7 @@ function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDia
             />
           </Field>
         </div>
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button onClick={submit} type="submit" loading={busy}>
             <FloppyDiskIcon />
             {t("Save changes")}

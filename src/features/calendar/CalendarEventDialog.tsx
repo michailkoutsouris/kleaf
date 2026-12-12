@@ -15,7 +15,7 @@ import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, use
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { CalendarIcon, PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CalendarIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import {
   Select,
   SelectContent,
@@ -363,12 +363,8 @@ export function CalendarEventDialog({
           </Field>
         </FieldSection>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button type="submit" onClick={() => void handleSubmit()} loading={isSaving} loadingLabel={t("Saving…")}>
+        <FormDialogFooter cancel="Cancel" busy={isSaving}>
+          <Button type="submit" onClick={() => void handleSubmit()} loading={isSaving}>
             {event ? <FloppyDiskIcon /> : <PlusIcon />}
             {event ? t("Update Event") : t("Add Event")}
           </Button>

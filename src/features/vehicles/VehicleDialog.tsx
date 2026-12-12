@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -543,11 +543,7 @@ const VehicleDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={submitting}>
           <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Vehicle") : t("Add Vehicle")}

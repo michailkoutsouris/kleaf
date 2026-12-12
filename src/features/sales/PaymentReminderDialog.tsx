@@ -6,10 +6,8 @@ import { useState } from "react";
 
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { XIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { getLanguage, t } from "@/lib/i18n";
 import type { Language } from "@/shared/i18n-core";
@@ -41,12 +39,7 @@ export function PaymentReminderDialog({ customer, onClose }: { customer: { id: s
         </div>
         {reminder ? <DocumentActions label={t("Payment reminder")} document={reminderDocument(reminder)} /> : null}
       </div>
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }

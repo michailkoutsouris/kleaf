@@ -2,7 +2,7 @@ import { useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, useFormFill } from "@/components/ui/field";
-import { FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { FactList } from "@/components/ui/page-header";
@@ -82,12 +82,8 @@ export function SaveReportDialog({
         {/* What the saved report will hold. */}
         <FactList items={summary} />
         </div>
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button onClick={submit} type="submit" loading={saving} loadingLabel={t("Saving…")}>
+        <FormDialogFooter cancel="Cancel" busy={saving}>
+          <Button onClick={submit} type="submit" loading={saving}>
             <FloppyDiskIcon />
             {isEditing ? t("Update report") : t("Save report")}
           </Button>

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { CUSTOMER_TYPE } from "./customer-ui";
 import { Switch } from "@/components/ui/switch";
-import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomer, updateCustomer, type Customer } from "./customers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -380,18 +380,9 @@ const CustomerDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* While it saves the button keeps its label and width; only its icon turns into the spinner. */}
-          <Button onClick={handleSubmit} type="submit" loading={isSubmitting} loadingLabel={t("Saving…")}>
+          <Button onClick={handleSubmit} type="submit" loading={isSubmitting}>
             {customer ? <FloppyDiskIcon /> : <PlusIcon />}
             {customer ? t("Update Customer") : t("Add Customer")}
           </Button>

@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job-titles";
@@ -416,11 +416,7 @@ const PersonnelDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           <Button type="submit" onClick={() => void handleSubmit()} loading={isSubmitting}>
             {personnel ? <FloppyDiskIcon /> : <PlusIcon />}
             {personnel ? t("Update Personnel") : t("Add Personnel")}

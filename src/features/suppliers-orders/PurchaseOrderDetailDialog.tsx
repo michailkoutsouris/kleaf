@@ -14,7 +14,7 @@ import {
 import { FactList } from "@/components/ui/page-header";
 import { DocumentTotals } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FlowArrowIcon, PackageIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { recordNote } from "@/lib/record-source";
@@ -129,11 +129,7 @@ export function PurchaseOrderDetailDialog({
         label={(change) => <PurchaseOrderStatusBadge status={String(change.after.status)} />}
       />
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
+      <FormDialogFooter cancel="Close">
         {actionOptions?.canReceive ? (
           <Button type="button" onClick={() => actionOptions.onReceive(view)}>
             <PackageIcon />

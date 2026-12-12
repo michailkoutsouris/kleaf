@@ -21,7 +21,7 @@ import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { WarningIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveRegisterClosure } from "./register-closures-storage";
 import {
   computeClosureWarnings,
@@ -482,11 +482,7 @@ const RegisterClosureDialog = ({
           ) : null}
         </NotesSection>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={loading}>
           <Button type="submit" onClick={() => void submit()} loading={loading} disabled={!date}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Register Closure") : t("Add Register Closure")}

@@ -1,5 +1,4 @@
 import { useCustomerSales } from "./customer-data";
-import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import type { Customer } from "./customers-storage";
 import { recordNote } from "@/lib/record-source";
@@ -14,7 +13,7 @@ import {
   DataTableDateText,
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
-import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ShoppingCartIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { useBusinessCurrency } from "@/context/BusinessContext";
@@ -27,12 +26,7 @@ export default function PurchaseHistoryDialog({ customer, onClose }: { customer:
   return (
     <FormDialogShell showsMoney open={customer !== null} onClose={onClose} size="3xl" title={t("Purchase History")} description={customer ? customerDisplayName(customer) : undefined}>
       {customer ? <PurchaseHistory customerId={customer.id} /> : null}
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }

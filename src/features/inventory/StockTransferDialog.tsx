@@ -5,7 +5,7 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "./StockFigures";
-import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ArrowsLeftRightIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -191,11 +191,7 @@ const StockTransferDialog = ({
         <NotesSection value={notes} onChange={setNotes} />
       </div>
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={() => void submit()} loading={busy} disabled={qty > available}>
           <ArrowsLeftRightIcon />
           {t("Transfer stock")}

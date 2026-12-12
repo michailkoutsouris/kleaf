@@ -19,7 +19,7 @@ import {
 import { NumberInput } from "@/components/ui/input";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { MoneyInput } from "@/components/ui/money-input";
-import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { useBusinessCurrency } from "@/context/BusinessContext";
@@ -459,11 +459,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
         <NotesSection value={notes} onChange={setNotes} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button type="submit" onClick={() => void submit()} loading={busy}>
             {quote ? <FloppyDiskIcon /> : <PlusIcon />}
             {quote ? t("Save changes") : t("Create quote")}

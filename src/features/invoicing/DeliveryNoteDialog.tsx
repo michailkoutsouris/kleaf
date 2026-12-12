@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode, useId } from "react";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Field, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
-import { FileTextIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FileTextIcon } from "@/components/ui/phosphor-icons";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -161,11 +161,7 @@ export function DeliveryNoteDialog({
 
         <NotesSection value={notes} onChange={setNotes} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button onClick={submit} type="submit" loading={busy} disabled={!saleId}>
             <FileTextIcon />
             {t("Issue delivery note")}

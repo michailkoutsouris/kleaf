@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -293,11 +293,7 @@ const VehicleSalesListingDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={submitting}>
           <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Listing") : t("Add Listing")}

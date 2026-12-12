@@ -132,8 +132,8 @@ describe("CustomerDialog submit", () => {
     await user.click(screen.getByRole("button", { name: /add customer/i }));
 
     await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ fullName: "Instant Customer" })]));
-    // While it saves, the button names the pending action and takes no second click.
-    const saving = within(screen.getByRole("dialog")).getByRole("button", { name: "Saving…" });
+    // While it saves, the button keeps its label, shows the spinner and takes no second click.
+    const saving = within(screen.getByRole("dialog")).getByRole("button", { name: /add customer/i });
     expect(saving).toBeDisabled();
     expect(saving).toHaveAttribute("aria-busy", "true");
     expect(onClose).not.toHaveBeenCalled();

@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
-import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
@@ -457,12 +457,8 @@ const BookingDialog = ({
             </Field>
         </FieldSection>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button type="submit" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
+        <FormDialogFooter cancel="Cancel" busy={saving}>
+          <Button type="submit" onClick={() => void handleSave()} loading={saving}>
             {booking ? <FloppyDiskIcon /> : <PlusIcon />}
             {booking ? t("Update Booking") : t("Add Booking")}
           </Button>

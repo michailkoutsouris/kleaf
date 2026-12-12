@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, KeyIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
@@ -158,15 +158,6 @@ export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
   );
 }
 
-function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
-  return (
-    <Button variant="outline" onClick={onClose} disabled={busy}>
-      <XIcon />
-      {label}
-    </Button>
-  );
-}
-
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   const uid = useId();
   const form = useFormErrors<"next" | "repeated">();
@@ -243,8 +234,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
           error={errors.repeated}
         />
       </div>
-      <FormDialogFooter>
-        {cancelButton({ onClose, busy })}
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={() => void submit()} disabled={!current || !next} loading={busy}>
           <CheckIcon />
           {t("Change passphrase")}
@@ -300,8 +290,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
         size="md"
       >
         <PassphraseField id={`${uid}-recovery-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
-        <FormDialogFooter>
-          {cancelButton({ onClose, busy })}
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button type="submit" onClick={() => void issue()} disabled={!passphrase} loading={busy}>
             <KeyIcon />
             {t("Issue new recovery key")}
@@ -365,8 +354,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
           {warning}
           <PassphraseField id={`${uid}-reveal-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         </div>
-        <FormDialogFooter>
-          {cancelButton({ onClose, busy })}
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button type="submit" onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
             <EyeIcon />
             {t("Reveal key")}
@@ -389,9 +377,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
         </p>
         <SecretText>{`PRAGMA key = "${literal}";`}</SecretText>
       </div>
-      <FormDialogFooter>
-        {cancelButton({ onClose, label: t("Close") })}
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }
@@ -431,8 +417,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
         </p>
         <PassphraseField id={`${uid}-remember-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
       </div>
-      <FormDialogFooter>
-        {cancelButton({ onClose, busy })}
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
           <CheckIcon />
           {t("Turn on")}

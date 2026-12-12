@@ -33,7 +33,7 @@ import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
-import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { TrashIcon, SlidersHorizontalIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
 import { MODULES } from "@/lib/modules";
@@ -640,11 +640,7 @@ const CustomerSaleDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} placeholder={t("Optional notes visible in reports")} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={loading}>
           <Button type="submit" onClick={() => void handleSave()} loading={loading}>
             {sale ? <FloppyDiskIcon /> : <PlusIcon />}
             {sale ? t("Update Sale") : t("Add Sale")}

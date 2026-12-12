@@ -14,7 +14,7 @@ import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, u
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { InsetList, ListRow } from "@/components/ui/list";
-import { FloppyDiskIcon, TrashIcon, UsersThreeIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, TrashIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -320,17 +320,18 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
 
           <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-          <FormDialogFooter>
-            {closure ? (
-              <Button type="button" variant="danger" className="mr-auto" onClick={() => setDeleteOpen(true)}>
-                <TrashIcon />
-                {t("Delete")}
-              </Button>
-            ) : null}
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
+          <FormDialogFooter
+            leading={
+              closure ? (
+                <Button type="button" variant="danger" className="mr-auto" onClick={() => setDeleteOpen(true)}>
+                  <TrashIcon />
+                  {t("Delete")}
+                </Button>
+              ) : null
+            }
+            cancel="Cancel"
+            busy={submitting}
+          >
             <Button type="submit" onClick={() => void submit()} loading={submitting}>
               <FloppyDiskIcon />
               {t("Save")}

@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { formatUnitLabel } from "@/lib/unit-options";
-import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, SlidersHorizontalIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
@@ -639,11 +639,7 @@ const PurchaseOrderDialog = ({
         </div>
       )}
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-          <XIcon />
-          {isReadOnly ? t("Close") : t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel={isReadOnly ? "Close" : "Cancel"} busy={isLoading}>
         {!isReadOnly && (
           <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={isFetchingOrder || loadFailed}>
             {isEditing ? <FloppyDiskIcon /> : <PlusIcon />}

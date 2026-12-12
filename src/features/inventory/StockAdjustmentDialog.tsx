@@ -22,7 +22,7 @@ import { t } from "@/lib/i18n";
 import { parseSerials } from "./tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "./LotRows";
 import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
-import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { stockAdjustmentSchema } from "@/lib/validation";
 import { errorToast } from "@/lib/errors";
 import { STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
@@ -318,16 +318,7 @@ const StockAdjustmentDialog = ({
             </Field>
           </div>
 
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
+          <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
             <Button onClick={() => void submit()} type="submit" loading={isSubmitting} disabled={refusedNegative}>
               <CheckIcon />
               {t("Adjust Stock")}

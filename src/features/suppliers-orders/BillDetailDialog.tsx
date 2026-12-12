@@ -1,5 +1,4 @@
 import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "./OrderPayment";
-import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
@@ -10,7 +9,6 @@ import {
 } from "@/components/ui/form-dialog-shell";
 import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
-import { XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Bill } from "./purchase-orders-storage";
@@ -109,12 +107,7 @@ export function BillDetailDialog({
         }}
       />
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }

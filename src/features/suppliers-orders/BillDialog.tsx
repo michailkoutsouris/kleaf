@@ -13,7 +13,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -176,17 +176,8 @@ const BillDialog = ({ open, onClose, bill, suppliers }: BillDialogProps) => {
           ) : null}
         </FieldSection>
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={saving}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-          <Button type="submit" onClick={() => void handleSaveBill()} loading={saving} loadingLabel={t("Saving…")}>
+        <FormDialogFooter cancel="Cancel" busy={saving}>
+          <Button type="submit" onClick={() => void handleSaveBill()} loading={saving}>
             {bill ? <FloppyDiskIcon /> : <PlusIcon />}
             {bill ? t("Update Bill") : t("Add Bill")}
           </Button>

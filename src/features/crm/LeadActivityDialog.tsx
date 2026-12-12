@@ -6,7 +6,7 @@ import { DialogScrollBody } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { InsetList } from "@/components/ui/list";
-import { ClockIcon, PlusIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ClockIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { addLeadActivity, type LeadRecord } from "./crm-storage";
@@ -119,11 +119,7 @@ export function LeadActivityDialog({
           </Field>
         </div>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={busy}>
           <Button onClick={submit} type="submit" loading={busy} disabled={!happenedAt}>
             <PlusIcon />
             {t("Log activity")}
@@ -185,11 +181,7 @@ export function LeadTimelineDialog({ lead, onClose }: { lead: LeadRecord; onClos
       allowDismiss
     >
       <LeadTimeline lead={lead} />
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={() => onClose()}>
-          <XIcon />
-          {t("Close")}
-        </Button>
+      <FormDialogFooter cancel="Close">
       </FormDialogFooter>
     </FormDialogShell>
   );

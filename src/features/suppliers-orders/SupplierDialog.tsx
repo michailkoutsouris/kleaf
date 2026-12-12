@@ -25,7 +25,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
-import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -568,16 +568,7 @@ const SupplierDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-        <FormDialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
           {/* Its contacts are saved with it, so it waits for them to be read. */}
           <Button onClick={handleSubmit} type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
             {supplier ? <FloppyDiskIcon /> : <PlusIcon />}

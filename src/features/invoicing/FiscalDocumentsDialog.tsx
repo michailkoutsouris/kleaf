@@ -10,7 +10,7 @@ import { DataTableCodeText } from "@/components/ui/data-table-content";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -248,11 +248,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
           </FieldRow>
         </FieldSection>
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={editing ? stopEdit : onClose} disabled={busy}>
-            <XIcon />
-            {editing ? t("Cancel") : t("Close")}
-          </Button>
+        <FormDialogFooter cancel={editing ? "Cancel" : "Close"} onCancel={editing ? stopEdit : onClose} busy={busy}>
           <Button onClick={submit} type="submit" loading={busy}>
             {editing ? <FloppyDiskIcon /> : <PlusIcon />}
             {editing ? t("Save changes") : t("Record fiscal document")}

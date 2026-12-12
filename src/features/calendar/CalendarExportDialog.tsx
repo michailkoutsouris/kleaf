@@ -3,10 +3,9 @@ import { useMemo, useState, useId } from "react";
 import { sourceTitle } from "./calendar-shared";
 import { ColorDot } from "@/components/ui/color-dot";
 import { Button } from "@/components/ui/button";
-import { DialogClose } from "@/components/ui/dialog";
 import { FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { DownloadIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { DownloadIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 import type {
@@ -129,13 +128,7 @@ export function CalendarExportDialog({
         </FieldSection>
       </div>
 
-      <FormDialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            <XIcon />
-            {t("Cancel")}
-          </Button>
-        </DialogClose>
+      <FormDialogFooter cancel="Cancel">
         <Button type="submit" onClick={handleExport}>
           <DownloadIcon />
           {t("Export")}

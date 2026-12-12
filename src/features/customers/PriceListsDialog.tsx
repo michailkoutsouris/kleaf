@@ -13,7 +13,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
@@ -312,20 +312,15 @@ export function PriceListsDialog({
           </div>
         )}
         {/* Each button a direct child: the footer registers the editor's save as the one Enter presses. */}
-        <FormDialogFooter>
+        <FormDialogFooter cancel={editor ? undefined : "Close"}>
           {editor ? (
             <Button variant="outline" onClick={() => setEditor(null)} disabled={busy}>
               <ArrowLeftIcon />
               {t("Back")}
             </Button>
-          ) : (
-            <Button variant="outline" onClick={onClose}>
-              <XIcon />
-              {t("Close")}
-            </Button>
-          )}
+          ) : null}
           {editor ? (
-            <Button type="submit" onClick={onSave} disabled={busy || !editorValid}>
+            <Button type="submit" onClick={onSave} loading={busy} disabled={!editorValid}>
               {editor.id ? <FloppyDiskIcon /> : <PlusIcon />}
               {editor.id ? t("Update price list") : t("Create price list")}
             </Button>

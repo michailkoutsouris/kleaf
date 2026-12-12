@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { PasswordInput } from "@/components/ui/password-input";
-import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { EyeIcon, EyeSlashIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { errorToast } from "@/lib/errors";
 import { succeeded, type KleafDesktop } from "@/shared/desktop-contract";
@@ -88,11 +88,7 @@ function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => voi
           onChange={(event) => setPassphrase(event.target.value)}
         />
       </Field>
-      <FormDialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
           <EyeIcon />
           {t("Show amounts")}

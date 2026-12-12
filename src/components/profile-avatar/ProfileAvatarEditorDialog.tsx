@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
-import { ImageBrokenIcon, ImageSquareIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ImageBrokenIcon, ImageSquareIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldHint, FieldLabel } from "@/components/ui/field";
@@ -348,20 +348,11 @@ export function ProfileAvatarEditorDialog({
         ) : null}
       </div>
 
-      <FormDialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          disabled={isSaving}
-        >
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel="Cancel" busy={isSaving}>
         <Button
           type="submit"
           onClick={handleSave}
-          loading={isSaving} loadingLabel={t("Saving…")}
+          loading={isSaving}
           disabled={!source || isLoadingSource}
         >
           <ImageSquareIcon />

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { MagnifyingGlassIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -221,12 +221,7 @@ export function TrackingDialog({
           </div>
         )}
       </div>
-      <FormDialogFooter>
-        <Button variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }

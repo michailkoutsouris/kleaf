@@ -11,7 +11,7 @@ import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { PlusIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
@@ -423,11 +423,7 @@ export default function AppointmentDialog({ open, onClose, appointment, services
           </FieldSection>
         ) : null}
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={submitting}>
           <Button type="submit" onClick={() => void submit()} loading={submitting}>
             {appointment ? <FloppyDiskIcon /> : <PlusIcon />}
             {appointment ? t("Update Appointment") : t("Add Appointment")}

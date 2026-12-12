@@ -8,7 +8,7 @@ import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection } f
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { FloppyDiskIcon, PlusIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FloppyDiskIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { saveLead, type LeadRecord } from "./crm-storage";
@@ -280,29 +280,19 @@ export function LeadDialog({
           maxLength={MAX.notes}
         />
 
-        <FormDialogFooter>
-          {/* Deleting is set apart at the leading edge, and always asks first. */}
-          {values.id ? (
-            <Button
-              type="button"
-              variant="danger"
-              className="mr-auto"
-              disabled={busy}
-              onClick={() => lead && onDelete(lead)}
-            >
-              <TrashIcon />
-              {t("Delete lead")}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={busy}
-          >
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter
+          // Deleting is set apart at the leading edge, and always asks first.
+          leading={
+            values.id ? (
+              <Button type="button" variant="danger" className="mr-auto" disabled={busy} onClick={() => lead && onDelete(lead)}>
+                <TrashIcon />
+                {t("Delete lead")}
+              </Button>
+            ) : null
+          }
+          cancel="Cancel"
+          busy={busy}
+        >
           <Button onClick={onSave} type="submit" loading={busy}>
             {values.id ? <FloppyDiskIcon /> : <PlusIcon />}
             {values.id ? t("Update lead") : t("Create lead")}

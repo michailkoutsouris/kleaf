@@ -16,13 +16,18 @@ import {
 } from "@/components/ui/dialog";
 import { DialogPaneContext, useDialogPane } from "@/components/ui/dialog-keys";
 import { DialogSidecarHost, SidecarLayoutReset, useInSidecarLayout, type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Button } from "@/components/ui/button";
 import { FieldRegistryContext, type FieldRegistry } from "@/components/ui/field";
+import { XIcon } from "@/components/ui/phosphor-icons";
 import { Separator } from "@/components/ui/separator";
 import { noteDiscreetModeBlocked } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const ConfirmationDialogContext = React.createContext(false);
+/** The dialog's onClose, for its footer's Cancel/Close button. */
+const DialogCloseContext = React.createContext<(() => void) | null>(null);
 
 interface FormDialogShellProps {
   open: boolean;
@@ -123,24 +128,26 @@ const Shell = (props: ShellProps) => {
 
   const inner = useFrozenWhileClosing(
     <ConfirmationDialogContext.Provider value={confirmation}>
-      <FieldRegistryContext.Provider value={fields ?? null}>
-        {title ? (
-          <>
-            <DialogHeader className={headerClassName}>
-              <DialogTitle>{title}</DialogTitle>
-              {description ? <DialogDescription>{description}</DialogDescription> : null}
-            </DialogHeader>
-            <Separator className="flex-shrink-0" />
-          </>
-        ) : null}
-        {scrollBody ? (
-          <DialogScrollBody className={cn("flex min-h-0 flex-1 flex-col", bodyClassName)}>
-            {children}
-          </DialogScrollBody>
-        ) : (
-          <div className={cn("flex flex-col", bodyClassName)}>{children}</div>
-        )}
-      </FieldRegistryContext.Provider>
+      <DialogCloseContext.Provider value={onClose}>
+        <FieldRegistryContext.Provider value={fields ?? null}>
+          {title ? (
+            <>
+              <DialogHeader className={headerClassName}>
+                <DialogTitle>{title}</DialogTitle>
+                {description ? <DialogDescription>{description}</DialogDescription> : null}
+              </DialogHeader>
+              <Separator className="flex-shrink-0" />
+            </>
+          ) : null}
+          {scrollBody ? (
+            <DialogScrollBody className={cn("flex min-h-0 flex-1 flex-col", bodyClassName)}>
+              {children}
+            </DialogScrollBody>
+          ) : (
+            <div className={cn("flex flex-col", bodyClassName)}>{children}</div>
+          )}
+        </FieldRegistryContext.Provider>
+      </DialogCloseContext.Provider>
     </ConfirmationDialogContext.Provider>,
   );
 
@@ -210,18 +217,27 @@ type FooterChild = React.ReactElement<{
   ref?: React.Ref<HTMLButtonElement>;
 }>;
 
+interface FormDialogFooterProps extends HTMLAttributes<HTMLDivElement> {
+  /** The removing or stepping-back action at the leading edge (Delete, Back), before the dismiss button. */
+  leading?: ReactNode;
+  /** The dismiss button, first in the row: "Cancel" on a form, "Close" where there is nothing to save. */
+  cancel?: "Cancel" | "Close";
+  /** What the dismiss button runs: the dialog's onClose unless the footer belongs to a sub-view. */
+  onCancel?: () => void;
+  /** A save is running: the dismiss button waits for it. */
+  busy?: boolean;
+}
+
 /**
- * The dialog's actions: the primary one last, a removing one (Delete) leading.
- * The button with `type="submit"` is the one Enter presses; a hold-to-confirm
- * button owns its own Enter. A sibling after the body content, sticky over a
- * hairline so a long form's actions stay in reach while it scrolls.
+ * The dialog's actions: a removing one (Delete) in `leading`, then the dismiss
+ * button (`cancel`), the primary one last. The button with `type="submit"` is
+ * the one Enter presses; a hold-to-confirm button owns its own Enter. A
+ * sibling after the body content, sticky over a hairline so a long form's
+ * actions stay in reach while it scrolls.
  */
-const FormDialogFooter = ({
-  className,
-  children,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) => {
+const FormDialogFooter = ({ className, children, leading, cancel, onCancel, busy, ...props }: FormDialogFooterProps) => {
   const confirmation = React.useContext(ConfirmationDialogContext);
+  const close = React.useContext(DialogCloseContext);
   const pane = React.useContext(DialogPaneContext);
   const setSubmit = pane?.setSubmit;
   React.useEffect(() => () => setSubmit?.(null), [setSubmit]);
@@ -235,6 +251,13 @@ const FormDialogFooter = ({
       )}
       {...props}
     >
+      {leading}
+      {cancel ? (
+        <Button type="button" variant="outline" onClick={onCancel ?? close ?? undefined} disabled={busy}>
+          <XIcon />
+          {cancel === "Close" ? t("Close") : t("Cancel")}
+        </Button>
+      ) : null}
       {React.Children.map(children, (child) => {
         if (!React.isValidElement(child)) return child;
         const button = child as FooterChild;

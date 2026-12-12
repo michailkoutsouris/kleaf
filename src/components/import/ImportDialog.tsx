@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, useFieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
-import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, UploadIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { ArrowLeftIcon, ArrowRightIcon, EyeIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StepProgress } from "@/components/ui/steps";
@@ -325,12 +325,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
         ) : null}
       </div>
 
-      <FormDialogFooter>
-        {step > 1 ? back : null}
-        <Button variant="outline" onClick={close} disabled={busy}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter leading={step > 1 ? back : null} cancel="Cancel" busy={busy}>
         {step === 1 ? (
           <Button type="submit" onClick={leaveFileStep}>
             <ArrowRightIcon />

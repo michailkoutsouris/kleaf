@@ -16,7 +16,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import type { SidecarAction } from "@/components/ui/dialog-sidecar";
 import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill, type FieldRegistry } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { CheckIcon, EyeIcon, FloppyDiskIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { useBusiness } from "@/context/BusinessContext";
@@ -147,11 +147,7 @@ const InvoiceDraftDialog = ({
       {created ? (
         <>
           <DocumentSheet document={invoiceDocument(created)} className="kleaf-frame shrink-0" />
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              <XIcon />
-              {t("Close")}
-            </Button>
+          <FormDialogFooter cancel="Close">
             <Button type="submit" onClick={viewInvoice}>
               <EyeIcon />
               {t("View invoice")}
@@ -216,16 +212,11 @@ const InvoiceDraftDialog = ({
 
           <NotesSection value={notes} onChange={setNotes} />
 
-          <FormDialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={submitting !== null}>
-              <XIcon />
-              {t("Cancel")}
-            </Button>
+          <FormDialogFooter cancel="Cancel" busy={submitting !== null}>
             <Button
               type="button"
               variant="outline"
               loading={submitting === "draft"}
-              loadingLabel={t("Saving…")}
               disabled={submitting !== null}
               onClick={() => void submit(true)}
             >

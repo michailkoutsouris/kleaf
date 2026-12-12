@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FieldSection, useFormFill } from "@/components/ui/field";
-import { DownloadIcon, FileTextIcon, TableIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { DownloadIcon, FileTextIcon, TableIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
@@ -158,11 +158,7 @@ export function ExportReportsDialog({
         </div>
       )}
 
-      <FormDialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={busy}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
+      <FormDialogFooter cancel="Cancel" busy={busy}>
         <Button type="submit" onClick={runExport} loading={busy} disabled={noneSaved || chosen.length === 0}>
           <DownloadIcon />
           {t("Export")}

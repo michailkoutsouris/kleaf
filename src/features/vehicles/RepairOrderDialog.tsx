@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useId } from "react";
-import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, TrashIcon, FloppyDiskIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
 import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -803,11 +803,7 @@ const RepairOrderDialog = ({
 
         <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
-            <XIcon />
-            {t("Cancel")}
-          </Button>
+        <FormDialogFooter cancel="Cancel" busy={submitting}>
           <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
             {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
             {isEdit ? t("Update Repair Order") : t("Add Repair Order")}

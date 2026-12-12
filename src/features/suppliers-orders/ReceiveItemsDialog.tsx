@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircleIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { CheckCircleIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -362,17 +362,18 @@ const ReceiveItemsDialog = ({
         </div>
       )}
 
-      <FormDialogFooter>
-        {/* What the order becomes with this receipt, beside the action that makes it so. */}
-        {loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
-          <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
-            {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
-          </Badge>
-        ) : null}
-        <Button type="button" variant="outline" onClick={onClose} disabled={isLoading}>
-          <XIcon />
-          {allItemsFullyReceived ? t("Close") : t("Cancel")}
-        </Button>
+      <FormDialogFooter
+        // What the order becomes with this receipt, beside the action that makes it so.
+        leading={
+          loadState === "ready" && !allItemsFullyReceived && totalToReceive > 0 ? (
+            <Badge className="mr-auto" tone={willCompleteOrder ? "success" : "neutral"} icon={willCompleteOrder ? CheckCircleIcon : null}>
+              {willCompleteOrder ? t("Order Complete") : t("Partial Receipt")}
+            </Badge>
+          ) : null
+        }
+        cancel={allItemsFullyReceived ? "Close" : "Cancel"}
+        busy={isLoading}
+      >
         {!allItemsFullyReceived && (
           <Button type="submit" onClick={handleSubmit} loading={isLoading} disabled={loadState !== "ready" || totalToReceive === 0}>
             <CheckIcon />

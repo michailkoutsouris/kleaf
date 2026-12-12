@@ -11,7 +11,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
-import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
+import { CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
 
 interface StockCountDialogProps {
@@ -139,16 +139,7 @@ const StockCountDialog = ({
             <NotesSection value={notes} onChange={setNotes} />
           </div>
 
-          <FormDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={isSubmitting}
-            >
-              <XIcon />
-              {t("Cancel")}
-            </Button>
+          <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
             <Button onClick={onSubmit} type="submit" loading={isSubmitting} disabled={isInvalid}>
               <CheckIcon />
               {t("Reconcile Count")}

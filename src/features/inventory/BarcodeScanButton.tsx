@@ -5,7 +5,7 @@ import {
   FormDialogFooter,
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
-import { BarcodeIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { BarcodeIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
@@ -224,12 +224,7 @@ const BarcodeScannerDialog = ({
         )}
       </div>
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Cancel")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Cancel" />
     </FormDialogShell>
   );
 };

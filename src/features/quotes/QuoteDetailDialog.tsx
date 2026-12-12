@@ -7,7 +7,6 @@ import { quoteLifecycle } from "./QuoteActionsMenu";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { noticeText } from "@/shared/business-documents";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FieldSection } from "@/components/ui/field";
@@ -15,7 +14,7 @@ import { DocumentTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FlowArrowIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { FlowArrowIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -81,12 +80,7 @@ export function QuoteDetailDialog({
     return (
       <FormDialogShell open={open} onClose={onClose} showsMoney size="3xl" allowDismiss>
         <LinesSkeleton count={3} />
-        <FormDialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            <XIcon />
-            {t("Close")}
-          </Button>
-        </FormDialogFooter>
+        <FormDialogFooter cancel="Close" />
       </FormDialogShell>
     );
   }
@@ -195,12 +189,7 @@ export function QuoteDetailDialog({
         ) : null}
       </div>
 
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          <XIcon />
-          {t("Close")}
-        </Button>
-      </FormDialogFooter>
+      <FormDialogFooter cancel="Close" />
     </FormDialogShell>
   );
 }
