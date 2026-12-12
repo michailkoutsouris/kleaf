@@ -82,23 +82,28 @@ export type WindowCommand = (typeof WINDOW_COMMANDS)[number];
  * aria-keyshortcuts where the shown key differs.
  */
 export const MENU_COMMANDS = [
-  { id: "new-window", label: "New Window", accelerator: "CmdOrCtrl+N" },
-  { id: "open-business-file", label: "Open Business File…", accelerator: "CmdOrCtrl+O" },
-  { id: "lock", label: "Lock", accelerator: "CmdOrCtrl+L", separated: true },
-  { id: "zoom-in", role: "zoomIn", label: "Zoom In", accelerator: "CmdOrCtrl+Plus", aria: "Control+Shift+=", separated: true },
-  { id: "zoom-out", role: "zoomOut", label: "Zoom Out", accelerator: "CmdOrCtrl+-" },
-  { id: "reset-zoom", role: "resetZoom", label: "Actual Size", accelerator: "CmdOrCtrl+0" },
-  { id: "toggle-full-screen", role: "togglefullscreen", label: "Toggle Full Screen", accelerator: "F11" },
-  { id: "quit", role: "quit", label: "Quit", accelerator: "CmdOrCtrl+Q", separated: true },
+  { id: "new-window", menu: "File", label: "New Window", accelerator: "CmdOrCtrl+N" },
+  { id: "open-business-file", menu: "File", label: "Open Business File…", accelerator: "CmdOrCtrl+O" },
+  { id: "lock", menu: "File", label: "Lock", accelerator: "CmdOrCtrl+L", separated: true },
+  { id: "quit", menu: "File", role: "quit", label: "Quit", accelerator: "CmdOrCtrl+Q", separated: true },
+  { id: "reset-zoom", menu: "View", role: "resetZoom", label: "Actual Size", accelerator: "CmdOrCtrl+0" },
+  { id: "zoom-in", menu: "View", role: "zoomIn", label: "Zoom In", accelerator: "CmdOrCtrl+Plus", aria: "Control+Shift+=" },
+  { id: "zoom-out", menu: "View", role: "zoomOut", label: "Zoom Out", accelerator: "CmdOrCtrl+-" },
+  { id: "toggle-full-screen", menu: "View", role: "togglefullscreen", label: "Toggle Full Screen", accelerator: "F11", separated: true },
 ] as const satisfies readonly {
   id: string;
+  /** The native submenu it sits in (its label is a translation key); the list is in menu order. */
+  menu: "File" | "View";
   label: string;
   accelerator: string;
   role?: string;
   aria?: string;
+  /** A separator goes before it within its menu. */
   separated?: boolean;
 }[];
 export type MenuCommand = (typeof MENU_COMMANDS)[number]["id"];
+/** The commands the app runs itself; the others are Electron roles. */
+export type AppMenuCommand = Exclude<(typeof MENU_COMMANDS)[number], { role: string }>["id"];
 
 /**
  * A menu command's shortcut as aria-keyshortcuts spells it: "Control+L" on

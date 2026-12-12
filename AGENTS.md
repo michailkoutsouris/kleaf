@@ -1518,8 +1518,10 @@ client is unchanged. The desktop and dev HTTP adapters share one route,
   the title bar height, traffic lights and window size in
   `src/shared/shell-chrome.ts`, which the window emits as CSS variables
   (`applyShellChrome`) and main reads directly. The menu's commands (id,
-  translated label, accelerator) are `MENU_COMMANDS` in the contract; the
-  menu, the window's menu button and aria shortcuts are built from it.
+  native submenu, translated label, accelerator, separators) are
+  `MENU_COMMANDS` in the contract, in the native menus' order; the native menu
+  (adding only OS roles), the window's menu button and aria shortcuts are
+  built from it, and the commands the app runs itself are `AppMenuCommand`.
 - electron-updater internals the app patches are reached only in
   `desktop/updater.ts`, and the electron, electron-builder, electron-updater
   and @electron/fuses versions are pinned exactly: `desktop/updater.test.ts`

@@ -68,11 +68,13 @@ export const WindowControls = desktopOnly(function WindowControls({ api }: Deskt
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={4} className="min-w-[11rem]">
-          {MENU_COMMANDS.map(({ id, label, ...command }) => {
+          {MENU_COMMANDS.map(({ id, label, ...command }, index) => {
             const Icon = ICONS[id];
+            // The native menus' order and separators, with one more where the View menu starts.
+            const separated = "separated" in command || (index > 0 && MENU_COMMANDS[index - 1].menu !== command.menu);
             return (
               <Fragment key={id}>
-                {"separated" in command ? <DropdownMenuSeparator /> : null}
+                {separated ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuItem aria-keyshortcuts={ariaShortcut(id)} onClick={() => void api.menuCommand(id)}>
                   <Icon className="size-4" />
                   {t(label)}

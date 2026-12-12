@@ -5,7 +5,7 @@ import { BrowserWindow, Menu, shell, type IpcMainEvent, type IpcMainInvokeEvent,
 import { join } from "node:path";
 
 import { NEW_ISSUE_URL } from "../src/lib/project-links";
-import { desktopChannel, MENU_COMMANDS, type DesktopEvents, type MenuCommand, type WindowControls } from "../src/shared/desktop-contract";
+import { desktopChannel, MENU_COMMANDS, type AppMenuCommand, type DesktopEvents, type WindowControls } from "../src/shared/desktop-contract";
 import type { Translate } from "../src/shared/i18n-core";
 import { WINDOW_SIZE } from "../src/shared/shell-chrome";
 import { APP_NAME, APP_ORIGIN, BUILD } from "./layout.mjs";
@@ -105,47 +105,34 @@ export function buildMenu({
   platform: NodeJS.Platform;
   t: Translate;
   /** The app's own commands; the others are Electron roles. */
-  run: Record<Exclude<MenuCommand, "quit" | "zoom-in" | "zoom-out" | "reset-zoom" | "toggle-full-screen">, () => void>;
+  run: Record<AppMenuCommand, () => void>;
 }) {
   const isMac = platform === "darwin";
-  const item = (id: MenuCommand): MenuItemConstructorOptions => {
-    const command = MENU_COMMANDS.find((entry) => entry.id === id)!;
-    const role = "role" in command ? command.role : undefined;
-    return {
-      id,
-      label: t(command.label),
-      ...(role ? { role } : { click: run[id as keyof typeof run] }),
-      ...(!role || !isMac ? { accelerator: command.accelerator } : {}),
-    };
-  };
+  const items = (menu: (typeof MENU_COMMANDS)[number]["menu"]): MenuItemConstructorOptions[] =>
+    MENU_COMMANDS.filter((command) => command.menu === menu).flatMap((command): MenuItemConstructorOptions[] => {
+      const separator = "separated" in command ? [{ type: "separator" as const }] : [];
+      // macOS quits from the app menu, so its File menu ends in Close.
+      if (isMac && command.id === "quit") return [...separator, { role: "close" }];
+      const role = "role" in command ? command.role : undefined;
+      return [
+        ...separator,
+        {
+          id: command.id,
+          label: t(command.label),
+          ...(role ? { role } : { click: run[command.id as AppMenuCommand] }),
+          // On macOS a role keeps the system's own shortcut.
+          ...(!role || !isMac ? { accelerator: command.accelerator } : {}),
+        },
+      ];
+    });
   return Menu.buildFromTemplate([
     ...(isMac ? [{ role: "appMenu" as const }] : []),
-    {
-      label: t("File"),
-      submenu: [
-        item("new-window"),
-        item("open-business-file"),
-        { type: "separator" },
-        item("lock"),
-        { type: "separator" },
-        isMac ? { role: "close" as const } : item("quit"),
-      ],
-    },
+    { label: t("File"), submenu: items("File") },
     { role: "editMenu" },
     {
       // The view menu's own items, with ids so the app's menu button can run them.
       label: t("View"),
-      submenu: [
-        { role: "reload" },
-        { role: "forceReload" },
-        { role: "toggleDevTools" },
-        { type: "separator" },
-        item("reset-zoom"),
-        item("zoom-in"),
-        item("zoom-out"),
-        { type: "separator" },
-        item("toggle-full-screen"),
-      ],
+      submenu: [{ role: "reload" }, { role: "forceReload" }, { role: "toggleDevTools" }, { type: "separator" }, ...items("View")],
     },
     { role: "windowMenu" },
   ]);
