@@ -44,6 +44,15 @@ export const compactTick = (value: number | string, currency?: string | null) =>
     maximumFractionDigits: 1,
   }).format(Number(value) || 0);
 
+/**
+ * The one axis and bar recipe of a cartesian chart (ValueLineBarChart, the
+ * report builder): spread these into recharts' XAxis, YAxis and Bar, never
+ * per-chart numbers.
+ */
+export const CHART_X_AXIS = { tickLine: false, axisLine: false, tickMargin: 8, minTickGap: 16 } as const;
+export const CHART_Y_AXIS = { tickLine: false, axisLine: false, width: 56 } as const;
+export const CHART_BAR = { radius: [3, 3, 0, 0] as [number, number, number, number], maxBarSize: 48 };
+
 export type ChartConfig = {
   [k in string]: {
     label?: React.ReactNode;
@@ -147,7 +156,8 @@ const ChartTooltipContent = React.forwardRef<
       indicator?: "line" | "dot" | "dashed";
       nameKey?: string;
       labelKey?: string;
-      valueFormatter?: (value: number | string) => string;
+      /** A value as the tooltip shows it; `item` is its point (its row in `payload`). */
+      valueFormatter?: (value: number | string, item: { payload?: unknown }) => string;
     }
 >(
   (
@@ -281,7 +291,7 @@ const ChartTooltipContent = React.forwardRef<
                           {typeof item.value === "number" ||
                           typeof item.value === "string"
                             ? valueFormatter
-                              ? valueFormatter(item.value)
+                              ? valueFormatter(item.value, item)
                               : typeof item.value === "number"
                                 ? formatNumber(item.value)
                                 : item.value

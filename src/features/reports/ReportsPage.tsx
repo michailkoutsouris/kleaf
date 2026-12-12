@@ -26,7 +26,10 @@ import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   CHART_COLOR,
+  CHART_BAR,
   CHART_HEIGHT,
+  CHART_X_AXIS,
+  CHART_Y_AXIS,
   ChartSkeleton,
   ChartContainer,
   compactTick,
@@ -61,7 +64,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { businessToday, formatNumber, useDisplayMemo, weekStartsOn } from "@/lib/formats";
+import { businessToday, formatNumber, hiddenAmount, useDiscreet, useDisplayMemo, weekStartsOn } from "@/lib/formats";
 import { DATE_PERIODS } from "@/lib/date-periods";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
@@ -188,16 +191,27 @@ function ReportChart({
   valueLabel,
   groupLabel,
   fmt,
+  money,
 }: {
   chartType: ReportChartType;
   result: ReportResult;
   valueLabel: string;
   groupLabel: string;
   fmt: (v: number, currency: string | null) => string;
+  /** The metric is an amount: its axis and tooltip take a currency and hide in discreet mode. */
+  money: boolean;
 }) {
   // Charts draw at once for a person who asked for less motion.
   const animate = !useReducedMotion();
-  const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count }));
+  const discreet = useDiscreet();
+  const data = result.rows.map((r) => ({ label: r.label, value: r.value, count: r.count, currency: r.currency }));
+  // Each point in its own currency, as the table shows it; discreet mode hides amounts (formatMoney).
+  const tooltipValue = (value: number | string, item: { payload?: unknown }) =>
+    fmt(Number(value), (item.payload as { currency?: string | null } | undefined)?.currency ?? null);
+  // The axis names a currency only when every row has the same one.
+  const currencies = new Set(result.rows.map((r) => r.currency));
+  const axisCurrency = money && currencies.size === 1 ? [...currencies][0] : null;
+  const tick = (value: number) => (money && !axisCurrency && discreet ? hiddenAmount() : compactTick(value, axisCurrency));
   const config: ChartConfig = { value: { label: valueLabel, color: CHART_COLOR.accent } };
 
   if (chartType === "table") {
@@ -228,7 +242,7 @@ function ReportChart({
     return (
       <ChartContainer config={config} className={cn("aspect-auto w-full", CHART_HEIGHT.large)}>
         <PieChart>
-          <ChartTooltip content={<ChartTooltipContent />} />
+          <ChartTooltip content={<ChartTooltipContent valueFormatter={tooltipValue} />} />
           <Pie
             data={slices}
             dataKey="value"
@@ -251,9 +265,9 @@ function ReportChart({
   const axes = (
     <>
       <CartesianGrid vertical={false} stroke={CHART_COLOR.grid} />
-      <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} />
-      <YAxis tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => compactTick(v)} />
-      <ChartTooltip content={<ChartTooltipContent />} />
+      <XAxis dataKey="label" {...CHART_X_AXIS} />
+      <YAxis {...CHART_Y_AXIS} tickFormatter={tick} />
+      <ChartTooltip content={<ChartTooltipContent valueFormatter={tooltipValue} />} />
     </>
   );
 
@@ -279,7 +293,7 @@ function ReportChart({
       ) : (
         <BarChart data={data} margin={{ left: 4, right: 12, top: 8 }}>
           {axes}
-          <Bar dataKey="value" fill="var(--color-value)" radius={[4, 4, 0, 0]} maxBarSize={72} isAnimationActive={animate} />
+          <Bar dataKey="value" fill="var(--color-value)" {...CHART_BAR} isAnimationActive={animate} />
         </BarChart>
       )}
     </ChartContainer>
@@ -621,7 +635,7 @@ export default function ReportsPage() {
                 ) : resultError && !result ? (
                   <ErrorState onRetry={() => void reloadResult()} />
                 ) : hasRows && result ? (
-                  <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} />
+                  <ReportChart chartType={state?.chartType ?? "bar"} result={result} valueLabel={valueLabel} groupLabel={groupLabel} fmt={fmt} money={isMoney} />
                 ) : (
                   <EmptyState
                     icon={<StaticModuleIcon module="reports" />}

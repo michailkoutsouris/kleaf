@@ -11,7 +11,10 @@ import {
 import { LabelValue } from "@/components/ui/label-value";
 import {
   CHART_COLOR,
+  CHART_BAR,
   CHART_HEIGHT,
+  CHART_X_AXIS,
+  CHART_Y_AXIS,
   type ChartConfig,
   ChartContainer,
   type ChartSize,
@@ -95,16 +98,9 @@ export function ValueLineBarChart({
           <ChartContainer config={chartConfig} className={cn("aspect-auto w-full", CHART_HEIGHT[size])}>
             <BarChart accessibilityLayer data={data} margin={{ top: 8, right: 8, left: formatAxis ? 0 : 8, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke={CHART_COLOR.grid} />
-              <XAxis
-                dataKey="label"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                minTickGap={16}
-                tickFormatter={formatLabel}
-              />
+              <XAxis dataKey="label" {...CHART_X_AXIS} tickFormatter={formatLabel} />
               {formatAxis ? (
-                <YAxis tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => formatAxis(v)} />
+                <YAxis {...CHART_Y_AXIS} tickFormatter={(v: number) => formatAxis(v)} />
               ) : null}
               <ChartTooltip
                 cursor={{ fill: CHART_COLOR.cursor }}
@@ -116,8 +112,7 @@ export function ValueLineBarChart({
               <Bar
                 dataKey="value"
                 fill="var(--color-value)"
-                radius={[3, 3, 0, 0]}
-                maxBarSize={48}
+                {...CHART_BAR}
                 isAnimationActive={animate}
               >
                 {highlightMax
