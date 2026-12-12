@@ -61,6 +61,4 @@ export const productCatalogLinksSchemas = {
   "productSuppliers.listSupplierProducts": z
     .object({ supplierId: idArg }),
   "productSuppliers.upsertProductSupplier": upsertProductSupplier,
-  "productSuppliers.deleteProductSupplier": z
-    .object({ ...mutationBase, productId: idArg, linkId: idArg }),
 } satisfies RpcTable<z.ZodTypeAny>;

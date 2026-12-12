@@ -290,15 +290,6 @@ describe("product suppliers", () => {
     expect(await call(service, "catalog.listCatalogItems")).toEqual([
       expect.objectContaining({ id: product.id, costPrice: 3, supplierCount: 2 }),
     ]);
-
-    expect(
-      await call(service, "productSuppliers.deleteProductSupplier", {
-        productId: product.id,
-        linkId: acme.id,
-        clientMutationId: crypto.randomUUID(),
-      }),
-    ).toEqual({ success: true });
-    expect(await call(service, "productSuppliers.listProductSuppliers", { productId: product.id })).toHaveLength(1);
   });
 
   it("are saved with the item: sent links replace the item's, left out they stay", async () => {

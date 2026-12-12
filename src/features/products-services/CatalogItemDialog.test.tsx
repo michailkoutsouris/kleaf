@@ -109,7 +109,6 @@ describe("CatalogItemDialog", () => {
 
     const remove = await screen.findAllByRole("button", { name: "Remove supplier" });
     await user.click(remove[1]);
-    expect(service.sent("productSuppliers.deleteProductSupplier")).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     expect((await saved()).suppliers).toEqual([expect.objectContaining({ supplierId: "SUP-ACME0001", costPrice: 4, isPrimary: true })]);

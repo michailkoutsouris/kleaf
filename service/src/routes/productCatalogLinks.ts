@@ -323,16 +323,6 @@ const upsertProductSupplier = defineHandler("productSuppliers.upsertProductSuppl
   );
 });
 
-const deleteProductSupplier = defineHandler("productSuppliers.deleteProductSupplier", async ({ pool, session, args }) => {
-  return runMutation({ pool, args },
-    async ({ tx, expectedVersion }) => {
-      const product = await findLive(tx, productsServices, args.productId);
-      if (!product) throw recordNotFound("product_service");
-      return { result: await deleteLink({ db: tx, session, args }, SUPPLIER_LINK, product, args.linkId, expectedVersion) };
-    },
-  );
-});
-
 export const productCatalogLinkHandlers = {
   "productComponents.listProductComponents": listProductComponents,
   "productComponents.upsertProductComponent": upsertProductComponent,
@@ -343,5 +333,4 @@ export const productCatalogLinkHandlers = {
   "productSuppliers.listProductSuppliers": listProductSuppliers,
   "productSuppliers.listSupplierProducts": listSupplierProducts,
   "productSuppliers.upsertProductSupplier": upsertProductSupplier,
-  "productSuppliers.deleteProductSupplier": deleteProductSupplier,
 } satisfies RpcTable<RpcHandler>;

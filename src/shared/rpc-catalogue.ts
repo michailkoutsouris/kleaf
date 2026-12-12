@@ -280,7 +280,6 @@ export const RPC_CATALOGUE = {
   productSuppliers: {
     area: "stock",
     rpcs: {
-      deleteProductSupplier: { kind: "write", agent: false },
       listProductSuppliers: READ,
       listSupplierProducts: READ,
       upsertProductSupplier: { kind: "write", money: true },
