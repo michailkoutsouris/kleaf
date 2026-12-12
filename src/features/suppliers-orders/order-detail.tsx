@@ -1,4 +1,5 @@
 import { LIST_MAX } from "@/shared/field-limits";
+import { snapshotValue } from "@/shared/history-snapshot";
 import { useMemo, useRef, type ReactNode } from "react";
 
 import { FieldSection } from "@/components/ui/field";
@@ -15,6 +16,7 @@ export type OrderChange = {
   id: string;
   at: number;
   isCreate: boolean;
+  /** The followed fields as this step set them, by their record (camelCase) names. */
   after: Record<string, unknown>;
 };
 
@@ -38,11 +40,12 @@ export function useOrderDetail<T extends { id: string }>(row: T | null, open: bo
   const changes = useMemo(() => {
     const changed: OrderChange[] = [];
     for (const entry of activity?.entries ?? []) {
-      if (entry.entityType !== "purchase_order" || entry.after?.[fields[0]] == null) continue;
+      if (entry.entityType !== "purchase_order" || snapshotValue(entry.after, fields[0]!) == null) continue;
       const isCreate = !entry.before || entry.action === "create";
       // Missing reads as 0, so an amount first written as 0 is not a change.
-      if (isCreate || fields.some((field) => String(entry.before?.[field] ?? 0) !== String(entry.after?.[field] ?? 0))) {
-        changed.push({ id: entry.id, at: entry.createdAt, isCreate, after: entry.after });
+      if (isCreate || fields.some((field) => String(snapshotValue(entry.before, field) ?? 0) !== String(snapshotValue(entry.after, field) ?? 0))) {
+        const after = Object.fromEntries(fields.map((field) => [field, snapshotValue(entry.after, field)]));
+        changed.push({ id: entry.id, at: entry.createdAt, isCreate, after });
       }
     }
     // activity.list is newest first.
