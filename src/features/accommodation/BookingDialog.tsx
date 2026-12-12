@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { daysBetween } from "@/shared/business-dates";
 import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
@@ -26,7 +26,6 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { bookingSchema, maxLengths } from "@/lib/validation";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { errorToast } from "@/lib/errors";
 
@@ -71,7 +70,7 @@ const BookingDialog = ({
   const [netAmount, setNetAmount] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const touristTaxLabel = useTouristTaxLabel();
 
   useFormFill(open, [booking?.id, organizationCurrency], () => {

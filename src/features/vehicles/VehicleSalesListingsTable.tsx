@@ -29,7 +29,7 @@ import {
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
@@ -59,7 +59,7 @@ const VehicleSalesListingsTable = ({
   emptyLabel,
   filterRequest,
 }: VehicleSalesListingsTableProps) => {
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<VehicleSalesListingRecord>(
     listings,

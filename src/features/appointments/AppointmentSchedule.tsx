@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/state";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "./appointment-scheduling";
@@ -280,7 +280,7 @@ function AppointmentCard({
     duration * PIXELS_PER_MINUTE - EVENT_GAP * 2,
   );
   const color = staffDisplay(person, getLanguage()).color;
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const price = Number.isFinite(appointment.totalPrice) ? formatAmount(appointment.totalPrice) : null;
   const draggable = interactionMode === "appointment";
 

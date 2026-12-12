@@ -38,7 +38,7 @@ import {
 } from "./vehicle-ui";
 import { useVehicleLookup, vehicleColumns, vehicleSearchFields, vehicleListPreset } from "./vehicle-columns";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
@@ -65,7 +65,7 @@ const RepairOrdersTable = ({
   filterRequest,
 }: RepairOrdersTableProps) => {
   const language = useLanguage();
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const [actingId, setActingId] = useState<string | null>(null);
   const remove = useRowDelete<RepairOrderRecord>(
     repairOrders,

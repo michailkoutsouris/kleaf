@@ -27,13 +27,12 @@ import {
 import { PAYMENT_METHOD } from "./sale-payment";
 import { PAYMENT_STATUS } from "@/features/suppliers-orders/OrderPayment";
 import type { PaymentStatus, PaymentMethod } from "@/shared/vocabularies";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
 import { parseSerials } from "@/features/inventory/tracking-entry";
 import { LotRows, lotsFromRows, type LotDraft } from "@/features/inventory/LotRows";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
@@ -102,7 +101,7 @@ const CustomerSaleDialog = ({
 }: CustomerSaleDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const { groupLabel } = useTaxSettings();
   /** "" for a sale to an unknown customer. */
   const [customerId, setCustomerId] = useState("");

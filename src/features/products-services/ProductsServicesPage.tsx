@@ -51,7 +51,7 @@ import { BookOpenTextIcon, PlusIcon, PencilIcon, TrashIcon, CheckCircleIcon, Pro
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
 
@@ -86,7 +86,7 @@ const ProductsServicesPage = () => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
 
   const templateFilterSections: FilterSection[] = useDisplayMemo(
     () => [

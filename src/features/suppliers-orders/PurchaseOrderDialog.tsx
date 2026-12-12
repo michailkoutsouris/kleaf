@@ -43,12 +43,11 @@ import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type Pur
 import type { InventorySupplier } from "./suppliers-storage";
 import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { roundMoney } from "@/shared/tax-engine";
 import { maxLengths, purchaseOrderSchema } from "@/lib/validation";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
@@ -88,7 +87,7 @@ const PurchaseOrderDialog = ({
   // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const form = useFormErrors<"supplierId" | "items">();
   const { fields, errors } = form;
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const [isLoading, setIsLoading] = useState(false);
   // An order being edited shows its skeleton until its saved values are in the

@@ -23,12 +23,11 @@ import { Switch } from "@/components/ui/switch";
 import { saveInventorySupplier, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "./suppliers-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, SupplierRating } from "./supplier-ui";
@@ -56,7 +55,7 @@ const SupplierDialog = ({
   const uid = useId();
   const form = useFormErrors();
   const { fields } = form;
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [name, setName] = useState("");

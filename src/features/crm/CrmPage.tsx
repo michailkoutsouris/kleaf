@@ -14,8 +14,7 @@ import { ArrowRightIcon, CheckCircleIcon, ChatCircleIcon, HandshakeIcon, PlusIco
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness } from "@/context/BusinessContext";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { convertLead, deleteLead, updateLeadStage, type LeadRecord, type LeadStage } from "./crm-storage";
 import { businessToday, formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
@@ -34,7 +33,7 @@ const EMPTY_FILTERS: FilterValues = {
 
 export default function CrmPage() {
   const { timeZone } = useBusiness();
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
 
   const { data, isPending, error, refetch } = useRpcQuery(api.crm.listLeads, {});
   const serverLeads = useMemo(() => data ?? [], [data]);

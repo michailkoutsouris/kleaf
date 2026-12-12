@@ -5,7 +5,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { FieldSection } from "@/components/ui/field";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { WarningIcon, PencilIcon, XIcon } from "@/components/ui/phosphor-icons";
@@ -60,7 +60,7 @@ const RegisterClosureWarningDialog = ({
   closure,
   onEdit,
 }: RegisterClosureWarningDialogProps) => {
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
 
   if (!closure) return null;
 

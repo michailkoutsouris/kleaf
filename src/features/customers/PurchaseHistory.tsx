@@ -17,7 +17,7 @@ import {
 import { ShoppingCartIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate } from "@/lib/formats";
 import { PAYMENT_METHOD } from "@/features/sales/sale-payment";
 import { customerDisplayName } from "@/shared/customer-name";
@@ -38,7 +38,7 @@ export default function PurchaseHistoryDialog({ customer, onClose }: { customer:
 }
 
 export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const { data, isPending: loading } = useCustomerSales(customerId);
   const sales = data ?? [];
 

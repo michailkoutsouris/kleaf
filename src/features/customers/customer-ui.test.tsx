@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { CustomerSegmentBadge } from "./customer-ui";
 import {
@@ -7,9 +7,9 @@ import {
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
 import { formatMoney } from "@/lib/formats";
+import { businessWrapper } from "@/test/business";
 
 // The business currency is pounds sterling, so no amount may come out in euros.
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 describe("CustomerSegmentBadge", () => {
   const tipOf = (label: string) => screen.getByText(label).closest("[data-tip]")?.getAttribute("data-tip") ?? "";
@@ -18,7 +18,7 @@ describe("CustomerSegmentBadge", () => {
     const formattedThreshold = formatMoney(CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD, "GBP");
     expect(formattedThreshold).toMatch(/^£/);
 
-    render(<CustomerSegmentBadge segment="vip" />);
+    render(<CustomerSegmentBadge segment="vip" />, { wrapper: businessWrapper({ currency: "GBP" }) });
 
     expect(tipOf("VIP")).toContain(formattedThreshold);
     expect(tipOf("VIP")).not.toContain("\u20ac");

@@ -201,7 +201,7 @@ Read before you change anything:
   missing or invalid date prints "—", so callers need no try/catch around it.
   There is one API, no per-domain wrappers: a record's date is
   `formatDate(value, RECORD_DATE)` (`RECORD_DATE_TIME` with its time), an
-  amount `formatMoney(amount, currency)` or `useOrganizationCurrency().formatAmount`
+  amount `formatMoney(amount, currency)` or `useBusinessCurrency().formatAmount`
   in the business currency, and a CSV amount `csvAmount(amount, currency)` (a
   plain number in the currency's decimals, never `toFixed(2)`). An empty value
   is "—" in a figure, `DataTablePlaceholder` in a table and `NotRecorded` in a
@@ -233,8 +233,9 @@ Read before you change anything:
   `service/src/`.
 - **Business currency:** a business file has one, an ISO 4217 code in its
   settings (`currency`, null until setup or the owner chooses one). Amounts on
-  screen take it through `useOrganizationCurrency()` (which reads
-  `settings.getSettings` with `useRpcQuery`, never browser storage), or the
+  screen take it through `useBusinessCurrency()` (context/BusinessContext.tsx,
+  built on `useBusiness().currencyCode`, never browser storage; a test sets it
+  with `businessWrapper({ currency })`, never a hook mock), or the
   record's own currency for a document; `formatMoney(amount, null)` shows a
   plain number, never a made-up currency. A total over records that carry
   their own currency is one total per currency (`formatTotalsByCurrency`), never

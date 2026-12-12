@@ -28,7 +28,7 @@ import { dailySeries, monthlySeries, monthToDate } from "@/lib/metric-series";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
-import { useBusiness, useSettings } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency, useSettings } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -44,7 +44,6 @@ import type { Language } from "@/shared/i18n-core";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage, type DeliveryStatus } from "./invoices-storage";
 import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -64,7 +63,7 @@ const byIssueDate = (left: InvoiceRecord, right: InvoiceRecord) =>
   Number(left.createdAt ?? 0) - Number(right.createdAt ?? 0);
 
 const InvoicingPage = () => {
-  const { currencyCode: businessCurrency } = useOrganizationCurrency();
+  const { currencyCode: businessCurrency } = useBusinessCurrency();
   const navigate = useNavigate();
   const [languageOverrides, setLanguageOverrides] = useState<
     Record<string, Language>

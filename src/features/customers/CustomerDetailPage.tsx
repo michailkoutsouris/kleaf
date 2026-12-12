@@ -21,7 +21,7 @@ import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate, formatNumber, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
@@ -31,7 +31,7 @@ import { Figure } from "@/components/ui/figure";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 const CustomerDetailPage = () => {
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const navigate = useNavigate();
   const { id: customerId } = useParams();
   const [dialogOpen, setDialogOpen] = useState(false);

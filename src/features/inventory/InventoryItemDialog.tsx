@@ -27,7 +27,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { saveInventoryItem, type InventoryItem, type InventoryCategory, type InventoryItemStatus, type InventoryItemSupplierDraft } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
@@ -80,7 +80,7 @@ const InventoryItemDialog = ({
   const uid = useId();
   const form = useFormErrors<"sku" | "name" | "costPrice">();
   const { fields, errors } = form;
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: activeSuppliers } = useRpcQuery(
     api.inventory.listInventorySuppliers,

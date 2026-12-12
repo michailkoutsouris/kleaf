@@ -33,7 +33,7 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { ArrowRightIcon, CheckCircleIcon, FileTextIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -54,7 +54,7 @@ import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
 const QuotesPage = () => {
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const [dialog, setDialog] = useState<{ open: boolean; quote?: QuoteRecord }>({
     open: false,
   });

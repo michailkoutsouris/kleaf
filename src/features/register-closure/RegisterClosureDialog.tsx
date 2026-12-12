@@ -13,10 +13,9 @@ import {
   VarianceStatusBadge,
 } from "@/components/ui/reconciliation-row";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { afterBusinessToday, businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -101,7 +100,7 @@ const RegisterClosureDialog = ({
 }: RegisterClosureDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: organizationCurrency, formatAmount } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency, formatAmount } = useBusinessCurrency();
   const [loading, setLoading] = useState(false);
   // Optional shortcut: the day's measured income (Z total + unregistered
   // cash). Pure client math — autofills Closing Cash, nothing is stored.

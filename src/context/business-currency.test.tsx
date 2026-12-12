@@ -3,12 +3,14 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { BusinessProvider, useBusinessCurrency } from "@/context/BusinessContext";
 import { queryClient } from "@/lib/query-client";
 import { setFormatOverride } from "@/lib/formats";
 
 const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  <QueryClientProvider client={queryClient}>
+    <BusinessProvider>{children}</BusinessProvider>
+  </QueryClientProvider>
 );
 
 /** The business file's settings, as settings.getSettings answers them. */
@@ -29,7 +31,7 @@ describe("the business currency in the UI", () => {
     const fetchMock = businessCurrency("GBP");
     setFormatOverride("en-GB");
 
-    const { result } = renderHook(() => useOrganizationCurrency(), { wrapper });
+    const { result } = renderHook(() => useBusinessCurrency(), { wrapper });
 
     await waitFor(() => expect(result.current.currencyCode).toBe("GBP"));
     expect(fetchMock).toHaveBeenCalledWith("/api/rpc/settings.getSettings", expect.anything());
@@ -41,7 +43,7 @@ describe("the business currency in the UI", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     setFormatOverride("de-DE");
 
-    const { result } = renderHook(() => useOrganizationCurrency(), { wrapper });
+    const { result } = renderHook(() => useBusinessCurrency(), { wrapper });
 
     expect(result.current.currencyCode).toBeNull();
     expect(result.current.formatAmount(1234.5)).toBe("1.234,50");

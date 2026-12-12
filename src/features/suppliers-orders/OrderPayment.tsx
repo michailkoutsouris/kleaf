@@ -9,7 +9,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { MoneyInput } from "@/components/ui/money-input";
 import { Slider } from "@/components/ui/slider";
 import { CheckCircleIcon, ProhibitIcon, FloppyDiskIcon, WalletIcon, XIcon } from "@/components/ui/phosphor-icons";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -181,7 +181,7 @@ interface PartPaymentDialogProps {
 /** The amount paid so far on an expense, out of its full price. */
 function PartPaymentDialog({ open, onClose, bill, busy, onSave }: PartPaymentDialogProps) {
   const uid = useId();
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const [amount, setAmount] = useState("0");
 
   useFormFill(open, [bill.id, bill.paidAmount], () => {

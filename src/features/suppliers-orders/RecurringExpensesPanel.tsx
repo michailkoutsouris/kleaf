@@ -31,14 +31,13 @@ import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/
 import { Badge } from "@/components/ui/badge";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { maxLengths, recurringExpenseSchema } from "@/lib/validation";
@@ -162,7 +161,7 @@ export default function RecurringExpensesPanel({
   });
   const askDelete = remove.ask;
 
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
 
   const columns = useDisplayMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
     const defs: ColumnDef<RecurringExpenseRecord>[] = [

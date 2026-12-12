@@ -9,7 +9,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, dateValueOf, formatDate, parseDateValue, useDisplayMemo, weekStartsOn } from "@/lib/formats";
 import { DATE_PERIODS } from "@/lib/date-periods";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import RegisterClosureWarningDialog from "./RegisterClosureWarningDialog";
@@ -29,7 +29,6 @@ import {
   DataTableSecondaryText,
 } from "@/components/ui/data-table-content";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { roundMoney as roundAmount } from "@/shared/tax-engine";
 import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
@@ -82,7 +81,7 @@ const RegisterClosuresTable = ({
   instanceRef,
 }: RegisterClosuresTableProps) => {
   const { timeZone } = useBusiness();
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const [showSuggestions, setShowSuggestions] = useState(true);
   const suggestionsId = useId();
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(

@@ -8,7 +8,6 @@ import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
 import { saleFixture } from "@/test/sale-fixture";
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 const CUSTOMERS_FIXTURES = [
   {

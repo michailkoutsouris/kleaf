@@ -7,8 +7,8 @@ import ProductComponentsManager from "./ProductComponentsManager";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import type { StoreCatalogItem } from "./catalog-storage";
 import { queryClient } from "@/lib/query-client";
+import { businessWrapper } from "@/test/business";
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 const inventoryItemsFixture: InventoryItem[] = [
   {
@@ -81,6 +81,7 @@ const renderManager = () =>
     <QueryClientProvider client={queryClient}>
       <ProductComponentsManager product={product} />
     </QueryClientProvider>,
+    { wrapper: businessWrapper({ currency: "GBP" }) },
   );
 
 /** Opens the Add Component picker once the inventory has loaded. */

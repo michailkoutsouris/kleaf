@@ -26,7 +26,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "./catalog-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
 import { isLowMargin, profitMargin } from "@/shared/margin";
 import { errorToast } from "@/lib/errors";
@@ -61,7 +61,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
   }>({ open: false, component: null });
 
 
-  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const { formatAmount: formatCurrency } = useBusinessCurrency();
 
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(components.map((c) => c.inventoryItemId));

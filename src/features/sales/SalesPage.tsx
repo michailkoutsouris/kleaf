@@ -7,7 +7,6 @@ import { saleBuyerNames } from "@/features/customers/customer-ui";
 import CustomerSalesReport from "./CustomerSalesReport";
 import { ReceivablesSection } from "./ReceivablesSection";
 import { SaleActionsMenu } from "./SaleActionsMenu";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import CustomerSaleDialog from "./CustomerSaleDialog";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import InvoiceDraftDialog from "@/features/invoicing/InvoiceDraftDialog";
@@ -26,7 +25,7 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatDate, formatNumber } from "@/lib/formats";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
@@ -51,7 +50,7 @@ const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
 
 const SalesPage = () => {
   const { timeZone } = useBusiness();
-  const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency, formatAmount: formatVatAmount } = useBusinessCurrency();
   const [saleDialog, setSaleDialog] = useState<{
     open: boolean;
     sale?: CustomerSaleRecord;

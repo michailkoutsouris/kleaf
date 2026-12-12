@@ -58,12 +58,11 @@ import {
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Toggle } from "@/components/ui/toggle";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { businessToday, formatNumber, useDisplayMemo, weekStartsOn } from "@/lib/formats";
 import { DATE_PERIODS } from "@/lib/date-periods";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -289,7 +288,7 @@ function ReportChart({
 }
 
 export default function ReportsPage() {
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const { timeZone } = useBusiness();
 
   const {

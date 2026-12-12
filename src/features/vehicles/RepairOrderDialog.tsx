@@ -28,7 +28,6 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -52,7 +51,7 @@ import {
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { lineTaxGroupId, roundMoney, spreadDiscount } from "@/shared/tax-engine";
 import { errorToast } from "@/lib/errors";
@@ -146,7 +145,7 @@ const RepairOrderDialog = ({
   const { timeZone } = useBusiness();
   const uid = useId();
   const form = useFormErrors<"vehicleId">();
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const { settings: taxSettings, pricesIncludeTax, groupLabel, lineTaxes } = useTaxSettings();
   const isEdit = Boolean(repairOrder);
   const [submitting, setSubmitting] = useState(false);

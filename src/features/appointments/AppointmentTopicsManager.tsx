@@ -15,7 +15,7 @@ import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar"
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { updateCatalogItem, type StoreCatalogItem } from "@/features/products-services/catalog-storage";
@@ -47,7 +47,7 @@ const AppointmentTopicsManager = ({
   items,
 }: AppointmentTopicsManagerProps) => {
   const [actingId, setActingId] = useState<string | null>(null);
-  const { formatAmount: formatPrice } = useOrganizationCurrency();
+  const { formatAmount: formatPrice } = useBusinessCurrency();
 
   const handleToggle = async (item: StoreCatalogItem, checked: boolean) => {
     setActingId(item.id);

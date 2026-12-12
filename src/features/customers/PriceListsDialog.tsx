@@ -21,7 +21,7 @@ import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { formatMoney } from "@/lib/formats";
 import {
   deletePriceList,
@@ -68,7 +68,7 @@ export function PriceListsDialog({
     { enabled: open },
   );
   const lists = useMemo(() => listData ?? [], [listData]);
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const catalog = useMemo(() => catalogData ?? [], [catalogData]);
   const productItems = useMemo(
     () =>

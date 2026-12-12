@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { currencyFormat } from "@/lib/formats";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { computerTimeZone } from "@/shared/business-dates";
@@ -55,3 +56,13 @@ export function BusinessProvider({ children }: { children: ReactNode }) {
 
 /** The open business file's country, time zone and currency. */
 export const useBusiness = (): Business => useContext(BusinessContext);
+
+/**
+ * The business currency's formatter: amounts in the currency setup chose,
+ * plain while the settings load. One per currency, so a table's column memo
+ * can list it.
+ */
+export function useBusinessCurrency() {
+  const { currencyCode } = useBusiness();
+  return useMemo(() => currencyFormat(currencyCode), [currencyCode]);
+}

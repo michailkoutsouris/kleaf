@@ -1,7 +1,7 @@
 import type { Column, Row, Table } from "@tanstack/react-table";
 import { useState } from "react";
 
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { downloadCsv, type CsvCell } from "@/lib/csv-export";
 import { csvAmount } from "@/lib/formats";
 
@@ -67,7 +67,7 @@ function downloadTableCsv<TData>(
  */
 export function useTableCsv<TData>(include?: (row: TData) => boolean) {
   const [table, setTable] = useState<Table<TData> | null>(null);
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   return {
     ref: setTable,
     ready: table !== null,

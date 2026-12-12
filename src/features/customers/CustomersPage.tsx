@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
@@ -21,7 +21,6 @@ import { ImportDialog } from "@/components/import/ImportDialog";
 import { CUSTOMER_IMPORT } from "./customer-import";
 import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import { ServicePageShell } from "@/components/ServicePageShell";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 
 type CustomerMetrics = {
   totalCustomers: number;
@@ -73,7 +72,7 @@ const CustomersPage = () => {
     };
   }, [customers, timeZone]);
 
-  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const { formatAmount: formatCurrency } = useBusinessCurrency();
   // A tile's click filters the table below (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
 

@@ -13,9 +13,9 @@ import { PageActionsProvider } from "@/context/PageActionsContext";
 import { quickCreate } from "@/lib/modules";
 import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
+import { businessWrapper } from "@/test/business";
 
 const toastSpy = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 /** A line of label and value, as one element's whole text (the label is bold, the value beside it). */
@@ -126,6 +126,7 @@ const renderPage = (entry: NonNullable<ComponentProps<typeof MemoryRouter>["init
         </MemoryRouter>
       </PageActionsProvider>
     </QueryClientProvider>,
+    { wrapper: businessWrapper({ currency: "GBP" }) },
   );
 
 describe("/operations/sales", () => {

@@ -11,8 +11,8 @@ import RegisterClosuresTable, {
 } from "./RegisterClosuresTable";
 import { tableCsv } from "@/components/ui/data-table/table-csv";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
+import { businessWrapper } from "@/test/business";
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 const closureFixture: RegisterClosureRecord = {
   version: 1,
@@ -66,6 +66,7 @@ describe("RegisterClosuresTable", () => {
         locationNames={{ "LOC-STOREA": "Store A" }}
         onEdit={vi.fn()}
       />,
+      { wrapper: businessWrapper({ currency: "GBP" }) },
     );
 
     // Sortable headers; the amount columns also get their range filter in the toolbar.

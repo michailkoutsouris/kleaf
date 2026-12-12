@@ -292,7 +292,7 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
 
 /**
  * An amount in its currency, in the format locale. Every amount on screen takes
- * the business currency (useOrganizationCurrency) or its record's own; with
+ * the business currency (useBusinessCurrency) or its record's own; with
  * none, the amount shows without a currency, never in a made-up one.
  */
 export function formatMoney(
@@ -322,7 +322,7 @@ export function formatMoney(
   );
 }
 
-/** What a screen needs for amounts in one currency (useOrganizationCurrency): its code, the amount fields' suffix and the formatter. */
+/** What a screen needs for amounts in one currency (useBusinessCurrency): its code, the amount fields' suffix and the formatter. */
 export const currencyFormat = (currencyCode: string | null) => ({
   currencyCode,
   currencySuffix: getCurrencyInputSuffix(currencyCode),

@@ -13,7 +13,6 @@ import type {
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
 /**
  * The local service: no staff (the technician column names staff from the

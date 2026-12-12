@@ -5,7 +5,7 @@ import {
   CUSTOMER_SEGMENT_REGULAR_VISITS_THRESHOLD,
   CUSTOMER_SEGMENT_VIP_TOTAL_PURCHASES_THRESHOLD,
 } from "@/shared/customer-segments";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import type { Customer } from "./customers-storage";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
 import { t } from "@/lib/i18n";
@@ -59,7 +59,7 @@ function getCustomerSegmentCriteria(
 
 /** The segment as a badge; its tip says what puts a customer in it. */
 function CustomerSegmentBadge({ segment, className }: { segment: Customer["customerSegment"]; className?: string }) {
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const criteria = getCustomerSegmentCriteria(segment, formatAmount);
   return (
     <Badge

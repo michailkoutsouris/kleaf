@@ -22,7 +22,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useLinePricing } from "@/features/customers/use-line-pricing";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
@@ -84,7 +84,7 @@ interface QuoteDialogProps {
 
 export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const uid = useId();
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   const { groupLabel } = useTaxSettings();
   const money = (value: number) => formatMoney(value, currencyCode);
 

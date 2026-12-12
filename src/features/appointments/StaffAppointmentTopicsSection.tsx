@@ -12,7 +12,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
 import { updatePersonnel, type Personnel, type PersonnelAppointmentTopicOverrides } from "@/features/personnel/personnel-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { CheckboxRow, toggleId } from "@/components/ui/list";
 import { APPOINTMENT_MINUTES, appointmentMinutes, DEFAULT_APPOINTMENT_MINUTES, isBookableTopic } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
@@ -37,7 +37,7 @@ export function StaffAppointmentTopicsSection({
 
   const availableTopics = useMemo(() => topics.filter(isBookableTopic), [topics]);
   const editing = personnel.find((person) => person.id === expandedId);
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
 
   const togglePerson = (person: Personnel) => {
     if (expandedId === person.id) {

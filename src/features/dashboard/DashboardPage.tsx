@@ -24,8 +24,7 @@ import {
 import { MetricTilesSkeleton, Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, formatTotalsByCurrency, numberFormat, useDisplayMemo } from "@/lib/formats";
 import { hourInTimeZone } from "@/shared/business-dates";
 import { t } from "@/lib/i18n";
@@ -208,7 +207,7 @@ const DashboardPage = () => {
   const [seasonTimeframe, setSeasonTimeframe] = useState<SeasonTimeframe>(() => currentSeason(timeZone));
   const [revenueTimeframe, setRevenueTimeframe] = useState<RevenueTimeframe>("12");
 
-  const { currencyCode, formatAmount: formatMoney } = useOrganizationCurrency();
+  const { currencyCode, formatAmount: formatMoney } = useBusinessCurrency();
   // Today's, this month's and all-time figures are the server's, counted on the business day.
   const metrics = dashboardData?.metrics;
 

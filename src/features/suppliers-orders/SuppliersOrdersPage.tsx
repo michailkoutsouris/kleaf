@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
 import { t } from "@/lib/i18n";
@@ -30,7 +30,6 @@ import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 
 const SuppliersOrdersPage = () => {
@@ -167,7 +166,7 @@ const SuppliersOrdersPage = () => {
     setReceivingOrder(null);
   };
 
-  const { currencyCode } = useOrganizationCurrency();
+  const { currencyCode } = useBusinessCurrency();
   // The counts and the open orders' worth are the server's; the received pictures come from the orders.
   const metrics = useMemo(() => {
     const received = orders.filter((order) => order.status === "received");

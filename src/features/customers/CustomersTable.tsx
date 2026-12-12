@@ -12,7 +12,7 @@ import {
   CUSTOMER_SEGMENT,
   CUSTOMER_TYPE,
 } from "./customer-ui";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
 import { deleteCustomer, type Customer } from "./customers-storage";
@@ -39,7 +39,7 @@ const CustomersTable = ({
   filterRequest,
 }: CustomersTableProps) => {
   const navigate = useNavigate();
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const remove = useRowDelete<Customer>(
     customers,
     (customer, options) => deleteCustomer(customer.id, options),

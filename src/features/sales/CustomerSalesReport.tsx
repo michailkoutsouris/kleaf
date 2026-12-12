@@ -37,7 +37,7 @@ import { InvoiceIcon, PencilIcon } from "@/components/ui/phosphor-icons";
 import { PAYMENT_METHOD } from "./sale-payment";
 import { PAYMENT_STATUS } from "@/features/suppliers-orders/OrderPayment";
 import { CUSTOMER_TYPE, saleBuyerNames } from "@/features/customers/customer-ui";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { customerDisplayName } from "@/shared/customer-name";
 
 
@@ -66,7 +66,7 @@ const CustomerSalesReport = ({
   moreActions,
   instanceRef,
 }: CustomerSalesReportProps) => {
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
   const language = useLanguage();
   const customerLookup = useMemo(() => {
     const map = new Map<string, Customer>();

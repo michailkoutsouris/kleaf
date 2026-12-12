@@ -24,7 +24,7 @@ import {
   DataTablePlaceholder,
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 
 interface InventoryItemsTableProps {
   items: InventoryItem[];
@@ -51,7 +51,7 @@ const InventoryItemsTable = ({
   filterRequest,
   instanceRef,
 }: InventoryItemsTableProps) => {
-  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const { formatAmount: formatCurrency } = useBusinessCurrency();
   const remove = useRowDelete<InventoryItem>(
     items,
     (item, options) => deleteInventoryItem(item.id, options),

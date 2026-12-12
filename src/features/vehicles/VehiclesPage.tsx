@@ -20,7 +20,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
@@ -46,14 +46,13 @@ import RentalAgreementsTable from "./RentalAgreementsTable";
 import CloseRentalDialog from "./CloseRentalDialog";
 import { createRepairOrderInvoice } from "@/features/invoicing/invoices-storage";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
 /** A visit added here is a workshop visit; one kept stable so the form fills once. */
 const NEW_WORKSHOP_VISIT = { workshop: true };
 
 const VehiclesPage = () => {
-  const { formatAmount } = useOrganizationCurrency();
+  const { formatAmount } = useBusinessCurrency();
 
   // The address keeps the tab, so a reload or a link lands on it.
   const [activeTab, handleTabChange] = useModuleTab("vehicles");

@@ -19,7 +19,7 @@ import {
   DataTableSecondaryText,
   DataTableTextStack,
 } from "@/components/ui/data-table-content";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { dateValueOf, formatDate, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -47,7 +47,7 @@ interface BillsTableProps {
 // actions at most, and every state drawn by the table. The page owns the
 // zero state (no bills at all) and the Add Bill action.
 const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdit, filterRequest }: BillsTableProps) => {
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency } = useBusinessCurrency();
   const remove = useRowDelete<Bill>(
     bills,
     (bill, options) => deleteBill(bill.id, options),

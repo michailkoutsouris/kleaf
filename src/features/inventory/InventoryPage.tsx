@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
@@ -35,7 +35,6 @@ import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { errorToast } from "@/lib/errors";
 
 type InventoryPageMetrics = {
@@ -289,7 +288,7 @@ const InventoryPage = () => {
     };
   }, [items]);
 
-  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  const { formatAmount: formatCurrency } = useBusinessCurrency();
   const [tab, setTab] = useState("items");
   // A tile opens the items tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();

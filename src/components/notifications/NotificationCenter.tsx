@@ -8,13 +8,12 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/state";
 import { TONE_TEXT } from "@/components/ui/tone";
-import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { errorToast } from "@/lib/errors";
 import { formatAttentionDetail } from "@/lib/attention-detail";
 import { resolveLink } from "@/lib/toast-actions";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { addDays, dateInTimeZone } from "@/shared/business-dates";
-import { useBusiness } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
 import {
   clearNotifications,
@@ -59,7 +58,7 @@ const failed = (error: unknown) => errorToast(t("Couldn't save changes"), error)
 export const NotificationCenter = forwardRef<HTMLElement, { open: boolean; onClose: () => void }>(
   function NotificationCenter({ open, onClose }, ref) {
     const navigate = useNavigate();
-    const { formatAmount } = useOrganizationCurrency();
+    const { formatAmount } = useBusinessCurrency();
     const { timeZone } = useBusiness();
     const { data, isPending, isError, refetch } = useRpcQuery(api.notifications.list, {}, { enabled: open });
     const rows = useMemo(() => data ?? [], [data]);
