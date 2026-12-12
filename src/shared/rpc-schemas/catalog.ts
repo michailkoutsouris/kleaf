@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { deleteArgs, importSchemas, supplierLinkFields, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
@@ -59,6 +59,8 @@ const upsertCatalogItem = z
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     isMadeInHouse: z.boolean().optional().nullable(),
     notes: notesText.optional().nullable(),
+    // The item's supplier links, saved with it: sent, they replace the item's; left out, they stay.
+    suppliers: z.array(z.object(supplierLinkFields)).max(1000).optional().nullable(),
   });
 
 const catalogImport = importSchemas(

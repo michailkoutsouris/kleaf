@@ -41,7 +41,6 @@ import ProductComponentsManager from "./ProductComponentsManager";
 import CatalogManualTemplateFields, {
   type CatalogManualTemplateState,
 } from "./CatalogManualTemplateFields";
-import ProductSuppliersManager from "./ProductSuppliersManager";
 import ProductBundleManager from "./ProductBundleManager";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
@@ -49,7 +48,11 @@ import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
-import { supplierQuickAdd } from "@/features/suppliers/supplier-picker";
+import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "@/components/ui/state";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
 import { maxLengths } from "@/lib/validation";
 import { catalogItemSchema, catalogManualTemplateSchema } from "./form-schemas";
 
@@ -137,10 +140,18 @@ const CatalogItemDialog = ({
   const isManual = !item && !template;
   const headerTitle = isEdit ? t("Edit catalog item") : t("Add to catalog");
 
-  // The parts that link other records (components, bundle items, suppliers) need a saved item.
+  // The parts saved on their own (components, bundle items) need a saved item; supplier links save with the item.
   const showProduction = itemType === "product";
-  const showSuppliers = isEdit;
-  const showBundleItems = showSuppliers && item?.itemType === "bundle";
+  const showBundleItems = isEdit && item?.itemType === "bundle";
+  const [supplierLinks, setSupplierLinks] = useState<SupplierLinkRow[]>([]);
+  const supplierChoices = useSupplierLinkChoices(open, setSupplierLinks);
+  const linksQuery = useRpcQuery(
+    api.productSuppliers.listProductSuppliers,
+    { productId: item?.id ?? "" },
+    { enabled: open && Boolean(item) },
+  );
+  const savedLinks = item ? linksQuery.data : undefined;
+  useFormFill(open, [savedLinks], () => setSupplierLinks(supplierLinkRows(savedLinks ?? [])));
 
   // What the template or the saved item says about its classification: shown, not edited.
   const classificationFacts = useDisplayMemo<Fact[]>(() => {
@@ -232,6 +243,8 @@ const CatalogItemDialog = ({
       notes: data.notes,
       isMadeInHouse: showProduction && isMadeInHouse,
       locationId: locationId || undefined,
+      // Until an item's links have loaded they are unknown: left out, the save keeps them.
+      ...(item && !savedLinks ? {} : { suppliers: linksToSave(supplierLinks) }),
     };
 
     if (isManual) {
@@ -273,10 +286,7 @@ const CatalogItemDialog = ({
 
   const sidecarActions: SidecarAction[] = [
     ...(showComponents ? [inventoryItemQuickAdd()] : []),
-    ...(showSuppliers && item
-      // The suppliers list refreshes itself after the save, like every read.
-      ? [supplierQuickAdd()]
-      : []),
+    supplierChoices.quickAdd,
     location.quickAdd,
   ];
 
@@ -421,14 +431,15 @@ const CatalogItemDialog = ({
           </FieldSection>
         ) : null}
 
-        {showSuppliers && item ? (
-          <FieldSection
-            title={t("Suppliers")}
-            description={t("Changes here are saved right away.")}
-          >
-            <ProductSuppliersManager product={item} />
-          </FieldSection>
-        ) : null}
+        <FieldSection title={t("Suppliers")}>
+          {item && linksQuery.isError && !savedLinks ? (
+            <ErrorState onRetry={() => void linksQuery.refetch()} />
+          ) : item && !savedLinks ? (
+            <LinesSkeleton controls count={2} />
+          ) : (
+            <SupplierLinksEditor links={supplierLinks} onChange={setSupplierLinks} suppliers={supplierChoices.suppliers} />
+          )}
+        </FieldSection>
 
         <NotesSection
           title={t("Notes / description")}

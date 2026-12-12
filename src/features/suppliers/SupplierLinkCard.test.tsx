@@ -1,42 +1,37 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { describe, expect, it } from "vitest";
 
-import { SupplierLinkCard } from "./SupplierLinkCard";
+import { SupplierLinksEditor, linksToSave, supplierLinkRows, type SupplierLinkRow } from "./SupplierLinkCard";
+import type { InventorySupplier } from "./suppliers-storage";
 
-const card = (onCommit?: (patch?: object) => void) => {
-  const onChange = vi.fn();
-  render(
-    <SupplierLinkCard index={0} link={{ supplierId: "SUP-1" }} suppliers={[]} onChange={onChange} onCommit={onCommit} onRemove={vi.fn()} />,
-  );
-  return onChange;
-};
+const suppliers = [{ id: "SUP-1", name: "Acme" }, { id: "SUP-2", name: "Beta" }] as InventorySupplier[];
 
-describe("SupplierLinkCard", () => {
-  it("commits the preferred switch at once, with the patch the state has not taken yet", async () => {
+let latest: SupplierLinkRow[] = [];
+function Editor({ initial }: { initial: SupplierLinkRow[] }) {
+  const [links, setLinks] = useState(initial);
+  latest = links;
+  return <SupplierLinksEditor links={links} onChange={setLinks} suppliers={suppliers} />;
+}
+
+describe("SupplierLinksEditor", () => {
+  it("keeps one preferred supplier and hands the preference on when the preferred one is removed", async () => {
     const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const onChange = card(onCommit);
-    await user.click(screen.getByRole("switch", { name: "Preferred Supplier" }));
-    expect(onChange).toHaveBeenCalledWith({ isPrimary: true });
-    expect(onCommit).toHaveBeenCalledWith({ isPrimary: true });
+    render(<Editor initial={supplierLinkRows([{ supplierId: "SUP-1", isPrimary: true }, { supplierId: "SUP-2", leadTimeDays: 3 }])} />);
+
+    await user.click(screen.getAllByRole("switch", { name: "Preferred Supplier" })[1]);
+    expect(latest.map((link) => link.isPrimary)).toEqual([false, true]);
+
+    await user.click(screen.getAllByRole("button", { name: "Remove supplier" })[1]);
+    expect(linksToSave(latest)).toEqual([expect.objectContaining({ supplierId: "SUP-1", isPrimary: true })]);
   });
 
-  it("commits a typed field when it is left, and only changes it while typing", async () => {
+  it("adds a link to pick a supplier for, which the save leaves out until one is picked", async () => {
     const user = userEvent.setup();
-    const onCommit = vi.fn();
-    const onChange = card(onCommit);
-    await user.type(screen.getByLabelText("Lead Time (days)"), "4");
-    expect(onChange).toHaveBeenLastCalledWith({ leadTimeDays: 4 });
-    expect(onCommit).not.toHaveBeenCalled();
-    await user.tab();
-    expect(onCommit).toHaveBeenCalledWith();
-  });
-
-  it("only changes the draft when the caller saves with its own form", async () => {
-    const user = userEvent.setup();
-    const onChange = card();
-    await user.click(screen.getByRole("switch", { name: "Preferred Supplier" }));
-    expect(onChange).toHaveBeenCalledWith({ isPrimary: true });
+    render(<Editor initial={[]} />);
+    await user.click(screen.getByRole("button", { name: "Add Supplier" }));
+    expect(latest).toEqual([expect.objectContaining({ supplierId: "", isPrimary: true })]);
+    expect(linksToSave(latest)).toEqual([]);
   });
 });

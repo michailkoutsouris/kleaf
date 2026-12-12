@@ -32,7 +32,6 @@ export const en: Record<string, string> = {
   "Hold to remove photo": "Hold to remove photo",
   "Hold to revoke": "Hold to revoke",
   "Hold to remove": "Hold to remove",
-  "Hold to remove supplier": "Hold to remove supplier",
   "Hold to remove bundle item": "Hold to remove bundle item",
   "Hold to issue": "Hold to issue",
   "Hold to reapply changes": "Hold to reapply changes",

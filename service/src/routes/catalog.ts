@@ -17,6 +17,7 @@ import { inventoryItems, productInventoryComponents, productsServices, productSe
 import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../../../src/shared/rpc-schemas/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
+import { replaceProductSuppliers } from "./productCatalogLinks";
 import { readSettings, requireTaxGroup } from "../local/business-settings";
 import { itemTrackingMode, type TrackingMode } from "../local/stock";
 import { CATALOG_ITEM_TYPES } from "../../../src/shared/vocabularies";
@@ -370,6 +371,11 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
 
     if (existing) {
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "product_service", before: existing, after: saved });
+    }
+    if (Array.isArray(args.suppliers)) {
+      await replaceProductSuppliers({ db: tx, session, args }, saved, args.suppliers);
+      // A changed link bumps the item's version: answer with the item as it is now.
+      saved = (await findLive(tx, productsServices, saved.publicId)) ?? saved;
     }
     return { result: await mapProduct(tx, saved) };
   });

@@ -1,16 +1,22 @@
-import { useId } from "react";
+import { useId, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 
-import { supplierOption } from "./supplier-picker";
+import { supplierOption, supplierQuickAdd } from "./supplier-picker";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
+import { EmptyState } from "@/components/ui/state";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Field, FieldLabel, FieldRow, FieldToggle } from "@/components/ui/field";
 import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, StarIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
 import { numberOrUndefined } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { SUPPLIER_LINK_MAX } from "@/shared/field-limits";
 import type { InventorySupplier } from "./suppliers-storage";
 
@@ -30,38 +36,122 @@ const wholeOrUndefined = (value: string) => {
   return parsed === undefined ? undefined : Math.trunc(parsed);
 };
 
+/** A link as the form holds it: `key` stays with the link while others are added or removed. */
+export type SupplierLinkRow = SupplierLinkDraft & { key: string };
+
+/** The saved links as form rows. */
+export const supplierLinkRows = (links: readonly SupplierLinkDraft[]): SupplierLinkRow[] =>
+  links.map((link) => ({ ...link, key: crypto.randomUUID() }));
+
+/** A new link (to `supplierId`, or still to pick); the first one is preferred. */
+export const newSupplierLink = (rows: readonly SupplierLinkRow[], supplierId = ""): SupplierLinkRow => ({
+  key: crypto.randomUUID(),
+  supplierId,
+  isPrimary: rows.length === 0,
+});
+
+/** The links an item's save sends: the ones naming a supplier, their code trimmed. */
+export const linksToSave = (rows: readonly SupplierLinkRow[]): SupplierLinkDraft[] =>
+  rows
+    .filter((row) => Boolean(row.supplierId))
+    .map((row) => ({
+      supplierId: row.supplierId,
+      supplierSku: row.supplierSku?.trim() || undefined,
+      costPrice: row.costPrice,
+      leadTimeDays: row.leadTimeDays,
+      minimumOrderQty: row.minimumOrderQty,
+      isPrimary: row.isPrimary,
+    }));
+
 /**
- * THE supplier-link card: supplier, their code, cost, lead time, minimum order
- * and the preferred switch. `onChange` gets each edit; `onCommit` (when the
- * caller saves link by link) runs when a field is done with: on blur, or at
- * once for the supplier and the switch, with the patch the state has not
- * taken yet.
+ * The suppliers a link may name (`provided`, else the active ones), with one
+ * made in the sidecar shown before the list refreshes, and that sidecar
+ * action, which also links the new supplier.
  */
-export function SupplierLinkCard({
+export function useSupplierLinkChoices(
+  enabled: boolean,
+  setLinks: Dispatch<SetStateAction<SupplierLinkRow[]>>,
+  provided?: InventorySupplier[],
+) {
+  const { data } = useRpcQuery(api.suppliers.listSuppliers, { status: "active" }, { enabled: enabled && !provided });
+  const [made, setMade] = useState<InventorySupplier[]>([]);
+  const suppliers = useMemo(() => {
+    const listed = provided ?? data ?? [];
+    return [...listed, ...made.filter((extra) => !listed.some((supplier) => supplier.id === extra.id))];
+  }, [provided, data, made]);
+  const quickAdd = supplierQuickAdd((created) => {
+    setMade((prev) => (prev.some((supplier) => supplier.id === created.id) ? prev : [...prev, created]));
+    setLinks((prev) => (prev.some((link) => link.supplierId === created.id) ? prev : [...prev, newSupplierLink(prev, created.id)]));
+  });
+  return { suppliers, quickAdd };
+}
+
+/**
+ * THE supplier links of an item, inventory or catalog: edited in the form and
+ * saved with the item, so Cancel discards them. One preferred supplier.
+ */
+export function SupplierLinksEditor({
+  links,
+  onChange,
+  suppliers,
+}: {
+  links: SupplierLinkRow[];
+  onChange: (links: SupplierLinkRow[]) => void;
+  suppliers: InventorySupplier[];
+}) {
+  return (
+    <EditableCollectionSection
+      action={
+        <Button type="button" variant="outline" onClick={() => onChange([...links, newSupplierLink(links)])} disabled={suppliers.length === 0}>
+          <PlusIcon />
+          {t("Add Supplier")}
+        </Button>
+      }
+      isEmpty={links.length === 0}
+      emptyState={
+        suppliers.length === 0 ? (
+          <EmptyState density="compact" title={t("No suppliers available. Add suppliers first.")} />
+        ) : (
+          <EmptyState
+            density="compact"
+            title={t("No suppliers linked yet")}
+            description={t("Click 'Add Supplier' to link suppliers to this item")}
+          />
+        )
+      }
+    >
+      {links.map((link, index) => (
+        <SupplierLinkCard
+          key={link.key}
+          index={index}
+          link={link}
+          suppliers={suppliers}
+          onChange={(patch) => {
+            const next = links.map((row, i) => (i === index ? { ...row, ...patch } : row));
+            onChange(patch.isPrimary ? chooseOnly(next, index, "isPrimary") : next);
+          }}
+          onRemove={() => onChange(removeKeepingChoice(links, index, "isPrimary"))}
+        />
+      ))}
+    </EditableCollectionSection>
+  );
+}
+
+/** One supplier link: supplier, their code, cost, lead time, minimum order and the preferred switch. */
+function SupplierLinkCard({
   index,
   link,
   suppliers,
   onChange,
-  onCommit,
   onRemove,
-  holdToConfirm = false,
-  disabled = false,
 }: {
   index: number;
   link: SupplierLinkDraft;
   suppliers: InventorySupplier[];
   onChange: (patch: Partial<SupplierLinkDraft>) => void;
-  onCommit?: (patch?: Partial<SupplierLinkDraft>) => void;
   onRemove: () => void;
-  holdToConfirm?: boolean;
-  disabled?: boolean;
 }) {
   const uid = useId();
-  const pick = (patch: Partial<SupplierLinkDraft>) => {
-    onChange(patch);
-    onCommit?.(patch);
-  };
-  const commit = onCommit ? () => onCommit() : undefined;
 
   return (
     <div role="group" aria-label={t("Supplier {{number}}", { number: index + 1 })} className="kleaf-subpanel space-y-3">
@@ -77,11 +167,8 @@ export function SupplierLinkCard({
         <IconActionButton
           type="button"
           tone="danger"
-          holdToConfirm={holdToConfirm}
-          holdLabel={t("Hold to remove supplier")}
           onClick={onRemove}
           aria-label={t("Remove supplier")}
-          disabled={disabled}
         >
           <TrashIcon />
         </IconActionButton>
@@ -92,7 +179,7 @@ export function SupplierLinkCard({
           label={t("Supplier")}
           options={suppliers.map(supplierOption)}
           value={link.supplierId || ""}
-          onChange={(supplierId) => pick({ supplierId })}
+          onChange={(supplierId) => onChange({ supplierId })}
           placeholder={t("Select supplier")}
         />
         <Field>
@@ -101,7 +188,6 @@ export function SupplierLinkCard({
             id={`${uid}-sku`}
             value={link.supplierSku || ""}
             onChange={(event) => onChange({ supplierSku: event.target.value })}
-            onBlur={commit}
             placeholder={t("Supplier's product code")}
             maxLength={SUPPLIER_LINK_MAX.supplierSku}
           />
@@ -115,7 +201,6 @@ export function SupplierLinkCard({
             id={`${uid}-cost`}
             value={link.costPrice || ""}
             onChange={(event) => onChange({ costPrice: numberOrUndefined(event.target.value) })}
-            onBlur={commit}
           />
         </Field>
         <Field>
@@ -126,7 +211,6 @@ export function SupplierLinkCard({
             max="3650"
             value={link.leadTimeDays || ""}
             onChange={(event) => onChange({ leadTimeDays: wholeOrUndefined(event.target.value) })}
-            onBlur={commit}
             placeholder="0"
           />
         </Field>
@@ -138,14 +222,13 @@ export function SupplierLinkCard({
             max="999999"
             value={link.minimumOrderQty || ""}
             onChange={(event) => onChange({ minimumOrderQty: wholeOrUndefined(event.target.value) })}
-            onBlur={commit}
             placeholder="1"
           />
         </Field>
       </FieldRow>
 
       <FieldToggle htmlFor={`${uid}-preferred`} label={t("Preferred Supplier")}>
-        <Switch id={`${uid}-preferred`} checked={link.isPrimary || false} onCheckedChange={(isPrimary) => pick({ isPrimary })} />
+        <Switch id={`${uid}-preferred`} checked={link.isPrimary || false} onCheckedChange={(isPrimary) => onChange({ isPrimary })} />
       </FieldToggle>
     </div>
   );

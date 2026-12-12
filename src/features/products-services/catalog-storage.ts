@@ -83,27 +83,6 @@ export const removeProductComponent = async (
   await rpcMutation(api.productComponents.deleteProductComponent, { productId, componentId });
 };
 
-export const saveProductSupplier = async (
-  productId: string,
-  payload: Omit<RpcArgs<"productSuppliers.upsertProductSupplier">, "productId">,
-): Promise<ProductSupplierLink> =>
-  rpcMutation(api.productSuppliers.upsertProductSupplier, {
-    ...payload,
-    id: payload.id || undefined,
-    productId,
-    notes: payload.notes || undefined,
-  });
-
-export const removeProductSupplier = async (
-  productId: string,
-  linkId: string,
-): Promise<void> => {
-  await rpcMutation(api.productSuppliers.deleteProductSupplier, {
-    productId,
-    linkId,
-  });
-};
-
 export const saveBundleComponent = async (
   productId: string,
   payload: Omit<RpcArgs<"productBundles.upsertBundleComponent">, "productId">,

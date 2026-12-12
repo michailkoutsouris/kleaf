@@ -82,6 +82,60 @@ async function deleteLink<T extends EntityTable>(ctx: HistoryCtx, kind: LinkKind
   return { success: true };
 }
 
+type SupplierLinkInput = {
+  supplierId: string;
+  supplierSku?: string | null;
+  costPrice?: number | null;
+  leadTimeDays?: number | null;
+  minimumOrderQty?: number | null;
+  isPrimary?: boolean | null;
+};
+
+/**
+ * The links an item's save sent replace its supplier links: one link per
+ * supplier, the first preferred one stays preferred. Each changed, added or
+ * removed link goes through History like a link saved on its own; an
+ * unchanged one is left alone, so a save that touched nothing logs nothing.
+ */
+export async function replaceProductSuppliers(ctx: HistoryCtx, product: Product, sent: readonly SupplierLinkInput[]) {
+  // A new link takes a fresh id, never the item's own.
+  const linkCtx = { ...ctx, args: { ...ctx.args, id: undefined } };
+  const live = await ctx.db.select().from(productServiceSuppliers)
+    .where(and(eq(productServiceSuppliers.productServiceId, product.publicId), isNull(productServiceSuppliers.deletedAt)));
+  const current = async () => (await findLive(ctx.db, productsServices, product.publicId)) ?? product;
+  const kept = new Set<string>();
+  let primaryTaken = false;
+  for (const input of sent) {
+    const supplier = await findLive(ctx.db, inventorySuppliers, input.supplierId);
+    if (!supplier) throw recordNotFound("inventory_supplier");
+    if (kept.has(supplier.publicId)) continue;
+    kept.add(supplier.publicId);
+    const isPrimary: boolean = Boolean(input.isPrimary) && !primaryTaken;
+    primaryTaken ||= isPrimary;
+    const payload = {
+      productServiceId: product.publicId,
+      supplierId: supplier.publicId,
+      supplierSku: toOptionalString(input.supplierSku),
+      costPrice: input.costPrice ?? null,
+      leadTimeDays: input.leadTimeDays ?? null,
+      minimumOrderQty: input.minimumOrderQty ?? null,
+      isPrimary,
+    };
+    const target = live.find((link) => link.supplierId === supplier.publicId) ?? null;
+    const unchanged = target
+      && (target.supplierSku ?? null) === payload.supplierSku
+      && (target.costPrice ?? null) === payload.costPrice
+      && (target.leadTimeDays ?? null) === payload.leadTimeDays
+      && (target.minimumOrderQty ?? null) === payload.minimumOrderQty
+      && Boolean(target.isPrimary) === isPrimary;
+    // Each link bumps the item's version, so each starts from the item as it is now.
+    if (!unchanged) await saveLink(linkCtx, SUPPLIER_LINK, await current(), target, undefined, payload);
+  }
+  for (const link of live) {
+    if (!kept.has(link.supplierId)) await deleteLink(linkCtx, SUPPLIER_LINK, await current(), link.publicId, undefined);
+  }
+}
+
 function assertComponentsEditable(p: Product) {
   if (p.itemType !== "product") throw new HttpError(409, "Only direct product catalog items can define components");
 }

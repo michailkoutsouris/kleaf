@@ -96,6 +96,25 @@ describe("CatalogItemDialog", () => {
     expect(await saved()).toMatchObject({ id: "PSV-AAAABBBB", templateId: "TPL-AAAABBBB", customName: "Zulu Product" });
   });
 
+  it("saves the item's supplier links with it, and a removed link with the save, not before", async () => {
+    const user = userEvent.setup();
+    service.answer({
+      "suppliers.listSuppliers": () => [{ id: "SUP-ACME0001", name: "Acme" }, { id: "SUP-BETA0001", name: "Beta" }],
+      "productSuppliers.listProductSuppliers": () => [
+        { id: "PSS-1", supplierId: "SUP-ACME0001", supplierName: "Acme", costPrice: 4, isPrimary: true },
+        { id: "PSS-2", supplierId: "SUP-BETA0001", supplierName: "Beta", costPrice: 5, isPrimary: false },
+      ],
+    });
+    render(<CatalogItemDialog open item={catalogItemFixture} onClose={vi.fn()} />);
+
+    const remove = await screen.findAllByRole("button", { name: "Remove supplier" });
+    await user.click(remove[1]);
+    expect(service.sent("productSuppliers.deleteProductSupplier")).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
+
+    expect((await saved()).suppliers).toEqual([expect.objectContaining({ supplierId: "SUP-ACME0001", costPrice: 4, isPrimary: true })]);
+  });
+
   it("shows template reference metadata without repeating prefilled title and description in the summary", () => {
     render(
       <CatalogItemDialog

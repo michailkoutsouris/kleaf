@@ -1,4 +1,4 @@
-import { useState, useMemo, useId } from "react";
+import { useState, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import BarcodeScanButton from "./BarcodeScanButton";
@@ -7,7 +7,6 @@ import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
 import { LabelValue } from "@/components/ui/label-value";
-import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
   Field,
@@ -34,17 +33,14 @@ import {
 import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { EmptyState, ErrorState } from "@/components/ui/state";
-import { saveInventoryItem, type InventoryItem, type InventoryItemSupplierDraft } from "./inventory-storage";
+import { ErrorState } from "@/components/ui/state";
+import { saveInventoryItem, type InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
-import { PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
-import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
-import { SupplierLinkCard } from "@/features/suppliers/SupplierLinkCard";
-import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
+import { SupplierLinksEditor, linksToSave, supplierLinkRows, useSupplierLinkChoices, type SupplierLinkRow } from "@/features/suppliers/SupplierLinkCard";
 import { maxLengths } from "@/lib/validation";
 import { inventoryItemSchema } from "./form-schemas";
 import { formatMoney } from "@/lib/formats";
@@ -55,7 +51,6 @@ import {
   normalizeInventoryUnitValue,
 } from "@/lib/unit-options";
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { supplierQuickAdd } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -93,17 +88,8 @@ const InventoryItemDialog = ({
   const { fields, errors } = form;
   const { currencyCode: businessCurrency } = useBusinessCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { data: activeSuppliers } = useRpcQuery(
-    api.suppliers.listSuppliers,
-    { status: "active" },
-    { enabled: open && !providedSuppliers },
-  );
-  // Suppliers created via the sidecar quick-add, shown before the list refreshes.
-  const [extraSuppliers, setExtraSuppliers] = useState<InventorySupplier[]>([]);
-  const availableSuppliers = useMemo(() => {
-    const listed = providedSuppliers ?? activeSuppliers ?? [];
-    return [...listed, ...extraSuppliers.filter((extra) => !listed.some((supplier) => supplier.id === extra.id))];
-  }, [providedSuppliers, activeSuppliers, extraSuppliers]);
+  const [suppliers, setSuppliers] = useState<SupplierLinkRow[]>([]);
+  const supplierChoices = useSupplierLinkChoices(open, setSuppliers, providedSuppliers);
   // The item's supplier links come with its full record.
   const detailsQuery = useRpcQuery(
     api.inventory.getInventoryItem,
@@ -144,7 +130,6 @@ const InventoryItemDialog = ({
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
 
-  const [suppliers, setSuppliers] = useState<InventoryItemSupplierDraft[]>([]);
   const [primarySupplierId, setPrimarySupplierId] = useState<string>("");
 
 
@@ -206,22 +191,8 @@ const InventoryItemDialog = ({
 
   // The full record's supplier links replace the list row's once they arrive.
   useFormFill(open, [details], () => {
-    if (details?.suppliers) setSuppliers(details.suppliers);
+    if (details?.suppliers) setSuppliers(supplierLinkRows(details.suppliers));
   });
-
-  const handleAddSupplier = () => {
-    setSuppliers([
-      ...suppliers,
-      {
-        supplierId: "",
-        supplierSku: "",
-        costPrice: undefined,
-        leadTimeDays: undefined,
-        minimumOrderQty: undefined,
-        isPrimary: suppliers.length === 0,
-      },
-    ]);
-  };
 
   const handleSubmit = async () => {
     const data = form.check(inventoryItemSchema, {
@@ -246,16 +217,7 @@ const InventoryItemDialog = ({
         trackStock,
         allowNegativeStock,
         primarySupplierId: primarySupplierId || undefined,
-        suppliers: suppliers
-          .filter((s) => Boolean(s.supplierId))
-          .map((s) => ({
-            supplierId: s.supplierId,
-            supplierSku: (s.supplierSku || "").trim() || undefined,
-            costPrice: s.costPrice,
-            leadTimeDays: s.leadTimeDays,
-            minimumOrderQty: s.minimumOrderQty,
-            isPrimary: s.isPrimary,
-          })),
+        suppliers: linksToSave(suppliers),
       });
     if (!data) return;
 
@@ -310,30 +272,8 @@ const InventoryItemDialog = ({
     }
   };
 
-  const handleSupplierCreated = (created: InventorySupplier) => {
-    setExtraSuppliers((prev) =>
-      prev.some((s) => s.id === created.id) ? prev : [...prev, created],
-    );
-    // Auto-link the fresh supplier to this item (preferred if it's the first).
-    setSuppliers((prev) =>
-      prev.some((s) => s.supplierId === created.id)
-        ? prev
-        : [
-            ...prev,
-            {
-              supplierId: created.id,
-              supplierSku: "",
-              costPrice: undefined,
-              leadTimeDays: undefined,
-              minimumOrderQty: undefined,
-              isPrimary: prev.length === 0,
-            },
-          ],
-    );
-  };
-
   const sidecarActions: SidecarAction[] = [
-    supplierQuickAdd(handleSupplierCreated),
+    supplierChoices.quickAdd,
     categoryPicker.quickAdd,
     locationPicker.quickAdd,
   ];
@@ -610,48 +550,7 @@ const InventoryItemDialog = ({
           ) : detailsFailed ? (
             <ErrorState message={errorText(detailsQuery.error)} onRetry={() => void detailsQuery.refetch()} />
           ) : (
-            <EditableCollectionSection
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleAddSupplier}
-                  disabled={availableSuppliers.length === 0}
-                >
-                  <PlusIcon />
-                  {t("Add Supplier")}
-                </Button>
-              }
-              isEmpty={suppliers.length === 0}
-              emptyState={
-                availableSuppliers.length === 0 ? (
-                  <EmptyState density="compact" title={t("No suppliers available. Add suppliers first.")} />
-                ) : (
-                  <EmptyState
-                    density="compact"
-                    title={t("No suppliers linked yet")}
-                    description={t("Click 'Add Supplier' to link suppliers to this item")}
-                  />
-                )
-              }
-            >
-              {suppliers.map((supplier, index) => (
-                <SupplierLinkCard
-                  key={index}
-                  index={index}
-                  link={supplier}
-                  suppliers={availableSuppliers}
-                  onChange={(patch) =>
-                    setSuppliers(
-                      patch.isPrimary
-                        ? chooseOnly(suppliers, index, "isPrimary")
-                        : suppliers.map((row, i) => (i === index ? { ...row, ...patch } : row)),
-                    )
-                  }
-                  onRemove={() => setSuppliers(removeKeepingChoice(suppliers, index, "isPrimary"))}
-                />
-              ))}
-            </EditableCollectionSection>
+            <SupplierLinksEditor links={suppliers} onChange={setSuppliers} suppliers={supplierChoices.suppliers} />
           )}
         </FieldSection>
 

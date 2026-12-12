@@ -16,7 +16,7 @@ export type InventoryItem = RpcResult<"inventory.listInventoryItems">[number];
 export type InventoryItemDetail = NonNullable<RpcResult<"inventory.getInventoryItem">>;
 
 /** A supplier link as the item form edits and saves it. */
-export type InventoryItemSupplierDraft = Pick<InventoryItemSupplier, "supplierId"> &
+type InventoryItemSupplierDraft = Pick<InventoryItemSupplier, "supplierId"> &
   Partial<Pick<InventoryItemSupplier, "supplierSku" | "costPrice" | "leadTimeDays" | "minimumOrderQty" | "isPrimary">>;
 type InventoryItemSavePayload = Partial<Omit<InventoryItemDetail, "suppliers">> & { suppliers?: InventoryItemSupplierDraft[] };
 

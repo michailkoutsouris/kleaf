@@ -23,6 +23,12 @@ export interface RpcEntry {
   money?: true;
   /** The read (same module) an agent's edit uses to put back the prices it cannot see. */
   getter?: string;
+  /**
+   * Arguments only the window sends; left out, the save keeps what they set. An agent is never
+   * offered them and they are dropped from its calls, so a save without them stays open to an
+   * agent that cannot see prices (an item's supplier links carry costs).
+   */
+  windowOnly?: readonly string[];
 }
 
 interface RpcModuleEntry {
@@ -95,7 +101,7 @@ export const RPC_CATALOGUE = {
       importCatalogItems: { kind: "write", agent: false },
       listCatalogItems: READ,
       listTemplates: READ,
-      upsertCatalogItem: { kind: "write", getter: "getCatalogItem" },
+      upsertCatalogItem: { kind: "write", getter: "getCatalogItem", windowOnly: ["suppliers"] },
     },
   },
   checkInLog: {

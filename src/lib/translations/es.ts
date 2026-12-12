@@ -32,7 +32,6 @@ export const es: Record<string, string> = {
   "Hold to remove photo": "Mantén pulsado para quitar la foto",
   "Hold to revoke": "Mantén pulsado para revocar",
   "Hold to remove": "Mantén pulsado para quitar",
-  "Hold to remove supplier": "Mantén pulsado para quitar el proveedor",
   "Hold to remove bundle item": "Mantén pulsado para quitar el artículo del paquete",
   "Hold to issue": "Mantén pulsado para emitir",
   "Hold to reapply changes": "Mantén pulsado para volver a aplicar los cambios",

@@ -3,10 +3,11 @@
 // hides. The operations are the local service's RPCs, so an agent's call is validated,
 // classified and recorded in History like the window's. Fail closed: an unknown name is refused.
 import { toSnakeCase } from "drizzle-orm/casing";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { AGENT_AREAS, type AgentArea } from "../../../src/shared/agent-access";
-import { rpcEntry } from "../../../src/shared/rpc-catalogue";
+import { rpcEntry, type RpcName } from "../../../src/shared/rpc-catalogue";
+import { rpcSchemas } from "../../../src/shared/rpc-schemas";
 
 export { AGENT_AREAS };
 
@@ -25,6 +26,17 @@ export function operationPolicy(name: string): OperationPolicy | null {
   const area = found && found.entry.agent !== false ? (found.entry.area ?? found.module.area) : null;
   if (!found || !area) return null;
   return { area, kind: found.entry.kind === "write" ? "change" : "read", moneyOnly: found.entry.money === true };
+}
+
+/** The arguments `operation` takes from an agent: its schema without the catalogue's `windowOnly` ones. */
+export function agentSchema(operation: string): z.ZodTypeAny {
+  const schema = rpcSchemas[operation as RpcName];
+  const windowOnly = rpcEntry(operation)?.entry.windowOnly;
+  if (!windowOnly?.length) return schema;
+  // The shared schemas come from the window's copy of zod, so it is read by shape, not instanceof.
+  const object = schema as unknown as z.AnyZodObject;
+  if (typeof object.omit !== "function") throw new Error(`${operation}: windowOnly needs a plain object schema`);
+  return object.omit(Object.fromEntries(windowOnly.map((name) => [name, true])));
 }
 
 /** A grant's switches, as agent_grants stores them. */

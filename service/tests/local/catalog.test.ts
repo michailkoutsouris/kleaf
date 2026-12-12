@@ -289,6 +289,45 @@ describe("product suppliers", () => {
     ).toEqual({ success: true });
     expect(await call(service, "productSuppliers.listProductSuppliers", { productId: product.id })).toHaveLength(1);
   });
+
+  it("are saved with the item: sent links replace the item's, left out they stay", async () => {
+    const { service } = await catalogFile();
+    await seedStock(service);
+    const links = (id: string) => call(service, "productSuppliers.listProductSuppliers", { productId: id });
+    const created = await saveItem(service, {
+      customName: "Widget",
+      manualTemplate: { templateName: "Widget" },
+      suppliers: [
+        { supplierId: "SUP-ACME0001", costPrice: 4, isPrimary: true },
+        { supplierId: "SUP-BETA0001", costPrice: 5, isPrimary: true },
+      ],
+    });
+    // One preferred supplier: the first one sent.
+    expect((await links(created.id)).map((l: any) => [l.supplierName, l.isPrimary, l.costPrice])).toEqual([
+      ["Acme", true, 4],
+      ["Beta", false, 5],
+    ]);
+    const acmeId = (await links(created.id))[0].id;
+
+    const edited = await saveItem(service, {
+      id: created.id,
+      expectedVersion: await versionOf(service, "catalog.getCatalogItem", created.id),
+      templateId: created.templateId,
+      customName: "Widget",
+      suppliers: [{ supplierId: "SUP-ACME0001", costPrice: 3.5, isPrimary: true }],
+    });
+    // The kept supplier keeps its link; the one left out is removed.
+    expect(await links(created.id)).toEqual([expect.objectContaining({ id: acmeId, costPrice: 3.5 })]);
+    expect(edited.version).toBe(await versionOf(service, "catalog.getCatalogItem", created.id));
+
+    await saveItem(service, {
+      id: created.id,
+      expectedVersion: edited.version,
+      templateId: created.templateId,
+      customName: "Widget renamed",
+    });
+    expect(await links(created.id)).toHaveLength(1);
+  });
 });
 
 describe("the item type", () => {

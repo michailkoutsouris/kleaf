@@ -13,10 +13,10 @@ import { isRpcError, RpcError } from "../lib/rpc-error";
 import type { RpcResult } from "../routes/registry";
 import type { ChangeSource } from "../routes/types";
 import { searchKey } from "../../../src/shared/search";
-import { rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { rpcEntry, RPC_NAMES, type RpcName } from "../../../src/shared/rpc-catalogue";
 import {
   AGENT_AREAS,
+  agentSchema,
   capRows,
   describeArguments,
   moneyArguments,
@@ -111,7 +111,7 @@ function allowed(grant: AgentGrant, operation: string, kind: "read" | "change") 
  * shortcut: lines are not merged, so priced documents need See prices to edit; merge lines by id if that is asked for.
  */
 async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, operation: string, args: Record<string, unknown>) {
-  const money = moneyArguments(rpcSchemas[operation as RpcName]);
+  const money = moneyArguments(agentSchema(operation));
   if (args.id == null || (!money.own.length && !money.inner)) return; // adding, or nothing hidden to lose
   const getterFn = rpcEntry(operation)?.entry.getter;
   const getter = `${operation.split(".")[0]}.${getterFn}`;
@@ -136,7 +136,7 @@ async function keepHiddenFields(service: AgentDispatch, grant: AgentGrant, opera
  * the nulls the save's arguments refuse are left out.
  */
 function asSaved(operation: string, args: Record<string, unknown>) {
-  const schema = rpcSchemas[operation as RpcName];
+  const schema = agentSchema(operation);
   if (args.id != null && args.expectedVersion == null && typeof args.version === "number") args.expectedVersion = args.version;
   const parsed = schema.safeParse(args);
   if (parsed.success) return;
@@ -200,6 +200,7 @@ async function runOperation(service: AgentDispatch, grant: AgentGrant, input: Re
   allowed(grant, operation, kind);
   // A copy in the form the bridge sends: asSaved changes it, and JSON holds no undefined.
   const args = JSON.parse(JSON.stringify(input.arguments ?? {})) as Record<string, unknown>;
+  for (const name of rpcEntry(operation)?.entry.windowOnly ?? []) delete args[name];
   if (!grant.canSeePrices) {
     const field = moneyFieldIn(args);
     if (field) throw refuse(`This agent's grant does not allow seeing or setting prices, and ${field} is one. Leave it out.`);
@@ -283,7 +284,7 @@ export const AGENT_TOOLS: AgentToolDef[] = [
         .flatMap((operation) => {
           const policy = operationPolicy(operation);
           if (!policy || refusal(grant, policy) || (input.area && policy.area !== input.area)) return [];
-          return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(rpcSchemas[operation], 0, grant.canSeePrices) }];
+          return [{ operation, area: policy.area, kind: policy.kind, arguments: describeArguments(agentSchema(operation), 0, grant.canSeePrices) }];
         });
       return { operations, seesPrices: grant.canSeePrices };
     },

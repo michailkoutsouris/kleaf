@@ -31,7 +31,6 @@ export const el: Record<string, string> = {
   "Hold to remove photo": "Πατήστε παρατεταμένα για αφαίρεση φωτογραφίας",
   "Hold to revoke": "Πατήστε παρατεταμένα για ανάκληση",
   "Hold to remove": "Πατήστε παρατεταμένα για αφαίρεση",
-  "Hold to remove supplier": "Πατήστε παρατεταμένα για αφαίρεση προμηθευτή",
   "Hold to remove bundle item": "Πατήστε παρατεταμένα για αφαίρεση είδους πακέτου",
   "Hold to issue": "Πατήστε παρατεταμένα για έκδοση",
   "Hold to reapply changes": "Πατήστε παρατεταμένα για εκ νέου εφαρμογή αλλαγών",
