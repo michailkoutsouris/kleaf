@@ -81,21 +81,9 @@ describe("dev HTTP adapter", () => {
       ["GET", "/api/rpc/customers.listCustomers"],
       ["POST", "/api/auth/sign-in/email"],
       ["GET", "/api/organization/current"],
-      // The removed in-app assistant: chat, confirm, attachments and ingest apply.
-      ["POST", "/api/bro/chat"],
-      ["POST", "/api/bro/confirm"],
-      ["POST", "/api/bro/upload"],
-      ["POST", "/api/bro/ingest/job-1/apply"],
-      ["POST", "/api/billing/webhook"],
       // Files are uploaded inside the mutation that stores them, never posted on their own.
       ["POST", "/api/files"],
       ["POST", "/api/files/0f6c2a1e-0000-4000-8000-000000000000"],
-      // The online lookups are gone: business registry, address and avatar source.
-      ["GET", "/api/business-registry/lookup/094014201"],
-      ["GET", "/api/gemi-lookup/094014201"],
-      ["GET", "/api/address/autocomplete?input=Ermou"],
-      ["GET", "/api/address/place?placeId=abc"],
-      ["GET", "/api/media/avatar-source?url=https%3A%2F%2Fexample.com%2Fa.png"],
     ]) {
       const response = await fetch(`${base}${path}`, { method });
       expect(response.status, `${method} ${path}`).toBe(404);

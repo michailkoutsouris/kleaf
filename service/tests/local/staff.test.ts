@@ -4,10 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { addDays } from "../../../src/shared/business-dates";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
+import { call, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const addLocation = (service: LocalService, name = "Central Workshop") =>
   call(service, "locations.upsertLocation", { name, type: "garage", clientMutationId: crypto.randomUUID() });

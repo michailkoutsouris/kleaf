@@ -2,13 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 const ALL_WEEK = Object.fromEntries(
   ["1", "2", "3", "4", "5", "6", "7"].map((day) => [day, { enabled: true, start: "09:00", end: "12:00" }]),

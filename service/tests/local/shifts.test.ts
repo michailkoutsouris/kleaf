@@ -1,12 +1,8 @@
 // Worked shifts on the business file, through the local service's dispatch.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
 import { computeShiftHours } from "../../src/routes/shifts";
-import { freshBusinessFile, inspect } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
+import { call, freshBusinessFile, inspect } from "./helpers";
 
 /** A business file with a location and one staff member, Nikos Mastoras. */
 async function withStaffMember() {

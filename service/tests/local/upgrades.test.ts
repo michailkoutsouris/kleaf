@@ -5,18 +5,18 @@
 // version" with this chain plus a migration written for the test. A file from
 // before the baseline is refused: there is no upgrade from that format.
 import { createHash } from "node:crypto";
-import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { handleApiRequest } from "../../src/local/http-adapter";
-import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { BACKUP_EXTENSION, BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { fingerprint, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
+import { call, fingerprint, inspect, PASSPHRASE, SETUP, tempFolder } from "./helpers";
 
-// The file system is where a backup is held back mid-write: `rename` can wait; by default it is the real one.
+// The file system is where a backup is held back or refused: `rename` can wait or fail; by default it is the real one.
 const fsHooks = vi.hoisted(() => ({ rename: null as null | ((from: string, to: string) => Promise<void>) }));
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -59,9 +59,6 @@ function service(migrationsFolder?: string) {
   onTestFinished(() => created.lock());
   return created;
 }
-
-const call = (svc: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  svc.dispatch(name, args, "desktop") as Promise<any>;
 
 /**
  * A business file this build left, for the next version to open: records
@@ -462,30 +459,31 @@ describe("the backup before an upgrade", () => {
     expect(dirname(record!.path!)).toBe(dirname(path));
   });
 
-  it.skipIf(process.platform === "win32")(
-    "refuses the upgrade when no backup can be written, and the business file stays at its old version (SPE-8)",
-    async () => {
-      const { path } = await olderBusinessFile();
-      const before = await records(path);
-      await chmod(dirname(path), 0o555); // nowhere to write the backup
-      onTestFinished(() => chmod(dirname(path), 0o755));
+  it("refuses the upgrade when no backup can be written, and the business file stays at its old version (SPE-8)", async () => {
+    const { path } = await olderBusinessFile();
+    const before = await records(path);
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    // Nowhere takes the backup: its final rename is refused in the folder and beside the file alike.
+    fsHooks.rename = async (from, to) => {
+      if (to.endsWith(BACKUP_EXTENSION)) throw Object.assign(new Error("EACCES: permission denied"), { code: "EACCES" });
+      return actual.rename(from, to);
+    };
+    onTestFinished(() => void (fsHooks.rename = null));
 
-      const svc = service(await nextVersion());
-      await svc.open(path);
-      await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
-        code: "BUSINESS_FILE_UPGRADE_FAILED",
-        message: expect.stringContaining("could not back it up"),
-      });
-      expect(svc.status()).toMatchObject({ locked: true, connections: null });
-      await chmod(dirname(path), 0o755);
-      expect(await records(path)).toEqual(before);
+    const svc = service(await nextVersion());
+    await svc.open(path);
+    await expect(svc.unlock({ passphrase: PASSPHRASE })).rejects.toMatchObject({
+      code: "BUSINESS_FILE_UPGRADE_FAILED",
+      message: expect.stringContaining("could not back it up"),
+    });
+    expect(svc.status()).toMatchObject({ locked: true, connections: null });
+    expect(await records(path)).toEqual(before);
 
-      const previous = service();
-      await previous.open(path);
-      await previous.unlock({ passphrase: PASSPHRASE });
-      expect(previous.status().schemaVersion).toBe(LATEST);
-    },
-  );
+    const previous = service();
+    await previous.open(path);
+    await previous.unlock({ passphrase: PASSPHRASE });
+    expect(previous.status().schemaVersion).toBe(LATEST);
+  });
 
   it("is not written when there is nothing to upgrade", async () => {
     const { path } = await currentBusinessFile();

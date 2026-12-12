@@ -5,16 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { resolveUnitPrice } from "../../src/routes/priceLists";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 type Tier = { id: string; catalogItemId: string; minQuantity: number; unitPrice: number };
 type PriceList = { id: string; name: string; adjustmentPercent: number; pricesIncludeTax: boolean; notes: string | null; items: Tier[] };
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
 const saveList = (service: LocalService, args: Record<string, unknown>) =>
   mutate(service, "priceLists.upsertPriceList", args) as Promise<PriceList>;

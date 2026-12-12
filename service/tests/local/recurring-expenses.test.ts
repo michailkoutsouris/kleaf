@@ -4,14 +4,7 @@
 // in one write transaction. Nothing posts on its own.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, versionOf } from "./helpers";
 
 const rent = { name: "Office rent", amount: 800, cadence: "monthly", nextDueDate: "2026-12-01" };
 

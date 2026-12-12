@@ -4,13 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, stockOf, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 /** A business file with a location, a supplier "Acme" and an item "Bolt" with 10 in stock. */
 async function procurementFile() {
@@ -21,9 +15,6 @@ async function procurementFile() {
   const item = await mutate(service, "inventory.upsertInventoryItem", { sku: "SKU1", name: "Bolt", currentStock: 10 });
   return { ...file, location, supplier, item };
 }
-
-const stockOf = async (service: LocalService, id: string) =>
-  (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
 
 describe("purchase orders", () => {
   it("create, receive in part and in full, cancel, delete a draft, and keep header-only bills", async () => {

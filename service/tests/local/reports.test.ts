@@ -7,10 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalService } from "../../src/local/service";
 import { startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import { en } from "../../../src/lib/translations/en";
-import { freshBusinessFile, inspect, changeSettings } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
+import { call, freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 const report = (service: LocalService, args: Record<string, unknown>) => call(service, "reports.getReportData", args);
 

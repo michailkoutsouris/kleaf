@@ -5,12 +5,9 @@ import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
 import { requireLocation, resolveLocation } from "../../src/routes/locations";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type SavedLocation = { publicId: string; name: string; code: string; type: string; isDefault: boolean; version: number };
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
 
 const save = (service: LocalService, args: Record<string, unknown>) =>
   call(service, "locations.upsertLocation", { clientMutationId: crypto.randomUUID(), ...args }) as Promise<SavedLocation>;

@@ -4,13 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source = "desktop") =>
-  service.dispatch(name, args, source as "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>, source = "desktop") =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
+import type { ChangeSource } from "../../src/routes/types";
+import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 /** A business file with a location, a supplier "Utility Co" and an item "Bolt" with 10 in stock. */
 async function expensesFile() {
@@ -23,7 +18,7 @@ async function expensesFile() {
 }
 
 /** The Expenses dialog's save, as `saveBill` sends it. */
-const saveExpense = (service: LocalService, fields: Record<string, unknown>, source = "desktop") =>
+const saveExpense = (service: LocalService, fields: Record<string, unknown>, source: ChangeSource = "desktop") =>
   mutate(
     service,
     "purchaseOrders.upsertPurchaseOrder",

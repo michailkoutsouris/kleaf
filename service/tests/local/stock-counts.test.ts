@@ -1,14 +1,7 @@
 // Reconciling stock counts and the count-due list, on a fresh business file.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, stockOf, freshBusinessFile, inspect } from "./helpers";
 
 /** A business file with "Bolt" (15 in stock) and "Nut" (5) at the default location. */
 async function countFile() {
@@ -20,9 +13,6 @@ async function countFile() {
   const nut = await add("NUT", "Nut", 5);
   return { ...file, location, add, bolt, nut };
 }
-
-const stockOf = async (service: LocalService, id: string) =>
-  (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
 
 describe("reconciling a stock count", () => {
   it("sets the counted stock and writes one adjusting movement per changed item", async () => {

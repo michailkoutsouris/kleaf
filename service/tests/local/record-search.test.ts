@@ -1,14 +1,7 @@
 // The command palette's record search: the service matches, the window only shows.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile } from "./helpers";
 
 describe("the record search", () => {
   it("finds records by any listed field, ignoring case in any script, at most five of a kind", async () => {

@@ -3,15 +3,7 @@
 // The computer's own zone only seeds it when the business file is created.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
-import type { ChangeSource } from "../../src/routes/types";
-import { freshBusinessFile, changeSettings } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}, source: ChangeSource = "desktop") =>
-  service.dispatch(name, args, source) as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>, source: ChangeSource = "desktop") =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
+import { call, mutate, freshBusinessFile, changeSettings } from "./helpers";
 
 /** Runs as if the computer were set to `zone` (Node re-reads TZ when it changes). */
 function computerZone(zone: string) {

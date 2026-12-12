@@ -3,14 +3,7 @@
 // transaction.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, changeSettings } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, changeSettings } from "./helpers";
 
 /** Two locations and a "Widget" with 10 in stock at the first. */
 async function twoLocations() {

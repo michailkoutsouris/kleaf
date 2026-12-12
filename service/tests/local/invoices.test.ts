@@ -8,13 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 /**
  * A business file with a business customer's sale SAL-INV00001 (2 hours of

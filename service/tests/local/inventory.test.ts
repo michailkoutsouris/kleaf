@@ -4,13 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, stockOf, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 /** A business file with a default location and a supplier, ready for inventory items. */
 async function inventoryFile() {
@@ -90,9 +84,6 @@ async function boltFile() {
   });
   return { ...file, item };
 }
-
-const stockOf = async (service: LocalService, id: string) =>
-  (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
 
 describe("stock movements", () => {
   it("move stock in and out, record stock before and after, and refuse taking out more than there is", async () => {

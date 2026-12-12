@@ -5,13 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { addDays, dateInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 /** The business date `days` from today, in the business time zone (UTC here). */
 const day = (days: number) => addDays(dateInTimeZone("UTC"), days);

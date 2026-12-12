@@ -18,7 +18,7 @@ import {
 } from "../../src/local/sample-business";
 import { BUSINESS_FILE } from "../../../src/shared/business-file";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { tempFolder } from "./helpers";
+import { call, tempFolder } from "./helpers";
 
 /** The Greek preset's tax-ID rule, read from the preset data: nine digits, the last a weighted mod-11 check digit. */
 function greekTaxIdHolds(id: string) {
@@ -31,9 +31,6 @@ function greekTaxIdHolds(id: string) {
 
 // Needs attention reads the computer's clock, so the records are placed around the real today.
 const TODAY = dateInTimeZone(SAMPLE_TIME_ZONE);
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
 
 /** `today` undefined: the generator's own default date. */
 async function generated(seed: number, today: string | undefined = TODAY) {

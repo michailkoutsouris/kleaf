@@ -3,15 +3,8 @@
 // service's dispatch.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 /**
  * A business file with a customer Acme and a Consulting service at 100 with

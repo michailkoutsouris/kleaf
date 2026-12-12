@@ -6,13 +6,7 @@ import { dayCount } from "../../src/routes/rentalAgreements";
 import type { CountrySetup } from "../../src/local/business-settings";
 import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 const refused = (promise: Promise<unknown>) =>
   promise.then(

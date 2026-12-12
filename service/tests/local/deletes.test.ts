@@ -5,10 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
+import { call, freshBusinessFile, inspect } from "./helpers";
 
 const createCustomer = async (service: LocalService, fullName: string) =>
   (await call(service, "customers.upsertCustomer", {

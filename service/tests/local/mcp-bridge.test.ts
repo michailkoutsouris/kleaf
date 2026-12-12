@@ -15,18 +15,14 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 
 import { createConnector, nativeParts, nativePeerUid } from "../../src/local/connector";
-import type { LocalService } from "../../src/local/service";
 import { BRIDGE as BRIDGE_NAME, nativeTarget } from "../../native/build";
-import { freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions } from "./helpers";
+import { mutate, freshBusinessFile, PASSPHRASE, SETUP, type ServiceOptions } from "./helpers";
 
 const NATIVE = nativeTarget();
 const BRIDGE = join(NATIVE, BRIDGE_NAME);
 const WINDOWS = process.platform === "win32";
 const LOCKED = /^kleaf is locked\./;
 type Era = "legacy" | "modern" | "auto";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
 
 /** A socket folder with a short path: a Unix socket path has a length limit (104 bytes on macOS). */
 async function socketFolder() {
@@ -46,12 +42,12 @@ const SEEDED_PRICES = /7\.63|18\.47|12\.91|0\.87|3\.29|price|cost|wholesale/i;
 async function runningApp(options: { peerUid?: (fd: number) => number; service?: ServiceOptions } = {}) {
   const file = await freshBusinessFile(options.service);
   const { service } = file;
-  const shop = await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
-  const warehouse = await call(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
+  const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const warehouse = await mutate(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
   for (const [customName, defaultPrice] of [["Coffee beans 1kg", 18.4], ["Espresso cup", 3.2], ["Milk frother", 59]] as const) {
-    await call(service, "catalog.upsertCatalogItem", { customName, defaultPrice, vatRate: 24, manualTemplate: { templateName: customName } });
+    await mutate(service, "catalog.upsertCatalogItem", { customName, defaultPrice, vatRate: 24, manualTemplate: { templateName: customName } });
   }
-  const beans = await call(service, "inventory.upsertInventoryItem", {
+  const beans = await mutate(service, "inventory.upsertInventoryItem", {
     sku: "BEAN-1",
     name: "Coffee beans 1kg",
     unit: "kg",
@@ -61,7 +57,7 @@ async function runningApp(options: { peerUid?: (fd: number) => number; service?:
     currentStock: 12,
     locationId: warehouse.publicId,
   });
-  const cups = await call(service, "inventory.upsertInventoryItem", {
+  const cups = await mutate(service, "inventory.upsertInventoryItem", {
     sku: "CUP-1",
     name: "Espresso cup",
     costPrice: 0.87,
@@ -78,7 +74,7 @@ async function runningApp(options: { peerUid?: (fd: number) => number; service?:
   await connector.start();
   onTestFinished(() => connector.stop());
   const grant = async (agentName = "Claude Desktop") =>
-    (await call(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string };
+    (await mutate(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string };
   return { ...file, dir, connector, grant, stock };
 }
 
@@ -140,7 +136,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     const add = () => run("change_records", { operation: "customers.upsertCustomer", arguments: { fullName: "Bridge Made Co", country: "GR" } });
 
     expect(await add()).toEqual({ error: expect.stringContaining("does not include the sales area") });
-    await call(service, "agentGrants.updateGrant", { id, areas: ["sales", "stock"], canChange: true });
+    await mutate(service, "agentGrants.updateGrant", { id, areas: ["sales", "stock"], canChange: true });
 
     const { operations } = await run("list_operations", { area: "sales" });
     expect(operations.find((op: { operation: string }) => op.operation === "customers.upsertCustomer")).toMatchObject({
@@ -154,7 +150,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
     expect(await run("change_records", { operation: "customers.deleteCustomer", arguments: { id: added.result.id } })).toEqual({
       error: expect.stringContaining("No agent may use customers.deleteCustomer"),
     });
-    const { entries } = await call(service, "activity.list");
+    const { entries } = await mutate(service, "activity.list");
     expect(entries[0]).toMatchObject({ changeSource: "mcp:Claude Desktop", entityPublicId: added.result.id });
   });
 
@@ -178,8 +174,8 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
   it("returns at most 50 rows from either tool, clamping a larger limit and saying the result was truncated", async () => {
     const { dir, grant, service } = await runningApp();
     for (let n = 0; n < 55; n++) {
-      await call(service, "catalog.upsertCatalogItem", { customName: `Filter ${n}`, defaultPrice: 2.5, manualTemplate: { templateName: `Filter ${n}` } });
-      await call(service, "inventory.upsertInventoryItem", { sku: `FLT-${n}`, name: `Filter ${n}`, costPrice: 1.1, currentStock: n });
+      await mutate(service, "catalog.upsertCatalogItem", { customName: `Filter ${n}`, defaultPrice: 2.5, manualTemplate: { templateName: `Filter ${n}` } });
+      await mutate(service, "inventory.upsertInventoryItem", { sku: `FLT-${n}`, name: `Filter ${n}`, costPrice: 1.1, currentStock: n });
     }
     const { search, stock } = await agent(dir, (await grant()).token, era);
 
@@ -234,7 +230,7 @@ describe.each<Era>(["legacy", "modern"])("an agent's client on the %s protocol e
 
     const { search } = await agent(dir, claude.token, era);
     expect((await search()).items).toHaveLength(3);
-    await call(service, "agentGrants.revokeGrant", { id: claude.id });
+    await mutate(service, "agentGrants.revokeGrant", { id: claude.id });
     expect(await search()).toEqual({ error: expect.stringMatching(/its grant was revoked/) });
   });
 
@@ -350,7 +346,7 @@ describe("the local connector", () => {
     const { search } = await agent(dir, claude.token);
     await search();
 
-    expect(await call(service, "agentGrants.listGrants")).toEqual([
+    expect(await mutate(service, "agentGrants.listGrants")).toEqual([
       expect.objectContaining({ id: claude.id, agentName: "Claude Desktop", clientLabel: "seam2-client 1.0.0" }),
     ]);
   });
@@ -361,7 +357,7 @@ describe("the local connector", () => {
     const other = await grant("Codex");
     const connected = async () =>
       Object.fromEntries(
-        ((await call(service, "agentGrants.listGrants")) as Array<{ id: string; connected: boolean }>).map((row) => [row.id, row.connected]),
+        ((await mutate(service, "agentGrants.listGrants")) as Array<{ id: string; connected: boolean }>).map((row) => [row.id, row.connected]),
       );
     expect(await connected()).toEqual({ [claude.id]: false, [other.id]: false });
 

@@ -3,14 +3,8 @@
 // clamped.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
 import { MONEY_MAX } from "../../../src/shared/currency";
-import { freshBusinessFile } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-const write = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate as write, freshBusinessFile } from "./helpers";
 
 describe("argument bounds", () => {
   it("refuse a blank required name, trimming it first", async () => {
@@ -27,6 +21,16 @@ describe("argument bounds", () => {
     const { service } = await freshBusinessFile();
     await expect(call(service, "activity.list", { limit: 301 })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     await expect(call(service, "activity.list", { limit: 300 })).resolves.toMatchObject({ entries: [] });
+  });
+
+  it("refuse an expectedVersion that is not a whole number from 1", async () => {
+    const { service } = await freshBusinessFile();
+    for (const expectedVersion of [0, 1.5]) {
+      await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", expectedVersion })).rejects.toMatchObject({
+        code: "VALIDATION_ERROR",
+        message: expect.stringContaining("expectedVersion"),
+      });
+    }
   });
 
   it("refuse a mileage out of range on every vehicle write", async () => {

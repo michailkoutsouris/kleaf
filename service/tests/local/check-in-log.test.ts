@@ -6,13 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { inspect, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, inspect, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
 
 const refused = (promise: Promise<unknown>) =>
   promise.then(

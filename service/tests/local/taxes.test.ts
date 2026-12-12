@@ -6,13 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { computeLineTaxes } from "../../../src/shared/tax-engine";
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 const code = (id: string, rate: number, extra: Record<string, unknown> = {}) => ({
   id,

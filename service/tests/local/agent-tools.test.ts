@@ -10,13 +10,10 @@ import { AGENT_CALLS_PER_MINUTE } from "../../src/local/agents";
 import { AGENT_ROW_CAP, AGENT_TOOLS, runAgentTool } from "../../src/local/agent-tools";
 import type { LocalService } from "../../src/local/service";
 import { isWriteRpc } from "../../../src/shared/rpc-catalogue";
-import { freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, { clientMutationId: crypto.randomUUID(), ...args }, "desktop") as Promise<any>;
+import { mutate, freshBusinessFile, inspect, type ServiceOptions } from "./helpers";
 
 const grantToken = async (service: LocalService, agentName = "Claude Desktop") =>
-  ((await call(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string });
+  ((await mutate(service, "agentGrants.createGrant", { agentName })) as { id: string; token: string });
 
 const search = async (service: LocalService, token: string, input: Record<string, unknown>) =>
   (await runAgentTool(service, { token, tool: "search_catalog", input })).items as Array<Record<string, unknown>>;
@@ -27,9 +24,9 @@ const search = async (service: LocalService, token: string, input: Record<string
  */
 async function catalogFile() {
   const file = await freshBusinessFile({ agentCallsPerMinute: 1_000 });
-  await call(file.service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  await mutate(file.service, "locations.upsertLocation", { name: "Shop", type: "store" });
   const save = (customName: string, extra: Record<string, unknown> = {}) =>
-    call(file.service, "catalog.upsertCatalogItem", {
+    mutate(file.service, "catalog.upsertCatalogItem", {
       customName,
       defaultPrice: 12.5,
       vatRate: 24,
@@ -58,7 +55,7 @@ describe("the agent's tools", () => {
 });
 
 describe("a grant's switches", () => {
-  const update = (service: LocalService, id: string, switches: Record<string, unknown>) => call(service, "agentGrants.updateGrant", { id, ...switches });
+  const update = (service: LocalService, id: string, switches: Record<string, unknown>) => mutate(service, "agentGrants.updateGrant", { id, ...switches });
   const run = (service: LocalService, token: string, tool: string, operation?: string, args?: Record<string, unknown>) =>
     runAgentTool(service, { token, tool, input: operation ? { operation, arguments: args } : {} }) as Promise<any>;
   const customer = { fullName: "Agent Made Co", country: "GR" };
@@ -93,13 +90,13 @@ describe("a grant's switches", () => {
     const { service } = await freshBusinessFile({ now: () => new Date(clock) });
     const { id, token } = await grantToken(service);
     await update(service, id, { areas: ["sales"], canChange: true });
-    const grant = async () => ((await call(service, "agentGrants.listGrants")) as Array<Record<string, unknown>>)[0];
+    const grant = async () => ((await mutate(service, "agentGrants.listGrants")) as Array<Record<string, unknown>>)[0];
 
     // The same arguments twice are two changes: an agent's repeat is not a retry.
     const first = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
     const second = (await run(service, token, "change_records", "customers.upsertCustomer", customer)).result;
     expect(second.id).not.toBe(first.id);
-    const { entries } = await call(service, "activity.list");
+    const { entries } = await mutate(service, "activity.list");
     expect(entries.slice(0, 2).map((entry: { changeSource: string }) => entry.changeSource)).toEqual(["mcp:Claude Desktop", "mcp:Claude Desktop"]);
     expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
 
@@ -115,14 +112,14 @@ describe("a grant's switches", () => {
 
   it("close a rental and sell a listing through their documents, with the workshop area and changes switched on", async () => {
     const { service } = await freshBusinessFile();
-    await call(service, "locations.upsertLocation", { name: "Lot", type: "site" });
-    const buyer = await call(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Buyer", country: "GRC" });
-    const fleet = await call(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
-    const dealer = await call(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
-    const rental = await call(service, "rentalAgreements.upsertRentalAgreement", {
+    await mutate(service, "locations.upsertLocation", { name: "Lot", type: "site" });
+    const buyer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Buyer", country: "GRC" });
+    const fleet = await mutate(service, "vehicles.upsertVehicle", { ownership: "rental_fleet", make: "Fiat", model: "500", licensePlate: "KHO-5678" });
+    const dealer = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "Audi", model: "A4", year: 2021 });
+    const rental = await mutate(service, "rentalAgreements.upsertRentalAgreement", {
       vehicleId: fleet.id, customerId: buyer.publicId, pickupAt: "2026-06-01", expectedReturnAt: "2026-06-04", dailyRate: 50, agreementStatus: "active",
     });
-    const listing = await call(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealer.id, listingStatus: "available", askingPrice: 15000 });
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: dealer.id, listingStatus: "available", askingPrice: 15000 });
     const close = { id: rental.id, actualReturnAt: "2026-06-05", returnMileage: 12345, paymentMethod: "card", draft: true };
     const sell = { id: listing.id, soldToCustomerId: buyer.publicId, soldPrice: 14000, soldAt: "2026-06-10", paymentMethod: "transfer", draft: true };
     const { id, token } = await grantToken(service);
@@ -139,9 +136,9 @@ describe("a grant's switches", () => {
     await update(service, id, { areas: ["workshop"], canChange: true, canSeePrices: true });
     expect((await run(service, token, "change_records", "invoices.createVehicleRentalInvoice", close)).result).toMatchObject({ documentKind: "receipt" });
     expect((await run(service, token, "change_records", "invoices.createVehicleSaleInvoice", sell)).result).toMatchObject({ documentKind: "receipt" });
-    expect(await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed" });
-    expect(await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).toMatchObject({ listingStatus: "sold" });
-    const { entries } = await call(service, "activity.list");
+    expect(await mutate(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).toMatchObject({ agreementStatus: "completed" });
+    expect(await mutate(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).toMatchObject({ listingStatus: "sold" });
+    const { entries } = await mutate(service, "activity.list");
     expect(entries.filter((entry: { changeSource: string }) => entry.changeSource === "mcp:Claude Desktop").length).toBeGreaterThan(1);
   });
 
@@ -189,7 +186,7 @@ describe("a grant's switches", () => {
     await expect(run(service, token, "read_records", "inventory.upsertInventoryCategory", { name: "Bolts" })).rejects.toMatchObject({
       message: expect.stringContaining("use change_records"),
     });
-    expect((await call(service, "inventory.getInventoryItem", { id: bolt.id })).name).toBe("Bolt M8");
+    expect((await mutate(service, "inventory.getInventoryItem", { id: bolt.id })).name).toBe("Bolt M8");
     const { operations } = await run(service, token, "list_operations");
     expect(operations.filter((op: { operation: string }) => /delete|^settings\.(save|update)|^agentGrants\./.test(op.operation))).toEqual([]);
   });
@@ -260,10 +257,10 @@ const stock = (service: LocalService, token: string, input: Record<string, unkno
 async function stockFile(options?: ServiceOptions) {
   const file = await freshBusinessFile(options);
   const { service } = file;
-  const warehouse = await call(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
-  const shop = await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
-  const save = (args: Record<string, unknown>) => call(service, "inventory.upsertInventoryItem", { locationId: warehouse.publicId, ...args });
-  const supplier = await call(service, "inventory.upsertInventorySupplier", { name: "Acme" });
+  const warehouse = await mutate(service, "locations.upsertLocation", { name: "Warehouse", type: "warehouse" });
+  const shop = await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+  const save = (args: Record<string, unknown>) => mutate(service, "inventory.upsertInventoryItem", { locationId: warehouse.publicId, ...args });
+  const supplier = await mutate(service, "inventory.upsertInventorySupplier", { name: "Acme" });
   const bolt = await save({
     sku: "BLT-8",
     name: "Bolt M8",
@@ -283,9 +280,9 @@ describe("the agent's stock summary", () => {
   it("lists each item's identity, unit, location and quantity on hand, as the inventory handlers keep it after stock movements", async () => {
     const { service, warehouse, shop, bolt, oil } = await stockFile();
     const { token } = await grantToken(service);
-    await call(service, "inventory.createStockMovement", { itemId: bolt.id, movementType: "out", quantity: 15 });
-    await call(service, "inventory.createStockMovement", { itemId: oil.id, movementType: "in", quantity: 4 });
-    const moved = await call(service, "inventory.transferStock", { itemId: bolt.id, toLocationId: shop.publicId, quantity: 5 });
+    await mutate(service, "inventory.createStockMovement", { itemId: bolt.id, movementType: "out", quantity: 15 });
+    await mutate(service, "inventory.createStockMovement", { itemId: oil.id, movementType: "in", quantity: 4 });
+    const moved = await mutate(service, "inventory.transferStock", { itemId: bolt.id, toLocationId: shop.publicId, quantity: 5 });
 
     const { items, truncated } = await stock(service, token);
 
@@ -297,7 +294,7 @@ describe("the agent's stock summary", () => {
       { id: oil.id, sku: "OIL-5", name: "Engine oil 5L", unit: "l", location: { id: shop.publicId, name: "Shop" }, quantityOnHand: 10 },
     ]);
     // The same quantities the inventory handlers show for every item.
-    const listed = await call(service, "inventory.listInventoryItems");
+    const listed = await mutate(service, "inventory.listInventoryItems");
     expect(Object.fromEntries(items.map((row) => [row.id, row.quantityOnHand]))).toEqual(
       Object.fromEntries(listed.map((item: { id: string; currentStock: number }) => [item.id, item.currentStock])),
     );
@@ -323,7 +320,7 @@ describe("the agent's stock summary", () => {
       for (const row of result.items) expect(Object.keys(row).sort()).toEqual(["id", "location", "name", "quantityOnHand", "sku", "unit"]);
     }
     // The inventory handlers do keep those prices.
-    expect(await call(service, "inventory.getInventoryItem", { id: bolt.id })).toMatchObject({ costPrice: 1.37, sellingPrice: 4.19 });
+    expect(await mutate(service, "inventory.getInventoryItem", { id: bolt.id })).toMatchObject({ costPrice: 1.37, sellingPrice: 4.19 });
   });
 
   it("writes only the grant's last-use time when an agent calls it", async () => {
@@ -331,7 +328,7 @@ describe("the agent's stock summary", () => {
     const { token } = await grantToken(service);
     const db = await inspect(path);
     const version = () => db.all("PRAGMA data_version")[0].data_version as number;
-    const before = { version: version(), history: await call(service, "activity.list") };
+    const before = { version: version(), history: await mutate(service, "activity.list") };
     const changes: unknown[] = [];
     const unsubscribe = service.onChange((change) => changes.push(change));
 
@@ -347,19 +344,19 @@ describe("the agent's stock summary", () => {
     // One commit only: the grant's last-use time, saved at most once a minute so it outlasts a restart.
     expect(version()).toBe(before.version + 1);
     expect(db.all("SELECT last_used_at FROM agent_grants")[0].last_used_at).not.toBeNull();
-    expect(await call(service, "activity.list")).toEqual(before.history);
+    expect(await mutate(service, "activity.list")).toEqual(before.history);
   });
 });
 
 describe("every tool's row cap", () => {
   it.each([
     ["search_catalog", (service: LocalService, n: number) =>
-      call(service, "catalog.upsertCatalogItem", { customName: `Item ${n}`, defaultPrice: 9.99, manualTemplate: { templateName: `Item ${n}` } })],
+      mutate(service, "catalog.upsertCatalogItem", { customName: `Item ${n}`, defaultPrice: 9.99, manualTemplate: { templateName: `Item ${n}` } })],
     ["stock_summary", (service: LocalService, n: number) =>
-      call(service, "inventory.upsertInventoryItem", { sku: `SKU-${n}`, name: `Item ${n}`, costPrice: 4.44, currentStock: n })],
+      mutate(service, "inventory.upsertInventoryItem", { sku: `SKU-${n}`, name: `Item ${n}`, costPrice: 4.44, currentStock: n })],
   ] as const)("returns at most %s rows a call: a larger limit is clamped, and the result says it was truncated", async (tool, save) => {
     const { service } = await freshBusinessFile();
-    await call(service, "locations.upsertLocation", { name: "Shop", type: "store" });
+    await mutate(service, "locations.upsertLocation", { name: "Shop", type: "store" });
     for (let n = 0; n < AGENT_ROW_CAP + 5; n++) await save(service, n);
     const { token } = await grantToken(service);
     const run = (input: Record<string, unknown>) => runAgentTool(service, { token, tool, input });
@@ -412,7 +409,7 @@ describe("each agent grant's rate limit", () => {
     const [limited, other, window] = await Promise.all([
       Promise.allSettled(Array.from({ length: 50 }, () => stock(service, claude.token))),
       Promise.all(Array.from({ length: 50 }, () => stock(service, cursor.token))),
-      Promise.all(Array.from({ length: 10 }, () => call(service, "inventory.listInventoryItems"))),
+      Promise.all(Array.from({ length: 10 }, () => mutate(service, "inventory.listInventoryItems"))),
     ]);
 
     // Refused at once: nothing waits for the limited grant's minute to pass.
@@ -440,7 +437,7 @@ describe("an agent's read beside the window", () => {
       const grant = await grantToken(service);
       const read = search(service, grant.token, { query: "coffee" });
       await after(ticks, turns);
-      await call(service, "agentGrants.revokeGrant", { id: grant.id });
+      await mutate(service, "agentGrants.revokeGrant", { id: grant.id });
       // The call in flight may finish; it never returns another item.
       await read.then(
         (items) => expect(items.map((item) => item.name)).toEqual(["Coffee beans 1kg"]),
@@ -497,7 +494,7 @@ describe("an agent's read beside the window", () => {
         const before = current.customName;
         const next = `Coffee beans ${readFirst ? "r" : "s"}${ticks}.${turns}`;
         const save = () =>
-          call(service, "catalog.upsertCatalogItem", {
+          mutate(service, "catalog.upsertCatalogItem", {
             id: beans.id,
             templateId: beans.templateId,
             customName: next,
@@ -519,7 +516,7 @@ describe("an agent's read beside the window", () => {
     }
     expect(seen).toEqual(new Set(["before", "after"]));
     // Every save landed once, in order: none was lost to the reads.
-    expect(await call(service, "catalog.getCatalogItem", { id: beans.id })).toMatchObject({
+    expect(await mutate(service, "catalog.getCatalogItem", { id: beans.id })).toMatchObject({
       customName: current.customName,
       version: 2 * POINTS.length + 1,
     });

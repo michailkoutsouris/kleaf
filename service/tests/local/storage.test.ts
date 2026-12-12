@@ -21,7 +21,8 @@ async function scratchDatabase() {
   return conn;
 }
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+// Hands the event loop to the other writers, so an unserialised wrapper would interleave them.
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 describe("money, rate and quantity columns", () => {
   it("round on save to 2, 4 and 3 decimals", async () => {
@@ -51,7 +52,7 @@ describe("the write transaction wrapper", () => {
     const conn = await scratchDatabase();
     await conn.db.insert(amounts).values({ id: 1, quantity: 0 });
 
-    // Read, wait a real tick, write: unserialised, the increments would be lost.
+    // Read, yield, write: unserialised, the increments would be lost.
     const increment = () =>
       withWriteTransaction(conn, async (tx) => {
         const [row] = await tx.select().from(amounts).where(eq(amounts.id, 1));

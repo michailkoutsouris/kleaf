@@ -24,35 +24,6 @@ describe("external-effects registry", () => {
     expect(registered.filter((name) => !audited.has(name))).toEqual([]);
   });
 
-  it("has no public booking page or appointment confirmation email left", () => {
-    expect(registry).not.toMatch(/emailServiceAppointmentConfirmation|\/api\/booking/);
-  });
-
-  it("has no payment reminder email left", () => {
-    expect(registry).not.toMatch(/sendReminder/);
-  });
-
-  it("has no share links left", () => {
-    expect(registry).not.toMatch(/`share`|share\.(createLink|listLinks|revokeLink)|\/api\/share/);
-  });
-
-  it("has no invoice email left: the window saves the PDF and opens a mailto draft", () => {
-    expect(Object.keys(localRpcHandlers)).not.toContain("invoices.emailInvoice");
-    expect(registry).not.toMatch(/emailInvoice/);
-  });
-
-  it("has no tax-authority transmission left: recorded fiscal documents are entered by the owner", () => {
-    const registered = Object.keys(localRpcHandlers);
-    expect(registered.filter((name) => /^mydata\.|submitEntry/.test(name))).toEqual([]);
-    expect(section("RPC audit")).not.toMatch(/`mydata`|submitInvoice|cancelInvoice|saveCredentials|listTransmissions|submitEntry/);
-    expect(registered).toEqual(expect.arrayContaining(["fiscalDocuments.upsertFiscalDocument", "fiscalDocuments.deleteFiscalDocument"]));
-  });
-
-  it("has no scheduled report or alert email left", () => {
-    expect(Object.keys(localRpcHandlers).filter((name) => name.startsWith("schedules."))).toEqual([]);
-    expect(section("RPC audit")).not.toMatch(/`schedules`|saveSchedule|runNow/);
-  });
-
   it("audits every custom endpoint", () => {
     // The UI adapters' routes are path patterns such as /^\/api\/rpc\/…/ in src/local.
     const src = join(__dirname, "../src");

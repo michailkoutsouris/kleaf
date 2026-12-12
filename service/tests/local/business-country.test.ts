@@ -7,17 +7,11 @@ import { describe, expect, it, onTestFinished } from "vitest";
 
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
-import { createLocalService, type LocalService } from "../../src/local/service";
-import { PASSPHRASE, tempFolder, changeSettings } from "./helpers";
+import { createLocalService } from "../../src/local/service";
+import { call, mutate, PASSPHRASE, tempFolder, changeSettings } from "./helpers";
 
 const PRESETS: Record<string, any> = presetFile.presets;
 const WITH_CURRENCY = Object.keys(PRESETS).filter((key) => PRESETS[key].currency);
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
 
 async function createWith(setup: { country: string; currency?: string }) {
   const path = join(await tempFolder(), "Test business.kleaf");

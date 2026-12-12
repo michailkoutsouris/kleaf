@@ -6,15 +6,8 @@
 // records or transmission-derived invoice fields.
 import { describe, expect, it } from "vitest";
 
-import type { LocalService } from "../../src/local/service";
 import { PROFILE } from "./document-fixture";
-import { freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
 
 describe("tax-authority transmission", () => {
   it("is gone from the business file: no credentials or transmissions table, and invoices carry no transmission fields", async () => {

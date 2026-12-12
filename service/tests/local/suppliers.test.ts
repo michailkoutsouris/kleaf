@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LocalService } from "../../src/local/service";
-import { freshBusinessFile, inspect, versionOf } from "./helpers";
+import { call, freshBusinessFile, inspect, versionOf } from "./helpers";
 
 type Contact = { id: string; name: string; role?: string; email?: string; isPrimary: boolean };
 type Supplier = {
@@ -18,9 +18,6 @@ type Supplier = {
   productCount: number;
   openOrderCount: number;
 };
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
 
 const save = (service: LocalService, args: Record<string, unknown>, source: "desktop" | `mcp:${string}` = "desktop") =>
   service.dispatch(

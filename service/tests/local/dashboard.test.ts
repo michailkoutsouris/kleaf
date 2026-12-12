@@ -4,15 +4,8 @@
 import { describe, expect, it } from "vitest";
 
 import { dateInTimeZone } from "../../../src/shared/business-dates";
-import type { LocalService } from "../../src/local/service";
 import { VAT_24_ON_TOP } from "./document-fixture";
-import { freshBusinessFile, changeSettings } from "./helpers";
-
-const call = (service: LocalService, name: string, args: Record<string, unknown> = {}) =>
-  service.dispatch(name, args, "desktop") as Promise<any>;
-
-const mutate = (service: LocalService, name: string, args: Record<string, unknown>) =>
-  call(service, name, { clientMutationId: crypto.randomUUID(), ...args });
+import { call, mutate, freshBusinessFile, changeSettings } from "./helpers";
 
 describe("the dashboard's page data", () => {
   it("adds up the bills, the register closures' takings and what is unpaid, from the business file", async () => {

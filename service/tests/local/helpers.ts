@@ -67,6 +67,26 @@ export async function fingerprint(folder: string) {
   return out;
 }
 
+/** An RPC as the window sends it, or as `source` (an agent, an import) does. */
+export const call = (
+  service: Pick<LocalService, "dispatch">,
+  name: string,
+  args: Record<string, unknown> = {},
+  source: ChangeSource = "desktop",
+) => service.dispatch(name, args, source) as Promise<any>;
+
+/** A change with a fresh clientMutationId, as every submit sends one. */
+export const mutate = (
+  service: Pick<LocalService, "dispatch">,
+  name: string,
+  args: Record<string, unknown> = {},
+  source: ChangeSource = "desktop",
+) => call(service, name, { clientMutationId: crypto.randomUUID(), ...args }, source);
+
+/** An inventory item's stock on hand, as the service reports it. */
+export const stockOf = async (service: Pick<LocalService, "dispatch">, id: string) =>
+  (await call(service, "inventory.getInventoryItem", { id })).currentStock as number;
+
 /**
  * A settings change at the settings' current version, as the window sends one
  * (a change to a record names the version it read).
@@ -77,8 +97,8 @@ export async function changeSettings(
   args: Record<string, unknown>,
   source: ChangeSource = "desktop",
 ) {
-  const { version } = (await service.dispatch("settings.getSettings", {}, source)) as { version: number };
-  return service.dispatch(name, { clientMutationId: crypto.randomUUID(), expectedVersion: version, ...args }, source) as Promise<any>;
+  const { version } = await call(service, "settings.getSettings", {}, source);
+  return mutate(service, name, { expectedVersion: version, ...args }, source);
 }
 
 /**
