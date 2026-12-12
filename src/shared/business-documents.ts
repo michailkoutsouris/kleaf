@@ -22,23 +22,13 @@ const DEFAULT_DOCUMENT_PREFIXES: Record<BusinessDocumentKind, string> = {
   quote: "QUO",
 };
 
-/** Each kind's key in a country preset's `documentTitles`. */
-const TITLE_KEYS: Record<BusinessDocumentKind, string> = {
-  invoice: "invoice",
-  receipt: "receipt",
-  credit_note: "creditNote",
-  delivery_note: "deliveryNote",
-  quote: "quote",
-};
-
-/** Document titles by language, then by title key, as the business file keeps them from its country preset. */
-export type DocumentTitles = Record<string, Record<string, string>>;
+/** Document titles by language, then by document kind, as the business file keeps them from its country preset. */
+export type DocumentTitles = Record<string, Partial<Record<BusinessDocumentKind, string>>>;
 
 /** A kind's title in `language`, else in English, else in the first language the titles have. */
 export function documentTitle(titles: DocumentTitles | null | undefined, kind: BusinessDocumentKind, language: string): string {
   const all = titles ?? {};
-  const key = TITLE_KEYS[kind];
-  return all[language]?.[key] ?? all.en?.[key] ?? Object.values(all).find((byKey) => byKey[key])?.[key] ?? "";
+  return all[language]?.[kind] ?? all.en?.[kind] ?? Object.values(all).find((byKind) => byKind[kind])?.[kind] ?? "";
 }
 
 /** The document series as saved (settings `documentSeries`, by kind), each kind not saved at its default. */

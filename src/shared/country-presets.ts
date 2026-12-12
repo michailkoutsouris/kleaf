@@ -4,9 +4,9 @@ import * as z from "zod";
 
 import { dateInTimeZone } from "./business-dates";
 
+import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents";
 import { normalizeCurrencyCode } from "./currency";
 
-const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
 const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
@@ -25,12 +25,7 @@ const checksum = z.object({
   weights: z.array(z.number().int()).min(1),
   modulus: z.number().int().min(2),
 });
-const titles = z.object(
-  Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, z.string().min(1)])) as Record<
-    (typeof DOCUMENT_KINDS)[number],
-    z.ZodString
-  >,
-);
+const titles = z.object(Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, z.string().min(1)])) as Record<BusinessDocumentKind, z.ZodString>);
 
 const presetSchema = z.object({
   name: z.string().min(1),

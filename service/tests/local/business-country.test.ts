@@ -99,7 +99,7 @@ describe("creating a business file with a business country", () => {
   });
 });
 
-const titles = (invoice: string) => ({ invoice, receipt: "Receipt", creditNote: "Credit note", deliveryNote: "Delivery note", quote: "Estimate" });
+const titles = (invoice: string) => ({ invoice, receipt: "Receipt", credit_note: "Credit note", delivery_note: "Delivery note", quote: "Estimate" });
 
 describe("a business file's seeded settings", () => {
   it("can each be changed, keep the new value across lock and unlock, and the preset is never applied again", async () => {

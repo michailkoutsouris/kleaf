@@ -1,6 +1,6 @@
 // Types and bounds only; the handler keeps its own "must be a positive number"
 // check and currency normalization.
-import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/business-documents";
+import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX, type BusinessDocumentKind } from "../../../src/shared/business-documents";
 import { PAYMENT_ACCOUNT_MAX, TAX_WORDING_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
@@ -59,7 +59,7 @@ const countrySettings = {
     .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }),
   documentTitles: z.record(
     z.string().max(16),
-    z.object({ invoice: documentKind, receipt: documentKind, creditNote: documentKind, deliveryNote: documentKind, quote: documentKind }),
+    z.object(Object.fromEntries(DOCUMENT_KINDS.map((kind) => [kind, documentKind])) as Record<BusinessDocumentKind, typeof documentKind>),
   ),
   vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
   touristTax: z.object({ label: wording }),

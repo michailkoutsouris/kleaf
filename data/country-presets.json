@@ -185,15 +185,15 @@
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrected invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrected invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -427,22 +427,22 @@
         "nl": {
           "invoice": "Factuur",
           "receipt": "Kassabon",
-          "creditNote": "Creditnota",
-          "deliveryNote": "Pakbon",
+          "credit_note": "Creditnota",
+          "delivery_note": "Pakbon",
           "quote": "Offerte / Pro-formafactuur"
         },
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Note de crédit",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Note de crédit",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -630,15 +630,15 @@
         "bg": {
           "invoice": "Фактура",
           "receipt": "Разписка",
-          "creditNote": "Кредитно известие",
-          "deliveryNote": "Стокова разписка",
+          "credit_note": "Кредитно известие",
+          "delivery_note": "Стокова разписка",
           "quote": "Оферта / Проформа фактура"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -868,15 +868,15 @@
         "el": {
           "invoice": "Τιμολόγιο",
           "receipt": "Απόδειξη",
-          "creditNote": "Πιστωτικό σημείωμα",
-          "deliveryNote": "Δελτίο αποστολής",
+          "credit_note": "Πιστωτικό σημείωμα",
+          "delivery_note": "Δελτίο αποστολής",
           "quote": "Προσφορά / Προτιμολόγιο"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1081,15 +1081,15 @@
         "cs": {
           "invoice": "Faktura",
           "receipt": "Účtenka",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dodací list",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dodací list",
           "quote": "Nabídka / Proforma faktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1270,15 +1270,15 @@
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1459,15 +1459,15 @@
         "da": {
           "invoice": "Faktura",
           "receipt": "Kvittering",
-          "creditNote": "Kreditnota",
-          "deliveryNote": "Følgeseddel",
+          "credit_note": "Kreditnota",
+          "delivery_note": "Følgeseddel",
           "quote": "Tilbud / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1648,15 +1648,15 @@
         "et": {
           "invoice": "Arve",
           "receipt": "Kviitung",
-          "creditNote": "Kreeditarve",
-          "deliveryNote": "Saateleht",
+          "credit_note": "Kreeditarve",
+          "delivery_note": "Saateleht",
           "quote": "Hinnapakkumine / Ettemaksuarve"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -1873,15 +1873,15 @@
         "es": {
           "invoice": "Factura",
           "receipt": "Factura simplificada",
-          "creditNote": "Factura rectificativa",
-          "deliveryNote": "Albarán",
+          "credit_note": "Factura rectificativa",
+          "delivery_note": "Albarán",
           "quote": "Presupuesto / Factura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Simplified invoice",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2103,22 +2103,22 @@
         "fi": {
           "invoice": "Lasku",
           "receipt": "Kuitti",
-          "creditNote": "Hyvityslasku",
-          "deliveryNote": "Lähete",
+          "credit_note": "Hyvityslasku",
+          "delivery_note": "Lähete",
           "quote": "Tarjous / Ennakkolasku"
         },
         "sv": {
           "invoice": "Faktura",
           "receipt": "Kvitto",
-          "creditNote": "Kreditfaktura",
-          "deliveryNote": "Följesedel",
+          "credit_note": "Kreditfaktura",
+          "delivery_note": "Följesedel",
           "quote": "Offert / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2361,15 +2361,15 @@
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Avoir",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Avoir",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2569,8 +2569,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -2892,15 +2892,15 @@
         "el": {
           "invoice": "Σημείωμα χρέωσης",
           "receipt": "Σημείωμα πώλησης",
-          "creditNote": "Σημείωμα πίστωσης",
-          "deliveryNote": "Λίστα συσκευασίας",
+          "credit_note": "Σημείωμα πίστωσης",
+          "delivery_note": "Λίστα συσκευασίας",
           "quote": "Προσφορά / Προτιμολόγιο"
         },
         "en": {
           "invoice": "Statement of charges",
           "receipt": "Sales record",
-          "creditNote": "Credit statement",
-          "deliveryNote": "Packing list",
+          "credit_note": "Credit statement",
+          "delivery_note": "Packing list",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3133,15 +3133,15 @@
         "hr": {
           "invoice": "Račun",
           "receipt": "Blagajnički račun",
-          "creditNote": "Knjižno odobrenje",
-          "deliveryNote": "Otpremnica",
+          "credit_note": "Knjižno odobrenje",
+          "delivery_note": "Otpremnica",
           "quote": "Ponuda / Predračun"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3352,15 +3352,15 @@
         "hu": {
           "invoice": "Számla",
           "receipt": "Nyugta",
-          "creditNote": "Helyesbítő számla",
-          "deliveryNote": "Szállítólevél",
+          "credit_note": "Helyesbítő számla",
+          "delivery_note": "Szállítólevél",
           "quote": "Árajánlat / Díjbekérő"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3597,8 +3597,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -3836,15 +3836,15 @@
         "it": {
           "invoice": "Fattura",
           "receipt": "Ricevuta",
-          "creditNote": "Nota di credito",
-          "deliveryNote": "Documento di trasporto",
+          "credit_note": "Nota di credito",
+          "delivery_note": "Documento di trasporto",
           "quote": "Preventivo / Fattura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4049,15 +4049,15 @@
         "lt": {
           "invoice": "Sąskaita faktūra",
           "receipt": "Kvitas",
-          "creditNote": "Kreditinė sąskaita faktūra",
-          "deliveryNote": "Važtaraštis",
+          "credit_note": "Kreditinė sąskaita faktūra",
+          "delivery_note": "Važtaraštis",
           "quote": "Komercinis pasiūlymas / Išankstinė sąskaita"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4306,22 +4306,22 @@
         "fr": {
           "invoice": "Facture",
           "receipt": "Reçu",
-          "creditNote": "Note de crédit",
-          "deliveryNote": "Bon de livraison",
+          "credit_note": "Note de crédit",
+          "delivery_note": "Bon de livraison",
           "quote": "Devis / Facture pro forma"
         },
         "de": {
           "invoice": "Rechnung",
           "receipt": "Quittung",
-          "creditNote": "Rechnungskorrektur",
-          "deliveryNote": "Lieferschein",
+          "credit_note": "Rechnungskorrektur",
+          "delivery_note": "Lieferschein",
           "quote": "Angebot / Proformarechnung"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4534,15 +4534,15 @@
         "lv": {
           "invoice": "Rēķins",
           "receipt": "Čeks",
-          "creditNote": "Kredītrēķins",
-          "deliveryNote": "Pavadzīme",
+          "credit_note": "Kredītrēķins",
+          "delivery_note": "Pavadzīme",
           "quote": "Piedāvājums / Avansa rēķins"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -4772,15 +4772,15 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         },
         "mt": {
           "invoice": "Fattura",
           "receipt": "Riċevuta",
-          "creditNote": "Nota ta' kreditu",
-          "deliveryNote": "Nota ta' kunsinna",
+          "credit_note": "Nota ta' kreditu",
+          "delivery_note": "Nota ta' kunsinna",
           "quote": "Kwotazzjoni / Fattura pro forma"
         }
       },
@@ -4961,15 +4961,15 @@
         "nl": {
           "invoice": "Factuur",
           "receipt": "Kassabon",
-          "creditNote": "Creditnota",
-          "deliveryNote": "Pakbon",
+          "credit_note": "Creditnota",
+          "delivery_note": "Pakbon",
           "quote": "Offerte / Pro-formafactuur"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5186,15 +5186,15 @@
         "pl": {
           "invoice": "Faktura",
           "receipt": "Paragon",
-          "creditNote": "Faktura korygująca",
-          "deliveryNote": "Dowód dostawy",
+          "credit_note": "Faktura korygująca",
+          "delivery_note": "Dowód dostawy",
           "quote": "Oferta / Faktura proforma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Corrective invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Corrective invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5411,15 +5411,15 @@
         "pt": {
           "invoice": "Fatura",
           "receipt": "Fatura simplificada",
-          "creditNote": "Nota de crédito",
-          "deliveryNote": "Guia de remessa",
+          "credit_note": "Nota de crédito",
+          "delivery_note": "Guia de remessa",
           "quote": "Orçamento / Fatura pró-forma"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Simplified invoice",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5606,15 +5606,15 @@
         "ro": {
           "invoice": "Factură",
           "receipt": "Chitanță",
-          "creditNote": "Factură de stornare",
-          "deliveryNote": "Aviz de însoțire a mărfii",
+          "credit_note": "Factură de stornare",
+          "delivery_note": "Aviz de însoțire a mărfii",
           "quote": "Ofertă / Factură proformă"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Reversal invoice",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Reversal invoice",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -5819,15 +5819,15 @@
         "sv": {
           "invoice": "Faktura",
           "receipt": "Kvitto",
-          "creditNote": "Kreditfaktura",
-          "deliveryNote": "Följesedel",
+          "credit_note": "Kreditfaktura",
+          "delivery_note": "Följesedel",
           "quote": "Offert / Proformafaktura"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6043,15 +6043,15 @@
         "sl": {
           "invoice": "Račun",
           "receipt": "Blagajniški račun",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dobavnica",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dobavnica",
           "quote": "Ponudba / Predračun"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6256,15 +6256,15 @@
         "sk": {
           "invoice": "Faktúra",
           "receipt": "Pokladničný doklad",
-          "creditNote": "Dobropis",
-          "deliveryNote": "Dodací list",
+          "credit_note": "Dobropis",
+          "delivery_note": "Dodací list",
           "quote": "Cenová ponuka / Proforma faktúra"
         },
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
@@ -6338,8 +6338,8 @@
         "en": {
           "invoice": "Invoice",
           "receipt": "Receipt",
-          "creditNote": "Credit note",
-          "deliveryNote": "Delivery note",
+          "credit_note": "Credit note",
+          "delivery_note": "Delivery note",
           "quote": "Quote / Pro-forma invoice"
         }
       },
