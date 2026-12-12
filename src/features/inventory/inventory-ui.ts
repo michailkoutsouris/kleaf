@@ -5,7 +5,6 @@ import {
   StackPlusIcon,
   WarningIcon,
 } from "@/components/ui/phosphor-icons";
-import type { StockMovementType } from "@/shared/vocabularies";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES } from "@/shared/vocabularies";
 
@@ -33,9 +32,6 @@ export type StockLevel = (typeof STOCK_LEVEL.values)[number];
 
 export const stockLevel = (item: { currentStock: number; lowStock?: boolean | null }): StockLevel =>
   item.currentStock <= 0 ? "out" : item.lowStock ? "low" : "in";
-
-/** The movement types that add stock; the rest take it away. */
-export const STOCK_IN_MOVEMENTS: readonly StockMovementType[] = ["in", "return", "initial", "transfer_in"];
 
 /** How a dialog names the item it acts on: "Brake pads (BP-1)". */
 export const itemTitle = (item: { name: string; sku: string }) => `${item.name} (${item.sku})`;

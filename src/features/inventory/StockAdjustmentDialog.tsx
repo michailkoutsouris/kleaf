@@ -26,6 +26,7 @@ import { formatUnitLabel, formatQuantity } from "@/lib/unit-options";
 import { PlusIcon, MinusIcon, ArrowCounterClockwiseIcon, XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { stockAdjustmentSchema } from "@/lib/validation";
 import { errorToast } from "@/lib/errors";
+import { STOCK_ADJUSTMENT_REASONS, STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
 
 interface StockAdjustmentDialogProps {
   open: boolean;
@@ -34,11 +35,11 @@ interface StockAdjustmentDialogProps {
   onSaved?: () => void;
 }
 
-type Reason = "in" | "out" | "adjustment" | "return" | "damaged" | "expired";
+type Reason = (typeof STOCK_ADJUSTMENT_REASONS)[number];
 
-// The reasons an adjustment can give, in the order its Reason list shows them.
-const ADD_REASONS: readonly Reason[] = ["in", "return", "adjustment"];
-const REMOVE_REASONS: readonly Reason[] = ["out", "damaged", "expired", "adjustment"];
+// An addition offers the reasons that put stock in, a removal those that take it out; an adjustment is either.
+const ADD_REASONS = STOCK_ADJUSTMENT_REASONS.filter((reason) => STOCK_MOVEMENT_DIRECTION[reason] !== "out");
+const REMOVE_REASONS = STOCK_ADJUSTMENT_REASONS.filter((reason) => STOCK_MOVEMENT_DIRECTION[reason] !== "in");
 const reasonOptions = (reasons: readonly Reason[]) =>
   reasons.map((value) => ({ value, label: STOCK_MOVEMENT_TYPE.label(value) }));
 

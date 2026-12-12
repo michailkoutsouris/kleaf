@@ -1,6 +1,7 @@
 // The stock rules every writer of an item's stock shares: which way a movement
 // moves stock, when stock may go below zero, and when an item counts as low.
-import type { StockMovementType } from "../../../src/shared/vocabularies";
+import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType } from "../../../src/shared/vocabularies";
+import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 import type { TrackingDetail } from "../routes/tracking";
@@ -18,13 +19,11 @@ type StockItem = {
   isActive?: boolean | null;
 };
 
-const TAKES_OUT = new Set(["out", "sale", "damaged", "expired"]);
-const PUTS_IN = new Set(["in", "return", "initial"]);
-
-/** The signed stock change of a movement: out-going types take stock away, in-coming ones add it, an adjustment keeps its own sign. */
+/** The signed stock change of a movement, by its type's STOCK_MOVEMENT_DIRECTION; an unknown type keeps its own sign. */
 export function movementDelta(movementType: string, quantity: number): number {
-  if (TAKES_OUT.has(movementType)) return -Math.abs(quantity);
-  if (PUTS_IN.has(movementType)) return Math.abs(quantity);
+  const direction = isEnumValue(STOCK_MOVEMENT_TYPES, movementType) ? STOCK_MOVEMENT_DIRECTION[movementType] : "signed";
+  if (direction === "out") return -Math.abs(quantity);
+  if (direction === "in") return Math.abs(quantity);
   return quantity;
 }
 

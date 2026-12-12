@@ -9,6 +9,8 @@ describe("stock rules", () => {
     expect(movementDelta("out", -3)).toBe(-3);
     expect(movementDelta("return", -2)).toBe(2);
     expect(movementDelta("adjustment", -4)).toBe(-4);
+    expect(movementDelta("transfer_in", -1)).toBe(-1);
+    expect(movementDelta("initial", -5)).toBe(5);
   });
 
   it("refuses stock below zero unless the item does not track stock or allows it", () => {

@@ -24,7 +24,8 @@ import { cn } from "@/lib/utils";
 import { api } from "@/lib/rpc-api";
 import { recordNote, stockMovementSource } from "@/lib/record-source";
 import { ClockIcon } from "@/components/ui/phosphor-icons";
-import { STOCK_IN_MOVEMENTS, STOCK_MOVEMENT_TYPE } from "./inventory-ui";
+import { STOCK_MOVEMENT_TYPE } from "./inventory-ui";
+import { STOCK_MOVEMENT_DIRECTION } from "@/shared/vocabularies";
 
 interface StockMovementsTableProps {
   itemId?: string;
@@ -58,7 +59,7 @@ const getMovementDirection = (movement: InventoryStockMovement) => {
   if (quantity !== 0) {
     return quantity > 0 ? "in" : "out";
   }
-  return STOCK_IN_MOVEMENTS.includes(movement.movementType) ? "in" : "out";
+  return STOCK_MOVEMENT_DIRECTION[movement.movementType] === "in" ? "in" : "out";
 };
 
 /** The movement's note, else what moved it, worded (the service stores no text for that). */

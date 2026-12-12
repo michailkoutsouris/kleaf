@@ -367,6 +367,24 @@ export const STOCK_MOVEMENT_TYPES = defineEnum({
   initial: { label: "Initial", tone: "neutral" },
 });
 export type StockMovementType = EnumValue<typeof STOCK_MOVEMENT_TYPES>;
+/**
+ * Which way each movement moves stock: in or out by its size whatever its
+ * sign, or by its own sign (an adjustment, a transfer's two halves).
+ */
+export const STOCK_MOVEMENT_DIRECTION: Readonly<Record<StockMovementType, "in" | "out" | "signed">> = {
+  in: "in",
+  out: "out",
+  adjustment: "signed",
+  transfer_out: "signed",
+  transfer_in: "signed",
+  sale: "out",
+  return: "in",
+  damaged: "out",
+  expired: "out",
+  initial: "in",
+};
+/** The reasons a stock adjustment can give, in the order its list shows them. */
+export const STOCK_ADJUSTMENT_REASONS = ["in", "out", "return", "damaged", "expired", "adjustment"] as const satisfies readonly StockMovementType[];
 
 export const PERSONNEL_EMPLOYMENT_TYPES = defineEnum({
   full_time: { label: "Full-time" },
