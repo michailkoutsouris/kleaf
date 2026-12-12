@@ -95,7 +95,7 @@ const presetSchema = z.object({
   businessRegistry: businessRegistry.optional(),
   modules: z.object({
     touristTax: labelled,
-    vehicleCheckInLog: labelled.extend({ autoEntries: z.boolean() }),
+    vehicleCheckInLog: z.object({ autoEntries: z.boolean() }),
   }),
 }).transform(withCodeGroups);
 
@@ -191,7 +191,6 @@ function crossCheck(preset: CountryPreset): string[] {
     covers("business registry number label", preset.businessRegistry.number.label);
     covers("business registry office label", preset.businessRegistry.office.label);
   }
-  covers("vehicle check-in log label", preset.modules.vehicleCheckInLog.label);
   return problems;
 }
 

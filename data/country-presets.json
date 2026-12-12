@@ -153,10 +153,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -345,11 +341,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "nl": "Register voertuigontvangst",
-            "fr": "Registre d'entrée des véhicules",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -498,10 +489,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "bg": "Дневник за приемане на превозни средства",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -674,10 +661,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "el": "Βιβλίο παραλαβής οχημάτων",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -835,10 +818,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "cs": "Kniha příjmu vozidel",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -982,10 +961,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1129,10 +1104,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "da": "Log over modtagne køretøjer",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1276,10 +1247,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "et": "Sõidukite vastuvõtu logi",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1448,10 +1415,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "es": "Registro de entrada de vehículos",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1629,11 +1592,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fi": "Ajoneuvojen vastaanottoloki",
-            "sv": "Logg för fordonsmottagning",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1816,10 +1774,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fr": "Registre d'entrée des véhicules",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -1969,9 +1923,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2239,10 +2190,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "el": "Βιβλίο παραλαβής οχημάτων",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": true
         }
       }
@@ -2405,10 +2352,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "hr": "Evidencija prijema vozila",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2571,10 +2514,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "hu": "Járműátvételi napló",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2743,9 +2682,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -2927,10 +2863,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "it": "Registro accettazione veicoli",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3088,10 +3020,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "lt": "Transporto priemonių priėmimo žurnalas",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3285,11 +3213,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "fr": "Registre d'entrée des véhicules",
-            "de": "Fahrzeugannahme-Protokoll",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3452,10 +3375,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "lv": "Transportlīdzekļu pieņemšanas žurnāls",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3628,10 +3547,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log",
-            "mt": "Reġistru tad-dħul tal-vetturi"
-          },
           "autoEntries": false
         }
       }
@@ -3775,10 +3690,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "nl": "Register voertuigontvangst",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -3947,10 +3858,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "pl": "Rejestr przyjęć pojazdów",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4119,10 +4026,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "pt": "Registo de entrada de viaturas",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4271,10 +4174,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "ro": "Registru de primire a vehiculelor",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4432,10 +4331,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sv": "Logg för fordonsmottagning",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4603,10 +4498,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sl": "Dnevnik sprejema vozil",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4764,10 +4655,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "sk": "Kniha príjmu vozidiel",
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
@@ -4837,9 +4724,6 @@
           }
         },
         "vehicleCheckInLog": {
-          "label": {
-            "en": "Vehicle check-in log"
-          },
           "autoEntries": false
         }
       }
