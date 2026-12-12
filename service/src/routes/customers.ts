@@ -69,6 +69,7 @@ export function customerFields(
     address: args.address?.trim() || null,
     city: args.city?.trim() || null,
     postalCode: args.postalCode?.trim() || null,
+    region: args.region?.trim() || null,
     // A converted lead takes the business country, which an "Other" business does not have.
     country: countryRequired ? toRequiredAlpha3Country(args.country) : normalizeCountryToAlpha3(args.country ?? "") ?? null,
     preferredContactMethod: args.preferredContactMethod ?? defaultContactMethod(args.phone),
@@ -202,6 +203,7 @@ const IMPORT_FIELDS = [
   "address",
   "city",
   "postalCode",
+  "region",
   "country",
   "notes",
 ] as const;

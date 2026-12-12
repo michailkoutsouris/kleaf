@@ -36,7 +36,7 @@ import { dateInTimeZone, isCalendarDate } from "../../../src/shared/business-dat
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
-import { formatAddress, streetLine } from "../../../src/shared/address";
+import { formatAddress } from "../../../src/shared/address";
 
 
 type LineSnapshot = DocumentLine;
@@ -63,7 +63,7 @@ const normalizeDate = (v: string | null | undefined, today: string) => { const n
 /** The customer fields a document copies. */
 export type CustomerDetails = Pick<
   Customer,
-  "publicId" | "customerType" | "companyName" | "fullName" | "taxId" | "taxOffice" | "address" | "city" | "postalCode" | "country" | "countryCode" | "email" | "phone"
+  "publicId" | "customerType" | "companyName" | "fullName" | "taxId" | "taxOffice" | "address" | "city" | "postalCode" | "region" | "country" | "countryCode" | "email" | "phone"
 >;
 
 /** `walkInName`: what the document calls a sale with no customer, in its language. */
@@ -80,6 +80,7 @@ export function buildCustomerSnapshot(customer: CustomerDetails | null, walkInNa
     address: customer.address || undefined,
     city: customer.city || undefined,
     postalCode: customer.postalCode || undefined,
+    region: customer.region || undefined,
     country: customer.country || customer.countryCode || undefined,
     email: customer.email || undefined,
     phone: customer.phone || undefined,
@@ -643,8 +644,8 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
       unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],
     }));
     const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
-    const defaultLoading = formatAddress({ address: streetLine(org.street, org.streetNumber), postalCode: org.postalCode, city: org.city });
-    const defaultUnloading = formatAddress({ address: customer?.address, postalCode: customer?.postalCode, city: customer?.city });
+    const defaultLoading = formatAddress({ address: org.address, postalCode: org.postalCode, city: org.city, region: org.region });
+    const defaultUnloading = formatAddress({ address: customer?.address, postalCode: customer?.postalCode, city: customer?.city, region: customer?.region });
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourceId: sale.publicId, sourceSaleId: sale.publicId,

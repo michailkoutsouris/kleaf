@@ -787,8 +787,6 @@ export const el: Record<string, string> = {
   "Filters": "Φίλτρα",
   "Columns": "Στήλες",
   "Profession": "Επάγγελμα",
-  "Street": "Οδός",
-  "Street Number": "Αριθμός",
   "Region": "Περιφέρεια",
   "Owner": "Ιδιοκτήτης",
   "Editor": "Συντάκτης",

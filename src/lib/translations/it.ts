@@ -788,8 +788,6 @@ export const it: Record<string, string> = {
   "Filters": "Filtri",
   "Columns": "Colonne",
   "Profession": "Professione",
-  "Street": "Via",
-  "Street Number": "Numero Civico",
   "Region": "Regione",
   "Owner": "Proprietario",
   "Editor": "Editor",

@@ -35,6 +35,7 @@ export const saveInventorySupplier = async (
       address: supplier.address,
       city: supplier.city,
       postalCode: supplier.postalCode,
+      region: supplier.region,
       country: supplier.country || undefined,
       status: supplier.status,
       supplierType: supplier.supplierType,

@@ -8,7 +8,7 @@ import type { RpcName } from "../shared/rpc-catalogue";
 import { rpcSchemas } from "../shared/rpc-schemas";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { normalizeCurrencyCode } from "../shared/currency";
-import { ADDRESS_MAX, COUNTRY_MAX, CURRENCY_MAX } from "../shared/field-limits";
+import { COUNTRY_MAX, CURRENCY_MAX } from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
@@ -173,9 +173,6 @@ export const required = <S extends z.ZodTypeAny>(field: S, message: string) =>
 
 /** A date picker's value checked by `field`: left blank, it says `message`. */
 export const requiredDate = <S extends z.ZodTypeAny>(field: S, message: string) => z.string().min(1, message).pipe(field);
-
-/** A region the AddressFields group shows; customers and suppliers keep none, so it is never sent. */
-export const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
 
 /** An email field with the shape the window checks (the service takes any text within the limit). */
 /** Every issue a schema finds, by its top-level field, with translated messages. */

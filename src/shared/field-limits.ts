@@ -128,11 +128,7 @@ export const BUSINESS_PROFILE_MAX = {
   registryNumber: 50,
   registryOffice: 200,
   businessProfession: 200,
-  street: 200,
-  streetNumber: 20,
-  city: 100,
-  postalCode: 20,
-  region: 100,
+  ...ADDRESS_MAX,
 } as const;
 
 export const VEHICLE_MAX = {

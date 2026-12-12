@@ -46,7 +46,7 @@ describe("the quote PDF", () => {
           { id: "QUI-AAAA3111", catalogItemId: undefined, notes: undefined, name: "Садовые работы", quantity: 1, unitPrice: 100, discountAmount: 0, lineTotal: 120, taxGroupId: "vat-20", netAmount: 100, taxAmount: 20, taxes: [VAT_20] },
         ],
       },
-      { companyName: "Κήπος Παπαδόπουλος", street: "Ermou", streetNumber: "10", postalCode: "10563", city: "Athens", taxId: "EL094014201" },
+      { companyName: "Κήπος Παπαδόπουλος", address: "Ermou 10", postalCode: "10563", city: "Athens", taxId: "EL094014201" },
       presetFile.presets.GR.documentTitles, "en-GB"
     );
 

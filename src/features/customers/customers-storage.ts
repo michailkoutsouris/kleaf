@@ -18,6 +18,7 @@ function customerMutationArgs(values: Partial<Customer>, id: string | undefined)
     address: values.address || undefined,
     city: values.city || undefined,
     postalCode: values.postalCode || undefined,
+    region: values.region || undefined,
     country: values.country,
     preferredContactMethod: values.preferredContactMethod,
     marketingConsent: Boolean(values.marketingConsent),

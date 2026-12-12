@@ -54,11 +54,12 @@ export const notesText = z.string().trim().max(NOTES_MAX);
 /** One order or document line's description, and its notes. */
 export const lineText = { description: z.string().trim().max(LINE_MAX.description), notes: z.string().trim().max(LINE_MAX.notes) };
 
-/** A party's address, as customers, suppliers and the window's AddressFields group take it. */
+/** A party's address, as customers, suppliers, locations and the window's AddressFields group take it. */
 export const addressArgs = {
   address: z.string().trim().max(ADDRESS_MAX.address).optional().nullable(),
   city: z.string().trim().max(ADDRESS_MAX.city).optional().nullable(),
   postalCode: z.string().trim().max(ADDRESS_MAX.postalCode).optional().nullable(),
+  region: z.string().trim().max(ADDRESS_MAX.region).optional().nullable(),
 };
 
 /** A party's tax identity, as customers, suppliers and the window's TaxIdFields group take it. */

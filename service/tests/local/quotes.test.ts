@@ -182,7 +182,7 @@ async function widgetQuote() {
 describe("a quote's issuer", () => {
   it("is frozen when the quote is sent, as an invoice's is, kept through acceptance, and live again back in draft", async () => {
     const { service, customer, consulting } = await quotesFile();
-    const profile = { companyName: "Old Name", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563", taxId: "094014201" };
+    const profile = { companyName: "Old Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" };
     await mutate(service, "businessProfile.saveBusinessProfile", profile);
     const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }] });
     expect(quote.issuerSnapshot).toBeNull();
@@ -214,7 +214,7 @@ describe("a quote's issuer", () => {
     const sent = await mutate(service, "quotes.updateQuoteStatus", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), status: "sent" });
     expect(sent.issuerSnapshot).toBeNull();
 
-    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Late Name", street: "Ermou", city: "Athens", postalCode: "10563", taxId: "094014201" });
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Late Name", address: "Ermou 1", city: "Athens", postalCode: "10563", taxId: "094014201" });
     expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toBeNull();
     await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
     expect((await call(service, "quotes.getQuote", { id: quote.id })).issuerSnapshot).toMatchObject({ name: "Late Name" });

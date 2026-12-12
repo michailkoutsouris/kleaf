@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 
 import { useBusiness, useSettings } from "@/context/BusinessContext";
+import { AddressFields } from "@/components/ui/address-fields";
 import { FieldWarning } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { SettingsPanel, SettingsRow, SettingsSaveButton, SettingsSection } from "@/components/ui/settings-panel";
@@ -24,8 +25,7 @@ const EMPTY_PROFILE: BusinessProfile = {
   registryNumber: "",
   registryOffice: "",
   businessProfession: "",
-  street: "",
-  streetNumber: "",
+  address: "",
   city: "",
   postalCode: "",
   region: "",
@@ -110,11 +110,16 @@ export function BusinessProfileSettingsCard() {
           />
         </SettingsRow>
 
-        {textRow("street", t("Street"), t("Where the business is registered."))}
-        {textRow("streetNumber", t("Street Number"))}
-        {textRow("city", t("City"))}
-        {textRow("postalCode", t("Postal code"))}
-        {textRow("region", t("Region"))}
+        <SettingsRow stacked title={t("Address")} description={t("Where the business is registered.")}>
+          <AddressFields
+            idPrefix={`${uid}-address`}
+            value={profile}
+            onChange={(patch) => {
+              setProfile((current) => ({ ...current, ...patch }));
+              setEditMode(true);
+            }}
+          />
+        </SettingsRow>
       </SettingsPanel>
     </SettingsSection>
   );

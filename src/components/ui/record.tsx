@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FactList } from "@/components/ui/page-header";
-import { formatAddress } from "@/shared/address";
+import { formatAddress, type Address } from "@/shared/address";
 import { formatCountryDisplayName } from "@/shared/country";
 import { t, useLanguage } from "@/lib/i18n";
 
@@ -67,16 +67,12 @@ function AddressFacts({
   address,
   city,
   postalCode,
+  region,
   country,
-}: {
-  address?: string | null;
-  city?: string | null;
-  postalCode?: string | null;
-  country?: string | null;
-}) {
+}: Address) {
   const countryLabel = formatCountryDisplayName(country, useLanguage());
   // The country is its own fact, so the line stops before it.
-  const line = formatAddress({ address, city, postalCode });
+  const line = formatAddress({ address, city, postalCode, region });
   return (
     <FactList
       items={[

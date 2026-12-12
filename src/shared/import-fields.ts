@@ -21,6 +21,7 @@ export const CUSTOMER_IMPORT_FIELDS = [
   { field: "address", label: "Address" },
   { field: "city", label: "City" },
   { field: "postalCode", label: "Postal code" },
+  { field: "region", label: "Region" },
   { field: "country", label: "Country", required: true },
   { field: "notes", label: "Notes" },
 ] as const satisfies readonly ImportField[];
@@ -37,6 +38,7 @@ export const SUPPLIER_IMPORT_FIELDS = [
   { field: "address", label: "Address" },
   { field: "city", label: "City" },
   { field: "postalCode", label: "Postal code" },
+  { field: "region", label: "Region" },
   { field: "country", label: "Country" },
   { field: "notes", label: "Notes" },
 ] as const satisfies readonly ImportField[];

@@ -125,6 +125,14 @@ const rowState = () => ({
 
 const bool = () => integer({ mode: "boolean" });
 
+/** The one address shape for customers, suppliers, locations and the business profile. */
+const addressColumns = () => ({
+  address: text(),
+  city: text(),
+  postalCode: text(),
+  region: text(),
+});
+
 /**
  * Customer price lists: per-item quantity tiers (price_list_items) plus a
  * percentage adjustment for every other item. Customers refer to theirs by
@@ -163,9 +171,7 @@ export const customers = sqliteTable(
     email: text(),
     phone: text(),
     countryCode: text(),
-    address: text(),
-    city: text(),
-    postalCode: text(),
+    ...addressColumns(),
     country: text(),
     lastPurchaseDate: text(),
     totalPurchases: money(),
@@ -238,10 +244,7 @@ export const locations = sqliteTable(
     name: text().notNull(),
     code: text(), // short internal code, e.g. "WHS-01"
     type: text().$type<V<typeof LOCATION_TYPES>>().notNull(),
-    address: text(),
-    city: text(),
-    postalCode: text(),
-    region: text(),
+    ...addressColumns(),
     country: text(),
     phone: text(),
     email: text(),
@@ -532,9 +535,7 @@ export const inventorySuppliers = sqliteTable(
     mobile: text(),
     email: text(),
     website: text(),
-    address: text(),
-    city: text(),
-    postalCode: text(),
+    ...addressColumns(),
     country: text(),
     paymentTerms: text().$type<V<typeof SUPPLIER_PAYMENT_TERMS>>(),
     paymentMethod: text().$type<V<typeof SUPPLIER_PAYMENT_METHODS>>(),
@@ -1691,11 +1692,7 @@ export const businessProfile = sqliteTable(
     registryNumber: text(),
     registryOffice: text(),
     businessProfession: text(),
-    street: text(),
-    streetNumber: text(),
-    city: text(),
-    postalCode: text(),
-    region: text(),
+    ...addressColumns(),
   },
 );
 

@@ -7,8 +7,7 @@ import type { DocumentIssueKind } from "./vocabularies";
 import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
 import { pickWording, type LineTax, type Wording } from "./tax-engine";
-import type { DeliveryPurpose, DeliveryStatus, PaymentMethod } from "./vocabularies";
-import { streetLine } from "./address";
+import { type DeliveryPurpose, type DeliveryStatus, type PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
@@ -123,7 +122,7 @@ export const SOURCE_PAYMENT_METHOD = {
 export const ISSUER_DETAILS = {
   companyName: "Company Name",
   taxId: "Tax ID",
-  street: "Street",
+  address: "Address",
   city: "City",
   postalCode: "Postal code",
 } as const;
@@ -148,8 +147,7 @@ export const ISSUER_FIELDS = [
   "registryNumber",
   "registryOffice",
   "businessProfession",
-  "street",
-  "streetNumber",
+  "address",
   "city",
   "postalCode",
   "region",
@@ -165,14 +163,13 @@ export type IssuerSnapshot = ReturnType<typeof buildIssuerSnapshot>;
 
 /** `country`: the business country's two-letter code. */
 export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefined) {
-  const street = streetLine(org.street, org.streetNumber) || undefined;
   return {
     name: org.companyName || "",
     taxId: org.taxId || undefined,
     taxOffice: org.taxOffice || undefined,
     registryNumber: org.registryNumber || undefined,
     profession: org.businessProfession || undefined,
-    address: street,
+    address: org.address || undefined,
     city: org.city || undefined,
     postalCode: org.postalCode || undefined,
     region: org.region || undefined,

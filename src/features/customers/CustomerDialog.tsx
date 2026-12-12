@@ -65,6 +65,7 @@ const CustomerDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [region, setRegion] = useState("");
   const business = useBusiness();
   const [country, setCountry] = useState(business.countryAlpha3);
   // null until chosen: a new customer's contact then follows defaultContactMethod.
@@ -93,6 +94,7 @@ const CustomerDialog = ({
       setAddress(customer.address || "");
       setCity(customer.city || "");
       setPostalCode(customer.postalCode || "");
+      setRegion(customer.region || "");
       setCountry(customer.country || business.countryAlpha3);
       setPreferredContact(customer.preferredContactMethod);
       setMarketingConsent(customer.marketingConsent);
@@ -111,6 +113,7 @@ const CustomerDialog = ({
       setAddress("");
       setCity("");
       setPostalCode("");
+      setRegion("");
       setCountry(business.countryAlpha3);
       setPreferredContact(null);
       setMarketingConsent(CUSTOMER_DEFAULTS.marketingConsent);
@@ -138,6 +141,7 @@ const CustomerDialog = ({
       address: address.trim() || undefined,
       city: city.trim() || undefined,
       postalCode: postalCode.trim() || undefined,
+      region: region.trim() || undefined,
       country: country.trim(),
       preferredContactMethod: preferredContact,
       marketingConsent: marketingConsent,
@@ -160,6 +164,7 @@ const CustomerDialog = ({
         address: data.address || null,
         city: data.city || null,
         postalCode: data.postalCode || null,
+        region: data.region || null,
         country: data.country,
         preferredContactMethod: data.preferredContactMethod,
         marketingConsent: data.marketingConsent,
@@ -293,11 +298,12 @@ const CustomerDialog = ({
 
           <AddressFields
             idPrefix="customer"
-            value={{ address, city, postalCode, country }}
+            value={{ address, city, postalCode, region, country }}
             onChange={(patch) => {
               if (patch.address !== undefined) setAddress(patch.address);
               if (patch.city !== undefined) setCity(patch.city);
               if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+              if (patch.region !== undefined) setRegion(patch.region);
               if (patch.country !== undefined) setCountry(patch.country || business.countryAlpha3);
             }}
             countryRequired

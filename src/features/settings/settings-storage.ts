@@ -40,8 +40,7 @@ export type BusinessProfile = {
   registryNumber: string;
   registryOffice: string;
   businessProfession: string;
-  street: string;
-  streetNumber: string;
+  address: string;
   city: string;
   postalCode: string;
   region: string;

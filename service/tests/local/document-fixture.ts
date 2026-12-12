@@ -14,7 +14,7 @@ export const VAT_24_ON_TOP = {
   defaultTaxGroup: "vat-24",
 };
 
-export const PROFILE = { companyName: "Κήπος ΑΕ", taxId: "094014201", street: "Ερμού", streetNumber: "1", city: "Αθήνα", postalCode: "10563" };
+export const PROFILE = { companyName: "Κήπος ΑΕ", taxId: "094014201", address: "Ερμού 1", city: "Αθήνα", postalCode: "10563" };
 
 /**
  * A business file of `setup`'s country (Greece unless given) with its business

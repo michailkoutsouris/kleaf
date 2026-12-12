@@ -8,10 +8,9 @@ interface AddressFieldsValue {
   address: string;
   city: string;
   postalCode: string;
-  /** Shown only when the record has a region (locations do, customers don't). */
-  region?: string;
-  /** ISO 3166 alpha-3 code. */
-  country: string;
+  region: string;
+  /** ISO 3166 alpha-3 code; omitted on the business profile, whose country is set at setup. */
+  country?: string;
 }
 
 interface AddressFieldsProps {
@@ -54,15 +53,17 @@ export function AddressFields({
       <FieldRow>
         {text("city", t("City"), t("Enter city"))}
         {text("postalCode", t("Postal code"), t("Enter postal code"))}
-        {value.region !== undefined ? text("region", t("Region"), t("Enter region")) : null}
-        <CountryPicker
-          id={`${idPrefix}-country`}
-          label={t("Country")}
-          value={value.country}
-          clearable={!countryRequired}
-          disabled={disabled}
-          onChange={(country) => onChange({ country })}
-        />
+        {text("region", t("Region"), t("Enter region"))}
+        {value.country !== undefined ? (
+          <CountryPicker
+            id={`${idPrefix}-country`}
+            label={t("Country")}
+            value={value.country}
+            clearable={!countryRequired}
+            disabled={disabled}
+            onChange={(country) => onChange({ country })}
+          />
+        ) : null}
       </FieldRow>
     </div>
   );

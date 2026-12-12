@@ -47,8 +47,7 @@ const PROFILE = {
   taxId: "GB123456789",
   taxOffice: "",
   businessProfession: "Repairs",
-  street: "High Street",
-  streetNumber: "1",
+  address: "High Street 1",
   postalCode: "SW1A 1AA",
   city: "London",
   region: "",
@@ -105,7 +104,7 @@ describe("a quote as a document for the customer", () => {
 
   it("prints a sent quote's frozen issuer, not the profile as it is now; a draft prints the live profile", () => {
     const frozen = buildIssuerSnapshot(
-      { companyName: "Old Name Ltd", taxId: "GB000000001", businessProfession: "Repairs", street: "Low Road", streetNumber: "9", postalCode: "E1 6AN", city: "London" },
+      { companyName: "Old Name Ltd", taxId: "GB000000001", businessProfession: "Repairs", address: "Low Road 9", postalCode: "E1 6AN", city: "London" },
       "GB",
     );
     const sent = quoteDocument({ ...QUOTE, issuerSnapshot: frozen }, PROFILE, TITLES, "en-GB");

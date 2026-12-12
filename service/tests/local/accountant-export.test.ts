@@ -85,7 +85,7 @@ async function salesPeriod() {
     taxGroups: [{ id: "vat-24", label: { en: "VAT 24%" }, codes: ["vat-24"] }],
     defaultTaxGroup: "vat-24",
   });
-  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
+  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", address: "Ermou 1", city: "Athens", postalCode: "10563" });
   await addLocation(service);
   const business = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme LLC", companyName: "Acme LLC", taxId: "094014298", country: "GRC" });
   const individual = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane Roe", country: "GRC" });
@@ -158,7 +158,7 @@ describe("the accountant export's taxes", () => {
       ],
       defaultTaxGroup: "gst-pst",
     });
-    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", street: "Main", streetNumber: "1", city: "Vancouver", postalCode: "V5K" });
+    await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", address: "Main 1", city: "Vancouver", postalCode: "V5K" });
     await addLocation(service);
     const customer = await mutate(service, "customers.upsertCustomer", { customerType: "business", fullName: "Acme", companyName: "Acme", country: "CAN" });
     const item = await mutate(service, "catalog.upsertCatalogItem", { customName: "Work", itemType: "service", manualTemplate: { templateName: "Work" } });

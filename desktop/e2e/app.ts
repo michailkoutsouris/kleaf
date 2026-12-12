@@ -478,7 +478,7 @@ export async function pickOption(page: Page, scope: Locator, combobox: string, o
 }
 
 /** A complete Greek business profile, so documents can be issued (the checksum-valid demo tax ID). */
-export const ISSUER_PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+export const ISSUER_PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", address: "Ermou 1", city: "Athens", postalCode: "10563" };
 
 /** Makes the sample business file at `file` with `bun run sample` (seed 1); fails the test if it cannot. */
 export function makeSampleBusiness(file: string, ...args: string[]) {

@@ -50,6 +50,7 @@ function supplierBase(s: Supplier) {
     address: s.address ?? undefined,
     city: s.city ?? undefined,
     postalCode: s.postalCode ?? undefined,
+    region: s.region ?? undefined,
     country: s.country ?? undefined,
     status: s.isActive === false ? ("inactive" as const) : ("active" as const),
     supplierType: s.supplierType ?? SUPPLIER_DEFAULTS.type,
@@ -152,6 +153,7 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
     address: toOptionalString(args.address),
     city: toOptionalString(args.city),
     postalCode: toOptionalString(args.postalCode),
+    region: toOptionalString(args.region),
     country: toOptionalString(args.country),
     // The schema checked them; an imported row has none.
     supplierType: args.supplierType ?? SUPPLIER_DEFAULTS.type,
@@ -273,6 +275,7 @@ const IMPORT_FIELDS = [
   "address",
   "city",
   "postalCode",
+  "region",
   "country",
   "notes",
 ] as const;

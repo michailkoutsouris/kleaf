@@ -2,7 +2,7 @@
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import * as z from "zod";
 
-import { argsOf, formObject, regionField, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
+import { argsOf, formObject, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField, maxLengths } from "@/lib/validation";
 import { supplierContact } from "@/shared/rpc-schemas/suppliers";
 import { RECORD_LIST_MAX, SUPPLIER_MAX } from "@/shared/field-limits";
 
@@ -29,6 +29,7 @@ export const inventorySupplierProfileSchema = supplierArgs
     address: true,
     city: true,
     postalCode: true,
+    region: true,
     paymentTerms: true,
     paymentMethod: true,
     creditLimit: true,
@@ -39,7 +40,6 @@ export const inventorySupplierProfileSchema = supplierArgs
   .extend({
     /** The business country (alpha-2): a phone with no country of its own is read in it. */
     businessCountry: z.string().optional(),
-    region: regionField,
     country: optionalCountrySchema,
     // None named: the supplier takes the business currency.
     currency: currencyCodeSchema.optional(),

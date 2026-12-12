@@ -97,6 +97,7 @@ const SupplierDialog = ({
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
+  const [region, setRegion] = useState("");
   const business = useBusiness();
   const [country, setCountry] = useState(business.countryAlpha3);
 
@@ -129,6 +130,7 @@ const SupplierDialog = ({
     setAddress(supplier?.address || "");
     setCity(supplier?.city || "");
     setPostalCode(supplier?.postalCode || "");
+    setRegion(supplier?.region || "");
     setCountry(supplier?.country || business.countryAlpha3);
     setPaymentTerms(supplier?.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms);
     setPaymentMethod(supplier?.paymentMethod ?? SUPPLIER_DEFAULTS.paymentMethod);
@@ -206,6 +208,7 @@ const SupplierDialog = ({
         address: address.trim() || undefined,
         city: city.trim() || undefined,
         postalCode: postalCode.trim() || undefined,
+        region: region.trim() || undefined,
         country: country.trim() || undefined,
         paymentTerms,
         paymentMethod,
@@ -245,6 +248,7 @@ const SupplierDialog = ({
         address: data.address,
         city: data.city,
         postalCode: data.postalCode,
+        region: data.region,
         country: data.country,
         paymentTerms: data.paymentTerms,
         paymentMethod: data.paymentMethod,
@@ -400,11 +404,12 @@ const SupplierDialog = ({
 
           <AddressFields
             idPrefix="supplier"
-            value={{ address, city, postalCode, country }}
+            value={{ address, city, postalCode, region, country }}
             onChange={(patch) => {
               if (patch.address !== undefined) setAddress(patch.address);
               if (patch.city !== undefined) setCity(patch.city);
               if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+              if (patch.region !== undefined) setRegion(patch.region);
               if (patch.country !== undefined) setCountry(patch.country);
             }}
           />

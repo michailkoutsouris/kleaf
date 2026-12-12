@@ -26,7 +26,7 @@ async function invoicingFile() {
     defaultTaxGroup: "vat-24",
     documentTitles: presetFile.presets.GR.documentTitles,
   });
-  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" });
+  await mutate(service, "businessProfile.saveBusinessProfile", { companyName: "Test Co", taxId: "094014201", address: "Ermou 1", city: "Athens", postalCode: "10563" });
   await addLocation(service, "Test HQ", "warehouse");
   const business = await mutate(service, "customers.upsertCustomer", {
     customerType: "business",

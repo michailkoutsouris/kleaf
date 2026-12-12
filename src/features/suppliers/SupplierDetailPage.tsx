@@ -325,7 +325,7 @@ const SupplierDetailPage = () => {
                   <CardTitle>{t("Address details")}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <AddressFacts address={supplier.address} city={supplier.city} postalCode={supplier.postalCode} country={supplier.country} />
+                  <AddressFacts address={supplier.address} city={supplier.city} postalCode={supplier.postalCode} region={supplier.region} country={supplier.country} />
                 </CardContent>
               </Card>
             </section>

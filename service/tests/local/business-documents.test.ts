@@ -17,8 +17,8 @@ describe("a draft", () => {
 
     const refusal = {
       code: "BUSINESS_PROFILE_INCOMPLETE",
-      message: "Fill in the business profile before issuing: Company Name, Tax ID, Street, City, Postal code",
-      details: { missing: ["companyName", "taxId", "street", "city", "postalCode"] },
+      message: "Fill in the business profile before issuing: Company Name, Tax ID, Address, City, Postal code",
+      details: { missing: ["companyName", "taxId", "address", "city", "postalCode"] },
     };
     await expect(mutate(service, "invoices.issueInvoice", { id: draft.id, expectedVersion: await versionOf(service, "invoices.getInvoice", draft.id) })).rejects.toMatchObject(refusal);
     // Issuing a document straight away is refused the same way, writing nothing.
@@ -75,7 +75,7 @@ describe("an issued document", () => {
     const { service, business, sale } = await documentsFile();
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id });
 
-    await mutate(service, "businessProfile.saveBusinessProfile", { ...PROFILE, street: "Σταδίου", streetNumber: "20", postalCode: "10564", expectedVersion: 1 });
+    await mutate(service, "businessProfile.saveBusinessProfile", { ...PROFILE, address: "Σταδίου 20", postalCode: "10564", expectedVersion: 1 });
 
     expect((await call(service, "invoices.getInvoice", { id: invoice.id })).issuerSnapshot).toEqual(invoice.issuerSnapshot);
     expect(invoice.issuerSnapshot).toMatchObject({ address: "Ερμού 1", postalCode: "10563" });

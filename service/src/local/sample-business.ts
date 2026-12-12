@@ -125,15 +125,11 @@ export async function generateSampleBusiness(service: LocalService, path: string
 
   // Every change to a record names the version it read: as a write returned it, or a read gives it.
   await write("settings.updateTimeZone", { timeZone: SAMPLE_TIME_ZONE, expectedVersion: (await read("settings.getSettings")).version });
-  const profileCity = rng.pick(CITIES);
   await write("businessProfile.saveBusinessProfile", {
     companyName: `${rng.pick(COMPANY_WORDS)} Δείγμα ΙΚΕ`,
     taxId: fabricatedTaxId(rng),
     taxOffice: "Δ.Ο.Υ. Δείγματος",
-    street: rng.pick(STREETS),
-    streetNumber: String(rng.int(1, 99)),
-    city: profileCity.city,
-    postalCode: profileCity.postalCode,
+    ...address(),
     businessProfession: "Συνεργείο, ενοικιάσεις οχημάτων και καταλύματα (δείγμα)",
   });
 
