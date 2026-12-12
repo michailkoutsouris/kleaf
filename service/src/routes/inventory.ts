@@ -733,10 +733,8 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       }
 
       if (inputItems.length === 0) throw new HttpError(400, "At least one counted item is required");
-      // One version cannot stand for several items: each counted item carries its own.
-      if (expectedVersion != null && inputItems.length > 1) {
-        throw new HttpError(400, "A count of several items takes each item's expectedVersion, not one for the count");
-      }
+      // A count changes items, not itself: each counted item carries its own version.
+      if (expectedVersion != null) throw new HttpError(400, "A count takes each counted item's expectedVersion, not one for the count");
       const countedItemIds = new Set<string>();
       const countItemIds = new Set<string>();
       const movementIds = new Set<string>();
@@ -784,7 +782,6 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const expectedQuantity = Number(item.currentStock ?? 0);
         const countedQuantity = roundQuantity(input.countedQuantity);
         const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
-        const itemExpectedVersion = input.expectedVersion ?? expectedVersion;
         await tx.insert(inventoryStockCountItems).values({
           publicId: String(input.countItemId),
           stockCountId: count.publicId,
@@ -800,7 +797,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
           const { movement } = await moveStock(tx, item, {
             movementType: "adjustment",
             delta: varianceQuantity,
-            expectedVersion: itemExpectedVersion == null ? undefined : Number(itemExpectedVersion),
+            expectedVersion: input.expectedVersion,
             movementId: input.movementId ? String(input.movementId) : undefined,
             unitCost: item.costPrice,
             referenceType: "stock_count",
@@ -809,7 +806,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
           });
           mappedMovements.push(mapMovement(movement, item.publicId));
         } else {
-          assertVersion(item, itemExpectedVersion == null ? undefined : Number(itemExpectedVersion));
+          assertVersion(item, input.expectedVersion);
         }
         const patched = await findLive(tx, inventoryItems, item.publicId);
         if (patched) {

@@ -65,7 +65,7 @@ const StockCountDialog = ({
 
     setIsSubmitting(true);
     try {
-      await reconcileInventoryStockCount(item.id, countedValue, {
+      await reconcileInventoryStockCount(item, countedValue, {
         notes: notes.trim() || undefined,
       });
       toast({

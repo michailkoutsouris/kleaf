@@ -744,8 +744,8 @@ Stock counts (`inventory.reconcileStockCount`, `listStockCounts`) write one
 adjustment movement per changed item, replay nothing for a repeated client
 mutation id or count id (`id`), refuse tracked items and take the counted
 item's location when none is given. Each counted item carries its own
-`expectedVersion`; a top-level one is accepted only for a one-item count (400
-otherwise); `inventory.listCountDueItems` (Inventory
+`expectedVersion` (the Count dialog sends the item's); a top-level one is
+refused; `inventory.listCountDueItems` (Inventory
 > Counts due) lists active stocked untracked items never counted or not in
 90 days. Tests: `service/tests/local/tracking.test.ts`, `stock-counts.test.ts` and
 `desktop/e2e/tracking.spec.ts`.

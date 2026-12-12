@@ -96,7 +96,7 @@ export const deleteInventoryItem = async (id: string, options: { cascade?: boole
 };
 
 export const reconcileInventoryStockCount = async (
-  itemId: string,
+  item: { id: string; version: number },
   countedQuantity: number,
   options: {
     countId?: string;
@@ -122,7 +122,8 @@ export const reconcileInventoryStockCount = async (
       notes: options.notes,
       items: [
         {
-          itemId,
+          itemId: item.id,
+          expectedVersion: item.version,
           countItemId,
           movementId,
           countedQuantity,
