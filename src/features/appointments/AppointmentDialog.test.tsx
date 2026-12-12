@@ -1,10 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import AppointmentDialog from "./AppointmentDialog";
 import type { ServiceAppointmentRecord } from "./appointments-storage";
 
@@ -26,23 +25,14 @@ const diagnosis = {
 
 /** The local service: empty lists, and a save that echoes what it was sent. Returns what the dialog saved. */
 function serve() {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
-    Response.json(url.endsWith("serviceAppointments.upsertServiceAppointment") ? { ...diagnosis, ...JSON.parse(String(init?.body)) } : []),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return () =>
-    fetchMock.mock.calls
-      .filter(([url]) => url === "/api/rpc/serviceAppointments.upsertServiceAppointment")
-      .map(([, init]) => JSON.parse(String(init?.body)));
+  const service = serveRpc({ "serviceAppointments.upsertServiceAppointment": (args) => ({ ...diagnosis, ...args }) as never });
+  return () => service.sent("serviceAppointments.upsertServiceAppointment");
 }
 
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+const wrapper = appWrapper();
 
 describe("AppointmentDialog", () => {
-  afterEach(() => {
-    queryClient.clear();
-    vi.useRealTimers();
-  });
+  afterEach(() => vi.useRealTimers());
 
   // Regression: the schedule's dialog always saved "service" and dropped the
   // vehicle, turning a workshop diagnosis into a plain service visit.

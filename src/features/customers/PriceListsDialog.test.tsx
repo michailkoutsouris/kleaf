@@ -1,9 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import { PriceListsDialog } from "./PriceListsDialog";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
@@ -16,29 +16,20 @@ const RETAIL = { id: "PLS-RETAIL01", name: "Retail", adjustmentPercent: 0, price
  * it was sent. Returns what the dialog saved.
  */
 function serve(lists: unknown[] = [RETAIL], catalog: unknown[] = [], pricesIncludeTax = false) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const name = url.replace("/api/rpc/", "");
-    if (name === "settings.getSettings") return Response.json({ currency: "EUR", pricesIncludeTax });
-    if (name === "priceLists.listPriceLists") return Response.json(lists);
-    if (name === "catalog.listCatalogItems") return Response.json(catalog);
-    if (name === "priceLists.upsertPriceList") return Response.json({ ...RETAIL, ...JSON.parse(String(init?.body)) });
-    return Response.json([]);
+  const service = serveRpc({
+    "settings.getSettings": { currency: "EUR", pricesIncludeTax },
+    "priceLists.listPriceLists": lists as never,
+    "catalog.listCatalogItems": catalog as never,
+    "priceLists.upsertPriceList": (args) => ({ ...RETAIL, ...args }) as never,
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/priceLists.upsertPriceList").map(([, init]) => JSON.parse(String(init?.body)));
+  return () => service.sent("priceLists.upsertPriceList");
 }
 
 /** The dialog, once its price lists have loaded. */
 async function renderDialog(onClose = () => undefined) {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PriceListsDialog open onClose={onClose} />
-    </QueryClientProvider>,
-  );
+  renderInApp(<PriceListsDialog open onClose={onClose} />);
   await screen.findByRole("button", { name: "Edit price list" });
 }
-
-afterEach(() => queryClient.clear());
 
 describe("The price-list dialog's tax-included switch", () => {
   it("starts a new list from the business default and saves the owner's choice", async () => {

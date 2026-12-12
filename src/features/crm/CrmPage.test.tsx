@@ -1,13 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { setLanguage, t } from "@/lib/i18n";
-import { queryClient } from "@/lib/query-client";
+import type { ErrorCode } from "@/shared/errors";
 import { holdToConfirm } from "@/test/hold-to-confirm";
+import { appWrapper } from "@/test/render";
+import { refusal, serveRpc, type RpcAnswers } from "@/test/service";
 import CrmPage from "./CrmPage";
 import type { LeadRecord } from "./crm-storage";
 
@@ -48,65 +49,51 @@ const customerRow = {
   createdAt: 1,
 };
 
-type Args = Record<string, unknown>;
-
 /**
  * The local service, holding `leads`: what each RPC answers, and what the page
  * sent. A refused call is a Response with the service's error body.
  */
-function serve(leads: LeadRecord[] = [lead], overrides: Record<string, (args: Args) => unknown> = {}) {
+function serve(leads: LeadRecord[] = [lead], overrides: RpcAnswers = {}) {
   const update = (id: unknown, change: Partial<LeadRecord>) => {
     leads = leads.map((row) => (row.id === id ? { ...row, ...change, version: row.version + 1 } : row));
-    return leads.find((row) => row.id === id);
+    return leads.find((row) => row.id === id) as never;
   };
-  const answers: Record<string, (args: Args) => unknown> = {
-    "settings.getSettings": () => ({ currency: "GBP" }),
+  return serveRpc({
+    "settings.getSettings": { currency: "GBP" },
     "crm.listLeads": () => leads,
-    "customers.listCustomers": () => [customerRow],
-    "crm.listActivities": () => [],
+    "customers.listCustomers": [customerRow],
     "crm.upsertLead": ({ clientMutationId: _cmid, expectedVersion: _version, ...fields }) => {
-      if (fields.id) return update(fields.id, fields);
+      if (fields.id) return update(fields.id, fields as Partial<LeadRecord>);
       const created = { ...lead, ...fields, id: "LED-2", stage: "new", version: 1 } as LeadRecord;
       leads = [...leads, created];
       return created;
     },
-    "crm.updateLeadStage": ({ id, stage }) => update(id, { stage: stage as LeadRecord["stage"] }),
+    "crm.updateLeadStage": ({ id, stage }) => update(id, { stage }),
     "crm.convertLead": ({ id }) => update(id, { stage: "won", customerId: "CUS-1" }),
-    "crm.addActivity": (args) => ({ id: "LDA-1", ...args }),
+    "crm.addActivity": (args) => ({ id: "LDA-1", ...args }) as never,
     "crm.deleteLead": ({ id }) => {
       leads = leads.filter((row) => row.id !== id);
-      return null;
+      return null as never;
     },
     ...overrides,
-  };
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const answer = answers[url.replace("/api/rpc/", "")]?.(JSON.parse(String(init?.body ?? "{}")));
-    return answer instanceof Response ? answer : Response.json(answer ?? []);
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return {
-    sent: (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body))),
-  };
 }
 
-const refused = (status: number, code: string, message: string) => () => Response.json({ code, message }, { status });
+const refused = (status: number, code: ErrorCode, message: string) => () => refusal(code, message, status);
 
 /** The page head's actions, where the app shell shows them. */
 const PageHead = () => <header>{usePageActions()}</header>;
 
 const renderCrmPage = (path = "/operations/crm") =>
   render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <PageHead />
-          <CrmPage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <PageHead />
+        <CrmPage />
+      </MemoryRouter>
+    </PageActionsProvider>,
+    { wrapper: appWrapper() },
   );
-
-afterEach(() => queryClient.clear());
 
 const column = (stage: string) => screen.getByRole("region", { name: stage });
 const card = async (title = lead.title) =>
@@ -350,7 +337,7 @@ describe("/operations/crm", () => {
     await waitFor(() => expect(service.sent("crm.addActivity")).toHaveLength(1));
     const [sent] = service.sent("crm.addActivity");
     expect(sent).toMatchObject({ leadId: "LED-1", expectedVersion: 3, kind: "note", body: "Discussed pricing" });
-    expect(sent.happenedAt % 60_000).toBe(0);
+    expect(sent.happenedAt! % 60_000).toBe(0);
     await waitFor(() => expect(screen.queryByText("Date & time")).not.toBeInTheDocument());
   });
 
