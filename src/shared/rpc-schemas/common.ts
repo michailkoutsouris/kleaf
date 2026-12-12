@@ -70,9 +70,9 @@ export const phoneArg = z.string().trim().max(CONTACT_MAX.phone).optional().null
 export const emailArg = z.string().trim().toLowerCase().max(CONTACT_MAX.email).optional().nullable();
 
 /** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
-export const money = z.number().finite().min(-MONEY_MAX).max(MONEY_MAX);
+export const money = z.number().finite().min(-MONEY_MAX, "Amount too large").max(MONEY_MAX, "Amount too large");
 /** An amount that can't be negative (a price, a limit, a threshold). */
-export const amount = money.min(0);
+export const amount = money.min(0, "Amount cannot be negative");
 /**
  * A quantity, a count or a total the window computed from typed amounts:
  * wider than one typed amount, since many lines add up past it.
@@ -101,17 +101,36 @@ export const dateTime = z
   .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Invalid date/time");
 
 /**
- * A refinement refusing `later` before `earlier` (dates or moments), shown
- * under `later`; either left out passes. A form and its RPC both apply it:
+ * A refinement refusing `later` before `earlier` (dates or moments), or at
+ * the same moment when `strictly`, shown under `later`; either left out
+ * passes. A form and its RPC both apply it:
  * `.refine(...inOrder("startDate", "endDate", "End date must be after start date"))`.
  */
-export const inOrder = (earlier: string, later: string, message: string): [(data: Record<string, unknown>) => boolean, { message: string; path: string[] }] => [
+export const inOrder = (
+  earlier: string,
+  later: string,
+  message: string,
+  { strictly = false } = {},
+): [(data: Record<string, unknown>) => boolean, { message: string; path: string[] }] => [
   (data) => {
     const from = data[earlier] ? new Date(String(data[earlier])).getTime() : Number.NaN;
     const to = data[later] ? new Date(String(data[later])).getTime() : Number.NaN;
-    return !(to < from);
+    return !(strictly ? to <= from : to < from);
   },
   { message, path: [later] },
+];
+
+/**
+ * A refinement refusing a line's discount above its quantity × unit price
+ * (half a cent of rounding allowed), shown under the discount; a line with
+ * either figure left out passes. A form and its RPC both apply it.
+ */
+export const discountWithinLine: [
+  (line: { quantity?: number | null; unitPrice?: number | null; discountAmount?: number | null }) => boolean,
+  { message: string; path: string[] },
+] = [
+  (line) => line.quantity == null || line.unitPrice == null || (line.discountAmount ?? 0) <= line.quantity * line.unitPrice + 0.005,
+  { message: "Discount cannot exceed line total", path: ["discountAmount"] },
 ];
 
 /** A tax group from the settings (its id); none follows the defaults. */

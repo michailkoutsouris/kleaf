@@ -6,7 +6,7 @@ import { BUSINESS_PROFILE_MAX } from "../field-limits";
 import { ISSUER_FIELDS } from "../business-documents";
 
 const issuerFields = Object.fromEntries(
-  ISSUER_FIELDS.map((field) => [field, z.string().max(BUSINESS_PROFILE_MAX[field]).optional().nullable()]),
+  ISSUER_FIELDS.map((field) => [field, z.string().trim().max(BUSINESS_PROFILE_MAX[field]).optional().nullable()]),
 ) as Record<(typeof ISSUER_FIELDS)[number], z.ZodNullable<z.ZodOptional<z.ZodString>>>;
 
 export const businessProfileSchemas = {

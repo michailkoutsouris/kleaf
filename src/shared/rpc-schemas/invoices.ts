@@ -2,7 +2,9 @@
 // (sale/RO/listing/rental) and payment-method defaults. A document sent with no
 // language takes the business country's (documentLanguage, routes/invoices.ts).
 import { LANGUAGE_CODES } from "../i18n-core";
-import { calendarDate, dateTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z, keyText } from "./common";
+import { amount, calendarDate, dateTime, deleteArgs, idArg, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z, keyText } from "./common";
+import { MONEY_MAX } from "../currency";
+import { MILEAGE_MAX } from "../field-limits";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES, DOCUMENT_ISSUE_KINDS, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { DELIVERY_ADDRESS_MAX, MOVEMENT_PLATE_MAX } from "../field-limits";
@@ -50,7 +52,12 @@ const createVehicleSaleInvoice = z
     ...createBase,
     paymentMethod,
     soldToCustomerId: optionalIdArg,
-    soldPrice: money.optional().nullable(),
+    soldPrice: z
+      .number({ invalid_type_error: "Sold price is required" })
+      .min(0, "Sold price cannot be negative")
+      .max(MONEY_MAX, "Sold price is too large")
+      .optional()
+      .nullable(),
     taxGroupId,
     soldAt: calendarDate.optional().nullable(),
     customerSaleId: optionalIdArg,
@@ -64,8 +71,8 @@ const createVehicleRentalInvoice = z
     ...createBase,
     paymentMethod,
     actualReturnAt: dateTime.optional().nullable(),
-    returnMileage: quantity.optional().nullable(),
-    finalAmount: money.optional().nullable(),
+    returnMileage: z.number().min(0, "Mileage cannot be negative").max(MILEAGE_MAX, "Mileage is too large").optional().nullable(),
+    finalAmount: amount.optional().nullable(),
     damageNotes: notesText.optional().nullable(),
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
@@ -93,9 +100,9 @@ export const invoicesSchemas = {
       draft,
       language,
       issueDate: calendarDate.optional().nullable(),
-      vehiclePlate: z.string().max(MOVEMENT_PLATE_MAX).optional().nullable(),
-      loadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
-      unloadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
+      vehiclePlate: z.string().trim().max(MOVEMENT_PLATE_MAX).optional().nullable(),
+      loadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
+      unloadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
       purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
       dispatchDate: calendarDate.optional().nullable(),
       dispatchTime: keyText.optional().nullable(),

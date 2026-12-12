@@ -1,18 +1,27 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { MONEY_MAX } from "../currency";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { TRACKING_CODE_MAX } from "../field-limits";
 
-const saleItem = z
+/** What a sale line's figures are refused with. */
+export const SALE_LINE_REFUSED = {
+  quantity: "Quantity must be greater than zero",
+  unitPrice: "Unit price must be valid",
+  discountAmount: "Discount must be zero or positive",
+};
+
+// A line left without a quantity sells one, without a price at the catalog price.
+export const saleItem = z
   .object({
     id: optionalIdArg,
-    catalogItemId: idArg,
-    quantity: quantity.optional().nullable(),
-    unitPrice: money.optional().nullable(),
-    discountAmount: money.optional().nullable(),
+    catalogItemId: z.string().min(1, "Select a catalog item").max(64),
+    quantity: z.number({ invalid_type_error: SALE_LINE_REFUSED.quantity }).min(0.0001, SALE_LINE_REFUSED.quantity).max(MONEY_MAX).optional().nullable(),
+    unitPrice: z.number({ invalid_type_error: SALE_LINE_REFUSED.unitPrice }).min(0.0001, SALE_LINE_REFUSED.unitPrice).max(MONEY_MAX).optional().nullable(),
+    discountAmount: z.number({ invalid_type_error: SALE_LINE_REFUSED.discountAmount }).min(0, SALE_LINE_REFUSED.discountAmount).max(MONEY_MAX).optional().nullable(),
     taxGroupId,
     notes: lineText.notes.optional().nullable(),
     // The serials or lots the line takes of the one tracked item it sells.
@@ -27,7 +36,8 @@ const saleItem = z
     stockMovementId: optionalIdArg,
     stockReversalMovementId: optionalIdArg,
   })
-  .passthrough();
+  .passthrough()
+  .refine(...discountWithinLine);
 
 const upsertCustomerSale = z
   .object({
@@ -41,7 +51,7 @@ const upsertCustomerSale = z
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional(),
     paidAmount: money.optional(),
     notes: notesText.optional().nullable(),
-    items: z.array(saleItem).min(1).max(1000),
+    items: z.array(saleItem).min(1, "Add at least one product or service").max(1000),
   })
   .passthrough();
 

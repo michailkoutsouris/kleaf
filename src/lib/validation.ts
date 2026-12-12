@@ -3,41 +3,36 @@ import * as z from "zod";
 import { t } from "./i18n";
 import type { RpcName } from "../shared/rpc-catalogue";
 import { rpcSchemas } from "../shared/rpc-schemas";
-import { inOrder } from "../shared/rpc-schemas/common";
+import { manualTemplate } from "../shared/rpc-schemas/catalog";
+import { discountWithinLine, inOrder } from "../shared/rpc-schemas/common";
+import { SALE_LINE_REFUSED, saleItem } from "../shared/rpc-schemas/customerSales";
+import { salesAddUp } from "../shared/rpc-schemas/registerClosures";
+import { roundMoney } from "../shared/rounding";
 import { itemSupplierLink } from "../shared/rpc-schemas/inventory";
 import { orderLineItem, receiveItem } from "../shared/rpc-schemas/purchaseOrders";
 import { supplierContact } from "../shared/rpc-schemas/suppliers";
+import { REPAIR_ORDER_LINES_MAX, repairLineNamed, repairOrderLineItem } from "../shared/rpc-schemas/repairOrders";
+import { customerOwned } from "../shared/rpc-schemas/vehicles";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
-import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, APPOINTMENT_TYPES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, STOCK_ADJUSTMENT_REASONS, VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
-import { APPOINTMENT_MINUTES } from "../shared/schedule";
+import { STOCK_ADJUSTMENT_REASONS } from "../shared/vocabularies";
 import {
   ADDRESS_MAX,
-  APPOINTMENT_MAX,
-  BATCH_NUMBER_MAX,
-  BUSINESS_PROFILE_MAX,
   CALENDAR_MAX,
-  CATALOG_ITEM_MAX,
   CONTACT_MAX,
   COUNTRY_MAX,
   CURRENCY_MAX,
   DELIVERY_ADDRESS_MAX,
   FISCAL_DOCUMENT_MAX,
   LEAD_MAX,
-  LINE_MAX,
-  LISTING_MAX,
   LOCATION_MAX,
-  MILEAGE_MAX,
   MOVEMENT_PLATE_MAX,
   NOTES_MAX,
   RECURRING_EXPENSE_NAME_MAX,
-  RENTAL_MAX,
   REPORT_NAME_MAX,
-  REPAIR_ORDER_MAX,
   SUPPLIER_MAX,
   TAX_WORDING_MAX,
-  VEHICLE_MAX,
-} from "../shared/field-limits";
+  } from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
@@ -143,12 +138,6 @@ const currencyCodeSchema = z
   });
 
 
-const paymentMethodSchema = z.enum(
-  PAYMENT_METHODS.values,
-  {
-    errorMap: () => ({ message: "Invalid payment method" }),
-  },
-);
 /**
  * Each string field's longest length in a form schema, for its input's
  * maxLength, so a form states a limit only in its schema.
@@ -213,13 +202,6 @@ const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
 /** An email field with the shape the window checks (the service takes any text within the limit). */
 const withEmailShape = <S extends z.ZodTypeAny>(field: S) =>
   field.refine((value: unknown) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)), "Invalid email format");
-
-/**
- * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
- * false, so an order check written as "not before" passes while either time is
- * missing and only that field's own message shows.
- */
-const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.NaN);
 
 /** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
 const notesField = z.string().trim().max(NOTES_MAX).optional();
@@ -409,96 +391,34 @@ export const inventorySupplierProfileSchema = supplierArgs
   });
 
 
-const SALE_QUANTITY_REFUSED = "Quantity must be greater than zero";
-const SALE_PRICE_REFUSED = "Unit price must be valid";
-const SALE_DISCOUNT_REFUSED = "Discount must be zero or positive";
-export const customerSaleSchema = z.object({
-  customerId: z.string().min(1).nullable(),
-  date: z
-    .string()
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  paymentMethod: paymentMethodSchema,
-  notes: notesField,
+const customerSaleArgs = argsOf("customerSales.upsertCustomerSale");
+const saleLineForm = formObject(saleItem);
+export const customerSaleSchema = customerSaleArgs.pick({ date: true, paymentMethod: true, notes: true }).extend({
+  // A walk-in sale names no customer.
+  customerId: customerSaleArgs.shape.customerId.nullable(),
   items: z
     .array(
-      z
-        .object({
-          catalogItemId: z.string().min(1, "Select a catalog item"),
-          quantity: numberString(
-            z
-              .number({ required_error: SALE_QUANTITY_REFUSED, invalid_type_error: SALE_QUANTITY_REFUSED })
-              .min(0.0001, SALE_QUANTITY_REFUSED)
-              .max(MONEY_MAX),
-          ),
-          unitPrice: numberString(
-            z
-              .number({ required_error: SALE_PRICE_REFUSED, invalid_type_error: SALE_PRICE_REFUSED })
-              .min(0.0001, SALE_PRICE_REFUSED)
-              .max(MONEY_MAX),
-          ),
-          discountAmount: numberString(
-            z.number({ invalid_type_error: SALE_DISCOUNT_REFUSED }).min(0, SALE_DISCOUNT_REFUSED).max(MONEY_MAX),
-          ),
-          taxGroupId: z.string().max(64).optional(),
-          notes: z.string().max(LINE_MAX.notes).trim().optional(),
+      saleLineForm
+        .pick({ catalogItemId: true, taxGroupId: true, notes: true })
+        .extend({
+          quantity: numberString(required(saleLineForm.shape.quantity, SALE_LINE_REFUSED.quantity)),
+          unitPrice: numberString(required(saleLineForm.shape.unitPrice, SALE_LINE_REFUSED.unitPrice)),
+          discountAmount: numberString(saleLineForm.shape.discountAmount.unwrap()),
         })
-        .refine((item) => item.discountAmount <= item.quantity * item.unitPrice, {
-          message: "Discount cannot exceed line total",
-          path: ["discountAmount"],
-        })
+        .refine(...discountWithinLine),
     )
     .min(1, "Add at least one product or service"),
 });
 
 
-export const catalogItemSchema = z.object({
-  customName: z
-    .string()
-    .trim()
-    .min(1, "Display name is required")
-    .max(CATALOG_ITEM_MAX.customName),
-  defaultPrice: numberString(
-    z
-      .number({ invalid_type_error: "Please provide valid numeric values." })
-      .min(0, "Default price cannot be negative")
-      .max(MONEY_MAX, "Default price too large"),
-  ),
-  vatRate: z
-    .number()
-    .min(0, "VAT rate cannot be negative")
-    .max(100, "VAT rate cannot exceed 100%"),
-  unitLabel: z
-    .string()
-    .min(1, "Unit label is required")
-    .max(CATALOG_ITEM_MAX.unitLabel)
-    .trim(),
-  notes: notesField,
+const catalogItemArgs = argsOf("catalog.upsertCatalogItem");
+export const catalogItemSchema = catalogItemArgs.pick({ customName: true, notes: true }).extend({
+  defaultPrice: numberString(catalogItemArgs.shape.defaultPrice.unwrap()),
+  vatRate: catalogItemArgs.shape.vatRate.unwrap(),
+  unitLabel: catalogItemArgs.shape.unitLabel.unwrap(),
 });
 
-
-export const catalogManualTemplateSchema = z.object({
-  // The classification code is optional and never decides the item type.
-  categoryCode: z
-    .string()
-    .max(CATALOG_ITEM_MAX.categoryCode)
-    .trim()
-    .optional(),
-  categoryLabel: z
-    .string()
-    .max(CATALOG_ITEM_MAX.categoryLabel)
-    .trim()
-    .optional(),
-  templateName: z
-    .string()
-    .min(1, "Template name is required")
-    .max(CATALOG_ITEM_MAX.templateName)
-    .trim(),
-  description: z
-    .string()
-    .max(CATALOG_ITEM_MAX.templateDescription)
-    .trim()
-    .optional(),
-});
+export const catalogManualTemplateSchema = formObject(manualTemplate).pick({ categoryCode: true, categoryLabel: true, templateName: true, description: true });
 
 /** Every issue a schema finds, by its top-level field, with translated messages. */
 export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
@@ -521,24 +441,6 @@ export function issueText(issue: z.ZodIssue): string {
     : t(issue.message);
 }
 
-// Dialogs keep string form state (inputs are strings) and these schemas
-// preprocess strings to numbers, so what useFormErrors' check returns is typed.
-
-const requiredMoneyString = () =>
-  numberString(
-    z
-      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
-      .min(0, "Amount cannot be negative")
-      .max(MONEY_MAX, "Amount too large"),
-  );
-
-const optionalMoneyString = () =>
-  numberString(z.number().min(0, "Amount cannot be negative").max(MONEY_MAX, "Amount too large").optional());
-
-// Drawer variance at or above this forces an explanatory note (industry
-// convention: a discrepancy over ~1 unit demands a re-count or a reason).
-export const CASH_VARIANCE_NOTE_THRESHOLD = 1;
-
 /** A bill's header (an expense: a purchase order whose subtotal is its amount); its payment is saved from its own sidecar. */
 export const billSchema = z.object({
   supplierId: required(purchaseOrderArgs.shape.supplierId, "Supplier is required"),
@@ -548,48 +450,35 @@ export const billSchema = z.object({
   ),
 });
 
-export const registerClosureSchema = z
-  .object({
-    date: z
-      .string()
-      .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-    locationId: z.string().min(1, "Location is required"),
-    openingCash: optionalMoneyString(),
-    cashSales: requiredMoneyString(),
-    cardSales: requiredMoneyString(),
-    totalSales: requiredMoneyString(),
-    closingCash: requiredMoneyString(),
-    notes: notesField,
+// Dialogs keep string form state (inputs are strings) and these schemas
+// preprocess strings to numbers, so what useFormErrors' check returns is typed.
+const closureArgs = argsOf("registerClosures.upsertRegisterClosure");
+// Drawer variance at or above this asks the owner for a note (industry
+// convention: a discrepancy over ~1 unit demands a re-count or a reason).
+// The window's rule only: an agent or an import may record a closure without one.
+const CASH_VARIANCE_NOTE_THRESHOLD = 1;
+const closureAmount = (field: typeof closureArgs.shape.cashSales) => numberString(required(field, "Amount is required"));
+export const registerClosureSchema = closureArgs
+  .pick({ date: true, notes: true })
+  .extend({
+    locationId: required(closureArgs.shape.locationId, "Location is required"),
+    openingCash: numberString(closureArgs.shape.openingCash),
+    cashSales: closureAmount(closureArgs.shape.cashSales),
+    cardSales: closureAmount(closureArgs.shape.cardSales),
+    totalSales: closureAmount(closureArgs.shape.totalSales),
+    closingCash: closureAmount(closureArgs.shape.closingCash),
   })
+  .refine(...salesAddUp)
   .refine(
-    (data) =>
-      Math.abs(
-        Math.round((data.cashSales + data.cardSales - data.totalSales) * 100) /
-          100,
-      ) < 0.01,
-    {
-      message: "Total sales must equal cash sales plus card sales",
-      path: ["totalSales"],
-    },
-  )
-  .refine(
-    (data) => {
-      const variance =
-        Math.round(
-          (data.closingCash - ((data.openingCash ?? 0) + data.cashSales)) * 100,
-        ) / 100;
-      if (Math.abs(variance) < CASH_VARIANCE_NOTE_THRESHOLD) return true;
-      return Boolean(data.notes && data.notes.trim().length > 0);
-    },
-    {
-      message: "Add a note explaining the cash drawer difference",
-      path: ["notes"],
-    },
+    (c) => Math.abs(roundMoney(c.closingCash - ((c.openingCash ?? 0) + c.cashSales))) < CASH_VARIANCE_NOTE_THRESHOLD || Boolean(c.notes?.trim()),
+    { message: "Add a note explaining the cash drawer difference", path: ["notes"] },
   );
 
 export type RegisterClosureInput = z.infer<typeof registerClosureSchema>;
 
-export const stockAdjustmentSchema = z.object({
+const stockMovementArgs = argsOf("inventory.createStockMovement");
+/** A stock adjustment as the owner states it: an amount to add, remove or count to; the dialog turns it into a movement. */
+export const stockAdjustmentSchema = stockMovementArgs.pick({ batchNumber: true, notes: true }).extend({
   adjustmentType: z.enum(["add", "remove", "set"]),
   quantity: numberString(
     z
@@ -598,399 +487,118 @@ export const stockAdjustmentSchema = z.object({
       .max(MONEY_MAX, "Quantity too large"),
   ),
   movementType: z.enum(STOCK_ADJUSTMENT_REASONS),
-  batchNumber: z.string().max(BATCH_NUMBER_MAX).trim().optional(),
-  notes: notesField,
 });
 
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 
 // Business profile (Settings): the issuer details, every one optional.
-export const businessProfileSchema = z.object({
-  companyName: z
-    .string()
-    .max(BUSINESS_PROFILE_MAX.companyName)
-    .trim()
-    .optional(),
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(BUSINESS_PROFILE_MAX.taxId).trim().optional(),
-  gemiNumber: z.string().max(BUSINESS_PROFILE_MAX.gemiNumber).trim().optional(),
-  gemiOffice: z.string().max(BUSINESS_PROFILE_MAX.gemiOffice).trim().optional(),
-  taxOffice: z.string().max(BUSINESS_PROFILE_MAX.taxOffice).trim().optional(),
-  businessProfession: z.string().max(BUSINESS_PROFILE_MAX.businessProfession).trim().optional(),
-  street: z.string().max(BUSINESS_PROFILE_MAX.street).trim().optional(),
-  streetNumber: z.string().max(BUSINESS_PROFILE_MAX.streetNumber).trim().optional(),
-  city: z.string().max(BUSINESS_PROFILE_MAX.city).trim().optional(),
-  postalCode: z.string().max(BUSINESS_PROFILE_MAX.postalCode).trim().optional(),
-  region: z.string().max(BUSINESS_PROFILE_MAX.region).trim().optional(),
-});
+export const businessProfileSchema = argsOf("businessProfile.saveBusinessProfile").omit({ clientMutationId: true, expectedVersion: true });
 
-const REPAIR_ORDER_ITEM_LINE_TYPE_VALUES = [
-  "labor",
-  "part",
-  "misc",
-] as const;
-
-const CURRENT_YEAR = new Date().getUTCFullYear();
+const vehicleArgs = argsOf("vehicles.upsertVehicle");
+// The window's check only: an older vehicle's chassis number can be shorter, and an agent may record it as written.
 const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
-
-const vehicleVinSchema = z
-  .string()
-  .max(VEHICLE_MAX.vin, "VIN must be 17 characters")
-  .trim()
-  .toUpperCase()
-  .optional()
-  .refine(
-    (value) => !value || VIN_PATTERN.test(value),
-    "VIN must be 17 characters (no I, O, or Q)",
-  );
-
-const vehicleLicensePlateSchema = z
-  .string()
-  .max(VEHICLE_MAX.licensePlate)
-  .trim()
-  .toUpperCase()
-  .optional();
-
-export const vehicleSchema = z
-  .object({
-    ownership: z.enum(VEHICLE_OWNERSHIPS.values, {
-      errorMap: () => ({ message: "Invalid ownership type" }),
-    }),
-    customerId: z.string().min(1).optional().nullable(),
-    vin: vehicleVinSchema,
-    licensePlate: vehicleLicensePlateSchema,
-    make: z.string().min(1, "Make is required").max(VEHICLE_MAX.make).trim(),
-    model: z.string().min(1, "Model is required").max(VEHICLE_MAX.model).trim(),
-    year: z
-      .number()
-      .int("Year must be a whole number")
-      .min(1900, "Year must be 1900 or later")
-      .max(CURRENT_YEAR + 2, "Year is too far in the future")
-      .optional(),
-    trim: z.string().max(VEHICLE_MAX.trim).trim().optional(),
-    bodyType: z.enum(VEHICLE_BODY_TYPES.values).optional(),
-    fuelType: z
-      .enum(VEHICLE_FUEL_TYPES.values, {
-        errorMap: () => ({ message: "Invalid fuel type" }),
-      })
-      .optional(),
-    transmission: z
-      .enum(VEHICLE_TRANSMISSIONS.values, {
-        errorMap: () => ({ message: "Invalid transmission" }),
-      })
-      .optional(),
-    color: z.string().max(VEHICLE_MAX.color).trim().optional(),
-    engineSizeCc: z
-      .number()
-      .min(0, "Engine size cannot be negative")
-      .max(20000, "Engine size is too large")
-      .optional(),
-    enginePowerKw: z
-      .number()
-      .min(0, "Engine power cannot be negative")
-      .max(2000, "Engine power is too large")
-      .optional(),
-    driveType: z.enum(VEHICLE_DRIVE_TYPES.values).optional(),
-    mileage: z
-      .number()
-      .min(0, "Mileage cannot be negative")
-      .max(MILEAGE_MAX, "Mileage is too large")
-      .optional(),
-    firstRegistrationDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid date format",
-      ),
-    nextServiceDueDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid date format",
-      ),
-    nextServiceDueMileage: z
-      .number()
-      .min(0, "Mileage cannot be negative")
-      .max(MILEAGE_MAX, "Mileage is too large")
-      .optional(),
-    motDueDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid date format",
-      ),
-    insuranceExpiryDate: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-        "Invalid date format",
-      ),
-    notes: notesField,
+export const vehicleSchema = vehicleArgs
+  .pick({
+    licensePlate: true,
+    make: true,
+    model: true,
+    year: true,
+    trim: true,
+    bodyType: true,
+    fuelType: true,
+    transmission: true,
+    color: true,
+    engineSizeCc: true,
+    enginePowerKw: true,
+    driveType: true,
+    mileage: true,
+    firstRegistrationDate: true,
+    nextServiceDueDate: true,
+    nextServiceDueMileage: true,
+    motDueDate: true,
+    insuranceExpiryDate: true,
+    notes: true,
   })
-  .refine(
-    (data) => data.ownership !== "customer" || Boolean(data.customerId),
-    {
-      message: "Customer is required",
-      path: ["customerId"],
-    },
-  );
-
-
-const repairOrderItemSchema = z
-  .object({
-    lineType: z.enum(REPAIR_ORDER_ITEM_LINE_TYPE_VALUES),
-    productServiceId: z.string().min(1).optional(),
-    inventoryItemId: z.string().min(1).optional(),
-    description: z.string().max(LINE_MAX.description).trim().optional(),
-    quantity: z
-      .number({ invalid_type_error: "Quantity is required" })
-      .min(0.0001, "Quantity must be greater than 0")
-      .max(MONEY_MAX, "Quantity is too large"),
-    unitPrice: z
-      .number({ invalid_type_error: "Unit price is required" })
-      .min(0, "Unit price cannot be negative")
-      .max(MONEY_MAX, "Unit price is too large"),
-    discountAmount: z
-      .number()
-      .min(0, "Discount cannot be negative")
-      .max(MONEY_MAX, "Discount is too large")
-      .optional(),
-    taxGroupId: z.string().max(64).optional(),
-    notes: z.string().max(LINE_MAX.notes).trim().optional(),
+  .extend({
+    vin: vehicleArgs.shape.vin.refine((value) => !value || VIN_PATTERN.test(value), "VIN must be 17 characters (no I, O, or Q)"),
+    ownership: vehicleArgs.shape.ownership.unwrap(),
+    // A dealer or fleet vehicle names no customer.
+    customerId: vehicleArgs.shape.customerId.nullable(),
   })
-  .refine(
-    (item) =>
-      (item.discountAmount ?? 0) <= item.quantity * item.unitPrice + 0.005,
-    { message: "Discount cannot exceed line total", path: ["discountAmount"] },
-  )
-  .refine(
-    (item) =>
-      item.lineType !== "labor" ||
-      Boolean(item.productServiceId) ||
-      Boolean(item.description?.trim()),
-    {
-      message: "Labor lines need a service or description",
-      path: ["productServiceId"],
-    },
-  )
-  .refine(
-    (item) =>
-      item.lineType !== "part" ||
-      Boolean(item.inventoryItemId) ||
-      Boolean(item.description?.trim()),
-    {
-      message: "Part lines need an inventory item or description",
-      path: ["inventoryItemId"],
-    },
-  );
+  .refine(...customerOwned);
 
-
-export const repairOrderSchema = z.object({
-  vehicleId: z.string().min(1, "Vehicle is required"),
-  customerId: z.string().min(1).optional().nullable(),
-  status: z.enum(REPAIR_ORDER_STATUSES.values, {
-    errorMap: () => ({ message: "Invalid status" }),
-  }),
-  openedAt: z
-    .string()
-    .optional()
-    .refine(
-      (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-      "Invalid date format",
-    ),
-  mileageAtService: z
-    .number()
-    .min(0, "Mileage cannot be negative")
-    .max(MILEAGE_MAX, "Mileage is too large")
-    .optional(),
-  complaint: z.string().max(REPAIR_ORDER_MAX.complaint).trim().optional(),
-  diagnosis: z.string().max(REPAIR_ORDER_MAX.diagnosis).trim().optional(),
-  recommendation: z.string().max(REPAIR_ORDER_MAX.recommendation).trim().optional(),
-  discountAmount: z
-    .number()
-    .min(0, "Discount cannot be negative")
-    .max(MONEY_MAX, "Discount is too large")
-    .optional(),
-  notes: notesField,
-  items: z.array(repairOrderItemSchema).max(200).optional(),
-});
-
-
-export const serviceAppointmentSchema = z
-  .object({
-    vehicleId: z.string().min(1).optional().nullable(),
-    customerId: z.string().min(1).optional().nullable(),
-    customerName: z.string().max(APPOINTMENT_MAX.customerName).trim().optional(),
-    customerPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
-    customerEmail: z.string().email().max(CONTACT_MAX.email).trim().optional().or(z.literal("")),
-    personnelId: z.string().min(1).optional().nullable(),
-    serviceId: z.string().min(1).optional().nullable(),
-    durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional(),
-    totalPrice: z.number().min(0).max(MONEY_MAX).optional(),
-    scheduledStart: z
-      .string()
-      .min(1, "Pick a start time for the appointment.")
-      .refine(
-        (val) => !Number.isNaN(new Date(val).getTime()),
-        "Invalid date/time",
-      ),
-    scheduledEnd: z
-      .string()
-      .optional()
-      .refine(
-        (val) => !val || !Number.isNaN(new Date(val).getTime()),
-        "Invalid date/time",
-      ),
-    bayLabel: z.string().max(APPOINTMENT_MAX.bayLabel).trim().optional(),
-    status: z.enum(APPOINTMENT_STATUSES.values, {
-      errorMap: () => ({ message: "Invalid status" }),
-    }),
-    appointmentType: z.enum(APPOINTMENT_TYPES.values, {
-      errorMap: () => ({ message: "Invalid appointment type" }),
-    }),
-    notes: notesField,
-  })
-  .refine(
-    (data) => !(timeOf(data.scheduledEnd) < timeOf(data.scheduledStart)),
-    {
-      message: "End time must be after start time",
-      path: ["scheduledEnd"],
-    },
-  );
-
-
-export const vehicleSalesListingSchema = z.object({
-  vehicleId: z.string().min(1, "Vehicle is required"),
-  acquisitionCost: z
-    .number()
-    .min(0, "Cost cannot be negative")
-    .max(MONEY_MAX, "Cost is too large")
-    .optional(),
-  acquisitionDate: z
-    .string()
-    .optional()
-    .refine(
-      (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
-      "Invalid date format",
-    ),
-  acquisitionSource: z
-    .enum(ACQUISITION_SOURCES.values, {
-      errorMap: () => ({ message: "Invalid acquisition source" }),
-    })
-    .optional(),
-  askingPrice: z
-    .number()
-    .min(0, "Price cannot be negative")
-    .max(MONEY_MAX, "Price is too large")
-    .optional(),
-  minimumPrice: z
-    .number()
-    .min(0, "Price cannot be negative")
-    .max(MONEY_MAX, "Price is too large")
-    .optional(),
-  listingStatus: z.enum(LISTING_STATUSES.values, {
-    errorMap: () => ({ message: "Invalid listing status" }),
-  }),
-  description: z.string().max(LISTING_MAX.description).trim().optional(),
-  featurePoints: z.array(z.string().min(1).max(LISTING_MAX.featurePoint).trim()).max(50).optional(),
-  taxGroupId: z.string().max(64).nullable().optional(),
-});
-
-
-export const vehicleSalesListingMarkSoldSchema = z.object({
-  soldToCustomerId: z.string().min(1, "Customer is required"),
-  soldPrice: z
-    .number({ invalid_type_error: "Sold price is required" })
-    .min(0, "Sold price cannot be negative")
-    .max(MONEY_MAX, "Sold price is too large"),
-  soldAt: z
-    .string()
-    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  taxGroupId: z.string().max(64).nullable().optional(),
-});
-
-
-export const rentalAgreementSchema = z
-  .object({
-    vehicleId: z.string().min(1, "Vehicle is required"),
-    customerId: z.string().min(1, "Customer is required"),
-    pickupAt: z
-      .string()
-      .min(1, "Pickup time is required")
-      .refine(
-        (val) => !Number.isNaN(new Date(val).getTime()),
-        "Invalid date/time",
-      ),
-    expectedReturnAt: z
-      .string()
-      .min(1, "Expected return time is required")
-      .refine(
-        (val) => !Number.isNaN(new Date(val).getTime()),
-        "Invalid date/time",
-      ),
-    pickupMileage: z
-      .number()
-      .min(0, "Mileage cannot be negative")
-      .max(MILEAGE_MAX, "Mileage is too large")
+const repairOrderArgs = argsOf("repairOrders.upsertRepairOrder");
+const repairLineForm = formObject(repairOrderLineItem);
+export const repairOrderSchema = repairOrderArgs
+  .pick({ vehicleId: true, openedAt: true, mileageAtService: true, complaint: true, diagnosis: true, recommendation: true, discountAmount: true, notes: true })
+  .extend({
+    // A walk-in order names no customer.
+    customerId: repairOrderArgs.shape.customerId.nullable(),
+    status: repairOrderArgs.shape.status.unwrap(),
+    items: z
+      .array(
+        repairLineForm
+          .pick({ lineType: true, productServiceId: true, inventoryItemId: true, description: true, discountAmount: true, taxGroupId: true, notes: true })
+          .extend({ quantity: repairLineForm.shape.quantity.unwrap(), unitPrice: repairLineForm.shape.unitPrice.unwrap() })
+          .refine(...discountWithinLine)
+          .refine(...repairLineNamed[0])
+          .refine(...repairLineNamed[1]),
+      )
+      .max(REPAIR_ORDER_LINES_MAX)
       .optional(),
-    dailyRate: z
-      .number({ invalid_type_error: "Daily rate is required" })
-      .min(0, "Daily rate cannot be negative")
-      .max(MONEY_MAX, "Daily rate is too large"),
-    depositAmount: z
-      .number()
-      .min(0, "Deposit cannot be negative")
-      .max(MONEY_MAX, "Deposit is too large")
-      .optional(),
-    paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values, {
-      errorMap: () => ({ message: "Invalid payment status" }),
-    }),
-    agreementStatus: z.enum(RENTAL_STATUSES.values, {
-      errorMap: () => ({ message: "Invalid agreement status" }),
-    }),
-    pickupLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
-    returnLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
-    damageNotes: notesField,
-    notes: notesField,
-    taxGroupId: z.string().max(64).nullable().optional(),
-  })
-  .refine(
-    (data) => !(timeOf(data.expectedReturnAt) <= timeOf(data.pickupAt)),
-    {
-      message: "Expected return must be after pickup",
-      path: ["expectedReturnAt"],
-    },
-  );
-
-
-export const rentalAgreementCloseSchema = z
-  .object({
-    actualReturnAt: z
-      .string()
-      .min(1, "Return time is required")
-      .refine(
-        (val) => !Number.isNaN(new Date(val).getTime()),
-        "Invalid date/time",
-      ),
-    returnMileage: z
-      .number()
-      .min(0, "Mileage cannot be negative")
-      .max(MILEAGE_MAX, "Mileage is too large")
-      .optional(),
-    finalAmount: z
-      .number()
-      .min(0, "Amount cannot be negative")
-      .max(MONEY_MAX, "Amount is too large")
-      .optional(),
-    damageNotes: notesField,
   });
 
+const appointmentArgs = argsOf("serviceAppointments.upsertServiceAppointment");
+export const serviceAppointmentSchema = appointmentArgs
+  .pick({ customerName: true, customerPhone: true, durationMinutes: true, totalPrice: true, scheduledEnd: true, bayLabel: true, notes: true })
+  .extend({
+    // Each left out sends null, so the server clears it.
+    vehicleId: appointmentArgs.shape.vehicleId.nullable(),
+    customerId: appointmentArgs.shape.customerId.nullable(),
+    personnelId: appointmentArgs.shape.personnelId.nullable(),
+    serviceId: appointmentArgs.shape.serviceId.nullable(),
+    customerEmail: withEmailShape(appointmentArgs.shape.customerEmail),
+    scheduledStart: requiredDate(appointmentArgs.shape.scheduledStart, "Pick a start time for the appointment."),
+    status: appointmentArgs.shape.status.unwrap(),
+    appointmentType: appointmentArgs.shape.appointmentType.unwrap(),
+  })
+  .refine(...inOrder("scheduledStart", "scheduledEnd", "End time must be after start time"));
 
+const listingArgs = argsOf("vehicleSalesListings.upsertVehicleSalesListing");
+export const vehicleSalesListingSchema = listingArgs
+  .pick({ vehicleId: true, acquisitionCost: true, acquisitionDate: true, acquisitionSource: true, askingPrice: true, minimumPrice: true, description: true, featurePoints: true })
+  .extend({
+    listingStatus: listingArgs.shape.listingStatus.unwrap(),
+    // None follows the business's default tax group.
+    taxGroupId: listingArgs.shape.taxGroupId.nullable(),
+  });
 
+const saleInvoiceArgs = argsOf("invoices.createVehicleSaleInvoice");
+export const vehicleSalesListingMarkSoldSchema = z.object({
+  soldToCustomerId: z.string().min(1, "Customer is required").pipe(saleInvoiceArgs.shape.soldToCustomerId.unwrap()),
+  soldPrice: saleInvoiceArgs.shape.soldPrice.unwrap(),
+  soldAt: saleInvoiceArgs.shape.soldAt.unwrap(),
+  taxGroupId: saleInvoiceArgs.shape.taxGroupId.nullable(),
+});
+
+const rentalArgs = argsOf("rentalAgreements.upsertRentalAgreement");
+export const rentalAgreementSchema = rentalArgs
+  .pick({ vehicleId: true, customerId: true, pickupMileage: true, depositAmount: true, pickupLocation: true, returnLocation: true, damageNotes: true, notes: true })
+  .extend({
+    pickupAt: requiredDate(rentalArgs.shape.pickupAt.unwrap(), "Pickup time is required"),
+    expectedReturnAt: requiredDate(rentalArgs.shape.expectedReturnAt.unwrap(), "Expected return time is required"),
+    dailyRate: rentalArgs.shape.dailyRate.unwrap(),
+    paymentStatus: rentalArgs.shape.paymentStatus.unwrap(),
+    agreementStatus: rentalArgs.shape.agreementStatus.unwrap(),
+    // None follows the business's default tax group.
+    taxGroupId: rentalArgs.shape.taxGroupId.nullable(),
+  })
+  .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup", { strictly: true }));
+
+const rentalInvoiceArgs = argsOf("invoices.createVehicleRentalInvoice");
+export const rentalAgreementCloseSchema = rentalInvoiceArgs.pick({ returnMileage: true, finalAmount: true, damageNotes: true }).extend({
+  actualReturnAt: requiredDate(rentalInvoiceArgs.shape.actualReturnAt.unwrap(), "Return time is required"),
+});
 
 
 const personnelArgs = argsOf("personnel.upsertPersonnel");

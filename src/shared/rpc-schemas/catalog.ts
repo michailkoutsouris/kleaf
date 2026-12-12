@@ -1,7 +1,8 @@
 // Types and bounds only; the handler keeps its own template lookup/inactive
 // errors, duplicate-template guard, and manual-template dedup. The item type is
 // the owner's choice; the classification code is optional.
-import { deleteArgs, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { deleteArgs, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, pageSize, percent, shortText, taxGroupId, z } from "./common";
+import { MONEY_MAX } from "../currency";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { CATALOG_ITEM_TYPES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -19,16 +20,19 @@ const templateSearch = {
   limit: pageSize(TEMPLATE_LIST_MAX),
 };
 
-const manualTemplate = z
+/** A catalog item's unit ("pcs", "hour"). */
+const unitLabel = z.string().trim().min(1, "Unit label is required").max(CATALOG_ITEM_MAX.unitLabel);
+
+export const manualTemplate = z
   .object({
-    categoryCode: z.string().max(CATALOG_ITEM_MAX.categoryCode).optional().nullable(),
-    categoryLabel: z.string().max(CATALOG_ITEM_MAX.categoryLabel).optional().nullable(),
-    // The handler hard-requires a name (400 otherwise).
-    templateName: z.string().min(1).max(CATALOG_ITEM_MAX.templateName),
+    // The classification code is optional and never decides the item type.
+    categoryCode: z.string().trim().max(CATALOG_ITEM_MAX.categoryCode).optional().nullable(),
+    categoryLabel: z.string().trim().max(CATALOG_ITEM_MAX.categoryLabel).optional().nullable(),
+    templateName: z.string().trim().min(1, "Template name is required").max(CATALOG_ITEM_MAX.templateName),
     itemType: itemType.optional().nullable(),
     vatRate: percent.optional().nullable(),
-    unitLabel: z.string().max(CATALOG_ITEM_MAX.unitLabel).optional().nullable(),
-    description: z.string().max(CATALOG_ITEM_MAX.templateDescription).optional().nullable(),
+    unitLabel: unitLabel.optional().nullable(),
+    description: z.string().trim().max(CATALOG_ITEM_MAX.templateDescription).optional().nullable(),
   })
   .passthrough();
 
@@ -37,15 +41,20 @@ const upsertCatalogItem = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    customName: z.string().trim().min(1, "Name is required").max(CATALOG_ITEM_MAX.customName),
+    customName: z.string().trim().min(1, "Display name is required").max(CATALOG_ITEM_MAX.customName),
     templateId: optionalIdArg,
     manualTemplate: manualTemplate.optional().nullable(),
     itemType: itemType.optional().nullable(),
-    defaultPrice: money.optional().nullable(),
+    defaultPrice: z
+      .number({ invalid_type_error: "Please provide valid numeric values." })
+      .min(0, "Default price cannot be negative")
+      .max(MONEY_MAX, "Default price too large")
+      .optional()
+      .nullable(),
     vatRate: percent.optional().nullable(),
     // The item's default tax group (an id from settings); null clears it, left out keeps it.
     taxGroupId,
-    unitLabel: z.string().max(CATALOG_ITEM_MAX.unitLabel).optional().nullable(),
+    unitLabel: unitLabel.optional().nullable(),
     isActive: z.boolean().optional().nullable(),
     isAppointmentTopic: z.boolean().optional().nullable(),
     appointmentDurationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
