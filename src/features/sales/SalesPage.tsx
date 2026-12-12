@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { customerOrWalkIn } from "@/features/customers/customer-ui";
 
 const TabsContent = moduleTabPanel("sales");
 
@@ -324,7 +325,7 @@ const SalesPage = () => {
                 <LabelValue label={<strong>{t("Sale ID")}</strong>}>{remove.pending.id}</LabelValue>
               </div>
               <div>
-                <LabelValue label={<strong>{t("Customer")}</strong>}>{buyerName(remove.pending) || t("Unknown customer")}</LabelValue>
+                <LabelValue label={<strong>{t("Customer")}</strong>}>{customerOrWalkIn(buyerName(remove.pending))}</LabelValue>
               </div>
             </div>
           ) : undefined
@@ -346,7 +347,7 @@ const SalesPage = () => {
             deliveryDialog.record ? (
               <div className="space-y-1">
                 <div className="font-medium">
-                  {buyerName(deliveryDialog.record) || t("Unknown customer")}
+                  {customerOrWalkIn(buyerName(deliveryDialog.record))}
                 </div>
                 <div className="text-muted-foreground">
                   {deliveryDialog.record.id} ·{" "}

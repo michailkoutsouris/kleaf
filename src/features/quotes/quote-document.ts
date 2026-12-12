@@ -59,7 +59,7 @@ export function quoteDocument(quote: QuoteRecord, profile: IssuerProfile | null 
             ])
           : [],
       },
-      { title: labels.customer, name: customerName || "—", lines: customerName && to ? [to] : [], details: [] },
+      { title: labels.customer, name: customerName || wording.source.walkInCustomer, lines: customerName && to ? [to] : [], details: [] },
     ],
     columns: { item: template.item, quantity: labels.quantity, unitPrice: labels.unitPrice, total: template.total },
     lines: (quote.items ?? []).map((item) => {

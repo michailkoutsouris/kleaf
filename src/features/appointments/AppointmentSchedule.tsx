@@ -46,6 +46,7 @@ import {
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
+import { customerOrWalkIn } from "@/features/customers/customer-ui";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
@@ -267,7 +268,7 @@ function AppointmentCard({
         touchAction: isDragging ? "none" : "manipulation",
       } as React.CSSProperties}
       data-compact={height < COMPACT_EVENT_HEIGHT || undefined}
-      aria-label={`${appointment.customerName || t("Appointment")} ${toHHMM(
+      aria-label={`${customerOrWalkIn(appointment.customerName)} ${toHHMM(
         minutesOfDay(start),
       )}`}
     >
@@ -275,7 +276,7 @@ function AppointmentCard({
         {toHHMM(minutesOfDay(start))}–{toHHMM(minutesOfDay(end))}
       </span>
       <span className="kleaf-schedule-event__customer">
-        {appointment.customerName || t("Appointment")}
+        {customerOrWalkIn(appointment.customerName)}
       </span>
       <span className="kleaf-schedule-event__service">
         {service?.customName || t("Service")}

@@ -35,6 +35,7 @@ import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { useRowDelete } from "@/hooks/use-row-delete";
+import { customerOrWalkIn } from "@/features/customers/customer-ui";
 
 type Props = {
   open: boolean;
@@ -335,7 +336,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
           {(overlaps ?? []).map((appointment) => (
             <ListRow
               key={appointment.id}
-              title={appointment.customerName || t("Walk-in")}
+              title={customerOrWalkIn(appointment.customerName)}
               description={[
                 formatDate(parseDateTimeValue(appointment.scheduledStart), RECORD_DATE_TIME),
                 nameOf(appointment.personnelId),

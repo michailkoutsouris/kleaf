@@ -51,6 +51,7 @@ import { errorToast } from "@/lib/errors";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { walkInLabel } from "@/features/customers/customer-ui";
 
 const LINE_MAX = maxLengths(customerSaleSchema.shape.items.element);
 
@@ -357,8 +358,8 @@ const CustomerSaleDialog = ({
               {...customer.picker}
               label={t("Customer")}
               clearable
-              noneLabel={t("Unknown customer")}
-              placeholder={t("Unknown customer")}
+              noneLabel={walkInLabel()}
+              placeholder={walkInLabel()}
             />
 
             <DatePickerField

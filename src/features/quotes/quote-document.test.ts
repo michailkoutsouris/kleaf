@@ -132,7 +132,8 @@ describe("a quote as a document for the customer", () => {
 
     expect(document.parties.map(({ name, lines, details }) => ({ name, lines, details }))).toEqual([
       { name: "—", lines: [], details: [] },
-      { name: "—", lines: [], details: [] },
+      // A quote with no customer names the walk-in, as every document does.
+      { name: "Walk-in customer", lines: [], details: [] },
     ]);
     expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
     expect(document.totals.map(([label]) => label)).toEqual(["Net subtotal", "VAT total"]);

@@ -24,6 +24,7 @@ import { type QuoteRecord } from "./quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
+import { customerOrWalkIn } from "@/features/customers/customer-ui";
 
 
 interface QuoteDetailDialogProps {
@@ -111,7 +112,7 @@ export function QuoteDetailDialog({
           <VocabularyBadge vocabulary={QUOTE_STATUS} value={status} />
         </span>
       }
-      description={quote.customerName ?? t("No customer")}
+      description={customerOrWalkIn(quote.customerName)}
     >
       <div>
         {/* The validity notice it was issued with, as its PDF and printout carry it. */}
@@ -124,7 +125,7 @@ export function QuoteDetailDialog({
         <FieldSection title={t("Details")}>
           <FactList
             items={[
-              { label: t("Customer"), value: quote.customerName ?? t("No customer") },
+              { label: t("Customer"), value: customerOrWalkIn(quote.customerName) },
               ...(customerEmail ? [{ label: t("Email"), value: customerEmail }] : []),
               ...(quote.issueDate ? [{ label: t("Issue date"), value: formatDate(quote.issueDate) }] : []),
               { label: t("Valid until"), value: formatDate(quote.validUntil) },

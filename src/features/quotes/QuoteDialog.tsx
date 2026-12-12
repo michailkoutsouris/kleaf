@@ -33,6 +33,7 @@ import type { Language } from "@/shared/i18n-core";
 import { errorToast } from "@/lib/errors";
 import { quoteLineSchema } from "./form-schemas";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { walkInLabel } from "@/features/customers/customer-ui";
 
 type CatalogOption = {
   id: string;
@@ -237,7 +238,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
               id={`${uid}-quote-customer`}
               label={t("Customer")}
               clearable
-              noneLabel={t("No customer")}
+              noneLabel={walkInLabel()}
             />
             <DatePickerField
               label={t("Valid until")}

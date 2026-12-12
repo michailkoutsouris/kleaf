@@ -55,6 +55,7 @@ import { convertQuoteToSale, deleteQuote, updateQuoteStatus, type QuoteRecord } 
 import { EDITABLE_QUOTE_STATUSES, type QuoteStatus } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { customerOrWalkIn, walkInLabel } from "@/features/customers/customer-ui";
 
 /** The filters a metric tile opens the quotes table with (useTileFilters). */
 const QUOTE_FILTERS = {
@@ -106,7 +107,7 @@ const QuotesPage = () => {
       .sort((a, b) => a.localeCompare(b))
       .map((name) => ({ value: name, label: name }));
     // "" is a customer-less quote's value, as the column's accessor gives it.
-    if (hasNoCustomer) options.push({ value: "", label: t("No customer") });
+    if (hasNoCustomer) options.push({ value: "", label: walkInLabel() });
     return options;
   }, [quotes]);
 
@@ -210,7 +211,7 @@ const QuotesPage = () => {
         accessorFn: (quote) => quote.customerName ?? "",
         cell: ({ row }) => (
           <DataTablePrimaryText>
-            {row.original.customerName ?? t("No customer")}
+            {customerOrWalkIn(row.original.customerName)}
           </DataTablePrimaryText>
         ),
         filterFn: arrIncludesExact,

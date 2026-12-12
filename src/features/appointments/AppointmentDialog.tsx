@@ -56,6 +56,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { MINUTE_MS } from "@/shared/business-dates";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { walkInLabel } from "@/features/customers/customer-ui";
 
 const MAX = maxLengths(serviceAppointmentSchema);
 
@@ -416,8 +417,8 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
                 {...customer.picker}
                 label={t("Customer")}
                 clearable
-                noneLabel={t("Anonymous client")}
-                placeholder={t("Anonymous client")}
+                noneLabel={walkInLabel()}
+                placeholder={walkInLabel()}
               />
             </FieldSection>
             <FieldSection title={t("Details")}>

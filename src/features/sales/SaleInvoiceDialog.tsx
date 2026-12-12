@@ -5,6 +5,7 @@ import { createCustomerSaleInvoice } from "@/features/invoicing/invoices-storage
 import { formatDate, formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { CustomerSaleRecord } from "./sales-storage";
+import { customerOrWalkIn } from "@/features/customers/customer-ui";
 
 interface SaleInvoiceDialogProps {
   open: boolean;
@@ -21,7 +22,7 @@ const SaleInvoiceDialog = ({ open, onClose, sale }: SaleInvoiceDialogProps) => (
     sourceDetails={
       sale
         ? [
-            { label: t("Customer"), value: sale.customerName || t("Unknown customer") },
+            { label: t("Customer"), value: customerOrWalkIn(sale.customerName) },
             { label: t("Sale ID"), value: sale.id },
             { label: t("Date"), value: formatDate(sale.date) },
             { label: t("Items"), value: String(sale.items?.length ?? 0) },

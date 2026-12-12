@@ -281,7 +281,7 @@ describe("/operations/sales", () => {
       ),
     ).toBeInTheDocument();
     expect(within(deleteDialog).getByText(line("Sale ID: SAL-AAAABBBD"))).toBeInTheDocument();
-    expect(within(deleteDialog).getByText(line("Customer: Unknown customer"))).toBeInTheDocument();
+    expect(within(deleteDialog).getByText(line("Customer: Walk-in customer"))).toBeInTheDocument();
 
     await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 

@@ -22,6 +22,7 @@ import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
 import { AGING_BUCKETS, OVERDUE_AGING_BUCKETS } from "@/shared/vocabularies";
 import type { RpcResult } from "@/lib/rpc-api";
+import { walkInLabel } from "@/features/customers/customer-ui";
 
 /** receivables.getAging's answer: open sales bucketed by age, per customer. */
 export type Aging = RpcResult<"receivables.getAging">;
@@ -55,7 +56,7 @@ export function ReceivablesSection({
     () =>
       (aging?.rows ?? []).map((row) => ({
         ...row,
-        customerName: row.customerId ? row.customerName || "—" : t("Walk-in"),
+        customerName: row.customerId ? row.customerName || "—" : walkInLabel(),
       })),
     [aging],
   );

@@ -40,6 +40,7 @@ import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
 import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
+import { customerOrWalkIn, walkInLabel } from "@/features/customers/customer-ui";
 
 
 interface CustomerSalesReportProps {
@@ -95,7 +96,7 @@ const CustomerSalesReport = ({
     [customerLookup],
   );
   const saleCustomerNames = useCallback(
-    (sale: CustomerSaleRecord) => ({ label: sale.customerName || t("Unknown customer"), other: sale.customerOtherName }),
+    (sale: CustomerSaleRecord) => ({ label: customerOrWalkIn(sale.customerName), other: sale.customerOtherName }),
     [],
   );
 
@@ -179,7 +180,7 @@ const CustomerSalesReport = ({
           exportValue: (sale) => saleCustomerNames(sale).label,
           variant: "multiSelect",
           options: [
-            { value: "", label: t("Unknown customer") },
+            { value: "", label: walkInLabel() },
             ...customers.map((customer) => ({
               value: customer.id.toString(),
               label: customerDisplayName(customer),
