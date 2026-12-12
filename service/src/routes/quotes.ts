@@ -3,6 +3,7 @@
 // customer's answer: declining is a status change, accepting converts the
 // quote into a customer sale (./customerSales.ts) in the same write
 // transaction and links the two.
+import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { and, eq } from "drizzle-orm";
 
 import { buildIssuerSnapshot, missingIssuerDetails } from "../../../src/shared/business-documents";
@@ -17,7 +18,6 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
 import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
@@ -31,11 +31,11 @@ import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, 
 
 const money = (v: unknown, f = 0) => {
   const n = Number(v);
-  return roundTo(Number.isFinite(n) ? n : f, 2);
+  return roundMoney(Number.isFinite(n) ? n : f);
 };
 const qty = (v: unknown, f = 1) => {
   const n = Number(v);
-  return Math.max(0, roundTo(Number.isFinite(n) ? n : f, 3));
+  return Math.max(0, roundQuantity(Number.isFinite(n) ? n : f));
 };
 
 /**

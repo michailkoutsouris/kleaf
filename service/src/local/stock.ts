@@ -22,6 +22,7 @@
 //
 // The register helpers are synchronous (better-sqlite3), so History undo
 // (./reverse.ts) runs them inside its own synchronous inverse.
+import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { addMonths } from "../../../src/shared/business-dates";
@@ -33,7 +34,6 @@ import type { LocalDb } from "./database";
 import { updateVersioned } from "./entity-store";
 import { NEXT_VERSION } from "./mutations";
 import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
-import { roundTo } from "../../../src/shared/rounding";
 
 type StockItem = {
   itemName?: string | null;
@@ -85,7 +85,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
     publicId: m.movementId ?? allocatePublicId(tx, "inventoryStockMovements"),
     inventoryItemId: itemPublicId,
     movementType: m.movementType,
-    quantity: roundTo(stockAfter - stockBefore, 3),
+    quantity: roundQuantity(stockAfter - stockBefore),
     stockBefore,
     stockAfter,
     unitCost: m.unitCost ?? null,
@@ -109,7 +109,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
  */
 export async function moveStock(tx: LocalDb, item: InventoryItem, m: Movement & { delta: number; expectedVersion?: number }) {
   const stockBefore = Number(item.currentStock ?? 0);
-  const stockAfter = roundTo(stockBefore + m.delta, 3);
+  const stockAfter = roundQuantity(stockBefore + m.delta);
   if (m.delta < 0) assertStockAvailable(item, stockAfter);
   const saved = await updateVersioned(tx, inventoryItems, item, m.expectedVersion, { currentStock: stockAfter });
   return { item: saved, movement: await insertMovement(tx, item.publicId, stockBefore, stockAfter, m) };
@@ -139,8 +139,6 @@ interface TrackedItem {
   warrantyMonths?: number | null;
 }
 
-const qty3 = (v: number) => roundTo(v, 3);
-
 export function itemTrackingMode(item: { trackingMode?: string | null }): TrackingMode | null {
   return item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null;
 }
@@ -156,7 +154,7 @@ export function mergeTrackingDetails(details: Array<TrackingDetail | null | unde
   const lots = new Map<string, { lotNumber: string; quantity: number; expiryDate?: string | null }>();
   for (const lot of details.flatMap((d) => d?.lots ?? [])) {
     const seen = lots.get(lot.lotNumber);
-    lots.set(lot.lotNumber, seen ? { ...seen, quantity: qty3(seen.quantity + lot.quantity) } : { ...lot });
+    lots.set(lot.lotNumber, seen ? { ...seen, quantity: roundQuantity(seen.quantity + lot.quantity) } : { ...lot });
   }
   return { ...(serials.length ? { serials } : {}), ...(lots.size ? { lots: [...lots.values()] } : {}) };
 }
@@ -174,7 +172,7 @@ export function cleanSerials(raw: unknown): string[] {
 export function cleanLots(raw: unknown): Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }> {
   const list = (Array.isArray(raw) ? raw : []).map((l: any) => ({
     lotNumber: String(l?.lotNumber ?? "").trim(),
-    quantity: qty3(Math.abs(Number(l?.quantity ?? 0))),
+    quantity: roundQuantity(Math.abs(Number(l?.quantity ?? 0))),
     expiryDate: typeof l?.expiryDate === "string" && l.expiryDate ? l.expiryDate.slice(0, 10) : null,
   }));
   const seen = new Set<string>();
@@ -237,7 +235,7 @@ export function applyTrackedIncrease(
   const mode = itemTrackingMode(args.item);
   if (!mode) return {};
   const now = Date.now();
-  const quantity = qty3(Math.abs(args.quantity));
+  const quantity = roundQuantity(Math.abs(args.quantity));
 
   if (mode === "serial") {
     if (!Number.isInteger(quantity)) {
@@ -289,7 +287,7 @@ export function applyTrackedIncrease(
   }
 
   const lots = cleanLots(args.detail?.lots);
-  const total = qty3(lots.reduce((s, l) => s + l.quantity, 0));
+  const total = roundQuantity(lots.reduce((s, l) => s + l.quantity, 0));
   if (lots.length === 0 || total !== quantity) {
     throw new HttpError(
       400,
@@ -302,8 +300,8 @@ export function applyTrackedIncrease(
     if (prior) {
       db.update(inventoryLots)
         .set({
-          quantityReceived: qty3(prior.quantityReceived + alloc.quantity),
-          quantityRemaining: qty3(prior.quantityRemaining + alloc.quantity),
+          quantityReceived: roundQuantity(prior.quantityReceived + alloc.quantity),
+          quantityRemaining: roundQuantity(prior.quantityRemaining + alloc.quantity),
           ...(alloc.expiryDate ? { expiryDate: alloc.expiryDate } : {}),
           version: NEXT_VERSION, updatedAt: now,
         })
@@ -349,7 +347,7 @@ export function applyTrackedDecrease(
   const mode = itemTrackingMode(args.item);
   if (!mode) return {};
   const now = Date.now();
-  const quantity = qty3(Math.abs(args.quantity));
+  const quantity = roundQuantity(Math.abs(args.quantity));
 
   if (mode === "serial") {
     if (!Number.isInteger(quantity)) {
@@ -399,7 +397,7 @@ export function applyTrackedDecrease(
   let allocations: Array<{ row: InventoryLot; quantity: number }>;
   const requested = cleanLots(args.detail?.lots);
   if (requested.length > 0) {
-    const total = qty3(requested.reduce((s, l) => s + l.quantity, 0));
+    const total = roundQuantity(requested.reduce((s, l) => s + l.quantity, 0));
     if (total !== quantity) {
       throw new HttpError(400, `Lot allocations must total ${quantity} (got ${total})`);
     }
@@ -413,7 +411,7 @@ export function applyTrackedDecrease(
       return { row, quantity: alloc.quantity };
     });
   } else if (args.autoPick) {
-    const available = qty3(lots.reduce((s, l) => s + l.quantityRemaining, 0));
+    const available = roundQuantity(lots.reduce((s, l) => s + l.quantityRemaining, 0));
     if (available < quantity) {
       throw new HttpError(409, `Only ${available} of "${args.item.itemName}" remains across lots`);
     }
@@ -421,9 +419,9 @@ export function applyTrackedDecrease(
     let left = quantity;
     for (const row of fefoSort(lots)) {
       if (left <= 0) break;
-      const take = qty3(Math.min(left, row.quantityRemaining));
+      const take = roundQuantity(Math.min(left, row.quantityRemaining));
       allocations.push({ row, quantity: take });
-      left = qty3(left - take);
+      left = roundQuantity(left - take);
     }
   } else {
     throw new HttpError(400, `"${args.item.itemName}" is lot-tracked — allocate ${quantity} across lots`);
@@ -431,7 +429,7 @@ export function applyTrackedDecrease(
   for (const alloc of allocations) {
     db.update(inventoryLots)
       .set({
-        quantityRemaining: qty3(alloc.row.quantityRemaining - alloc.quantity),
+        quantityRemaining: roundQuantity(alloc.row.quantityRemaining - alloc.quantity),
         version: NEXT_VERSION, updatedAt: now,
       })
       .where(eq(inventoryLots.id, alloc.row.id))
@@ -459,7 +457,7 @@ export function invertTrackedDetail(
   const quantity =
     mode === "serial"
       ? (args.detail.serials ?? []).length
-      : qty3((args.detail.lots ?? []).reduce((s, l) => s + l.quantity, 0));
+      : roundQuantity((args.detail.lots ?? []).reduce((s, l) => s + l.quantity, 0));
   if (quantity <= 0) return;
   if (args.direction === "restock") {
     applyTrackedIncrease(db, {

@@ -2,6 +2,7 @@
 // suppliers and mandatory location, stock movements (with the serial or lot
 // detail of tracked items, ./tracking.ts), transfers between locations, the
 // low-stock list, stock counts and the count-due list.
+import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { iso, toOptionalString } from "../lib/normalize";
@@ -13,7 +14,6 @@ import { checkImportRows as checkRows, FieldError, importAmount, runImport, type
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
 import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
@@ -126,14 +126,6 @@ const deleteInventoryCategory = defineHandler("inventory.deleteInventoryCategory
     await softDelete({ db: tx, session, args }, inventoryCategories, { id: args.id, expectedVersion, what: "Category", entityType: "inventory_category" });
     return { result: { success: true } };
   }));
-
-const finite = (v: unknown, f: number) => {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : f;
-};
-// The same rounding the money() and quantity() columns apply on save.
-const sanitizeMoney = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
-const sanitizeQuantity = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
 
 function mapMovement(m: Movement, itemPublicId?: string) {
   return {
@@ -310,13 +302,14 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
     categoryId: null as string | null,
     primarySupplierId: null as string | null,
     unitOfMeasure: toOptionalString(args.unit) ?? DEFAULT_UNIT,
-    costPrice: sanitizeMoney(args.costPrice, 0),
-    retailPrice: args.sellingPrice !== undefined ? sanitizeMoney(args.sellingPrice, 0) : null,
-    wholesalePrice: args.wholesalePrice !== undefined ? sanitizeMoney(args.wholesalePrice, 0) : null,
-    currentStock: sanitizeQuantity(args.currentStock, 0),
+    // The money() and quantity() columns round on save.
+    costPrice: args.costPrice ?? 0,
+    retailPrice: args.sellingPrice === undefined ? null : (args.sellingPrice ?? 0),
+    wholesalePrice: args.wholesalePrice === undefined ? null : (args.wholesalePrice ?? 0),
+    currentStock: args.currentStock ?? 0,
     reservedStock: 0,
-    minimumStock: sanitizeQuantity(args.minimumStock, 0),
-    reorderQuantity: sanitizeQuantity(args.reorderQuantity, 1),
+    minimumStock: args.minimumStock ?? 0,
+    reorderQuantity: args.reorderQuantity ?? 1,
     warehouseLocation: toOptionalString(args.location),
     weightKg: args.weightKg ?? null,
     trackStock: args.trackStock !== false,
@@ -425,10 +418,10 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
             inventoryItemId: publicId,
             supplierId: linked.publicId,
             supplierSku: toOptionalString(supplierInput.supplierSku),
-            costPrice: supplierInput.costPrice !== undefined ? sanitizeMoney(supplierInput.costPrice, 0) : null,
+            costPrice: supplierInput.costPrice === undefined ? null : (supplierInput.costPrice ?? 0),
             leadTimeDays: supplierInput.leadTimeDays ?? null,
             minimumOrderQty:
-              supplierInput.minimumOrderQty !== undefined ? sanitizeQuantity(supplierInput.minimumOrderQty, 1) : null,
+              supplierInput.minimumOrderQty === undefined ? null : (supplierInput.minimumOrderQty ?? 1),
             isPrimary: Boolean(supplierInput.isPreferred),
             ...createStamp(now),
           });
@@ -487,7 +480,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
       const movementType = args.movementType;
       const stockBefore = Number(item.currentStock ?? 0);
       const stockChange = movementDelta(movementType, args.quantity ?? 0);
-      const stockAfter = sanitizeQuantity(stockBefore + stockChange);
+      const stockAfter = roundQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
       const referenceType = args.referenceType ?? "manual";
       const referenceId = toOptionalString(args.referenceId);
@@ -599,7 +592,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       }).returning())[0]!;
       const destinationPublicId = destination.publicId;
       // Refused here, before the serials or lots move, when the source lacks the stock.
-      assertStockAvailable(source, sanitizeQuantity(Number(source.currentStock ?? 0) - quantity));
+      assertStockAvailable(source, roundQuantity(Number(source.currentStock ?? 0) - quantity));
       // The same serials or lots leave the source and arrive at the destination.
       const trackingDetail = transferTracked(tx, {
         sourceItem: source,
@@ -790,8 +783,8 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
 
       for (const { input, item } of prepared) {
         const expectedQuantity = Number(item.currentStock ?? 0);
-        const countedQuantity = sanitizeQuantity(input.countedQuantity);
-        const varianceQuantity = sanitizeQuantity(countedQuantity - expectedQuantity);
+        const countedQuantity = roundQuantity(input.countedQuantity);
+        const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
         const itemExpectedVersion = input.expectedVersion ?? expectedVersion;
         await tx.insert(inventoryStockCountItems).values({
           publicId: String(input.countItemId),

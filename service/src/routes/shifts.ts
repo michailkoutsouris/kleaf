@@ -1,6 +1,7 @@
 // Worked shifts on the business file, with their hours computed on save
 // (start to end minus the break; an end past midnight rolls to the next day).
 // They feed the accountant export's staff hours; full payroll is a non-goal.
+import { roundTo } from "../../../src/shared/rounding";
 import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -19,7 +20,7 @@ export function computeShiftHours(startTime: string, endTime: string, breakMinut
   if (minutes <= 0) minutes += 24 * 60; // overnight
   minutes -= Math.max(0, breakMinutes);
   if (minutes <= 0) throw new HttpError(400, "The break can't cover the whole shift");
-  return Math.round((minutes / 60) * 100) / 100;
+  return roundTo(minutes / 60, 2);
 }
 
 function shiftResponse(row: WorkShift, personName?: string) {

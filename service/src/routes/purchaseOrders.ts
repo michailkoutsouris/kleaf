@@ -2,6 +2,7 @@
 // receipts (partial, full and receive-now), reorder-driven replenishment
 // drafts and approval. Only receiving changes stock. Approval has no role
 // gate: a business file has none, and its owner approves.
+import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -29,7 +30,6 @@ import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { isLowStock, moveStock } from "../local/stock";
 import { inventoryItems, inventorySuppliers, purchaseOrderItems, purchaseOrderReceiptItems, purchaseOrderReceipts, purchaseOrders, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -45,8 +45,8 @@ type Receipt = typeof purchaseOrderReceipts.$inferSelect;
 const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
 // Rounded as the money() and quantity() columns store them, so totals add up the stored values.
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
-const money = (v: unknown, f = 0) => roundTo(finite(v, f), 2);
-const qty = (v: unknown, f = 0) => roundTo(finite(v, f), 3);
+const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
+const qty = (v: unknown, f = 0) => roundQuantity(finite(v, f));
 
 /** A stored or sent payment status; none (or an unknown one) is unpaid. */
 const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");

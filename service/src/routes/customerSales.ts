@@ -4,12 +4,12 @@
 // the customer's running totals in the same write transaction as the sale and
 // its History entry, whose snapshots carry the lines and stock impacts so an
 // undo can restore both (../local/reverse.ts).
+import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { customerDisplayName, customerOtherName } from "../../../src/shared/customer-name";
 import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { type LineTax } from "../../../src/shared/tax-engine";
-import { roundMoney } from "../../../src/shared/rounding";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
@@ -25,7 +25,6 @@ import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 
 import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -41,11 +40,11 @@ type Product = typeof productsServices.$inferSelect;
 
 const money = (v: unknown, fallback = 0) => {
   const n = Number(v);
-  return roundTo(Number.isFinite(n) ? n : fallback, 2);
+  return roundMoney(Number.isFinite(n) ? n : fallback);
 };
 const saleQty = (v: unknown) => {
   const n = Number(v);
-  return !Number.isFinite(n) || n <= 0 ? 1 : roundTo(n, 3);
+  return !Number.isFinite(n) || n <= 0 ? 1 : roundQuantity(n);
 };
 
 /**

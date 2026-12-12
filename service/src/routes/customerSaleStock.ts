@@ -5,6 +5,7 @@
 // is not written again. A serial- or lot-tracked item gives up the units the
 // line chose (`serials` / `lots`), else the oldest serials and the
 // earliest-expiring lots; the impact and the movement keep which.
+import { roundQuantity } from "../../../src/shared/rounding";
 import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
@@ -20,7 +21,6 @@ import {
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb as Db } from "../local/database";
 import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { findLive } from "../local/entity-store";
 import { assertStockAvailable, mayGoNegative, moveStock } from "../local/stock";
 
@@ -53,7 +53,7 @@ export interface ResolvedStockImpact {
 
 const qty = (v: unknown) => {
   const n = Number(v);
-  return Number.isFinite(n) ? roundTo(n, 3) : 0;
+  return Number.isFinite(n) ? roundQuantity(n) : 0;
 };
 
 function deriveEffectId(baseId: string | undefined, index: number, total: number) {

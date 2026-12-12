@@ -7,6 +7,7 @@
 // Values are bound: booleans as 0/1 and objects as JSON text, as SQLite stores them.
 // It runs on the caller's write transaction, so the inverse and its History
 // bookkeeping commit or roll back together.
+import { roundQuantity } from "../../../src/shared/rounding";
 import { eq, sql, type SQL } from "drizzle-orm";
 
 import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
@@ -19,7 +20,6 @@ import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
 import { customers } from "./schema";
-import { roundTo } from "../../../src/shared/rounding";
 import { assertStockAvailable } from "./stock";
 
 type Row = Record<string, any>;
@@ -378,7 +378,7 @@ function recordedDetail(tx: LocalDb, entry: ActivityEntryRow, item: Row, quantit
   const movement = tx.get<{ quantity: number; tracking_detail: string | null }>(sql`
     SELECT quantity, tracking_detail FROM inventory_stock_movements
     WHERE public_id = ${movementId} AND inventory_item_id = ${item.public_id} AND deleted_at IS NULL`);
-  if (!movement?.tracking_detail || roundTo(movement.quantity, 3) !== roundTo(quantity, 3)) return null;
+  if (!movement?.tracking_detail || roundQuantity(movement.quantity) !== roundQuantity(quantity)) return null;
   return JSON.parse(movement.tracking_detail) as TrackingDetail;
 }
 
@@ -408,7 +408,7 @@ function adjustStock(
   if (!Number.isFinite(delta) || delta === 0) return;
   if (!item) throw new HttpError(409, "An inventory item this undo needs is missing");
   const stockBefore = Number(item.current_stock ?? 0);
-  const stockAfter = roundTo(stockBefore + delta, 3);
+  const stockAfter = roundQuantity(stockBefore + delta);
   if (delta < 0) {
     assertStockAvailable(
       { trackStock: item.track_stock !== 0, allowNegativeStock: item.allow_negative_stock === 1 },
@@ -437,7 +437,7 @@ function adjustStock(
       (id, public_id, created_at, updated_at, inventory_item_id, movement_type, quantity,
        stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail)
     VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${now}, ${item.public_id}, 'adjustment',
-      ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
+      ${roundQuantity(delta)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
       ${detail ? JSON.stringify(detail) : null})`);
 }
 

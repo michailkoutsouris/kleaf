@@ -10,3 +10,6 @@ export function roundTo(value: number, decimals: number): number {
 
 /** An amount to the cent. */
 export const roundMoney = (value: number): number => roundTo(value, 2);
+
+/** A stock quantity to three places (grams, millilitres). */
+export const roundQuantity = (value: number): number => roundTo(value, 3);
