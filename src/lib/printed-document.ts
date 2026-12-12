@@ -73,9 +73,6 @@ export type PrintedDocument = SheetDocument | LetterDocument;
 export const joined = (parts: Array<string | null | undefined>, separator = " ") =>
   parts.map((part) => part?.trim()).filter(Boolean).join(separator);
 
-/** A PDF file name from a title, without the characters a file name can't have. */
-export const pdfFileName = (title: string) => `${joined(title.replace(/[\\/:*?"<>|]/g, " ").split(/\s+/))}.pdf`;
-
 /** Rows whose value is missing are left out. */
 export const presentRows = (rows: Array<[string, string | null | undefined | false]>): DocumentRow[] =>
   rows.filter((row): row is DocumentRow => Boolean(row[1]));

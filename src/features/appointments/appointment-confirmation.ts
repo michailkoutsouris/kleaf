@@ -1,6 +1,7 @@
 // An appointment confirmation the owner hands the customer, as a letter (see
 // printed-document.ts). Appointment times are wall-clock times in the business time zone,
 // shown in the computer's formats.
+import { fileName } from "@/lib/download";
 import { DAY_HEADING, TIME, formatDate } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import type { LetterDocument } from "@/lib/printed-document";
@@ -44,7 +45,7 @@ export function appointmentConfirmation({
     greeting,
     paragraphs: [message],
     details,
-    fileName: `${title} ${appointment.publicId}.pdf`,
+    fileName: fileName(`${title} ${appointment.publicId}`, "pdf"),
     to: appointment.customerEmail?.trim() ?? "",
     subject: `${title} · ${date}`,
     body: [

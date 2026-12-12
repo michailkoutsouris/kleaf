@@ -2,6 +2,7 @@
 // owner hands the customer (see printed-document.ts), and the facts the
 // Invoicing page's list, menu and tiles read from the same record. Everything
 // is in the document's own language and currency, whatever the computer's.
+import { fileName } from "@/lib/download";
 import { totalInWords } from "./invoice-format";
 import { formatDocumentDate, formatDocumentMoney, formatDocumentPercent } from "@/shared/document-format";
 import type { PartySnapshot } from "@/shared/business-documents";
@@ -27,15 +28,7 @@ export const isCancelledInvoice = (invoice: Pick<InvoiceRecord, "cancelledAt">) 
 export const invoiceCurrency = (invoice: Pick<InvoiceRecord, "totals" | "currency">) => invoice.totals.currency || invoice.currency;
 
 /** The PDF's file name: the technical id and the document's title. */
-export function invoiceFileName(invoice: InvoiceRecord) {
-  const title = invoice.labels.title
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .toLowerCase();
-  return `${invoice.publicId}-${title || "invoice"}.pdf`;
-}
+export const invoiceFileName = (invoice: InvoiceRecord) => fileName(`${invoice.publicId} ${invoice.labels.title}`, "pdf");
 
 /**
  * The email draft that goes with a document's PDF, in the document's language:

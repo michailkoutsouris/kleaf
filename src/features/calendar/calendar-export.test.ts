@@ -83,7 +83,7 @@ describe("calendar export", () => {
     });
 
     expect(files).toHaveLength(1);
-    expect(files[0].fileName).toBe("sales-and-ops.ics");
+    expect(files[0].fileName).toBe("Sales & Ops.ics");
     expect(files[0].content).toContain("X-KLEAF-CALENDAR-ID:sales");
     expect(files[0].content).not.toContain("BEGIN:VEVENT");
   });
@@ -97,7 +97,7 @@ describe("calendar export file names", () => {
       events: [],
       selectedCalendarIds: new Set(["CLS-AAAA1111", "CLS-BBBB2222"]),
     });
-    expect(files.map((file) => file.fileName)).toEqual(["συνεργείο.ics", "πλυντήριο-and-στέγνωμα.ics"]);
+    expect(files.map((file) => file.fileName)).toEqual(["Συνεργείο.ics", "Πλυντήριο & Στέγνωμα.ics"]);
   });
 });
 

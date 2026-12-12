@@ -1,8 +1,9 @@
 // A quote as the document the owner hands the customer (see
 // printed-document.ts): the business profile, customer, lines, totals and
 // validity, in the quote's language and currency.
+import { fileName } from "@/lib/download";
 import { currentLanguage } from "@/lib/preferences";
-import { joined, pdfFileName, presentRows, type SheetDocument } from "@/lib/printed-document";
+import { joined, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "./quotes-storage";
 import { buildIssuerSnapshot, documentTitle, noticeText, type DocumentTitles, type IssuerProfile } from "@/shared/business-documents";
 import { documentLanguage, documentWording } from "@/shared/document-wording";
@@ -82,7 +83,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       [labels.totalVat, money(quote.vatAmount)],
     ]),
     total: [labels.grandTotal, total],
-    fileName: pdfFileName(title),
+    fileName: fileName(title, "pdf"),
     to,
     subject: joined([title, name], " · "),
     body: [...(customerName ? [wording.email.greeting(customerName), ""] : []), message, ...(name ? ["", name] : [])].join("\n"),

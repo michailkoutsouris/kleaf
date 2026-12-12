@@ -7,6 +7,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
 import { downloadCsv } from "@/lib/csv-export";
+import { fileName } from "@/lib/download";
 import { useBusiness } from "@/context/BusinessContext";
 import { RECORD_DATE_TIME, businessToday, csvAmount, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -29,7 +30,6 @@ const FORMATS: Array<{ value: ExportFormat; title: string; subtitle: string; ico
   { value: "csv", title: "CSV spreadsheet", subtitle: "Raw rows for a spreadsheet", icon: TableIcon },
 ];
 
-const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "report";
 
 interface ExportReportsDialogProps {
   open: boolean;
@@ -98,14 +98,14 @@ export function ExportReportsDialog({
             totalLabel: t("Total"),
           };
         });
-        await downloadReportPdf(sections, `kleaf-reports-${businessToday(timeZone)}.pdf`);
+        await downloadReportPdf(sections, fileName(`kleaf-reports-${businessToday(timeZone)}`, "pdf"));
       } else {
         // One CSV per report; the desktop app asks where to save each in turn.
         for (let i = 0; i < chosen.length; i++) {
           const report = chosen[i];
           const d = describe(report);
           downloadCsv(
-            `${slug(report.name)}-${businessToday(timeZone)}.csv`,
+            fileName(`${report.name} ${businessToday(timeZone)}`, "csv"),
             [d.groupHeader, d.valueHeader, t("Records")],
             results[i].rows.map((r) => [r.label, d.l.money ? csvAmount(r.value, r.currency ?? currencyCode) : r.value, r.count]),
           );

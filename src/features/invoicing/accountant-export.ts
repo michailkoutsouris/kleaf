@@ -8,6 +8,7 @@ import { pickWording, TAX_KINDS } from "@/shared/tax-engine";
 
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
+import { fileName } from "@/lib/download";
 import { FISCAL_DOCUMENT_CHANNEL } from "./fiscal-documents-storage";
 import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
@@ -40,7 +41,7 @@ export function accountantCsvFiles(
   format: CsvFormat,
 ): CsvFile[] {
   const file = (name: string, headers: string[], rows: CsvCell[][]): CsvFile => ({
-    filename: `${name}-${period.from}_${period.to}.csv`,
+    filename: fileName(`${name}-${period.from}_${period.to}`, "csv"),
     content: buildCsvContent(headers, rows, format),
   });
   // One column per tax code (described in the tax summary), never one per summed rate.

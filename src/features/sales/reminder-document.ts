@@ -1,8 +1,9 @@
 // A payment reminder as a letter (see printed-document.ts). The local service
 // writes its text (receivables.getReminder, a read that writes nothing) in the
 // chosen document language; this only lays it out.
+import { fileName } from "@/lib/download";
 import type { Language } from "@/shared/i18n-core";
-import { pdfFileName, type LetterDocument } from "@/lib/printed-document";
+import { type LetterDocument } from "@/lib/printed-document";
 
 /** What receivables.getReminder prepares. */
 export type PaymentReminder = {
@@ -22,7 +23,7 @@ export const reminderDocument = (reminder: PaymentReminder): LetterDocument => (
   heading: reminder.customerName,
   paragraphs: [reminder.body],
   details: [],
-  fileName: pdfFileName(reminder.subject),
+  fileName: fileName(reminder.subject, "pdf"),
   to: reminder.to,
   subject: reminder.subject,
   body: reminder.body,

@@ -4,6 +4,22 @@ import { succeeded, type DesktopError, type EmailDraft } from "@/shared/desktop-
 import { mailtoUrl } from "@/shared/mailto";
 
 /**
+ * The one way an export is named: the title as written (letters of any
+ * script kept, so Greek titles stay Greek), without the characters a file
+ * name can't hold on Windows, macOS or Linux.
+ */
+export function fileName(title: string, extension: string): string {
+  const base = title
+    .replace(/[\\/:*?"<>|\p{Cc}]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(" ")
+    // Windows drops a trailing dot, and a leading one hides the file elsewhere.
+    .replace(/^\.+|\.+$/g, "");
+  return `${base || "kleaf"}.${extension}`;
+}
+
+/**
  * The one way the app hands a file to the person: a browser-style download,
  * which the desktop app turns into a native save dialog (desktop/main.ts,
  * will-download). Discreet mode: no document or export leaves the app.

@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 
 import { eventStatusVocabulary } from "./calendar-shared";
-import { downloadBlob } from "@/lib/download";
+import { downloadBlob, fileName } from "@/lib/download";
 import { t } from "@/lib/i18n";
 import { resolveLink } from "@/lib/toast-actions";
 
@@ -77,17 +77,6 @@ function foldLine(line: string) {
   return chunks.join("\r\n");
 }
 
-function sanitizeFileSegment(value: string) {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/&/g, "and")
-    // Letters of any script stay, so two Greek calendars don't both become calendar.ics.
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "calendar";
-}
-
 function eventLines(event: CalendarEventRecord, now: Date) {
   const lines = [
     "BEGIN:VEVENT",
@@ -158,7 +147,7 @@ export function buildCalendarExportFiles(args: {
     .map<CalendarExportFile>((calendar) => {
       const events = args.events.filter((event) => event.calendarId === calendar.id);
       return {
-        fileName: `${sanitizeFileSegment(t(calendar.title))}.ics`,
+        fileName: fileName(t(calendar.title), "ics"),
         content: buildIcsContent(calendar, events, now),
       };
     });
@@ -190,7 +179,7 @@ export function downloadCalendarExport(args: {
       selectedEvents,
     );
     downloadBlob(
-      `kleaf-${sanitizeFileSegment(t("Operations Calendar"))}.ics`,
+      fileName(`kleaf ${t("Operations Calendar")}`, "ics"),
       new Blob([content], { type: "text/calendar;charset=utf-8" }),
     );
     return selectedCalendars.length;
@@ -215,7 +204,7 @@ export function downloadCalendarExport(args: {
     ),
   );
   downloadBlob(
-    `kleaf-${sanitizeFileSegment(t("Operations Calendars"))}.zip`,
+    fileName(`kleaf ${t("Operations Calendars")}`, "zip"),
     new Blob([zipped as Uint8Array<ArrayBuffer>], { type: "application/zip" }),
   );
   return files.length;
