@@ -103,7 +103,9 @@ describe("repair orders on the business file", () => {
     await mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
     expect(stock()).toBe(18);
 
-    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    // The owner may pick invoice or receipt on every document path, whatever the customer's type.
+    const document = await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash", kind: "invoice" });
+    expect(document.documentKind).toBe("invoice");
     const invoiced = await call(service, "repairOrders.getRepairOrder", { id: order.id });
     expect(invoiced.status).toBe("invoiced");
     expect(invoiced.customerSaleId).toMatch(/^SAL-/);

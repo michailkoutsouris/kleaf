@@ -59,6 +59,7 @@ const MarkSoldDialog = ({ open, onClose, listing }: MarkSoldDialogProps) => {
       title={t("Mark as sold")}
       issueDate={soldAt}
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_sale_listing}
+      customerId={customerId}
       fields={form.fields}
       quickAdd={[customer.quickAdd]}
       onConfirm={async (values) => {

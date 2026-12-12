@@ -33,7 +33,6 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { deleteCustomerSale, type CustomerSaleRecord } from "./sales-storage";
 import { createCustomerSaleInvoice } from "@/features/invoicing/invoices-storage";
-import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/features/invoicing/DeliveryNoteDialog";
 import { FiscalDocumentsDialog } from "@/features/invoicing/FiscalDocumentsDialog";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
@@ -369,11 +368,7 @@ const SalesPage = () => {
           open={invoiceDialog.open}
           onClose={() => setInvoiceDialog({ open: false, sale: null })}
           title={t("Send for invoicing")}
-          documentKind={(() => {
-            // The customer's type pre-selects invoice or receipt; the owner can switch it.
-            const customer = customers.find((c) => c.id === invoiceDialog.sale?.customerId);
-            return saleDocumentKind(customer ?? null);
-          })()}
+          customerId={invoiceDialog.sale?.customerId}
           sourceDetails={
             invoiceDialog.sale
               ? [

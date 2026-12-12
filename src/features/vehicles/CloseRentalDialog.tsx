@@ -51,6 +51,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
       title={t("Close rental")}
       issueDate={actualReturnAt.split("T")[0]}
       paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_rental}
+      customerId={rental?.customerId}
       onConfirm={async (values) => {
         if (!rental) return null;
         const data = form.check(rentalAgreementCloseSchema, {

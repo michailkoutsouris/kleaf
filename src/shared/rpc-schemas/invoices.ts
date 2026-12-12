@@ -24,6 +24,8 @@ const createBase = {
   issueDate: calendarDate.optional().nullable(),
   dueDate: calendarDate.optional().nullable(),
   notes: notesText.optional().nullable(),
+  // The owner's choice of invoice or receipt; left out, the customer's type picks it.
+  kind: z.enum(DOCUMENT_ISSUE_KINDS.values).optional().nullable(),
 };
 
 const createRepairOrderInvoice = z
@@ -87,10 +89,7 @@ export const invoicesSchemas = {
   "invoices.updateInvoiceLanguage": z
     .object({ ...mutationBase, id: idArg, language: z.enum(LANGUAGE_CODES) })
     .passthrough(),
-  // kind: the owner's choice of invoice or receipt; left out, the customer's type picks it.
-  "invoices.createCustomerSaleInvoice": z
-    .object({ ...createBase, kind: z.enum(DOCUMENT_ISSUE_KINDS.values).optional().nullable() })
-    .passthrough(),
+  "invoices.createCustomerSaleInvoice": z.object(createBase).passthrough(),
   "invoices.issueInvoice": z.object({ ...mutationBase, id: idArg }).passthrough(),
   // Delivery note (δελτίο αποστολής): id = the customer sale's publicId.
   "invoices.createDeliveryNote": z

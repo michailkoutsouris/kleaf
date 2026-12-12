@@ -57,7 +57,8 @@ function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
 describe("the invoicing dialog", () => {
   it("pre-selects the document the customer's type calls for, and the owner can switch it before issuing", async () => {
     const user = userEvent.setup();
-    const onConfirm = open({ documentKind: "receipt" });
+    queryClient.setQueryData(rpcQueryKey("customers.getCustomer", { id: "CUS-PRIVATE1" }), { id: "CUS-PRIVATE1", customerType: "individual" });
+    const onConfirm = open({ customerId: "CUS-PRIVATE1" });
 
     expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Receipt");
     // No other control's name contains "Document", so the select is found by its name alone.
@@ -70,13 +71,13 @@ describe("the invoicing dialog", () => {
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: false }));
   });
 
-  it("saves a draft", async () => {
+  it("saves a draft, a receipt for a walk-in", async () => {
     const user = userEvent.setup();
-    const onConfirm = open({ documentKind: "invoice" });
+    const onConfirm = open();
 
     await user.click(screen.getByRole("button", { name: "Save draft" }));
 
-    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: true }));
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "receipt", draft: true }));
   });
 
   it("dates the document on the source's day (a sale, a return) when given one", async () => {
@@ -89,7 +90,7 @@ describe("the invoicing dialog", () => {
   });
 
   it("names the business profile details issuing still needs, and leads to the business profile", async () => {
-    const onConfirm = open({ documentKind: "invoice" });
+    const onConfirm = open();
     onConfirm.mockRejectedValue(
       new RpcError({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE", message: "Fill in…", details: { missing: ["taxId", "postalCode"] } }),
     );

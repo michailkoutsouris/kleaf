@@ -499,7 +499,7 @@ const createRepairOrderInvoice = sourceInvoice(
     const lines = source.items.map((item) => repairLine(item, language));
     return {
       sourceId: repairOrder.publicId, salePublicId: repairOrder.customerSaleId,
-      documentKind: saleDocumentKind(source.customer),
+      documentKind: args.kind ?? saleDocumentKind(source.customer),
       issueDate, paymentMethod,
       customer: source.customer, lineItems: lines,
       sourceMetadata: [
@@ -541,7 +541,7 @@ const createVehicleSaleInvoice = sourceInvoice(
     const w = documentWording(language).source;
     return {
       sourceId: listing.publicId, salePublicId: listing.customerSaleId,
-      documentKind: saleDocumentKind(customer),
+      documentKind: args.kind ?? saleDocumentKind(customer),
       issueDate: args.issueDate ?? listing.soldAt ?? undefined, paymentMethod,
       customer,
       lineItems: [{
@@ -588,7 +588,7 @@ const createVehicleRentalInvoice = sourceInvoice(
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     return {
       sourceId: rental.publicId, salePublicId: rental.customerSaleId,
-      documentKind: saleDocumentKind(customer),
+      documentKind: args.kind ?? saleDocumentKind(customer),
       issueDate: args.issueDate ?? normalizeDate(rental.actualReturnAt ?? undefined, session.today),
       paymentMethod, customer,
       lineItems: [{

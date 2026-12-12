@@ -381,6 +381,7 @@ const VehiclesPage = () => {
           onClose={() => setInvoicingRepairOrder(null)}
           title={t("Send for invoicing")}
           paymentMethod={SOURCE_PAYMENT_METHOD.vehicle_repair_order}
+          customerId={invoicingRepairOrder?.customerId}
           sourceDetails={
             invoicingRepairOrder
               ? [

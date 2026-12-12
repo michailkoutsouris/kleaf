@@ -30,10 +30,13 @@ import type { InvoiceRecord } from "./invoices-storage";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import type { Language } from "@/shared/i18n-core";
 import { toastLinks } from "@/lib/toast-actions";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { saleDocumentKind } from "@/shared/business-documents";
 
 type InvoiceDraftValues = {
-  /** The owner's choice of invoice or receipt, when the dialog offers one. */
-  kind?: DocumentIssueKind;
+  /** The owner's choice of invoice or receipt. */
+  kind: DocumentIssueKind;
   /** Saved unnumbered, to issue later. */
   draft: boolean;
   language: Language;
@@ -54,8 +57,8 @@ interface InvoiceDraftDialogProps {
   issueDate?: string;
   /** The payment method the document starts from; none for a source that records its own (a sale). */
   paymentMethod?: PaymentMethod;
-  /** Offers invoice or receipt, starting from this one (the customer's type calls for it). */
-  documentKind?: DocumentIssueKind;
+  /** The customer the document is for: its type picks invoice or receipt to start from (saleDocumentKind); none is a walk-in. */
+  customerId?: string | null;
   quickAdd?: SidecarAction[];
   fields?: FieldRegistry;
   /** Creates the document; null when the source's own answers stopped it (it said why). */
@@ -70,7 +73,7 @@ const InvoiceDraftDialog = ({
   children,
   issueDate: startingIssueDate,
   paymentMethod: startingPaymentMethod,
-  documentKind,
+  customerId,
   quickAdd,
   fields,
   onConfirm,
@@ -85,16 +88,20 @@ const InvoiceDraftDialog = ({
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState(startingPaymentMethod);
-  const [kind, setKind] = useState(documentKind);
+  // Every document path offers invoice or receipt, starting from the customer's type.
+  const { data: customer } = useRpcQuery(api.customers.getCustomer, { id: customerId ?? "" }, { enabled: open && Boolean(customerId) });
+  const startingKind = saleDocumentKind(customerId ? customer ?? null : null);
+  const [kind, setKind] = useState(startingKind);
+  // Its own fill, so the customer's record landing moves only the kind.
+  useFormFill(open, [startingKind], () => setKind(startingKind));
 
-  useFormFill(open, [startingPaymentMethod, documentKind], () => {
+  useFormFill(open, [startingPaymentMethod], () => {
     setCreated(null);
     setSubmitting(null);
     setLanguage(currentLanguage());
     setDueDate("");
     setNotes("");
     setPaymentMethod(startingPaymentMethod);
-    setKind(documentKind);
   });
   // Its own fill, so a change of the source's date moves only the issue date.
   useFormFill(open, [startingIssueDate], () => setIssueDate(startingIssueDate || businessToday(timeZone)));
@@ -107,7 +114,7 @@ const InvoiceDraftDialog = ({
     setSubmitting(draft ? "draft" : "issue");
     try {
       const invoice = await onConfirm({
-        ...(kind ? { kind } : {}),
+        kind,
         draft,
         language,
         issueDate,
@@ -175,19 +182,17 @@ const InvoiceDraftDialog = ({
 
           <FieldSection title={t("Document")}>
             <FieldRow>
-              {kind ? (
-                <Field>
-                  <FieldLabel>{t("Document")}</FieldLabel>
-                  <Select value={kind} onValueChange={(value) => setKind(value as DocumentIssueKind)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectOptions options={DOCUMENT_ISSUE_KIND.options()} />
-                    </SelectContent>
-                  </Select>
-                </Field>
-              ) : null}
+              <Field>
+                <FieldLabel>{t("Document")}</FieldLabel>
+                <Select value={kind} onValueChange={(value) => setKind(value as DocumentIssueKind)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectOptions options={DOCUMENT_ISSUE_KIND.options()} />
+                  </SelectContent>
+                </Select>
+              </Field>
               <Field>
                 {/* Not "Document language": beside the "Document" select, one name must not contain the other. */}
                 <FieldLabel>{t("Invoice language")}</FieldLabel>
