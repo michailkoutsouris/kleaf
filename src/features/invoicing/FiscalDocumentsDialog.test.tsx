@@ -2,15 +2,16 @@
 // "entered by you, not verified" in every UI language, recorded and edited
 // through the storage functions. No wording claims the tax authority confirmed
 // anything.
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import { FiscalDocumentsDialog } from "./FiscalDocumentsDialog";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
-import { queryClient } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import type { FiscalDocumentRecord } from "./fiscal-documents-storage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
@@ -34,38 +35,23 @@ const RECORDED = [
 
 /** The local service, holding `records` for the sale SAL-AAAA1111. */
 function serve(records: FiscalDocumentRecord[]) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (url.endsWith("fiscalDocuments.listFiscalDocuments")) return Response.json(args.saleId === "SAL-AAAA1111" ? records : []);
-    if (url.endsWith("fiscalDocuments.upsertFiscalDocument")) return Response.json({ ...records[0], ...args });
-    if (url.endsWith("fiscalDocuments.deleteFiscalDocument")) return Response.json({ success: true });
-    return Response.json([]);
+  const service = serveRpc({
+    "fiscalDocuments.listFiscalDocuments": (args) => (args.saleId === "SAL-AAAA1111" ? records : []),
+    "fiscalDocuments.upsertFiscalDocument": (args) => ({ ...records[0], ...args }) as never,
+    "fiscalDocuments.deleteFiscalDocument": { success: true } as never,
   });
-  vi.stubGlobal("fetch", fetchMock);
   // What the dialog sent to an RPC, without the fresh clientMutationId each write carries.
-  return (rpc: string) =>
-    fetchMock.mock.calls
-      .filter(([url]) => url === `/api/rpc/${rpc}`)
-      .map(([, init]) => {
-        const { clientMutationId: _cmid, ...args } = JSON.parse(String(init?.body));
-        return args;
-      });
+  return (rpc: RpcName) => service.sent(rpc).map(({ clientMutationId: _cmid, ...args }) => args);
 }
 
 /** The dialog for the sale, once its recorded documents have loaded. */
 async function renderDialog(records: FiscalDocumentRecord[] = RECORDED) {
   const sent = serve(records);
-  render(
-    <QueryClientProvider client={queryClient}>
-      <FiscalDocumentsDialog open target={{ saleId: "SAL-AAAA1111" }} subject="SAL-AAAA1111" onClose={vi.fn()} />
-    </QueryClientProvider>,
-  );
+  renderInApp(<FiscalDocumentsDialog open target={{ saleId: "SAL-AAAA1111" }} subject="SAL-AAAA1111" onClose={vi.fn()} />);
   const dialog = screen.getByRole("dialog");
   await within(dialog).findByText(records[0]?.documentNumber ?? "No fiscal documents recorded yet.");
   return { dialog, sent };
 }
-
-afterEach(() => queryClient.clear());
 
 describe("recorded fiscal documents", () => {
   it.each(Object.keys(LANGUAGES) as Language[])("label every one entered by you, not verified (%s)", async (language) => {

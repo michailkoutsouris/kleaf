@@ -1,9 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItemDetail } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
@@ -53,33 +52,25 @@ const itemFixture = {
  * record, and a save that echoes what it was sent. Returns what the dialog saved.
  */
 function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] = [supplierFixture]) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const name = url.replace("/api/rpc/", "");
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (name === "settings.getSettings") {
-      return Response.json({
-        currency: "EUR",
-        taxCodes: [],
-        taxGroups: [
-          { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
-          { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
-        ],
-        defaultTaxGroup: "vat-24",
-      });
-    }
-    if (name === "suppliers.listSuppliers") return Response.json(suppliers);
-    if (name === "inventory.listInventoryCategories") return Response.json([{ id: "CTG-AAAA1111", name: "Pantry", sortOrder: 0 }]);
-    if (name === "inventory.getInventoryItem") return Response.json(item);
-    if (name === "inventory.upsertInventoryItem") return Response.json({ ...item, ...args });
-    return Response.json([]);
+  const service = serveRpc({
+    "settings.getSettings": {
+      currency: "EUR",
+      taxCodes: [],
+      taxGroups: [
+        { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+        { id: "vat-13", label: { en: "VAT 13%" }, codes: [] },
+      ],
+      defaultTaxGroup: "vat-24",
+    },
+    "suppliers.listSuppliers": suppliers,
+    "inventory.listInventoryCategories": [{ id: "CTG-AAAA1111", name: "Pantry", sortOrder: 0 }],
+    "inventory.getInventoryItem": item as never,
+    "inventory.upsertInventoryItem": (args) => ({ ...item, ...args }) as never,
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/inventory.upsertInventoryItem").map(([, init]) => JSON.parse(String(init?.body)));
+  return () => service.sent("inventory.upsertInventoryItem");
 }
 
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-
-afterEach(() => queryClient.clear());
+const wrapper = appWrapper();
 
 describe("InventoryItemDialog", () => {
   it("preserves public string ids when saving", async () => {

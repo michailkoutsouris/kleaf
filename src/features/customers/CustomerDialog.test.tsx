@@ -1,11 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import CustomerDialog from "./CustomerDialog";
 import type { Customer } from "./customers-storage";
 
@@ -17,42 +15,24 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
  * dialog sent to an RPC.
  */
 function serve(saved?: () => Promise<Response>) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const name = url.replace("/api/rpc/", "");
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (name === "customers.upsertCustomer") return saved ? saved() : Response.json({ ...args, version: 1 });
-    if (name === "settings.getSettings") {
-      return Response.json({
-        currency: "EUR",
-        taxCodes: [],
-        taxGroups: [
-          { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
-          { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
-        ],
-        defaultTaxGroup: "vat-24",
-      });
-    }
-    if (name === "priceLists.listPriceLists") return Response.json([{ id: "PLS-WHOLE001", name: "Wholesale", adjustmentPercent: -10, pricesIncludeTax: false, items: [] }]);
-    return Response.json([]);
+  const service = serveRpc({
+    "customers.upsertCustomer": (args) => (saved ? saved() : ({ ...args, version: 1 } as never)),
+    "settings.getSettings": {
+      currency: "EUR",
+      taxCodes: [],
+      taxGroups: [
+        { id: "vat-24", label: { en: "VAT 24%" }, codes: [] },
+        { id: "exempt-intra-eu", label: { en: "Intra-Community supply" }, codes: [] },
+      ],
+      defaultTaxGroup: "vat-24",
+    },
+    "priceLists.listPriceLists": [{ id: "PLS-WHOLE001", name: "Wholesale", adjustmentPercent: -10, pricesIncludeTax: false, items: [] }],
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return {
-    fetchMock,
-    sent: () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/customers.upsertCustomer").map(([, init]) => JSON.parse(String(init?.body))),
-  };
+  return { fetchMock: service.fetch, sent: () => service.sent("customers.upsertCustomer") };
 }
 
 /** The dialog in a business of `country`, as the app renders it. */
-const inBusiness = (country = "GR") => {
-  const Business = businessWrapper({ country });
-  return ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={queryClient}>
-      <Business>{children}</Business>
-    </QueryClientProvider>
-  );
-};
-
-afterEach(() => queryClient.clear());
+const inBusiness = (country = "GR") => appWrapper({ country });
 
 describe("CustomerDialog submit", () => {
   it("starts a new customer in the business country", async () => {

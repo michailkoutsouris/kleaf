@@ -11,7 +11,7 @@ const rpcError = (code: RpcError["code"], message: string, extra: Partial<Constr
 describe("errorText", () => {
   it("translates the service's message", () => {
     setLanguage("el");
-    expect(errorText(rpcError("HTTP_ERROR", "A lead title is required"))).toBe("Ο τίτλος της ευκαιρίας είναι υποχρεωτικός");
+    expect(errorText(rpcError("HTTP_ERROR", "Title is required."))).toBe("Ο τίτλος είναι υποχρεωτικός.");
   });
 
   it("translates a message with slots by its template, then fills them", () => {
@@ -49,6 +49,6 @@ describe("errorText", () => {
 
   it("translates a plain error's message", () => {
     setLanguage("el");
-    expect(errorText(new Error("Failed to delete"))).toBe("Αποτυχία διαγραφής");
+    expect(errorText(new Error("Invalid email format"))).toBe("Μη έγκυρη μορφή email");
   });
 });

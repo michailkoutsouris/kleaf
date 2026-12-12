@@ -13,6 +13,7 @@ import type { Booking } from "./bookings-storage";
 import { BusinessProvider } from "@/context/BusinessContext";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
+import { serveRpc } from "@/test/service";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
@@ -45,11 +46,8 @@ const neutral = () => t("Tourist or city tax");
 
 /** The local service: the business `settings`, and a booking save. Returns what the dialog saved. */
 function serve(settings: Record<string, unknown>) {
-  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
-    Response.json(url.endsWith("settings.getSettings") ? settings : url.endsWith("bookings.upsertBooking") ? null : []),
-  );
-  vi.stubGlobal("fetch", fetchMock);
-  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/bookings.upsertBooking").map(([, init]) => JSON.parse(String(init?.body)));
+  const service = serveRpc({ "settings.getSettings": settings, "bookings.upsertBooking": null as never });
+  return () => service.sent("bookings.upsertBooking");
 }
 
 const wrapper = ({ children }: { children: ReactNode }) => (

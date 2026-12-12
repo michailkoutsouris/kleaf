@@ -2216,7 +2216,20 @@ sh tools/quickstart.sh                       # the CONTRIBUTING.md quickstart, i
 vite's `define` and alias, runs `src/` tests in jsdom (their polyfills, pointer
 capture included, live once in `src/test/setup.ts`) and `tools/` and `desktop/`
 tests in Node; `tools/vitest.sh` runs it on Bun, because Node 25+'s own
-`localStorage` shadows jsdom's. Bun 1.4.5 or later is the
+`localStorage` shadows jsdom's. After every test `setup.ts` clears
+`localStorage`, the language preference and the marks on `<html>`. A window
+test talks to the local service through `serveRpc(answers)`
+(`src/test/service.ts`): answers keyed by RPC name and typed by its result
+(any part of it, `Fixture<T>`), a function of the sent arguments or a
+`Response` (`refusal(code, message, status)` for an error); an RPC with no
+answer gets `[]`; `sent(name)` is what the window sent, typed by the RPC's
+arguments. Never a hand-written `vi.fn(async (url) => …)` fetch stub that
+matches URLs. It renders through `renderInApp(ui, { business })` or passes
+`appWrapper(business)` as a `wrapper` (`src/test/render.tsx`): the shared
+query client plus the business settings, with the cache cleared after every
+test of a file that imports it; a page wraps `ui` in its own router or page
+actions. Only the transport's own tests (`rpc-client`, `rpc-hooks`) stub
+`fetch` by hand. Bun 1.4.5 or later is the
 development and test runner (`engines` in both `package.json` files, and the
 version CI installs). `test:local` loads the SQLite3 Multiple Ciphers addon, so
 vitest runs it on Node 22.14 or later (its `node` shebang does this even under

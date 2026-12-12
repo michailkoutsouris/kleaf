@@ -1,8 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import { CountDueTable, type CountDueItem } from "./CountDueTable";
 
 const DUE: CountDueItem[] = [
@@ -11,17 +11,9 @@ const DUE: CountDueItem[] = [
 ];
 
 /** The local service's count-due list. */
-const serve = (due: CountDueItem[]) =>
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("inventory.listCountDueItems") ? due : [])));
+const serve = (due: CountDueItem[]) => serveRpc({ "inventory.listCountDueItems": due });
 
-const renderTable = (onCount = vi.fn()) =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <CountDueTable onCount={onCount} />
-    </QueryClientProvider>,
-  );
-
-afterEach(() => queryClient.clear());
+const renderTable = (onCount = vi.fn()) => renderInApp(<CountDueTable onCount={onCount} />);
 
 describe("CountDueTable", () => {
   it("lists the items due from the count-due list and starts a count from a row", async () => {

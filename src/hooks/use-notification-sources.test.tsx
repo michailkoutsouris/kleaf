@@ -1,30 +1,24 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useAgentActivityToasts, useAttentionSync } from "@/hooks/use-notification-sources";
 import { queryClient, rpcQueryKey } from "@/lib/query-client";
 import type { AgentActivity, KleafDesktop } from "@/shared/desktop-contract";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-
-afterEach(() => queryClient.clear());
 
 describe("the attention sync", () => {
   it("records Needs attention once the reminders load and again only when they change", async () => {
-    const reminders = { current: [] as unknown[] };
-    const fetchMock = vi.fn(async (url: string) =>
-      Response.json(url.endsWith("reminders.listReminders") ? { reminders: reminders.current } : { recorded: 0 }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    const calls = (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).length;
+    const reminders = { current: [] as Array<{ id: string }> };
+    const service = serveRpc({ "reminders.listReminders": () => ({ reminders: reminders.current }), "notifications.syncAttention": { recorded: 0 } });
+    const calls = (rpc: "reminders.listReminders" | "notifications.syncAttention") => service.sent(rpc).length;
     const refetch = () => act(() => queryClient.refetchQueries({ queryKey: rpcQueryKey("reminders.listReminders") }));
 
-    renderHook(() => useAttentionSync(), { wrapper });
+    renderHook(() => useAttentionSync(), { wrapper: appWrapper() });
     await waitFor(() => expect(calls("notifications.syncAttention")).toBe(1));
 
     // Read again with nothing changed: the same data, no new sync.

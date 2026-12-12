@@ -59,8 +59,17 @@ if (
   } as typeof originalGetContext;
 }
 
+// Each test starts from a fresh window: nothing remembered, no marks on <html>.
+// The query cache is cleared by test/render.tsx, which provides it: importing
+// query-client here would read the desktop bridge before a test stubs it.
 afterEach(() => {
   cleanup();
-  // Back to following the computer's language (English in jsdom), so a test that switches it leaves no trace.
+  // Back to following the computer's language (English in jsdom); setPreference also tells the hooks that read it.
   setPreference("language", null);
+  // A file on the node environment (PDF rendering) has neither.
+  if (typeof localStorage !== "undefined") localStorage.clear();
+  if (typeof document !== "undefined") {
+    const root = document.documentElement;
+    for (const { name } of [...root.attributes]) root.removeAttribute(name);
+  }
 });

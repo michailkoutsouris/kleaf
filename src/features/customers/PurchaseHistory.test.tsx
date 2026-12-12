@@ -1,10 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
+import { serveRpc } from "@/test/service";
 import { PurchaseHistory } from "./PurchaseHistory";
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
@@ -21,16 +21,10 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
   }),
 ];
 
-afterEach(() => queryClient.clear());
-
 describe("PurchaseHistory", () => {
   it("shows sale notes as always-visible secondary text in the purchase row", async () => {
-    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("customerSales.listCustomerSales") ? SALES_FIXTURES : [])));
-    render(
-      <QueryClientProvider client={queryClient}>
-        <PurchaseHistory customerId="CUS-AAAABBBB" />
-      </QueryClientProvider>,
-    );
+    serveRpc({ "customerSales.listCustomerSales": SALES_FIXTURES });
+    renderInApp(<PurchaseHistory customerId="CUS-AAAABBBB" />);
 
     expect(await screen.findByText("Priority delivery")).toBeInTheDocument();
     expect(

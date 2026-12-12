@@ -1,10 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import ClosureDialog from "./ClosureDialog";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 import type { StaffAvailabilityRecord } from "./staff-availability-storage";
@@ -17,19 +17,15 @@ vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
  * and a save echoes what it was sent. Returns what the dialog sent to an RPC.
  */
 function serve(overlapping: unknown[] = []) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url.endsWith("personnel.listPersonnel")) return Response.json(personnel);
-    if (url.endsWith("staffAvailability.listOverlappingAppointments")) return Response.json(overlapping);
-    if (url.endsWith("staffAvailability.upsertStaffAvailability")) return Response.json({ ...closure, ...JSON.parse(String(init?.body)) });
-    return Response.json([]);
+  const service = serveRpc({
+    "personnel.listPersonnel": personnel,
+    "staffAvailability.listOverlappingAppointments": overlapping as never,
+    "staffAvailability.upsertStaffAvailability": (args) => ({ ...closure, ...args }) as never,
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
+  return (rpc: RpcName) => service.sent(rpc);
 }
 
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-
-afterEach(() => queryClient.clear());
+const wrapper = appWrapper();
 
 const person = (id: string, firstName: string) =>
   ({ id, publicId: id, firstName, lastName: "Staff", fullName: `${firstName} Staff`, employmentType: "full_time", employmentStatus: "active", createdAt: 0 }) as Personnel;

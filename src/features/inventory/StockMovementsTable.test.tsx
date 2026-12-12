@@ -1,9 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import type { InventoryStockMovement } from "./inventory-storage";
 import StockMovementsTable from "./StockMovementsTable";
 
@@ -22,17 +21,12 @@ const MOVEMENT_FIXTURES = [
 ] as InventoryStockMovement[];
 
 /** The local service's latest stock movements. */
-const serve = (movements: unknown[] = MOVEMENT_FIXTURES) =>
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("inventory.listStockMovements") ? movements : [])));
-
-const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
-
-afterEach(() => queryClient.clear());
+const serve = (movements: InventoryStockMovement[] = MOVEMENT_FIXTURES) => serveRpc({ "inventory.listStockMovements": movements });
 
 describe("StockMovementsTable", () => {
   it("shows a movement's note in its own column, with no control to reveal it", async () => {
     serve();
-    render(<StockMovementsTable />, { wrapper });
+    renderInApp(<StockMovementsTable />);
 
     expect(await screen.findByText("Batch received from Athens supplier.")).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Notes" })).toBeInTheDocument();
@@ -43,22 +37,22 @@ describe("StockMovementsTable", () => {
 
   it("keeps the batch identifier and the note on the same single-line row", async () => {
     serve();
-    render(<StockMovementsTable />, { wrapper });
+    renderInApp(<StockMovementsTable />);
 
     expect(await screen.findByRole("row", { name: /LOT-101/ })).toHaveTextContent("Batch received from Athens supplier.");
   });
 
   it("names the item each movement moved when it is given the items", async () => {
     serve();
-    render(<StockMovementsTable itemNames={new Map([["ITM-OIL00001", "Olive Oil"]])} />, { wrapper });
+    renderInApp(<StockMovementsTable itemNames={new Map([["ITM-OIL00001", "Olive Oil"]])} />);
 
     expect(await screen.findByRole("row", { name: /LOT-101/ })).toHaveTextContent("Olive Oil");
     expect(screen.getByRole("columnheader", { name: "Item" })).toBeInTheDocument();
   });
 
   it("signs a movement by where the stock went, not by how the quantity was stored", async () => {
-    serve([{ id: "MOV-OUT00001", movementType: "out", quantity: 1, stockBefore: 29, stockAfter: 28 }]);
-    render(<StockMovementsTable />, { wrapper });
+    serve([{ id: "MOV-OUT00001", movementType: "out", quantity: 1, stockBefore: 29, stockAfter: 28 } as InventoryStockMovement]);
+    renderInApp(<StockMovementsTable />);
 
     expect(await screen.findByRole("cell", { name: "-1" })).toBeInTheDocument();
   });

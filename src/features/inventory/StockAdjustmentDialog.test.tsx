@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { serveRpc } from "@/test/service";
+
 import StockAdjustmentDialog from "./StockAdjustmentDialog";
 import type { InventoryItem } from "./inventory-storage";
 
@@ -16,13 +18,11 @@ const item = {
 } as InventoryItem;
 
 // The local service: a movement save echoes what it was sent.
-const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => Response.json(JSON.parse(String(init?.body))));
-const sent = () =>
-  fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/inventory.createStockMovement").map(([, init]) => JSON.parse(String(init?.body)));
+let service: ReturnType<typeof serveRpc>;
+const sent = () => service.sent("inventory.createStockMovement");
 
 beforeEach(() => {
-  fetchMock.mockClear();
-  vi.stubGlobal("fetch", fetchMock);
+  service = serveRpc({ "inventory.createStockMovement": (args) => args as never });
 });
 
 const open = () => render(<StockAdjustmentDialog open onClose={vi.fn()} item={item} />);
@@ -34,7 +34,7 @@ describe("StockAdjustmentDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
 
     expect(await screen.findByText("Please enter a valid quantity")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(service.fetch).not.toHaveBeenCalled();
   });
 
   it("refuses a removal past the stock it has once, before anything is sent", () => {
