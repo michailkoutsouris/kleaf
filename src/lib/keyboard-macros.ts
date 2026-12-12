@@ -35,13 +35,10 @@ import { useSyncExternalStore } from "react";
 import { frontPane, isDialogOpen } from "@/components/ui/dialog-keys";
 import { desktop } from "@/lib/desktop";
 import { DASHBOARD_PATH } from "@/lib/modules";
-import { getPreference, setPreference, subscribePreference, type MasterKey } from "@/lib/preferences";
+import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
+import { MASTER_KEYS, type MasterKey } from "@/shared/preferences";
 import { platformOf, type Platform } from "@/shared/desktop-contract";
 
-export type { MasterKey } from "@/lib/preferences";
-
-/** In the order the Preferences switch lists them. */
-export const MASTER_KEYS: MasterKey[] = ["control", "alt", "meta"];
 
 let held = false;
 const listeners = new Set<() => void>();

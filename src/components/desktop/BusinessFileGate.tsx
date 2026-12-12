@@ -41,7 +41,8 @@ import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDeskto
 import { passphraseProblems } from "@/lib/passphrase";
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from "@/lib/i18n";
 import { motionMs, prefersReducedMotion } from "@/lib/motion";
-import { setTheme, THEME_LABELS, THEMES, usePreference } from "@/lib/preferences";
+import { setTheme, THEME_LABELS, usePreference } from "@/lib/preferences";
+import { THEMES } from "@/shared/preferences";
 import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
 

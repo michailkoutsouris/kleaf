@@ -21,13 +21,12 @@ import { CalendarEventDialog } from "./CalendarEventDialog";
 import { CalendarExportDialog } from "./CalendarExportDialog";
 import { useCalendarLayout } from "./calendar-layout";
 import {
-  CALENDAR_VIEW_VALUES,
   VIEW_OPTIONS,
   sourceTitle,
   toDateInputValue,
-  type CalendarView,
   type EventDialogPreset,
 } from "./calendar-shared";
+import { CALENDAR_VIEWS, type CalendarView } from "@/shared/preferences";
 import { LocalCalendarsDialog } from "./LocalCalendarsDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -205,7 +204,7 @@ const CalendarPage = () => {
       setCalendarTitle(arg.view.title);
       setCalendarDate(arg.view.calendar.getDate());
       setCurrentView(nextView);
-      if (CALENDAR_VIEW_VALUES.has(nextView)) setPreference("calendarView", nextView);
+      if (CALENDAR_VIEWS.includes(nextView)) setPreference("calendarView", nextView);
       setRange((current) => {
         const next = getCalendarRangeForDate(arg.start);
         if (current.from === next.from && current.to === next.to) {

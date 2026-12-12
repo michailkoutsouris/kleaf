@@ -9,9 +9,7 @@ import { toDateValue } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import type { Vocabulary } from "@/lib/vocabulary";
 import type { CalendarRecordTable } from "@/shared/calendar";
-import type { CalendarView } from "@/shared/preferences";
-
-export type { CalendarView } from "@/shared/preferences";
+import { CALENDAR_VIEWS, type CalendarView } from "@/shared/preferences";
 
 export type EventDialogPreset = {
   start?: Date;
@@ -19,16 +17,9 @@ export type EventDialogPreset = {
   allDay?: boolean;
   calendarId?: CalendarSourceId;
 };
-export const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
-  { value: "dayGridMonth", label: "Month" },
-  { value: "timeGridWeek", label: "Week" },
-  { value: "timeGridDay", label: "Day" },
-  { value: "listWeek", label: "Agenda" },
-];
-
-export const CALENDAR_VIEW_VALUES = new Set<CalendarView>(
-  VIEW_OPTIONS.map((view) => view.value),
-);
+// Each view's (untranslated) label; the views and their order are CALENDAR_VIEWS.
+const VIEW_LABELS: Record<CalendarView, string> = { dayGridMonth: "Month", timeGridWeek: "Week", timeGridDay: "Day", listWeek: "Agenda" };
+export const VIEW_OPTIONS = CALENDAR_VIEWS.map((value) => ({ value, label: VIEW_LABELS[value] }));
 
 export function toDateInputValue(value: Date | string | undefined) {
   if (!value) {

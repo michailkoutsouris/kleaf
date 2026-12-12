@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type FullCalendar from "@fullcalendar/react";
 
-import type { CalendarView } from "./calendar-shared";
+import type { CalendarView } from "@/shared/preferences";
 import { t } from "@/lib/i18n";
 import { getPreference, setPreference } from "@/lib/preferences";
 import type { CalendarLayout } from "@/shared/preferences";

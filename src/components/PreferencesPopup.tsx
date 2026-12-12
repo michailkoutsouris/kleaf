@@ -7,8 +7,9 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsRow } from "@/components/ui/settings-panel";
 import { LANGUAGES, setLanguage, t, useLanguage, type Language } from "@/lib/i18n";
-import { setPreference, setTheme, THEME_LABELS, THEMES, usePreference } from "@/lib/preferences";
-import { MASTER_KEYS, masterKeyLabel, setMasterKey, useMasterKey } from "@/lib/keyboard-macros";
+import { setPreference, setTheme, THEME_LABELS, usePreference } from "@/lib/preferences";
+import { masterKeyLabel, setMasterKey, useMasterKey } from "@/lib/keyboard-macros";
+import { MASTER_KEYS, THEMES } from "@/shared/preferences";
 import { cn } from "@/lib/utils";
 
 function AppearanceExample({ palette, sharp = false }: { palette?: "light" | "dark" | "system"; sharp?: boolean }) {

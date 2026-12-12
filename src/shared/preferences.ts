@@ -10,7 +10,7 @@ import { pickLanguage, type Language } from "./i18n-core";
 type Parse<T> = (value: unknown) => T | undefined;
 
 const oneOf =
-  <const T extends string>(...values: T[]): Parse<T> =>
+  <const T extends string>(values: readonly T[]): Parse<T> =>
   (value) =>
     values.includes(value as T) ? (value as T) : undefined;
 const text: Parse<string> = (value) => (typeof value === "string" && value ? value : undefined);
@@ -33,10 +33,15 @@ const calendarLayouts: Parse<Record<string, CalendarLayout>> = (value) => {
   );
 };
 
-export type ThemePreference = "light" | "dark" | "system";
-export type CornersPreference = "rounded" | "sharp";
-export type MasterKey = "alt" | "meta" | "control";
-export type CalendarView = "dayGridMonth" | "timeGridWeek" | "timeGridDay" | "listWeek";
+// Each choice list once, in the order its control offers it; the type and the parse come from it.
+export const THEMES = ["light", "system", "dark"] as const;
+export type ThemePreference = (typeof THEMES)[number];
+const CORNERS = ["rounded", "sharp"] as const;
+export type CornersPreference = (typeof CORNERS)[number];
+export const MASTER_KEYS = ["control", "alt", "meta"] as const;
+export type MasterKey = (typeof MASTER_KEYS)[number];
+export const CALENDAR_VIEWS = ["dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek"] as const;
+export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 /** The day columns' width and the rows' height the owner dragged, in pixels, for one calendar view. */
 export type CalendarLayout = { col?: number; row?: number };
 /** The schedule's last state; its component checks each field against what it offers. */
@@ -49,8 +54,8 @@ export type AppointmentSchedulePreference = {
 };
 
 const definitions = {
-  theme: { fallback: "light" as ThemePreference, parse: oneOf("light", "dark", "system") },
-  corners: { fallback: "rounded" as CornersPreference, parse: oneOf("rounded", "sharp") },
+  theme: { fallback: "light" as ThemePreference, parse: oneOf(THEMES) },
+  corners: { fallback: "rounded" as CornersPreference, parse: oneOf(CORNERS) },
   /** null: follow the computer's language. */
   language: { fallback: null as Language | null, parse: (value: unknown) => (typeof value === "string" ? pickLanguage([value]) : undefined) },
   /** null: the computer's formats. */
@@ -58,12 +63,12 @@ const definitions = {
   discreet: { fallback: false, parse: flag },
   // Alt/Option: no OS or browser collisions on any mapped key. Cmd and Ctrl work too,
   // with the Q/W tab letters shifted (src/lib/keyboard-macros.ts).
-  masterKey: { fallback: "alt" as MasterKey, parse: oneOf("alt", "meta", "control") },
+  masterKey: { fallback: "alt" as MasterKey, parse: oneOf(MASTER_KEYS) },
   sidebarCollapsed: { fallback: false, parse: flag },
   sidebarWidth: { fallback: 240, parse: finite },
   sidebarPins: { fallback: [] as string[], parse: texts },
   navClosedGroups: { fallback: [] as string[], parse: texts },
-  calendarView: { fallback: "timeGridWeek" as CalendarView, parse: oneOf("dayGridMonth", "timeGridWeek", "timeGridDay", "listWeek") },
+  calendarView: { fallback: "timeGridWeek" as CalendarView, parse: oneOf(CALENDAR_VIEWS) },
   calendarLayout: { fallback: {} as Record<string, CalendarLayout>, parse: calendarLayouts },
   appointmentSchedule: { fallback: {} as AppointmentSchedulePreference, parse: object<AppointmentSchedulePreference> },
 };

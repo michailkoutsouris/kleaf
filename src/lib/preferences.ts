@@ -20,7 +20,6 @@ import {
 import type { Language } from "@/shared/i18n-core";
 import { triggerThemeTransition } from "@/lib/theme-transition";
 
-export type { MasterKey, ThemePreference } from "@/shared/preferences";
 
 // A Node test environment (PDF rendering) has no localStorage: every preference reads as its default there.
 const storage: Storage | undefined = typeof localStorage === "undefined" ? undefined : localStorage;
@@ -88,8 +87,7 @@ export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguag
 
 const darkScheme = typeof window === "undefined" || !window.matchMedia ? undefined : window.matchMedia("(prefers-color-scheme: dark)");
 
-/** The themes in the order the controls offer them, with their (untranslated) labels. */
-export const THEMES = ["light", "system", "dark"] as const satisfies readonly ThemePreference[];
+/** The themes' (untranslated) labels. */
 export const THEME_LABELS: Record<ThemePreference, string> = { light: "Light mode", system: "System theme", dark: "Dark mode" };
 
 /** Whether the window paints dark now. */
