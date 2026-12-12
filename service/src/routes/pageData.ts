@@ -8,6 +8,7 @@ import { roundMoney } from "../../../src/shared/rounding";
 import {
   ACTIVE_PURCHASE_ORDER_STATUSES,
   DEFAULT_PURCHASE_ORDER_STATUS,
+  isLiveExpense,
   ON_RENT_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
   UPCOMING_APPOINTMENT_STATUSES,
@@ -48,7 +49,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
     readSettings(db).then((s) => s.currency),
   ]);
   const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
-  const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
+  const visible = orders.filter((o) => o.deletedAt == null && isLiveExpense(o));
   return visible
       .sort((l, r) =>
         (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||

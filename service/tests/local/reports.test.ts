@@ -310,32 +310,37 @@ describe("money totals", () => {
 });
 
 describe("what a source counts", () => {
-  it("counts as expenses only live orders of kind expense, and leaves cancelled invoices out", async () => {
+  it("counts every live purchase order as an expense, and invoices by the books rule", async () => {
     const { service, path } = await purchaseOrdersFile();
     const db = await inspect(path, { writable: true });
-    // POR-A0000002 stays an order, so it is a purchase order but no expense; POR-C… is cancelled.
+    // POR-A0000002 stays an order and still counts, as the Expenses tab lists it; POR-C… is cancelled.
     db.run(
       `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, order_date, total_amount, status)
        VALUES (?, 0, 0, 'POR-C0000005', 'SUP-BBBB2222', '2026-06-21', 40, 'cancelled')`,
       crypto.randomUUID(),
     );
     db.run(`UPDATE purchase_orders SET kind = 'expense' WHERE public_id <> 'POR-A0000002'`);
-    const invoice = (id: string, gross: number, cancelledAt: number | null) =>
+    const invoice = (id: string, kind: string, number: string | null, gross: number, cancelledAt: number | null = null) =>
       db.run(
         `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels, cancelled_at)
-         VALUES (?, 0, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', 'EUR', '{}', '{}', '[]', ?, '{}', ?)`,
-        crypto.randomUUID(), id, id, id, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }), cancelledAt,
+         VALUES (?, 0, 0, ?, 'manual', ?, ?, ?, 'en', '2026-06-10', 'EUR', '{}', '{}', '[]', ?, '{}', ?)`,
+        crypto.randomUUID(), id, id, number, kind, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }), cancelledAt,
       );
-    invoice("INV-LIVE0001", 120, null);
-    invoice("INV-VOID0001", 999, 1);
+    invoice("INV-LIVE0001", "invoice", "INV-1", 120);
+    invoice("INV-KEPT0001", "receipt", "RCT-1", 30);
+    invoice("INV-VOID0001", "invoice", "INV-2", 999, 1);
+    invoice("INV-DRAFT001", "invoice", null, 999);
+    invoice("INV-DLN00001", "delivery_note", "DLN-1", 999);
+    // A credit note counts negative, so the credited invoice nets to zero.
+    invoice("INV-CRN00001", "credit_note", "CRN-1", 120);
 
     const bySupplier = { metric: { field: "total_amount", agg: "sum" }, groupBy: "supplier" };
-    expect(values(await report(service, { source: "expenses", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 100, "SUP-BBBB2222": 50 });
-    expect(values(await report(service, { source: "purchase_orders", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 300, "SUP-BBBB2222": 90 });
-    expect(values(await report(service, { source: "invoices", metric: { field: "gross", agg: "sum" }, groupBy: "document_kind" }))).toEqual({
-      invoice: 120,
-    });
+    expect(values(await report(service, { source: "expenses", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 300, "SUP-BBBB2222": 50 });
+    expect(values(await report(service, { source: "purchase_orders", ...bySupplier }))).toEqual({ "SUP-AAAA1111": 300, "SUP-BBBB2222": 50 });
+    const gross = { source: "invoices", metric: { field: "gross", agg: "sum" } };
+    expect(values(await report(service, { ...gross, groupBy: "document_kind" }))).toEqual({ invoice: 120, receipt: 30, credit_note: -120 });
+    expect(values(await report(service, { ...gross, groupBy: "month" }))).toEqual({ "2026-06": 30 });
   });
 });
 

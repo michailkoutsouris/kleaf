@@ -28,7 +28,8 @@ import { roundTo } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { REPORT_CHART_TYPES, type ReportAggregation as Agg } from "../../../src/shared/vocabularies";
+import { REPORT_CHART_TYPES, VOID_PURCHASE_ORDER_STATUS, type ReportAggregation as Agg } from "../../../src/shared/vocabularies";
+import { NEGATIVE_DOCUMENT_KINDS, OFF_BOOKS_DOCUMENT_KINDS } from "../../../src/shared/business-documents";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
 
 /** "text": a 'YYYY-MM-DD' date or a local date and time; "epoch-ms": a moment, bucketed in the business time zone. */
@@ -73,8 +74,13 @@ const textDim = (label: string, column: string): DimDef => ({ label, kind: "text
 // The count metric is universal and field-independent (COUNT(*)).
 const COUNT_METRIC = "__count";
 
-// An expense is a purchase order of kind expense (GLOSSARY.md), as the Expenses tab lists it.
-const EXPENSE_WHERE = `coalesce(status, '') <> 'cancelled' AND kind = 'expense'`;
+// SQL forms of the shared rules: every live purchase order of either kind, as
+// the Expenses tab lists it (isLiveExpense), and the books rule for business
+// documents (inBooks, booksSign) the accountant export applies.
+const sqlList = (values: readonly string[]) => values.map((v) => `'${v}'`).join(", ");
+const LIVE_EXPENSE_WHERE = `coalesce(status, '') <> '${VOID_PURCHASE_ORDER_STATUS}'`;
+const IN_BOOKS_WHERE = `cancelled_at IS NULL AND document_number IS NOT NULL AND document_kind NOT IN (${sqlList(OFF_BOOKS_DOCUMENT_KINDS)})`;
+const booked = (expr: string) => `(${expr}) * (CASE WHEN document_kind IN (${sqlList(NEGATIVE_DOCUMENT_KINDS)}) THEN -1 ELSE 1 END)`;
 
 const SOURCE_REGISTRY: Record<string, SourceDef> = {
   purchase_orders: {
@@ -83,6 +89,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dateColumn: "order_date",
     dateFormat: "text",
     currencyColumn: "currency",
+    baseWhere: LIVE_EXPENSE_WHERE,
     metrics: {
       total_amount: money("Order total"),
       paid_amount: money("Amount paid"),
@@ -119,7 +126,7 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dateColumn: "order_date",
     dateFormat: "text",
     currencyColumn: "currency",
-    baseWhere: EXPENSE_WHERE,
+    baseWhere: LIVE_EXPENSE_WHERE,
     metrics: {
       total_amount: money("Amount"),
       paid_amount: money("Amount paid"),
@@ -136,12 +143,11 @@ const SOURCE_REGISTRY: Record<string, SourceDef> = {
     dateColumn: "issue_date",
     dateFormat: "text",
     currencyColumn: "currency",
-    // Cancelled documents are void: they are left out of revenue.
-    baseWhere: "cancelled_at IS NULL",
+    baseWhere: IN_BOOKS_WHERE,
     metrics: {
-      gross: money("Gross total", "json_extract(totals, '$.grossAmount')"),
-      net: money("Net total", "json_extract(totals, '$.netAmount')"),
-      vat: money("VAT total", "json_extract(totals, '$.vatAmount')"),
+      gross: money("Gross total", booked("json_extract(totals, '$.grossAmount')")),
+      net: money("Net total", booked("json_extract(totals, '$.netAmount')")),
+      vat: money("VAT total", booked("json_extract(totals, '$.vatAmount')")),
     },
     dims: {
       document_kind: textDim("Document type", "document_kind"),

@@ -13,6 +13,21 @@ import { streetLine } from "./address";
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
 
+// The books rule, shared by the accountant export and the Invoices report: an
+// issued document counts unless it is a delivery note (no amount owed); a draft
+// (no number yet) and a cancelled document are void. A credit note counts negative.
+/** Kinds that never enter the books. */
+export const OFF_BOOKS_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = ["delivery_note"];
+/** Kinds whose amounts count negative in the books. */
+export const NEGATIVE_DOCUMENT_KINDS: readonly BusinessDocumentKind[] = ["credit_note"];
+/** Does an issued document go in the books? */
+export const inBooks = <D extends { documentNumber: string | null; documentKind: string; cancelledAt: unknown }>(
+  doc: D,
+): doc is D & { documentNumber: string } =>
+  doc.documentNumber != null && doc.cancelledAt == null && !OFF_BOOKS_DOCUMENT_KINDS.includes(doc.documentKind as BusinessDocumentKind);
+/** The sign a document's amounts carry in the books. */
+export const booksSign = (kind: string): 1 | -1 => (NEGATIVE_DOCUMENT_KINDS.includes(kind as BusinessDocumentKind) ? -1 : 1);
+
 /** A kind's document series: the owner's prefix and whether numbering restarts each year. */
 export type DocumentSeries = { kind: BusinessDocumentKind; prefix: string; yearlyReset: boolean };
 

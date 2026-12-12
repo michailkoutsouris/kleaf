@@ -274,6 +274,10 @@ export const PURCHASE_ORDER_KINDS = defineEnum({
   expense: { label: "Manual" },
 });
 export type PurchaseOrderKind = EnumValue<typeof PURCHASE_ORDER_KINDS>;
+/** A cancelled purchase order (of either kind) is void: the one status the Expenses tab, the accountant export and reports leave out. */
+export const VOID_PURCHASE_ORDER_STATUS: PurchaseOrderStatus = "cancelled";
+/** Does a purchase order count as spending? The Expenses tab, the accountant export and reports all ask this. */
+export const isLiveExpense = (order: { status?: string | null }): boolean => order.status !== VOID_PURCHASE_ORDER_STATUS;
 
 /** How much of an amount is paid: purchase orders, expenses and sales alike. */
 export const PAYMENT_STATUSES = defineEnum({

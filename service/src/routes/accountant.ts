@@ -18,7 +18,7 @@
 //  3. Tax summary: output tax per tax code against input tax, one block per
 //     currency: amounts in different currencies are never added together.
 //  4. Staff hours: the period's worked shifts and each staff member's total.
-import { and, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, gte, inArray, isNull, lte } from "drizzle-orm";
 
 import type { LineTax, TaxKind, Wording } from "../../../src/shared/tax-engine";
 
@@ -39,6 +39,8 @@ import { readSettings } from "../local/business-settings";
 import { listShiftsInRange } from "./shifts";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { roundMoney } from "../../../src/shared/rounding";
+import { booksSign, inBooks } from "../../../src/shared/business-documents";
+import { isLiveExpense } from "../../../src/shared/vocabularies";
 
 
 interface LineItem {
@@ -166,18 +168,18 @@ async function undocumentedSales(
   const saleIds = sales.map((sale) => sale.publicId);
   if (saleIds.length === 0) return [];
   const [documented, items] = await Promise.all([
-    db.select({ saleId: invoices.sourceSaleId, kind: invoices.documentKind }).from(invoices).where(and(
-      inArray(invoices.sourceSaleId, saleIds),
-      isNull(invoices.deletedAt),
-      isNull(invoices.cancelledAt),
-      isNotNull(invoices.documentNumber),
-    )),
+    db.select({
+      saleId: invoices.sourceSaleId,
+      documentKind: invoices.documentKind,
+      documentNumber: invoices.documentNumber,
+      cancelledAt: invoices.cancelledAt,
+    }).from(invoices).where(and(inArray(invoices.sourceSaleId, saleIds), isNull(invoices.deletedAt))),
     db.select().from(customerSaleItems).where(and(
       inArray(customerSaleItems.customerSaleId, saleIds),
       isNull(customerSaleItems.deletedAt),
     )),
   ]);
-  const hasDocument = new Set(documented.filter((d) => d.kind !== "delivery_note").map((d) => d.saleId));
+  const hasDocument = new Set(documented.filter(inBooks).map((d) => d.saleId));
   const open = sales.filter((sale) => !hasDocument.has(sale.publicId));
   const customerIds = open.map((sale) => sale.customerId).filter((id): id is string => Boolean(id));
   const customerRows = customerIds.length === 0 ? [] : await db.select().from(customers)
@@ -244,8 +246,7 @@ async function computeExport(db: Db, from: string, to: string) {
   const recorded = await loadRecordedFiscalDocuments(db);
   const entries: JournalEntry[] = [];
   for (const doc of docs) {
-    // Drafts, delivery notes and voided documents stay out of the books.
-    if (doc.documentNumber == null || doc.documentKind === "delivery_note" || doc.cancelledAt != null) continue;
+    if (!inBooks(doc)) continue;
     entries.push({
       issueDate: doc.issueDate,
       documentNumber: doc.documentNumber,
@@ -264,7 +265,7 @@ async function computeExport(db: Db, from: string, to: string) {
 
   const salesRows: SalesJournalRow[] = [];
   for (const entry of entries) {
-    const sign = entry.kind === "credit_note" ? -1 : 1;
+    const sign = booksSign(entry.kind);
     const { totals, lines, customer } = entry;
     const { rates, summary } = summaryFor(entry.currency);
 
@@ -308,7 +309,7 @@ async function computeExport(db: Db, from: string, to: string) {
 
   const expenseRows: ExpenseJournalRow[] = [];
   for (const order of orders) {
-    if (order.status === "cancelled") continue;
+    if (!isLiveExpense(order)) continue;
     const sup = supById.get(order.supplierId);
     const currency = order.currency ?? businessCurrency ?? "";
     const subtotal = Number(order.subtotal ?? 0);

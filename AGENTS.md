@@ -2054,9 +2054,14 @@ dimension, filter field) against `SOURCE_REGISTRY` in
 `service/src/routes/reports.ts` before any SQL runs, and only *values* are bound
 as SQL params: that is the injection boundary. **Add a data source or
 metric/dimension by extending `SOURCE_REGISTRY`, never by widening what reaches
-SQL.** Its eight sources are purchase orders, sales, expenses (live purchase
-orders of kind expense), invoices (cancelled ones left out), repair orders,
-rentals, stock movements and register closures. Day, month, quarter and year
+SQL.** Its eight sources are purchase orders, sales, expenses, invoices, repair orders,
+rentals, stock movements and register closures. Purchase orders and expenses
+both count what the Expenses tab lists: every live purchase order of either
+kind, cancelled ones left out (`isLiveExpense` in `src/shared/vocabularies.ts`).
+Invoices follow the books rule the accountant export uses (`inBooks` and
+`booksSign` in `src/shared/business-documents.ts`): drafts, cancelled documents
+and delivery notes stay out, and a credit note counts negative. The report
+sources hold the SQL form of these rules, built from the same constants. Day, month, quarter and year
 buckets use SQLite's date functions; a moment stored as epoch milliseconds
 (stock movements) takes its date from `business_date(ms, zone)`, which
 `openConnection` registers on every connection, in the business time zone.
