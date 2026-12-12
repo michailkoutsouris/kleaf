@@ -20,7 +20,7 @@ import { EmptyState, ErrorState } from "@/components/ui/state";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
-import { WEEKDAY_DAY, addLocalDays, businessToday, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
+import { WEEKDAY_DAY, addLocalDays, businessToday, businessTodayDate, formatDate, formatDuration, formatNumber, startOfLocalWeek, toDateValue } from "@/lib/formats";
 import { businessDayHours, readScheduleSettings, SHIFT_BREAK_MINUTES } from "@/shared/schedule";
 import { t, useLanguage } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
@@ -63,7 +63,7 @@ export function ShiftsSection({
   // The unit is a word, so it follows the interface language, as Settings > Idle period does.
   const language = useLanguage();
   const hours = (value: number) => formatNumber(value, { style: "unit", unit: "hour", unitDisplay: "narrow" }, language);
-  const [anchor, setAnchor] = useState(() => new Date());
+  const [anchor, setAnchor] = useState(() => businessTodayDate(timeZone));
   const range = weekOf(anchor);
   const { data, isPending, error, refetch } = useRpcQuery(api.shifts.listShifts, {
     from: range.from,

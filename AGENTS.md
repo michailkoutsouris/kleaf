@@ -278,8 +278,12 @@ Read before you change anything:
   business date are; times still display in the computer's zone. In the UI
   take the zone from `useBusiness().timeZone` (below) and dates from
   `businessToday(timeZone)`, `businessTodayDate(timeZone)` (a local-midnight
-  `Date` for date pickers) and `businessDate(value, timeZone)` in
-  `src/lib/formats.ts`; the metric series take it too. In handlers the business
+  `Date` for date pickers), `businessNow(timeZone)` (now on the business's
+  wall clock, as a local `Date`: the scheduling surfaces' default start, now
+  line, past-slot refusal and week anchor, whose times are business
+  wall-clock times; `new Date()` only for real instants) and
+  `businessDate(value, timeZone)` in `src/lib/formats.ts`; the metric series
+  take it too. In handlers the business
   date is `session.today` and the zone `session.timeZone` (dispatch reads the
   setting once per call and fills both, by the service's clock); date math is
   `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`, `addMonths` and

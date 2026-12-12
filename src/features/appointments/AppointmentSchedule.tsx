@@ -19,11 +19,11 @@ import {
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { EmptyState } from "@/components/ui/state";
-import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeSlotMinutes, type ScheduleInteractionMode } from "./appointment-scheduling";
-import { DAY_HEADING, DAY_MONTH, RECORD_DATE, WEEKDAY_DAY, addLocalDays, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { DAY_HEADING, DAY_MONTH, RECORD_DATE, WEEKDAY_DAY, addLocalDays, businessNow, formatDate, startOfLocalDay, startOfLocalWeek, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
 import type { LocationRecord } from "@/features/locations/locations-storage";
@@ -328,6 +328,8 @@ function ScheduleGrid({
   onCreateClosure: (start: Date, end: Date, personnelId: string) => void;
 }) {
   const language = useLanguage();
+  // Appointment times are the business's wall-clock times: so is "now" here.
+  const { timeZone } = useBusiness();
   const [dragState, setDragState] = useState<ScheduleDragState | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [quickCreateTarget, setQuickCreateTarget] =
@@ -533,7 +535,7 @@ function ScheduleGrid({
       0,
       0,
     );
-    if (!reason && start.getTime() < Date.now() - PAST_GRACE_MS) reason = "past";
+    if (!reason && start.getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) reason = "past";
     const bufferMinutes = Math.max(0, bookingPolicy.bufferMinutes);
     if (
       !reason &&
@@ -801,7 +803,7 @@ function ScheduleGrid({
       0,
       0,
     );
-    if (start.getTime() < Date.now() - PAST_GRACE_MS) {
+    if (start.getTime() < businessNow(timeZone).getTime() - PAST_GRACE_MS) {
       setQuickCreateTarget(null);
       return;
     }
@@ -824,7 +826,7 @@ function ScheduleGrid({
     );
   }
 
-  const today = new Date();
+  const today = businessNow(timeZone);
   const nowMinute = minutesOfDay(today);
   // In the week view the columns are days: today's is marked.
   const showsSeveralDays = columns.some((column) => !isSameDay(column.date, columns[0].date));
@@ -1250,7 +1252,8 @@ export function AppointmentSchedule({
   // The schedule's last state on this computer; each field is checked against what it offers.
   const preferences = useMemo(() => getPreference("appointmentSchedule"), []);
   const [view, setView] = useState<ScheduleView>(isScheduleView(preferences.view) ? preferences.view : "day");
-  const [date, setDate] = useState(() => startOfLocalDay(new Date()));
+  const { timeZone } = useBusiness();
+  const [date, setDate] = useState(() => startOfLocalDay(businessNow(timeZone)));
   const [locationId, setLocationId] = useState(preferences.locationId ?? "all");
   const visiblePersonnel = useMemo(
     () =>

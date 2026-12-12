@@ -5,7 +5,7 @@ import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 
 import { desktop } from "@/lib/desktop";
 import { currentLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
-import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate } from "@/shared/business-dates";
+import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate, wallClockInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { COUNTRY_PRESETS } from "@/shared/country-presets";
 import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
@@ -270,6 +270,18 @@ export function businessDate(value: Date | string | number, timeZone: string): s
 
 /** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
 export const businessToday = (timeZone: string): string => businessDate(Date.now(), timeZone);
+
+/**
+ * Now on the business's clock, as a local Date whose getters read the
+ * business's wall-clock time. Scheduling surfaces work in business wall-clock
+ * times (an appointment at 09:00 is 09:00 where the business is), so their
+ * "now" (the default start, the now line, refusing past slots) is this, never
+ * the computer's clock; `new Date()` stays for real instants.
+ */
+export function businessNow(timeZone: string): Date {
+  const { year, month, day, hour, minute, second } = wallClockInTimeZone(timeZone);
+  return new Date(year, month - 1, day, hour, minute, second);
+}
 
 /** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
 export const timeZoneNames = (): string[] =>

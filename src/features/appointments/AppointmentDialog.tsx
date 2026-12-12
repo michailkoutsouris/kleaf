@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
+import { businessNow, formatDuration, parseDateTimeValue, toDateTimeValue, toDateValue, useDisplayMemo } from "@/lib/formats";
 import { useSettings } from "@/context/BusinessContext";
 import { staffDisplay } from "@/features/personnel/personnel-ui";
 import { t, useLanguage } from "@/lib/i18n";
@@ -68,16 +68,16 @@ type Props = {
 };
 
 /** A new appointment starts at the next slot boundary of the schedule. */
-function defaultStart(schedule: ScheduleSettings): Date {
-  const next = new Date();
+function defaultStart(schedule: ScheduleSettings, timeZone: string): Date {
+  const next = businessNow(timeZone);
   const slot = normalizeSlotMinutes(schedule.slotMinutes);
   next.setMinutes(Math.ceil(next.getMinutes() / slot) * slot, 0, 0);
   return next;
 }
 
 /** A workshop visit is booked ahead: tomorrow at the business's opening time, with no end until one is set. */
-function workshopStart(schedule: ScheduleSettings): Date {
-  const tomorrow = new Date();
+function workshopStart(schedule: ScheduleSettings, timeZone: string): Date {
+  const tomorrow = businessNow(timeZone);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const opens = toMin(businessDayHours(schedule, toDateValue(tomorrow)).from);
   tomorrow.setHours(Math.floor(opens / 60), opens % 60, 0, 0);
@@ -160,7 +160,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   useFormFill(open, [appointment?.publicId, initial?.start], () => {
     const newWorkshopVisit = workshop && !appointment && !initial?.start;
     const start =
-      parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart(readScheduleSettings({ data: settings })) : defaultStart(readScheduleSettings({ data: settings })));
+      parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart(readScheduleSettings({ data: settings }), business.timeZone) : defaultStart(readScheduleSettings({ data: settings }), business.timeZone));
     const duration = appointment?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;
     setCustomerId(appointment?.customerId ?? "");
     setVehicleId(appointment?.vehicleId ?? "");

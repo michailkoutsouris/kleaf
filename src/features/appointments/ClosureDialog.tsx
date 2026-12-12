@@ -18,7 +18,7 @@ import { FloppyDiskIcon, TrashIcon, UsersThreeIcon } from "@/components/ui/phosp
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
+import { businessToday, formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import {
   deleteStaffAvailability,
@@ -31,7 +31,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { normalizeRecurrence } from "@/shared/recurrence";
 import { businessDayHours, readScheduleSettings, type StaffAvailability } from "@/shared/schedule";
-import { useSettings } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
@@ -59,6 +59,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
   const form = useFormErrors<ErrorKey>();
   const { fields, errors } = form;
   const { data: settings } = useSettings();
+  const { timeZone } = useBusiness();
   const language = useLanguage();
   /** The picked staff ids, or [EVERYONE]. */
   const [staffIds, setStaffIds] = useState<string[]>([]);
@@ -80,12 +81,13 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
     const start = initial?.start;
     const end = initial?.end ?? start;
     // A new entry starts as the business's hours that day.
-    const open = businessDayHours(readScheduleSettings({ data: settings }), start ? toDateValue(start) : toDateValue(new Date()));
+    const today = businessToday(timeZone);
+    const open = businessDayHours(readScheduleSettings({ data: settings }), start ? toDateValue(start) : today);
     setStaffIds(closure ? (closure.everyone ? [EVERYONE] : closure.personnelIds) : initial?.personnelId ? [initial.personnelId] : []);
     setKind(closure?.kind ?? "off");
     setAllDay(closure?.allDay ?? false);
-    setStartDate(closure?.startDate ?? (start ? toDateValue(start) : toDateValue(new Date())));
-    setEndDate(closure?.endDate ?? (end ? toDateValue(end) : toDateValue(new Date())));
+    setStartDate(closure?.startDate ?? (start ? toDateValue(start) : today));
+    setEndDate(closure?.endDate ?? (end ? toDateValue(end) : today));
     setStartTime(closure ? closure.startTime ?? "" : start ? timeOf(start) : open.from);
     setEndTime(closure ? closure.endTime ?? "" : end ? timeOf(end) : open.to);
     setRecurrence(closure?.recurrence ?? null);

@@ -215,3 +215,20 @@ describe("afterBusinessToday", () => {
     expect(afterBusinessToday("America/New_York")(new Date(2026, 3, 1))).toBe(true);
   });
 });
+
+describe("businessNow", () => {
+  it("reads the business's wall clock, whatever the computer's zone", async () => {
+    const { businessNow } = await formatsOn("en-GB");
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T23:30:00Z"));
+    try {
+      // Half past one the next morning in Athens (UTC+2), half past six the evening before in New York.
+      const athens = businessNow("Europe/Athens");
+      expect([athens.getDate(), athens.getHours(), athens.getMinutes()]).toEqual([13, 1, 30]);
+      const newYork = businessNow("America/New_York");
+      expect([newYork.getDate(), newYork.getHours(), newYork.getMinutes()]).toEqual([12, 18, 30]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
