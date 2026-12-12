@@ -120,7 +120,7 @@ export function StaffAppointmentTopicsSection({
         onToggle={togglePerson}
         summary={(person) => {
           const count = person.bookableServiceIds?.length ? person.bookableServiceIds.length : availableTopics.length;
-          return count === 1 ? t("1 topic") : t("{{count}} topics", { count });
+          return t("{{count}} topics", { count });
         }}
         editor={() => (
           <>

@@ -24,8 +24,8 @@ await Promise.all(others.map((options) => build(options)));
 
 // The main process shows a few dozen of the window's strings, so its bundle
 // carries only those keys: the ones that appear as a string in the main
-// process or in the service whose replies it shows. A first build with an
-// empty table finds them.
+// process or in the service whose replies it shows, with their plural forms
+// ("<key>|one"). A first build with an empty table finds them.
 const TRANSLATIONS = /src[\\/]lib[\\/]translations[\\/]index\.ts$/;
 const withTable = (table) => ({
   name: "main-translations",
@@ -39,7 +39,7 @@ const [probe, full] = await Promise.all([
 const shown = new Set([...stringsIn(probe.outputFiles[0].text), ...stringsIn(await readFile(others.at(-1).outfile, "utf8"))]);
 const { translationTable } = await import(`data:text/javascript;base64,${Buffer.from(full.outputFiles[0].text).toString("base64")}`);
 const mainTable = Object.fromEntries(
-  Object.entries(translationTable).map(([language, texts]) => [language, Object.fromEntries(Object.entries(texts).filter(([key]) => shown.has(key)))]),
+  Object.entries(translationTable).map(([language, texts]) => [language, Object.fromEntries(Object.entries(texts).filter(([key]) => shown.has(key.replace(/\|\w+$/, ""))))]),
 );
 await build({ ...main, plugins: [withTable(mainTable)] });
 

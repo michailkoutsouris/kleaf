@@ -52,10 +52,7 @@ export const ACTION_LABELS = { create: "Created", update: "Updated", delete: "De
 
 /** An agent's changes as one notice: a title, and the first three changes as History words them. */
 export function agentActivityText({ agent, changes }: AgentActivity, t: Translate) {
-  const title =
-    changes.length === 1
-      ? t("{{name}} made a change", { name: agent })
-      : t("{{name}} made {{count}} changes", { name: agent, count: changes.length });
+  const title = t("{{name}} made {{count}} changes", { name: agent, count: changes.length });
   const lines = changes
     .slice(0, 3)
     .map((change) =>

@@ -80,9 +80,7 @@ const DeleteConfirmDialog = ({
 
   // The label says what the button will do; while it checks or deletes, only its icon turns into the spinner.
   const actionLabel = hasCascade
-    ? cascadeTotal === 1
-      ? t("Hold to delete + 1 dependent")
-      : t("Hold to delete + {{count}} dependents", { count: cascadeTotal })
+    ? t("Hold to delete + {{count}} dependents", { count: cascadeTotal })
     : holdLabel ?? t("Hold to delete");
 
   return (

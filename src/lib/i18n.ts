@@ -1,6 +1,5 @@
-import { useSyncExternalStore } from "react";
-
 import { translate, type Language, type TranslationParams } from "../shared/i18n-core";
+import { formatNumber } from "./formats";
 import { currentLanguage, setPreference, subscribePreference } from "./preferences";
 
 import { translationTable } from "./translations";
@@ -19,21 +18,17 @@ export const setLanguage = (language: Language): void => {
 /** Calls `onChange` after each language switch; returns the unsubscribe function. */
 export const subscribeLanguage = (onChange: () => void): (() => void) => subscribePreference("language", onChange);
 
-/**
- * The interface language, re-rendering the caller when it switches. App
- * re-renders the tree on a switch; a memoised component or a `useMemo` that
- * holds translated text takes this value too (as a dependency), or it keeps
- * the old language's words.
- */
-export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguage, getLanguage);
+export { useLanguage } from "./preferences";
 
 /**
  * `key` (the English source text) in `language`, the interface language by
  * default, with each `{{name}}` slot filled from `params`. A key with no
- * entry shows as written.
+ * entry shows as written. A numeric `count` picks the plural form and is
+ * written in the format locale, so a counted text is one call:
+ * `t("{{count}} items", { count })`, never a `count === 1` branch.
  */
 export const t = (key: string, params?: TranslationParams, language: Language = currentLanguage()): string =>
-  translate(translationTable, language, key, params);
+  translate(translationTable, language, key, params, (count) => formatNumber(count));
 
 /**
  * A label and its value ("Stock: 4") worded the language's way (French puts a

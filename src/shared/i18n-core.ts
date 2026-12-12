@@ -44,10 +44,27 @@ export type Translate = (key: string, params?: TranslationParams) => string;
 export const interpolate = (text: string, params?: TranslationParams): string =>
   params ? text.replace(/\{\{(\w+)\}\}/g, (slot, name: string) => (name in params ? String(params[name]) : slot)) : text;
 
-/** `key`'s text in `language` with its slots filled; the English key itself where there is none. */
+const pluralRules = new Map<Language, Intl.PluralRules>();
+
+/**
+ * `key`'s text in `language` with its slots filled; the English key itself
+ * where there is none. A numeric `count` picks the language's plural form: the
+ * table files the form other than "other" under "<key>|<form>" ("{{count}}
+ * items|one": "{{count}} item"), and a form it lacks reads as the key's own
+ * text. `formatCount` writes the count; the window formats it in the format locale.
+ */
 export const translate = (
   table: Partial<TranslationTable>,
   language: Language,
   key: string,
   params?: TranslationParams,
-): string => interpolate(table[language]?.[key] || key, params);
+  formatCount: (count: number) => string = String,
+): string => {
+  const texts = table[language];
+  const count = params?.count;
+  if (typeof count !== "number") return interpolate(texts?.[key] || key, params);
+  let rules = pluralRules.get(language);
+  if (!rules) pluralRules.set(language, (rules = new Intl.PluralRules(language)));
+  const text = texts?.[`${key}|${rules.select(count)}`] || texts?.[key] || key;
+  return interpolate(text, { ...params, count: formatCount(count) });
+};

@@ -76,6 +76,16 @@ export function currentLanguage(): Language {
   return language.value;
 }
 
+const subscribeLanguage = (onChange: () => void) => subscribePreference("language", onChange);
+
+/**
+ * The interface language, re-rendering the caller when it switches. App
+ * re-renders the tree on a switch; a memoised component or a `useMemo` that
+ * holds translated text takes this value too (as a dependency), or it keeps
+ * the old language's words.
+ */
+export const useLanguage = (): Language => useSyncExternalStore(subscribeLanguage, currentLanguage);
+
 const darkScheme = typeof window === "undefined" || !window.matchMedia ? undefined : window.matchMedia("(prefers-color-scheme: dark)");
 
 /** The themes in the order the controls offer them, with their (untranslated) labels. */

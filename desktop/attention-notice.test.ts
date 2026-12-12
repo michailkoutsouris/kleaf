@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { attentionText, createAttentionNotice } from "./attention-notice";
-import { interpolate, type Translate } from "../src/shared/i18n-core";
+import type { Translate } from "../src/shared/i18n-core";
 import { message } from "./messages";
 
 describe("the attention notice", () => {
@@ -40,7 +40,7 @@ describe("the attention notice", () => {
   });
 
   it("says how many items need attention", () => {
-    const english: Translate = (key, params) => interpolate(key, params);
+    const english: Translate = (key, params) => message("en", key, params);
     expect(attentionText(1, english)).toBe("1 item needs attention");
     expect(attentionText(4, english)).toBe("4 items need attention");
     expect(attentionText(4, (key, params) => message("el", key, params))).toBe("4 εγγραφές χρειάζονται προσοχή");

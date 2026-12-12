@@ -6,8 +6,7 @@ import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 import presetFile from "../../data/country-presets.json";
 
 import { desktop } from "@/lib/desktop";
-import { getLanguage, useLanguage } from "@/lib/i18n";
-import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
+import { currentLanguage as getLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
 import { dateInTimeZone } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";

@@ -56,7 +56,7 @@ interface RegisterClosuresTableProps {
   instanceRef?: Ref<Table<ClosureRow>>;
 }
 
-const warningCount = (count: number) => (count === 1 ? t("1 warning") : t("{{count}} warnings", { count }));
+const warningCount = (count: number) => t("{{count}} warnings", { count });
 
 
 const getExpectedCardBankSales = (

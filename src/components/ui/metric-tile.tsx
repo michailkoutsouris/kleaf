@@ -242,7 +242,7 @@ const MetricTile = (props: MetricTileProps) => {
                   ))}
                   {items.length > shown!.length ? (
                     <li className="text-muted-foreground">
-                      {t("{{count}} more", { count: numberFormat().format(items.length - shown!.length) })}
+                      {t("{{count}} more", { count: items.length - shown!.length })}
                     </li>
                   ) : null}
                 </ul>

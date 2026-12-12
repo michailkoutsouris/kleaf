@@ -1,7 +1,7 @@
 // The desktop shell's preload API in the window, present only when the app
 // runs in the Electron window; the dev web build has none. Its calls, events
 // and types are declared once in src/shared/desktop-contract.ts.
-import { getLanguage, subscribeLanguage } from "@/lib/i18n";
+import { currentLanguage, subscribePreference } from "@/lib/preferences";
 import { DESKTOP_GLOBAL, type KleafDesktop } from "@/shared/desktop-contract";
 
 // The preload builds this object from the same contract (desktop/preload.ts).
@@ -9,8 +9,8 @@ export const desktop = (globalThis as Record<string, unknown>)[DESKTOP_GLOBAL] a
 
 // The shell's own dialogs, menu and notifications follow the interface language (desktop/messages.ts).
 if (desktop) {
-  desktop.setLanguage(getLanguage());
-  subscribeLanguage(() => desktop.setLanguage(getLanguage()));
+  desktop.setLanguage(currentLanguage());
+  subscribePreference("language", () => desktop.setLanguage(currentLanguage()));
 }
 
 const RESTORE_EVENT = "kleaf:show-restore";

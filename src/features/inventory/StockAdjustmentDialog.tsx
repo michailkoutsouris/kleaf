@@ -15,7 +15,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { STOCK_MOVEMENT_TYPE, itemTitle } from "./inventory-ui";
-import { formatNumber } from "@/lib/formats";
 import { createStockMovement, type InventoryItem } from "./inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -198,7 +197,7 @@ const StockAdjustmentDialog = ({
                       {(item.reservedStock ?? 0) > 0 ? (
                         <span className="font-body text-xs font-normal text-muted-foreground">
                           {" "}
-                          ({t("{{count}} reserved", { count: formatNumber(item.reservedStock) })})
+                          ({t("{{count}} reserved", { count: item.reservedStock })})
                         </span>
                       ) : null}
                     </>

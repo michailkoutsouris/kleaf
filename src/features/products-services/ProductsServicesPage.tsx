@@ -235,12 +235,8 @@ const ProductsServicesPage = () => {
     const bundle = item.compositionType === "bundle";
     return [
       item.isMadeInHouse ? t("Made in house") : null,
-      suppliers === 1 ? t("1 supplier") : suppliers > 1 ? t("{{count}} suppliers", { count: suppliers }) : null,
-      components === 1
-        ? t(bundle ? "1 bundle item" : "1 component")
-        : components > 1
-          ? t(bundle ? "{{count}} bundle items" : "{{count}} components", { count: components })
-          : null,
+      suppliers > 0 ? t("{{count}} suppliers", { count: suppliers }) : null,
+      components > 0 ? t(bundle ? "{{count}} bundle items" : "{{count}} components", { count: components }) : null,
     ].filter((label): label is string => Boolean(label));
   };
 

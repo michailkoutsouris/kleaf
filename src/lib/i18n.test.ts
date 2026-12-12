@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { formatNumber } from "@/lib/formats";
 import { getLanguage, LANGUAGE_CODES, setLanguage, subscribeLanguage, t, type Language } from "@/lib/i18n";
 import { interpolate } from "@/shared/i18n-core";
 import { preferenceKey } from "@/shared/preferences";
@@ -28,6 +29,20 @@ describe("t", () => {
     expect(interpolate("{{name}} made {{count}} changes", { name: "Claude", count: 2 })).toBe("Claude made 2 changes");
     // A slot with no value stays visible rather than vanishing.
     expect(interpolate("Step {{step}} of {{total}}", { step: 1 })).toBe("Step 1 of {{total}}");
+  });
+
+  // Each language's own plural rule picks the form; the count is written once, in the format locale.
+  it("picks the plural form a numeric count needs", () => {
+    expect(t("{{count}} items", { count: 1 }, "en")).toBe("1 item");
+    expect(t("{{count}} items", { count: 0 }, "en")).toBe("0 items");
+    expect(t("{{count}} items", { count: 1 }, "el")).toBe("1 είδος");
+    expect(t("{{count}} items", { count: 2 }, "el")).toBe("2 είδη");
+    // French reads 0 as singular.
+    expect(t("{{count}} items", { count: 0 }, "fr")).toBe("0 article");
+    expect(t("{{name}} made {{count}} changes", { name: "Claude", count: 1 }, "en")).toBe("Claude made a change");
+    expect(t("{{count}} items", { count: 1200 }, "en")).toBe(`${formatNumber(1200)} items`);
+    // A count already written as text keeps the key's own form.
+    expect(t("{{count}} items", { count: "1" }, "en")).toBe("1 items");
   });
 });
 
@@ -87,16 +102,22 @@ describe("translation files", () => {
 
   it.each(OTHER_LANGUAGES)("keep every English {{slot}} in %s", (language) => {
     const table = translationTable[language];
-    expect(Object.keys(english).filter((key) => key in table && slotsOf(table[key]) !== slotsOf(key))).toEqual([]);
+    expect(Object.keys(english).filter((key) => key in table && slotsOf(table[key]) !== slotsOf(english[key]))).toEqual([]);
+  });
+
+  // A plural form ("<key>|one") belongs to a key that exists.
+  it("file each plural form under an existing key", () => {
+    expect(Object.keys(english).filter((key) => /\|\w+$/.test(key) && !(key.replace(/\|\w+$/, "") in english))).toEqual([]);
   });
 
   it("use only {{name}} slots", () => {
     expect(Object.keys(english).filter((key) => /(?<!\{)\{\w+\}(?!\})/.test(key))).toEqual([]);
   });
 
-  // English is the source text: its file only says which keys exist.
+  // English is the source text: its file only says which keys exist, and the
+  // English plural forms ("<key>|one").
   it("give each English key its own text", () => {
-    expect(Object.entries(english).filter(([key, text]) => key !== text)).toEqual([]);
+    expect(Object.entries(english).filter(([key, text]) => key !== text && !/\|\w+$/.test(key))).toEqual([]);
   });
 
   // One key per term: two keys that differ only in case, a trailing period,
@@ -116,7 +137,7 @@ describe("translation files", () => {
     expect(Object.keys(english).filter((key) => key.includes("...") || /^https?:|^[a-z]+_[a-z_]+$/.test(key))).toEqual([]);
   });
 
-  // "warning(s)" reads badly in every language; a count gets a "1 …" key and a "{{count}} …s" key.
+  // "warning(s)" reads badly in every language; a counted text gets plural forms (see t).
   it("hold no (s) plurals", () => {
     expect(Object.keys(english).filter((key) => key.includes("(s)"))).toEqual([]);
   });
@@ -202,7 +223,7 @@ describe("translation keys", () => {
   });
 
   it("are all used by the code", () => {
-    expect(Object.keys(english).filter((key) => !shown.has(key))).toEqual([]);
+    expect(Object.keys(english).filter((key) => !shown.has(key.replace(/\|\w+$/, "")))).toEqual([]);
   });
 });
 

@@ -202,7 +202,7 @@ const VehicleDetailPage = () => {
             <MetricTile
               title={t("Appointments")}
               value={linkedAppointments.length}
-              hint={t("Upcoming: {{count}}", { count: formatNumber(upcomingAppointments) })}
+              hint={t("Upcoming: {{count}}", { count: upcomingAppointments })}
               chart={<DotGrid filled={upcomingAppointments} total={linkedAppointments.length} />}
               icon={CalendarIcon}
             />

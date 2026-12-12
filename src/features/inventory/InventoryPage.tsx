@@ -222,7 +222,7 @@ const InventoryPage = () => {
         toast({
           title: t("Draft purchase orders created"),
           description: [
-            result.ordersCreated === 1 ? t("1 draft") : t("{{count}} drafts", { count: result.ordersCreated }),
+            t("{{count}} drafts", { count: result.ordersCreated }),
             result.skipped.length > 0 ? t("{{count}} skipped (no supplier)", { count: result.skipped.length }) : null,
           ]
             .filter(Boolean)

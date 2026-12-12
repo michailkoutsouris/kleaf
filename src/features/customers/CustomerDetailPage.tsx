@@ -22,7 +22,7 @@ import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header"
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatDate, formatNumber, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
+import { formatDate, formatTimeAgo, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { updateCustomerAvatar } from "./customers-storage";
 import { DataTableContactLink } from "@/components/ui/data-table-content";
@@ -181,7 +181,7 @@ const CustomerDetailPage = () => {
               <MetricTile
                 title={t("Avg. Purchase")}
                 value={formatAmount(customer.averagePurchaseValue)}
-                hint={sales.length === 1 ? t("1 purchase") : t("{{count}} purchases", { count: formatNumber(sales.length) })}
+                hint={t("{{count}} purchases", { count: sales.length })}
                 icon={SparkleIcon}
                 onSelect={() => setHistoryOpen(true)}
               />
