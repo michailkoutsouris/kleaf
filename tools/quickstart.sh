@@ -6,15 +6,26 @@
 # once the app has stayed up for $APP_SECONDS seconds (it fails if the app
 # exits earlier).
 # Usage: tools/quickstart.sh   (on Linux CI, under xvfb-run)
+#        tools/quickstart.sh --steps   prints the commands it would run
 set -eu
 
 repo=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+
+# The commands between the quickstart markers, one a line, comments dropped.
+quickstart_steps() {
+  awk '/<!-- quickstart -->/ { inside = 1; next } /<!-- \/quickstart -->/ { inside = 0 } inside && !/^```/' \
+    "$repo/CONTRIBUTING.md" | sed 's/[[:space:]]*#.*$//' | grep -v '^[[:space:]]*$' || true
+}
+
+if [ "${1:-}" = "--steps" ]; then
+  quickstart_steps
+  exit 0
+fi
+
 work=$(mktemp -d)
 APP_SECONDS=${APP_SECONDS:-20}
 steps="$work/steps"
-
-awk '/<!-- quickstart -->/ { inside = 1; next } /<!-- \/quickstart -->/ { inside = 0 } inside && !/^```/' \
-  "$repo/CONTRIBUTING.md" | sed 's/[[:space:]]*#.*$//' | grep -v '^[[:space:]]*$' > "$steps"
+quickstart_steps > "$steps"
 [ -s "$steps" ] || { echo "No quickstart block in CONTRIBUTING.md" >&2; exit 1; }
 
 kill_tree() {

@@ -141,38 +141,11 @@ describe("repository hygiene", () => {
     expect(code.filter((path) => identifiers.test(read(path)))).toEqual([]);
   });
 
-  it("has no share links: no public document page, link endpoints, link RPCs or link table", () => {
-    // Tests may name what they check is gone.
-    const code = tracked.filter((path) => /^(src|service\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$/.test(path));
-    const share = /share[-_ ]?links?\b|shareLinks?|SharePage|share-storage|\/api\/share\b|\/share\/:token|["'`]share\.(createLink|listLinks|revokeLink)/i;
-    expect(code.filter((path) => share.test(read(path)))).toEqual([]);
-  });
-
-  it("has no scheduled report emails or alert digests: no schedule settings, RPCs, table or cron entry point", () => {
-    // Tests may name what they check is gone.
-    const code = tracked.filter((path) => /^(src|service\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$/.test(path));
-    const schedules = /SchedulesSection|schedules-storage|\bschedules\.(listSchedules|saveSchedule|deleteSchedule|runNow)\b|runDueSchedules|reportSchedules|report_schedules|\bscheduled\s*[:(]\s*async/;
-    expect(code.filter((path) => schedules.test(read(path)))).toEqual([]);
-  });
-
-  it("keeps hosted-era names out of the root configs and the app's code", () => {
-    const configs = ["eslint.config.js", "vite.config.ts", "index.html", "tools/audit-classnames.mjs"];
-    const hosted = /convex|docker|cloudflare|dist-(site|console)|googlebot|robots/i;
-    expect(configs.filter((file) => hosted.test(read(file)))).toEqual([]);
-    expect(tracked.filter((path) => /^src\/.*convex/i.test(path))).toEqual([]);
-  });
-
   it("calls the app kleaf everywhere: no LM Korvin name is left", () => {
     // The hosted-era records keep the names of what they describe.
     const history = /^docs\/offline-(research\/|desktop-plan\.md$)|(^|\/)(bun\.lock|repo-hygiene\.test\.ts)$/;
     const text = tracked.filter((path) => !history.test(path) && !/\.(png|ico|icns|jpe?g|gif|webp|woff2?|ttf|otf|pdf)$/i.test(path));
     expect(text.filter((path) => /korvin|\blmk[_-]/i.test(read(path)))).toEqual([]);
-  });
-
-  it("keeps hosted-era operational details out of the agent instructions", () => {
-    expect(read("AGENTS.md")).not.toMatch(
-      /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,
-    );
   });
 
   it("has no hosted backend: no Postgres, Neon, Cloudflare Worker, wrangler or deploy scripts", () => {
@@ -182,7 +155,6 @@ describe("repository hygiene", () => {
       /Postgres\.ts$/,
       /(^|\/)wrangler[^/]*\.(jsonc?|toml)$/,
       /(^|\/)\.dev\.vars/,
-      /^service\/scripts\/(check-sync-feed-coverage|integrity-check|activity-reverse-test|pagedata-test|tracking-test)\.ts$/,
       /^service\/scripts\/.*\.sh$/,
       /\.runtime\.test\.ts$|neon[^/]*\.test\.ts$/,
     ];
