@@ -86,7 +86,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     : chargedDays({ ...existing, actualReturnAt: a.actualReturnAt }) * (existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
-  const salePublicId = await recordSale(db, {
+  const salePublicId = await recordSale({ db, session, args }, {
     customerId: customer.publicId, saleDate: returnDate, amount: gross, currency: existing.currency,
     paymentMethod: a.paymentMethod, source: { type: "rental_agreement", id: existing.publicId },
     lines: [{ quantity: 1, unitPrice: roundMoney(amount), discountAmount: 0, lineTotal: gross, ...line, name: vehicleHeadline(vehicle) || null, notes: existing.publicId }],

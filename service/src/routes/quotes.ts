@@ -298,7 +298,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
           taxGroupId: item.taxGroupId ?? undefined,
           notes: item.notes ?? undefined,
         })),
-      }, { type: "quote", id: quote.publicId });
+      }, { source: { type: "quote", id: quote.publicId }, currency: quote.currency });
 
       const saved = await updateVersioned(tx, quotes, quote, expectedVersion, {
         status: "accepted", acceptedSaleId: salePublicId, issuerSnapshot: await issuerFor(tx, quote, "accepted"),

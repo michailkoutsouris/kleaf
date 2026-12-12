@@ -218,10 +218,10 @@ async function consumePartStock(db: Db, args: {
 export const repairLineUnit = (item: Pick<RepairOrderItem, "lineType">): UnitCode => (item.lineType === "labor" ? "hour" : DEFAULT_UNIT);
 
 /** The customer sale an invoiced repair order records: one line per order line with its taxes, the order's total as the amount. */
-async function insertRepairOrderSale(db: Db, a: {
+async function insertRepairOrderSale(ctx: HistoryCtx, a: {
   ro: RepairOrder; customerId: string; saleDate: string; paymentMethod: PaymentMethod; items: RepairOrderItem[];
 }) {
-  return recordSale(db, {
+  return recordSale(ctx, {
     customerId: a.customerId, saleDate: a.saleDate, amount: a.ro.totalAmount ?? 0, currency: a.ro.currency,
     paymentMethod: a.paymentMethod, source: { type: "repair_order", id: a.ro.publicId },
     lines: a.items.map((item) => ({
@@ -260,7 +260,7 @@ export async function invoiceRepairOrder(ctx: HistoryCtx, a: {
   } else if (ro.status !== "completed" && ro.status !== "invoiced") {
     throw new HttpError(409, "Only an open or completed repair order can be invoiced");
   }
-  const customerSaleId = await insertRepairOrderSale(db, a);
+  const customerSaleId = await insertRepairOrderSale(ctx, a);
   const invoiced = await updateVersioned(db, repairOrders, ro, undefined, { status: "invoiced", closedAt: ro.closedAt ?? a.saleDate, customerSaleId });
   await followOrderCheckIn(db, invoiced);
   await logEntityActivity(ctx, { action: "update", entityType: "repair_order", before: ro, after: invoiced });

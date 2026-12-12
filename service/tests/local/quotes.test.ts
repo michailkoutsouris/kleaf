@@ -33,6 +33,22 @@ async function quotesFile(setup?: { country: string }) {
   return { ...file, customer, consulting };
 }
 
+describe("a quote's sale", () => {
+  it("keeps the quote's currency, and the sale is in History like a sale saved by hand", async () => {
+    const { service, path, customer, consulting } = await quotesFile();
+    const quote = await mutate(service, "quotes.upsertQuote", {
+      customerId: customer.publicId,
+      currency: "USD",
+      items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 100 }],
+    });
+    const { saleId } = await mutate(service, "quotes.convertToSale", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id) });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ id: saleId, currency: "USD" });
+    const db = await inspect(path);
+    expect(db.all("SELECT entity_id FROM activity_log WHERE entity_type = 'customer_sale' AND action = 'create'")).toEqual([{ entity_id: saleId }]);
+  });
+});
+
 describe("a quoted catalog item", () => {
   it("cannot be deleted while a quote not yet accepted lists it", async () => {
     const { service, customer, consulting } = await quotesFile();

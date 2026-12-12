@@ -585,8 +585,11 @@ later browser view are thin adapters over it. Its interface is
   item, a transfer's new destination, an imported item), without saving the
   item again.
 - Cross-module writes go through the owning module's exported domain
-  function, never its handler table: `createSale` / `recordSale`
-  (customerSales), `createRepairOrder` (repairOrders: the order form and an
+  function, never its handler table: `createSale` (catalog lines: the
+  window, a quote, with its source and currency) / `recordSale` (a repair
+  order's, rental's or listing's taxed lines, paid) in customerSales, both
+  through its one insert (`insertSale`: currency, payment status, customer
+  totals and History), `createRepairOrder` (repairOrders: the order form and an
   appointment's conversion), `insertCustomer` with `customerFields`
   (customers: a save, an import row, a converted lead), `createPurchaseOrder`
   (purchaseOrders: the order form, replenishment drafts and a posted

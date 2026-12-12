@@ -176,6 +176,15 @@ describe("repair orders on the business file", () => {
     expect(count("customer_sales")).toBe(1);
   });
 
+  it("its invoice records a paid sale in the order's currency, listed in History like any sale", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [{ lineType: "labor", description: "Work", quantity: 1, unitPrice: 50 }] });
+    await mutate(service, "invoices.createRepairOrderInvoice", { id: order.id, paymentMethod: "cash" });
+    const [sale] = await call(service, "customerSales.listCustomerSales");
+    expect(sale).toMatchObject({ sourceType: "repair_order", sourceId: order.id, paymentStatus: "paid", paidAmount: sale.amount, currency: order.currency });
+    expect(db.all("SELECT entity_id FROM activity_log WHERE entity_type = 'customer_sale' AND action = 'create'")).toEqual([{ entity_id: sale.id }]);
+  });
+
   it("invoicing an open order completes it on the way: the vehicle leaves the check-in log", async () => {
     const { service, db, customerId, vehicleId } = await workshop();
     await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });

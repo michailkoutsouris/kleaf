@@ -33,7 +33,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, t
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { DEFAULT_SALE_PAYMENT_STATUS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
-import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
+import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
 type Product = typeof productsServices.$inferSelect;
@@ -76,34 +76,82 @@ export interface SaleSource { type: SaleSourceType; id: string }
 
 type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "createdAt" | "customerSaleId" | "version" | "updatedAt" | "deletedAt">;
 
+/** A new sale's header, as every path that makes one gives it. */
+type NewSale = {
+  publicId: string;
+  customer: Customer | null;
+  saleDate: string;
+  amount: number;
+  /** Its source's currency; null takes the business currency. */
+  currency: string | null;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  paidAmount: number;
+  notes?: string;
+  source?: SaleSource;
+};
+
+/**
+ * The one customer-sale insert, inside the caller's transaction: the sale row
+ * (its source's currency or the business's, an explicit payment status), its
+ * lines (`writeLines`), the customer's purchases and visits, and its History
+ * entry. createSale (the window, a quote) and recordSale (a repair order,
+ * rental or listing) both run it.
+ */
+async function insertSale(ctx: HistoryCtx, sale: NewSale, writeLines: (salePublicId: string) => Promise<void>) {
+  const { db } = ctx;
+  const [row] = await db
+    .insert(customerSales)
+    .values({
+      publicId: sale.publicId,
+      customerId: sale.customer?.publicId,
+      saleDate: sale.saleDate,
+      amount: sale.amount,
+      currency: sale.currency ?? (await readSettings(db)).currency,
+      paymentMethod: sale.paymentMethod,
+      paymentStatus: sale.paymentStatus,
+      paidAmount: sale.paidAmount,
+      notes: sale.notes,
+      sourceType: sale.source?.type ?? null,
+      sourceId: sale.source?.id ?? null,
+      ...createStamp(Date.now()),
+    })
+    .returning();
+  await writeLines(sale.publicId);
+  applyCustomerDelta(db, sale.customer, sale.amount, 1, sale.saleDate);
+  await logEntityActivity(ctx, { action: "create", entityType: "customer_sale", before: null, after: await snapshot(db, row!) });
+}
+
 /**
  * Records the customer sale another record makes (an invoiced repair order, a
- * returned rental, a sold listing): the sale and its already-taxed lines, in
- * the caller's transaction. It counts in the customer's purchases and visits
- * as a sale saved here does, so deleting it later takes off what was added.
- * Takes no stock: the record took its own. The
- * sale keeps its source, not a note about it: the window words that. Returns
- * the sale's public id.
+ * returned rental, a sold listing), paid in full, with the record's
+ * already-taxed lines, through the one insert (insertSale). Takes no stock:
+ * the record took its own. The sale keeps its source, not a note about it:
+ * the window words that. Returns the sale's public id.
  */
-export async function recordSale(db: Db, sale: {
+export async function recordSale(ctx: HistoryCtx, sale: {
   customerId: string; saleDate: string; amount: number; currency: string | null; paymentMethod: PaymentMethod;
   source: SaleSource; lines: SaleLine[];
 }) {
-  const now = Date.now();
-  const salePublicId = allocatePublicId(db, "customerSales");
-  await db.insert(customerSales).values({
-    publicId: salePublicId, ...createStamp(now),
-    customerId: sale.customerId, saleDate: sale.saleDate, amount: sale.amount,
-    currency: sale.currency ?? (await readSettings(db)).currency,
-    paymentMethod: sale.paymentMethod, sourceType: sale.source.type, sourceId: sale.source.id,
-  });
-  for (const line of sale.lines) {
-    await db.insert(customerSaleItems).values({
-      ...line, publicId: allocatePublicId(db, "customerSaleItems"), ...createStamp(now), customerSaleId: salePublicId,
-    });
+  const { db } = ctx;
+  for (const [index, line] of sale.lines.entries()) {
+    if ((line.unitPrice ?? 0) < 0) throw new HttpError(400, "Line {{line}} needs a price of zero or more", { line: index + 1 });
   }
-  applyCustomerDelta(db, await findLive(db, customers, sale.customerId), sale.amount, 1, sale.saleDate);
-  return salePublicId;
+  const publicId = allocatePublicId(db, "customerSales");
+  const now = Date.now();
+  await insertSale(
+    ctx,
+    {
+      publicId, customer: await findLive(db, customers, sale.customerId), saleDate: sale.saleDate, amount: sale.amount,
+      currency: sale.currency, paymentMethod: sale.paymentMethod, paymentStatus: "paid", paidAmount: sale.amount, source: sale.source,
+    },
+    async (salePublicId) => {
+      for (const line of sale.lines) {
+        await db.insert(customerSaleItems).values({ ...line, publicId: allocatePublicId(db, "customerSaleItems"), ...createStamp(now), customerSaleId: salePublicId });
+      }
+    },
+  );
+  return publicId;
 }
 
 interface PreparedItem {
@@ -380,8 +428,12 @@ async function readSaleFields(tx: Db, args: Record<string, any>) {
   return { customer, fields };
 }
 
-/** Saves a new sale inside the caller's write transaction (quotes.convertToSale runs it in its own, with the quote as its source). */
-export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, source?: SaleSource) {
+/**
+ * Saves a new sale of catalog items inside the caller's write transaction
+ * (quotes.convertToSale runs it in its own, with the quote as its source and
+ * the quote's currency).
+ */
+export async function createSale(tx: Db, session: LocalSession, args: Record<string, any>, from?: { source: SaleSource; currency: string | null }) {
   const { customer, fields } = await readSaleFields(tx, args);
   const publicId = args.id
     ? normalizePublicId(String(args.id))
@@ -396,29 +448,14 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
     return { result: { success: true } };
   }
 
-  const now = Date.now();
-  const [sale] = await tx
-    .insert(customerSales)
-    .values({
-      publicId,
-      customerId: fields.customerId,
-      saleDate: fields.saleDate,
-      amount: fields.amount,
-      currency: (await readSettings(tx)).currency,
-      paymentMethod: fields.paymentMethod,
-      paymentStatus: fields.paymentStatus,
-      paidAmount: fields.paidAmount,
-      notes: fields.notes,
-      sourceType: source?.type ?? null,
-      sourceId: source?.id ?? null,
-      ...createStamp(now),
-    })
-    .returning();
-  await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), session.today);
-  applyCustomerDelta(tx, customer, fields.amount, 1, fields.saleDate);
-  await logEntityActivity(
+  await insertSale(
     { db: tx, session, args },
-    { action: "create", entityType: "customer_sale", before: null, after: await snapshot(tx, sale) },
+    {
+      publicId, customer, saleDate: fields.saleDate, amount: fields.amount, currency: from?.currency ?? null,
+      paymentMethod: fields.paymentMethod, paymentStatus: fields.paymentStatus, paidAmount: fields.paidAmount,
+      notes: fields.notes, source: from?.source,
+    },
+    async (salePublicId) => takeStock(tx, salePublicId, await createSaleItems(tx, salePublicId, fields.items), session.today),
   );
   return { result: { success: true } };
 }
