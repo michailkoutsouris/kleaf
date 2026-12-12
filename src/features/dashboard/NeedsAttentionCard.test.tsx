@@ -1,14 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { NeedsAttentionCard } from "./NeedsAttentionCard";
 import { setFormatOverride } from "@/lib/formats";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const reminders = [
+const reminders: RpcFixture<"reminders.listReminders">["reminders"] = [
   {
     id: "expiring_lot:LTN-SOON0001",
     category: "expiring_lot",
@@ -41,21 +41,10 @@ const reminders = [
   },
 ];
 
-// The local service: a business in pounds, and the reminders above.
-beforeEach(() =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(
-        url.endsWith("reminders.listReminders")
-          ? { reminders, counts: { total: reminders.length, warning: 1 } }
-          : url.endsWith("settings.getSettings")
-            ? { currency: "GBP" }
-            : [],
-      ),
-    ),
-  ),
-);
+// The local service: the reminders above.
+beforeEach(() => {
+  serveRpc({ "reminders.listReminders": { reminders, counts: { total: reminders.length, warning: 1 } } });
+});
 
 function Where() {
   const location = useLocation();
@@ -64,21 +53,19 @@ function Where() {
 
 /** The card, once its reminders have loaded. */
 async function renderCard() {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <Routes>
-          <Route path="/dashboard" element={<NeedsAttentionCard />} />
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter initialEntries={["/dashboard"]}>
+      <Routes>
+        <Route path="/dashboard" element={<NeedsAttentionCard />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+    { business: { currency: "GBP" } },
   );
   await screen.findByRole("button", { name: /Oil 5W30/ });
 }
 
 afterEach(() => {
-  queryClient.clear();
   setFormatOverride(null);
 });
 

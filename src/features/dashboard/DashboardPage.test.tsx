@@ -1,17 +1,18 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setFormatOverride } from "@/lib/formats";
-import { queryClient } from "@/lib/query-client";
-import { businessWrapper } from "@/test/business";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 import DashboardPage from "./DashboardPage";
+
+type PageData = RpcFixture<"pageData.getDashboardPageData">;
 
 // Two days of sales: the business's 30 November and its 1 December.
 const sale = (date: string, totalSales: number) => ({ id: date, date, totalSales });
 // The server counts the figures on the business day (service/src/routes/pageData.ts); the page shows them.
-const metrics = (overrides: Record<string, unknown> = {}) => ({
+const metrics = (overrides: PageData["metrics"] = {}): PageData["metrics"] => ({
   totalBills: 0,
   unpaidAmounts: [],
   todaySales: 45,
@@ -22,35 +23,26 @@ const metrics = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** The local service: a business in pounds, and the dashboard's bills and figures. */
-const serve = (pageMetrics: Record<string, unknown> = metrics(), bills: unknown[] = []) =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      if (url.endsWith("settings.getSettings")) return Response.json({ currency: "GBP" });
-      if (url.endsWith("pageData.getDashboardPageData")) {
-        return Response.json({ bills, sales: [sale("2026-11-30", 120), sale("2026-12-01", 45)], metrics: pageMetrics });
-      }
-      if (url.endsWith("reminders.listReminders")) return Response.json({ reminders: [], counts: { total: 0, warning: 0 } });
-      return Response.json([]);
-    }),
-  );
+/** The local service: the dashboard's bills and figures. */
+const serve = (pageMetrics = metrics(), bills: PageData["bills"] = []) =>
+  serveRpc({
+    "pageData.getDashboardPageData": { bills, sales: [sale("2026-11-30", 120), sale("2026-12-01", 45)], metrics: pageMetrics },
+    "reminders.listReminders": { reminders: [], counts: { total: 0, warning: 0 } },
+  });
 
+/** The dashboard of a business in pounds. */
 const renderDashboard = (timeZone?: string) =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <DashboardPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
-    { wrapper: businessWrapper({ timeZone, currency: "GBP" }) },
+  renderInApp(
+    <MemoryRouter>
+      <DashboardPage />
+    </MemoryRouter>,
+    { business: { timeZone, currency: "GBP" } },
   );
 
 /** A tile's figures: its link reads them out as its description. */
 const tile = (title: string) => screen.findByRole("link", { name: title });
 
 afterEach(() => {
-  queryClient.clear();
   setFormatOverride(null);
 });
 
@@ -86,12 +78,12 @@ describe("the dashboard's today", () => {
 });
 
 describe("the dashboard's outstanding payments", () => {
-  const bill = (id: string, amount: number, currency: string | null) => ({ id, supplierId: "SUP-1", amount, currency, paidAmount: 0, status: "unpaid", date: "2026-11-01" });
+  const bill = (id: string, amount: number, currency: string) => ({ id, supplierId: "SUP-1", amount, currency, paidAmount: 0, status: "unpaid" as const, date: "2026-11-01" });
 
   it("are one amount per currency, never added across currencies (SPE-19)", async () => {
     setFormatOverride("en-US");
     serve(metrics({ unpaidAmounts: [{ currency: "GBP", amount: 110 }, { currency: "EUR", amount: 40 }] }), [
-      bill("POR-1", 100, null),
+      bill("POR-1", 100, "GBP"),
       bill("POR-2", 40, "EUR"),
       bill("POR-3", 10, "GBP"),
     ]);
@@ -103,7 +95,7 @@ describe("the dashboard's outstanding payments", () => {
   });
 
   it("open the bills still owed, filtered to them", async () => {
-    serve(metrics({ unpaidAmounts: [{ currency: "GBP", amount: 10 }] }), [bill("POR-1", 10, null)]);
+    serve(metrics({ unpaidAmounts: [{ currency: "GBP", amount: 10 }] }), [bill("POR-1", 10, "GBP")]);
     renderDashboard();
     await expect(tile("Outstanding payments")).resolves.toHaveAttribute("href", "/operations/suppliers-orders?tab=expenses");
   });

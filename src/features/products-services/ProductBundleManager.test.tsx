@@ -1,48 +1,39 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import ProductBundleManager from "./ProductBundleManager";
 import type { StoreCatalogItem } from "./catalog-storage";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
-const CATALOG = [
+const CATALOG: RpcFixture<"catalog.listCatalogItems"> = [
   { id: "PSV-SOAP", customName: "Soap", itemType: "product", categoryLabel: "" },
   { id: "PSV-TOWEL", customName: "Towel", itemType: "product", categoryLabel: "" },
 ];
 
-/** The local service: it keeps the bundle's rows, which a save adds to or changes; every save is kept in `saves`. */
-let rows: Array<Record<string, unknown>> = [];
-let saves: Array<Record<string, unknown>> = [];
+/** The local service: it keeps the bundle's rows, which a save adds to or changes. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  rows = [{ id: "PBC-1", childProductId: "PSV-SOAP", childProductName: "Soap", childProductType: "product", quantityRequired: 2, notes: "Lavender" }];
-  saves = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "productBundles.listBundleComponents") return Response.json(rows);
-      if (rpc === "catalog.listCatalogItems") return Response.json(CATALOG);
-      if (rpc !== "productBundles.upsertBundleComponent") return Response.json(null);
-      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
-      saves.push(args);
-      const child = CATALOG.find((item) => item.id === args.childProductId)!;
-      const saved = { ...args, childProductName: child.customName, childProductType: child.itemType };
-      rows = [...rows.filter((row) => row.id !== args.id), saved];
-      return Response.json(saved);
-    }),
-  );
+  let rows: RpcFixture<"productBundles.listBundleComponents"> = [
+    { id: "PBC-1", childProductId: "PSV-SOAP", childProductName: "Soap", childProductType: "product", quantityRequired: 2, notes: "Lavender" },
+  ];
+  service = serveRpc({
+    "productBundles.listBundleComponents": () => rows,
+    "catalog.listCatalogItems": CATALOG,
+    "productBundles.upsertBundleComponent": ({ id, childProductId, quantityRequired, notes }) => {
+      const child = CATALOG.find((item) => item.id === childProductId)!;
+      const saved = { id: id ?? undefined, childProductId, quantityRequired: quantityRequired ?? undefined, notes: notes ?? undefined, childProductName: child.customName, childProductType: child.itemType };
+      rows = [...rows.filter((row) => row.id !== id), saved];
+      return saved;
+    },
+  });
 });
-afterEach(() => queryClient.clear());
+/** Every bundle save, without its clientMutationId. */
+const saves = () => service.sent("productBundles.upsertBundleComponent").map(({ clientMutationId: _, ...args }) => args);
 
 const product = { id: "PSV-KIT", customName: "Spa kit", itemType: "bundle" } as unknown as StoreCatalogItem;
-const renderManager = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ProductBundleManager product={product} />
-    </QueryClientProvider>,
-  );
+const renderManager = () => renderInApp(<ProductBundleManager product={product} />);
 
 describe("ProductBundleManager", () => {
   it("adds a picked item with a quantity of one, as components are added", async () => {
@@ -54,7 +45,7 @@ describe("ProductBundleManager", () => {
     await user.click(await screen.findByRole("option", { name: /Towel/ }));
 
     expect(await screen.findByRole("spinbutton", { name: "Quantity: Towel" })).toHaveValue(1);
-    expect(saves).toEqual([{ id: expect.stringMatching(/^PBC-/), productId: "PSV-KIT", childProductId: "PSV-TOWEL", quantityRequired: 1 }]);
+    expect(saves()).toEqual([{ id: expect.stringMatching(/^PBC-/), productId: "PSV-KIT", childProductId: "PSV-TOWEL", quantityRequired: 1 }]);
   });
 
   it("edits a quantity after the item is added and keeps its note", async () => {
@@ -62,9 +53,9 @@ describe("ProductBundleManager", () => {
     renderManager();
     const quantity = await screen.findByRole("spinbutton", { name: "Quantity: Soap" });
     await user.type(quantity, "5");
-    expect(saves).toEqual([]);
+    expect(saves()).toEqual([]);
     await user.tab();
-    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ id: "PBC-1", quantityRequired: 25, notes: "Lavender" })]));
+    await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ id: "PBC-1", quantityRequired: 25, notes: "Lavender" })]));
   });
 
   it("edits a component's note in its row and saves it when left", async () => {
@@ -73,8 +64,8 @@ describe("ProductBundleManager", () => {
     const notes = await screen.findByRole("textbox", { name: "Notes: Soap" });
     await user.clear(notes);
     await user.type(notes, "Rose");
-    expect(saves).toEqual([]);
+    expect(saves()).toEqual([]);
     await user.tab();
-    await waitFor(() => expect(saves).toEqual([expect.objectContaining({ id: "PBC-1", quantityRequired: 2, notes: "Rose" })]));
+    await waitFor(() => expect(saves()).toEqual([expect.objectContaining({ id: "PBC-1", quantityRequired: 2, notes: "Rose" })]));
   });
 });

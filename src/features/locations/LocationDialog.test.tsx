@@ -1,25 +1,24 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocationDialog } from "./LocationDialog";
 import type { LocationRecord } from "./locations-storage";
+import { renderInApp as render } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
-/** The local service: a location save answers the location it saved; every request is kept in `sent`. */
-let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
+/** The local service: a location save answers the location it saved. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const args = JSON.parse(String(init.body));
-      sent.push({ url, args });
-      return Response.json({ publicId: args.id ?? "LOC-TYPED001", name: args.name });
-    }),
-  );
+  service = serveRpc({ "locations.upsertLocation": ({ id, name }) => ({ publicId: id ?? "LOC-TYPED001", name }) });
 });
 /** The location write, once it is sent. */
-const savedLocation = () => waitFor(() => sent.find(({ url }) => url === "/api/rpc/locations.upsertLocation")!.args);
+const savedLocation = () =>
+  waitFor(() => {
+    const [args] = service.sent("locations.upsertLocation");
+    if (!args) throw new Error("locations.upsertLocation not sent yet");
+    return args;
+  });
 
 describe("LocationDialog", () => {
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
@@ -43,7 +42,7 @@ describe("LocationDialog", () => {
       country: null,
     });
     // Nothing is looked up anywhere but the local service.
-    expect(sent.every(({ url }) => url.startsWith("/api/rpc/"))).toBe(true);
+    expect(service.fetch.mock.calls.every(([url]) => url.startsWith("/api/rpc/"))).toBe(true);
   });
 
   it("makes a location the default, and shows the default as one that stays so until another is chosen", async () => {

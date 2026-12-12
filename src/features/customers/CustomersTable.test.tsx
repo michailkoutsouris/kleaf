@@ -1,23 +1,19 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import CustomersTable from "./CustomersTable";
 import type { Customer } from "./customers-storage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-// The local service: a business in euros; nothing else is read.
+// The local service: nothing is read but empty lists.
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => Response.json(url === "/api/rpc/settings.getSettings" ? { currency: "EUR" } : [])),
-  );
+  serveRpc();
 });
-afterEach(() => queryClient.clear());
 
 const customers = [
   {
@@ -74,13 +70,13 @@ const customers = [
   },
 ] as Customer[];
 
+/** The table, in a business in euros. */
 const renderCustomersTable = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <CustomersTable customers={customers} onEdit={vi.fn()} />
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter>
+      <CustomersTable customers={customers} onEdit={vi.fn()} />
+    </MemoryRouter>,
+    { business: { currency: "EUR" } },
   );
 
 describe("CustomersTable", () => {

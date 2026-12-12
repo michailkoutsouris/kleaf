@@ -1,15 +1,17 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 import AccommodationPage from "./AccommodationPage";
 
+type Booking = NonNullable<RpcFixture<"pageData.getAccommodationPageData">["bookings"]>[number];
+
 // Rows as the local service returns them (pageData.getAccommodationPageData).
-const row = (overrides: Record<string, unknown>) => ({
-  publicId: "BKG-AAAABBBB",
+const row = (overrides: Booking): Booking => ({
+  id: "BKG-AAAABBBB",
   platform: "airbnb",
   guestEmail: "guest@example.com",
   guestCountry: "GRC",
@@ -21,30 +23,22 @@ const row = (overrides: Record<string, unknown>) => ({
 });
 
 const BOOKINGS_FIXTURES = [
-  row({ publicId: "BKG-AAAABBBB", platformBookingId: "AB-001", propertyName: "Alpha Villa", guestName: "Alice", checkInDate: "2026-03-10", checkOutDate: "2026-03-12", numNights: 2, totalPrice: 120, netAmount: 100, touristTax: 4 }),
-  row({ publicId: "BKG-AAAABBBC", platform: "booking_com", platformBookingId: "BC-111", propertyName: "Beta Loft", guestName: "Bob", checkInDate: "2026-03-15", checkOutDate: "2026-03-19", numNights: 4, totalPrice: 200, netAmount: 180, touristTax: 6 }),
-  row({ publicId: "BKG-AAAABBBD", platformBookingId: "AB-999", propertyName: "Gamma Studio", guestName: "Cara", checkInDate: "2026-03-20", checkOutDate: "2026-03-21", numNights: 1, totalPrice: 90, netAmount: 75, touristTax: 3 }),
+  row({ id: "BKG-AAAABBBB", platformBookingId: "AB-001", propertyName: "Alpha Villa", guestName: "Alice", checkInDate: "2026-03-10", checkOutDate: "2026-03-12", numNights: 2, totalPrice: 120, netAmount: 100, touristTax: 4 }),
+  row({ id: "BKG-AAAABBBC", platform: "booking", platformBookingId: "BC-111", propertyName: "Beta Loft", guestName: "Bob", checkInDate: "2026-03-15", checkOutDate: "2026-03-19", numNights: 4, totalPrice: 200, netAmount: 180, touristTax: 6 }),
+  row({ id: "BKG-AAAABBBD", platformBookingId: "AB-999", propertyName: "Gamma Studio", guestName: "Cara", checkInDate: "2026-03-20", checkOutDate: "2026-03-21", numNights: 1, totalPrice: 90, netAmount: 75, touristTax: 3 }),
 ];
 
-/** The local service: the business settings and the page's bookings. */
-const serve = (bookings: unknown[] = BOOKINGS_FIXTURES) =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(url.endsWith("pageData.getAccommodationPageData") ? { bookings } : url.endsWith("settings.getSettings") ? { currency: "EUR" } : []),
-    ),
-  );
+/** The local service: the page's bookings. */
+const serve = (bookings: Booking[] = BOOKINGS_FIXTURES) => serveRpc({ "pageData.getAccommodationPageData": { bookings } });
 
+/** The page of a business in euros. */
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AccommodationPage />
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter>
+      <AccommodationPage />
+    </MemoryRouter>,
+    { business: { currency: "EUR" } },
   );
-
-afterEach(() => queryClient.clear());
 
 describe("/operations/accommodation", () => {
 

@@ -1,28 +1,20 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render as renderUi, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useLocationPicker } from "./location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp as render } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 /** The local service: it lists `locations`, and a location save answers a new one. */
-let locations: Array<Record<string, unknown>> = [];
+let locations: RpcFixture<"locations.listLocations"> = [];
 beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) =>
-      url.endsWith("/locations.listLocations")
-        ? Response.json(locations)
-        : Response.json({ publicId: "LOC-NEWW0003", name: JSON.parse(String(init.body)).name, code: null, isDefault: false }),
-    ),
-  );
+  serveRpc({
+    "locations.listLocations": () => locations,
+    "locations.upsertLocation": ({ name }) => ({ publicId: "LOC-NEWW0003", name, code: null, isDefault: false }),
+  });
 });
-afterEach(() => queryClient.clear());
-
-const render = (ui: ReactElement) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 
 const location = (publicId: string, name: string, isDefault: boolean) => ({ publicId, name, code: null, isDefault });
 
