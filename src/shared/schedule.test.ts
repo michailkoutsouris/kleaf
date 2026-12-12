@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { appointmentMinutes, availabilityOn, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, slotIsFree, slotStarts, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
+import { appointmentMinutes, availabilityOn, readWeek, DEFAULT_OPENING_HOURS, clashes, isBookableTopic, isoWeekday, normalizeSlotMinutes, readScheduleSettings, slotIsFree, slotStarts, staffDay, staffOffersTopic, topicForStaff, type StaffAvailability } from "./schedule";
 import { nthRecurrenceDate, recurrenceOccursOn } from "./recurrence";
 
 describe("the shared schedule rules", () => {
@@ -35,6 +35,15 @@ describe("the shared schedule rules", () => {
 
   it("has the service's defaults for a business that saved none", () => {
     expect(readScheduleSettings(null)).toMatchObject({ slotMinutes: 30, bufferMinutes: 0, backToBack: "on", durationMode: "exact", anchorMode: "clock" });
+  });
+});
+
+describe("a week of hours", () => {
+  it("reads each day over the business's same day: a missing day or a bad time follows it, a break needs both ends", () => {
+    const week = readWeek({ "1": { open: true, from: "10:00", to: "8pm", breakFrom: "12:00" }, "0": { open: true } }, DEFAULT_OPENING_HOURS);
+    expect(week["1"]).toEqual({ open: true, from: "10:00", to: "17:00", breakFrom: null, breakTo: null });
+    expect(week["6"]).toEqual({ ...DEFAULT_OPENING_HOURS["6"], breakFrom: null, breakTo: null });
+    expect(Object.keys(week)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
   });
 });
 
@@ -84,14 +93,14 @@ describe("a repeat", () => {
 });
 
 describe("a staff member's day", () => {
-  const weekly = { "1": { enabled: true, start: "09:00", end: "17:00", breakStart: "13:00", breakEnd: "13:30" } };
+  const weekly = { "1": { open: true, from: "09:00", to: "17:00", breakFrom: "13:00", breakTo: "13:30" } };
   const schedule = { ...readScheduleSettings(null), closures: ["2030-07-29"] };
 
   it("is their weekly hours and break, with the stretches their time off closes", () => {
     const off: StaffAvailability = { personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2030-07-22", endDate: "2030-07-23", allDay: false, startTime: "15:00", endTime: "10:00" };
     // Time off once runs on from its start (Monday 15:00) to its end (Tuesday 10:00).
     const monday = staffDay({ date: "2030-07-22", weekly, schedule, entries: [off] });
-    expect(monday.hours).toEqual({ open: true, from: "09:00", to: "17:00" });
+    expect(monday.hours).toEqual({ open: true, from: "09:00", to: "17:00", breakFrom: "13:00", breakTo: "13:30" });
     expect(monday.breakTime).toEqual({ from: 780, to: 810 });
     expect(monday.closed.map(({ from, to }) => [from, to])).toEqual([[900, 1440]]);
     expect(staffDay({ date: "2030-07-23", weekly, schedule, entries: [off] }).closed.map(({ from, to }) => [from, to])).toEqual([[0, 600]]);

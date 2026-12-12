@@ -13,7 +13,7 @@ import { MONEY_MAX } from "../currency";
 import { PERCENT, QUANTITY } from "../rounding";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
-import { TIME_RE } from "../schedule";
+import { TIME_RE, WEEKDAY_KEYS } from "../schedule";
 import { IMPORT_LIMITS } from "../import-limits";
 import type { ImportField } from "../import-fields";
 import { RECURRENCE_LIMITS } from "../recurrence";
@@ -162,6 +162,17 @@ export const taxGroupId = z.string().max(64).optional().nullable();
 
 /** A time of day on the 24-hour clock, HH:MM. */
 export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
+
+/** One day's hours (DayHours in src/shared/schedule.ts). */
+export const dayHours = z.object({
+  open: z.boolean(),
+  from: clockTime,
+  to: clockTime,
+  breakFrom: clockTime.optional().nullable(),
+  breakTo: clockTime.optional().nullable(),
+});
+/** A week of hours keyed by ISO weekday ("1" Monday to "7" Sunday); any other key is refused. */
+export const weekHours = <T extends z.ZodTypeAny>(day: T) => z.record(z.enum(WEEKDAY_KEYS), day);
 
 /** A list's page size, at most `max`; the handler takes it as given and fills in its own default when left out. */
 export const pageSize = (max: number) => z.number().int().min(1).max(max).optional();

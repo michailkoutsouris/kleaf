@@ -6,7 +6,7 @@ import { countrySettingsSchema, isDocumentFormat, taxCodeSettings, taxGroupSetti
 import { normalizeCurrencyCode } from "../currency";
 import { isTimeZone } from "../business-dates";
 import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES, MONTH_DAY_RE, SCHEDULE_LIMITS } from "../schedule";
-import { amount, calendarDate, clockTime, money, mutationBase, noArgs, z, keyText, referenceText } from "./common";
+import { amount, calendarDate, dayHours, money, mutationBase, noArgs, weekHours, z, keyText, referenceText } from "./common";
 import type { RpcTable } from "../rpc-catalogue";
 import { ibanField } from "../iban";
 
@@ -37,23 +37,9 @@ export const settingsSchemas = {
         monthDay: z.string().regex(MONTH_DAY_RE),
         label: referenceText.optional().nullable(),
       })).max(100).optional().nullable(),
-      specialHours: z.record(
-        calendarDate,
-        z.object({
-          open: z.boolean(),
-          from: clockTime,
-          to: clockTime,
-        }),
-      ).optional().nullable(),
-      hours: z
-        .record(
-          keyText,
-          z.object({
-            open: z.boolean().optional(),
-            from: keyText.optional(),
-            to: keyText.optional(),
-          }),
-        )
+      specialHours: z.record(calendarDate, dayHours).optional().nullable(),
+      // A day's fields left out keep their saved value.
+      hours: weekHours(dayHours.partial())
         .optional()
         .nullable(),
     }),

@@ -1291,7 +1291,11 @@ dialog's warning before the save, and the save still goes ahead. The entry has
 a `recurrence` in the calendar's vocabulary
 (`src/shared/recurrence.ts`: frequency, interval, weekdays, until or count,
 limits in `RECURRENCE_LIMITS`). Weekly hours stay on the staff member
-(`personnel.workingHours`, ISO weekday keys only). `staffDay`
+(`personnel.workingHours`, ISO weekday keys `WEEKDAY_KEYS` only, refused
+otherwise). A day's hours have ONE shape, `DayHours` (`open`, `from`, `to`,
+optional `breakFrom`/`breakTo`), for the business's opening hours and a staff
+member's alike, and ONE parser, `readDayHours`/`readWeek`: a day a staff member
+has not set follows the business's hours, in the editor and in `staffDay`. `staffDay`
 (`src/shared/schedule.ts`) is THE reading of a staff member's day: the slot
 engine, the `STAFF_CLOSED` refusal (an appointment inside time off) and the
 schedule grid all go through it; never read hours, breaks or time off another

@@ -11,16 +11,16 @@ import { SettingsSection } from "@/components/ui/settings-panel";
 import { StaffRows } from "./StaffRows";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import {
-  normalizeStaffWorkingHours,
-  type StaffWorkingHours,
-} from "./appointment-scheduling";
+import { DEFAULT_OPENING_HOURS, readScheduleSettings, readWeek, type DayHours, type WeekdayKey } from "@/shared/schedule";
+import { useSettings } from "@/context/BusinessContext";
 import { weekdayName, weekdaysInOrder } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
 import { updatePersonnel, type Personnel } from "@/features/personnel/personnel-storage";
 import { CheckboxRow } from "@/components/ui/list";
 import { errorToast } from "@/lib/errors";
+
+const weekdayKey = (weekday: number) => String(weekday) as WeekdayKey;
 
 type Props = {
   personnel: Personnel[];
@@ -30,9 +30,11 @@ export function StaffWorkingHoursSection({
   personnel,
 }: Props) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [hours, setHours] = useState<StaffWorkingHours>(() =>
-    normalizeStaffWorkingHours(),
-  );
+  const { data: settings } = useSettings();
+  // A day a staff member has not set follows the business's hours, as staffDay reads it.
+  const businessWeek = readScheduleSettings({ data: settings }).hours;
+  const weekOf = (person: Personnel) => readWeek(person.workingHours, businessWeek);
+  const [hours, setHours] = useState<Record<WeekdayKey, DayHours>>(DEFAULT_OPENING_HOURS);
   const [color, setColor] = useState(DEFAULT_STAFF_COLOR);
   const [saving, setSaving] = useState(false);
 
@@ -44,14 +46,11 @@ export function StaffWorkingHoursSection({
       return;
     }
     setExpandedId(person.id);
-    setHours(normalizeStaffWorkingHours(person.workingHours));
+    setHours(weekOf(person));
     setColor(staffDisplay(person, currentLanguage()).color);
   };
 
-  const updateDay = (
-    key: number,
-    patch: Partial<StaffWorkingHours[string]>,
-  ) => {
+  const updateDay = (key: WeekdayKey, patch: Partial<DayHours>) => {
     setHours((current) => ({
       ...current,
       [key]: { ...current[key], ...patch },
@@ -59,8 +58,8 @@ export function StaffWorkingHoursSection({
   };
 
   const summary = (person: Personnel) => {
-    const normalized = normalizeStaffWorkingHours(person.workingHours);
-    const days = weekdaysInOrder().filter((day) => normalized[day].enabled).map((day) => weekdayName(day, "short"));
+    const week = weekOf(person);
+    const days = weekdaysInOrder().filter((day) => week[weekdayKey(day)].open).map((day) => weekdayName(day, "short"));
     return days.length ? days.join(" · ") : t("Not working");
   };
 
@@ -109,40 +108,41 @@ export function StaffWorkingHoursSection({
                 <span>{t("Break start")}</span>
                 <span>{t("Break end")}</span>
               </div>
-              {weekdaysInOrder().map((key) => {
+              {weekdaysInOrder().map((weekday) => {
+                const key = weekdayKey(weekday);
                 const day = hours[key];
-                const label = weekdayName(key);
+                const label = weekdayName(weekday);
                 return (
                   <div key={key} className="kleaf-staff-schedule-day">
-                    <CheckboxRow checked={day.enabled} onCheckedChange={(enabled) => updateDay(key, { enabled })}>
+                    <CheckboxRow checked={day.open} onCheckedChange={(open) => updateDay(key, { open })}>
                       <span className="font-medium">{label}</span>
                     </CheckboxRow>
                     <TimePickerField
-                      value={day.start}
-                      disabled={!day.enabled}
-                      onChange={(start) => updateDay(key, { start })}
+                      value={day.from}
+                      disabled={!day.open}
+                      onChange={(from) => updateDay(key, { from })}
                       aria-label={`${label} ${t("Start")}`}
                     />
                     <TimePickerField
-                      value={day.end}
-                      disabled={!day.enabled}
-                      onChange={(end) => updateDay(key, { end })}
+                      value={day.to}
+                      disabled={!day.open}
+                      onChange={(to) => updateDay(key, { to })}
                       aria-label={`${label} ${t("End")}`}
                     />
                     <TimePickerField
-                      value={day.breakStart ?? ""}
-                      disabled={!day.enabled}
+                      value={day.breakFrom ?? ""}
+                      disabled={!day.open}
                       clearable
                       placeholder="--:--"
-                      onChange={(value) => updateDay(key, { breakStart: value || null })}
+                      onChange={(value) => updateDay(key, { breakFrom: value || null })}
                       aria-label={`${label} ${t("Break start")}`}
                     />
                     <TimePickerField
-                      value={day.breakEnd ?? ""}
-                      disabled={!day.enabled}
+                      value={day.breakTo ?? ""}
+                      disabled={!day.open}
                       clearable
                       placeholder="--:--"
-                      onChange={(value) => updateDay(key, { breakEnd: value || null })}
+                      onChange={(value) => updateDay(key, { breakTo: value || null })}
                       aria-label={`${label} ${t("Break end")}`}
                     />
                   </div>

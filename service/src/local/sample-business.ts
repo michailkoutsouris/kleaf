@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 
 import { COUNTRY_PRESETS } from "../../../src/shared/country-presets";
 import { addDays } from "../../../src/shared/business-dates";
-import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
+import { SHIFT_BREAK_MINUTES, WEEKDAY_KEYS } from "../../../src/shared/schedule";
 import { SAMPLE_PASSPHRASE } from "./sample-passphrase";
 import type { LocalService } from "./service";
 import { searchKey } from "../../../src/shared/search";
@@ -314,7 +314,7 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("quotes.updateQuoteStatus", { id: quotes[2].id, status: "declined", expectedVersion: quotes[2].version });
   await write("quotes.convertToSale", { id: quotes[3].id, saleDate: day(-1), paymentMethod: "card", expectedVersion: quotes[3].version });
 
-  const weekdays = Object.fromEntries(["1", "2", "3", "4", "5", "6", "7"].map((d) => [d, { enabled: Number(d) <= 5, start: "09:00", end: "17:00" }]));
+  const weekdays = Object.fromEntries(WEEKDAY_KEYS.map((d) => [d, { open: Number(d) <= 5, from: "09:00", to: "17:00" }]));
   const staff: RpcResult<"personnel.upsertPersonnel">[] = [];
   for (const [role, location] of [["Μηχανικός", garage], ["Μηχανικός", garage], ["Πωλήσεις", store], ["Υποδοχή", store]] as const) {
     const name = person();

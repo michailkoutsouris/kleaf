@@ -76,9 +76,9 @@ describe("staff members", () => {
     await addLocation(service, "Central Workshop", "garage");
     const schedule = {
       workingHours: {
-        "1": { enabled: true, start: "09:00", end: "17:00", breakStart: "13:00", breakEnd: "13:30" },
-        "6": { enabled: false, start: "10:00", end: "14:00", breakStart: null, breakEnd: null },
-        "0": { enabled: true, start: "08:00", end: "12:00" },
+        "1": { open: true, from: "09:00", to: "17:00", breakFrom: "13:00", breakTo: "13:30" },
+        "6": { open: false, from: "10:00", to: "14:00", breakFrom: null, breakTo: null },
+        "7": { open: true, from: "08:00", to: "12:00" },
       },
       bookableServiceIds: ["PSV-AAAABBBB", "PSV-CCCCDDDD"],
       bookableServiceOverrides: {
@@ -103,6 +103,10 @@ describe("staff members", () => {
     expect(JSON.parse(row.working_hours)).toEqual(schedule.workingHours);
     expect(JSON.parse(row.bookable_service_ids)).toEqual(schedule.bookableServiceIds);
     expect(JSON.parse(row.bookable_service_overrides)).toEqual(schedule.bookableServiceOverrides);
+
+    // A week is keyed by ISO weekday: a "0" day or a time that is no time is refused.
+    expect(await refused(saveStaff(service, { workingHours: { "0": { open: true, from: "08:00", to: "12:00" } } }))).toMatchObject({ status: 400 });
+    expect(await refused(saveStaff(service, { workingHours: { "1": { open: true, from: "8am", to: "12:00" } } }))).toMatchObject({ status: 400 });
   });
 });
 
@@ -199,8 +203,8 @@ describe("staff member changes in History", () => {
   it("show the desktop app as change source, and undoing an edit, a deletion and a creation restores what was there", async () => {
     const { service } = await freshBusinessFile();
     await addLocation(service, "Central Workshop", "garage");
-    const created = await saveStaff(service, { ...JOB_TITLE, workingHours: { "1": { enabled: true, start: "09:00", end: "17:00" } } });
-    await saveStaff(service, { id: created.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", created.publicId), department: "Workshop", workingHours: { "1": { enabled: false, start: "10:00", end: "14:00" } } });
+    const created = await saveStaff(service, { ...JOB_TITLE, workingHours: { "1": { open: true, from: "09:00", to: "17:00" } } });
+    await saveStaff(service, { id: created.publicId, expectedVersion: await versionOf(service, "personnel.listPersonnel", created.publicId), department: "Workshop", workingHours: { "1": { open: false, from: "10:00", to: "14:00" } } });
     await call(service, "personnel.deletePersonnel", { id: created.publicId, clientMutationId: crypto.randomUUID() });
 
     const entries = await history(service);
@@ -219,7 +223,7 @@ describe("staff member changes in History", () => {
     expect((await call(service, "personnel.listPersonnel"))[0]).toMatchObject({
       ...JOB_TITLE,
       department: null,
-      workingHours: { "1": { enabled: true, start: "09:00", end: "17:00" } },
+      workingHours: { "1": { open: true, from: "09:00", to: "17:00" } },
     });
 
     expect(await undo(service, entries[0].id)).toEqual({ reversed: true });

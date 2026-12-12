@@ -30,6 +30,7 @@ import type { LineTax } from "../../../src/shared/tax-engine";
 import type { SavedReportConfig } from "../../../src/shared/rpc-schemas/reports";
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
+import type { WeekHours } from "../../../src/shared/schedule";
 import type {
   ActivityAction,
   AttentionFacts,
@@ -1477,9 +1478,7 @@ export const personnel = sqliteTable(
     employmentStatus: text().$type<V<typeof PERSONNEL_STATUSES>>().notNull(),
     startDate: text(),
     endDate: text(),
-    workingHours: text({ mode: "json" }).$type<
-      Record<string, { enabled: boolean; start: string; end: string; breakStart?: string | null; breakEnd?: string | null }>
-    >(),
+    workingHours: text({ mode: "json" }).$type<WeekHours>(),
     bookableServiceIds: text({ mode: "json" }).$type<string[]>(),
     bookableServiceOverrides: text({ mode: "json" }).$type<
       Record<string, { durationMinutes?: number | null; price?: number | null }>

@@ -5,7 +5,7 @@ import type { LocalService } from "../../src/local/service";
 import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf, addLocation } from "./helpers";
 
 const ALL_WEEK = Object.fromEntries(
-  ["1", "2", "3", "4", "5", "6", "7"].map((day) => [day, { enabled: true, start: "09:00", end: "12:00" }]),
+  ["1", "2", "3", "4", "5", "6", "7"].map((day) => [day, { open: true, from: "09:00", to: "12:00" }]),
 );
 
 /** A business file with a location, a one-hour consultation and a staff member who offers it 09:00-12:00 every day. */
@@ -155,7 +155,7 @@ describe("the slot engine on the internal schedule", () => {
       lastName: "Staff",
       employmentType: "full_time",
       employmentStatus: "active",
-      workingHours: { ...ALL_WEEK, "1": { enabled: false, start: "09:00", end: "12:00" } },
+      workingHours: { ...ALL_WEEK, "1": { open: false, from: "09:00", to: "12:00" } },
       bookableServiceIds: [serviceId],
     });
     expect(await slotsOn(service, staffId)).toEqual([]);
@@ -170,7 +170,7 @@ describe("the slot engine on the internal schedule", () => {
       lastName: "Staff",
       employmentType: "full_time",
       employmentStatus: "active",
-      workingHours: Object.fromEntries(Object.keys(ALL_WEEK).map((day) => [day, { enabled: true, start: "09:15", end: "12:15" }])),
+      workingHours: Object.fromEntries(Object.keys(ALL_WEEK).map((day) => [day, { open: true, from: "09:15", to: "12:15" }])),
     });
 
     await saveSchedule(service, { slotMinutes: 60, anchorMode: "clock" });
@@ -533,7 +533,7 @@ describe("the appointment flow on the internal schedule", () => {
       employmentType: "full_time",
       employmentStatus: "active",
       locationId,
-      workingHours: Object.fromEntries(Object.keys(ALL_WEEK).map((day) => [day, { enabled: true, start: "08:00", end: "20:00" }])),
+      workingHours: Object.fromEntries(Object.keys(ALL_WEEK).map((day) => [day, { open: true, from: "08:00", to: "20:00" }])),
       bookableServiceIds: [serviceId],
       bookableServiceOverrides: { [serviceId]: { durationMinutes: 75, price: 55 } },
     });

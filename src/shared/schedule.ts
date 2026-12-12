@@ -13,11 +13,24 @@ import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type Appoi
 
 export { isoWeekday };
 
+/**
+ * THE hours of one day, for the business's opening hours and a staff
+ * member's working hours alike: open or not, from and to (HH:MM), and a break
+ * when both ends are set.
+ */
 export interface DayHours {
   open: boolean;
-  from: string; // HH:MM
-  to: string; // HH:MM
+  from: string;
+  to: string;
+  breakFrom?: string | null;
+  breakTo?: string | null;
 }
+
+/** The keys of a week of hours: ISO weekdays, "1" (Monday) to "7" (Sunday). */
+export const WEEKDAY_KEYS = ["1", "2", "3", "4", "5", "6", "7"] as const;
+export type WeekdayKey = (typeof WEEKDAY_KEYS)[number];
+/** A week of hours by ISO weekday; a missing day follows the business's hours. */
+export type WeekHours = Partial<Record<WeekdayKey, DayHours>>;
 
 /** Whether a booking may start right as another ends (and nowhere else, for "only"). */
 export const BACK_TO_BACK_MODES = defineEnum({
@@ -52,11 +65,10 @@ export interface ScheduleSettings {
   closures: string[];
   recurringClosures: Array<{ monthDay: string; label?: string }>;
   specialHours: Record<string, DayHours>;
-  /** ISO weekday 1 (Mon) … 7 (Sun). */
-  hours: Record<string, DayHours>;
+  hours: Record<WeekdayKey, DayHours>;
 }
 
-export const DEFAULT_OPENING_HOURS: Record<string, DayHours> = {
+export const DEFAULT_OPENING_HOURS: Record<WeekdayKey, DayHours> = {
   "1": { open: true, from: "09:00", to: "17:00" },
   "2": { open: true, from: "09:00", to: "17:00" },
   "3": { open: true, from: "09:00", to: "17:00" },
@@ -107,9 +119,32 @@ export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSe
         )
       : [],
     specialHours: s.specialHours && typeof s.specialHours === "object" ? s.specialHours : {},
-    hours: { ...DEFAULT_OPENING_HOURS, ...(s.hours ?? {}) },
+    hours: readWeek(s.hours, DEFAULT_OPENING_HOURS),
   };
 }
+
+/**
+ * THE parser of one day's hours: each field as saved when it is valid, else
+ * the fallback's (a break only when both its ends are times).
+ */
+export function readDayHours(raw: unknown, fallback: DayHours): DayHours {
+  const day = (raw && typeof raw === "object" ? raw : {}) as Partial<Record<keyof DayHours, unknown>>;
+  const time = (value: unknown): value is string => typeof value === "string" && TIME_RE.test(value);
+  const hasBreak = raw ? time(day.breakFrom) && time(day.breakTo) : time(fallback.breakFrom) && time(fallback.breakTo);
+  return {
+    open: typeof day.open === "boolean" ? day.open : fallback.open,
+    from: time(day.from) ? day.from : fallback.from,
+    to: time(day.to) ? day.to : fallback.to,
+    breakFrom: hasBreak ? ((raw ? day.breakFrom : fallback.breakFrom) as string) : null,
+    breakTo: hasBreak ? ((raw ? day.breakTo : fallback.breakTo) as string) : null,
+  };
+}
+
+/** A week of hours, every day read by readDayHours over `fallback`'s same day. */
+export const readWeek = (raw: unknown, fallback: Record<WeekdayKey, DayHours>): Record<WeekdayKey, DayHours> => {
+  const week = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return Object.fromEntries(WEEKDAY_KEYS.map((key) => [key, readDayHours(week[key], fallback[key])])) as Record<WeekdayKey, DayHours>;
+};
 
 /** The first day of a week when nothing says otherwise: Monday (ISO). */
 export const DEFAULT_WEEK_STARTS_ON = 1;
@@ -204,16 +239,6 @@ export function slotStarts(args: {
 /** Whether a booking from `start` to `end` is clear of every other booking, the buffer apart. */
 export const slotIsFree = (start: number, end: number, bookings: readonly Booking[], bufferMinutes: number): boolean =>
   !bookings.some((booking) => clashes(start, end, booking, Math.max(0, bufferMinutes)));
-
-/** A staff member's hours for one day (their weekly hours or a dated override), on the business's hours as fallback. */
-function staffDayHours(raw: unknown, fallback: DayHours): DayHours {
-  const day = (raw ?? {}) as Record<string, unknown>;
-  return {
-    open: day.enabled === undefined ? fallback.open : day.enabled === true,
-    from: typeof day.start === "string" && TIME_RE.test(day.start) ? day.start : fallback.from,
-    to: typeof day.end === "string" && TIME_RE.test(day.end) ? day.end : fallback.to,
-  };
-}
 
 /** A service's duration, rounded up to the slot interval when the schedule says so. */
 export function roundedServiceDuration(
@@ -310,8 +335,8 @@ export type BusinessHours = Pick<ScheduleSettings, "hours" | "specialHours" | "c
 
 /** The business's own hours on a date: its special hours for the day, else its weekly hours. */
 export function businessDayHours(schedule: BusinessHours, date: string): DayHours {
-  const dayKey = String(isoWeekday(date));
-  return schedule.specialHours[date] ?? schedule.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
+  const dayKey = String(isoWeekday(date)) as WeekdayKey;
+  return schedule.specialHours[date] ?? schedule.hours[dayKey];
 }
 
 /**
@@ -323,17 +348,14 @@ export function businessDayHours(schedule: BusinessHours, date: string): DayHour
 export function staffDay<E extends StaffAvailability>(args: {
   date: string;
   schedule: BusinessHours;
-  /** The staff member's weekly hours (personnel.workingHours, keyed by ISO weekday). */
+  /** The staff member's weekly hours (personnel.workingHours, a WeekHours). */
   weekly: unknown;
   /** The availability entries for the staff member (availabilityFor). */
   entries: readonly E[];
 }): { hours: DayHours; breakTime: { from: number; to: number } | null; closed: ClosedTime<E>[] } {
-  const raw = ((args.weekly ?? {}) as Record<string, Record<string, unknown> | undefined>)[String(isoWeekday(args.date))];
-  let hours = staffDayHours(raw, businessDayHours(args.schedule, args.date));
-  let breakTime =
-    raw && typeof raw.breakStart === "string" && typeof raw.breakEnd === "string" && TIME_RE.test(raw.breakStart) && TIME_RE.test(raw.breakEnd)
-      ? { from: toMin(raw.breakStart), to: toMin(raw.breakEnd) }
-      : null;
+  const raw = ((args.weekly ?? {}) as Record<string, unknown>)[String(isoWeekday(args.date))];
+  let hours = readDayHours(raw, businessDayHours(args.schedule, args.date));
+  let breakTime = hours.breakFrom && hours.breakTo ? { from: toMin(hours.breakFrom), to: toMin(hours.breakTo) } : null;
   const closed: ClosedTime<E>[] = [];
   for (const entry of args.entries) {
     const covered = availabilityOn(entry, args.date);

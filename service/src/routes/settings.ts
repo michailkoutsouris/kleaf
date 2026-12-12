@@ -3,7 +3,7 @@
 // rules and what the country preset seeded), created with the business
 // file; a read gives the defaults for anything not saved.
 
-import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings } from "../../../src/shared/schedule";
+import { WEEKDAY_KEYS, normalizeSlotMinutes, readScheduleSettings, readWeek, type ScheduleSettings } from "../../../src/shared/schedule";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { roundMoney } from "../../../src/shared/rounding";
 import { publicIdWith } from "../../../src/shared/public-ids";
@@ -156,17 +156,10 @@ const updateDocumentFormat = defineHandler("settings.updateDocumentFormat", asyn
 const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", async (ctx) => {
   const { args } = ctx;
   const next = (current: ScheduleSettings): ScheduleSettings => {
-    const hoursIn = (args.hours ?? {}) as Record<string, Partial<DayHours>>;
-    const hours: Record<string, DayHours> = {};
-    for (const dayKey of ["1", "2", "3", "4", "5", "6", "7"]) {
-      const base = current.hours[dayKey] ?? DEFAULT_OPENING_HOURS[dayKey];
-      const day = hoursIn[dayKey] ?? {};
-      hours[dayKey] = {
-        open: day.open === undefined ? base.open : day.open === true,
-        from: typeof day.from === "string" && TIME_RE.test(day.from) ? day.from : base.from,
-        to: typeof day.to === "string" && TIME_RE.test(day.to) ? day.to : base.to,
-      };
-    }
+    const hours = readWeek(
+      Object.fromEntries(WEEKDAY_KEYS.map((key) => [key, { ...current.hours[key], ...args.hours?.[key] }])),
+      current.hours,
+    );
     return {
       slotMinutes: args.slotMinutes ? normalizeSlotMinutes(args.slotMinutes) : current.slotMinutes,
       bufferMinutes: args.bufferMinutes ?? current.bufferMinutes,
