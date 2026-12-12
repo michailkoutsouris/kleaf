@@ -30,6 +30,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { PRICE_LIST_MAX } from "@/shared/field-limits";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { PercentInput } from "@/components/ui/percent-input";
 
 interface TierRow {
   catalogItemId: string;
@@ -175,8 +176,8 @@ export function PriceListsDialog({
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor={`${uid}-pls-adjust`}>{t("Adjustment %")}</FieldLabel>
-                <NumberInput
+                <FieldLabel htmlFor={`${uid}-pls-adjust`}>{t("Adjustment")}</FieldLabel>
+                <PercentInput
                   id={`${uid}-pls-adjust`}
                   min={PRICE_LIST_MAX.adjustment.min}
                   max={PRICE_LIST_MAX.adjustment.max}

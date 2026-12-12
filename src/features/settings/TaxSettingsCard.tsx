@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { Field, FieldError, FieldLabel, FieldToggle, useFormFill } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
-import { Input, NumberInput } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { PencilIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
@@ -21,6 +21,7 @@ import { useSave } from "@/hooks/use-save";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { taxCodeSchema, taxGroupSchema } from "./form-schemas";
+import { PercentInput } from "@/components/ui/percent-input";
 
 const TAX_KIND = defineVocabulary(TAX_KINDS.entries);
 const CODE_MAX = maxLengths(taxCodeSchema);
@@ -225,13 +226,10 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
           </Field>
           <Field name="rate">
             <FieldLabel htmlFor={`${uid}-tax-code-rate`} required>
-              {t("Rate (%)")}
+              {t("Rate")}
             </FieldLabel>
-            <NumberInput
+            <PercentInput
               id={`${uid}-tax-code-rate`}
-              inputMode="decimal"
-              min="0"
-              max="100"
               step="0.0001"
               value={values.rate}
               onChange={(e) => {

@@ -69,6 +69,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
 import { recordSavedToast } from "@/lib/record-toasts";
+import { PercentInput } from "@/components/ui/percent-input";
 
 
 const MAX = maxLengths(purchaseOrderSchema);
@@ -423,11 +424,9 @@ const PurchaseOrderDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-po-line-discount-${lineId}`}>{t("Discount %")}</FieldLabel>
-                          <NumberInput
+                          <FieldLabel htmlFor={`${uid}-po-line-discount-${lineId}`}>{t("Discount")}</FieldLabel>
+                          <PercentInput
                             id={`${uid}-po-line-discount-${lineId}`}
-                            min="0"
-                            max="100"
                             step="1"
                             value={item.discountPercent || 0}
                             onChange={(e) => lines.update(index, { discountPercent: Number(e.target.value) })}

@@ -10,7 +10,7 @@ import { isEmailAddress } from "../mailto";
 import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
-import { QUANTITY } from "../rounding";
+import { PERCENT, QUANTITY } from "../rounding";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, SUPPLIER_LINK_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 import { DATE_RE } from "../business-dates";
 import { TIME_RE } from "../schedule";
@@ -103,7 +103,7 @@ export const lineQuantity = z
   .min(QUANTITY.min, "Quantity must be greater than zero")
   .max(QUANTITY.max, "Quantity is too large");
 /** A percentage: a tax rate or a discount, 0 to 100. */
-export const percent = z.number().finite().min(0).max(100);
+export const percent = z.number().finite().min(PERCENT.min).max(PERCENT.max);
 
 /** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
 export const calendarDate = z

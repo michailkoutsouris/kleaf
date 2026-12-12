@@ -16,6 +16,8 @@ export const roundMoney = (value: number): number => roundTo(value, 2);
  * places (grams, millilitres), so the smallest is 0.001, up to `max`.
  */
 export const QUANTITY = { decimals: 3, min: 0.001, max: 99_999_999 } as const;
+/** A percentage's bounds: a tax rate, a discount, a component's waste. */
+export const PERCENT = { min: 0, max: 100 } as const;
 
 /** A quantity to its three places. */
 export const roundQuantity = (value: number): number => roundTo(value, QUANTITY.decimals);

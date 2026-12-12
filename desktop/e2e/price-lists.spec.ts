@@ -45,7 +45,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   await dialog.getByRole("button", { name: "New price list" }).click();
   const editor = page.getByRole("dialog", { name: "New price list" });
   await editor.getByLabel("Name").fill("Wholesale");
-  await editor.getByLabel("Adjustment %").fill("-5");
+  await editor.getByLabel("Adjustment", { exact: true }).fill("-5");
   await editor.getByRole("button", { name: "Add tier" }).click();
   await choose(editor.getByRole("combobox", { name: "Catalog item" }), /^Widget/);
   await editor.getByLabel("From quantity").fill("10");
@@ -59,7 +59,7 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   const edit = page.getByRole("dialog", { name: "Edit price list" });
   await expect(edit.getByLabel("Name")).toHaveValue("Wholesale");
   await edit.getByLabel("Name").fill("Trade");
-  await edit.getByLabel("Adjustment %").fill("-10");
+  await edit.getByLabel("Adjustment", { exact: true }).fill("-10");
   await edit.getByRole("button", { name: "Add tier" }).click();
   await choose(edit.getByRole("combobox", { name: "Catalog item" }).nth(1), /^Gadget/);
   await edit.getByLabel("Unit price").nth(1).fill("40");

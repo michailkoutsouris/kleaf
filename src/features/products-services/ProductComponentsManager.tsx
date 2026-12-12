@@ -22,6 +22,8 @@ import { componentCost } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
 import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { QUANTITY_INPUT } from "@/shared/rounding";
+import { PercentInput } from "@/components/ui/percent-input";
+import { PERCENT } from "@/shared/rounding";
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -124,22 +126,20 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
             ),
           },
           {
-            header: t("Waste %"),
-            className: "w-20",
+            header: t("Waste"),
+            className: "w-24",
             cell: (component) => (
-              <NumberInput
-                min="0"
-                max="100"
+              <PercentInput
                 step="1"
                 value={component.wastePercent || 0}
                 onChange={(e) => {
                   const wastePercent = Number(e.target.value);
-                  if (wastePercent >= 0 && wastePercent <= 100) list.edit(component, { wastePercent });
+                  if (wastePercent >= PERCENT.min && wastePercent <= PERCENT.max) list.edit(component, { wastePercent });
                 }}
                 onBlur={() => void list.commit(component)}
-                className="w-16"
+                className="w-20"
                 disabled={list.busy}
-                aria-label={labelValue(t("Waste %"), component.itemName ?? "")}
+                aria-label={labelValue(t("Waste"), component.itemName ?? "")}
               />
             ),
           },
