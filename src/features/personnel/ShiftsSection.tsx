@@ -126,7 +126,7 @@ export function ShiftsSection({
     try {
       await saveShift({
         id: dialog.id,
-        version: dialog.version,
+        expectedVersion: dialog.version,
         personnelId: dialog.personnelId,
         date: dialog.date,
         startTime: dialog.startTime,

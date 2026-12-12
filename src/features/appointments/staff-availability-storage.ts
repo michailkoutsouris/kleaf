@@ -1,26 +1,17 @@
 // Time off and one-off working hours for some staff or everyone.
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 import type { StaffAvailability } from "@/shared/schedule";
 
 export type StaffAvailabilityRecord = RpcResult<"staffAvailability.listStaffAvailability">[number];
 
-export type StaffAvailabilitySavePayload = Omit<StaffAvailability, "id"> & {
-  /** Set when editing an existing entry. */
-  id?: string;
-  /** An edit: the version the record was opened at. */
-  version?: number;
-};
+export type StaffAvailabilitySavePayload = RpcArgs<"staffAvailability.upsertStaffAvailability">;
 
-export async function saveStaffAvailability({ version, ...payload }: StaffAvailabilitySavePayload): Promise<StaffAvailabilityRecord> {
-  return rpcMutation(api.staffAvailability.upsertStaffAvailability, {
-    ...payload,
-    ...(version != null ? { expectedVersion: version } : {}),
-  });
-}
+export const saveStaffAvailability = (payload: StaffAvailabilitySavePayload): Promise<StaffAvailabilityRecord> =>
+  rpcMutation(api.staffAvailability.upsertStaffAvailability, payload);
 
-export async function deleteStaffAvailability(id: string, version?: number): Promise<void> {
-  await rpcMutation(api.staffAvailability.deleteStaffAvailability, { id, ...(version != null ? { expectedVersion: version } : {}) });
+export async function deleteStaffAvailability(id: string, expectedVersion?: number): Promise<void> {
+  await rpcMutation(api.staffAvailability.deleteStaffAvailability, { id, expectedVersion });
 }
 
 /** An appointment still to come that some time off would fall on. */
@@ -33,6 +24,6 @@ export interface OverlappingAppointment {
 }
 
 /** The appointments an entry, not saved yet, would fall on (the service decides): the dialog warns before saving. */
-export async function listOverlappingAppointments(entry: Omit<StaffAvailabilitySavePayload, "id" | "version">): Promise<OverlappingAppointment[]> {
+export async function listOverlappingAppointments(entry: Omit<StaffAvailability, "id">): Promise<OverlappingAppointment[]> {
   return rpcQuery(api.staffAvailability.listOverlappingAppointments, entry);
 }

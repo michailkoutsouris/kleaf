@@ -1,29 +1,11 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type ShiftRecord = RpcResult<"shifts.listShifts">[number];
 
-export interface ShiftSavePayload {
-  /** An edit: the version the record was opened at. */
-  version?: number;
-  /** Set when editing an existing shift. */
-  id?: string;
-  personnelId: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  breakMinutes: number;
-  notes?: string;
-}
+export type ShiftSavePayload = RpcArgs<"shifts.upsertShift">;
 
-
-export async function saveShift({ version, ...payload }: ShiftSavePayload): Promise<ShiftRecord> {
-  const saved = await rpcMutation(api.shifts.upsertShift, {
-    ...payload,
-    ...(version != null ? { expectedVersion: version } : {}),
-  });
-  return saved;
-}
+export const saveShift = (payload: ShiftSavePayload): Promise<ShiftRecord> => rpcMutation(api.shifts.upsertShift, payload);
 
 export async function deleteShift(id: string, options: { cascade?: boolean } = {}): Promise<void> {
   await rpcMutation(api.shifts.deleteShift, { id, ...options });

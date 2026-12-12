@@ -90,7 +90,7 @@ export function LeadDialog({
     try {
       const saved = await saveLead({
         id: values.id,
-        version: values.version,
+        expectedVersion: values.version,
         customerId: values.customerId || null,
         title: parsed.title,
         contactName: parsed.contactName || undefined,

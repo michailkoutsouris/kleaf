@@ -125,7 +125,7 @@ export function PriceListsDialog({
     try {
       await savePriceList({
         id: editor.id,
-        version: editor.version,
+        expectedVersion: editor.version,
         name: editor.name.trim(),
         adjustmentPercent: Number(editor.adjustmentPercent) || 0,
         pricesIncludeTax: editor.pricesIncludeTax,

@@ -3,7 +3,7 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";
-import { api, type RpcResult } from "@/lib/rpc-api";
+import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type LeadStage = EnumValue<typeof LEAD_STAGES>;
 export type LeadActivityKind = EnumValue<typeof LEAD_ACTIVITY_KINDS>;
@@ -12,30 +12,9 @@ export type LeadRecord = RpcResult<"crm.listLeads">[number];
 
 export type LeadActivityRecord = RpcResult<"crm.listActivities">[number];
 
-export interface LeadSavePayload {
-  /** An edit: the version the record was opened at. */
-  version?: number;
-  id?: string;
-  title: string;
-  customerId?: string | null;
-  contactName?: string;
-  companyName?: string;
-  phone?: string;
-  email?: string;
-  source?: string;
-  valueEstimate?: number | null;
-  nextFollowUpAt?: string | null;
-  notes?: string;
-}
+export type LeadSavePayload = RpcArgs<"crm.upsertLead">;
 
-
-export async function saveLead({ version, ...input }: LeadSavePayload): Promise<LeadRecord> {
-  const saved = await rpcMutation(api.crm.upsertLead, {
-    ...input,
-    ...(version != null ? { expectedVersion: version } : {}),
-  });
-  return saved;
-}
+export const saveLead = (payload: LeadSavePayload): Promise<LeadRecord> => rpcMutation(api.crm.upsertLead, payload);
 
 export async function updateLeadStage(
   id: string,

@@ -30,24 +30,24 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a price list",
     rpc: "priceLists.upsertPriceList",
     save: async (version) =>
-      (await import("@/features/customers/price-lists-storage")).savePriceList({ id: "PRL-1", name: "Trade", adjustmentPercent: 0, pricesIncludeTax: true, items: [], version }),
+      (await import("@/features/customers/price-lists-storage")).savePriceList({ id: "PRL-1", name: "Trade", adjustmentPercent: 0, pricesIncludeTax: true, items: [], expectedVersion: version }),
   },
   {
     name: "a lead",
     rpc: "crm.upsertLead",
-    save: async (version) => (await import("@/features/crm/crm-storage")).saveLead({ id: "LEA-1", title: "Fleet deal", version }),
+    save: async (version) => (await import("@/features/crm/crm-storage")).saveLead({ id: "LEA-1", title: "Fleet deal", expectedVersion: version }),
   },
   {
     name: "a shift",
     rpc: "shifts.upsertShift",
     save: async (version) =>
-      (await import("@/features/personnel/shifts-storage")).saveShift({ id: "SHF-1", personnelId: "PER-1", date: "2026-11-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, version }),
+      (await import("@/features/personnel/shifts-storage")).saveShift({ id: "SHF-1", personnelId: "PER-1", date: "2026-11-02", startTime: "09:00", endTime: "17:00", breakMinutes: 30, expectedVersion: version }),
   },
   {
     name: "a staff member's time off",
     rpc: "staffAvailability.upsertStaffAvailability",
     save: async (version) =>
-      (await import("@/features/appointments/staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, version }),
+      (await import("@/features/appointments/staff-availability-storage")).saveStaffAvailability({ id: "SAV-1", personnelIds: ["PER-1"], everyone: false, kind: "off", startDate: "2026-11-02", endDate: "2026-11-02", allDay: true, expectedVersion: version }),
   },
   {
     name: "a supplier",

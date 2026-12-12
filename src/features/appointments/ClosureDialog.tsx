@@ -154,7 +154,7 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
           return;
         }
       }
-      await saveStaffAvailability({ id: closure?.id, version: closure?.version, ...entry });
+      await saveStaffAvailability({ id: closure?.id, expectedVersion: closure?.version, ...entry });
       toast({
         title: t("Changes saved"),
         description: closure ? t("The closure was updated.") : t("The closure was added to the schedule."),
