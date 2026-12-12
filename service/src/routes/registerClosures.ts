@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { logEntityActivity } from "../local/activity";
+import { closureDateTaken, logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { customerSales, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
@@ -141,10 +141,7 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
           (row.locationId ?? null) === (targetLocationId ?? null) &&
           row.publicId !== (existing?.publicId ?? args.id),
       )) {
-        throw new HttpError(
-          409,
-          "A register closure already exists for this date and location",
-        );
+        throw closureDateTaken();
       }
 
       const now = Date.now();

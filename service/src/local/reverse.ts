@@ -9,7 +9,7 @@
 // bookkeeping commit or roll back together.
 import { eq, sql, type SQL } from "drizzle-orm";
 
-import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType } from "../../../src/shared/entity-types";
+import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType, type ImportEntityType } from "../../../src/shared/entity-types";
 import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "./activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
@@ -19,7 +19,6 @@ import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { NEXT_VERSION } from "./mutations";
 import { customers, roundTo } from "./schema";
-import { assertStaffSlotFree } from "./staffSlots";
 import { assertStockAvailable } from "./stock";
 
 type Row = Record<string, any>;
@@ -48,28 +47,15 @@ interface ReverseBlocker {
 /** Why an entry is not reversed. */
 type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_not_reversible" | "no_entity" | "blocked";
 
-/** What reversing an entry does, for the confirm dialog to say. */
-type ReverseEffect =
-  | "remove_created"
-  | "restore_values"
-  | "restore_deleted"
-  | "cancel_invoice"
-  | "remove_customer_import"
-  | "remove_supplier_import"
-  | "remove_catalog_import"
-  | "undo_opening_stock_import";
-
-const CREATE_EFFECTS: Partial<Record<EntityType, ReverseEffect>> = {
-  // An invoice carries a legal sequential number: reversing its create cancels it, the document stays.
-  invoice: "cancel_invoice",
-  customer_import: "remove_customer_import",
-  supplier_import: "remove_supplier_import",
-  catalog_import: "remove_catalog_import",
-  opening_stock_import: "undo_opening_stock_import",
-};
+/** What reversing an entry does, for the confirm dialog to say; an import's is named by its entity type. */
+type ReverseEffect = "remove_created" | "restore_values" | "restore_deleted" | "cancel_invoice" | `undo_${ImportEntityType}`;
 
 function effectOf(action: string, entityType: string): ReverseEffect | null {
-  if (action === "create") return (isEntityType(entityType) && CREATE_EFFECTS[entityType]) || "remove_created";
+  if (action === "create") {
+    if (isImport(entityType)) return `undo_${entityType as ImportEntityType}`;
+    // A numbered document stays in its series: undoing its creation cancels it.
+    return descriptorFor(entityType)?.undo === "numbered" ? "cancel_invoice" : "remove_created";
+  }
   if (action === "update") return "restore_values";
   if (action === "delete") return "restore_deleted";
   return null;
@@ -219,7 +205,7 @@ function importMembers(db: LocalDb, entry: ActivityEntryRow) {
   for (const member of members) {
     const current = loadEntity(db, desc, member.entity_public_id);
     const blockers = blockersFor(db, desc, member, current);
-    if (type === "inventory_item") {
+    if (desc.undo === "compensateStock") {
       const later = Number(
         db.get<{ n: number }>(sql`
           SELECT count(*) AS n FROM inventory_stock_movements
@@ -497,27 +483,10 @@ function returnSaleStock(tx: LocalDb, entryId: string, salePublicId: string, now
     WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
 }
 
-/** Puts back the snapshot's lines and stock impacts, taking that stock out again. */
-function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, snapshot: Row, now: number) {
-  const restore = (table: string, rows: unknown, values: (row: Row) => Record<string, unknown>) =>
-    upsertChildRows(tx, table, { customer_sale_id: salePublicId }, rows, values, now);
-  restore("customer_sale_items", snapshot.items, (i) => ({
-    product_service_id: i.productServiceId ?? null,
-    template_public_id: i.templatePublicId ?? null,
-    quantity: i.quantity ?? 0,
-    unit_price: i.unitPrice ?? 0,
-    discount_amount: i.discountAmount ?? 0,
-    line_total: i.lineTotal ?? 0,
-    tax_group_id: i.taxGroupId ?? null,
-    net_amount: i.netAmount ?? null,
-    tax_amount: i.taxAmount ?? null,
-    taxes: i.taxes ?? null,
-    notes: i.notes ?? null,
-    name: i.name ?? null,
-    unit_label: i.unitLabel ?? null,
-    category_code: i.categoryCode ?? null,
-    category_label: i.categoryLabel ?? null,
-  }));
+/** Puts back the snapshot's lines (the sale's `snapshotLines`) and stock impacts, taking that stock out again. */
+function restoreSaleLines(tx: LocalDb, entryId: string, desc: EntityDescriptor, salePublicId: string, snapshot: Row, now: number) {
+  const lines = desc.snapshotLines!;
+  upsertChildRows(tx, lines.table, { [lines.parentColumn]: salePublicId }, snapshot.items, lines.values, now);
   const impacts = (Array.isArray(snapshot.stock_impacts) ? (snapshot.stock_impacts as Row[]) : []).filter(
     (i) => i.inventoryItemId && Number(i.quantityConsumed) > 0,
   );
@@ -526,7 +495,7 @@ function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, sn
     const detail = item && itemTrackingMode(trackedItem(item)) ? ((impact.trackingDetail as TrackingDetail | null) ?? null) : null;
     adjustStock(tx, entryId, item, -Number(impact.quantityConsumed), now, detail);
   }
-  restore("customer_sale_item_stock_impacts", impacts, (i) => ({
+  upsertChildRows(tx, "customer_sale_item_stock_impacts", { customer_sale_id: salePublicId }, impacts, (i) => ({
     customer_sale_item_id: i.customerSaleItemId,
     inventory_item_id: i.inventoryItemId,
     quantity_consumed: Number(i.quantityConsumed),
@@ -534,7 +503,7 @@ function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, sn
     source_product_service_id: i.sourceProductServiceId ?? null,
     tracking_detail: i.trackingDetail ?? null,
     notes: i.notes ?? null,
-  }));
+  }), now);
 }
 
 /** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
@@ -556,11 +525,11 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
     addToCustomer(sale.customer_id, -amount(sale), -1);
   } else if (entry.action === "delete" && entry.before) {
     undelete(tx, desc, sale, entry.before, now);
-    restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
+    restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     addToCustomer(entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, entry.before.sale_date);
   } else if (entry.action === "update" && sale && entry.before) {
     returnSaleStock(tx, entry.id, salePublicId, now);
-    restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
+    restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
     // The edit may also have moved the sale to another customer: settle both.
     const before = entry.before.customer_id ?? null;
@@ -596,7 +565,8 @@ export function applyReverse(
   if (isImport(entry.entity_type)) {
     const { members, blockers } = importMembers(tx, entry);
     if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
-    if (importedType(entry.entity_type) === "inventory_item") {
+    // Stock an import recorded is removed with it, not compensated.
+    if (descriptorFor(importedType(entry.entity_type)!)?.undo === "compensateStock") {
       tx.run(sql`
         UPDATE inventory_stock_movements SET deleted_at = ${now}
         WHERE reference_type = 'import'
@@ -615,21 +585,11 @@ export function applyReverse(
   try {
     applyInverse(tx, entry, desc, entityBefore, now, ofImport);
   } catch (error) {
-    // One live closure per date and location (its unique index): an undo that brings one back must not make a second.
-    if (isUniqueClash(error, "register_closures.date")) throw new HttpError(409, "A register closure already exists for this date and location");
+    if (desc.unique && isUniqueClash(error, desc.unique.index)) throw desc.unique.refusal();
     throw error;
   }
   const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
-  // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
-  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null) {
-    assertStaffSlotFree(tx, {
-      publicId: entityAfter.public_id,
-      personnelPublicId: entityAfter.personnel_public_id,
-      status: entityAfter.status,
-      startMs: entityAfter.scheduled_start_utc,
-      endMs: entityAfter.scheduled_end_utc,
-    });
-  }
+  if (desc.recheck && entityAfter && entityAfter.deleted_at == null) desc.recheck(tx, entityAfter);
 
   recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
   return { reversed: true };
@@ -637,13 +597,13 @@ export function applyReverse(
 
 /** Writes the inverse of one History entry on its entity. */
 function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
-  if (entry.entity_type === "customer_sale") {
+  if (desc.undo === "sale") {
     reverseSale(tx, entry, desc, entityBefore, now);
-  } else if (entry.entity_type === "invoice" && (entry.action === "create" || isIssue(entry))) {
+  } else if (desc.undo === "numbered" && (entry.action === "create" || isIssue(entry))) {
     // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
     if (entityBefore && entityBefore.cancelled_at == null) {
       tx.run(sql`
-        UPDATE invoices SET ${list([sql`cancelled_at = ${now}`, ...touched(columnsOf(tx, "invoices"), now)])}
+        UPDATE ${identifier(desc.table)} SET ${list([sql`cancelled_at = ${now}`, ...touched(columnsOf(tx, desc.table), now)])}
         WHERE id = ${entityBefore.id}`);
     }
   } else if (entry.action === "create") {
@@ -651,7 +611,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
   } else if (entry.action === "update") {
     if (entityBefore && entry.before) {
       const { before, after } =
-        entry.entity_type === "inventory_item" && !ofImport
+        desc.undo === "compensateStock" && !ofImport
           ? compensateStock(tx, entry, entityBefore, now)
           : { before: entry.before, after: entry.after };
       restoreFields(tx, desc.table, entityBefore, before, after, now);

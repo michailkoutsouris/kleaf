@@ -523,10 +523,13 @@ later browser view are thin adapters over it. Its interface is
   blocks undoing its creation (`blockRefs`, `selfBlock`), the owned rows that
   go and come back with it (`cascadeRefs`, `replacedChildren`,
   `snapshotLines`) and its delete guard (`deleteBlockers`, run by
-  `src/local/deleteGuard.ts`). Only the undo strategies that move stock or
-  money, or check a slot (a sale, an invoice's number, an item's stock, a
-  register closure's date, an appointment's staff slot), stay as code in
-  `src/local/reverse.ts`. `activity.reverse` is
+  `src/local/deleteGuard.ts`). An entity whose undo is more than restoring its
+  row says so on its descriptor too: `undo` (`sale`, `numbered`,
+  `compensateStock`), `recheck` (its handler's own check on the record an undo
+  brings back: an appointment's staff slot) and `unique` (an index an undo can
+  break, refused with the handler's own error: a register closure's date).
+  `src/local/reverse.ts` runs those strategies by the descriptor and names no
+  entity. `activity.reverse` is
   a mutation (a fresh `clientMutationId` per undo) recorded in History with its
   change source. Undoing a deletion also brings back the owned children
   (`cascadeRefs`) deleted with the record, by its `deleted_at`: a supplier

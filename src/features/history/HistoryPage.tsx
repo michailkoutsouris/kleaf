@@ -117,9 +117,9 @@ const EFFECT_TEXT: Record<ReverseEffect, string> = {
   restore_values: "This restores the values from before the change.",
   restore_deleted: "This restores the deleted record.",
   cancel_invoice: "This cancels the invoice. The numbered document is kept and marked as cancelled.",
-  remove_customer_import: "This removes every customer this import created.",
-  remove_supplier_import: "This removes every supplier this import created.",
-  remove_catalog_import: "This removes every catalog item this import created.",
+  undo_customer_import: "This removes every customer this import created.",
+  undo_supplier_import: "This removes every supplier this import created.",
+  undo_catalog_import: "This removes every catalog item this import created.",
   undo_opening_stock_import:
     "This removes the stock movements this import recorded and the items it created, and puts every stock level back to what it was before.",
 };

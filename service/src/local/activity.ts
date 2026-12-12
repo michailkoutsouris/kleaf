@@ -41,6 +41,8 @@ import { actionStatuses } from "../../../src/shared/vocabulary";
 import type { LocalSession } from "../routes/types";
 import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
+import { HttpError } from "../lib/rpc-error";
+import { assertStaffSlotFree } from "./staffSlots";
 
 /** A dependent that blocks deleting the entity (./deleteGuard.ts runs them). */
 export type BlockerKind = "cascade" | "manual";
@@ -119,6 +121,17 @@ export interface EntityDescriptor {
    * content back.
    */
   snapshotLines?: { table: string; parentColumn: string; values: (line: Record<string, any>) => Record<string, unknown> };
+  /**
+   * How History undoes it when restoring its row is not enough (./reverse.ts):
+   * `sale` takes its lines, stock and the customer's totals along; `numbered`
+   * cancels a numbered document instead of removing it (its creation or issue);
+   * `compensateStock` puts an edit's stock back by a movement, never an overwrite.
+   */
+  undo?: "sale" | "numbered" | "compensateStock";
+  /** Its handler's own check, run on the record an undo leaves live (throwing rolls the undo back). */
+  recheck?: (db: LocalDb, row: Record<string, any>) => void;
+  /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
+  unique?: { index: string; refusal: () => Error };
 }
 
 /** SQL: the row refers to `publicId` through `ref` (refersTo) or is owned by it alone (ownedBy). */
@@ -154,6 +167,9 @@ export const toSnakeRow = (
   for (const [k, v] of Object.entries(row)) out[toSnakeCase(k)] = v;
   return out;
 };
+
+/** A second live register closure for one date and location, refused by the save and by History undo alike. */
+export const closureDateTaken = () => new HttpError(409, "A register closure already exists for this date and location");
 
 export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
   customer: {
@@ -503,6 +519,15 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.title, r.serviceType, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
+    // An undo that brings an appointment back must not double-book its staff member.
+    recheck: (db, row) =>
+      assertStaffSlotFree(db, {
+        publicId: row.public_id,
+        personnelPublicId: row.personnel_public_id,
+        status: row.status,
+        startMs: row.scheduled_start_utc,
+        endMs: row.scheduled_end_utc,
+      }),
   },
   vehicle_sales_listing: {
     type: "vehicle_sales_listing",
@@ -551,6 +576,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // adjustment movement (never a silent stock overwrite); other fields are
     // plain field-restores.
     reversible: true,
+    undo: "compensateStock",
     label: (r) => firstOf(r.itemName, r.name, r.sku, r.publicId),
     blockRefs: [
       { table: "customer_sale_item_stock_impacts", column: "inventory_item_id", label: "Sale stock impact" },
@@ -612,6 +638,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // rows), and adjusts customer totals — same semantics as the domain
     // handlers, in one transaction.
     reversible: true,
+    undo: "sale",
     label: (r) => firstOf(r.publicId),
     blockRefs: [
       { table: "invoices", column: "source_sale_public_id", label: "Invoice" },
@@ -619,6 +646,28 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "fiscal_documents", column: "customer_sale_public_id", label: "Recorded fiscal document" },
     ],
     cascadeRefs: [],
+    // Put back with the sale (its stock impacts too, by ./reverse.ts's sale undo).
+    snapshotLines: {
+      table: "customer_sale_items",
+      parentColumn: "customer_sale_id",
+      values: (i) => ({
+        product_service_id: i.productServiceId ?? null,
+        template_public_id: i.templatePublicId ?? null,
+        quantity: i.quantity ?? 0,
+        unit_price: i.unitPrice ?? 0,
+        discount_amount: i.discountAmount ?? 0,
+        line_total: i.lineTotal ?? 0,
+        tax_group_id: i.taxGroupId ?? null,
+        net_amount: i.netAmount ?? null,
+        tax_amount: i.taxAmount ?? null,
+        taxes: i.taxes ?? null,
+        notes: i.notes ?? null,
+        name: i.name ?? null,
+        unit_label: i.unitLabel ?? null,
+        category_code: i.categoryCode ?? null,
+        category_label: i.categoryLabel ?? null,
+      }),
+    },
   },
   invoice: {
     type: "invoice",
@@ -627,6 +676,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // is never deleted: reverse-of-create CANCELS it (cancelled_at), keeping
     // the series unbroken. Updates/deletes use the generic restore.
     reversible: true,
+    undo: "numbered",
     label: (r) => firstOf(r.documentNumber, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
@@ -724,6 +774,8 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.date, r.publicId),
     blockRefs: [],
     cascadeRefs: [],
+    // One live closure per date and location: an undo that brings one back must not make a second.
+    unique: { index: "register_closures.date", refusal: closureDateTaken },
   },
 
   personnel: {
