@@ -4,7 +4,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking } from "@/features/accommodation/bookings-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
-import type { Customer } from "@/features/customers/customers-storage";
 import type { Personnel } from "@/features/personnel/personnel-storage";
 
 const rpcMutationMock = vi.hoisted(() => vi.fn());
@@ -78,7 +77,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
     name: "a customer",
     rpc: "customers.upsertCustomer",
     save: async (version) =>
-      (await import("@/features/customers/customers-storage")).updateCustomer({ id: "CUS-1", fullName: "Ann", version } as Customer, { notes: "VIP" }),
+      (await import("@/features/customers/customers-storage")).updateCustomer({ id: "CUS-1", version }, { fullName: "Ann", customerType: "individual", notes: "VIP" }),
   },
   {
     name: "a catalog item",

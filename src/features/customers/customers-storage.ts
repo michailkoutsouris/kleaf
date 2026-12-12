@@ -4,48 +4,37 @@ import { avatarUpload } from "@/lib/profile-image";
 
 export type Customer = RpcResult<"customers.listCustomers">[number];
 
-/**
- * The save arguments: the edit over the saved customer, so a partial edit
- * never clears a field it leaves out. Only the price list, credit limit and
- * tax group take null from the edit as "clear".
- */
-function customerMutationArgs(edit: Partial<Customer>, id: string | undefined, saved?: Customer | null) {
-  const pick = <K extends keyof Customer>(key: K) => edit[key] ?? saved?.[key];
-  const clearable = <K extends "priceListId" | "creditLimit" | "taxGroupId">(key: K) =>
-    edit[key] !== undefined ? edit[key] : saved?.[key];
+/** The save arguments: the dialog's full values; an empty or null field is cleared, the service replaces the row. */
+function customerMutationArgs(values: Partial<Customer>, id: string | undefined) {
   return {
     id,
-    customerType: pick("customerType"),
-    fullName: pick("fullName") ?? "",
-    companyName: pick("companyName") || undefined,
-    taxId: pick("taxId") || undefined,
-    taxOffice: pick("taxOffice") || undefined,
-    email: pick("email") || undefined,
-    phone: pick("phone") || undefined,
-    address: pick("address") || undefined,
-    city: pick("city") || undefined,
-    postalCode: pick("postalCode") || undefined,
-    country: pick("country"),
-    preferredContactMethod: pick("preferredContactMethod"),
-    marketingConsent: Boolean(pick("marketingConsent")),
-    notes: pick("notes") || undefined,
-    priceListId: clearable("priceListId") || undefined,
-    creditLimit: clearable("creditLimit") ?? undefined,
-    taxGroupId: clearable("taxGroupId") || undefined,
+    customerType: values.customerType,
+    fullName: values.fullName ?? "",
+    companyName: values.companyName || undefined,
+    taxId: values.taxId || undefined,
+    taxOffice: values.taxOffice || undefined,
+    email: values.email || undefined,
+    phone: values.phone || undefined,
+    address: values.address || undefined,
+    city: values.city || undefined,
+    postalCode: values.postalCode || undefined,
+    country: values.country,
+    preferredContactMethod: values.preferredContactMethod,
+    marketingConsent: Boolean(values.marketingConsent),
+    notes: values.notes || undefined,
+    priceListId: values.priceListId || undefined,
+    creditLimit: values.creditLimit ?? undefined,
+    taxGroupId: values.taxGroupId || undefined,
   };
 }
 
-export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
-  const result = await rpcMutation(api.customers.upsertCustomer, {
-    ...customerMutationArgs(customerData, customerData.id),
-  });
-  return result;
-};
+export const saveCustomer = async (values: Partial<Customer>): Promise<Customer> =>
+  rpcMutation(api.customers.upsertCustomer, customerMutationArgs(values, values.id));
 
-/** Saves an edit of `customer` (the row the window holds): fields the edit leaves out keep that row's values. */
-export const updateCustomer = async (customer: Customer, edit: Partial<Customer>): Promise<Customer> =>
+/** Saves the dialog's full values over `customer` (the row the window holds). */
+export const updateCustomer = async (customer: Pick<Customer, "id" | "version">, values: Partial<Customer>): Promise<Customer> =>
   rpcMutation(api.customers.upsertCustomer, {
-    ...customerMutationArgs(edit, customer.id, customer),
+    ...customerMutationArgs(values, customer.id),
     // The version the edit started from: a newer save from another window refuses this one.
     expectedVersion: customer.version,
   });

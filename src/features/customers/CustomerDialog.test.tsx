@@ -189,6 +189,37 @@ describe("CustomerDialog submit", () => {
     );
   });
 
+  it("clears a field the owner empties instead of saving the old value again", async () => {
+    const user = userEvent.setup();
+    const { sent } = serve();
+    const customer = {
+      id: "CUS-CLEAR1",
+      customerType: "individual" as const,
+      fullName: "Has An Email",
+      email: "old@example.com",
+      notes: "Old note",
+      country: "GRC",
+      customerSince: "2026-01-01T00:00:00.000Z",
+      totalPurchases: 0,
+      totalVisits: 0,
+      averagePurchaseValue: 0,
+      customerSegment: "new" as const,
+      preferredContactMethod: "phone" as const,
+      marketingConsent: false,
+      createdAt: Date.parse("2026-01-01T00:00:00.000Z"),
+      updatedAt: Date.parse("2026-01-01T00:00:00.000Z"),
+      version: 1,
+    } as Customer;
+
+    render(<CustomerDialog open onClose={vi.fn()} onSaved={vi.fn()} customer={customer} />, { wrapper: inBusiness() });
+    await user.clear(await screen.findByLabelText(/^email/i));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    expect(sent()[0]).not.toHaveProperty("email");
+    expect(sent()[0]).toEqual(expect.objectContaining({ notes: "Old note" }));
+  });
+
   it("saves an address typed by hand exactly as typed, with no suggestions", async () => {
     const user = userEvent.setup();
     const { fetchMock, sent } = serve();
