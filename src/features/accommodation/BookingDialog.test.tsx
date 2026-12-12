@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import BookingDialog from "./BookingDialog";
 import type { Booking } from "./bookings-storage";
+import { BusinessProvider } from "@/context/BusinessContext";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
 import { queryClient } from "@/lib/query-client";
 
@@ -53,7 +54,9 @@ function serve(settings: Record<string, unknown>) {
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={queryClient}>
-    <MemoryRouter>{children}</MemoryRouter>
+    <BusinessProvider>
+      <MemoryRouter>{children}</MemoryRouter>
+    </BusinessProvider>
   </QueryClientProvider>
 );
 

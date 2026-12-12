@@ -43,7 +43,7 @@ const renderDashboard = (timeZone?: string) =>
         <DashboardPage />
       </MemoryRouter>
     </QueryClientProvider>,
-    timeZone ? { wrapper: businessWrapper({ timeZone }) } : undefined,
+    { wrapper: businessWrapper({ timeZone, currency: "GBP" }) },
   );
 
 /** A tile's figures: its link reads them out as its description. */

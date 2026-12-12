@@ -23,7 +23,6 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "settings.getSettings") return Response.json({ currency: "EUR", version: 1 });
       if (rpc === "locations.listLocations") return Response.json(locations);
       if (rpc.includes(".list")) return Response.json([]);
       writes.push({ rpc, args: JSON.parse(String(init.body)) });
@@ -56,7 +55,7 @@ const closureFixture: RegisterClosureRecord = {
   notes: undefined,
   version: 1,
   deletedAt: null,
-  updatedAt: null,
+  updatedAt: 0,
   id: "RCL-EXISTING",
   date: "2026-03-03",
   openingCash: 0,
@@ -98,7 +97,7 @@ const renderDialog = (
     <QueryClientProvider client={queryClient}>
       <RegisterClosureDialog open onClose={vi.fn()} baseRegisterAmount={50} reconciliation={reconciliationFixture} {...props} />
     </QueryClientProvider>,
-    { wrapper: businessWrapper({ timeZone: "America/Los_Angeles" }) },
+    { wrapper: businessWrapper({ timeZone: "America/Los_Angeles", currency: "EUR" }) },
   );
 
 describe("RegisterClosureDialog", () => {
@@ -220,7 +219,6 @@ describe("RegisterClosureDialog", () => {
 
   it("hides the org-wide sales comparison and warning prediction in multi-location orgs", async () => {
     renderDialog({ isMultiLocation: true });
-    await waitFor(() => expect(queryClient.getQueryData(["rpc", "settings", "getSettings", {}])).toBeDefined());
 
     // Expected sales values for today are NOT shown beside the inputs.
     expect(screen.queryByText("\u20ac100.00")).not.toBeInTheDocument();

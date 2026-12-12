@@ -8,7 +8,7 @@ import SupplierDialog from "./SupplierDialog";
 import { queryClient } from "@/lib/query-client";
 import { businessWrapper } from "@/test/business";
 
-/** The local service: settings in `currency` (none chosen yet: null); every request is kept in `sent`. */
+/** The business currency (none chosen yet: null); every request to the local service is kept in `sent`. */
 let currency: string | null = "GBP";
 let sent: Array<{ url: string; args: Record<string, unknown> }> = [];
 beforeEach(() => {
@@ -18,16 +18,15 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       sent.push({ url, args: JSON.parse(String(init.body)) });
-      if (url.endsWith("/settings.getSettings")) return Response.json({ currency, version: 1 });
       return Response.json(url.includes(".list") ? [] : { id: "SUP-NEW" });
     }),
   );
 });
 afterEach(() => queryClient.clear());
 
-/** A new supplier's dialog, for a business in `country`, once the settings are in. */
+/** A new supplier's dialog, for a business in `country` that keeps its books in `currency`. */
 const renderDialog = async (country: string, onClose = vi.fn()) => {
-  const Business = businessWrapper({ country });
+  const Business = businessWrapper({ country, currency });
   render(
     <QueryClientProvider client={queryClient}>
       <Business>
@@ -37,7 +36,6 @@ const renderDialog = async (country: string, onClose = vi.fn()) => {
       </Business>
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(queryClient.getQueryData(["rpc", "settings", "getSettings", {}])).toBeDefined());
 };
 
 /** The supplier write, once it is sent. */

@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
+import { BusinessProvider } from "@/context/BusinessContext";
 import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
 
@@ -65,7 +66,13 @@ beforeEach(() => {
 });
 afterEach(() => queryClient.clear());
 
-const render = (ui: ReactElement) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+// The business provider reads the served settings, as in the app: the currency comes from there.
+const render = (ui: ReactElement) =>
+  renderUi(
+    <QueryClientProvider client={queryClient}>
+      <BusinessProvider>{ui}</BusinessProvider>
+    </QueryClientProvider>,
+  );
 
 /** The customers the picker lists. */
 const setCustomers = (list: Array<{ id: string; fullName: string; taxGroupId?: string }>) => {
