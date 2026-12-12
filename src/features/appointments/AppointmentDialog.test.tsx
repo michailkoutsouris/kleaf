@@ -67,6 +67,19 @@ describe("AppointmentDialog", () => {
     );
   });
 
+  // Regression: the schedule asked a workshop visit for a service and staff
+  // member it never had, so it could not be saved there, and hid its vehicle.
+  it("opens a workshop visit as one wherever it is opened", async () => {
+    const saved = serve();
+    const bare = { ...diagnosis, personnelPublicId: null, servicePublicId: null };
+    render(<AppointmentDialog open onClose={vi.fn()} appointment={bare} />, { wrapper });
+
+    expect(screen.getByText("Vehicle")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: /update appointment/i }));
+
+    await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "APT-AAAABBBB", vehicleId: "VEH-AAAABBBB" })]));
+  });
+
   // Regression: a customer with no phone or email on record sent null, which the form refused.
   it("saves a customer's appointment that has no phone or email on record", async () => {
     const saved = serve();
@@ -86,7 +99,7 @@ describe("AppointmentDialog", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2030, 6, 21, 14, 7));
     serve();
-    render(<AppointmentDialog open onClose={vi.fn()} workshop />, { wrapper });
+    render(<AppointmentDialog open onClose={vi.fn()} initial={{ workshop: true }} />, { wrapper });
 
     expect(screen.getByRole("button", { name: /start time/i })).toHaveTextContent(/jul 22, 2030 at 9:00/i);
     expect(screen.getByRole("button", { name: /end time/i })).toHaveTextContent(/pick date & time/i);

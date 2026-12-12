@@ -35,7 +35,8 @@ import {
   type ServiceAppointmentStatus,
 } from "./appointments-storage";
 import type { VehicleRecord } from "@/features/vehicles/vehicles-storage";
-import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, startsInDateRange } from "./appointment-ui";
+import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit, startsInDateRange } from "./appointment-ui";
+import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/features/vehicles/vehicle-columns";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -44,11 +45,11 @@ type Props = {
   appointments: ServiceAppointmentRecord[];
   onEdit: (appointment: ServiceAppointmentRecord) => void;
   /**
-   * The Vehicles workshop list: opens on the vehicle, type and technician
-   * columns, and offers the conversion to a repair order. The schedule's list
-   * opens on contact, service and staff instead; the rest is in Columns.
+   * Which columns the list opens on: the Vehicles workshop's (vehicle, type,
+   * technician) or the schedule's (contact, service, staff). The rest is in
+   * Columns; each row's actions and links follow the row itself.
    */
-  workshop?: boolean;
+  view?: "schedule" | "workshop";
   /** One vehicle's appointments on its own page: no vehicle columns or toolbar. */
   related?: boolean;
   /** The line shown when there are no rows. */
@@ -60,11 +61,17 @@ type Props = {
 
 const NONE: never[] = [];
 
+/** A vehicle's upcoming visit that is not yet a repair order. */
+const canConvert = (appointment: ServiceAppointmentRecord) =>
+  Boolean(appointment.vehicleId) &&
+  !appointment.repairOrderId &&
+  UPCOMING_APPOINTMENT_STATUSES.includes(appointment.status);
+
 /** THE service appointments table, on the Appointments schedule's list view and in Vehicles. */
 export default function AppointmentsTable({
   appointments,
   onEdit,
-  workshop = false,
+  view = "schedule",
   related = false,
   emptyLabel,
   vehicles = NONE,
@@ -83,9 +90,14 @@ export default function AppointmentsTable({
   const vehiclesByPublicId = useVehicleLookup(vehicles);
   const personnelById = useMemo(() => new Map(personnel.map((person) => [person.id, person])), [personnel]);
   const servicesById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
-  const link = workshop ? toastLinks.vehicleTab("appointments") : toastLinks.appointments();
+  const workshop = view === "workshop";
 
-  const act = async (appointment: ServiceAppointmentRecord, run: () => Promise<unknown>, done: { title: string; description: string }, actions = [link]) => {
+  const act = async (
+    appointment: ServiceAppointmentRecord,
+    run: () => Promise<unknown>,
+    done: { title: string; description: string },
+    actions = [isWorkshopVisit(appointment) ? toastLinks.vehicleTab("appointments") : toastLinks.appointments()],
+  ) => {
     setActingId(appointment.publicId);
     try {
       await run();
@@ -112,6 +124,8 @@ export default function AppointmentsTable({
       { title: t("Converted to Repair Order"), description: t("The appointment is now a repair order.") },
       [toastLinks.vehicleTab("repair-orders")],
     ));
+
+  const anyConvertible = appointments.some(canConvert);
 
   const columns = useMemo<ColumnDef<ServiceAppointmentRecord>[]>(() => {
     const serviceName = (appointment: ServiceAppointmentRecord) =>
@@ -227,11 +241,10 @@ export default function AppointmentsTable({
       },
       rowActionsColumn<ServiceAppointmentRecord>(
         (appointment) => {
-          const closed = appointment.status === "completed" || appointment.status === "cancelled" || appointment.status === "no_show";
           return (
             <>
               {/* The one way an appointment becomes a repair order. */}
-              {workshop && !closed && appointment.vehicleId && !appointment.repairOrderId ? (
+              {canConvert(appointment) ? (
                 <IconActionButton
                   aria-label={t("Convert to Repair Order")}
                   onClick={() => convert(appointment)}
@@ -249,10 +262,10 @@ export default function AppointmentsTable({
             </>
           );
         },
-        { buttons: workshop ? 3 : 2 },
+        { buttons: anyConvertible ? 3 : 2 },
       ),
     ];
-  }, [actingId, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, changeStatus, convert, askDelete]);
+  }, [actingId, anyConvertible, language, onEdit, personnelById, servicesById, timeZone, vehiclesByPublicId, workshop, changeStatus, convert, askDelete]);
 
   const preset = vehicleListPreset(
     related,

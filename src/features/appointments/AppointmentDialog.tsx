@@ -28,7 +28,7 @@ import {
   type ServiceAppointmentStatus,
   type ServiceAppointmentType,
 } from "./appointments-storage";
-import { APPOINTMENT_STATUS, APPOINTMENT_TYPE } from "./appointment-ui";
+import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit } from "./appointment-ui";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "./appointment-confirmation";
 import { api } from "@/lib/rpc-api";
@@ -53,17 +53,13 @@ type Props = {
   open: boolean;
   onClose: () => void;
   appointment?: ServiceAppointmentRecord;
-  /**
-   * Opened from Vehicles: the visit's vehicle, workshop type and technician
-   * (the staff member, picked as such) are shown, and the service (which the
-   * schedule needs) is optional and kept as it is. Every field is saved either way, so
-   * neither place resets what only the other shows.
-   */
-  workshop?: boolean;
   /** The bookable services, for the service picker on the schedule. */
   services?: StoreCatalogItem[];
-  /** Where a new appointment starts: the schedule slot it was opened from. */
-  initial?: { start?: Date; end?: Date; personnelId?: string; locationId?: string };
+  /**
+   * Where a new appointment starts: the schedule slot it was opened from, or
+   * `workshop` for a visit started from Vehicles.
+   */
+  initial?: { start?: Date; end?: Date; personnelId?: string; locationId?: string; workshop?: boolean };
   onSaved?: (appointment: ServiceAppointmentRecord) => void;
 };
 
@@ -87,7 +83,11 @@ function workshopStart(schedule: ScheduleSettings): Date {
 type ErrorKey = "service" | "staff" | "location" | "scheduledStart";
 
 /** THE service appointment dialog: one form for the Appointments schedule and the Vehicles workshop. */
-export default function AppointmentDialog({ open, onClose, appointment, workshop = false, services = [], initial, onSaved }: Props) {
+export default function AppointmentDialog({ open, onClose, appointment, services = [], initial, onSaved }: Props) {
+  // A workshop visit shows its vehicle, type and technician, and the service
+  // (which the schedule needs) is optional. Every field is saved either way,
+  // so neither form resets what only the other shows.
+  const workshop = appointment ? isWorkshopVisit(appointment) : Boolean(initial?.workshop);
   const language = useLanguage();
   const uid = useId();
   const form = useFormErrors<ErrorKey>();
@@ -149,7 +149,7 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   );
 
   useFormFill(open, [appointment?.publicId, initial?.start], () => {
-    const newWorkshopVisit = workshop && !appointment && !initial;
+    const newWorkshopVisit = workshop && !appointment && !initial?.start;
     const start =
       parseDateTimeValue(appointment?.scheduledStart) ?? initial?.start ?? (newWorkshopVisit ? workshopStart(readScheduleSettings({ data: settings })) : defaultStart(readScheduleSettings({ data: settings })));
     const duration = appointment?.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES;

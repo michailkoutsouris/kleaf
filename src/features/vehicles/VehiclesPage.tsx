@@ -49,6 +49,9 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
+/** A visit added here is a workshop visit; one kept stable so the form fills once. */
+const NEW_WORKSHOP_VISIT = { workshop: true };
+
 const VehiclesPage = () => {
   const { formatAmount } = useOrganizationCurrency();
 
@@ -304,7 +307,7 @@ const VehiclesPage = () => {
                 "appointments",
               )
             ) : (
-              <AppointmentsTable workshop appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
+              <AppointmentsTable view="workshop" appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
             )}
           </TabsContent>
           <TabsContent value="rentals">
@@ -367,7 +370,7 @@ const VehiclesPage = () => {
           open={appointmentDialogOpen}
           onClose={closeAppointmentDialog}
           appointment={editingAppointment}
-          workshop
+          initial={NEW_WORKSHOP_VISIT}
         />
         <VehicleSalesListingDialog
           open={listingDialogOpen}

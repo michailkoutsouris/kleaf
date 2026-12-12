@@ -9,6 +9,14 @@ export const APPOINTMENT_STATUS = defineVocabulary(APPOINTMENT_STATUSES.entries)
 /** What kind of workshop visit an appointment is. */
 export const APPOINTMENT_TYPE = defineVocabulary(APPOINTMENT_TYPES.entries);
 
+/**
+ * A workshop visit is about a vehicle: it has one, or a workshop type other
+ * than the schedule's plain service. Its form, actions and links follow this,
+ * wherever the appointment is opened.
+ */
+export const isWorkshopVisit = (appointment: { vehicleId?: string | null; appointmentType?: string | null }): boolean =>
+  Boolean(appointment.vehicleId) || (appointment.appointmentType ?? "service") !== "service";
+
 /** Whether a staff availability entry is time off or a day's special hours. */
 export const STAFF_AVAILABILITY_KIND = defineVocabulary(STAFF_AVAILABILITY_KINDS.entries);
 

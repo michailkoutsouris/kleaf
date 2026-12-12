@@ -241,7 +241,7 @@ const VehicleDetailPage = () => {
 
           <PageSection title={t("Appointments")}>
             <AppointmentsTable
-              workshop
+              view="workshop"
               related
               emptyLabel={t("No appointments for this vehicle yet.")}
               appointments={linkedAppointments}
@@ -390,7 +390,6 @@ const VehicleDetailPage = () => {
               setEditingAppointment(undefined);
             }}
             appointment={editingAppointment}
-            workshop
           />
           <VehicleSalesListingDialog
             open={listingDialogOpen}
