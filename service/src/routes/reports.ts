@@ -289,10 +289,10 @@ async function resolveFkLabels(db: Db, kind: DimKind, ids: string[]): Promise<Ma
   if (unique.length === 0) return out;
   if (kind === "fk-supplier") {
     const rows = await db
-      .select({ publicId: inventorySuppliers.publicId, companyName: inventorySuppliers.companyName, tradeName: inventorySuppliers.tradeName })
+      .select({ publicId: inventorySuppliers.publicId, name: inventorySuppliers.name, legalName: inventorySuppliers.legalName })
       .from(inventorySuppliers)
       .where(and(inArray(inventorySuppliers.publicId, unique)));
-    for (const r of rows) out.set(r.publicId, r.companyName || r.tradeName || r.publicId);
+    for (const r of rows) out.set(r.publicId, r.name || r.legalName || r.publicId);
   } else if (kind === "fk-customer") {
     const rows = await db
       .select({ publicId: customers.publicId, customerType: customers.customerType, fullName: customers.fullName, companyName: customers.companyName })

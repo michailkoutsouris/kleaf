@@ -57,7 +57,7 @@ async function mapOrderItem(db: Db, item: OrderItem) {
     id: item.publicId,
     itemId: inv?.publicId ?? "",
     sku: inv?.sku ?? undefined,
-    itemName: inv?.itemName ?? undefined,
+    itemName: inv?.name ?? undefined,
     // Receiving a serial- or lot-tracked item takes its serials or lots.
     trackingMode: inv ? itemTrackingMode(inv) : null,
     description: item.description ?? undefined,
@@ -128,7 +128,7 @@ async function mapPurchaseOrder(
     kind: order.kind,
     supplierId: supplier ? supplier.publicId : "",
     locationId: order.locationId ?? null,
-    supplierName: supplier?.companyName ?? undefined,
+    supplierName: supplier?.name ?? undefined,
     supplierEmail: supplier?.email ?? undefined,
     supplierPhone: supplier?.phone ?? undefined,
     status: order.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
@@ -260,7 +260,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
         .map((s) => [s.publicId, s]),
     );
     orders = orders.filter((o) =>
-      searchKey([o.publicId, sups.get(o.supplierId ?? "")?.companyName].filter(Boolean).join(" ")).includes(q),
+      searchKey([o.publicId, sups.get(o.supplierId ?? "")?.name].filter(Boolean).join(" ")).includes(q),
     );
   }
   return Promise.all(
@@ -822,7 +822,7 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
       const skipped: Array<{ itemId: string; itemName: string }> = [];
       for (const item of lowStock) {
         if (!item.primarySupplierId) {
-          skipped.push({ itemId: item.publicId, itemName: item.itemName });
+          skipped.push({ itemId: item.publicId, itemName: item.name });
           continue;
         }
         const group = bySupplier.get(item.primarySupplierId) ?? [];
@@ -839,7 +839,7 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
         const supplier = await findLive(tx, inventorySuppliers, supplierPublicId);
         if (!supplier) {
           for (const item of group) {
-            skipped.push({ itemId: item.publicId, itemName: item.itemName });
+            skipped.push({ itemId: item.publicId, itemName: item.name });
           }
           continue;
         }
@@ -853,7 +853,7 @@ const createReplenishmentDraft = defineHandler("purchaseOrders.createReplenishme
               Number(item.reorderQuantity ?? 0) || shortfall,
             ),
             unitPrice: Number(item.costPrice ?? 0),
-            description: item.itemName,
+            description: item.name,
           };
         });
         const { publicId } = await createPurchaseOrder({ db: tx, session, args }, {

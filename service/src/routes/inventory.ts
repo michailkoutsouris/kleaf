@@ -149,7 +149,7 @@ function itemBase(
   item: Item,
   related: {
     category?: { publicId: string; name: string } | null;
-    primarySupplier?: { publicId: string; companyName: string } | null;
+    primarySupplier?: { publicId: string; name: string } | null;
   },
 ) {
   const currentStock = Number(item.currentStock ?? 0);
@@ -159,22 +159,22 @@ function itemBase(
     id: item.publicId,
     sku: item.sku,
     barcode: item.barcode ?? undefined,
-    name: item.itemName,
-    description: item.itemDescription ?? undefined,
+    name: item.name,
+    description: item.description ?? undefined,
     categoryId: cat?.publicId ?? undefined,
     categoryName: cat?.name ?? undefined,
     locationId: item.locationId ?? undefined,
-    unit: item.unitOfMeasure ?? DEFAULT_UNIT,
+    unit: item.unit ?? DEFAULT_UNIT,
     costPrice: Number(item.costPrice ?? 0),
-    sellingPrice: item.retailPrice ?? undefined,
+    sellingPrice: item.sellingPrice ?? undefined,
     wholesalePrice: item.wholesalePrice ?? undefined,
     currentStock,
     reservedStock: Number(item.reservedStock ?? 0),
     minimumStock: Number(item.minimumStock ?? 0),
     reorderQuantity: Number(item.reorderQuantity ?? 1),
     primarySupplierId: sup?.publicId ?? undefined,
-    primarySupplierName: sup?.companyName ?? undefined,
-    location: item.warehouseLocation ?? undefined,
+    primarySupplierName: sup?.name ?? undefined,
+    warehouseLocation: item.warehouseLocation ?? undefined,
     weightKg: item.weightKg ?? undefined,
     status: item.isActive === false ? ("inactive" as const) : ("active" as const),
     trackStock: item.trackStock !== false,
@@ -182,7 +182,7 @@ function itemBase(
     trackingMode: item.trackingMode === "serial" || item.trackingMode === "lot" ? item.trackingMode : null,
     warrantyMonths: item.warrantyMonths ?? null,
     taxGroupId: item.taxGroupId ?? null,
-    notes: item.storageNotes ?? undefined,
+    notes: item.notes ?? undefined,
     createdAt: iso(item.createdAt),
     updatedAt: iso(item.updatedAt),
     version: item.version,
@@ -205,7 +205,7 @@ async function itemSuppliers(db: Db, itemPublicId: string) {
     .map((l) => ({
       id: l.publicId,
       supplierId: l.supplierId,
-      supplierName: byId.get(l.supplierId)?.companyName ?? undefined,
+      supplierName: byId.get(l.supplierId)?.name ?? undefined,
       supplierSku: l.supplierSku ?? undefined,
       costPrice: l.costPrice ?? undefined,
       leadTimeDays: l.leadTimeDays ?? undefined,
@@ -233,7 +233,7 @@ async function mapInventoryItem(db: Db, item: Item, opts?: { includeSuppliers?: 
   ]);
   const base = itemBase(item, {
     category: cat ? { publicId: cat.publicId, name: cat.name } : null,
-    primarySupplier: sup ? { publicId: sup.publicId, companyName: sup.companyName } : null,
+    primarySupplier: sup ? { publicId: sup.publicId, name: sup.name } : null,
   });
 
   const [suppliers, recentMovements] = await Promise.all([
@@ -265,21 +265,21 @@ export const listInventoryItems = defineHandler("inventory.listInventoryItems", 
     items = items.filter(isLowStock);
   }
   if (q) {
-    items = items.filter((i) => searchKey([i.itemName, i.sku, i.barcode].filter(Boolean).join(" ")).includes(q));
+    items = items.filter((i) => searchKey([i.name, i.sku, i.barcode].filter(Boolean).join(" ")).includes(q));
   }
 
   const catById = new Map(cats.map((c) => [c.publicId, c]));
   const supById = new Map(sups.map((s) => [s.publicId, s]));
 
   const mapped = items
-    .sort((l, r) => l.itemName.localeCompare(r.itemName))
+    .sort((l, r) => l.name.localeCompare(r.name))
     .slice(0, limit)
     .map((i) => {
       const cat = i.categoryId ? catById.get(i.categoryId) : null;
       const sup = i.primarySupplierId ? supById.get(i.primarySupplierId) : null;
       return itemBase(i, {
         category: cat && cat.deletedAt == null ? { publicId: cat.publicId, name: cat.name } : null,
-        primarySupplier: sup && sup.deletedAt == null ? { publicId: sup.publicId, companyName: sup.companyName } : null,
+        primarySupplier: sup && sup.deletedAt == null ? { publicId: sup.publicId, name: sup.name } : null,
       });
     });
 
@@ -297,24 +297,24 @@ function itemFields(args: Record<string, any>, existing: Item | null) {
   return {
     sku: String(args.sku ?? "").trim(),
     barcode: toOptionalString(args.barcode),
-    itemName: String(args.name ?? "").trim(),
-    itemDescription: toOptionalString(args.description),
+    name: String(args.name ?? "").trim(),
+    description: toOptionalString(args.description),
     categoryId: null as string | null,
     primarySupplierId: null as string | null,
-    unitOfMeasure: toOptionalString(args.unit) ?? DEFAULT_UNIT,
+    unit: toOptionalString(args.unit) ?? DEFAULT_UNIT,
     // The money() and quantity() columns round on save.
     costPrice: args.costPrice ?? 0,
-    retailPrice: args.sellingPrice === undefined ? null : (args.sellingPrice ?? 0),
+    sellingPrice: args.sellingPrice === undefined ? null : (args.sellingPrice ?? 0),
     wholesalePrice: args.wholesalePrice === undefined ? null : (args.wholesalePrice ?? 0),
     currentStock: args.currentStock ?? 0,
     reservedStock: 0,
     minimumStock: args.minimumStock ?? 0,
     reorderQuantity: args.reorderQuantity ?? 1,
-    warehouseLocation: toOptionalString(args.location),
+    warehouseLocation: toOptionalString(args.warehouseLocation),
     weightKg: args.weightKg ?? null,
     trackStock: args.trackStock !== false,
     allowNegativeStock: Boolean(args.allowNegativeStock),
-    storageNotes: toOptionalString(args.notes),
+    notes: toOptionalString(args.notes),
     isActive: isActiveStatus(args.status),
     // An edit without a tracking mode keeps the item's.
     trackingMode: itemTrackingMode(args.trackingMode === undefined ? (existing ?? {}) : args),
@@ -375,7 +375,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
           throw new HttpError(409, "Tracking mode can only change while the item's stock is 0");
         }
         if (itemTrackingMode(existing) && payload.currentStock !== stock) {
-          throw new HttpError(409, `"${existing.itemName}" is serial/lot-tracked — change its stock with a movement carrying serial/lot detail`);
+          throw new HttpError(409, `"${existing.name}" is serial/lot-tracked — change its stock with a movement carrying serial/lot detail`);
         }
       }
       const publicId =
@@ -579,7 +579,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       // (bin, storage notes, reserved stock), holding what the transfer brings.
       const {
         id: _id, publicId: _publicId, createdAt: _createdAt, updatedAt: _updatedAt, version: _version, deletedAt: _deletedAt,
-        warehouseLocation: _bin, storageNotes: _storageNotes, reservedStock: _reserved, ...copy
+        warehouseLocation: _bin, notes: _notes, reservedStock: _reserved, ...copy
       } = source;
       const now = Date.now();
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
@@ -758,7 +758,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         if (itemTrackingMode(item)) {
           throw new HttpError(
             409,
-            `"${item.itemName}" is serial/lot-tracked — adjust it with a stock movement carrying serial/lot detail, not a count`,
+            `"${item.name}" is serial/lot-tracked — adjust it with a stock movement carrying serial/lot detail, not a count`,
           );
         }
         prepared.push({ input, item });
@@ -879,10 +879,10 @@ async function checkOpeningStock(db: Db, args: Record<string, any>) {
     if (movement) throw new FieldError("sku", "This item already has stock movements, so its stock is left as it is");
     return {
       sku: values.sku,
-      name: item?.itemName ?? values.name,
+      name: item?.name ?? values.name,
       quantity,
       costPrice: item ? Number(item.costPrice ?? 0) : costPrice,
-      unit: item?.unitOfMeasure ?? values.unit ?? null,
+      unit: item?.unit ?? values.unit ?? null,
       locationId,
       locationName,
       itemId: item?.publicId ?? null,
@@ -930,7 +930,7 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
  * Serial- and lot-tracked items are left out: counts cannot adjust them.
  */
 function countDueItems(
-  items: ReadonlyArray<Pick<Item, "publicId" | "itemName" | "sku" | "currentStock" | "isActive" | "trackStock" | "trackingMode" | "deletedAt">>,
+  items: ReadonlyArray<Pick<Item, "publicId" | "name" | "sku" | "currentStock" | "isActive" | "trackStock" | "trackingMode" | "deletedAt">>,
   counts: ReadonlyArray<Pick<Count, "publicId" | "completedAt" | "createdAt" | "deletedAt">>,
   countItems: ReadonlyArray<Pick<CountItem, "stockCountId" | "inventoryItemId" | "deletedAt">>,
   days: number,
@@ -959,7 +959,7 @@ function countDueItems(
       const at = lastCounted.get(i.publicId);
       return {
         id: i.publicId,
-        name: i.itemName,
+        name: i.name,
         sku: i.sku,
         currentStock: Number(i.currentStock ?? 0),
         lastCountedAt: at ?? null,

@@ -40,8 +40,8 @@ function mapContact(c: Contact) {
 function supplierBase(s: Supplier) {
   return {
     id: s.publicId,
-    name: s.companyName,
-    legalName: s.tradeName ?? undefined,
+    name: s.name,
+    legalName: s.legalName ?? undefined,
     taxId: s.taxId ?? undefined,
     taxOffice: s.taxOffice ?? undefined,
     email: s.email ?? undefined,
@@ -126,12 +126,12 @@ export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ d
   }
   if (q) {
     suppliers = suppliers.filter((s) =>
-      searchKey([s.publicId, s.companyName, s.taxId, s.email].filter(Boolean).join(" ")).includes(q),
+      searchKey([s.publicId, s.name, s.taxId, s.email].filter(Boolean).join(" ")).includes(q),
     );
   }
   const counts = dependentCounts(db);
   return suppliers
-    .sort((l, r) => l.companyName.localeCompare(r.companyName))
+    .sort((l, r) => l.name.localeCompare(r.name))
     .slice(0, limit)
     .map((s) => ({ ...supplierBase(s), ...counts(s.publicId) }));
 });
@@ -139,8 +139,8 @@ export const listSuppliers = defineHandler("suppliers.listSuppliers", async ({ d
 /** What a supplier save stores from its arguments; the caller adds the business currency when none is named. */
 function supplierFields(args: Record<string, any>, businessCountry: string) {
   return {
-    companyName: String(args.name ?? "").trim(),
-    tradeName: toOptionalString(args.legalName),
+    name: String(args.name ?? "").trim(),
+    legalName: toOptionalString(args.legalName),
     taxId: toOptionalString(args.taxId),
     taxOffice: toOptionalString(args.taxOffice),
     email: toOptionalString(args.email),

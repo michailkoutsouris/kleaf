@@ -592,7 +592,7 @@ describe("tracked items", () => {
     const db = await inspect(path, { writable: true });
     const tracked = (publicId: string, mode: string) =>
       db.run(
-        "INSERT INTO inventory_items (id, created_at, updated_at, public_id, sku, item_name, location_id, current_stock, tracking_mode) VALUES (?, 1, 1, ?, ?, ?, ?, 0, ?)",
+        "INSERT INTO inventory_items (id, created_at, updated_at, public_id, sku, name, location_id, current_stock, tracking_mode) VALUES (?, 1, 1, ?, ?, ?, ?, 0, ?)",
         crypto.randomUUID(),
         publicId,
         publicId,

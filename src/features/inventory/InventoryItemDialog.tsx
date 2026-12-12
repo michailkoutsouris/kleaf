@@ -126,7 +126,7 @@ const InventoryItemDialog = ({
   const [unit, setUnit] = useState(DEFAULT_UNIT);
   const unitOptions = getUnitSelectOptions(getInventoryUnitOptions(), unit);
   const [status, setStatus] = useState<InventoryItemStatus>("active");
-  const [location, setLocation] = useState("");
+  const [warehouseLocation, setWarehouseLocation] = useState("");
   const [locationId, setLocationId] = useState("");
   const locationPicker = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [weightKg, setWeightKg] = useState<string>("");
@@ -160,7 +160,7 @@ const InventoryItemDialog = ({
       setCategoryId(item.categoryId?.toString() || "");
       setUnit(normalizeInventoryUnitValue(item.unit));
       setStatus(item.status);
-      setLocation(item.location || "");
+      setWarehouseLocation(item.warehouseLocation || "");
       setLocationId(item.locationId ?? "");
       setWeightKg(item.weightKg?.toString() || "");
       setNotes(item.notes || "");
@@ -186,7 +186,7 @@ const InventoryItemDialog = ({
       setCategoryId("");
       setUnit(DEFAULT_UNIT);
       setStatus("active");
-      setLocation("");
+      setWarehouseLocation("");
       setLocationId("");
       setWeightKg("");
       setNotes("");
@@ -235,7 +235,7 @@ const InventoryItemDialog = ({
           categoryId || undefined,
         unit: unit.trim(),
         status,
-        location: location.trim() || undefined,
+        warehouseLocation: warehouseLocation.trim() || undefined,
         weightKg: weightKg ? parseFloat(weightKg) : undefined,
         notes: notes.trim() || undefined,
         // An empty cost is refused, never read as zero.
@@ -273,7 +273,7 @@ const InventoryItemDialog = ({
         categoryId: data.categoryId,
         unit: data.unit,
         status: data.status,
-        location: data.location,
+        warehouseLocation: data.warehouseLocation,
         locationId: locationId || undefined,
         weightKg: data.weightKg,
         notes: data.notes,

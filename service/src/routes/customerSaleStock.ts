@@ -192,7 +192,7 @@ export async function assertCustomerSaleStockAvailability(db: Db, impacts: Resol
     if (mayGoNegative(item)) continue;
     const available = Number(item.currentStock ?? 0);
     if (available < total.quantityConsumed) {
-      shortages.push(`${item.itemName}: ${available.toFixed(3)} available, ${total.quantityConsumed.toFixed(3)} required`);
+      shortages.push(`${item.name}: ${available.toFixed(3)} available, ${total.quantityConsumed.toFixed(3)} required`);
     }
   }
   if (shortages.length) throw new HttpError(409, `Insufficient stock for sale: ${shortages.join("; ")}`);

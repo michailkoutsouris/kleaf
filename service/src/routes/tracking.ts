@@ -82,7 +82,7 @@ const lookupSerial = defineHandler("tracking.lookupSerial", async ({ db, session
     .all();
   if (rows.length === 0) return { found: false, matches: [] };
   const items = db
-    .select({ publicId: inventoryItems.publicId, itemName: inventoryItems.itemName, sku: inventoryItems.sku })
+    .select({ publicId: inventoryItems.publicId, itemName: inventoryItems.name, sku: inventoryItems.sku })
     .from(inventoryItems)
     .all();
   const itemById = new Map(items.map((i) => [i.publicId, i]));

@@ -60,7 +60,7 @@ export const INVENTORY_ITEM_MAX = {
   name: 255,
   description: 2000,
   unit: 20,
-  location: 255,
+  warehouseLocation: 255,
   /** The supplier's own code for the item (SupplierLinkCard). */
   supplierSku: 100,
 } as const;

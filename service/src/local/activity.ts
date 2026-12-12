@@ -276,7 +276,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     type: "inventory_supplier",
     table: "inventory_suppliers",
     reversible: true,
-    label: (r) => firstOf(r.companyName, r.name, r.publicId),
+    label: (r) => firstOf(r.name, r.publicId),
     blockRefs: [
       { table: "purchase_orders", column: "supplier_id", label: "Purchase order" },
       { table: "inventory_items", column: "primary_supplier_id", label: "Inventory item" },
@@ -578,7 +578,7 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     // plain field-restores.
     reversible: true,
     undo: "compensateStock",
-    label: (r) => firstOf(r.itemName, r.name, r.sku, r.publicId),
+    label: (r) => firstOf(r.name, r.sku, r.publicId),
     blockRefs: [
       { table: "customer_sale_item_stock_impacts", column: "inventory_item_id", label: "Sale stock impact" },
       { table: "purchase_order_items", column: "inventory_item_id", label: "Order line" },

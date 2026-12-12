@@ -59,7 +59,7 @@ export async function remindersOn(db: LocalDb, today: string) {
   ]);
 
   const customerName = new Map(customerRows.map((c) => [c.publicId, customerDisplayName(c)]));
-  const itemName = new Map(items.map((i) => [i.publicId, i.itemName]));
+  const itemName = new Map(items.map((i) => [i.publicId, i.name]));
   const reminders: Reminder[] = [];
 
   // Low stock, but only for items with a reorder point: one at 0 would remind about every unstocked item.
@@ -71,7 +71,7 @@ export async function remindersOn(db: LocalDb, today: string) {
       id: `low_stock:${it.publicId}`,
       category: "low_stock",
       severity: stock <= 0 ? "warning" : "info",
-      title: it.itemName,
+      title: it.name,
       entityId: it.publicId,
       meta: { stock, min },
       link: { to: "inventory" },

@@ -193,7 +193,7 @@ describe("two windows moving the same item's stock", () => {
     const lost = outcomes.find((r): r is PromiseRejectedResult => r.status === "rejected")!;
     expect(lost.reason).toMatchObject({ code: "VERSION_CONFLICT", details: { expectedVersion: 1, currentVersion: 2 } });
     const db = await inspect(path);
-    expect(db.all("SELECT item_name, version FROM inventory_items")).toEqual([{ item_name: won.value.name, version: 2 }]);
+    expect(db.all("SELECT name, version FROM inventory_items")).toEqual([{ name: won.value.name, version: 2 }]);
   });
 });
 

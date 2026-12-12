@@ -15,6 +15,18 @@ async function inventoryFile() {
 }
 
 describe("categories and items", () => {
+  it("store an item's fields under the names the save and the read use", async () => {
+    const { service, path } = await inventoryFile();
+    const item = await mutate(service, "inventory.upsertInventoryItem", {
+      sku: "SKU9", name: "Nut", description: "M6", unit: "box", costPrice: 1, sellingPrice: 2, warehouseLocation: "Aisle 3", notes: "Keep dry",
+    });
+    expect(item).toMatchObject({ name: "Nut", description: "M6", unit: "box", sellingPrice: 2, warehouseLocation: "Aisle 3", notes: "Keep dry" });
+    const db = await inspect(path);
+    expect(db.all("SELECT name, description, unit, selling_price, warehouse_location, notes FROM inventory_items")).toEqual([
+      { name: "Nut", description: "M6", unit: "box", selling_price: 2, warehouse_location: "Aisle 3", notes: "Keep dry" },
+    ]);
+  });
+
   it("save a category and an item with its category, primary supplier, item suppliers and initial stock", async () => {
     const { service, supplier } = await inventoryFile();
     const category = await mutate(service, "inventory.upsertInventoryCategory", { name: "Engine", sortOrder: 1 });

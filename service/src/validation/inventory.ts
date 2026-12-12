@@ -38,7 +38,7 @@ const upsertInventoryItem = z
     currentStock: quantity.optional().nullable(),
     minimumStock: quantity.optional().nullable(),
     reorderQuantity: quantity.optional().nullable(),
-    location: z.string().max(INVENTORY_ITEM_MAX.location).optional().nullable(),
+    warehouseLocation: z.string().max(INVENTORY_ITEM_MAX.warehouseLocation).optional().nullable(),
     weightKg: quantity.optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),

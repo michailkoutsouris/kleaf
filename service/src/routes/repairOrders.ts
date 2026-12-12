@@ -88,7 +88,7 @@ async function replaceLineItems(db: Db, args: {
     if (item.lineType === "part" && item.inventoryItemId && !inv) throw new HttpError(404, "Inventory item not found");
 
     // A line with no words of its own stays blank: the window and documents word it.
-    const description = toOptionalString(item.description) || product?.customName || inv?.itemName || null;
+    const description = toOptionalString(item.description) || product?.customName || inv?.name || null;
     const amount = roundMoney(lineAmount(item) - shares[index]!);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 

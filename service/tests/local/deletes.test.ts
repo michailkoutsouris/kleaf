@@ -203,7 +203,7 @@ async function seedSupplierDependents(path: string, supplierId: string) {
       ...Object.values(all),
     );
   };
-  row("inventory_items", "ITM-DG000001", { sku: "SKU1", item_name: "Widget", primary_supplier_id: supplierId });
+  row("inventory_items", "ITM-DG000001", { sku: "SKU1", name: "Widget", primary_supplier_id: supplierId });
   row("product_service_suppliers", "PSS-DG000001", { product_service_id: "PRD-DG000001", supplier_id: supplierId });
   row("purchase_orders", "POR-DG000001", { supplier_id: supplierId, status: "draft" });
   row("purchase_orders", "POR-DGCLOSED", { supplier_id: supplierId, status: "cancelled" }); // never blocks

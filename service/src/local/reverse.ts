@@ -384,7 +384,7 @@ function recordedDetail(tx: LocalDb, entry: ActivityEntryRow, item: Row, quantit
 
 const trackedItem = (item: Row) => ({
   publicId: item.public_id,
-  itemName: item.item_name,
+  name: item.name,
   trackingMode: item.tracking_mode,
   warrantyMonths: item.warranty_months,
 });
@@ -413,13 +413,13 @@ function adjustStock(
     assertStockAvailable(
       { trackStock: item.track_stock !== 0, allowNegativeStock: item.allow_negative_stock === 1 },
       stockAfter,
-      `Insufficient stock for "${item.item_name}" to undo this change`,
+      `Insufficient stock for "${item.name}" to undo this change`,
     );
   }
   const tracked = trackedItem(item);
   if (itemTrackingMode(tracked)) {
     // Only a recorded movement says which units the registers must move back.
-    if (!detail) throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
+    if (!detail) throw new HttpError(409, `"${item.name}" is serial/lot-tracked: correct its stock with a movement instead`);
     invertTrackedDetail(tx, {
       item: tracked,
       detail,

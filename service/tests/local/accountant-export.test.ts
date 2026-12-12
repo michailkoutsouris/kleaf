@@ -35,7 +35,7 @@ async function seeder(path: string) {
     },
     supplier(publicId: string, companyName: string, taxId: string) {
       db.run(
-        "INSERT INTO inventory_suppliers (id, created_at, updated_at, public_id, company_name, tax_id) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO inventory_suppliers (id, created_at, updated_at, public_id, name, tax_id) VALUES (?, ?, ?, ?, ?, ?)",
         crypto.randomUUID(), now, now, publicId, companyName, taxId,
       );
     },

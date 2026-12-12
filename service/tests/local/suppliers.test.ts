@@ -9,6 +9,7 @@ type Contact = { id: string; name: string; role?: string; email?: string; isPrim
 type Supplier = {
   id: string;
   name: string;
+  legalName?: string;
   status: string;
   version: number;
   creditLimit?: number;
@@ -27,6 +28,14 @@ const save = (service: LocalService, args: Record<string, unknown>, source: "des
   ) as Promise<Supplier>;
 
 describe("supplier saves", () => {
+  it("store the name and the legal name under the names the save and the read use", async () => {
+    const { service, path } = await freshBusinessFile();
+    const saved = await save(service, { name: "Acme", legalName: "Acme Trading S.A." });
+    expect(saved).toMatchObject({ name: "Acme", legalName: "Acme Trading S.A." });
+    const db = await inspect(path);
+    expect(db.all("SELECT name, legal_name FROM inventory_suppliers")).toEqual([{ name: "Acme", legal_name: "Acme Trading S.A." }]);
+  });
+
   it("create a supplier with a SUP- id, its contacts, money as REAL and the currency code in capitals", async () => {
     const { service } = await freshBusinessFile();
 
@@ -84,8 +93,8 @@ describe("supplier saves", () => {
     expect(repeated).toEqual(first);
     await expect(save(service, { ...args, name: "X" })).rejects.toMatchObject({ code: "IDEMPOTENCY_KEY_REUSED" });
     const db = await inspect(path);
-    expect(db.all("SELECT public_id, company_name FROM inventory_suppliers")).toEqual([
-      { public_id: first.id, company_name: "Acme" },
+    expect(db.all("SELECT public_id, name FROM inventory_suppliers")).toEqual([
+      { public_id: first.id, name: "Acme" },
     ]);
     expect(db.all("SELECT full_name FROM inventory_supplier_contacts")).toEqual([{ full_name: "Bob" }]);
   });
@@ -118,7 +127,7 @@ describe("supplier saves", () => {
       details: { expectedVersion: 1, currentVersion: 2, current: { publicId: created.id, version: 2, deletedAt: null } },
     });
     const db = await inspect(path);
-    expect(db.all("SELECT company_name, version FROM inventory_suppliers")).toEqual([{ company_name: "Acme Ltd", version: 2 }]);
+    expect(db.all("SELECT name, version FROM inventory_suppliers")).toEqual([{ name: "Acme Ltd", version: 2 }]);
   });
 });
 

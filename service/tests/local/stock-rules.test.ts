@@ -14,7 +14,7 @@ describe("stock rules", () => {
   });
 
   it("refuses stock below zero unless the item does not track stock or allows it", () => {
-    expect(() => assertStockAvailable({ itemName: "Bolt" }, -1)).toThrow('Insufficient stock for "Bolt"');
+    expect(() => assertStockAvailable({ name: "Bolt" }, -1)).toThrow('Insufficient stock for "Bolt"');
     expect(() => assertStockAvailable({ trackStock: false }, -1)).not.toThrow();
     expect(() => assertStockAvailable({ allowNegativeStock: true }, -1)).not.toThrow();
   });

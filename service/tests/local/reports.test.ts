@@ -21,7 +21,7 @@ async function purchaseOrdersFile() {
   const db = await inspect(file.path, { writable: true });
   const supplier = (publicId: string, name: string) =>
     db.run(
-      `INSERT INTO inventory_suppliers (id, created_at, updated_at, public_id, company_name) VALUES (?, 0, 0, ?, ?)`,
+      `INSERT INTO inventory_suppliers (id, created_at, updated_at, public_id, name) VALUES (?, 0, 0, ?, ?)`,
       crypto.randomUUID(), publicId, name,
     );
   const order = (publicId: string, supplierId: string, orderDate: string, total: number, status: string, deleted = false) =>

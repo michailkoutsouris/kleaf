@@ -385,7 +385,7 @@ export const inventoryItemSchema = z.object({
   categoryId: z.string().min(1).optional(),
   unit: z.string().min(1).max(INVENTORY_ITEM_MAX.unit).trim(),
   status: inventoryItemStatusSchema,
-  location: z.string().max(INVENTORY_ITEM_MAX.location).trim().optional(),
+  warehouseLocation: z.string().max(INVENTORY_ITEM_MAX.warehouseLocation).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
   notes: notesField,
   costPrice: numberString(

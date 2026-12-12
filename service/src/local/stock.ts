@@ -36,7 +36,7 @@ import { NEXT_VERSION } from "./mutations";
 import { inventoryItems, inventoryLots, inventorySerials, inventoryStockMovements, createStamp, type InventoryLot, type InventorySerial } from "./schema";
 
 type StockItem = {
-  itemName?: string | null;
+  name?: string | null;
   currentStock?: number | null;
   minimumStock?: number | null;
   trackStock?: boolean | null;
@@ -56,7 +56,7 @@ export function movementDelta(movementType: string, quantity: number): number {
 export const mayGoNegative = (item: StockItem) => item.trackStock === false || item.allowNegativeStock === true;
 
 /** Refuses a change that would leave the item below zero, unless it may go negative. */
-export function assertStockAvailable(item: StockItem, stockAfter: number, message = `Insufficient stock for "${item.itemName}"`) {
+export function assertStockAvailable(item: StockItem, stockAfter: number, message = `Insufficient stock for "${item.name}"`) {
   if (stockAfter < 0 && !mayGoNegative(item)) throw new HttpError(409, message);
 }
 
@@ -134,7 +134,7 @@ export interface TrackingDetail {
 
 interface TrackedItem {
   publicId: string;
-  itemName: string;
+  name: string;
   trackingMode?: string | null;
   warrantyMonths?: number | null;
 }
@@ -239,13 +239,13 @@ export function applyTrackedIncrease(
 
   if (mode === "serial") {
     if (!Number.isInteger(quantity)) {
-      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — quantities must be whole units`);
+      throw new HttpError(400, `"${args.item.name}" is serial-tracked — quantities must be whole units`);
     }
     const serials = cleanSerials(args.detail?.serials);
     if (serials.length !== quantity) {
       throw new HttpError(
         400,
-        `"${args.item.itemName}" is serial-tracked — provide exactly ${quantity} serial number(s) (got ${serials.length})`,
+        `"${args.item.name}" is serial-tracked — provide exactly ${quantity} serial number(s) (got ${serials.length})`,
       );
     }
     const byNumber = new Map(activeSerials(db, args.item.publicId).map((s) => [s.serialNumber, s]));
@@ -291,7 +291,7 @@ export function applyTrackedIncrease(
   if (lots.length === 0 || total !== quantity) {
     throw new HttpError(
       400,
-      `"${args.item.itemName}" is lot-tracked — provide lot allocations totalling ${quantity} (got ${total})`,
+      `"${args.item.name}" is lot-tracked — provide lot allocations totalling ${quantity} (got ${total})`,
     );
   }
   const byNumber = new Map(activeLots(db, args.item.publicId).map((l) => [l.lotNumber, l]));
@@ -351,7 +351,7 @@ export function applyTrackedDecrease(
 
   if (mode === "serial") {
     if (!Number.isInteger(quantity)) {
-      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — quantities must be whole units`);
+      throw new HttpError(400, `"${args.item.name}" is serial-tracked — quantities must be whole units`);
     }
     const inStock = activeSerials(db, args.item.publicId)
       .filter((s) => s.status === "in_stock")
@@ -370,11 +370,11 @@ export function applyTrackedDecrease(
       });
     } else if (args.autoPick) {
       if (inStock.length < quantity) {
-        throw new HttpError(409, `Only ${inStock.length} serial(s) of "${args.item.itemName}" are in stock`);
+        throw new HttpError(409, `Only ${inStock.length} serial(s) of "${args.item.name}" are in stock`);
       }
       picked = inStock.slice(0, quantity); // FIFO
     } else {
-      throw new HttpError(400, `"${args.item.itemName}" is serial-tracked — pick ${quantity} serial number(s)`);
+      throw new HttpError(400, `"${args.item.name}" is serial-tracked — pick ${quantity} serial number(s)`);
     }
     for (const row of picked) {
       const months = row.warrantyMonths ?? args.item.warrantyMonths ?? null;
@@ -413,7 +413,7 @@ export function applyTrackedDecrease(
   } else if (args.autoPick) {
     const available = roundQuantity(lots.reduce((s, l) => s + l.quantityRemaining, 0));
     if (available < quantity) {
-      throw new HttpError(409, `Only ${available} of "${args.item.itemName}" remains across lots`);
+      throw new HttpError(409, `Only ${available} of "${args.item.name}" remains across lots`);
     }
     allocations = [];
     let left = quantity;
@@ -424,7 +424,7 @@ export function applyTrackedDecrease(
       left = roundQuantity(left - take);
     }
   } else {
-    throw new HttpError(400, `"${args.item.itemName}" is lot-tracked — allocate ${quantity} across lots`);
+    throw new HttpError(400, `"${args.item.name}" is lot-tracked — allocate ${quantity} across lots`);
   }
   for (const alloc of allocations) {
     db.update(inventoryLots)

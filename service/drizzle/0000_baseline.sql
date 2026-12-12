@@ -309,14 +309,14 @@ CREATE TABLE `inventory_items` (
 	`deleted_at` integer,
 	`sku` text NOT NULL,
 	`barcode` text,
-	`item_name` text NOT NULL,
-	`item_description` text,
+	`name` text NOT NULL,
+	`description` text,
 	`category_id` text,
 	`primary_supplier_id` text,
 	`location_id` text,
-	`unit_of_measure` text,
+	`unit` text,
 	`cost_price` real,
-	`retail_price` real,
+	`selling_price` real,
 	`wholesale_price` real,
 	`current_stock` real,
 	`reserved_stock` real,
@@ -326,7 +326,7 @@ CREATE TABLE `inventory_items` (
 	`weight_kg` real,
 	`track_stock` integer,
 	`allow_negative_stock` integer,
-	`storage_notes` text,
+	`notes` text,
 	`tracking_mode` text,
 	`warranty_months` integer,
 	`is_active` integer,
@@ -472,8 +472,8 @@ CREATE TABLE `inventory_suppliers` (
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`company_name` text NOT NULL,
-	`trade_name` text,
+	`name` text NOT NULL,
+	`legal_name` text,
 	`tax_id` text,
 	`tax_office` text,
 	`phone` text,
@@ -498,7 +498,7 @@ CREATE TABLE `inventory_suppliers` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `inv_sup_public` ON `inventory_suppliers` (`public_id`);--> statement-breakpoint
-CREATE INDEX `inv_sup_company` ON `inventory_suppliers` (`company_name`);--> statement-breakpoint
+CREATE INDEX `inv_sup_name` ON `inventory_suppliers` (`name`);--> statement-breakpoint
 CREATE TABLE `invoice_sequences` (
 	`id` text PRIMARY KEY NOT NULL,
 	`series` text NOT NULL,

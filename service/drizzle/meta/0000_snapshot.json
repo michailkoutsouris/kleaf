@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "655957fd-d61f-4f6d-82ef-06d0dbc74c5f",
+  "id": "3fea5cdf-ed79-4d4e-9ea1-565391f32f80",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -2103,15 +2103,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "item_name": {
-          "name": "item_name",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "item_description": {
-          "name": "item_description",
+        "description": {
+          "name": "description",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2138,8 +2138,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "unit_of_measure": {
-          "name": "unit_of_measure",
+        "unit": {
+          "name": "unit",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2152,8 +2152,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "retail_price": {
-          "name": "retail_price",
+        "selling_price": {
+          "name": "selling_price",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -2222,8 +2222,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "storage_notes": {
-          "name": "storage_notes",
+        "notes": {
+          "name": "notes",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3199,15 +3199,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "company_name": {
-          "name": "company_name",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "trade_name": {
-          "name": "trade_name",
+        "legal_name": {
+          "name": "legal_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -3369,10 +3369,10 @@
           ],
           "isUnique": true
         },
-        "inv_sup_company": {
-          "name": "inv_sup_company",
+        "inv_sup_name": {
+          "name": "inv_sup_name",
           "columns": [
-            "company_name"
+            "name"
           ],
           "isUnique": false
         }

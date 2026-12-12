@@ -221,7 +221,7 @@ async function computeExport(db: Db, from: string, to: string) {
     )),
     db.select({
       publicId: inventorySuppliers.publicId,
-      companyName: inventorySuppliers.companyName,
+      name: inventorySuppliers.name,
       taxId: inventorySuppliers.taxId,
     }).from(inventorySuppliers),
     readSettings(db).then((s) => s.currency),
@@ -322,7 +322,7 @@ async function computeExport(db: Db, from: string, to: string) {
     expenseRows.push({
       orderDate: order.orderDate ?? "",
       reference: order.publicId,
-      supplierName: sup?.companyName ?? order.supplierId,
+      supplierName: sup?.name ?? order.supplierId,
       supplierTaxId: sup?.taxId ?? "",
       subtotal: roundMoney(subtotal),
       taxAmount: roundMoney(tax),
