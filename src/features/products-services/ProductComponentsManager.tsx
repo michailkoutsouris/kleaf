@@ -31,6 +31,7 @@ import { useBusinessCurrency } from "@/context/BusinessContext";
 import { Figure, Code } from "@/components/ui/figure";
 import { componentCost } from "@/shared/margin";
 import { MarginFigure } from "@/components/ui/margin-figure";
+import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { errorToast } from "@/lib/errors";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 
@@ -60,7 +61,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
   }>({ open: false, component: null });
 
 
-  const { formatAmount: formatCurrency } = useBusinessCurrency();
+  const { formatAmount: formatCurrency, currencyCode } = useBusinessCurrency();
 
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(components.map((c) => c.inventoryItemId));
@@ -153,12 +154,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
       <div className="grid gap-1.5">
         <ProductPicker
           label={t("Add Component")}
-          items={availableItems.map((item) => ({
-            id: item.id,
-            name: item.name,
-            code: item.sku,
-            details: [formatUnitLabel(item.unit), labelValue(t("Stock"), item.currentStock), formatCurrency(item.costPrice)],
-          }))}
+          items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currencyCode))}
           onChange={(id) => {
             const item = availableItems.find((candidate) => candidate.id === id);
             if (item) void handleAddComponent(item);

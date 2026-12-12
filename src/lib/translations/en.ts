@@ -563,7 +563,6 @@ export const en: Record<string, string> = {
   "Action": "Action",
   "Add": "Add",
   "Price": "Price",
-  "Select a template first.": "Select a template first.",
   "Catalog item added": "Catalog item added",
   "The template is now available in your catalog.": "The template is now available in your catalog.",
   "Catalog item updated": "Catalog item updated",

@@ -1,5 +1,6 @@
 import { useMemo, useState, useId } from "react";
 
+import { catalogPickerItem } from "@/features/products-services/catalog-picker";
 import { Button } from "@/components/ui/button";
 import { DataTableRowActions } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -21,7 +22,7 @@ import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { formatMoney, formatNumber } from "@/lib/formats";
+import { formatNumber } from "@/lib/formats";
 import {
   deletePriceList,
   savePriceList,
@@ -72,12 +73,7 @@ export function PriceListsDialog({
   const catalog = useMemo(() => catalogData ?? [], [catalogData]);
   const productItems = useMemo(
     () =>
-      catalog.map((c) => ({
-        id: c.id,
-        name: c.customName || c.id,
-        details: [typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)],
-        inactive: c.isActive === false,
-      })),
+      catalog.map((c) => catalogPickerItem(c, currencyCode)),
     [catalog, currencyCode],
   );
   const catalogName = (id: string) =>

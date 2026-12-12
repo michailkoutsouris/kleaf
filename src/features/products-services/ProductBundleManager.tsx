@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { catalogPickerItem } from "./catalog-picker";
+import { useBusinessCurrency } from "@/context/BusinessContext";
 import { useFormFill } from "@/components/ui/field";
 import { TrashIcon } from "@/components/ui/phosphor-icons";
 
@@ -33,6 +35,7 @@ export default function ProductBundleManager({
 }: ProductBundleManagerProps) {
   const bundleQuery = useRpcQuery(api.productBundles.listBundleComponents, { productId: product.id });
   const catalogQuery = useRpcQuery(api.catalog.listCatalogItems);
+  const { currencyCode } = useBusinessCurrency();
   const catalogItems = useMemo(() => catalogQuery.data ?? [], [catalogQuery.data]);
   // The rows as saved, edited in place until a field is left (which saves it).
   const [components, setComponents] = useState<ProductBundleComponent[]>([]);
@@ -103,12 +106,7 @@ export default function ProductBundleManager({
     >
       <ProductPicker
         label={t("Add bundle item")}
-        items={availableChildren.map((item) => ({
-          id: item.id,
-          name: item.customName,
-          details: [item.categoryLabel],
-          inactive: item.isActive === false,
-        }))}
+        items={availableChildren.map((item) => catalogPickerItem(item, currencyCode))}
         onChange={(childProductId) => {
           if (childProductId) void save({ childProductId, quantityRequired: 1 });
         }}

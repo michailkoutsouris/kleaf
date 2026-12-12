@@ -562,7 +562,6 @@ export const el: Record<string, string> = {
   "Action": "Ενέργεια",
   "Add": "Προσθήκη",
   "Price": "Τιμή",
-  "Select a template first.": "Επιλέξτε πρώτα ένα πρότυπο.",
   "Catalog item added": "Το προϊόν καταλόγου προστέθηκε",
   "The template is now available in your catalog.": "Το πρότυπο είναι πλέον διαθέσιμο στον κατάλογό σας.",
   "Catalog item updated": "Το προϊόν καταλόγου ενημερώθηκε",

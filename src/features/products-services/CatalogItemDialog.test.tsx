@@ -71,7 +71,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="create"
+       
         template={templateFixture}
         onClose={onClose}
         onSaved={onSaved}
@@ -88,7 +88,7 @@ describe("CatalogItemDialog", () => {
   it("updates the item it edits", async () => {
     const user = userEvent.setup();
     const onSaved = vi.fn();
-    render(<CatalogItemDialog open mode="edit" item={catalogItemFixture} onClose={vi.fn()} onSaved={onSaved} />);
+    render(<CatalogItemDialog open item={catalogItemFixture} onClose={vi.fn()} onSaved={onSaved} />);
 
     await user.click(screen.getByRole("button", { name: "Update Catalog Item" }));
 
@@ -100,7 +100,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="create"
+       
         template={templateFixture}
         onClose={vi.fn()}
       />,
@@ -131,7 +131,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="create"
+       
         template={templateFixture}
         onClose={vi.fn()}
       />,
@@ -152,7 +152,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="create"
+       
         template={{ ...templateFixture, itemType: "service", unitLabel: "service" }}
         onClose={vi.fn()}
       />,
@@ -169,7 +169,7 @@ describe("CatalogItemDialog", () => {
 
   it("offers the business file's tax groups, starting from the business default, and saves the one picked", async () => {
     const user = userEvent.setup();
-    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} />);
+    render(<CatalogItemDialog open onClose={vi.fn()} />);
 
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     const taxGroup = screen.getByRole("combobox", { name: "Tax group" });
@@ -187,7 +187,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="edit"
+       
         item={{ ...catalogItemFixture, taxGroupId: "vat-13" }}
         onClose={vi.fn()}
       />,
@@ -204,7 +204,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="create"
+       
         template={{ ...templateFixture, categoryCode: code, itemType: itemType === "service" ? "product" : "service" }}
         onClose={vi.fn()}
       />,
@@ -219,7 +219,7 @@ describe("CatalogItemDialog", () => {
 
   it("saves a manual item with no classification code", async () => {
     const user = userEvent.setup();
-    render(<CatalogItemDialog open mode="create" manualMode onClose={vi.fn()} />);
+    render(<CatalogItemDialog open onClose={vi.fn()} />);
 
     await user.type(screen.getByRole("textbox", { name: /Display name/ }), "Window cleaning");
     await user.click(screen.getByRole("combobox", { name: "Item type" }));
@@ -239,7 +239,7 @@ describe("CatalogItemDialog", () => {
     render(
       <CatalogItemDialog
         open
-        mode="edit"
+       
         item={catalogItemFixture}
         onClose={vi.fn()}
       />,

@@ -1,7 +1,8 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { TEMPLATE_LIST_MAX } from "@/shared/field-limits";
 import { isEnumValue } from "@/shared/vocabulary";
 import { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
@@ -78,15 +79,9 @@ const ProductsServicesPage = () => {
     sector: [],
   });
   const [, setTab] = useModuleTab("products-services");
-  const [selectedTemplate, setSelectedTemplate] =
-    useState<ProductServiceTemplate | null>(null);
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  // The one catalog-item dialog: an item to edit, a template to add, or neither for a hand-typed item.
+  const catalogDialog = useDialogTarget<{ item?: StoreCatalogItem; template?: ProductServiceTemplate }>();
   const [importOpen, setImportOpen] = useState(false);
-  const [createMode, setCreateMode] = useState<"template" | "manual">(
-    "template",
-  );
-  const [editingItem, setEditingItem] = useState<StoreCatalogItem | null>(null);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const { formatAmount } = useBusinessCurrency();
@@ -178,33 +173,12 @@ const ProductsServicesPage = () => {
   const showInitialSkeleton =
     catalogInitialLoading && !hasResolvedCatalog;
 
-  const openCreateDialog = (template: ProductServiceTemplate) => {
-    setCreateMode("template");
-    setSelectedTemplate(template);
-    setCreateDialogOpen(true);
-  };
-
-  const openManualCreateDialog = () => {
-    setCreateMode("manual");
-    setSelectedTemplate(null);
-    setCreateDialogOpen(true);
-  };
-
-  const closeCreateDialog = () => {
-    setCreateDialogOpen(false);
-    setSelectedTemplate(null);
-    setCreateMode("template");
-  };
-
-  const openEditDialog = (item: StoreCatalogItem) => {
-    setEditingItem(item);
-    setEditDialogOpen(true);
-  };
-
-  const closeEditDialog = () => {
-    setEditDialogOpen(false);
-    setEditingItem(null);
-  };
+  const { openEdit: openCatalogDialog } = catalogDialog;
+  const openCreateDialog = useCallback(
+    (template: ProductServiceTemplate) => openCatalogDialog({ template }),
+    [openCatalogDialog],
+  );
+  const openEditDialog = useCallback((item: StoreCatalogItem) => openCatalogDialog({ item }), [openCatalogDialog]);
 
   const handleToggleActive = async (
     item: StoreCatalogItem,
@@ -307,7 +281,7 @@ const ProductsServicesPage = () => {
     ];
 
     return defs;
-  }, []);
+  }, [openCreateDialog]);
 
   const templateTableInstance = useDataTable({
     data: templates,
@@ -440,7 +414,7 @@ const ProductsServicesPage = () => {
     ];
 
     return defs;
-  }, [togglingId, formatAmount, askDelete]);
+  }, [togglingId, formatAmount, askDelete, openEditDialog]);
 
   const catalogTableInstance = useDataTable({
     data: catalog,
@@ -463,7 +437,7 @@ const ProductsServicesPage = () => {
         <UploadIcon />
         {t("Import")}
       </Button>
-      <Button onClick={openManualCreateDialog}>
+      <Button onClick={catalogDialog.openNew}>
         <AnimatedAddIcon />
         {t("Add manual item")}
       </Button>
@@ -549,7 +523,7 @@ const ProductsServicesPage = () => {
                       <BookOpenTextIcon />
                       {t("Template library")}
                     </Button>
-                    <Button onClick={openManualCreateDialog}>
+                    <Button onClick={catalogDialog.openNew}>
                       <PlusIcon />
                       {t("Add manual item")}
                     </Button>
@@ -610,20 +584,12 @@ const ProductsServicesPage = () => {
 
       <ImportDialog definition={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <CatalogItemDialog
-        open={createDialogOpen}
-        mode="create"
-        template={createMode === "template" ? selectedTemplate : null}
-        manualMode={createMode === "manual"}
-        onClose={closeCreateDialog}
-        // The flow ends where the new row is.
-        onSaved={() => setTab("catalog")}
-      />
-
-      <CatalogItemDialog
-        open={editDialogOpen}
-        mode="edit"
-        item={editingItem}
-        onClose={closeEditDialog}
+        open={catalogDialog.open}
+        item={catalogDialog.record?.item}
+        template={catalogDialog.record?.template}
+        onClose={catalogDialog.close}
+        // A new item's flow ends where its row is.
+        onSaved={() => !catalogDialog.record?.item && setTab("catalog")}
       />
 
       <DeleteConfirmDialog

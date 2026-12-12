@@ -3,7 +3,7 @@ import { useMemo, useState, useId } from "react";
 import { EmptyLine } from "@/components/ui/state";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
+import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
 import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
@@ -28,7 +28,6 @@ import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";
 import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
-import { MODULES } from "@/lib/modules";
 import { saveQuote, type QuoteRecord } from "./quotes-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -112,12 +111,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
   const catalog = useMemo(() => catalogData ?? [], [catalogData]);
   const productItems = useMemo(
     () =>
-      catalog.map((c) => ({
-        id: c.id,
-        name: c.customName,
-        details: [c.categoryLabel, typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)],
-        inactive: c.isActive === false,
-      })),
+      catalog.map((c) => catalogPickerItem(c, currencyCode)),
     [catalog, currencyCode],
   );
   const catalogById = useMemo(() => {
@@ -248,20 +242,7 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
 
   const sidecarActions: SidecarAction[] = [
     customer.quickAdd,
-    {
-      id: "catalog",
-      label: t("New product / service"),
-      icon: MODULES["products-services"].icon,
-      render: ({ close }) => (
-        <CatalogItemDialog
-          open
-          mode="create"
-          manualMode
-          onClose={close}
-          onSaved={handleCatalogCreated}
-        />
-      ),
-    },
+    catalogQuickAdd(handleCatalogCreated),
   ];
 
   return (

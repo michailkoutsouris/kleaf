@@ -34,9 +34,8 @@ import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
-import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
+import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
 import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
-import { MODULES } from "@/lib/modules";
 import { maxLengths } from "@/lib/validation";
 import { catalogItemSchema, catalogManualTemplateSchema } from "./form-schemas";
 
@@ -53,14 +52,16 @@ import { Figure } from "@/components/ui/figure";
 
 const MAX = maxLengths(catalogItemSchema);
 
+/**
+ * The case follows from what it is given: an `item` is edited, a `template`
+ * is added to the catalog from it, and neither is an item typed in by hand
+ * with its own classification.
+ */
 interface CatalogItemDialogProps {
   open: boolean;
-  mode: "create" | "edit";
   /** Create from this classification template (the catalog's template list). */
   template?: ProductServiceTemplate | null;
   item?: StoreCatalogItem | null;
-  /** Create with a hand-typed classification instead of a template. */
-  manualMode?: boolean;
   onClose: () => void;
   onSaved?: (item: StoreCatalogItem) => void;
 }
@@ -92,10 +93,8 @@ const manualDefaultState: CatalogManualTemplateState = {
 
 const CatalogItemDialog = ({
   open,
-  mode,
   template,
   item,
-  manualMode = false,
   onClose,
   onSaved,
 }: CatalogItemDialogProps) => {
@@ -118,26 +117,27 @@ const CatalogItemDialog = ({
     [formState.unitLabel],
   );
 
-  const headerTitle =
-    mode === "create" ? t("Add to catalog") : t("Edit catalog item");
+  const isEdit = Boolean(item);
+  const isManual = !item && !template;
+  const headerTitle = isEdit ? t("Edit catalog item") : t("Add to catalog");
 
   // The parts that link other records (components, bundle items, suppliers) need a saved item.
   const showProduction = itemType === "product";
-  const showSuppliers = mode === "edit" && Boolean(item);
+  const showSuppliers = isEdit;
   const showBundleItems = showSuppliers && item?.itemType === "bundle";
 
   // What the template or the saved item says about its classification: shown, not edited.
   const classificationFacts = useDisplayMemo<Fact[]>(() => {
-    const source = mode === "create" ? template : item;
+    const source = item ?? template;
     if (!source) return [];
     return [
       { label: t("Category label"), value: source.categoryLabel },
       { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <Figure>{source.categoryCode}</Figure> : null },
-      { label: t("Sector"), value: mode === "create" && template ? NACE_SECTOR.label(template.sectorCode) : null },
+      { label: t("Sector"), value: !item && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
-  }, [item, mode, template]);
+  }, [item, template]);
 
-  useFormFill(open, [item, manualMode, mode, template], () => {
+  useFormFill(open, [item, template], () => {
     setFormState(defaultState);
     setManualState(manualDefaultState);
     setIsSubmitting(false);
@@ -146,7 +146,7 @@ const CatalogItemDialog = ({
     setItemType("product");
     form.reset();
 
-    if (mode === "create" && template) {
+    if (!item && template) {
       setItemType(template.itemType);
       setFormState({
         customName: template.templateName,
@@ -155,7 +155,7 @@ const CatalogItemDialog = ({
         unitLabel: normalizeCatalogUnitValue(template.unitLabel, DEFAULT_UNIT),
         notes: template.description ?? "",
       });
-    } else if (mode === "edit" && item) {
+    } else if (item) {
       setItemType(item.itemType);
       setFormState({
         customName: item.customName,
@@ -218,7 +218,7 @@ const CatalogItemDialog = ({
       locationId: locationId || undefined,
     };
 
-    if (manualMode && mode === "create") {
+    if (isManual) {
       const manual = form.check(catalogManualTemplateSchema, {
         categoryCode: manualState.categoryCode.trim() || undefined,
         categoryLabel: manualState.categoryLabel.trim() || undefined,
@@ -240,21 +240,15 @@ const CatalogItemDialog = ({
       };
     }
 
-    if (mode === "create" && !manualMode && !template) {
-      toast({ title: t("Couldn't save changes"), description: t("Select a template first."), variant: "destructive" });
-      return;
-    }
-
     setIsSubmitting(true);
     try {
-      const saved =
-        mode === "edit" && item
-          ? await updateCatalogItem(item, payload)
-          : await createCatalogItem({ ...payload, templateId: template?.id });
+      const saved = item ? await updateCatalogItem(item, payload) : await createCatalogItem({ ...payload, templateId: template?.id });
       toast(
-        mode === "edit"
+        item
           ? { title: t("Catalog item updated"), description: t("Changes saved successfully."), actions: [toastLinks.catalog()] }
-          : { title: t("Catalog item added"), description: t("The template is now available in your catalog."), actions: [toastLinks.catalog()] },
+          : template
+            ? { title: t("Catalog item added"), description: t("The template is now available in your catalog."), actions: [toastLinks.catalog()] }
+            : { title: t("Catalog item added"), actions: [toastLinks.catalog()] },
       );
       onSaved?.(saved);
       onClose();
@@ -265,21 +259,10 @@ const CatalogItemDialog = ({
     }
   };
 
-  const isManualCreate = manualMode && mode === "create";
-
-  const showComponents = Boolean(showProduction && isMadeInHouse && mode !== "create" && item);
+  const showComponents = Boolean(showProduction && isMadeInHouse && item);
 
   const sidecarActions: SidecarAction[] = [
-    ...(showComponents
-      ? [{
-          id: "inventory-item",
-          label: t("New inventory item"),
-          icon: MODULES.inventory.icon,
-          render: ({ close }) => (
-            <InventoryItemDialog open onClose={close} />
-          ),
-        } satisfies SidecarAction]
-      : []),
+    ...(showComponents ? [inventoryItemQuickAdd()] : []),
     ...(showSuppliers && item
       // The suppliers list refreshes itself after the save, like every read.
       ? [supplierQuickAdd()]
@@ -383,7 +366,7 @@ const CatalogItemDialog = ({
           />
         </FieldSection>
 
-        {isManualCreate ? (
+        {isManual ? (
           <FieldSection
             title={t("Classification")}
             description={t("Provide the AADE category information for this manual entry.")}
@@ -409,13 +392,13 @@ const CatalogItemDialog = ({
                 onCheckedChange={setIsMadeInHouse}
               />
             </FieldToggle>
-            {!isMadeInHouse ? null : mode === "create" ? (
+            {!isMadeInHouse ? null : item ? (
+              <ProductComponentsManager product={item} />
+            ) : (
               <FieldHint>
                 {t("Save this catalog item first, then return here to link the inventory components it consumes.")}
               </FieldHint>
-            ) : item ? (
-              <ProductComponentsManager product={item} />
-            ) : null}
+            )}
           </FieldSection>
         ) : null}
 
@@ -446,15 +429,8 @@ const CatalogItemDialog = ({
         />
 
         <FormDialogFooter cancel="Cancel" busy={isSubmitting}>
-          <SaveButton
-            isNew={mode === "create"}
-            onClick={handleSubmit}
-            loading={isSubmitting}
-            disabled={mode === "create" && !template && !manualMode}
-          >
-            {mode === "create"
-              ? t("Add Catalog Item")
-              : t("Update Catalog Item")}
+          <SaveButton isNew={!item} onClick={handleSubmit} loading={isSubmitting}>
+            {item ? t("Update Catalog Item") : t("Add Catalog Item")}
           </SaveButton>
         </FormDialogFooter>
       </div>

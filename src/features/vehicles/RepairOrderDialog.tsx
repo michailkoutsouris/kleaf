@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, useId } from "react";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 
-import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
+import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { useStaffPicker } from "@/features/personnel/staff-picker";
 import { useVehiclePicker } from "./vehicle-picker";
-import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
+import { inventoryItemQuickAdd, inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
@@ -32,7 +32,6 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { labelValue, t } from "@/lib/i18n";
-import { MODULES } from "@/lib/modules";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { maxLengths } from "@/lib/validation";
 import { repairOrderSchema } from "./form-schemas";
@@ -185,28 +184,13 @@ const RepairOrderDialog = ({
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const serviceItems = useMemo(
     () =>
-      allProducts.map((item) => ({
-        id: item.id,
-        name: item.customName,
-        details: [typeof item.defaultPrice === "number" && formatMoney(item.defaultPrice, currencyCode)],
-        inactive: item.isActive === false,
-      })),
+      allProducts.map((item) => catalogPickerItem(item, currencyCode)),
     [allProducts, currencyCode],
   );
 
   const partItems = useDisplayMemo(
     () =>
-      allInventory.map((item) => {
-        const price = item.sellingPrice;
-        return {
-          id: item.id,
-          name: item.name,
-          details: [
-            typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
-            typeof price === "number" && formatMoney(price, currencyCode),
-          ],
-        };
-      }),
+      allInventory.map((item) => inventoryPickerItem(item, item.sellingPrice, currencyCode)),
     [allInventory, currencyCode],
   );
 
@@ -429,28 +413,8 @@ const RepairOrderDialog = ({
   const sidecarActions: SidecarAction[] = [
     customer.quickAdd,
     vehicle.quickAdd,
-    {
-      id: "catalog",
-      label: t("New product / service"),
-      icon: MODULES["products-services"].icon,
-      render: ({ close }) => (
-        <CatalogItemDialog
-          open
-          mode="create"
-          manualMode
-          onClose={close}
-          onSaved={addProduct}
-        />
-      ),
-    },
-    {
-      id: "inventory-item",
-      label: t("New inventory item"),
-      icon: MODULES.inventory.icon,
-      render: ({ close }) => (
-        <InventoryItemDialog open onClose={close} onSaved={handlePartCreated} />
-      ),
-    },
+    catalogQuickAdd(addProduct),
+    inventoryItemQuickAdd(handlePartCreated),
     technician.quickAdd,
     location.quickAdd,
   ];

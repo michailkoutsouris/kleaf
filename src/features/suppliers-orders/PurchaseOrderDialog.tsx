@@ -2,7 +2,7 @@ import { useState, useMemo, useId } from "react";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useSupplierPicker } from "./supplier-picker";
-import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
+import { inventoryItemQuickAdd, inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import {
   paymentSidecarAction,
   usePaymentActions,
@@ -31,10 +31,8 @@ import {
   LineItemTotal,
 } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { formatUnitLabel } from "@/lib/unit-options";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
-import { MODULES } from "@/lib/modules";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
@@ -307,18 +305,7 @@ const PurchaseOrderDialog = ({
     // Payment is a menu on its own button — offered only for an already-saved order.
     ...(order ? [paymentSidecarAction(billFromOrder(order), payment)] : []),
     supplier.quickAdd,
-    {
-      id: "inventory-item",
-      label: t("New inventory item"),
-      icon: MODULES["inventory"].icon,
-      render: ({ close }) => (
-        <InventoryItemDialog
-          open
-          onClose={close}
-          onSaved={handleInventoryItemCreated}
-        />
-      ),
-    },
+    inventoryItemQuickAdd(handleInventoryItemCreated),
     location.quickAdd,
   ];
 
@@ -389,12 +376,7 @@ const PurchaseOrderDialog = ({
                 <ProductPicker
                   id={`${uid}-purchase-order-item-search`}
                   aria-label={t("Add item")}
-                  items={availableItems.map((item) => ({
-                    id: item.id,
-                    name: item.name,
-                    code: item.sku,
-                    details: [formatUnitLabel(item.unit), labelValue(t("Stock"), item.currentStock), formatCurrency(item.costPrice)],
-                  }))}
+                  items={availableItems.map((item) => inventoryPickerItem(item, item.costPrice, currency || businessCurrency))}
                   onChange={(id) => {
                     const item = availableItems.find((candidate) => candidate.id === id);
                     if (item) handleAddItem(item);

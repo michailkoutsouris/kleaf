@@ -1,4 +1,5 @@
 import { useState, useMemo, useId } from "react";
+import { catalogPickerItem, catalogQuickAdd } from "@/features/products-services/catalog-picker";
 import { EmptyLine } from "@/components/ui/state";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -7,7 +8,7 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { useCustomerPicker } from "@/features/customers/customer-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
+
 import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -36,7 +37,6 @@ import { afterBusinessToday, businessToday, formatMoney } from "@/lib/formats";
 import { TrashIcon, SlidersHorizontalIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomerSale, updateCustomerSale, type CustomerSaleRecord } from "./sales-storage";
 import type { StoreCatalogItem } from "@/features/products-services/catalog-storage";
-import { MODULES } from "@/lib/modules";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -128,12 +128,7 @@ const CustomerSaleDialog = ({
 
   const productItems = useMemo(
     () =>
-      catalogItems.map((item) => ({
-        id: item.id,
-        name: item.customName,
-        details: [item.categoryLabel, formatMoney(item.defaultPrice, businessCurrency)],
-        inactive: !item.isActive,
-      })),
+      catalogItems.map((item) => catalogPickerItem(item, businessCurrency)),
     [catalogItems, businessCurrency],
   );
   const catalogMap = useMemo(() => {
@@ -349,20 +344,7 @@ const CustomerSaleDialog = ({
 
   const sidecarActions: SidecarAction[] = [
     customer.quickAdd,
-    {
-      id: "catalog",
-      label: t("New product / service"),
-      icon: MODULES["products-services"].icon,
-      render: ({ close }) => (
-        <CatalogItemDialog
-          open
-          mode="create"
-          manualMode
-          onClose={close}
-          onSaved={handleCatalogItemCreated}
-        />
-      ),
-    },
+    catalogQuickAdd(handleCatalogItemCreated),
   ];
 
   /** A line field's error wiring: the red edge and the reason's id. */

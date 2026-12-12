@@ -1,0 +1,37 @@
+// An inventory item as every line and component picks it, and the quick-add
+// that creates one beside the dialog (purchase orders, repair orders, catalog
+// components).
+import type { SidecarAction } from "@/components/ui/dialog-sidecar";
+import { formatMoney } from "@/lib/formats";
+import { labelValue, t } from "@/lib/i18n";
+import { MODULES } from "@/lib/modules";
+import { formatUnitLabel } from "@/lib/unit-options";
+import InventoryItemDialog from "./InventoryItemDialog";
+import type { InventoryItem } from "./inventory-storage";
+
+type InventoryRow = Pick<InventoryItem, "id" | "name" | "sku" | "unit" | "currentStock">;
+
+/**
+ * An inventory item in the ProductPicker: its SKU, unit, stock and `price`
+ * (what the line pays: the cost on a purchase, the selling price on a repair).
+ */
+export const inventoryPickerItem = (item: InventoryRow, price: number | null | undefined, currency: string | null | undefined) => ({
+  id: item.id,
+  name: item.name,
+  code: item.sku,
+  details: [
+    formatUnitLabel(item.unit),
+    typeof item.currentStock === "number" && labelValue(t("Stock"), item.currentStock),
+    typeof price === "number" && formatMoney(price, currency),
+  ],
+});
+
+/** The "New inventory item" sidecar, handing the saved item to `onSaved`. */
+export function inventoryItemQuickAdd(onSaved?: (created?: InventoryItem) => void): SidecarAction {
+  return {
+    id: "inventory-item",
+    label: t("New inventory item"),
+    icon: MODULES.inventory.icon,
+    render: ({ close }) => <InventoryItemDialog open onClose={close} onSaved={onSaved} />,
+  };
+}
