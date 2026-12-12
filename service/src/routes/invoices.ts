@@ -35,6 +35,7 @@ import { formatDocumentDate } from "../../../src/shared/document-format";
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
+import { formatAddress, streetLine } from "../../../src/shared/address";
 
 
 type LineSnapshot = DocumentLine;
@@ -676,9 +677,8 @@ const createDeliveryNote = defineHandler("invoices.createDeliveryNote", async ({
       unitPrice: 0, discountAmount: 0, vatRate: 0, netAmount: 0, vatAmount: 0, grossAmount: 0, taxGroupId: null, taxes: [],
     }));
     const purpose = isEnumValue(DELIVERY_PURPOSES, args.purpose) ? args.purpose : "sale";
-    const issuerStreet = [org.street, org.streetNumber].filter(Boolean).join(" ").trim();
-    const defaultLoading = [issuerStreet, org.postalCode, org.city].filter(Boolean).join(", ");
-    const defaultUnloading = [customer?.address, customer?.postalCode, customer?.city].filter(Boolean).join(", ");
+    const defaultLoading = formatAddress({ address: streetLine(org.street, org.streetNumber), postalCode: org.postalCode, city: org.city });
+    const defaultUnloading = formatAddress({ address: customer?.address, postalCode: customer?.postalCode, city: customer?.city });
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "customer_sale_delivery", sourceId: sale.publicId, sourceSaleId: sale.publicId,

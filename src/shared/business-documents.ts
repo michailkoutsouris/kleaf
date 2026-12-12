@@ -8,6 +8,7 @@ import { isBusinessCustomer } from "./customer-name";
 import type { DocumentWording } from "./document-wording";
 import { pickWording, type LineTax, type Wording } from "./tax-engine";
 import type { DeliveryPurpose, DeliveryStatus, PaymentMethod } from "./vocabularies";
+import { streetLine } from "./address";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
@@ -116,7 +117,7 @@ export type IssuerSnapshot = ReturnType<typeof buildIssuerSnapshot>;
 
 /** `country`: the business country's two-letter code. */
 export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefined) {
-  const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
+  const street = streetLine(org.street, org.streetNumber) || undefined;
   return {
     name: org.companyName || "",
     taxId: org.taxId || undefined,

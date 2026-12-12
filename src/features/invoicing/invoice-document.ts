@@ -12,6 +12,7 @@ import { joined, presentRows, type DocumentParty, type DocumentRow, type SheetDo
 import { noticeText } from "@/shared/business-documents";
 import { documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
+import { formatAddress } from "@/shared/address";
 
 type InvoiceFacts = Pick<InvoiceRecord, "documentNumber" | "publicId">;
 
@@ -50,7 +51,7 @@ function party(title: string, snapshot: PartySnapshot, labels: InvoiceRecord["la
   return {
     title,
     name: snapshot.name || "—",
-    lines: [joined([snapshot.address, snapshot.postalCode, snapshot.city, snapshot.country], ", ")].filter(Boolean),
+    lines: [formatAddress({ address: snapshot.address, postalCode: snapshot.postalCode, city: snapshot.city, country: snapshot.country })].filter(Boolean),
     details: presentRows([
       [labels.contactName, withContact && snapshot.contactName],
       [labels.taxId, snapshot.taxId],

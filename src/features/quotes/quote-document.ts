@@ -9,6 +9,7 @@ import { buildIssuerSnapshot, documentTitle, noticeText, type DocumentTitles, ty
 import { documentLanguage, documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
 import { formatDocumentDate, formatDocumentMoney, formatDocumentNumber } from "@/shared/document-format";
+import { formatAddress } from "@/shared/address";
 
 /** Its number in the quote series, or its id while it has none. */
 export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "id">) => quote.documentNumber ?? quote.id;
@@ -49,7 +50,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       {
         title: labels.issuer,
         name: name || "—",
-        lines: [joined([issuer.address, joined([issuer.postalCode, issuer.city]), issuer.region], ", ")].filter(Boolean),
+        lines: [formatAddress({ address: issuer.address, postalCode: issuer.postalCode, city: issuer.city, region: issuer.region })].filter(Boolean),
         details: name
           ? presentRows([
               [labels.profession, issuer.profession?.trim()],

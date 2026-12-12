@@ -209,8 +209,8 @@ describe("a delivery note", () => {
       labels: expect.objectContaining({ title: "Λίστα συσκευασίας" }),
       deliveryDetails: {
         vehiclePlate: "ABX-1234",
-        loadingAddress: "Ermou 1, 10563, Athens", // the business profile issuing needs
-        unloadingAddress: "1 Main Street, 10431, Athens",
+        loadingAddress: "Ermou 1, 10563 Athens", // the business profile issuing needs
+        unloadingAddress: "1 Main Street, 10431 Athens",
         purpose: "sale",
         dispatchDate: "2026-03-01",
         dispatchTime: null,
