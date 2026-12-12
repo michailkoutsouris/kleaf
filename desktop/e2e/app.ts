@@ -6,19 +6,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The unpackaged app's entry: this checkout's build, or another one's (KORVIN_MAIN, e.g. an older version). */
-export const MAIN = process.env.KORVIN_MAIN || fileURLToPath(new URL("../build/main.cjs", import.meta.url));
+import { DESKTOP_GLOBAL, type DesktopCall, type DesktopCalls } from "../../src/shared/desktop-contract";
+import { preferenceKey, type PreferenceName, type PreferenceValue } from "../../src/shared/preferences";
+import { harnessEnv, SHELL_ENV } from "../env";
+import { APP_ORIGIN, BUILD } from "../layout.mjs";
+import { SETTINGS_FILE_NAME, type DesktopSettings } from "../settings";
+
+/** The unpackaged app's entry: this checkout's build, or another one's (KLEAF_MAIN, e.g. an older version). */
+const MAIN = harnessEnv("main") || fileURLToPath(new URL(`../../${BUILD.main}`, import.meta.url));
 /**
  * The packaged test build's executable, when the suite drives it (Seam 3);
  * otherwise the unpackaged app from the repository.
  */
-export const PACKAGED = process.env.KORVIN_APP || null;
+export const PACKAGED = harnessEnv("app") ?? null;
 export const PASSPHRASE = "correct horse battery staple";
 /**
- * Chromium switches for the test machine, not the app (KORVIN_TEST_SWITCHES, space-separated):
+ * Chromium switches for the test machine, not the app (KLEAF_TEST_SWITCHES, space-separated):
  * CI's Windows runners have a 1024-pixel screen, too narrow for the desktop layout the tests use.
  */
-const TEST_SWITCHES = process.env.KORVIN_TEST_SWITCHES?.split(" ").filter(Boolean) ?? [];
+const TEST_SWITCHES = harnessEnv("testSwitches")?.split(" ").filter(Boolean) ?? [];
 
 /** A temp folder for one test: the app's user data and the business files. */
 export async function workspace() {
@@ -46,17 +52,36 @@ export async function launch(
   const app = await electron.launch({
     // The packaged app loads only its own ASAR archive, and keeps the Chromium sandbox on Linux too.
     ...(PACKAGED ? { executablePath: PACKAGED, args: [...TEST_SWITCHES, ...switches], chromiumSandbox: true } : { args: [MAIN, ...switches] }),
-    // Hidden windows, so a run doesn't take over the screen; KORVIN_FOREGROUND=1 shows them.
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData, ...(process.env.KORVIN_FOREGROUND === "1" ? {} : { KORVIN_BACKGROUND_WINDOWS: "1" }), ...env },
+    // Hidden windows, so a run doesn't take over the screen; KLEAF_FOREGROUND=1 shows them.
+    env: {
+      ...process.env,
+      [SHELL_ENV.userDataDir]: userData,
+      ...(harnessEnv("foreground") === "1" ? {} : { [SHELL_ENV.backgroundWindows]: "1" }),
+      ...env,
+    },
   });
   const page = await app.firstWindow();
   // The tests read English text; the language choice lives on this computer.
-  if (!keepLanguage && (await page.evaluate(() => localStorage.getItem("language"))) !== "en") {
-    await page.evaluate(() => localStorage.setItem("language", "en"));
+  if (!keepLanguage && (await storedPreference(page, "language")) !== "en") {
+    await storePreference(page, "language", "en");
     await page.reload();
   }
   return { app, page };
 }
+
+/** A preference as the window stored it (src/shared/preferences.ts), null when it was never set. */
+export const storedPreference = <Name extends PreferenceName>(page: Page, name: Name) =>
+  page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  }, preferenceKey(name)) as Promise<PreferenceValue<Name> | null>;
+
+/** Stores a preference the way the window does; null forgets it. Takes effect when the page next reads it. */
+export const storePreference = <Name extends PreferenceName>(page: Page, name: Name, value: PreferenceValue<Name>) =>
+  page.evaluate(
+    ([key, raw]) => (raw === null ? localStorage.removeItem(key) : localStorage.setItem(key, raw)),
+    [preferenceKey(name), value === null ? null : JSON.stringify(value)] as const,
+  );
 
 /**
  * Starts the app again on `userData` with `args`, as the file manager or a
@@ -66,7 +91,7 @@ export async function launch(
 export function startAgain(userData: string, args: string[]) {
   const [command, ...before] = PACKAGED ? [PACKAGED] : [createRequire(import.meta.url)("electron") as string, MAIN];
   const run = spawnSync(command, [...before, ...args], {
-    env: { ...process.env, KORVIN_USER_DATA_DIR: userData },
+    env: { ...process.env, [SHELL_ENV.userDataDir]: userData },
     timeout: 60_000,
   });
   if (run.status !== 0) throw new Error(`The second start exited with ${run.status ?? run.signal}: ${run.stderr}`);
@@ -83,19 +108,27 @@ export async function recordErrorBoxes(app: ElectronApplication) {
 }
 
 /** Changes desktop-settings.json, the app's settings on this computer, before a launch. */
-export async function seedSettings(userData: string, change: (saved: Record<string, unknown>) => Record<string, unknown>) {
-  const file = join(userData, "desktop-settings.json");
+async function seedSettings(userData: string, change: (saved: DesktopSettings) => DesktopSettings) {
+  const file = join(userData, SETTINGS_FILE_NAME);
   await mkdir(userData, { recursive: true });
   const saved = JSON.parse(await readFile(file, "utf8").catch(() => "{}"));
   await writeFile(file, JSON.stringify(change(saved)));
 }
 
-/** Makes the next native save dialog (business file or download) answer `filePath`. */
+/**
+ * Makes the next native save dialog (business file or download) answer
+ * `filePath`. Returns how many times a save dialog has been answered since,
+ * so a test of a cancelled save knows the app got that far.
+ */
 export async function answerSaveDialog(app: ElectronApplication, filePath: string | undefined) {
   await app.evaluate(({ dialog }, chosen) => {
-    dialog.showSaveDialog = (async () => ({ canceled: !chosen, filePath: chosen ?? "" })) as never;
-    dialog.showSaveDialogSync = (() => chosen) as never;
+    const state = globalThis as { saveDialogsAnswered?: number };
+    state.saveDialogsAnswered = 0;
+    const answer = () => void (state.saveDialogsAnswered! += 1);
+    dialog.showSaveDialog = (async () => (answer(), { canceled: !chosen, filePath: chosen ?? "" })) as never;
+    dialog.showSaveDialogSync = (() => (answer(), chosen)) as never;
   }, filePath);
+  return () => app.evaluate(() => (globalThis as { saveDialogsAnswered?: number }).saveDialogsAnswered);
 }
 
 /** Makes the next native open dialog answer `folder`. */
@@ -123,14 +156,12 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("button", { name: "Invoices first, source code later" }).click();
   }
   const combobox = page.getByRole("combobox", { name: "Business country" });
-  const option = page.getByRole("option", { name: country, exact: true });
-  // A click that lands while the list is still opening chooses nothing and leaves the list open
-  // (seen once on the macOS arm64 runner): click again until the country shows as chosen.
-  await expect(async () => {
-    if (!(await option.isVisible())) await combobox.click({ timeout: 2_000 });
-    await option.click({ timeout: 2_000 });
-    await expect(combobox).toContainText(country, { timeout: 2_000 });
-  }).toPass();
+  // Opened from the keyboard: a list opened by a pointer press ignores the next pointer release near
+  // that spot, and when its own release reached a throttled hidden window late, that next release
+  // was the click on the country, which then chose nothing (seen once on the macOS arm64 runner).
+  await combobox.press("Enter");
+  await page.getByRole("option", { name: country, exact: true }).click();
+  await expect(combobox).toContainText(country);
   if (currency) {
     await page.getByRole("combobox", { name: "Business currency" }).click();
     await page.getByPlaceholder("Search currency").fill(currency);
@@ -180,18 +211,18 @@ export async function answerBackupFolderStep(app: ElectronApplication, page: Pag
   } else {
     await page.getByRole("button", { name: "Not now" }).click();
   }
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 }
 
 export async function unlock(page: Page, passphrase = PASSPHRASE) {
-  // A lock reloads the window, and the unlock screen may render twice on a slow
-  // machine: type once it is there, and again if a re-render dropped the text.
+  // A lock reloads the window: type once the reloaded document has loaded and the
+  // unlock screen's entrance has played, so nothing re-renders under the typing.
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
+  await page.waitForLoadState("load");
+  await animationsSettled(page);
   const field = page.getByLabel("Passphrase", { exact: true });
-  await expect(async () => {
-    await field.fill(passphrase);
-    await expect(field).toHaveValue(passphrase, { timeout: 1_000 });
-  }).toPass();
+  await field.fill(passphrase);
+  await expect(field).toHaveValue(passphrase);
   await page.getByRole("button", { name: "Unlock" }).click();
 }
 
@@ -206,14 +237,15 @@ export async function addCustomer(page: Page, fullName: string) {
 }
 
 export async function goTo(page: Page, path: string) {
-  await page.goto(`app://korvin${path}`);
+  await page.goto(`${APP_ORIGIN}${path}`);
 }
 
 /** Chooses the business currency (an ISO 4217 code) in Settings and saves it if it changed. */
 export async function setBusinessCurrency(page: Page, code: string) {
   await goTo(page, "/settings/organization");
-  await page.waitForLoadState("networkidle"); // the saved settings fill the form first
-  await page.locator("#organizationCurrency").click();
+  const picker = page.getByRole("combobox", { name: "Business currency" });
+  await expect(picker).toContainText(/\b[A-Z]{3}\b/); // the saved settings fill the form first: a code, not the placeholder
+  await picker.click();
   await page.getByPlaceholder("Search currency").fill(code);
   await page.getByRole("option", { name: new RegExp(`^${code}\\b`) }).click();
   // Save stays disabled when the file already uses that currency: nothing to save then.
@@ -262,9 +294,7 @@ export function internetSockets(pids: number[], { listening = false } = {}): str
 
 /** The id of the one customer named `fullName`, from the service. */
 export async function customerId(page: Page, fullName: string): Promise<string> {
-  const customers: Array<{ publicId: string; fullName: string }> = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const customers = await rpc<Array<{ publicId: string; fullName: string }>>(page, "customers.listCustomers");
   return customers.find((c) => c.fullName === fullName)!.publicId;
 }
 
@@ -291,17 +321,14 @@ export async function addAvatar(page: Page, publicId: string) {
 
 /** The stored bytes of the customer's avatar, as the app serves them (base64). */
 export async function storedAvatar(page: Page, publicId: string): Promise<string> {
-  return page.evaluate(async (id) => {
-    const customer: { avatarUrl?: string | null } = await fetch("/api/rpc/customers.getCustomer", {
-      method: "POST",
-      body: JSON.stringify({ id }),
-    }).then((r) => r.json());
-    if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
-    const bytes = new Uint8Array((await fetch(customer.avatarUrl).then((r) => r.arrayBuffer())) as ArrayBuffer);
+  const customer = await rpc<{ avatarUrl?: string | null }>(page, "customers.getCustomer", { id: publicId });
+  if (!customer.avatarUrl) throw new Error(`No avatar: ${JSON.stringify(customer)}`);
+  return page.evaluate(async (url) => {
+    const bytes = new Uint8Array((await fetch(url).then((r) => r.arrayBuffer())) as ArrayBuffer);
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary);
-  }, publicId);
+  }, customer.avatarUrl);
 }
 
 export { recordMeasurements } from "../ci/measurements";
@@ -309,10 +336,10 @@ export { recordMeasurements } from "../ci/measurements";
 /**
  * Opens the database of a closed business file in the test process with its
  * raw key (as revealed in Settings), the way standard SQLCipher tools do,
- * through the worker's own SQLite module.
+ * through the service's own SQLite module.
  */
 export function openBusinessDatabase(file: string, databaseKey: string) {
-  const Database = createRequire(new URL("../../worker/package.json", import.meta.url))("better-sqlite3");
+  const Database = createRequire(new URL("../../service/package.json", import.meta.url))("better-sqlite3");
   const db = new Database(file);
   db.pragma("cipher = 'sqlcipher'");
   db.pragma("legacy = 4");
@@ -326,14 +353,18 @@ export function openBusinessDatabase(file: string, databaseKey: string) {
 
 /** The raw database key, as Settings reveals it after the passphrase is typed again. */
 export async function revealedKey(page: Page): Promise<string> {
-  const { body } = await page.evaluate(
-    (passphrase) =>
-      (window as never as { korvinDesktop: { revealKey(p: string): Promise<{ body: { databaseKey: string } }> } }).korvinDesktop.revealKey(
-        passphrase,
-      ),
-    PASSPHRASE,
-  );
+  const { body } = await callDesktop(page, "revealKey", PASSPHRASE);
+  if (!("databaseKey" in body)) throw new Error(`The key was not revealed: ${body.message}`);
   return body.databaseKey;
+}
+
+/** Calls the preload API in `page`, as the window does, typed by the contract. */
+export function callDesktop<K extends DesktopCall>(page: Page, name: K, ...args: DesktopCalls[K][0]): Promise<DesktopCalls[K][1]> {
+  type Api = Record<string, (...values: unknown[]) => unknown>;
+  return page.evaluate(
+    ([global, call, values]) => (window as unknown as Record<string, Api>)[global][call](...values),
+    [DESKTOP_GLOBAL, name, args as unknown[]] as const,
+  ) as Promise<DesktopCalls[K][1]>;
 }
 
 /** Calls an RPC from the window, as the app's own client does. */
@@ -347,42 +378,46 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
     { name, args },
   ) as Promise<T>;
 
-
 /** Calls a mutating RPC from the window with a fresh clientMutationId, as every submit does. */
 export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
   rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
 
-/** Holds Space until the action runs, including in throttled hidden test windows. */
+/**
+ * Waits for every animation and transition running now that ends (a dialog or a menu opening or
+ * closing); endless ones, like a spinner, are left out.
+ */
+export async function animationsSettled(page: Page) {
+  await page.evaluate(async () => {
+    const ending = document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map((animation) => animation.finished));
+  });
+}
+
+/** Holds Space on `button` until its action runs, as a person would, in throttled hidden test windows too. */
 export async function holdToConfirm(button: Locator) {
   const page = button.page();
   await expect(button).toBeEnabled();
-  // A closing dialog can restore focus during its exit animation and cancel the hold.
-  await page.locator("[data-kleaf-dialog-content]").evaluateAll(async (dialogs) => {
-    await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
+  // A dialog or menu that is still opening or closing moves focus as it ends, and a hold that
+  // loses focus is called off: hold once everything has settled.
+  await animationsSettled(page);
+  await button.evaluate((element) => {
+    delete document.body.dataset.testHoldRan;
+    element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
   });
-  // A hold is called off when the button or the window loses focus on the way (a menu still closing,
-  // a print sheet going away), and the person would hold again: so does this, until the action has run.
-  let held = false;
-  await expect(async () => {
-    if (held && (await button.count()) === 0) return; // it ran, and took the page that kept the mark with it
-    held = true;
-    await button.evaluate((element) => {
-      delete document.body.dataset.testHoldRan;
-      element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
-    });
-    await button.focus();
-    await page.keyboard.down("Space");
-    try {
-      await expect(button).toHaveAttribute("data-hold-phase", "holding", { timeout: 5_000 });
-      await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
-    } finally {
-      await page.keyboard.up("Space");
-    }
-    expect(await page.evaluate(() => document.body.dataset.testHoldRan)).toBe("yes");
-  }).toPass({ timeout: 90_000 });
+  await button.focus();
+  await page.keyboard.down("Space");
+  try {
+    await expect(button).toHaveAttribute("data-hold-phase", "holding");
+    await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
+  } finally {
+    await page.keyboard.up("Space");
+  }
+  // A button still there must have run its action; one whose action closed its dialog is gone.
+  if ((await button.count()) > 0) {
+    expect(await page.evaluate(() => document.body.dataset.testHoldRan), "the hold was called off before it ran").toBe("yes");
+  }
 }
 
-/** Opens `combobox` and picks the option named exactly `option`. */
 export async function choose(combobox: Locator, option: string | RegExp) {
   await combobox.click();
   await combobox.page().getByRole("option", { name: option, exact: true }).click();
@@ -392,17 +427,14 @@ export async function choose(combobox: Locator, option: string | RegExp) {
 export async function pickDate(trigger: Locator, date: string) {
   const [year, month, day] = date.split("-").map(Number);
   await trigger.click();
-  const calendar = trigger.page().locator(".kleaf-cal").last();
-  const [monthSelect, yearSelect] = [calendar.locator("select").nth(0), calendar.locator("select").nth(1)];
-  await yearSelect.selectOption(String(year));
-  await monthSelect.selectOption(String(month - 1));
-  await calendar.locator(".kleaf-cal-day-button", { hasText: new RegExp(`^${day}$`) }).click();
+  const calendar = trigger.page().getByRole("dialog").last(); // the picker's popover, opened last
+  await calendar.getByRole("combobox", { name: "Choose the Year" }).selectOption(String(year));
+  await calendar.getByRole("combobox", { name: "Choose the Month" }).selectOption(String(month - 1));
+  await calendar.getByRole("grid").getByRole("button").filter({ hasText: new RegExp(`^${day}$`) }).click();
 }
 
-/** One of a table row's rarer actions: its More actions dialog, the action picked, Continue. */
-export async function rowAction(page: Page, row: Locator, action: string) {
+/** One of a table row's rarer actions: picked from its More actions menu. */
+export async function rowAction(page: Page, row: Locator, action: string | RegExp) {
   await row.getByRole("button", { name: "More actions" }).click();
-  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("radiogroup") });
-  await dialog.getByRole("radio", { name: action }).click();
-  await dialog.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("menuitem", { name: action }).click();
 }

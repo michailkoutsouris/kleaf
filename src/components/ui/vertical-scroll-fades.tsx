@@ -60,29 +60,33 @@ function VerticalScrollFades({
     const viewport = viewportRef.current;
     if (!viewport) return;
 
-    const content = viewport.firstElementChild;
+    // The content's height changes when any child grows or one is added, so
+    // every child is watched, and the list again whenever it changes.
     const resizeObserver =
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(updateEdges);
-    const animationFrame = window.requestAnimationFrame(updateEdges);
+    const observeChildren = () => {
+      resizeObserver?.disconnect();
+      resizeObserver?.observe(viewport);
+      for (const child of Array.from(viewport.children)) resizeObserver?.observe(child);
+      updateEdges();
+    };
+    const childObserver =
+      typeof MutationObserver === "undefined" ? null : new MutationObserver(observeChildren);
+    observeChildren();
+    childObserver?.observe(viewport, { childList: true });
 
     viewport.addEventListener("scroll", updateEdges, { passive: true });
     window.addEventListener("resize", updateEdges);
-    resizeObserver?.observe(viewport);
-    if (content) resizeObserver?.observe(content);
 
     return () => {
-      window.cancelAnimationFrame(animationFrame);
       viewport.removeEventListener("scroll", updateEdges);
       window.removeEventListener("resize", updateEdges);
       resizeObserver?.disconnect();
+      childObserver?.disconnect();
     };
   }, [updateEdges]);
-
-  React.useEffect(() => {
-    updateEdges();
-  });
 
   return (
     <div className={cn("relative min-h-0", className)}>
@@ -93,8 +97,8 @@ function VerticalScrollFades({
           // overflow-x-hidden is load-bearing: setting only overflow-y makes
           // the x axis compute to `auto`, so a sub-pixel-wide child turns this
           // into a horizontally scrollable box. With the scrollbar hidden that
-          // scroll is invisible but still draggable — the collapsed sidebar's
-          // icons could be swiped sideways. This is a VERTICAL scroller only.
+          // scroll is invisible but still draggable. This is a VERTICAL
+          // scroller only.
           "kleaf-scrollbar-hidden overflow-y-auto overflow-x-hidden overscroll-contain",
           viewportClassName,
         )}

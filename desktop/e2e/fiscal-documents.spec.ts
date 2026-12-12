@@ -1,5 +1,4 @@
-// Recorded fiscal documents in the desktop window (ticket "Recorded fiscal
-// documents; tax-authority transmission removed"): the owner records a tax
+// Recorded fiscal documents in the desktop window: the owner records a tax
 // document issued elsewhere from the sale it covers and from the business
 // document it covers, sees each listed there as entered by them and not
 // verified, and History has the change from the desktop app.
@@ -9,7 +8,7 @@ import { join } from "node:path";
 import { createBusinessFile, goTo, launch, mutate, rowAction, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -40,10 +39,10 @@ async function record(page: Page, channel: string, documentNumber: string, autho
 test("the owner records a fiscal document from the sale and from the business document it covers, and sees each listed there", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Fiscal Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Fiscal Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });

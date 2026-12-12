@@ -9,28 +9,8 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/inter/wght-italic.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./index.css";
+import { applyShellChrome } from "./shared/shell-chrome";
 
-// After a deploy the old hashed chunk files are gone; a stale tab loading a
-// not-yet-visited lazy route would hit a 404. Vite signals exactly this via
-// `vite:preloadError` — reload once to pick up the new bundle.
-window.addEventListener("vite:preloadError", (event) => {
-  event.preventDefault();
-  const KEY = "kleaf-chunk-reload";
-  if (sessionStorage.getItem(KEY)) return; // avoid a reload loop
-  sessionStorage.setItem(KEY, "1");
-  window.location.reload();
-});
-window.addEventListener("load", () => sessionStorage.removeItem("kleaf-chunk-reload"));
-
-// One-time boot cleanup: drop the retired local-first engine's IndexedDB so no
-// stale engine data lingers after the migration to TanStack Query.
-const RETIRED_ENGINE_DB = "lmkorvin-local-sync";
-if (typeof indexedDB !== "undefined") {
-  try {
-    indexedDB.deleteDatabase(RETIRED_ENGINE_DB);
-  } catch {
-    // Best-effort — ignore if the legacy DB doesn't exist or can't be removed.
-  }
-}
+applyShellChrome(document.documentElement);
 
 createRoot(document.getElementById("root")!).render(<App />);

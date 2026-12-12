@@ -1,8 +1,8 @@
-// Suppliers in the desktop window, on the business file (ticket "Suppliers on SQLite").
+// Suppliers in the desktop window, on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { holdToConfirm, clickMenu, createBusinessFile, goTo, launch, rpc, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -42,11 +42,11 @@ async function addSupplier(page: Page, supplier: { name: string; type?: string; 
 test("the owner lists, searches, filters, creates, edits, opens and deletes suppliers", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  await createBusinessFile(app, page, join(space.dir, "Suppliers Test.kleaf"));
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -67,7 +67,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   // Search, then filter by type.
   const directory = page.getByRole("tabpanel", { name: "Suppliers" }).getByRole("toolbar");
   await directory.getByRole("button", { name: "Search" }).click();
-  await page.getByPlaceholder("Search suppliers (name, code, email, tax ID)...").fill("sales@acme");
+  await page.getByPlaceholder("Search suppliers (name, code, email, phone, tax ID)…").fill("sales@acme");
   await expect(row(page, "Beta Oils")).toHaveCount(0);
   await expect(row(page, "Acme Parts")).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
@@ -82,7 +82,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
 
   // Edit: the contacts load into the form and stay with the supplier.
   await row(page, "Beta Oils").getByRole("button", { name: "Edit supplier" }).click();
-  const edit = page.getByRole("dialog", { name: "Edit Supplier" });
+  const edit = page.getByRole("dialog", { name: "Edit supplier" });
   await edit.getByRole("textbox", { name: /Supplier Name/ }).fill("Beta Lubricants");
   await edit.getByRole("button", { name: "Update Supplier" }).click();
   await expect(edit).toBeHidden();
@@ -96,9 +96,7 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
   await expect(page.getByText("Bob Papas").first()).toBeVisible();
 
   await goTo(page, "/operations/suppliers-orders");
-  const suppliers: Array<{ id: string; name: string }> = await page.evaluate(() =>
-    fetch("/api/rpc/inventory.listInventorySuppliers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const suppliers = await rpc<Array<{ id: string; name: string }>>(page, "inventory.listInventorySuppliers");
   const deletedId = suppliers.find((s) => s.name === "Beta Lubricants")!.id;
   await row(page, "Beta Lubricants").getByRole("button", { name: "Delete supplier" }).click();
   await holdToConfirm(page.getByRole("alertdialog").getByRole("button", { name: "Hold to delete" }));
@@ -112,12 +110,10 @@ test("the owner lists, searches, filters, creates, edits, opens and deletes supp
 test("a supplier's avatar is set from a local file and survives lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Supplier Avatar.kleaf"));
   await goTo(page, "/operations/suppliers-orders");
   await addSupplier(page, { name: "Avatar Supplies" });
-  const [{ id }] = await page.evaluate(() =>
-    fetch("/api/rpc/inventory.listInventorySuppliers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const [{ id }] = await rpc<Array<{ id: string }>>(page, "inventory.listInventorySuppliers");
   const detail = `/operations/suppliers-orders/supplier/${id}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Supplies" }).first();

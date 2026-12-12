@@ -17,11 +17,11 @@ on:
       - "index.html"
       - "package.json"
       - "bun.lock"
-      - "worker/src/**"
-      - "worker/native/**"
-      - "worker/drizzle-local/**"
-      - "worker/package.json"
-      - "worker/bun.lock"
+      - "service/src/**"
+      - "service/native/**"
+      - "service/drizzle/**"
+      - "service/package.json"
+      - "service/bun.lock"
       - ".github/workflows/desktop.yml"
   pull_request:
   # By hand, for one failing test: `gh workflow run "Desktop packages" --ref <branch> -f tests=<pattern>`
@@ -55,9 +55,7 @@ jobs:
           - { name: Windows arm64, runner: windows-11-arm, arch: arm64 }
           - { name: Linux x64, runner: ubuntu-22.04, arch: x64 }
           - { name: Linux arm64, runner: ubuntu-22.04-arm, arch: arm64 }
-    env:
-      # The version the packages carry. A release is the packages of the run on its commit.
-      APP_VERSION: 1.0.3
+    # The version the packages carry is package.json's. A release is the packages of the run on its commit.
     defaults:
       run:
         shell: bash
@@ -89,7 +87,7 @@ jobs:
           else
             echo "::warning::Could not build the SQLCipher 4 tool"
           fi
-          lpstat -p PDF && echo "KORVIN_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
+          lpstat -p PDF && echo "KLEAF_TEST_PRINTER=PDF" >> "$GITHUB_ENV" || true
       - name: macOS tools (SQLCipher, a test printer)
         if: runner.os == 'macOS'
         run: |
@@ -98,9 +96,9 @@ jobs:
           # A print queue that writes to a file (CUPS allows file: devices only when told to).
           if echo "FileDevice Yes" | sudo tee -a /etc/cups/cups-files.conf >/dev/null &&
             sudo launchctl kickstart -k system/org.cups.cupsd && sleep 3 &&
-            lpadmin -p KorvinTestPrinter -E -v "file://$RUNNER_TEMP/korvin-print.out" \
+            lpadmin -p KleafTestPrinter -E -v "file://$RUNNER_TEMP/kleaf-print.out" \
               -P /System/Library/Frameworks/ApplicationServices.framework/Versions/A/Frameworks/PrintCore.framework/Versions/A/Resources/Generic.ppd; then
-            echo "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> "$GITHUB_ENV"
+            echo "KLEAF_TEST_PRINTER=KleafTestPrinter" >> "$GITHUB_ENV"
           else
             echo "::warning::No test printer"
           fi
@@ -109,28 +107,33 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+        run: echo "KLEAF_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows test printer and screen
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           # The runners' 1024-pixel screen would put the app in its narrow layout, which the suite does not drive.
-          "KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV
+          "KLEAF_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV
           try {
-            Add-PrinterPort -Name "$env:RUNNER_TEMP\korvin-print.pdf"
-            Add-Printer -Name KorvinTestPrinter -DriverName "Microsoft Print To PDF" -PortName "$env:RUNNER_TEMP\korvin-print.pdf"
-            "KORVIN_TEST_PRINTER=KorvinTestPrinter" >> $env:GITHUB_ENV
+            Add-PrinterPort -Name "$env:RUNNER_TEMP\kleaf-print.pdf"
+            Add-Printer -Name KleafTestPrinter -DriverName "Microsoft Print To PDF" -PortName "$env:RUNNER_TEMP\kleaf-print.pdf"
+            "KLEAF_TEST_PRINTER=KleafTestPrinter" >> $env:GITHUB_ENV
           } catch { Write-Warning "No test printer: $_" }
 
       # No install scripts: nothing here needs one (Electron is fetched by desktop:package).
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
+
+      # Lint reads no OS, so one runner is enough: ESLint, knip and the class audit.
+      - name: Lint
+        if: matrix.runner == 'ubuntu-22.04'
+        run: bun run lint
 
       # Seam 1 on this OS: a business file folder gets the icon and type name Explorer or KDE reads.
       - name: The business file folder on this OS (local service)
-        working-directory: worker
+        working-directory: service
         run: node node_modules/vitest/vitest.mjs run --config vitest.local.config.ts tests/local/business-file-folder.test.ts
 
       - name: Package (fails unless the release fuses hold)
@@ -164,10 +167,10 @@ jobs:
       - name: Make the test build (the installed release, inspector fuse on)
         run: |
           bun desktop/ci/spike.ts test-build
-          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+          echo "KLEAF_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
       - name: Desktop suite on the test build, all outbound traffic blocked and monitored
         env:
-          KORVIN_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
+          KLEAF_EXPORT_BACKUP: ${{ github.workspace }}/test-results/milestone-backups
           ONLY_TESTS: ${{ inputs.tests }}
         # Less the in-suite traffic monitor's own check, which makes a host lookup on purpose (next step).
         run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'desktop/ci/display.sh ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts --grep-invert traffic.monitor.notices ${ONLY_TESTS:+-g "$ONLY_TESTS"}
@@ -184,14 +187,14 @@ jobs:
         run: |
           # Chromium picks the keyring by desktop: with the daemon alone it still takes basic_text.
           dbus-run-session -- sh -c 'echo -n ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null &&
-            KORVIN_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
-            XDG_CURRENT_DESKTOP=GNOME KORVIN_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
+            KLEAF_KEYRING="GNOME Keyring unlocked" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures &&
+            XDG_CURRENT_DESKTOP=GNOME KLEAF_KEYRING="GNOME Keyring unlocked, GNOME desktop" xvfb-run -a npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g measures'
       - name: Uninstalling removes "Open in kleaf"
         if: runner.os != 'macOS'
         run: bun desktop/ci/spike.ts uninstall
       - name: The test printer's output
         if: always()
-        run: ls -la "$RUNNER_TEMP"/korvin-print* ~/PDF 2>/dev/null || true
+        run: ls -la "$RUNNER_TEMP"/kleaf-print* ~/PDF 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -232,11 +235,11 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+        run: echo "KLEAF_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '"KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
+        run: '"KLEAF_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
       - name: Linux tools
         if: runner.os == 'Linux'
         run: |
@@ -247,7 +250,7 @@ jobs:
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
       - uses: actions/download-artifact@v4
         with:
           name: packages-${{ runner.os }}-${{ matrix.arch }}
@@ -264,11 +267,11 @@ jobs:
       - name: Make the test build
         run: |
           bun desktop/ci/spike.ts test-build
-          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+          echo "KLEAF_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
       - name: Restore the other computers' backups, all outbound traffic blocked and monitored
         env:
-          KORVIN_FOREIGN_BACKUPS: ${{ github.workspace }}/test-results/foreign-backups
-          KORVIN_EGRESS_LABEL: restore elsewhere
+          KLEAF_FOREIGN_BACKUPS: ${{ github.workspace }}/test-results/foreign-backups
+          KLEAF_EGRESS_LABEL: restore elsewhere
         run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts packaged.spec.ts -g "other computers"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -285,7 +288,9 @@ jobs:
   install-over:
     name: Install over an older version, ${{ matrix.name }}
     needs: package
-    if: ${{ !cancelled() && !inputs.tests }}
+    # Off until v1.0.4 exists: 1.0.4 renamed the file formats and opens no business
+    # file an earlier version made. Then set OLDER_REF to v1.0.4's commit.
+    if: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -299,7 +304,7 @@ jobs:
       # The older version: the newest release once there is one. Until then, the
       # integration branch just before business files were upgraded on open.
       OLDER_REF: 3cdabf8790733be079a4bcbf55bb6cee17a481a8
-      KORVIN_UPGRADE_DIR: ${{ github.workspace }}/test-results/install-over
+      KLEAF_UPGRADE_DIR: ${{ github.workspace }}/test-results/install-over
     defaults:
       run:
         shell: bash
@@ -318,11 +323,11 @@ jobs:
       - name: Show the test windows
         if: runner.os != 'macOS'
         shell: bash
-        run: echo "KORVIN_FOREGROUND=1" >> "$GITHUB_ENV"
+        run: echo "KLEAF_FOREGROUND=1" >> "$GITHUB_ENV"
       - name: Windows screen
         if: runner.os == 'Windows'
         shell: pwsh
-        run: '"KORVIN_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
+        run: '"KLEAF_TEST_SWITCHES=--force-device-scale-factor=0.75" >> $env:GITHUB_ENV'
       - name: Linux tools
         if: runner.os == 'Linux'
         run: |
@@ -332,7 +337,7 @@ jobs:
       - name: Install
         run: |
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
 
       - name: Build the older version's packages
         timeout-minutes: 30
@@ -340,7 +345,7 @@ jobs:
           git worktree add older "$OLDER_REF"
           cd older
           bun install --frozen-lockfile --ignore-scripts
-          (cd worker && bun install --frozen-lockfile --ignore-scripts)
+          (cd service && bun install --frozen-lockfile --ignore-scripts)
           APP_VERSION=0.0.1 bun run desktop:package --${{ matrix.arch }}
       - name: Install the older version with the network disconnected, and make its test build
         env:
@@ -351,11 +356,11 @@ jobs:
           bun desktop/ci/spike.ts test-build
           mkdir -p ../test-results/measurements
           cp test-results/measurements/installed-*.txt ../test-results/measurements/
-          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+          echo "KLEAF_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
       - name: The older version creates an encrypted business file with a customer and an attachment, offline
         env:
-          KORVIN_UPGRADE_PHASE: older
-          KORVIN_EGRESS_LABEL: install over, older version
+          KLEAF_UPGRADE_PHASE: older
+          KLEAF_EGRESS_LABEL: install over, older version
         run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts upgrades.spec.ts -g "installing over"
 
       - uses: actions/download-artifact@v4
@@ -368,11 +373,11 @@ jobs:
         run: |
           bun desktop/ci/spike.ts install-over
           bun desktop/ci/spike.ts test-build
-          echo "KORVIN_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
+          echo "KLEAF_APP=$(cat test-results/measurements/installed-*.txt)" >> "$GITHUB_ENV"
       - name: This version unlocks it with the customer and the attachment intact, offline
         env:
-          KORVIN_UPGRADE_PHASE: newer
-          KORVIN_EGRESS_LABEL: install over, this version
+          KLEAF_UPGRADE_PHASE: newer
+          KLEAF_EGRESS_LABEL: install over, this version
         run: bun desktop/ci/spike.ts offline -- ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npx playwright test --config desktop/e2e/playwright.config.ts upgrades.spec.ts -g "installing over"
       - uses: actions/upload-artifact@v4
         if: always()

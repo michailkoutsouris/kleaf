@@ -1,0 +1,118 @@
+// Recurring expenses on the business file (ADR-0002): rent, utilities,
+// subscriptions. Nothing posts on its own: the owner posts a due one, which
+// creates its expense (a purchase order of kind expense, the Expenses tab's model)
+// and moves the next due date on by the cadence in the same write transaction.
+import { asc } from "drizzle-orm";
+
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
+import { toOptionalString } from "../lib/normalize";
+import { buildCreateSyncFields } from "../lib/sync";
+import { addDays, addMonths } from "../../../src/shared/business-dates";
+import { logEntityActivity } from "../local/activity";
+import { runMutation } from "../local/mutations";
+import { inventorySuppliers, recurringExpenses, roundTo } from "../local/schema";
+import type { RecurringExpenseCadence } from "../../../src/shared/vocabularies";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { createPurchaseOrder } from "./purchaseOrders";
+
+type Recurring = typeof recurringExpenses.$inferSelect;
+
+
+const money = (v: unknown) => (Number.isFinite(Number(v)) ? roundTo(Number(v), 2) : 0);
+
+/** A due date (YYYY-MM-DD) moved on by one cadence period. */
+const advanceDate = (date: string, cadence: RecurringExpenseCadence) =>
+  cadence === "weekly" ? addDays(date, 7) : addMonths(date, { monthly: 1, quarterly: 3, yearly: 12 }[cadence]);
+
+function mapRecurring(row: Recurring) {
+  return {
+    id: row.publicId,
+    name: row.name,
+    supplierId: row.supplierId ?? null,
+    amount: Number(row.amount ?? 0),
+    cadence: row.cadence,
+    nextDueDate: row.nextDueDate,
+    isActive: row.isActive !== false,
+    notes: row.notes ?? undefined,
+    version: row.version,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt ?? row.createdAt,
+  };
+}
+
+const listRecurringExpenses = defineHandler("recurringExpenses.listRecurringExpenses", async ({ db }) => {
+  const rows = await db
+    .select()
+    .from(recurringExpenses)
+    .orderBy(asc(recurringExpenses.nextDueDate));
+  return rows.filter((r) => r.deletedAt == null).map(mapRecurring);
+});
+
+const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringExpense", async ({ pool, session, args }) => {
+  const name: string = args.name;
+  const cadence: RecurringExpenseCadence = args.cadence ?? "monthly";
+  const payload = {
+    name,
+    supplierId: toOptionalString(args.supplierId) ?? null,
+    amount: money(args.amount),
+    cadence,
+    nextDueDate: String(args.nextDueDate), // a calendar date: its schema refuses any other
+    isActive: args.isActive === undefined ? true : Boolean(args.isActive),
+    notes: toOptionalString(args.notes) ?? null,
+  };
+  const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+  return runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const existing = requestedId ? await findForUpsert(tx, recurringExpenses, requestedId, expectedVersion) : null;
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "recurringExpenses");
+      const now = Date.now();
+      let saved: Recurring;
+      if (existing) {
+        saved = await updateVersioned(tx, recurringExpenses, existing, expectedVersion, payload);
+      } else {
+        await tx.insert(recurringExpenses).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
+        saved = (await findByPublicId(tx, recurringExpenses, publicId))!;
+      }
+      await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "recurring_expense", before: existing, after: saved } : { action: "create", entityType: "recurring_expense", before: null, after: saved });
+      return { result: mapRecurring(saved)};
+    },
+  );
+});
+
+const deleteRecurringExpense = defineHandler("recurringExpenses.deleteRecurringExpense", async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, recurringExpenses, { id: args.id, expectedVersion, what: "Recurring expense", entityType: "recurring_expense" });
+    return { result: { success: true } };
+  }));
+
+// Post a recurring expense: create its expense (a purchase order of kind expense
+// dated on the due date), then move the next due date on. Both commit together.
+const generateRecurringExpenseBill = defineHandler("recurringExpenses.generateRecurringExpenseBill", async ({ session, args, pool }) => {
+  return runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const rec = await requireRecord(tx, recurringExpenses, args.id, "Recurring expense", expectedVersion);
+      const billDate = rec.nextDueDate;
+      // A recurring expense with no supplier, or one since deleted, posts an expense without one.
+      const supplier = rec.supplierId ? await findLive(tx, inventorySuppliers, rec.supplierId) : null;
+      const bill = await createPurchaseOrder({ db: tx, session, args }, {
+        publicId: args.billId ? String(args.billId) : null,
+        kind: "expense",
+        supplierId: supplier?.publicId ?? null,
+        orderDate: billDate,
+        notes: `${rec.name}${rec.notes ? ` — ${rec.notes}` : ""}`,
+        amount: Number(rec.amount ?? 0),
+      });
+      const advanced = await updateVersioned(tx, recurringExpenses, rec, expectedVersion, { nextDueDate: advanceDate(rec.nextDueDate, rec.cadence as RecurringExpenseCadence) });
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "recurring_expense", before: rec, after: advanced });
+      return { result: { billId: bill.publicId, generatedForDate: billDate } };
+    },
+  );
+});
+
+export const recurringExpenseHandlers = {
+  "recurringExpenses.listRecurringExpenses": listRecurringExpenses,
+  "recurringExpenses.upsertRecurringExpense": upsertRecurringExpense,
+  "recurringExpenses.deleteRecurringExpense": deleteRecurringExpense,
+  "recurringExpenses.generateRecurringExpenseBill": generateRecurringExpenseBill,
+} satisfies RpcTable<RpcHandler>;

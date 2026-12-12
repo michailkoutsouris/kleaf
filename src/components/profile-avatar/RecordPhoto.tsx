@@ -1,0 +1,69 @@
+import { useEffect, useState, type ReactNode } from "react";
+
+import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
+import { ProfileAvatarEditorDialog } from "@/components/profile-avatar/ProfileAvatarEditorDialog";
+import { toast } from "@/lib/toast";
+import { t } from "@/lib/i18n";
+import { errorToast } from "@/lib/errors";
+
+/**
+ * A record's photo on its detail page (a customer, a supplier): the round
+ * picture, its update/remove menu and the editor. It shows the new picture
+ * at once, until the record reloads with it.
+ */
+export function RecordPhoto({
+  id,
+  name,
+  imageUrl,
+  fallback,
+  save,
+}: {
+  id: string;
+  name: string;
+  /** The picture the record was loaded with. */
+  imageUrl?: string | null;
+  /** Initials, or the record type's icon (see `avatarFallback`). */
+  fallback: ReactNode;
+  /** Stores a new picture, or removes it when given null. */
+  save: (image: Blob | null) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  // undefined: show the record's own picture; null: removed; a string: just saved.
+  const [override, setOverride] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    setOverride(undefined);
+  }, [id, imageUrl]);
+
+  const remove = async () => {
+    try {
+      await save(null);
+      setOverride(null);
+      toast({ title: t("Avatar removed"), description: t("The profile photo has been removed.") });
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "The profile photo could not be removed.");
+    }
+  };
+
+  return (
+    <>
+      <ProfileAvatarButton
+        imageUrl={override !== undefined ? override : imageUrl}
+        name={name}
+        fallback={fallback}
+        onUpdate={() => setEditing(true)}
+        onRemove={remove}
+        ariaLabel={t("Change profile photo")}
+      />
+      <ProfileAvatarEditorDialog
+        open={editing}
+        onClose={() => setEditing(false)}
+        title={t("Profile photo")}
+        onSave={async (image, previewUrl) => {
+          await save(image);
+          setOverride(previewUrl);
+        }}
+      />
+    </>
+  );
+}

@@ -1,0 +1,482 @@
+import { useMemo, useState, useId } from "react";
+
+import { EmptyLine } from "@/components/ui/state";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import CatalogItemDialog from "@/features/products-services/CatalogItemDialog";
+import { Button } from "@/components/ui/button";
+import {
+  type SidecarAction,
+} from "@/components/ui/dialog-sidecar";
+import { CollapsibleRegion } from "@/components/ui/collapsible";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import {
+  FormDialogFooter,
+  FormDialogShell,
+} from "@/components/ui/form-dialog-shell";
+import { NumberInput } from "@/components/ui/input";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { MoneyInput } from "@/components/ui/money-input";
+import { PlusIcon, FloppyDiskIcon, SlidersHorizontalIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { ProductPicker } from "@/components/ui/product-picker";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useLinePricing } from "@/features/customers/use-line-pricing";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { formatMoney, NUMERIC_DATE } from "@/lib/formats";
+import { getLanguage, labelValue, t } from "@/lib/i18n";
+import { DocumentLanguageSelect } from "@/features/invoicing/DocumentLanguageSelect";
+import { MODULES } from "@/lib/modules";
+import { saveQuote, type QuoteRecord } from "./quotes-storage";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { documentLanguage } from "@/shared/document-wording";
+import type { Language } from "@/shared/i18n-core";
+import { errorToast } from "@/lib/errors";
+import { quoteLineSchema } from "@/lib/validation";
+
+type CatalogOption = {
+  id: string;
+  customName: string;
+  categoryLabel?: string;
+  defaultPrice?: number;
+  costPrice?: number | null;
+  taxGroupId?: string | null;
+  isActive?: boolean;
+};
+
+type LineRow = {
+  catalogItemId: string;
+  quantity: string;
+  unitPrice: string;
+  discountAmount: string;
+  /** The line's own tax group; "" takes the automatic one. */
+  taxGroupId: string;
+  /** The line's tax group is shown (it is folded away until asked for, or already set). */
+  showMore: boolean;
+};
+
+const emptyLine: LineRow = {
+  catalogItemId: "",
+  quantity: "1",
+  unitPrice: "",
+  discountAmount: "0",
+  taxGroupId: "",
+  showMore: false,
+};
+
+/** A line as quoteLineSchema reads it. */
+const lineValues = (row: LineRow) => ({
+  catalogItemId: row.catalogItemId,
+  quantity: Number(row.quantity),
+  unitPrice: Number(row.unitPrice),
+});
+
+interface QuoteDialogProps {
+  open: boolean;
+  onClose: () => void;
+  quote?: QuoteRecord | null;
+}
+
+export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
+  const uid = useId();
+  const { currencyCode } = useOrganizationCurrency();
+  const { groupLabel } = useTaxSettings();
+  const money = (value: number) => formatMoney(value, currencyCode);
+
+  const [customerId, setCustomerId] = useState("");
+  const [validUntil, setValidUntil] = useState("");
+  const [language, setLanguage] = useState<Language>(getLanguage());
+  const [notes, setNotes] = useState("");
+  const [rows, setRows] = useState<LineRow[]>([{ ...emptyLine }]);
+  const [busy, setBusy] = useState(false);
+  // Why nothing could be saved, under the first line's fields; cleared as they are filled.
+  const form = useFormErrors<"catalogItemId" | "quantity" | "unitPrice">();
+  const { fields, errors } = form;
+
+  // Editing: listQuotes omits line items, so fetch the full quote to load its lines.
+  const { data: fullQuote } = useRpcQuery(
+    api.quotes.getQuote,
+    { id: quote?.id },
+    { enabled: open && Boolean(quote?.id) },
+  );
+
+  const { data: catalogData } = useRpcQuery(
+    api.catalog.listCatalogItems,
+    {},
+    { enabled: open },
+  );
+  const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
+  const catalog = useMemo(
+    () => (catalogData ?? []).filter((c) => c.isActive !== false),
+    [catalogData],
+  );
+  const productItems = useMemo(
+    () => catalog.map((c) => ({ id: c.id, name: c.customName, details: [c.categoryLabel, typeof c.defaultPrice === "number" && formatMoney(c.defaultPrice, currencyCode)] })),
+    [catalog, currencyCode],
+  );
+  const catalogById = useMemo(() => {
+    const m = new Map<string, CatalogOption>();
+    catalog.forEach((c) => m.set(c.id, c));
+    return m;
+  }, [catalog]);
+  const hasCatalog = catalog.length > 0;
+
+  useFormFill(open, [quote], () => {
+    form.reset();
+    if (quote) {
+      setCustomerId(quote.customerPublicId ?? "");
+      setValidUntil(quote.validUntil ?? "");
+      setLanguage(documentLanguage(quote.language, getLanguage()));
+      setNotes(quote.notes ?? "");
+      // Line rows are filled from the full quote below.
+    } else {
+      setCustomerId("");
+      setValidUntil("");
+      setLanguage(getLanguage());
+      setNotes("");
+      setRows([{ ...emptyLine }]);
+    }
+  });
+
+  useFormFill(open, [quote, fullQuote], () => {
+    const items = fullQuote?.items;
+    if (!quote || !items) return;
+    setRows(
+      items.length
+        ? items.map((i) => ({
+            catalogItemId: i.catalogItemId ?? "",
+            quantity: String(i.quantity),
+            unitPrice: String(i.unitPrice),
+            discountAmount: String(i.discountAmount ?? 0),
+            taxGroupId: i.taxGroupId ?? "",
+            showMore: false,
+          }))
+        : [{ ...emptyLine }],
+    );
+  });
+
+  const updateRow = (index: number, patch: Partial<LineRow>) =>
+    setRows((cur) => cur.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+
+  const onPickCatalog = (index: number, value: string) => {
+    const cat = catalogById.get(value);
+    // Always take the newly picked product's sell price, even over a typed one;
+    // a customer price list (pricing.customerPrice) then overrides it.
+    updateRow(index, {
+      catalogItemId: value,
+      unitPrice: cat?.defaultPrice != null ? String(cat.defaultPrice) : "",
+    });
+    pricing.customerPrice(value, Number(rows[index]?.quantity) || 1, (unitPrice) => updateRow(index, { unitPrice }));
+  };
+
+  // Remove is always available: the sole line resets to empty instead of being
+  // undeletable.
+  const handleRemoveItem = (index: number) =>
+    setRows((cur) =>
+      cur.length === 1 ? [{ ...emptyLine }] : cur.filter((_, i) => i !== index),
+    );
+
+  const pricing = useLinePricing({
+    open,
+    customerId,
+    customerTaxGroupId: customer.records.find((c) => c.id === customerId)?.taxGroupId,
+    itemTaxGroupId: (id) => catalogById.get(id)?.taxGroupId,
+    lines: rows,
+  });
+  const lineTotals = pricing.taxes;
+  const automaticTaxGroup = (r: LineRow) => pricing.automaticTaxGroup(r.catalogItemId);
+
+  const validRows = rows.filter((r) => quoteLineSchema.safeParse(lineValues(r)).success);
+
+  const submit = async () => {
+    // A quote needs one complete line: say what the first line lacks, under the field.
+    if (validRows.length === 0) {
+      form.check(quoteLineSchema, lineValues(rows[0] ?? emptyLine));
+      return;
+    }
+    form.reset();
+    setBusy(true);
+    try {
+      const saved = await saveQuote({
+        id: quote?.id,
+        version: quote?.version,
+        customerId: customerId || undefined,
+        validUntil: validUntil || undefined,
+        language,
+        notes: notes.trim() || undefined,
+        items: validRows.map((r) => ({
+          catalogItemId: r.catalogItemId,
+          quantity: Number(r.quantity),
+          unitPrice: Number(r.unitPrice),
+          discountAmount: Number(r.discountAmount) || 0,
+          taxGroupId: r.taxGroupId || undefined,
+        })),
+      });
+      toast({
+        title: quote ? t("Quote updated") : t("Quote created"),
+        description: `${saved.id} — ${
+          quote ? t("Your changes were saved.") : t("The quote is ready to send.")
+        }`,
+        actions: [toastLinks.quotes()],
+      });
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save the quote"), error, "Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCatalogCreated = (created: { id: string; defaultPrice?: number }) => {
+    setRows((cur) => {
+      const firstEmpty = cur.findIndex((r) => !r.catalogItemId);
+      const line: LineRow = {
+        ...emptyLine,
+        catalogItemId: created.id,
+        unitPrice: created.defaultPrice != null ? String(created.defaultPrice) : "",
+      };
+      if (firstEmpty >= 0) return cur.map((r, i) => (i === firstEmpty ? line : r));
+      return [...cur, line];
+    });
+  };
+
+  const sidecarActions: SidecarAction[] = [
+    customer.quickAdd,
+    {
+      id: "catalog",
+      label: t("New product / service"),
+      icon: MODULES["products-services"].icon,
+      render: ({ close }) => (
+        <CatalogItemDialog
+          open
+          mode="create"
+          manualMode
+          onClose={close}
+          onSaved={handleCatalogCreated}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <FormDialogShell showsMoney fields={fields}
+      open={open}
+      onClose={onClose}
+      quickAdd={sidecarActions}
+      size="3xl"
+      title={quote ? t("Edit quote") : t("New quote")}
+    >
+      <div>
+        <FieldSection title={t("Details")}>
+          <FieldRow>
+            <EntityPicker
+              {...customer.picker}
+              id={`${uid}-quote-customer`}
+              label={t("Customer")}
+              clearable
+              noneLabel={t("No customer")}
+            />
+            <DatePickerField
+              label={t("Valid until")}
+              placeholder={t("Pick a date")}
+              displayFormat={NUMERIC_DATE}
+              value={validUntil}
+              onChange={setValidUntil}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-quote-language`}>{t("Document language")}</FieldLabel>
+              <DocumentLanguageSelect value={language} onChange={setLanguage} id={`${uid}-quote-language`} />
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Items")} stacked>
+          {!hasCatalog ? (
+            <EmptyLine>
+              {t("No catalog entries yet. Create them under Products & Services before preparing a quote.")}
+            </EmptyLine>
+          ) : (
+            <LineItemList>
+              {rows.map((row, index) => {
+                const cat = row.catalogItemId ? catalogById.get(row.catalogItemId) : undefined;
+                const moreId = `${uid}-quote-line-more-${index}`;
+                // Only the first line reports: a quote needs one complete line, and that is where it starts.
+                const wrong = (field: keyof typeof errors) => (index === 0 ? errors[field] : undefined);
+                const invalid = (field: keyof typeof errors) => ({
+                  "aria-invalid": wrong(field) ? (true as const) : undefined,
+                  "aria-describedby": wrong(field) ? `${uid}-quote-error-${field}` : undefined,
+                });
+                const reason = (field: keyof typeof errors) =>
+                  wrong(field) ? <FieldError id={`${uid}-quote-error-${field}`}>{wrong(field)}</FieldError> : null;
+                const clear = (field: keyof typeof errors) => {
+                  form.clear(field);
+                };
+                return (
+                  <LineItemRow key={index}>
+                    <LineItemFields>
+                      <ProductPicker
+                        name={index === 0 ? "catalogItemId" : undefined}
+                        label={t("Catalog item")}
+                        required
+                        items={productItems}
+                        value={row.catalogItemId}
+                        onChange={(v) => {
+                          if (!v) return;
+                          onPickCatalog(index, v);
+                          clear("catalogItemId");
+                          // The item's price comes with it.
+                          if (catalogById.get(v)?.defaultPrice) clear("unitPrice");
+                        }}
+                        error={Boolean(wrong("catalogItemId"))}
+                        aria-describedby={invalid("catalogItemId")["aria-describedby"]}
+                      />
+                      <Field name={index === 0 ? "quantity" : undefined}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-quantity-${index}`} required>
+                          {t("Quantity")}
+                        </FieldLabel>
+                        <NumberInput
+                          id={`${uid}-quote-line-quantity-${index}`}
+                          min="0"
+                          step="any"
+                          value={row.quantity}
+                          onChange={(e) => {
+                            updateRow(index, { quantity: e.target.value });
+                            clear("quantity");
+                          }}
+                          onBlur={(e) => pricing.customerPrice(row.catalogItemId, Number(e.target.value), (unitPrice) => updateRow(index, { unitPrice }))}
+                          aria-required="true"
+                          {...invalid("quantity")}
+                        />
+                      </Field>
+                      <Field name={index === 0 ? "unitPrice" : undefined}>
+                        <FieldLabel htmlFor={`${uid}-quote-line-price-${index}`} required>
+                          {t("Unit price")}
+                        </FieldLabel>
+                        <MoneyInput
+                          id={`${uid}-quote-line-price-${index}`}
+                          step="any"
+                          value={row.unitPrice}
+                          onChange={(e) => {
+                            updateRow(index, { unitPrice: e.target.value });
+                            clear("unitPrice");
+                          }}
+                          aria-required="true"
+                          {...invalid("unitPrice")}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`${uid}-quote-line-discount-${index}`}>{t("Discount")}</FieldLabel>
+                        <MoneyInput
+                          id={`${uid}-quote-line-discount-${index}`}
+                          step="any"
+                          value={row.discountAmount}
+                          onChange={(e) => updateRow(index, { discountAmount: e.target.value })}
+                        />
+                      </Field>
+                      <LineItemTotal>{money(lineTotals[index].gross)}</LineItemTotal>
+                      <LineItemActions>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("Tax group")}
+                          aria-expanded={row.showMore}
+                          aria-controls={moreId}
+                          data-state={row.showMore ? "on" : "off"}
+                          onClick={() => updateRow(index, { showMore: !row.showMore })}
+                        >
+                          <SlidersHorizontalIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="icon-sm"
+                          onClick={() => handleRemoveItem(index)}
+                          aria-label={t("Remove line")}
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </LineItemActions>
+                    </LineItemFields>
+
+                    {/* The line's reasons, together: a column 88px wide cannot hold one. */}
+                    {wrong("catalogItemId") || wrong("quantity") || wrong("unitPrice") ? (
+                      <div className="grid gap-0.5">
+                        {reason("catalogItemId")}
+                        {reason("quantity")}
+                        {reason("unitPrice")}
+                      </div>
+                    ) : null}
+
+                    {/* What the line is taxed with shows without opening it. */}
+                    {cat ? (
+                      <p className="flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+                        <span>
+                          {cat.costPrice != null
+                            ? labelValue(t("Purchase cost"), money(cat.costPrice))
+                            : t("No purchase cost recorded")}
+                        </span>
+                        <span>{groupLabel(row.taxGroupId || automaticTaxGroup(row))}</span>
+                      </p>
+                    ) : null}
+
+                    <CollapsibleRegion open={row.showMore}>
+                      <FieldRow id={moreId}>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-quote-line-tax-group-${index}`}>{t("Tax group")}</FieldLabel>
+                          <TaxGroupSelect
+                            id={`${uid}-quote-line-tax-group-${index}`}
+                            value={row.taxGroupId}
+                            onChange={(taxGroupId) => updateRow(index, { taxGroupId })}
+                            inheritLabel={labelValue(t("Automatic"), groupLabel(automaticTaxGroup(row)))}
+                          />
+                        </Field>
+                      </FieldRow>
+                    </CollapsibleRegion>
+                  </LineItemRow>
+                );
+              })}
+            </LineItemList>
+          )}
+
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!hasCatalog}
+              onClick={() => setRows((cur) => [...cur, { ...emptyLine }])}
+            >
+              <PlusIcon />
+              {t("Add line")}
+            </Button>
+            {hasCatalog ? (
+              <LineItemTotals>
+                <LineItemTotalRow label={t("Subtotal")} value={money(pricing.net)} />
+                <LineItemTotalRow label={t("Tax")} value={money(pricing.tax)} />
+                <LineItemTotalRow total label={t("Total")} value={money(pricing.gross)} />
+              </LineItemTotals>
+            ) : null}
+          </div>
+        </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} />
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void submit()} loading={busy}>
+            {quote ? <FloppyDiskIcon /> : <PlusIcon />}
+            {quote ? t("Save changes") : t("Create quote")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+}

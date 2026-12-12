@@ -1,0 +1,716 @@
+// History undo on a business file. Undoing a create is blocked while other rows
+// still reference the entity; an update restores the changed fields; a delete
+// brings the row back. Allow-lists keep it injection-safe:
+// tables come only from ENTITY_REGISTRY (../lib/activity.ts) and columns only
+// from the table's own schema (pragma_table_info), so a snapshot key becomes an
+// identifier only when it names a real column, and user input never does.
+// Values are bound: booleans as 0/1 and objects as JSON text, as SQLite stores them.
+// It runs on the caller's write transaction, so the inverse and its History
+// bookkeeping commit or roll back together.
+import { sql, type SQL } from "drizzle-orm";
+
+import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
+import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "../lib/activity";
+import { allocatePublicId } from "../lib/publicIds";
+import { invertTrackedDetail, itemTrackingMode, mergeTrackingDetails, type TrackingDetail } from "../routes/tracking";
+import type { ChangeSource } from "../routes/types";
+import { HttpError } from "../lib/rpc-error";
+import type { LocalDb } from "./database";
+import { NEXT_VERSION } from "./mutations";
+import { roundTo } from "./schema";
+import { assertStaffSlotFree } from "./staffSlots";
+import { assertStockAvailable } from "./stock";
+
+type Row = Record<string, any>;
+
+// Snapshot/meta columns never restored field-by-field on an update reversal.
+const META_COLS = new Set([
+  "id",
+  "public_id",
+  "created_at",
+  "updated_at",
+  "version",
+  "deleted_at",
+]);
+
+interface ActivityEntryRow {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_public_id: string | null;
+  entity_label: string | null;
+  before: Record<string, any> | null;
+  after: Record<string, any> | null;
+  client_mutation_id?: string | null;
+  reversed_at: number | null;
+  reversal_of_id: string | null;
+}
+
+interface ReverseBlocker {
+  label: string; // human kind, e.g. "sale", "appointment"
+  count: number; // how many live rows still reference the entity
+}
+
+/** Why an entry is not reversed. */
+type ReverseReason = "not_found" | "already_reversed" | "is_reversal" | "entity_not_reversible" | "no_entity" | "blocked";
+
+/** What reversing an entry does, for the confirm dialog to say. */
+type ReverseEffect =
+  | "remove_created"
+  | "restore_values"
+  | "restore_deleted"
+  | "cancel_invoice"
+  | "remove_customer_import"
+  | "remove_supplier_import"
+  | "remove_catalog_import"
+  | "undo_opening_stock_import";
+
+const CREATE_EFFECTS: Partial<Record<string, ReverseEffect>> = {
+  // An invoice carries a legal sequential number: reversing its create cancels it, the document stays.
+  invoice: "cancel_invoice",
+  customer_import: "remove_customer_import",
+  supplier_import: "remove_supplier_import",
+  catalog_import: "remove_catalog_import",
+  opening_stock_import: "undo_opening_stock_import",
+};
+
+function effectOf(action: string, entityType: string): ReverseEffect | null {
+  if (action === "create") return CREATE_EFFECTS[entityType] ?? "remove_created";
+  if (action === "update") return "restore_values";
+  if (action === "delete") return "restore_deleted";
+  return null;
+}
+
+export interface ReverseAnalysis {
+  entryId: string;
+  action: string;
+  entityType: string;
+  entityPublicId: string | null;
+  entityLabel: string | null;
+  alreadyReversed: boolean;
+  reversible: boolean; // entity type supports reversal at all
+  canReverse: boolean; // reversible AND not blocked AND not already reversed
+  blockers: ReverseBlocker[];
+  reason: ReverseReason | null; // why it can't be reversed (when canReverse is false)
+  effect: ReverseEffect | null;
+}
+
+/** Self-condition blocker (e.g. received PO, invoiced RO). Update entries only
+ *  block when the entry itself moved the column into/out of a blocked value. */
+function selfBlockerFor(
+  desc: EntityDescriptor,
+  entry: ActivityEntryRow,
+  currentRow: Record<string, any> | null,
+): ReverseBlocker | null {
+  const sb = desc.selfBlock;
+  if (!sb) return null;
+  const col = sb.column;
+  if (entry.action === "update") {
+    const b = entry.before ? entry.before[col] : undefined;
+    const a = entry.after ? entry.after[col] : undefined;
+    if (JSON.stringify(a) === JSON.stringify(b)) return null;
+    return sb.blockedValues.includes(String(a)) || sb.blockedValues.includes(String(b))
+      ? { label: sb.label, count: 1 }
+      : null;
+  }
+  const v = currentRow?.[col] ?? (entry.after ? entry.after[col] : undefined) ?? (entry.before ? entry.before[col] : undefined);
+  return sb.blockedValues.includes(String(v)) ? { label: sb.label, count: 1 } : null;
+}
+
+export interface ReverseResult {
+  reversed: boolean;
+  alreadyReversed?: boolean;
+  blockers?: ReverseBlocker[];
+  reason?: ReverseReason;
+}
+
+/**
+ * History entries that stand for a whole import, by the entity type of the
+ * records it wrote. Undoing one undoes each of those records' own create (or,
+ * for opening stock on an existing item, update) entries written under the
+ * import's client mutation id, all or none. An opening stock import's
+ * movements (reference "import", that id) are removed rather than compensated,
+ * so it is refused while any other live movement touches one of its items.
+ */
+const IMPORTS: Record<string, string> = {
+  customer_import: "customer",
+  supplier_import: "inventory_supplier",
+  catalog_import: "product_service",
+  opening_stock_import: "inventory_item",
+};
+const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
+
+/** Whether History offers an undo for this entity type on a business file. */
+export const isReversible = (entityType: string) =>
+  isImport(entityType) || Boolean(descriptorFor(entityType)?.reversible);
+
+const identifier = (name: string) => sql.raw(`"${name}"`);
+const list = (parts: SQL[]) => sql.join(parts, sql.raw(", "));
+
+const bindable = (value: unknown) =>
+  typeof value === "boolean" ? Number(value) : value !== null && typeof value === "object" ? JSON.stringify(value) : (value ?? null);
+
+const columnsOf = (db: LocalDb, table: string) =>
+  new Set(db.all<{ name: string }>(sql`SELECT name FROM pragma_table_info(${table})`).map((c) => c.name));
+
+/** version + 1 and the update stamp, for the columns this table has. */
+const touched = (columns: Set<string>, now: number): SQL[] => [
+  ...(columns.has("version") ? [sql`"version" = ${NEXT_VERSION}`] : []),
+  ...(columns.has("updated_at") ? [sql`"updated_at" = ${now}`] : []),
+];
+
+function loadEntry(db: LocalDb, entryId: string): ActivityEntryRow | null {
+  const row = db.get<Row>(sql`SELECT * FROM activity_log WHERE id = ${entryId} LIMIT 1`);
+  if (!row) return null;
+  const parse = (text: string | null) => (text == null ? null : JSON.parse(text));
+  return { ...row, before: parse(row.before), after: parse(row.after) } as ActivityEntryRow;
+}
+
+function loadEntity(db: LocalDb, desc: EntityDescriptor, publicId: string | null): Row | null {
+  if (desc.lookup === "singleton") {
+    return db.get<Row>(sql`SELECT * FROM ${identifier(desc.table)} LIMIT 1`) ?? null;
+  }
+  if (!publicId) return null;
+  return (
+    db.get<Row>(sql`
+      SELECT * FROM ${identifier(desc.table)} WHERE public_id = ${publicId} LIMIT 1`) ?? null
+  );
+}
+
+/** Live rows that still reference the entity, by blocker label. */
+function collectBlockers(db: LocalDb, desc: EntityDescriptor, publicId: string): ReverseBlocker[] {
+  const groups = new Map<string, { table: string; label: string; refs: EntityRef[]; where?: string }>();
+  for (const ref of desc.blockRefs) {
+    const label = ref.label ?? ref.table;
+    const key = `${ref.table}::${label}::${ref.where ?? ""}`;
+    const group = groups.get(key) ?? { table: ref.table, label, refs: [], where: ref.where };
+    group.refs.push(ref);
+    groups.set(key, group);
+  }
+  const byLabel = new Map<string, number>();
+  for (const group of groups.values()) {
+    const columns = columnsOf(db, group.table);
+    const refers = sql.join(
+      group.refs.map((ref) => refersTo(ref, publicId)),
+      sql.raw(" OR "),
+    );
+    const live = columns.has("deleted_at") ? sql` AND "deleted_at" IS NULL` : sql``;
+    const extra = group.where ? sql.raw(` AND (${group.where})`) : sql``;
+    const n = Number(
+      db.get<{ n: number }>(sql`SELECT count(*) AS n FROM ${identifier(group.table)} WHERE (${refers})${live}${extra}`)?.n ?? 0,
+    );
+    if (n > 0) byLabel.set(group.label, (byLabel.get(group.label) ?? 0) + n);
+  }
+  return [...byLabel.entries()].map(([label, count]) => ({ label, count }));
+}
+
+function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRow, current: Row | null) {
+  let blockers: ReverseBlocker[] = [];
+  if (entry.action === "create" && entry.entity_public_id) {
+    blockers = collectBlockers(db, desc, entry.entity_public_id);
+  }
+  const self = selfBlockerFor(desc, entry, current);
+  return self ? [...blockers, self] : blockers;
+}
+
+/** An import's not-yet-undone entries, and what blocks undoing any of them (counts added up by label). */
+function importMembers(db: LocalDb, entry: ActivityEntryRow) {
+  const type = IMPORTS[entry.entity_type];
+  const desc = descriptorFor(type)!;
+  const members = db
+    .all<{ id: string }>(sql`
+      SELECT id FROM activity_log
+      WHERE client_mutation_id = ${entry.client_mutation_id}
+        AND entity_type = ${type} AND action IN ('create', 'update') AND reversed_at IS NULL`)
+    .map(({ id }) => loadEntry(db, id)!);
+  const counts = new Map<string, number>();
+  for (const member of members) {
+    const current = loadEntity(db, desc, member.entity_public_id);
+    const blockers = blockersFor(db, desc, member, current);
+    if (type === "inventory_item") {
+      const later = Number(
+        db.get<{ n: number }>(sql`
+          SELECT count(*) AS n FROM inventory_stock_movements
+          WHERE inventory_item_id = ${member.entity_public_id} AND deleted_at IS NULL
+            AND NOT (reference_type = 'import' AND reference_id = ${entry.client_mutation_id})`)?.n ?? 0,
+      );
+      if (later > 0) blockers.push({ label: "stock movement", count: later });
+    }
+    for (const { label, count } of blockers) counts.set(label, (counts.get(label) ?? 0) + count);
+  }
+  return { members, blockers: [...counts].map(([label, count]) => ({ label, count })) };
+}
+
+/** Dry run: can this History entry be undone, and what blocks it. No writes. */
+export function analyzeReverse(db: LocalDb, entryId: string): ReverseAnalysis {
+  const entry = loadEntry(db, entryId);
+  if (!entry) {
+    return {
+      entryId,
+      action: "",
+      entityType: "",
+      entityPublicId: null,
+      entityLabel: null,
+      alreadyReversed: false,
+      reversible: false,
+      canReverse: false,
+      blockers: [],
+      reason: "not_found",
+      effect: null,
+    };
+  }
+  const base = {
+    entryId: entry.id,
+    action: entry.action,
+    entityType: entry.entity_type,
+    entityPublicId: entry.entity_public_id,
+    entityLabel: entry.entity_label,
+    alreadyReversed: entry.reversed_at != null,
+    effect: effectOf(entry.action, entry.entity_type),
+  };
+  const reversible = isReversible(entry.entity_type);
+  if (entry.reversed_at != null) return { ...base, reversible, canReverse: false, blockers: [], reason: "already_reversed" };
+  if (entry.action === "reverse") return { ...base, reversible: false, canReverse: false, blockers: [], reason: "is_reversal" };
+  if (!reversible) return { ...base, reversible: false, canReverse: false, blockers: [], reason: "entity_not_reversible" };
+
+  const desc = descriptorFor(entry.entity_type);
+  const blockers = desc
+    ? blockersFor(db, desc, entry, loadEntity(db, desc, entry.entity_public_id))
+    : importMembers(db, entry).blockers;
+  const canReverse = blockers.length === 0;
+  return { ...base, reversible: true, canReverse, blockers, reason: canReverse ? null : "blocked" };
+}
+
+function softDelete(db: LocalDb, desc: EntityDescriptor, entity: Row, now: number) {
+  for (const ref of desc.cascadeRefs) {
+    db.run(sql`
+      UPDATE ${identifier(ref.table)} SET "deleted_at" = ${now}
+      WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" IS NULL`);
+  }
+  const columns = columnsOf(db, desc.table);
+  db.run(sql`UPDATE ${identifier(desc.table)} SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+}
+
+/** Puts back only the fields this entry changed (before ≠ after), so later unrelated edits stay. */
+function restoreFields(db: LocalDb, table: string, entity: Row, before: Row, after: Row | null, now: number) {
+  const columns = columnsOf(db, table);
+  const sets: SQL[] = [];
+  for (const [column, value] of Object.entries(before)) {
+    if (META_COLS.has(column) || !columns.has(column)) continue;
+    if (after && JSON.stringify(after[column]) === JSON.stringify(value)) continue;
+    sets.push(sql`${identifier(column)} = ${bindable(value)}`);
+  }
+  if (sets.length === 0) return;
+  db.run(sql`UPDATE ${identifier(table)} SET ${list([...sets, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+}
+
+/** Puts back the children listed before an edit, unless the edit left their content as it was. */
+function restoreChildren(db: LocalDb, entityType: string, entity: Row, before: Row, after: Row | null, now: number) {
+  const children = descriptorFor(entityType)?.replacedChildren;
+  if (!children || !Array.isArray(before.items)) return;
+  const content = (items: unknown) =>
+    JSON.stringify(Array.isArray(items) ? items.map(({ id: _id, ...rest }: Row) => rest) : null);
+  if (content(before.items) === content(after?.items)) return;
+  const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((item: Row) => item.id))}))`;
+  const columns = columnsOf(db, children.table);
+  const ofEntity = sql`${identifier(children.column)} = ${entity.public_id}`;
+  db.run(sql`
+    UPDATE ${identifier(children.table)}
+    SET ${list([sql`"deleted_at" = ${now}`, ...touched(columns, now)])}
+    WHERE ${ofEntity} AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
+  db.run(sql`
+    UPDATE ${identifier(children.table)}
+    SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])}
+    WHERE ${ofEntity} AND "deleted_at" IS NOT NULL AND "public_id" IN ${listed}`);
+}
+
+/**
+ * Inserts each snapshot row as a child of `parent` by its public id, or brings
+ * the stored one back with these values.
+ */
+function upsertChildRows(
+  tx: LocalDb,
+  table: string,
+  parent: Record<string, unknown>,
+  rows: unknown,
+  values: (row: Row) => Record<string, unknown>,
+  now: number,
+) {
+  for (const row of Array.isArray(rows) ? (rows as Row[]) : []) {
+    if (!row.publicId) continue;
+    const fields = { ...parent, ...values(row) };
+    const columns = Object.keys(fields);
+    tx.run(sql`
+      INSERT INTO ${identifier(table)}
+        (id, public_id, created_at, ${list(columns.map(identifier))})
+      VALUES (${crypto.randomUUID()}, ${row.publicId}, ${now},
+        ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
+      ON CONFLICT (public_id) DO UPDATE SET
+        ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
+        deleted_at = NULL, "version" = ${NEXT_VERSION}, updated_at = ${now}`);
+  }
+}
+
+/** Puts an edited record's lines back as the entry's snapshot lists them: listed ones as they were, the rest removed. */
+function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, before: Row, now: number) {
+  const lines = descriptorFor(entityType)?.snapshotLines;
+  if (!lines || !Array.isArray(before.items)) return;
+  const listed = sql`(SELECT value FROM json_each(${JSON.stringify(before.items.map((line: Row) => line.publicId))}))`;
+  db.run(sql`
+    UPDATE ${identifier(lines.table)}
+    SET ${list([sql`"deleted_at" = ${now}`, ...touched(columnsOf(db, lines.table), now)])}
+    WHERE ${identifier(lines.parentColumn)} = ${entity.public_id}
+      AND "deleted_at" IS NULL AND "public_id" NOT IN ${listed}`);
+  upsertChildRows(db, lines.table, { [lines.parentColumn]: entity.public_id }, before.items, lines.values, now);
+}
+
+function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, before: Row, now: number) {
+  const table = desc.table;
+  const columns = columnsOf(db, table);
+  if (entity) {
+    // Owned children deleted with it (same timestamp) come back with it.
+    for (const ref of entity.deleted_at == null ? [] : desc.cascadeRefs) {
+      const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
+      db.run(sql`
+        UPDATE ${identifier(ref.table)} SET ${list(sets)}
+        WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
+    }
+    db.run(sql`UPDATE ${identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
+    return;
+  }
+  // The row was hard-removed: insert it again from the pre-delete snapshot.
+  const kept = Object.entries(before).filter(([column]) => columns.has(column));
+  const values = kept.map(([column, value]) =>
+    column === "deleted_at" ? sql`NULL` : sql`${bindable(value)}`,
+  );
+  db.run(sql`
+    INSERT INTO ${identifier(table)} (${list(kept.map(([column]) => identifier(column)))})
+    VALUES (${list(values)}) ON CONFLICT DO NOTHING`);
+}
+
+/**
+ * The serial or lot detail of the manual movement this entry recorded (its
+ * `movement_id`, which a manual movement's History entry carries); null when
+ * the entry's stock change was not one such movement of `quantity` (a transfer, say).
+ */
+function recordedDetail(tx: LocalDb, entry: ActivityEntryRow, item: Row, quantity: number) {
+  const movementId = entry.after?.movement_id;
+  if (!movementId) return null;
+  const movement = tx.get<{ quantity: number; tracking_detail: string | null }>(sql`
+    SELECT quantity, tracking_detail FROM inventory_stock_movements
+    WHERE public_id = ${movementId} AND inventory_item_id = ${item.public_id} AND deleted_at IS NULL`);
+  if (!movement?.tracking_detail || roundTo(movement.quantity, 3) !== roundTo(quantity, 3)) return null;
+  return JSON.parse(movement.tracking_detail) as TrackingDetail;
+}
+
+const trackedItem = (item: Row) => ({
+  publicId: item.public_id,
+  itemName: item.item_name,
+  trackingMode: item.tracking_mode,
+  warrantyMonths: item.warranty_months,
+});
+
+/**
+ * Moves an inventory item's stock by `delta` with a compensating adjustment
+ * movement (reference `reversal`, the History entry's id), so stock history
+ * stays append-only. Refuses taking out stock the item no longer has. On a
+ * serial- or lot-tracked item it inverts exactly the units `detail` names, and
+ * refuses without one. The one stock writer besides moveStock: this engine
+ * writes raw rows synchronously.
+ */
+function adjustStock(
+  tx: LocalDb,
+  entryId: string,
+  item: Row | undefined,
+  delta: number,
+  now: number,
+  detail: TrackingDetail | null = null,
+) {
+  if (!Number.isFinite(delta) || delta === 0) return;
+  if (!item) throw new HttpError(409, "An inventory item this undo needs is missing");
+  const stockBefore = Number(item.current_stock ?? 0);
+  const stockAfter = roundTo(stockBefore + delta, 3);
+  if (delta < 0) {
+    assertStockAvailable(
+      { trackStock: item.track_stock !== 0, allowNegativeStock: item.allow_negative_stock === 1 },
+      stockAfter,
+      `Insufficient stock for "${item.item_name}" to undo this change`,
+    );
+  }
+  const tracked = trackedItem(item);
+  if (itemTrackingMode(tracked)) {
+    // Only a recorded movement says which units the registers must move back.
+    if (!detail) throw new HttpError(409, `"${item.item_name}" is serial/lot-tracked: correct its stock with a movement instead`);
+    invertTrackedDetail(tx, {
+      item: tracked,
+      detail,
+      direction: delta > 0 ? "restock" : "unreceive",
+      refType: "reversal",
+      refId: entryId,
+    });
+  }
+  tx.run(sql`
+    UPDATE inventory_items SET current_stock = ${stockAfter}, ${list(touched(columnsOf(tx, "inventory_items"), now))}
+    WHERE id = ${item.id}`);
+  const publicId = allocatePublicId(tx, "inventoryStockMovements");
+  tx.run(sql`
+    INSERT INTO inventory_stock_movements
+      (id, public_id, created_at, inventory_item_id, movement_type, quantity,
+       stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail)
+    VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
+      ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
+      ${detail ? JSON.stringify(detail) : null})`);
+}
+
+const inventoryItem = (tx: LocalDb, publicId: string) =>
+  tx.get<Row>(sql`SELECT * FROM inventory_items WHERE public_id = ${publicId} LIMIT 1`);
+
+/**
+ * An inventory item's stock change is undone with a compensating adjustment
+ * movement, inverting the units of the recorded movement on a tracked item.
+ * Returns the entry's snapshots without the stock, for the other fields to
+ * restore as usual.
+ */
+function compensateStock(tx: LocalDb, entry: ActivityEntryRow, item: Row, now: number) {
+  const { current_stock: stockWas, ...before } = entry.before!;
+  const { current_stock: stockBecame, ...after } = entry.after ?? {};
+  const delta = Number(stockWas) - Number(stockBecame);
+  const detail = itemTrackingMode(trackedItem(item)) ? recordedDetail(tx, entry, item, -delta) : null;
+  adjustStock(tx, entry.id, item, delta, now, detail);
+  return { before, after: entry.after ? after : null };
+}
+
+// A sale's lines, the stock they took and the customer's totals move with the
+// sale. The entry's snapshots carry the lines (`items`) and stock impacts
+// (`stock_impacts`), in the camelCase of the rows they were taken from.
+
+/** Gives back the stock the sale's live impacts took and retires them. */
+function returnSaleStock(tx: LocalDb, entryId: string, salePublicId: string, now: number) {
+  const taken = tx.all<{ inventory_item_id: string; quantity: number; details: string }>(sql`
+    SELECT inventory_item_id, sum(quantity_consumed) AS quantity, json_group_array(json(tracking_detail)) AS details
+    FROM customer_sale_item_stock_impacts
+    WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL
+    GROUP BY inventory_item_id`);
+  for (const { inventory_item_id, quantity, details } of taken) {
+    const item = inventoryItem(tx, inventory_item_id);
+    // A tracked item gets back exactly the serials or lots the sale took.
+    const detail = item && itemTrackingMode(trackedItem(item)) ? mergeTrackingDetails(JSON.parse(details)) : null;
+    adjustStock(tx, entryId, item, Number(quantity), now, detail);
+  }
+  tx.run(sql`
+    UPDATE customer_sale_item_stock_impacts SET deleted_at = ${now}, "version" = ${NEXT_VERSION}, updated_at = ${now}
+    WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
+  tx.run(sql`
+    UPDATE customer_sale_items SET deleted_at = ${now}, "version" = ${NEXT_VERSION}, updated_at = ${now}
+    WHERE customer_sale_id = ${salePublicId} AND deleted_at IS NULL`);
+}
+
+/** Puts back the snapshot's lines and stock impacts, taking that stock out again. */
+function restoreSaleLines(tx: LocalDb, entryId: string, salePublicId: string, snapshot: Row, now: number) {
+  const restore = (table: string, rows: unknown, values: (row: Row) => Record<string, unknown>) =>
+    upsertChildRows(tx, table, { customer_sale_id: salePublicId }, rows, values, now);
+  restore("customer_sale_items", snapshot.items, (i) => ({
+    product_service_id: i.productServiceId ?? null,
+    template_public_id: i.templatePublicId ?? null,
+    quantity: i.quantity ?? 0,
+    unit_price: i.unitPrice ?? 0,
+    discount_amount: i.discountAmount ?? 0,
+    line_total: i.lineTotal ?? 0,
+    tax_group_id: i.taxGroupId ?? null,
+    net_amount: i.netAmount ?? null,
+    tax_amount: i.taxAmount ?? null,
+    taxes: i.taxes ?? null,
+    notes: i.notes ?? null,
+    name: i.name ?? null,
+    unit_label: i.unitLabel ?? null,
+    category_code: i.categoryCode ?? null,
+    category_label: i.categoryLabel ?? null,
+  }));
+  const impacts = (Array.isArray(snapshot.stock_impacts) ? (snapshot.stock_impacts as Row[]) : []).filter(
+    (i) => i.inventoryItemId && Number(i.quantityConsumed) > 0,
+  );
+  for (const impact of impacts) {
+    const item = inventoryItem(tx, impact.inventoryItemId);
+    const detail = item && itemTrackingMode(trackedItem(item)) ? ((impact.trackingDetail as TrackingDetail | null) ?? null) : null;
+    adjustStock(tx, entryId, item, -Number(impact.quantityConsumed), now, detail);
+  }
+  restore("customer_sale_item_stock_impacts", impacts, (i) => ({
+    customer_sale_item_id: i.customerSaleItemId,
+    inventory_item_id: i.inventoryItemId,
+    quantity_consumed: Number(i.quantityConsumed),
+    impact_source: i.impactSource ?? "reversal",
+    source_product_service_id: i.sourceProductServiceId ?? null,
+    tracking_detail: i.trackingDetail ?? null,
+    notes: i.notes ?? null,
+  }));
+}
+
+/** Adds to a customer's running totals and re-derives the segment, as the sale handlers do. */
+function addToCustomerTotals(tx: LocalDb, customerPublicId: unknown, amount: number, visits: number, now: number) {
+  if (!customerPublicId || (amount === 0 && visits === 0)) return;
+  const purchases = sql`max(0, COALESCE(total_purchases, 0) + ${amount})`;
+  const totalVisits = sql`max(0, COALESCE(total_visits, 0) + ${visits})`;
+  tx.run(sql`
+    UPDATE customers SET
+      total_purchases = ${purchases},
+      total_visits = ${totalVisits},
+      average_purchase_value = CASE WHEN ${totalVisits} > 0 THEN ${purchases} * 1.0 / ${totalVisits} ELSE 0 END,
+      "version" = ${NEXT_VERSION}, updated_at = ${now}
+    WHERE public_id = ${customerPublicId}`);
+  const totals = tx.get<{ purchases: number; visits: number }>(sql`
+    SELECT total_purchases AS purchases, total_visits AS visits FROM customers
+    WHERE public_id = ${customerPublicId}`);
+  if (!totals) return;
+  tx.run(sql`
+    UPDATE customers SET customer_segment = ${deriveCustomerSegment(Number(totals.purchases), Number(totals.visits))}
+    WHERE public_id = ${customerPublicId}`);
+}
+
+/** Undoes a sale's create, edit or delete: the sale row, its lines, the stock and the customer's totals together. */
+function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, sale: Row | null, now: number) {
+  const salePublicId = entry.entity_public_id!;
+  const amount = (row: Row | null | undefined) => Number(row?.amount ?? 0);
+  if (entry.action === "create") {
+    if (!sale || sale.deleted_at != null) return;
+    returnSaleStock(tx, entry.id, salePublicId, now);
+    softDelete(tx, desc, sale, now);
+    addToCustomerTotals(tx, sale.customer_id, -amount(sale), -1, now);
+  } else if (entry.action === "delete" && entry.before) {
+    undelete(tx, desc, sale, entry.before, now);
+    restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
+    addToCustomerTotals(tx, entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, now);
+  } else if (entry.action === "update" && sale && entry.before) {
+    returnSaleStock(tx, entry.id, salePublicId, now);
+    restoreSaleLines(tx, entry.id, salePublicId, entry.before, now);
+    restoreFields(tx, desc.table, sale, entry.before, entry.after, now);
+    // The edit may also have moved the sale to another customer: settle both.
+    const before = entry.before.customer_id ?? null;
+    const after = entry.after ? (entry.after.customer_id ?? null) : (sale.customer_id ?? null);
+    const afterAmount = entry.after ? amount(entry.after) : amount(sale);
+    if (before === after) {
+      addToCustomerTotals(tx, before, amount(entry.before) - afterAmount, 0, now);
+    } else {
+      addToCustomerTotals(tx, after, -afterAmount, -1, now);
+      addToCustomerTotals(tx, before, amount(entry.before), 1, now);
+    }
+  }
+}
+
+/**
+ * Applies the inverse of a History entry and records the undo, attributed to
+ * `changeSource`. Re-undoing an undone entry changes nothing. Returns why it
+ * could not, instead of throwing, so the History page can show blockers.
+ */
+export function applyReverse(
+  tx: LocalDb,
+  entryId: string,
+  changeSource: ChangeSource,
+  now = Date.now(),
+  /** Undone as part of its import, whose stock movements are removed rather than compensated. */
+  ofImport = false,
+): ReverseResult {
+  const entry = loadEntry(tx, entryId);
+  if (!entry) return { reversed: false, reason: "not_found" };
+  if (entry.reversed_at != null) return { reversed: false, alreadyReversed: true };
+  if (entry.action === "reverse") return { reversed: false, reason: "is_reversal" };
+  if (!isReversible(entry.entity_type)) return { reversed: false, reason: "entity_not_reversible" };
+  if (isImport(entry.entity_type)) {
+    const { members, blockers } = importMembers(tx, entry);
+    if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
+    if (IMPORTS[entry.entity_type] === "inventory_item") {
+      tx.run(sql`
+        UPDATE inventory_stock_movements SET deleted_at = ${now}
+        WHERE reference_type = 'import'
+          AND reference_id = ${entry.client_mutation_id} AND deleted_at IS NULL`);
+    }
+    for (const member of members) applyReverse(tx, member.id, changeSource, now, true);
+    recordReverse(tx, entry, changeSource, now, null, null);
+    return { reversed: true };
+  }
+  const desc = descriptorFor(entry.entity_type)!;
+  if (!entry.entity_public_id && desc.lookup !== "singleton") return { reversed: false, reason: "no_entity" };
+
+  const entityBefore = loadEntity(tx, desc, entry.entity_public_id);
+  const blockers = blockersFor(tx, desc, entry, entityBefore);
+  if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
+  try {
+    applyInverse(tx, entry, desc, entityBefore, now, ofImport);
+  } catch (error) {
+    // One live closure per date and location (its unique index): an undo that brings one back must not make a second.
+    if (isUniqueClash(error, "register_closures.date")) throw new HttpError(409, "A register closure already exists for this date and location");
+    throw error;
+  }
+  const entityAfter = loadEntity(tx, desc, entry.entity_public_id);
+  // An undo that brings an appointment back must not double-book its staff member (throwing rolls the undo back).
+  if (desc.table === "service_appointments" && entityAfter && entityAfter.deleted_at == null) {
+    assertStaffSlotFree(tx, {
+      publicId: entityAfter.public_id,
+      personnelPublicId: entityAfter.personnel_public_id,
+      status: entityAfter.status,
+      startMs: entityAfter.scheduled_start_utc,
+      endMs: entityAfter.scheduled_end_utc,
+    });
+  }
+
+  recordReverse(tx, entry, changeSource, now, entityBefore, entityAfter);
+  return { reversed: true };
+}
+
+/** Writes the inverse of one History entry on its entity. */
+function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescriptor, entityBefore: Row | null, now: number, ofImport: boolean) {
+  if (entry.entity_type === "customer_sale") {
+    reverseSale(tx, entry, desc, entityBefore, now);
+  } else if (entry.entity_type === "invoice" && (entry.action === "create" || isIssue(entry))) {
+    // A numbered document is never deleted from its series: undoing its creation or its issue cancels it.
+    if (entityBefore && entityBefore.cancelled_at == null) {
+      tx.run(sql`
+        UPDATE invoices SET ${list([sql`cancelled_at = ${now}`, ...touched(columnsOf(tx, "invoices"), now)])}
+        WHERE id = ${entityBefore.id}`);
+    }
+  } else if (entry.action === "create") {
+    if (entityBefore && entityBefore.deleted_at == null) softDelete(tx, desc, entityBefore, now);
+  } else if (entry.action === "update") {
+    if (entityBefore && entry.before) {
+      const { before, after } =
+        entry.entity_type === "inventory_item" && !ofImport
+          ? compensateStock(tx, entry, entityBefore, now)
+          : { before: entry.before, after: entry.after };
+      restoreFields(tx, desc.table, entityBefore, before, after, now);
+      restoreChildren(tx, entry.entity_type, entityBefore, before, after, now);
+      restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, now);
+    }
+  } else if (entry.action === "delete") {
+    if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
+  }
+}
+
+/** Whether `error` is SQLite refusing a second row under a unique index that starts with `column` ("table.column"). */
+function isUniqueClash(error: unknown, column: string) {
+  const e = error as { code?: string; message?: string; cause?: { code?: string; message?: string } } | null;
+  const sqlite = e?.code ? e : e?.cause;
+  return sqlite?.code === "SQLITE_CONSTRAINT_UNIQUE" && String(sqlite.message).includes(column);
+}
+
+/** A draft's issue: the update that gave the document its number. */
+const isIssue = (entry: ActivityEntryRow) =>
+  entry.action === "update" && entry.before?.document_number == null && entry.after?.document_number != null;
+
+/** Marks the entry undone and records the undo in History, attributed to `changeSource`. */
+function recordReverse(
+  tx: LocalDb,
+  entry: ActivityEntryRow,
+  changeSource: ChangeSource,
+  now: number,
+  entityBefore: Row | null,
+  entityAfter: Row | null,
+) {
+  tx.run(sql`UPDATE activity_log SET reversed_at = ${now} WHERE id = ${entry.id} AND reversed_at IS NULL`);
+  tx.run(sql`
+    INSERT INTO activity_log
+      (id, created_at, change_source, action, entity_type, entity_public_id,
+       entity_label, before, after, client_mutation_id, reversal_of_id)
+    VALUES (${crypto.randomUUID()}, ${now}, ${changeSource}, 'reverse', ${entry.entity_type},
+      ${entry.entity_public_id}, ${entry.entity_label}, ${bindable(entityBefore)}, ${bindable(entityAfter)},
+      ${`reverse:${entry.id}`}, ${entry.id})
+    ON CONFLICT DO NOTHING`);
+}

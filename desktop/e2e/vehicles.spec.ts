@@ -1,6 +1,5 @@
 // Vehicles, repair orders and the vehicle check-in log in the desktop window,
-// on the business file (ticket "Vehicles, repair orders and the vehicle
-// check-in log on SQLite"): the owner adds a vehicle, opens a repair order for
+// on the business file: the owner adds a vehicle, opens a repair order for
 // it, completes and invoices it, keeps the check-in log, and History has each
 // change from the desktop app.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -9,7 +8,7 @@ import { join } from "node:path";
 import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -40,11 +39,11 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Greece: a new repair order opens its check-in entry on its own.
-  await createBusinessFile(app, page, join(space.dir, "Workshop Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  await createBusinessFile(app, page, join(space.dir, "Workshop Test.kleaf"));
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -66,15 +65,15 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await dialog.getByRole("button", { name: "Add Vehicle" }).click();
   await expect(dialog).toBeHidden();
   const [vehicle] = await rpc(page, "vehicles.listVehicles");
-  expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerPublicId: customer.publicId });
+  expect(vehicle).toMatchObject({ make: "Toyota", model: "Corolla", licensePlate: "ABX-1234", customerId: customer.publicId });
 
   // Its repair order: the brake service and one pad.
-  await page.getByRole("tab", { name: /^Repair Orders/ }).click();
+  await page.getByRole("tab", { name: /^Repair orders/ }).click();
   await page.getByRole("button", { name: "Add Repair Order" }).first().click();
   dialog = page.getByRole("dialog", { name: "Add Repair Order" });
   await pick(page, dialog, "Pick a vehicle", /Toyota Corolla/);
   await pick(page, dialog, "Pick a service", /Brake service/);
-  await dialog.getByRole("button", { name: "Add Line" }).first().click();
+  await dialog.getByRole("button", { name: "Add line" }).first().click();
   await dialog.getByRole("combobox").filter({ hasText: /^Labor$/ }).nth(1).click();
   await page.getByRole("option", { name: "Part", exact: true }).click();
   await pick(page, dialog, "Pick a part", /Brake Pad/);
@@ -82,7 +81,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   await expect(dialog).toBeHidden();
   let [order] = await rpc(page, "repairOrders.listRepairOrders");
   // The Greek preset's catalog prices include its 24% VAT: 50 + 10 is the total, and the subtotal is its net.
-  expect(order).toMatchObject({ vehicleId: vehicle.id, customerPublicId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
+  expect(order).toMatchObject({ vehicleId: vehicle.id, customerId: customer.publicId, subtotalAmount: 48.38, vatAmount: 11.62, totalAmount: 60 });
   expect(order.items.map((item: { lineType: string }) => item.lineType)).toEqual(["labor", "part"]);
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "ABX-1234", relatedPublicId: order.id, checkedOutAt: null }]);
 
@@ -93,7 +92,7 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
   expect((await rpc(page, "checkInLog.listEntries"))[0].checkedOutAt).toEqual(expect.any(Number));
   await moveTo(page, orderRow, "Invoiced");
   dialog = page.getByRole("dialog", { name: "Send for invoicing" });
-  await holdToConfirm(dialog.getByRole("button", { name: "Hold to create invoice" }));
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   [order] = await rpc(page, "repairOrders.listRepairOrders");
@@ -141,8 +140,8 @@ test("the owner adds a vehicle, completes and invoices its repair order, and kee
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect((await rpc(page, "checkInLog.listEntries")).map((entry: { vehiclePlate: string }) => entry.vehiclePlate)).toEqual(["WLK-0001", "ABX-1234"]);
   expect(failures).toEqual([]);

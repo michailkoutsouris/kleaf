@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
-import { Pencil } from "@/components/ui/phosphor-icons";
+import { PencilIcon } from "@/components/ui/phosphor-icons";
 import { TooltipLayer } from "@/components/ui/tooltip-layer";
 
 describe("TooltipLayer", () => {
@@ -14,7 +14,7 @@ describe("TooltipLayer", () => {
       <>
         <TooltipLayer />
         <Button size="icon" aria-label="Edit customer">
-          <Pencil />
+          <PencilIcon />
         </Button>
         <Button>Save</Button>
       </>,
@@ -64,7 +64,7 @@ describe("Button states", () => {
     const onClick = vi.fn();
     render(
       <Button loading onClick={onClick}>
-        <Pencil />
+        <PencilIcon />
         Save
       </Button>,
     );

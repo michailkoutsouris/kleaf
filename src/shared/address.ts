@@ -1,22 +1,13 @@
-import { formatCountryDisplayName } from "./country";
-
 /**
- * A hand-typed address on one line, "street, postal code city, country name".
- * Empty when nothing but the country is known.
+ * A hand-typed address on one line, "street, postal code city". Empty when
+ * neither is known.
  */
-export function formatAddressDisplay(
-  fields: {
-    address?: string | null;
-    city?: string | null;
-    postalCode?: string | null;
-    country?: string | null;
-  },
-) {
+export function formatAddressDisplay(fields: {
+  address?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+}) {
   const clean = (value?: string | null) => String(value ?? "").trim();
   const locality = [clean(fields.postalCode), clean(fields.city)].filter(Boolean).join(" ");
-  const parts = [clean(fields.address), locality].filter(Boolean);
-  if (parts.length === 0) return "";
-  return [...parts, formatCountryDisplayName(clean(fields.country))]
-    .filter(Boolean)
-    .join(", ");
+  return [clean(fields.address), locality].filter(Boolean).join(", ");
 }

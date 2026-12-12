@@ -1,6 +1,5 @@
 // Rental agreements and vehicle sales listings in the desktop window, on the
-// business file (ticket "Rentals and vehicle sales listings on SQLite"): the
-// owner rents out a fleet car and invoices its return, lists, edits, sells and
+// business file: the owner rents out a fleet car and invoices its return, lists, edits, sells and
 // invoices a dealer-stock car, deletes a listing, and History has each change
 // from the desktop app and undoes the deletion.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -9,7 +8,7 @@ import { join } from "node:path";
 import { holdToConfirm, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Motors", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -44,11 +43,11 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Greece: a new rental opens its check-in entry on its own.
-  await createBusinessFile(app, page, join(space.dir, "Rentals Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  await createBusinessFile(app, page, join(space.dir, "Rentals Test.kleaf"));
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -65,21 +64,21 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let dialog = page.getByRole("dialog", { name: "Add Rental" });
   await pick(page, dialog, "Pick a vehicle", /Fiat 500/);
   await pick(page, dialog, "Pick a customer", /Acme Ltd/);
-  await numberField(dialog, "Daily Rate").fill("40");
+  await numberField(dialog, "Daily rate").fill("40");
   await dialog.getByRole("button", { name: "Add Rental" }).click();
   await expect(dialog).toBeHidden();
   let [rental] = await rpc(page, "rentalAgreements.listRentalAgreements");
-  expect(rental).toMatchObject({ vehicleId: fleet.id, customerPublicId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
+  expect(rental).toMatchObject({ vehicleId: fleet.id, customerId: customer.publicId, dailyRate: 40, totalAmount: 120, agreementStatus: "reserved" });
   expect(await rpc(page, "checkInLog.listEntries")).toMatchObject([{ vehiclePlate: "KHO-5678", relatedPublicId: rental.id, checkedOutAt: null }]);
 
   // Picked up, then returned and invoiced: the rental closes and the car is checked out.
   const rentalRow = page.getByRole("row").filter({ hasText: "KHO-5678" });
   await moveTo(page, rentalRow, "Active");
   await expect.poll(async () => (await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("active");
-  await rentalRow.getByRole("button", { name: "Send for invoicing" }).click();
-  dialog = page.getByRole("dialog", { name: "Send for invoicing" });
+  await rentalRow.getByRole("button", { name: "Close rental" }).click();
+  dialog = page.getByRole("dialog", { name: "Close rental" });
   await numberField(dialog, "Return Mileage").fill("12345");
-  await dialog.getByRole("button", { name: "Create Invoice" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   rental = await rpc(page, "rentalAgreements.getRentalAgreement", { id: rental.id });
@@ -104,16 +103,16 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
   let [listing] = await rpc(page, "vehicleSalesListings.listVehicleSalesListings");
   expect(listing).toMatchObject({ vehicleId: stock.id, askingPrice: 14500, listingStatus: "draft" });
 
-  await listingRow.getByRole("button", { name: "Send for invoicing" }).click();
-  dialog = page.getByRole("dialog", { name: "Send for invoicing" });
+  await listingRow.getByRole("button", { name: "Mark as sold" }).click();
+  dialog = page.getByRole("dialog", { name: "Mark as sold" });
   await pick(page, dialog, "Pick a customer", /Acme Ltd/);
   await numberField(dialog, "Sold Price").fill("14000");
-  await dialog.getByRole("button", { name: "Create Invoice" }).click();
+  await holdToConfirm(dialog.getByRole("button", { name: "Hold to issue" }));
   await expect(page.getByRole("dialog", { name: "Invoice created" })).toBeVisible();
   await page.getByRole("dialog", { name: "Invoice created" }).getByRole("button", { name: "Close", exact: true }).click();
   listing = await rpc(page, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id });
-  expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerPublicId: customer.publicId });
-  expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerPublicId: customer.publicId });
+  expect(listing).toMatchObject({ listingStatus: "sold", soldPrice: 14000, soldToCustomerId: customer.publicId });
+  expect(await rpc(page, "vehicles.getVehicle", { id: stock.id })).toMatchObject({ ownership: "customer", customerId: customer.publicId });
   const invoices = await rpc(page, "invoices.listInvoices");
   expect(invoices.map((invoice: { sourceType: string; sourcePublicId: string; documentKind: string }) => [invoice.sourceType, invoice.sourcePublicId, invoice.documentKind]).sort()).toEqual([
     ["vehicle_rental", rental.id, "invoice"],
@@ -145,8 +144,8 @@ test("the owner rents out and sells vehicles, invoices both, and undoes a listin
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect((await rpc(page, "vehicleSalesListings.listVehicleSalesListings")).map((row: { listingStatus: string }) => row.listingStatus).sort()).toEqual(["draft", "sold"]);
   expect(failures).toEqual([]);

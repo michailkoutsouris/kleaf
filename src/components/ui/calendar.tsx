@@ -1,21 +1,23 @@
 import * as React from "react";
-import { ChevronDown, ChevronLeft, ChevronRight } from "@/components/ui/phosphor-icons";
+import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from "@/components/ui/phosphor-icons";
 import { DayPicker, dateMatchModifiers, type Matcher } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
 import { PopoverContent } from "@/components/ui/popover";
+import { useBusiness } from "@/context/BusinessContext";
 import { businessTodayDate, formatDate, weekStartsOn } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
-/* The look lives in index.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
+/* The look lives in calendar.css (`.kleaf-cal*`, DESIGN.md "Pickers"): a compact
    head (the month and year as quiet text buttons, the arrows at its right),
    day cells the size of a control, today in the accent with a dot, the chosen
    day filled with the accent and a range washed between its ends.
    react-day-picker keeps the grid's keyboard navigation and its labels. */
 function Calendar({ className, classNames, showOutsideDays = true, formatters, labels, components, ...props }: CalendarProps) {
+  const { timeZone } = useBusiness();
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -23,7 +25,7 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       // Week start, month and day names follow the format locale (src/lib/formats.ts).
       weekStartsOn={weekStartsOn()}
       // Today is the business time zone's, whatever the computer's zone says.
-      today={businessTodayDate()}
+      today={businessTodayDate(timeZone)}
       formatters={{
         formatCaption: (month) => formatDate(month, { month: "long", year: "numeric" }),
         formatMonthDropdown: (month) => formatDate(month, { month: "long" }),
@@ -33,8 +35,11 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       labels={{
         labelGrid: (month) => formatDate(month, { month: "long", year: "numeric" }),
         labelWeekday: (weekday) => formatDate(weekday, { weekday: "long" }),
-        labelDayButton: (day, modifiers) =>
-          `${modifiers.today ? "Today, " : ""}${formatDate(day, { dateStyle: "full" })}${modifiers.selected ? ", selected" : ""}`,
+        labelDayButton: (day, modifiers) => {
+          const date = formatDate(day, { dateStyle: "full" });
+          const named = modifiers.today ? t("Today, {{date}}", { date }) : date;
+          return modifiers.selected ? t("{{date}}, selected", { date: named }) : named;
+        },
         ...labels,
       }}
       classNames={{
@@ -60,7 +65,7 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
       }}
       components={{
         Chevron: ({ className: chevronClassName, orientation }) => {
-          const Icon = orientation === "left" ? ChevronLeft : orientation === "right" ? ChevronRight : ChevronDown;
+          const Icon = orientation === "left" ? CaretLeftIcon : orientation === "right" ? CaretRightIcon : CaretDownIcon;
           return <Icon aria-hidden className={cn("h-4 w-4", chevronClassName)} />;
         },
         ...components,
@@ -71,27 +76,40 @@ function Calendar({ className, classNames, showOutsideDays = true, formatters, l
 }
 Calendar.displayName = "Calendar";
 
+/** The months a picker's month and year dropdowns offer: from 1900 to thirty years ahead (a lot's expiry, a lease's end). */
+const CALENDAR_START_MONTH = new Date(1900, 0);
+const calendarEndMonth = () => new Date(new Date().getFullYear() + 30, 11);
+
 /** Whether the business's today can be picked under a calendar's `disabled` matcher. */
-function canPickToday(disabled?: Matcher | Matcher[]) {
-  return !disabled || !dateMatchModifiers(businessTodayDate(), disabled);
+function canPickToday(today: Date, disabled?: Matcher | Matcher[]) {
+  return !disabled || !dateMatchModifiers(today, disabled);
 }
 
 interface CalendarFooterProps {
-  /** Picks (or jumps to) today. Disabled when today cannot be picked. */
-  onToday: () => void;
+  /** Picks (or jumps to) today. Disabled when today cannot be picked. A time-only picker has none. */
+  onToday?: () => void;
   todayDisabled?: boolean;
-  /** Further actions at the trailing end (Clear). */
-  children?: React.ReactNode;
+  /** Empties an optional value; shown only while there is one. */
+  onClear?: () => void;
 }
 
-/** The bar under every calendar picker: Today, always there, then any further action. */
-function CalendarFooter({ onToday, todayDisabled, children }: CalendarFooterProps) {
+const FOOTER_BUTTON = "h-7 rounded-[var(--radius-sm)] px-1.5 text-xs";
+
+/** The bar under every picker's popover: Today at the start, Clear at the end, both alike. */
+function CalendarFooter({ onToday, todayDisabled, onClear }: CalendarFooterProps) {
+  if (!onToday && !onClear) return null;
   return (
     <div className="kleaf-cal-footer">
-      <Button type="button" variant="ghost" className="h-7 rounded-[var(--radius-sm)] px-1.5 text-xs" onClick={onToday} disabled={todayDisabled}>
-        {t("Today")}
-      </Button>
-      {children}
+      {onToday ? (
+        <Button type="button" variant="ghost" className={FOOTER_BUTTON} onClick={onToday} disabled={todayDisabled}>
+          {t("Today")}
+        </Button>
+      ) : null}
+      {onClear ? (
+        <Button type="button" variant="ghost" className={cn(FOOTER_BUTTON, "ms-auto")} onClick={onClear}>
+          {t("Clear")}
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -121,4 +139,4 @@ const CalendarPopoverContent = React.forwardRef<
 ));
 CalendarPopoverContent.displayName = "CalendarPopoverContent";
 
-export { Calendar, CalendarFooter, CalendarPopoverContent, canPickToday };
+export { Calendar, CalendarFooter, CalendarPopoverContent, CALENDAR_START_MONTH, calendarEndMonth, canPickToday };

@@ -1,9 +1,10 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { ChevronRight } from "@/components/ui/phosphor-icons";
+import { DisclosureChevron } from "@/components/ui/collapsible";
 import { Table, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import {
@@ -16,26 +17,22 @@ interface DataTableExpandButtonProps extends Omit<
   "children" | "size"
 > {
   expanded: boolean;
-  showLabel: string;
-  hideLabel: string;
 }
 
 const DataTableExpandButton = ({
   expanded,
-  showLabel,
-  hideLabel,
   className,
   onClick,
   ...props
 }: DataTableExpandButtonProps) => {
-  const label = expanded ? hideLabel : showLabel;
+  const label = expanded ? t("Hide details") : t("Show details");
 
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon-sm"
-      className={cn("h-7 w-7", className)}
+      className={className}
       aria-expanded={expanded}
       aria-label={label}
       title={label}
@@ -45,15 +42,7 @@ const DataTableExpandButton = ({
       }}
       {...props}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "transition-transform duration-fast ease-kleaf motion-reduce:transition-none",
-          expanded ? "rotate-90" : undefined,
-        )}
-      >
-        <ChevronRight />
-      </span>
+      <DisclosureChevron open={expanded} />
     </Button>
   );
 };
@@ -75,18 +64,19 @@ const DataTableExpandedPanel = ({
   ...props
 }: DataTableExpandedPanelProps) => (
   <div
-    className={cn("space-y-2.5 bg-fill-sunken px-4 py-3 sm:px-5", className)}
+    className={cn("space-y-2.5 bg-fill-sunken py-3 px-5", className)}
     {...props}
   >
-    <div className="flex items-center gap-2">
+    {/* Inset by the frame's corner, like every label above a rounded box. */}
+    <div className="flex items-center gap-2 px-[var(--radius-lg)]">
       <p className="text-xs font-semibold text-foreground">{title}</p>
       {count === undefined ? null : (
-        <span className="font-mono text-[0.7rem] text-muted-foreground">
+        <span className="font-mono text-mini text-muted-foreground">
           {formatNumber(count)}
         </span>
       )}
     </div>
-    <div className="kleaf-dt-frame overflow-hidden rounded-lg border border-border">
+    <div className="kleaf-dt-frame overflow-hidden rounded-lg border-hairline border-border">
       {children}
     </div>
   </div>

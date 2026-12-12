@@ -11,7 +11,7 @@ describe("hold to confirm", () => {
   const setup = () => {
     const onClick = vi.fn();
     render(
-      <Button variant="destructive" onClick={onClick}>
+      <Button variant="destructive" holdToConfirm onClick={onClick}>
         Delete
       </Button>,
     );

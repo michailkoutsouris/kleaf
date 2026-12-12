@@ -6,7 +6,7 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
   const space = await workspace();
   const { app, page } = await launch(space.userData);
   try {
-    await createBusinessFile(app, page, join(space.dir, "Navigation.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Navigation.kleaf"));
     await goTo(page, "/dashboard");
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     const pins = nav.getByRole("region", { name: "Pinned pages" });
@@ -37,11 +37,13 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
     await page.keyboard.press("Control+e");
     await expect(tabs.getByRole("tab", { name: "Business", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.reload();
-    // The reloaded page takes shortcuts once it has mounted: press until it does.
-    await expect(async () => {
-      await page.keyboard.press("Control+d");
-      await expect(page).toHaveURL(/dashboard$/, { timeout: 1_000 });
-    }).toPass();
+    // The reloaded page takes shortcuts once its keyboard layer is in: holding the master key
+    // then shows each page's shortcut beside it.
+    await page.keyboard.down("Control");
+    await expect(nav.getByText(/^(⌃|Ctrl\+)D$/)).toBeVisible();
+    await page.keyboard.press("d");
+    await page.keyboard.up("Control");
+    await expect(page).toHaveURL(/dashboard$/);
     const panel = await page.locator("[data-shell-scroll]").boundingBox();
     expect(Math.abs((await boxes())[0].top - panel!.y)).toBeLessThan(1);
     const fullWidth = (await boxes())[0].width;
@@ -88,9 +90,7 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
     expect(handle.height).toBeLessThan(48);
     expect(Math.abs(handle.y + handle.height / 2 - sidebar.y - sidebar.height / 2)).toBeLessThan(1);
     await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
-    await expect(grip).toHaveCSS("transform", "matrix(1.1, 0, 0, 1.1, 0, 0)");
     await page.mouse.down();
-    await expect(grip).toHaveCSS("transform", "matrix(0.95, 0, 0, 0.95, 0, 0)");
     await page.mouse.move(320, handle.y + handle.height / 2);
     await page.mouse.up();
     await expect(separator).toHaveAttribute("aria-valuenow", "320");

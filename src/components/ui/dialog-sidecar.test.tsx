@@ -1,21 +1,24 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "@/components/ui/button";
-import { DialogSidecarHost } from "@/components/ui/dialog-sidecar";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { CheckIcon, WalletIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 
 function renderHost() {
   render(
-    <DialogSidecarHost
+    <FormDialogShell
       open
-      onOpenChange={() => {}}
-      actions={[
+      onClose={() => {}}
+      title="Host pane"
+      quickAdd={[
         {
           id: "supplier",
           label: "New supplier",
           render: ({ close }) => (
-            <FormDialogShell title="Supplier pane">
+            <FormDialogShell open onClose={close} title="Supplier pane">
               <FormDialogFooter>
                 <Button variant="outline" onClick={close}>Cancel</Button>
               </FormDialogFooter>
@@ -24,16 +27,12 @@ function renderHost() {
         },
       ]}
     >
-      <FormDialogShell title="Host pane">
-        <div>Host body</div>
-      </FormDialogShell>
-    </DialogSidecarHost>,
+      <div>Host body</div>
+    </FormDialogShell>,
   );
 }
 
-describe("DialogSidecarHost related pane", () => {
-  afterEach(() => vi.restoreAllMocks());
-
+describe("FormDialogShell quick-add pane", () => {
   it("unmounts at once when nothing can play the exit", () => {
     renderHost();
     fireEvent.click(screen.getByRole("button", { name: "New supplier" }));
@@ -69,5 +68,68 @@ describe("DialogSidecarHost related pane", () => {
     } finally {
       delete (HTMLElement.prototype as { getAnimations?: unknown }).getAnimations;
     }
+  });
+});
+
+describe("FormDialogShell quick-add host content", () => {
+  it("opens a dialog inside the host pane as its own modal, only while it is open", () => {
+    const Host = ({ confirmOpen }: { confirmOpen: boolean }) => (
+      <FormDialogShell open onClose={() => {}} title="Host pane" quickAdd={[{ id: "x", label: "New x", render: () => null }]}>
+        <div>Host body</div>
+        <ConfirmDialog open={confirmOpen} onClose={() => {}} title="Remove component?" confirmLabel="Hold" confirmIcon={null} onConfirm={() => {}} />
+      </FormDialogShell>
+    );
+    const { rerender } = render(<Host confirmOpen={false} />);
+    expect(screen.queryByText("Remove component?")).not.toBeInTheDocument();
+    rerender(<Host confirmOpen />);
+    expect(screen.getByRole("alertdialog", { name: "Remove component?" })).toBeInTheDocument();
+  });
+});
+
+describe("FormDialogShell quick-add menu action", () => {
+  it("opens the record's actions as a menu, and a pick that needs input opens the pane", async () => {
+    const user = userEvent.setup();
+    const ran: string[] = [];
+    render(
+      <FormDialogShell
+        open
+        onClose={() => {}}
+        title="Host pane"
+        quickAdd={[
+          {
+            id: "payment",
+            label: "Manage payment",
+            menu: {
+              sections: [
+                {
+                  key: "payment",
+                  options: [
+                    { key: "paid", icon: CheckIcon, tone: "neutral", title: "Mark as paid", description: "" },
+                    { key: "partial", icon: WalletIcon, tone: "neutral", title: "Mark as partially paid", description: "" },
+                  ],
+                },
+              ],
+              onAction: (key, { openPane }) => {
+                ran.push(key);
+                if (key === "partial") openPane();
+              },
+            },
+            render: ({ close }) => <FormDialogShell open onClose={close} title="Amount pane"><div /></FormDialogShell>,
+          },
+        ]}
+      >
+        <div>Host body</div>
+      </FormDialogShell>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Manage payment" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark as paid" }));
+    expect(ran).toEqual(["paid"]);
+    expect(screen.queryByText("Amount pane")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Manage payment" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark as partially paid" }));
+    expect(ran).toEqual(["paid", "partial"]);
+    expect(screen.getByText("Amount pane")).toBeInTheDocument();
   });
 });

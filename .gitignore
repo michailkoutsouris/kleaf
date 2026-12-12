@@ -50,9 +50,11 @@ dump_*.sql
 /backups/
 *.backup
 *.dump
-*.lmkorvin
-# Business files (encrypted, but never committed)
-*.korvin/
+# Business files and their backups (encrypted, but never committed); the
+# sample business glob also keeps the ones from before the app's rename out
+*.kleaf/
+*.kleaf-backup
+/service/sample-business[ .]*
 
 # Docker runtime and override files
 docker-compose.override.yml
@@ -101,5 +103,5 @@ dist-site
 
 # Desktop shell build output and Playwright results
 desktop/build/
-worker/build/
+service/build/
 test-results/

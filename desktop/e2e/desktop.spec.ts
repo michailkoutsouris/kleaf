@@ -1,6 +1,6 @@
-// The desktop app driven through Playwright's Electron launcher, unpackaged.
-// These become Seam 3 (packaged app) tests once the app is packaged.
-import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
+// The desktop app driven through Playwright's Electron launcher. With
+// KLEAF_APP set they drive the packaged test build (Seam 3).
+import { expect, test, type ElectronApplication, type Page, type Request } from "@playwright/test";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -14,20 +14,25 @@ import {
   clickMenu,
   createBusinessFile,
   goTo,
+  holdToConfirm,
   internetSockets,
   launch,
   PASSPHRASE,
   recordErrorBoxes,
+  rpc,
   startAgain,
+  storePreference,
   unlock,
   workspace,
 } from "./app";
-import { LANGUAGES, type Language } from "../../src/lib/i18n";
+import { interpolate, LANGUAGES, type Language } from "../../src/shared/i18n-core";
 import { de } from "../../src/lib/translations/de";
 import { en } from "../../src/lib/translations/en";
 import { es } from "../../src/lib/translations/es";
 import { fr } from "../../src/lib/translations/fr";
 import { it as italian } from "../../src/lib/translations/it";
+import presetFile from "../../data/country-presets.json" with { type: "json" };
+import { APP_ORIGIN } from "../layout.mjs";
 
 const EDIT = "Edit customer";
 
@@ -46,7 +51,7 @@ test.afterEach(async () => {
 test("first run creates a business file, prints the recovery key and opens the app without a business profile", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Acme Workshop.korvin");
+  const path = join(space.dir, "Acme Workshop.kleaf");
 
   await expect(page.getByRole("heading", { name: "Your router can take the day off." })).toBeVisible();
   await chooseBusinessCountry(page, "Greece");
@@ -81,7 +86,7 @@ test("first run creates a business file, prints the recovery key and opens the a
 test("unlock refuses a wrong passphrase clearly, then opens with the passphrase and with the recovery key", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Unlock Test.korvin");
+  const path = join(space.dir, "Unlock Test.kleaf");
   const recoveryKey = await createBusinessFile(app, page, path);
   await app.close();
   const envelope = readFileSync(join(path, "key-envelope.json"), "utf8");
@@ -97,19 +102,19 @@ test("unlock refuses a wrong passphrase clearly, then opens with the passphrase 
   expect(readFileSync(join(path, "key-envelope.json"), "utf8")).toBe(envelope);
 
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
   await clickMenu(app, "lock");
   await page.getByRole("button", { name: "Use the recovery key instead" }).click();
   await page.getByLabel("Recovery key", { exact: true }).fill(recoveryKey.toLowerCase());
   await page.getByRole("button", { name: "Unlock" }).click();
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 });
 
 test("lock clears the query cache and every open dialog, shows no records, and fetches fresh after unlock", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Lock Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Lock Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Saved Before Lock");
 
@@ -142,15 +147,14 @@ for (const event of ["suspend", "lock-screen"]) {
   test(`the OS ${event} event locks the business file and leaves nothing from the records on screen`, async () => {
     let page;
     ({ app, page } = await launch(space.userData));
-    await createBusinessFile(app, page, join(space.dir, "Power Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Power Test.kleaf"));
     await goTo(page, "/operations/customers");
     await addCustomer(page, "Seen Before Sleep");
 
     await app.evaluate(({ powerMonitor }, name) => void powerMonitor.emit(name), event);
     await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible();
     expect(await page.evaluate(() => document.body.innerHTML.includes("Seen Before Sleep"))).toBe(false);
-    const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
-    expect(status).toBe(423);
+    await expect(rpc(page, "customers.listCustomers")).rejects.toThrow("customers.listCustomers: 423");
 
     // Waking the computer or unlocking the screen opens nothing by itself.
     await app.evaluate(({ powerMonitor }) => void (powerMonitor.emit("resume"), powerMonitor.emit("unlock-screen")));
@@ -165,8 +169,8 @@ test("the idle period is set in settings, applies at once, locks the app once it
   test.setTimeout(180_000);
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Idle Test.korvin"));
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await createBusinessFile(app, page, join(space.dir, "Idle Test.kleaf"));
+  await goTo(page, "/settings/organization?tab=security");
   const idlePeriod = page.getByRole("combobox", { name: "Idle period" });
   await expect(idlePeriod).toHaveText("15 minutes");
   await idlePeriod.click();
@@ -180,20 +184,19 @@ test("the idle period is set in settings, applies at once, locks the app once it
   await expect(page.getByRole("heading", { name: "Unlock your business file" })).toBeVisible({ timeout: 90_000 });
   expect(Date.now() - idleFrom).toBeGreaterThan(45_000);
   expect(await page.locator("body").innerText()).not.toContain("Idle Customer");
-  const status = await page.evaluate(() => fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.status));
-  expect(status).toBe(423);
+  await expect(rpc(page, "customers.listCustomers")).rejects.toThrow("customers.listCustomers: 423");
 
   await app.close();
   ({ app, page } = await launch(space.userData));
   await unlock(page);
-  await goTo(page, "/settings/organization?tab=settings-security");
+  await goTo(page, "/settings/organization?tab=security");
   await expect(page.getByRole("combobox", { name: "Idle period" })).toHaveText("1 minute");
 });
 
 test("customers are listed, created and edited, and a stale save in a second window is refused", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Customers Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Customers Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Two Window Customer");
 
@@ -202,12 +205,12 @@ test("customers are listed, created and edited, and a stale save in a second win
   const second = await opened;
   await goTo(second, "/operations/customers");
   await second.getByRole("button", { name: EDIT }).first().click();
-  const staleDialog = second.getByRole("dialog", { name: "Edit Customer" });
+  const staleDialog = second.getByRole("dialog", { name: "Edit customer" });
   await staleDialog.getByLabel(/full name/i).fill("Stale Change");
 
   // The first window saves a newer change while the second still edits version 1.
   await page.getByRole("button", { name: EDIT }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Edit Customer" });
+  const dialog = page.getByRole("dialog", { name: "Edit customer" });
   await dialog.getByLabel(/full name/i).fill("Newer Change");
   await dialog.getByRole("button", { name: "Update Customer" }).click();
   await expect(dialog).toBeHidden();
@@ -218,46 +221,66 @@ test("customers are listed, created and edited, and a stale save in a second win
     "This record changed elsewhere. Your unsaved changes were kept for review.",
   );
 
-  const stored = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const stored = await rpc(page, "customers.listCustomers");
   expect(stored.map((c: { fullName: string }) => c.fullName)).toEqual(["Newer Change"]);
 });
+
+/**
+ * Watches the requests `page` makes from now on. Every page load syncs the window's Needs attention
+ * items: a notification write, announced to every window, that refreshes each bell. That is a change,
+ * not a poll. `goToSettled` waits until the current page's sync and the bell read sent after it have
+ * answered, loads `path`, and waits for the same there, so nothing of either load is still to come.
+ */
+function requestsOf(page: Page) {
+  const calls: Request[] = [];
+  const done = new Set<Request>();
+  page.on("request", (request) => calls.push(request));
+  page.on("requestfinished", (request) => done.add(request));
+  page.on("requestfailed", (request) => done.add(request));
+  const settled = () => {
+    const urls = calls.map((request) => request.url());
+    const sync = urls.lastIndexOf(`${APP_ORIGIN}/api/rpc/notifications.syncAttention`);
+    return sync >= 0 && urls.lastIndexOf(`${APP_ORIGIN}/api/rpc/notifications.unreadCount`) > sync && calls.every((request) => done.has(request));
+  };
+  async function goToSettled(path: string) {
+    await expect.poll(settled).toBe(true);
+    calls.length = 0;
+    await goTo(page, path);
+    await expect.poll(settled).toBe(true);
+  }
+  return { calls, goToSettled };
+}
 
 test("saving a customer in one window refreshes the customer list in another, without polling or a reload", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Refresh Test.korvin"));
-  await goTo(page, "/operations/customers");
+  const first = requestsOf(page);
+  await createBusinessFile(app, page, join(space.dir, "Refresh Test.kleaf"));
+  await first.goToSettled("/operations/customers");
   const opened = app.waitForEvent("window");
   await clickMenu(app, "new-window");
   const second = await opened;
-  await goTo(second, "/operations/customers");
+  const { calls, goToSettled } = requestsOf(second);
+  await goToSettled("/operations/customers");
   await expect(second.getByText("No customers yet")).toBeVisible();
   await second.evaluate(() => ((window as never as { sameDocument: boolean }).sameDocument = true));
 
   // Left alone, the second window asks the service for nothing: there is no poll.
-  const calls: string[] = [];
-  second.on("request", (request) => calls.push(request.url()));
-  // Opening the windows can still record a notification, which is announced to both and refreshes
-  // the bell: that is a change, not a poll, so the three quiet seconds are counted once it has passed.
-  await expect(async () => {
-    calls.length = 0;
-    await second.waitForTimeout(3_000);
-    expect(calls).toEqual([]);
-  }).toPass({ timeout: 30_000 });
+  calls.length = 0;
+  await second.waitForTimeout(3_000);
+  expect(calls).toEqual([]);
 
   await addCustomer(page, "Seen In Both Windows");
   await expect(second.getByText("Seen In Both Windows").first()).toBeVisible();
-  expect(calls).toContain("app://korvin/api/rpc/customers.listCustomers");
+  expect(calls.map((request) => request.url())).toContain(`${APP_ORIGIN}/api/rpc/customers.listCustomers`);
   expect(await second.evaluate(() => (window as never as { sameDocument?: boolean }).sameDocument)).toBe(true);
 });
 
 test("opening another business file closes everything from the previous one", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const first = join(space.dir, "First.korvin");
-  const second = join(space.dir, "Second.korvin");
+  const first = join(space.dir, "First.kleaf");
+  const second = join(space.dir, "Second.kleaf");
   await createBusinessFile(app, page, first);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Only In First");
@@ -287,8 +310,8 @@ test("opening another business file closes everything from the previous one", as
 test("a business file named on the command line opens locked, at launch and in the running app, and anything else is refused", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  const first = join(space.dir, "First.korvin");
-  const second = join(space.dir, "Second.korvin");
+  const first = join(space.dir, "First.kleaf");
+  const second = join(space.dir, "Second.kleaf");
   await createBusinessFile(app, page, first);
   await clickMenu(app, "lock");
   await page.getByRole("button", { name: "Create a new business file" }).click();
@@ -310,13 +333,13 @@ test("a business file named on the command line opens locked, at launch and in t
   await expect.poll(errorBoxes).toEqual([{ title: "This is not a business file", content: expect.stringContaining(photos) }]);
   await expect(page.getByText("Second", { exact: true })).toBeVisible(); // still the one it had
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 });
 
 test("the shell's own dialogs speak the interface language", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await page.evaluate(() => localStorage.setItem("language", "el"));
+  await storePreference(page, "language", "el");
   await page.reload(); // the window reports its language to the shell as it loads
 
   const errorBoxes = await recordErrorBoxes(app);
@@ -331,7 +354,7 @@ test("renderers are isolated and sandboxed, and API calls reach the service only
   ({ app, page } = await launch(space.userData));
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
-  await createBusinessFile(app, page, join(space.dir, "Security Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Security Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Port Check Customer");
 
@@ -351,8 +374,8 @@ test("renderers are isolated and sandboxed, and API calls reach the service only
 
   const api = requests.filter((url) => url.includes("/api/"));
   expect(api.length).toBeGreaterThan(0);
-  expect(api.filter((url) => !url.startsWith("app://korvin/api/"))).toEqual([]);
-  expect(requests.filter((url) => !url.startsWith("app://korvin/"))).toEqual([]);
+  expect(api.filter((url) => !url.startsWith(`${APP_ORIGIN}/api/`))).toEqual([]);
+  expect(requests.filter((url) => !url.startsWith(`${APP_ORIGIN}/`))).toEqual([]);
 
   // No process of the app listens on TCP, apart from the two debugging ports
   // Playwright's launcher itself opens in the main process.
@@ -373,7 +396,7 @@ test("renderers are isolated and sandboxed, and API calls reach the service only
 test("a browser-style download opens a native save dialog and writes only where the person chose", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Export Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Export Test.kleaf"));
   const downloads = join(space.dir, "downloads");
   await app.evaluate(({ app }, dir) => app.setPath("downloads", dir), downloads);
   const download = (name: string) =>
@@ -396,9 +419,9 @@ test("a browser-style download opens a native save dialog and writes only where 
   await expect.poll(() => readFileSync(chosen, "utf8")).toBe("Name\r\nExported Customer\r\n");
 
   // Cancelling the dialog writes nothing anywhere.
-  await answerSaveDialog(app, undefined);
+  const answered = await answerSaveDialog(app, undefined);
   await download("cancelled.csv");
-  await page.waitForTimeout(1_000);
+  await expect.poll(answered).toBe(1);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(readdirSync(join(space.dir, "chosen"))).toEqual(["customers.csv"]);
 });
@@ -406,7 +429,7 @@ test("a browser-style download opens a native save dialog and writes only where 
 test("customers are imported from a CSV file in the window, shown in History and removed by undoing the import", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Import Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Import Test.kleaf"));
   await goTo(page, "/operations/customers");
 
   // With no customers yet, the empty list offers Import too: the first is the page head's.
@@ -428,23 +451,19 @@ test("customers are imported from a CSV file in the window, shown in History and
   await expect(page.getByText("Customer import").first()).toBeVisible();
   await expect(page.getByText("Desktop app").first()).toBeVisible();
   await page.getByRole("button", { name: "Reverse" }).first().click();
-  await page.getByRole("dialog", { name: "Reverse action?" }).getByRole("button", { name: "Reverse" }).click();
+  await holdToConfirm(page.getByRole("alertdialog", { name: "Reverse action?" }).getByRole("button", { name: "Hold to reverse" }));
   await expect(page.getByText("Action reversed").first()).toBeVisible();
-  const listed = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const listed = await rpc(page, "customers.listCustomers");
   expect(listed).toEqual([]);
 });
 
 test("a customer's avatar is added, shown in the list and the detail view, and survives lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Avatar Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Avatar Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Avatar Customer");
-  const [{ publicId }] = await page.evaluate(() =>
-    fetch("/api/rpc/customers.listCustomers", { method: "POST", body: "{}" }).then((r) => r.json()),
-  );
+  const [{ publicId }] = await rpc<Array<{ publicId: string }>>(page, "customers.listCustomers");
   const detail = `/operations/customers/customer/${publicId}`;
   // Radix renders an avatar's <img> only once its bytes have loaded.
   const avatar = (p: Page) => p.getByRole("img", { name: "Avatar Customer" }).first();
@@ -510,20 +529,55 @@ const keysByEnglishText = new Map<string, string[]>();
 for (const [key, text] of Object.entries(en)) {
   keysByEnglishText.set(text, [...(keysByEnglishText.get(text) ?? []), key]);
 }
+// Keys with {{slots}} as patterns, so shown text with its values filled in still finds its key.
+const slottedKeys = Object.keys(en)
+  .filter((key) => key.includes("{{"))
+  .map((key) => ({ key, pattern: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\{(\w+)\}\}/g, "(?<$1>.+?)")}$`) }));
+const slotted = (text: string, table: Record<string, string>) => {
+  for (const { key, pattern } of slottedKeys) {
+    const values = pattern.exec(text)?.groups;
+    if (values) return [interpolate(table[key] ?? key, values)];
+  }
+  return undefined;
+};
+
+// A period the app words through Intl rather than a key ("15 minutes", "1 hour"),
+// as `lang` words it.
+const periodIn = (text: string, lang: string) => {
+  const match = /^(\d+) (minute|hour)s?$/.exec(text);
+  return match && new Intl.NumberFormat(lang, { style: "unit", unit: match[2], unitDisplay: "long" }).format(Number(match[1]));
+};
+
+// A country preset's official terms (its tax ID's and business registry's names)
+// are data, not UI text: they show in the interface language where the preset
+// words them, else in its own.
+// By English wording; presets that share one keep each its own label.
+type Term = { label: Record<string, string> } | undefined;
+const presetTerms = new Map<string, Record<string, string>[]>();
+for (const preset of Object.values(presetFile.presets) as { taxId?: Term; businessRegistry?: { number: Term; office: Term } }[]) {
+  for (const term of [preset.taxId, preset.businessRegistry?.number, preset.businessRegistry?.office]) {
+    if (term) presetTerms.set(term.label.en, [...(presetTerms.get(term.label.en) ?? []), term.label]);
+  }
+}
+// A preset term as `lang` shows it: the same rule as labelOf in src/lib/tax-id-warning.ts.
+const termIn = (label: Record<string, string>, lang: string) => label[lang] ?? Object.values(label)[0];
 
 // Where `shown` differs from the English texts as `table` translates them: each
-// English UI string must appear as its translation, and anything else (names,
-// numbers, shortcuts) as it is.
-const untranslated = (english: string[], shown: string[], table: Record<string, string>) =>
+// English UI string must appear as its translation, a period as Intl words it in
+// `lang`, a preset term in `lang` where its preset words it (else its own), and anything else
+// (names, numbers, shortcuts) as it is.
+const untranslated = (english: string[], shown: string[], table: Record<string, string>, lang: string) =>
   english.flatMap((text, i) => {
-    const expected = (keysByEnglishText.get(text) ?? [text]).map((key) => table[key] ?? key);
+    const expected = keysByEnglishText.has(text)
+      ? keysByEnglishText.get(text)!.map((key) => table[key] ?? key)
+      : (presetTerms.get(text)?.map((label) => termIn(label, lang)) ?? slotted(text, table) ?? [periodIn(text, lang) ?? table[text] ?? text]);
     return expected.includes(shown[i]) ? [] : [{ english: text, expected, shown: shown[i] ?? null }];
   });
 
 test("each new language translates navigation and settings with no English left, and survives a restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Languages.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Languages.kleaf"));
   await page.getByRole("button", { name: "Preferences", exact: true }).click();
   const preferencesTexts = () => texts(page, '[role="dialog"][data-state="open"]');
   const englishPreferences = await preferencesTexts();
@@ -551,20 +605,20 @@ test("each new language translates navigation and settings with no English left,
     await page.getByRole("option", { name: new RegExp(`^${LANGUAGES[lang].name}`) }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
 
-    expect(untranslated(englishPreferences, await preferencesTexts(), table), `${lang} preferences`).toEqual([]);
+    expect(untranslated(englishPreferences, await preferencesTexts(), table, lang), `${lang} preferences`).toEqual([]);
     await page.keyboard.press("Escape");
-    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} navigation`).toEqual([]);
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table, lang), `${lang} navigation`).toEqual([]);
     await goTo(page, "/settings/organization");
     await expect(page.getByRole("heading", { name: table["Business profile"] })).toBeVisible();
-    expect(untranslated(englishSettings, await texts(page, "main"), table), `${lang} settings`).toEqual([]);
+    expect(untranslated(englishSettings, await texts(page, "main"), table, lang), `${lang} settings`).toEqual([]);
 
     await app.close();
     ({ app, page } = await launch(space.userData, {}, [], { keepLanguage: true }));
     await expect(page.getByRole("heading", { name: table["Unlock your business file"] })).toBeVisible();
     await page.getByLabel(table["Passphrase"], { exact: true }).fill(PASSPHRASE);
     await page.getByRole("button", { name: table["Unlock"] }).click();
-    await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
-    expect(untranslated(englishNavigation, await texts(page, "aside"), table), `${lang} after restart`).toEqual([]);
+    await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
+    expect(untranslated(englishNavigation, await texts(page, "aside"), table, lang), `${lang} after restart`).toEqual([]);
     current = table;
   }
 });

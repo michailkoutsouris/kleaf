@@ -2,12 +2,12 @@
 // that shape: it holds no country-specific rules.
 import * as z from "zod";
 
-import { dateKeyInTimeZone } from "@/lib/formats";
+import { dateInTimeZone } from "./business-dates";
 
 import { normalizeCurrencyCode } from "./currency";
 
-export const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
-export const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
+const DOCUMENT_KINDS = ["invoice", "receipt", "creditNote", "deliveryNote", "quote"] as const;
+const TAX_KINDS = ["standard", "reduced", "zero", "exempt", "reverse-charge"] as const;
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
 const sources = z
@@ -65,6 +65,8 @@ const presetSchema = z.object({
     sources,
   }),
   documentTitles: z.record(z.string(), titles),
+  /** The business registry the business profile asks for (GR: the GEMI number and office); left out where there is none to ask for. */
+  businessRegistry: z.object({ number: z.object({ label: text }), office: z.object({ label: text }) }).optional(),
   modules: z.object({
     touristTax: z.object({ label: text }),
     vehicleCheckInLog: z.object({ label: text, autoEntries: z.boolean() }),
@@ -72,7 +74,7 @@ const presetSchema = z.object({
 });
 
 export type CountryPreset = z.infer<typeof presetSchema>;
-export type TaxIdChecksum = z.infer<typeof checksum>;
+type TaxIdChecksum = z.infer<typeof checksum>;
 export type TaxIdDefinition = Pick<NonNullable<CountryPreset["taxId"]>, "prefix" | "format" | "checksum">;
 
 function compiles(pattern: string) {
@@ -98,7 +100,7 @@ function crossCheck(preset: CountryPreset): string[] {
   }
   try {
     Intl.getCanonicalLocales(preset.locale.locale);
-    if (preset.locale.timeZone) dateKeyInTimeZone(preset.locale.timeZone);
+    if (preset.locale.timeZone) dateInTimeZone(preset.locale.timeZone);
   } catch {
     problems.push("locale hints name an unknown locale or time zone");
   }
@@ -138,6 +140,10 @@ function crossCheck(preset: CountryPreset): string[] {
     if (!preset.documentTitles[language]) problems.push(`document titles missing for ${language}`);
   }
   covers("tourist-tax label", preset.modules.touristTax.label);
+  if (preset.businessRegistry) {
+    covers("business registry number label", preset.businessRegistry.number.label);
+    covers("business registry office label", preset.businessRegistry.office.label);
+  }
   covers("vehicle check-in log label", preset.modules.vehicleCheckInLog.label);
   return problems;
 }

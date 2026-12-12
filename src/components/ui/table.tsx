@@ -3,11 +3,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
-  /**
-   * Optional className applied to the outer wrapper <div>. Use this to
-   * override the default surface (border, rounded corners, shadow) for
-   * one-off table designs without forking the primitive.
-   */
+  /** Classes for the wrapper <div>, the table's horizontal scroller. */
   wrapperClassName?: string;
 }
 
@@ -16,12 +12,13 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
     // Ledger-sheet look: the table sits OPEN on its page — no card box, no
     // border, no fill. Eyebrow-caps headers over one strong rule (TableHead /
     // TableHeader), hairline row dividers, and the horizontal inset comes from
-    // the cells' own --table-cell-px padding, so the row hover tint still
-    // sweeps edge to edge. The wrapper only provides horizontal scrolling for
-    // overflowing tables (sticky cells track it as the nearest scroller).
+    // the cells' own --table-cell-px padding, so a DataTable row's hover tint
+    // sweeps edge to edge (a bare row has no hover). The wrapper only
+    // scrolls overflowing tables sideways (sticky cells track it as the
+    // nearest scroller).
     <div
       className={cn(
-        "kleaf-table-surface relative w-full overflow-x-auto",
+        "relative w-full overflow-x-auto",
         wrapperClassName,
       )}
     >
@@ -68,21 +65,6 @@ const TableBody = React.forwardRef<
 ));
 TableBody.displayName = "TableBody";
 
-const TableFooter = React.forwardRef<
-  HTMLTableSectionElement,
-  React.HTMLAttributes<HTMLTableSectionElement>
->(({ className, ...props }, ref) => (
-  <tfoot
-    ref={ref}
-    className={cn(
-      "border-t-2 border-foreground/25 font-medium [&>tr]:last:border-b-0",
-      className,
-    )}
-    {...props}
-  />
-));
-TableFooter.displayName = "TableFooter";
-
 const TableRow = React.forwardRef<
   HTMLTableRowElement,
   React.HTMLAttributes<HTMLTableRowElement>
@@ -90,7 +72,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "group border-b border-border transition-colors duration-fast ease-kleaf hover:bg-fill-hover data-[state=selected]:bg-accent-soft",
+      "group border-b border-border transition-colors duration-fast ease-kleaf data-[state=selected]:bg-accent-soft",
       className,
     )}
     {...props}
@@ -98,20 +80,24 @@ const TableRow = React.forwardRef<
 ));
 TableRow.displayName = "TableRow";
 
-const TableHead = React.forwardRef<
-  HTMLTableCellElement,
-  React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, onClick, onKeyDown, ...props }, ref) => (
+interface TableHeadProps extends Omit<React.ThHTMLAttributes<HTMLTableCellElement>, "align"> {
+  /** Over a column of figures: the label sits at the right edge with them. */
+  align?: "right";
+}
+
+const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
+  ({ className, align, onClick, onKeyDown, ...props }, ref) => (
   <th
     ref={ref}
     data-kleaf-select="none"
     className={cn(
       // Eyebrow-caps ledger header: no fill, muted uppercase micro-type
       // resting on the thead's strong rule.
-      "select-none whitespace-nowrap px-[var(--table-cell-px)] pb-2.5 pt-1.5 text-left align-bottom font-body text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-fast [&:has([role=checkbox])]:pr-0",
+      "select-none whitespace-nowrap px-[var(--table-cell-px)] pb-2.5 pt-1.5 text-left align-bottom font-body text-mini font-semibold uppercase tracking-[0.08em] text-muted-foreground transition-colors duration-fast [&:has([role=checkbox])]:pr-0",
       onClick &&
         // The cell sits in a clipped frame, so its focus outline is drawn inside it.
         "cursor-pointer hover:text-foreground/80 focus-visible:-outline-offset-2",
+      align === "right" && "text-right",
       className,
     )}
     onClick={onClick}
@@ -125,36 +111,33 @@ const TableHead = React.forwardRef<
     {...(onClick ? { tabIndex: 0, role: "button" } : {})}
     {...props}
   />
-));
+  ),
+);
 TableHead.displayName = "TableHead";
 
-const TableCell = React.forwardRef<
-  HTMLTableCellElement,
-  React.TdHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
-  <td
-    ref={ref}
-    data-kleaf-select="text"
-    className={cn(
-      "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-control leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
-      className,
-    )}
-    {...props}
-  />
-));
-TableCell.displayName = "TableCell";
+interface TableCellProps extends Omit<React.TdHTMLAttributes<HTMLTableCellElement>, "align"> {
+  /** Right edge, for a cell under a right-aligned head. */
+  align?: "right";
+  /** A figure (quantity, money): mono digits at the right edge. */
+  numeric?: boolean;
+}
 
-const TableCaption = React.forwardRef<
-  HTMLTableCaptionElement,
-  React.HTMLAttributes<HTMLTableCaptionElement>
->(({ className, ...props }, ref) => (
-  <caption
-    ref={ref}
-    className={cn("mt-4 text-sm text-muted-foreground", className)}
-    {...props}
-  />
-));
-TableCaption.displayName = "TableCaption";
+const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
+  ({ className, align, numeric, ...props }, ref) => (
+    <td
+      ref={ref}
+      data-kleaf-select="text"
+      className={cn(
+        "select-text px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-body text-control leading-5 text-foreground [&:has([role=checkbox])]:pr-0 tabular-nums",
+        (align === "right" || numeric) && "text-right",
+        numeric && "font-mono",
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
+TableCell.displayName = "TableCell";
 
 export {
   Table,

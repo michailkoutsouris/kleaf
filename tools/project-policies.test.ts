@@ -13,12 +13,18 @@ const assets = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "-
 }).split("\0").filter((file) => file && existsSync(file));
 const scripts = (manifest: string) => Object.keys(JSON.parse(read(manifest)).scripts ?? {});
 
-/** The commands between the quickstart markers, as tools/quickstart.sh runs them. */
-const quickstartCommands = (guide: string) =>
-  (guide.match(/<!-- quickstart -->\s*```sh\n([\s\S]*?)```\s*<!-- \/quickstart -->/)?.[1] ?? "")
+/** The quickstart's commands, as tools/quickstart.sh reads them from CONTRIBUTING.md and runs them. */
+const quickstartCommands = () =>
+  execFileSync("sh", ["tools/quickstart.sh", "--steps"], { encoding: "utf8" })
     .split("\n")
-    .map((line) => line.replace(/\s+#.*$/, "").trim())
+    .map((line) => line.trim())
     .filter(Boolean);
+
+/** Fails unless some heading of `doc` names each topic, whatever its level or wording around it. */
+function expectSections(doc: string, ...topics: RegExp[]) {
+  const headings = doc.match(/^#{2,4} .+$/gm) ?? [];
+  for (const topic of topics) expect(headings.some((heading) => topic.test(heading)), String(topic)).toBe(true);
+}
 
 /** Every `bun run <script>` a guide names exists in the package it runs in. */
 function expectScriptsExist(guide: string) {
@@ -32,8 +38,7 @@ describe("project policies", () => {
   it("the security policy offers private vulnerability reporting, a response process and supported versions", () => {
     const policy = read("SECURITY.md");
     expect(policy).toContain("https://github.com/michailkoutsouris/kleaf/security/advisories/new");
-    expect(policy).toMatch(/^## Supported versions/m);
-    expect(policy).toMatch(/^## How a report is handled/m);
+    expectSections(policy, /supported versions/i, /report is handled/i);
     expect(policy).toMatch(/\d+ days/);
     expect(policy).toContain("docs/encryption-threat-model.md");
   });
@@ -43,20 +48,19 @@ describe("project policies", () => {
     expect(conduct).toContain("Contributor Covenant, version 3.0");
     expect(conduct).toContain("CC BY-SA 4.0");
     expect(conduct).not.toContain("[NOTE:");
-    expect(conduct).toMatch(/^## Reporting an Issue[\s\S]*security\/advisories\/new/m);
+    expectSections(conduct, /reporting/i);
+    expect(conduct).toContain("security/advisories/new");
   });
 
   it("governance says who decides and how maintainers are added", () => {
     const governance = read("GOVERNANCE.md");
-    expect(governance).toMatch(/^## Who decides/m);
-    expect(governance).toMatch(/^## Becoming a maintainer/m);
+    expectSections(governance, /who decides/i, /becoming a maintainer/i);
     expect(governance).toContain("CODE_OF_CONDUCT.md");
   });
 
   it("the trademark policy makes modified builds rename and lists what is allowed without asking", () => {
     const policy = read("TRADEMARKS.md");
-    expect(policy).toMatch(/^## Modified builds must use a different name/m);
-    expect(policy).toMatch(/^## Allowed without asking/m);
+    expectSections(policy, /modified builds/i, /allowed without asking/i);
     expect(policy).toContain("based on kleaf");
   });
 
@@ -66,9 +70,9 @@ describe("project policies", () => {
     expect(guide).toContain("Signed-off-by:");
     expect(guide).toContain("https://developercertificate.org/");
 
-    const commands = quickstartCommands(guide);
+    const commands = quickstartCommands();
     expect(commands[0]).toMatch(/^git clone https:\/\/github\.com\/michailkoutsouris\/kleaf\.git$/);
-    for (const step of ["bun install", "bun run desktop", "bun run test:frontend", "bun run --cwd worker test:local"])
+    for (const step of ["bun install", "bun run desktop", "bun run test:frontend", "bun run --cwd service test:local"])
       expect(commands.some((command) => command.startsWith(step)), step).toBe(true);
     // No account, key or secret: nothing to export, sign in to or copy from an example env file.
     expect(commands.filter((command) => /\b(export|login|auth)\b|=|\.env|\.dev\.vars|KEY|TOKEN|SECRET|DATABASE_URL/i.test(command))).toEqual([]);
@@ -77,9 +81,7 @@ describe("project policies", () => {
 
   it("the offline build guide lists its prerequisites and builds with no network", () => {
     const guide = read("docs/offline-build.md");
-    expect(guide).toMatch(/^## Prerequisites/m);
-    expect(guide).toMatch(/^## Fetch the dependencies once/m);
-    expect(guide).toMatch(/^## Build without network access/m);
+    expectSections(guide, /prerequisites/i, /fetch the dependencies/i, /without network/i);
     for (const build of ["bun run build", "bun run desktop:build", "bun run desktop:package"]) expect(guide).toContain(build);
     expect(guide).toMatch(/electron-builder/);
     expectScriptsExist(guide);
@@ -88,10 +90,7 @@ describe("project policies", () => {
   it("the redistribution review names every bundled asset and dataset", () => {
     const review = read("docs/redistribution-review.md");
     const datasets = [
-      "src/lib/official-job-titles.ts",
-      "src/lib/naceSectors.ts",
-      "worker/src/lib/naceSectors.ts",
-      "worker/src/lib/geo-data.ts",
+      "src/shared/nace.ts",
       "src/lib/translations/",
     ];
     const bundled = [...assets, ...datasets];
@@ -100,17 +99,15 @@ describe("project policies", () => {
 
   it("the encryption threat model covers what it protects, what it does not, and every key slot the app offers", () => {
     const model = read("docs/encryption-threat-model.md");
-    expect(model).toMatch(/^## What encryption protects/m);
-    expect(model).toMatch(/^## What encryption does not protect/m);
+    expectSections(model, /what encryption protects/i, /what encryption does not protect/i);
     for (const threat of [/stolen (disk|computer)/i, /stolen backup/i, /other (OS )?accounts/i, /malware/i, /unlocked computer/i, /agent grant/i, /export/i])
       expect(model).toMatch(threat);
 
     // The slots of the key envelope the app actually writes; a new slot needs its own section.
-    const envelope = read("worker/src/local/envelope.ts");
+    const envelope = read("service/src/local/envelope.ts");
     const slots = [...(envelope.match(/slots: \{([^}]*)\}/)?.[1] ?? "").matchAll(/(\w+)\??:/g)].map(([, slot]) => slot);
     expect(slots).toEqual(["passphrase", "recovery", "keyring"]);
-    for (const slot of slots) expect(model).toMatch(new RegExp(`^### The ${slot} (key )?slot`, "m"));
-    expect(model).toMatch(/^### Device unlock/m);
+    expectSections(model, ...slots.map((slot) => new RegExp(`${slot} (key )?slot`, "i")), /device unlock/i);
   });
 
   it("no policy or comment denies the automatic update check (ADR-0004)", () => {

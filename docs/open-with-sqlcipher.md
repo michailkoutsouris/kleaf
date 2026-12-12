@@ -24,7 +24,7 @@ safe as the business file itself.
 
 1. **Lock** kleaf (File > Lock) or quit it. Until then, recent changes can
    still be in `business.db-wal` instead of `business.db`.
-2. A business file is a folder, `<name>.korvin`. On macOS, right-click it and
+2. A business file is a folder, `<name>.kleaf`. On macOS, right-click it and
    choose **Show Package Contents** if it opens as one item.
 3. Copy `business.db` somewhere else and work on the copy. Writing to the
    original with another tool can leave it in a state kleaf refuses to
@@ -67,8 +67,8 @@ Tools with a settings form instead of a command line need:
 
 The SQLCipher 4.6.1 community command-line tool opened a business file made by
 kleaf with the revealed key and the steps above. The test
-`worker/tests/local/business-file-keys.test.ts` repeats that check whenever a
+`service/tests/local/business-file-keys.test.ts` repeats that check whenever a
 `sqlcipher` tool is available: set `SQLCIPHER` to its path (or put it on
-`PATH`) and run `bun run test:local` in `worker/`. Without one, the check is
+`PATH`) and run `bun run test:local` in `service/`. Without one, the check is
 skipped. Graphical tools such as DB Browser for SQLite have not been checked
 yet.

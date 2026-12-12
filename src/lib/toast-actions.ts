@@ -1,47 +1,90 @@
-// The related actions toasts carry (see `ToastAction` in hooks/use-toast.ts): one
-// builder per place a toast can lead, using only routes and query parameters the
-// pages already read. A record with a page of its own opens it; one without opens
-// its list. Labels are English keys: the toast and the notification center
-// translate them when they show them, so history follows the window's language.
-import type { ToastAction } from "@/hooks/use-toast";
+// Where the window leads from a toast, a notification, a Needs attention item
+// or a calendar event. The service and the business file only hold a link
+// (src/shared/links.ts: a target and, for some, a record id); this module is the
+// one place that turns it into an in-app route, using only routes and query
+// parameters the pages already read, and the button's label (an English key:
+// the toast and the notification center translate it when they show it, so
+// history follows the window's language). Addresses come from lib/modules.ts.
+import type { Link, LinkTarget } from "@/shared/links";
+import type { LinkAction, ToastAction } from "@/lib/toast";
+import { modulePath, recordPath, type ModuleTabId, type RecordModuleId } from "@/lib/modules";
 
-const id = (value: string) => encodeURIComponent(value);
-const link = (label: string, to: string): ToastAction => ({ label, to });
+type Resolved = { label: string; to: string };
+const page = (label: string, to: string) => (): Resolved => ({ label, to });
+const record = (label: string, module: RecordModuleId) => (id: string): Resolved => ({ label, to: recordPath(module, id) });
 
-export const toastLinks = {
-  customer: (customerId: string) => link("Open customer", `/operations/customers/customer/${id(customerId)}`),
-  supplier: (supplierId: string) => link("Open supplier", `/operations/suppliers-orders/supplier/${id(supplierId)}`),
-  vehicle: (vehicleId: string) => link("Open vehicle", `/operations/vehicles/vehicle/${id(vehicleId)}`),
-  invoice: (invoiceId: string) => link("View invoice", `/operations/invoicing?invoice=${id(invoiceId)}`),
-  lead: (leadId: string) => link("Open lead", `/operations/crm?lead=${id(leadId)}`),
-  inventory: () => link("Open inventory", "/operations/inventory"),
-  catalog: () => link("Open catalog", "/operations/products-services"),
-  orders: () => link("Open orders", "/operations/suppliers-orders?tab=orders"),
-  expenses: () => link("Open expenses", "/operations/suppliers-orders?tab=bills"),
-  sales: () => link("View sales", "/operations/sales"),
-  quotes: () => link("Open quotes", "/operations/quotes"),
-  appointments: () => link("Open appointments", "/operations/appointments"),
-  calendar: () => link("Open calendar", "/operations/calendar"),
-  personnel: () => link("Open personnel", "/operations/personnel"),
-  locations: () => link("Open locations", "/operations/locations"),
-  registerClosures: () => link("Open register closures", "/operations/register-closure"),
-  reports: () => link("Open reports", "/operations/reports"),
-  bookings: () => link("Open bookings", "/operations/accommodation"),
-  /** A vehicle record without a page of its own opens its tab on Vehicles. */
-  vehicleTab: (tab: keyof typeof VEHICLE_TABS) => link(VEHICLE_TABS[tab], `/operations/vehicles?tab=${tab}`),
-  /** A deletion or change can be reversed from History. */
-  history: () => link("Open History", "/operations/history"),
-  /** Settings with About open: the version, the last update check and Restart to update. */
-  about: () => link("About kleaf", "/settings/organization?tab=settings-about"),
+const TARGETS: Record<LinkTarget, (id: string) => Resolved> = {
+  customer: record("Open customer", "customers"),
+  supplier: record("Open supplier", "suppliers-orders"),
+  vehicle: record("Open vehicle", "vehicles"),
+  invoice: record("View invoice", "invoicing"),
+  lead: record("Open lead", "crm"),
+  // The item's lot register, on Inventory.
+  lots: record("Open lots", "inventory"),
+  inventory: page("Open inventory", modulePath("inventory")),
+  catalog: page("Open catalog", modulePath("products-services")),
+  orders: page("Open orders", modulePath("suppliers-orders", "orders")),
+  expenses: page("Open expenses", modulePath("suppliers-orders", "expenses")),
+  sales: page("View sales", modulePath("sales")),
+  quotes: page("Open quotes", modulePath("quotes")),
+  appointments: page("Open appointments", modulePath("appointments")),
+  calendar: page("Open calendar", modulePath("calendar")),
+  personnel: page("Open personnel", modulePath("personnel")),
+  locations: page("Open locations", modulePath("locations")),
+  registerClosures: page("Open register closures", modulePath("register-closure")),
+  reports: page("Open reports", modulePath("reports")),
+  bookings: page("Open bookings", modulePath("accommodation")),
+  history: page("Open History", modulePath("history")),
+  // Settings with About open: the version, the last update check and Restart to update.
+  about: page("About kleaf", modulePath("settings", "about")),
+  businessProfile: page("Business profile", modulePath("settings")),
+  repairOrders: page("Open repair orders", modulePath("vehicles", "repair-orders")),
+  workshopAppointments: page("Open appointments", modulePath("vehicles", "appointments")),
+  rentals: page("Open rentals", modulePath("vehicles", "rentals")),
+  listings: page("Open listings", modulePath("vehicles", "listings")),
+  checkInLog: page("Open check-in log", modulePath("vehicles", "check-in-log")),
 };
 
+/** A link's in-app route and label. */
+export const resolveLink = ({ to, id = "" }: Link): Resolved => TARGETS[to](id);
+
+/** A toast action that follows `link`; the notification history keeps the link, not the route. */
+const follow = (link: Link): LinkAction => ({ ...resolveLink(link), link });
+
 const VEHICLE_TABS = {
-  "repair-orders": "Open repair orders",
-  appointments: "Open appointments",
-  rentals: "Open rentals",
-  listings: "Open listings",
-  "check-in-log": "Open check-in log",
-} as const;
+  "repair-orders": "repairOrders",
+  appointments: "workshopAppointments",
+  rentals: "rentals",
+  listings: "listings",
+  "check-in-log": "checkInLog",
+} as const satisfies Partial<Record<ModuleTabId<"vehicles">, LinkTarget>>;
+
+export const toastLinks = {
+  customer: (customerId: string) => follow({ to: "customer", id: customerId }),
+  supplier: (supplierId: string) => follow({ to: "supplier", id: supplierId }),
+  vehicle: (vehicleId: string) => follow({ to: "vehicle", id: vehicleId }),
+  invoice: (invoiceId: string) => follow({ to: "invoice", id: invoiceId }),
+  lead: (leadId: string) => follow({ to: "lead", id: leadId }),
+  inventory: () => follow({ to: "inventory" }),
+  catalog: () => follow({ to: "catalog" }),
+  orders: () => follow({ to: "orders" }),
+  expenses: () => follow({ to: "expenses" }),
+  sales: () => follow({ to: "sales" }),
+  quotes: () => follow({ to: "quotes" }),
+  appointments: () => follow({ to: "appointments" }),
+  calendar: () => follow({ to: "calendar" }),
+  personnel: () => follow({ to: "personnel" }),
+  locations: () => follow({ to: "locations" }),
+  registerClosures: () => follow({ to: "registerClosures" }),
+  reports: () => follow({ to: "reports" }),
+  bookings: () => follow({ to: "bookings" }),
+  /** A vehicle record without a page of its own opens its tab on Vehicles. */
+  vehicleTab: (tab: keyof typeof VEHICLE_TABS) => follow({ to: VEHICLE_TABS[tab] }),
+  /** A deletion or change can be reversed from History. */
+  history: () => follow({ to: "history" }),
+  about: () => follow({ to: "about" }),
+  businessProfile: () => follow({ to: "businessProfile" }),
+};
 
 /** Runs the failed operation again (live only: history cannot keep a callback). */
 export const retryAction = (onClick: () => void): ToastAction => ({ label: "Try again", onClick });

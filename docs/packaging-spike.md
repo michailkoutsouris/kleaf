@@ -217,11 +217,11 @@ file managers apply file types to files only; a folder's type is always
   gets the app's icon and type name where each OS allows it (a `desktop.ini`
   with `IconResource` and `InfoTip` on Windows, marked read-only so Explorer
   honours it; a `.directory` file for KDE), the app gains "Open in kleaf"
-  for folders ending in `.korvin` (a `Directory\shell` verb on Windows, a
+  for folders ending in `.kleaf` (a `Directory\shell` verb on Windows, a
   file-manager action on Linux), and the app accepts a business file's path on
   its command line. The folder still opens as a folder on a double-click.
 - **B. Make the business file one file everywhere.** The database file itself
-  becomes `<name>.korvin`, and the key envelope moves into a small plaintext
+  becomes `<name>.kleaf`, and the key envelope moves into a small plaintext
   header written ahead of the encrypted pages through a SQLite VFS. This costs
   a custom VFS in the addon (none of the prebuilds have one), and WAL still
   adds `-wal` and `-shm` files beside it while the file is open, so it is one
@@ -234,15 +234,15 @@ written on Windows and Linux, and needs its own spike.
 amended for Windows and Linux; macOS keeps its document package.
 
 - Creating or restoring a business file writes the folder's look beside the
-  encrypted database (`worker/src/local/folder-look.ts`): on Windows a
+  encrypted database (`service/src/local/folder-look.ts`): on Windows a
   `desktop.ini` in UTF-16 with `IconResource` (the installed `kleaf.exe`)
   and `InfoTip` ("kleaf business file"), marked hidden and system, in a
   folder marked system, which is what makes Explorer read it (read-only would
   too, but stops programs deleting the folder); on Linux a `.directory` file
-  with `Icon=lm-korvin` and the type name for KDE. Neither holds records.
-- The NSIS installer registers an Explorer verb, "Open in kleaf", for folders whose name matches `*.korvin`
-  (`HKCU\Software\Classes\Directory\shell\LMKorvin.Open`, `AppliesTo`
-  `System.FileName:"*.korvin"`), and remove it on uninstall. The Linux desktop
+  with `Icon=kleaf` and the type name for KDE. Neither holds records.
+- The NSIS installer registers an Explorer verb, "Open in kleaf", for folders whose name matches `*.kleaf`
+  (`HKCU\Software\Classes\Directory\shell\kleaf.Open`, `AppliesTo`
+  `System.FileName:"*.kleaf"`), and remove it on uninstall. The Linux desktop
   entry (deb, rpm, and the AppImage's own) lists `inode/directory`, so Files
   and Dolphin offer kleaf under "Open With" for folders. GIO and KIO give
   folders no type of their own, so this offers the app for every folder, and
@@ -252,8 +252,8 @@ amended for Windows and Linux; macOS keeps its document package.
   and opens it locked, at launch or handed over by a second start to the
   running app. Any other path is refused with a message, and the open
   business file stays as it was.
-- The `.korvin` file associations the installers registered on Windows and
-  Linux are gone: no `.korvin` file ever exists there.
+- The `.kleaf` file associations the installers registered on Windows and
+  Linux are gone: no `.kleaf` file ever exists there.
 
 The packaged test is no longer an expected failure. On Windows it checks the
 `desktop.ini`, the attributes, and the verb (offered on the business file, not
@@ -262,7 +262,7 @@ it checks the `.directory` file and that GIO lists kleaf for folders, then
 opens the business file through `gio launch` on the desktop entry. The
 install step checks that every installer registers the action and every
 uninstall removes it, and each target runs the Seam 1 folder test
-(`worker/tests/local/business-file-folder.test.ts`). These Windows and Linux
+(`service/tests/local/business-file-folder.test.ts`). These Windows and Linux
 checks have not run on the CI runners yet (the "to run" cells above); what
 Explorer shows for the icon and tip has been checked by no person.
 
@@ -393,7 +393,7 @@ unlock then opened the business file after the lock.
 
 **Change made.** The service counts locks. An unlock that sees a lock arrive
 while it derived the key drops the key and answers `LOCKED`
-(`worker/tests/local/business-file.test.ts`, "a lock during an unlock").
+(`service/tests/local/business-file.test.ts`, "a lock during an unlock").
 
 ## Notes for the release work
 
@@ -407,7 +407,7 @@ while it derived the key drops the key and answers `LOCKED`
   true`). Ubuntu 22.04 allows unprivileged user namespaces; Ubuntu 24.04
   restricts them through AppArmor, where the deb installs the AppArmor profile
   electron-builder ships and the AppImage needs one from the person.
-- **Windows file type.** The NSIS installer registers no `.korvin`
+- **Windows file type.** The NSIS installer registers no `.kleaf`
   file type; it adds the "Open in kleaf" folder verb instead (item 1).
 - **Unsigned.** Nothing is signed yet. macOS arm64 runs only because the
   packaging signs the bundle ad hoc again after flipping its fuses; Gatekeeper
@@ -424,7 +424,7 @@ while it derived the key drops the key and answers `LOCKED`
   the app draws minimise, maximise and close and a menu button in the
   window's top-right corner.
   `desktop/e2e/window-chrome.spec.ts` drives those buttons on macOS
-  (`KORVIN_WINDOW_CONTROLS=custom`) and checks the drag regions everywhere,
+  (`KLEAF_WINDOW_CONTROLS=custom`) and checks the drag regions everywhere,
   but nothing has run on a Windows or Linux machine since the change. To check
   there, by hand: the window resizes from every edge and corner; dragging the
   page head (at rest and as the pinned strip of a scrolled page) or the top
@@ -445,7 +445,7 @@ bun run desktop:package --arm64           # installers in desktop/build/release
 cp -R "desktop/build/release/mac-arm64/kleaf.app" /tmp/
 bun desktop/fuses.ts check "/tmp/kleaf.app"
 bun desktop/fuses.ts test-build "/tmp/kleaf.app"
-KORVIN_APP="/tmp/kleaf.app/Contents/MacOS/kleaf" \
+KLEAF_APP="/tmp/kleaf.app/Contents/MacOS/kleaf" \
   npx playwright test --config desktop/e2e/playwright.config.ts
 ```
 

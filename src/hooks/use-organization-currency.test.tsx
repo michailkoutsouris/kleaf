@@ -12,7 +12,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 
 /** The business file's settings, as settings.getSettings answers them. */
-function businessCurrency(currency: string | null) {
+function businessCurrency(currency: string) {
   const fetchMock = vi.fn(async () => Response.json({ baseRegisterAmount: 100, currency, version: 1 }));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -37,13 +37,12 @@ describe("the business currency in the UI", () => {
     expect(result.current.currencySuffix).toBe("£");
   });
 
-  it("shows plain amounts, never a euro sign, while no business currency is chosen", async () => {
-    businessCurrency(null);
+  it("shows plain amounts, never a euro sign, while the settings load", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     setFormatOverride("de-DE");
 
     const { result } = renderHook(() => useOrganizationCurrency(), { wrapper });
 
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(result.current.currencyCode).toBeNull();
     expect(result.current.formatAmount(1234.5)).toBe("1.234,50");
     expect(result.current.currencySuffix).toBe("");

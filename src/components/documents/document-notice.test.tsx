@@ -4,38 +4,26 @@
 // document's notice in every language it has (the Greek preset's is
 // bilingual), the neutral notice in the document's language, else English, and
 // nothing on an ordinary document.
-import { Font } from "@react-pdf/renderer";
-import { basename, join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import InvoicePreview from "@/components/invoicing/InvoicePreview";
-import { renderDocumentPdf } from "@/components/invoicing/VercelLightInvoicePdf";
-import { QuoteDocumentActions } from "@/components/quotes/QuoteDocumentActions";
-import { renderQuotePdf } from "@/components/quotes/QuotePdf";
-import type { InvoiceRecord } from "@/lib/invoices-storage";
-import { quoteDocument } from "@/lib/quote-document";
-import type { QuoteRecord } from "@/lib/quotes-storage";
+import "@/test/pdf-fonts";
+import { renderDocumentPdf } from "@/components/documents/DocumentPdf";
+import { DocumentSheet } from "@/components/documents/DocumentSheet";
+import { invoiceDocument } from "@/features/invoicing/invoice-document";
+import type { InvoiceRecord } from "@/features/invoicing/invoices-storage";
+import { quoteDocument } from "@/features/quotes/quote-document";
+import type { QuoteRecord } from "@/features/quotes/quotes-storage";
 import type { DocumentNotice } from "@/shared/business-documents";
+import { documentWording } from "@/shared/document-wording";
 import { pdfText } from "@/test/pdf-text";
-
-for (const source of Font.getRegisteredFonts()["Noto Sans"].sources) {
-  source.src = join(__dirname, "../../../public/fonts", basename(source.src));
-}
 
 const GREEK: DocumentNotice = { nonFiscal: true, text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" } };
 const BILINGUAL = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ / NOT A TAX DOCUMENT";
 const NEUTRAL: DocumentNotice = { nonFiscal: false, text: { en: "This document has not been registered with or checked by any tax authority." } };
 
-const LABELS = {
-  invoiceNumber: "Document No.", issueDate: "Issue date", dueDate: "Due date", issuer: "Issuer", customer: "Customer",
-  contactName: "Contact", taxId: "VAT / Tax ID", taxOffice: "Tax office", gemi: "Registry", profession: "Profession",
-  address: "Address", description: "Description", quantity: "Qty", unit: "Unit", unitPrice: "Unit price",
-  discount: "Discount", vatRate: "VAT", net: "Net", vat: "VAT amount", gross: "Total", subtotal: "Net subtotal",
-  totalVat: "VAT total", grandTotal: "Amount due", paymentMethod: "Payment method", notes: "Notes",
-  sourceMetadata: "Source details", currency: "Currency",
-  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
-};
+const { labels, paymentMethods } = documentWording("en");
+const LABELS = { ...labels, paymentMethods };
 
 const invoice = (notice: DocumentNotice, language: "el" | "en" = "el") =>
   ({
@@ -45,7 +33,6 @@ const invoice = (notice: DocumentNotice, language: "el" | "en" = "el") =>
     sourceType: "customer_sale",
     sourcePublicId: "SAL-AAAA1111",
     documentKind: "invoice",
-    template: "vercel_light",
     language,
     issueDate: "2026-03-05",
     currency: "EUR",
@@ -75,21 +62,23 @@ const quote = (notice: DocumentNotice) =>
     items: [{ id: "QUI-1", name: "Consulting", quantity: 1, unitPrice: 100, discountAmount: 0, vatRate: 24, lineTotal: 124 }],
   }) as unknown as QuoteRecord;
 
-const invoicePdf = async (doc: InvoiceRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(doc, null)).arrayBuffer()));
-const quotePdf = async (doc: QuoteRecord) => pdfText(Buffer.from(await (await renderQuotePdf(quoteDocument(doc))).arrayBuffer()));
+const invoicePdf = async (doc: InvoiceRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(invoiceDocument(doc))).arrayBuffer()));
+const quotePdf = async (doc: QuoteRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(quoteDocument(doc))).arrayBuffer()));
+const sheet = (doc: InvoiceRecord | QuoteRecord) =>
+  renderToStaticMarkup(<DocumentSheet document={"publicId" in doc ? invoiceDocument(doc) : quoteDocument(doc)} />);
 const pages = (pdf: Blob) => pdf.arrayBuffer().then((bytes) => Buffer.from(bytes).toString("latin1").match(/\/Type \/Page\b/g)?.length);
 
 describe("a Greek-preset document", () => {
   it.each(["el", "en"] as const)("prints the bilingual notice on the invoice PDF and its print sheet (%s)", async (language) => {
     expect((await invoicePdf(invoice(GREEK, language))).text).toContain(BILINGUAL);
-    expect(renderToStaticMarkup(<InvoicePreview invoice={invoice(GREEK, language)} />)).toContain(BILINGUAL);
+    expect(sheet(invoice(GREEK, language))).toContain(BILINGUAL);
   });
 
   it("tops every page of the invoice PDF with the notice and adds no page", async () => {
-    const pdf = await renderDocumentPdf(invoice(GREEK), null);
+    const pdf = await renderDocumentPdf(invoiceDocument(invoice(GREEK)));
     const count = await pages(pdf);
 
-    expect(count).toBe(await pages(await renderDocumentPdf(invoice(null), null)));
+    expect(count).toBe(await pages(await renderDocumentPdf(invoiceDocument(invoice(null)))));
     expect(pdfText(Buffer.from(await pdf.arrayBuffer())).text.split(BILINGUAL)).toHaveLength(count! + 1);
   });
 
@@ -109,16 +98,14 @@ describe("an ordinary document", () => {
 
 describe("a document under Other", () => {
   it("prints the neutral notice, in English when the document's language has none", async () => {
-    expect((await invoicePdf(invoice(NEUTRAL, "el"))).text).toContain(NEUTRAL!.text.en);
-    expect(renderToStaticMarkup(<InvoicePreview invoice={invoice(NEUTRAL, "en")} />)).toContain(NEUTRAL!.text.en);
-    expect((await quotePdf(quote(NEUTRAL))).text).toContain(NEUTRAL!.text.en);
+    expect((await invoicePdf(invoice(NEUTRAL, "el"))).text).toContain(NEUTRAL.text.en);
+    expect(sheet(invoice(NEUTRAL, "en"))).toContain(NEUTRAL.text.en);
+    expect((await quotePdf(quote(NEUTRAL))).text).toContain(NEUTRAL.text.en);
   });
 });
 
 describe("the quote's print sheet", () => {
   it("carries the notice", () => {
-    // DocumentActions renders the sheet only while printing; its children are the sheet.
-    const sheet = QuoteDocumentActions({ quote: quote(GREEK) }).props.children;
-    expect(renderToStaticMarkup(<>{sheet}</>)).toContain(BILINGUAL);
+    expect(sheet(quote(GREEK))).toContain(BILINGUAL);
   });
 });

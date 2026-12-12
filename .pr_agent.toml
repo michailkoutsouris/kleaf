@@ -6,8 +6,8 @@ extra_instructions = """
 kleaf is an offline, encrypted Electron desktop ERP. Judge changes against AGENTS.md
 (local service, data-access, idempotency, business semantics, shared UI primitives, network
 policy: the update host is the only allowed destination) and use GLOSSARY.md terms.
-Flag: missing fresh clientMutationId or invalidateRpc coverage, writes that bypass the local
-service's dispatch, plaintext business data written outside the business file, new outbound
+Flag: missing fresh clientMutationId, hand-kept query refreshes after a write (the one refresh
+rule in src/lib/query-client.ts covers them), writes that bypass the local service's dispatch, plaintext business data written outside the business file, new outbound
 network requests, and UI text missing from any of the six translation files.
 """
 

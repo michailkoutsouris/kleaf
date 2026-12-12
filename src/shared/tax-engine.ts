@@ -1,6 +1,5 @@
 // The tax engine: one module that the local service and the window both use,
-// so a line's taxes come out the same on screen and in the business file. It
-// imports nothing, so the worker can import it too.
+// so a line's taxes come out the same on screen and in the business file.
 //
 // Tax codes and groups are business-file settings (seeded from the country
 // preset). A line's group is the first of: the line's own, the customer's, the
@@ -105,6 +104,10 @@ export function computeLineTaxes(
   const gross = pricesIncludeTax ? roundMoney(amount) : roundMoney(amount + tax);
   return { taxGroupId: group?.id ?? null, net: roundMoney(gross - tax), tax, gross, taxes };
 }
+
+/** The business default tax group's rate in percent (a new item's VAT rate); 0 when the business file has no tax setup. */
+export const defaultTaxRate = (settings: TaxSettings): number =>
+  computeLineTaxes(settings, { amount: 100, pricesIncludeTax: false, taxGroupId: settings.defaultTaxGroup ?? null }).tax;
 
 /**
  * A discount on a whole document (a repair order's own), spread over its

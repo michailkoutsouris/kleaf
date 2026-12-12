@@ -1,4 +1,6 @@
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { DEFAULT_UNIT } from "@/shared/units";
 
 interface UnitOption {
   value: string;
@@ -7,7 +9,7 @@ interface UnitOption {
 }
 
 const INVENTORY_UNIT_OPTIONS: UnitOption[] = [
-  { value: "pcs", labelKey: "Pieces", aliases: ["pcs", "piece", "pieces", "τεμ", "τεμ."] },
+  { value: DEFAULT_UNIT, labelKey: "Pieces", aliases: ["pcs", "piece", "pieces", "τεμ", "τεμ."] },
   { value: "kg", labelKey: "Kilograms", aliases: ["kg", "kgs", "kilogram", "kilograms", "κιλο", "κιλά"] },
   { value: "g", labelKey: "Grams", aliases: ["g", "gr", "gram", "grams", "γραμ", "γραμμάρια"] },
   { value: "l", labelKey: "Liters", aliases: ["l", "lt", "liter", "liters", "λίτρο", "λίτρα"] },
@@ -60,12 +62,12 @@ export const getCatalogUnitOptions = () => [
 
 export const normalizeInventoryUnitValue = (
   value: string | null | undefined,
-  fallback = "pcs",
+  fallback = DEFAULT_UNIT,
 ) => findUnitOption(value, INVENTORY_UNIT_OPTIONS)?.value ?? (value?.trim() || fallback);
 
 export const normalizeCatalogUnitValue = (
   value: string | null | undefined,
-  fallback = "pcs",
+  fallback = DEFAULT_UNIT,
 ) => findUnitOption(value, getCatalogUnitOptions())?.value ?? (value?.trim() || fallback);
 
 export const getUnitSelectOptions = (
@@ -94,3 +96,6 @@ export const formatUnitLabel = (value: string | null | undefined) => {
   }
   return value?.trim() || "";
 };
+
+/** An amount of a unit, as stock figures show it: "12 Pieces". */
+export const formatQuantity = (value: number, unit: string | null | undefined) => `${formatNumber(value)} ${formatUnitLabel(unit)}`;

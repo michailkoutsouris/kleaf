@@ -16,7 +16,6 @@ export function expandIpv6(address: string) {
     .join(":");
 }
 
-/** Whether the IPv4 `address` is inside `cidr`. */
 function inCidr(address: string, cidr: string) {
   const [base, bits] = cidr.split("/");
   if (address.includes(":") || base.includes(":")) return false;

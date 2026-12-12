@@ -3,9 +3,10 @@ import { Link, type To } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DayBars, Sparkline } from "@/components/ui/metric-charts";
-import { ArrowDown, ArrowUp, CheckCircle2, ChevronRight, type LucideIcon, Minus } from "@/components/ui/phosphor-icons";
+import { CompareBars, DayBars, Sparkline } from "@/components/ui/metric-charts";
+import { ArrowDownIcon, ArrowUpIcon, CheckCircleIcon, CaretRightIcon, type PhosphorIcon, MinusIcon } from "@/components/ui/phosphor-icons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TONE_TEXT, TONE_TINT, type Tone } from "@/components/ui/tone";
 import { showsHiddenAmount } from "@/lib/discreet-mode";
 import { numberFormat } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
  * - `compare`: this span against the one before it, two bars and the change.
  * - `status`: a short fact (a date, a name, a reading) at text size on a quiet surface.
  */
-export type MetricVariant = "standard" | "hero" | "progress" | "breakdown" | "attention" | "compare" | "status";
+type MetricVariant = "standard" | "hero" | "progress" | "breakdown" | "attention" | "compare" | "status";
 
 /** One record behind an attention tile's figure: its name and a quiet detail (a date, the stock left). */
 export type MetricItem = { key: string; label: React.ReactNode; detail?: React.ReactNode };
@@ -52,8 +53,8 @@ type MetricTileBase = {
   title: string;
   variant?: MetricVariant;
   /** An attention tile's colour while it has records: amber to look at soon, red when something is wrong. */
-  tone?: "warning" | "danger";
-  icon?: LucideIcon;
+  tone?: Extract<Tone, "warning" | "danger">;
+  icon?: PhosphorIcon;
   /** The figure is still loading: the figure and the chart hold skeletons, the label stays. */
   loading?: boolean;
   /** The list behind the figure, on another page: the whole tile becomes one link. */
@@ -93,11 +94,11 @@ const ITEMS_SHOWN = 3;
 function MetricChange({ current, previous, id }: { current: number; previous: number; id: string }) {
   if (!(previous > 0) || !Number.isFinite(current)) return null;
   const ratio = (current - previous) / previous;
-  const Arrow = ratio > 0 ? ArrowUp : ratio < 0 ? ArrowDown : Minus;
+  const Arrow = ratio > 0 ? ArrowUpIcon : ratio < 0 ? ArrowDownIcon : MinusIcon;
   return (
     <span
       id={id}
-      className={cn("kleaf-metric-change", ratio > 0 ? "text-success" : ratio < 0 ? "text-destructive" : "text-muted-foreground")}
+      className={cn("kleaf-metric-change", TONE_TEXT[ratio > 0 ? "success" : ratio < 0 ? "danger" : "neutral"])}
     >
       <Arrow aria-hidden weight="bold" />
       {numberFormat({ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(ratio)}
@@ -168,8 +169,8 @@ const MetricTile = (props: MetricTileProps) => {
       className={cn(
         "kleaf-metric-tile flex flex-col gap-3 p-4",
         variant === "status" && "bg-fill-sunken shadow-none",
-        alert === "warning" && "border-[hsl(var(--warning-border))] bg-[hsl(var(--warning-bg))]",
-        alert === "danger" && "border-destructive/30 bg-destructive/5",
+        // The tone's tint behind the tile; its text keeps the card's colours.
+        alert && [TONE_TINT[alert], "border-transparent text-card-foreground"],
         className,
       )}
     >
@@ -191,9 +192,9 @@ const MetricTile = (props: MetricTileProps) => {
         {available.length > 1 && current ? (
           <Button
             type="button"
-            variant="ghost"
-            className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs text-muted-foreground hover:text-foreground"
-            aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}").replace("{{title}}", title)}`}
+            variant="quiet"
+            className="kleaf-metric-period ml-auto h-6 gap-0.5 px-1.5 text-xs"
+            aria-label={`${t(PERIOD_LABELS[current])}. ${t("Change the period of {{title}}", { title })}`}
             onClick={() =>
               setPeriod(
                 available[(available.indexOf(current) + 1) % available.length],
@@ -201,7 +202,7 @@ const MetricTile = (props: MetricTileProps) => {
             }
           >
             {t(PERIOD_LABELS[current])}
-            <ChevronRight />
+            <CaretRightIcon />
           </Button>
         ) : null}
       </div>
@@ -211,7 +212,8 @@ const MetricTile = (props: MetricTileProps) => {
             <Skeleton className="kleaf-metric-figure my-1 h-5 w-24" />
           ) : (
             <p id={`${id}-figure`} className="kleaf-metric-figure" data-amount={amount(view.value)}>
-              {view.value}
+              {/* The tile owns its figure's type: a number in the mono face, a status tile's reading in text. */}
+              <span className={variant === "status" ? undefined : "font-mono tabular-nums"}>{view.value}</span>
               {view.unit ? (
                 <span className="ml-1.5 text-control font-medium tracking-normal text-muted-foreground">
                   {view.unit}
@@ -224,7 +226,7 @@ const MetricTile = (props: MetricTileProps) => {
             <div id={`${id}-detail`} className="kleaf-metric-chart">
               {items.length === 0 ? (
                 <p className="kleaf-metric-clear">
-                  <CheckCircle2 aria-hidden className="text-success" />
+                  <CheckCircleIcon aria-hidden className={TONE_TEXT.success} />
                   {t("All clear")}
                 </p>
               ) : (
@@ -237,7 +239,7 @@ const MetricTile = (props: MetricTileProps) => {
                   ))}
                   {items.length > shown!.length ? (
                     <li className="text-muted-foreground">
-                      {t("{{count}} more").replace("{{count}}", numberFormat().format(items.length - shown!.length))}
+                      {t("{{count}} more", { count: numberFormat().format(items.length - shown!.length) })}
                     </li>
                   ) : null}
                 </ul>
@@ -276,6 +278,33 @@ const PREVIOUS_PERIOD_LABELS: Record<DayPeriod, string> = {
   "30d": "Previous 30 days",
 };
 
+/** "Yesterday 12.00": the line under a day period's figure, naming the span before it. */
+const previousPeriodHint = (period: DayPeriod, previous: string) => `${t(PREVIOUS_PERIOD_LABELS[period])} ${previous}`;
+
+/**
+ * A day period's view of a figure that is not a sum over days (an average
+ * sale): its value, the span before it in the hint, the two side by side.
+ */
+function comparedPeriod(
+  period: DayPeriod,
+  current: number,
+  previous: number,
+  format: (value: number) => string,
+): MetricView {
+  return {
+    value: format(current),
+    hint: previousPeriodHint(period, format(previous)),
+    change: { current, previous },
+    chart: (
+      <CompareBars
+        current={current}
+        previous={previous}
+        labels={[t(PERIOD_LABELS[period]), t(PREVIOUS_PERIOD_LABELS[period])]}
+      />
+    ),
+  };
+}
+
 /**
  * The three day-period views of a figure that is a sum over days (takings,
  * orders placed): the period's total, the same span before it as context, and
@@ -299,9 +328,9 @@ function seriesPeriods(
   for (const period of DAY_PERIODS) {
     const { current, previous, window } = periodFigures(series, period);
     views[period] = {
-      value: <span className="font-mono tabular-nums">{format(current)}</span>,
+      value: format(current),
       unit: unit?.(current),
-      hint: `${t(PREVIOUS_PERIOD_LABELS[period])} ${format(previous)}`,
+      hint: previousPeriodHint(period, format(previous)),
       change: { current, previous },
       chart:
         chart === "line" ? (
@@ -315,13 +344,10 @@ function seriesPeriods(
 }
 
 /** "of 120": a progress tile's unit, the whole its figure is part of (already formatted). */
-const ofTotal = (total: string) => t("of {{total}}").replace("{{total}}", total);
+const ofTotal = (total: string) => t("of {{total}}", { total });
 
 /** "35% of the total": a part's share, for a tile whose chart does not print it. */
 const shareOfTotal = (part: number, total: number) =>
-  t("{{share}} of the total").replace(
-    "{{share}}",
-    numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0),
-  );
+  t("{{share}} of the total", { share: numberFormat({ style: "percent" }).format(total > 0 ? part / total : 0) });
 
-export { MetricTile, ofTotal, PERIOD_LABELS, PREVIOUS_PERIOD_LABELS, seriesPeriods, shareOfTotal };
+export { comparedPeriod, MetricTile, ofTotal, seriesPeriods, shareOfTotal };

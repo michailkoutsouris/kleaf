@@ -1,12 +1,12 @@
 import { forwardRef } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Bell } from "@/components/ui/phosphor-icons";
+import { Count } from "@/components/ui/count";
+import { BellIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { cn } from "@/lib/utils";
 
 /**
  * The top bar's bell: it opens the notification center and shows how many
@@ -15,36 +15,31 @@ import { cn } from "@/lib/utils";
  */
 export const NotificationBell = forwardRef<HTMLButtonElement, { open: boolean; onClick: () => void }>(
   function NotificationBell({ open, onClick }, ref) {
-    const { data } = useRpcQuery<{ count: number }>(api.notifications.unreadCount, {});
+    const { data } = useRpcQuery(api.notifications.unreadCount, {});
     const unread = data?.count ?? 0;
     const countLabel = formatNumber(unread);
-    const label = unread > 0 ? `${t("Notifications")}, ${t("{{count}} unread").replace("{{count}}", countLabel)}` : t("Notifications");
+    const label = unread > 0 ? t("Notifications, {{count}} unread", { count: countLabel }) : t("Notifications");
 
     return (
       <Button
         ref={ref}
         variant="quiet"
-        size="icon"
+        // With a count the button widens to hold it beside the bell, so the count never covers the glyph.
+        size={unread > 0 ? "default" : "icon"}
         data-notification-bell
-        // With a count the button widens to hold it beside the bell, so the badge never covers the glyph.
-        className={cn(
-          "shrink-0 aria-expanded:bg-fill-selected aria-expanded:text-foreground",
-          unread > 0 && "w-auto gap-1.5 px-2",
-        )}
+        className="shrink-0"
         aria-label={label}
         aria-expanded={open}
+        data-state={open ? "open" : "closed"}
         aria-controls="kleaf-notifications"
         tooltip={t("Notifications")}
         onClick={onClick}
       >
-        <Bell aria-hidden="true" className="size-4 shrink-0" />
+        <BellIcon aria-hidden="true" />
         {unread > 0 ? (
-          <span
-            aria-hidden="true"
-            className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold leading-none tabular-nums text-primary-foreground"
-          >
+          <Count unread aria-hidden="true">
             {unread > 99 ? "99+" : countLabel}
-          </span>
+          </Count>
         ) : null}
       </Button>
     );

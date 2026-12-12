@@ -113,7 +113,8 @@ alignment from one content column per page. Every value is a token.
   refused save is a toast with the reason.
 - *User control*: Cancel is always there; when a dialog closes, focus goes
   back to the button that opened it (`ui/return-focus.ts`, built into
-  `DialogContent`, `AlertDialogContent` and the sidecar host); a dialog with a
+  `DialogContent` and the sidecar host, so every `FormDialogShell` and
+  `ConfirmDialog` has it); a dialog with a
   half-filled form does not close on a stray click; the sidebar, its groups,
   the theme and the corners are the person's choice and are remembered on
   this computer.
@@ -158,22 +159,25 @@ themes.
 | `--accent-ink` | Small accent text and links; the focus ring in light (the bright green is 1.6:1 on white); the same as `--accent` in dark |
 | `--accent-soft` | The accent wash: a selected row, the accent badge, a row just added |
 | `--ring` | The focus outline: `--accent-ink` in light, the accent in dark |
-| `--destructive`, `--success`, `--warning` (+ `--warning-foreground`, `--warning-bg`, `--warning-border`) | Status only |
+| `--destructive`, `--success`, `--warning` (+ `--warning-foreground`, the warning text colour) | Status only |
 | `--tone-tint` | How strongly a status tints a chip or a notice (`.kleaf-tone-*`) |
 | `--segment-selected` | The chosen segment's chip: the card in light, the selected wash in dark |
 | `--control-thumb` | A switch's knob, in both themes |
 | `--overlay` | The dim behind a dialog |
 | `--toast-*` | A toast: the card's fill, text and edge, status colours from the theme, accent-ink actions |
 
-Tones for a chip, an icon tile or a notice are the `.kleaf-tone-*` classes
-(index.css: `neutral`, `accent`, `success`, `warning`, `destructive`), one
-tint per status; `ACTION_TONES` (`ui/actions-dialog.tsx`) maps an action's
-meaning onto them. Tailwind palette colours (`emerald-500`, `amber-600` and
+Status colour has one vocabulary, `Tone` (`ui/tone.ts`: `neutral`, `info`
+(the accent), `success`, `warning`, `danger`), used by badges, alerts,
+action menus, metric tiles, charts and status dots. A tint for a chip, an
+icon tile or a notice is a `.kleaf-tone-*` class (`TONE_TINT`), coloured
+text `TONE_TEXT`, a dot or a bar `TONE_FILL`. Tailwind palette colours (`emerald-500`, `amber-600` and
 the like) are not used anywhere; a vehicle's paint swatch and the colours
 people give their own data (`ColorDot`, `ColorInput`) are the exceptions,
 because there the colour is the data. Printed documents and PDFs
-(`InvoicePreview`, the quote and confirmation PDFs, `ReportPdf`) use hex,
-since tokens do not reach paper.
+(`DocumentSheet`, `DocumentPdf`, `ReportPdf`) take their colours from one
+palette, `PAPER` (`components/documents/paper.ts`): paper stays white in
+dark mode and react-pdf cannot read CSS variables, so it restates the light
+accent, and `paper.test.ts` keeps it equal to `--accent`.
 
 ## Type
 
@@ -191,7 +195,7 @@ Headings (`h1`-`h6`) default to medium in `--heading-foreground`.
 | --- | --- | --- | --- |
 | Page title | 28px / 36px, display tracking | medium | The page head's h1; drawn at 15px once the head has pinned |
 | Detail heading | 22px / 1.25 | medium | A detail page's record name (`PageHeader` with breadcrumbs) |
-| Dialog title | 16px | medium | `FormDialogShell`, `AlertDialog` |
+| Dialog title | 16px | medium | `FormDialogShell`, `ConfirmDialog` |
 | Section and card title | 15px | medium | `SectionHeader`, `CardTitle`; `FieldSection` is 13px |
 | Body | 14px / 1.45 | regular | Paragraphs, inputs |
 | Control | 13px / 20px (`text-control`) | regular; medium on the primary button and what is current | Buttons, tabs, table cells and headers, nav items, option rows in a command list |
@@ -235,11 +239,10 @@ Headings (`h1`-`h6`) default to medium in `--heading-foreground`.
 The window is at least 1024 by 680 (`desktop/main.ts`): with the sidebar
 open that leaves the page a 734px column, four tiles across, and it fits a
 1366 by 768 screen's work area. The sidebar is open or hidden, as the person
-chose, at any width; there is no narrow layout. Tailwind's `sm:`, `md:` and
-`lg:` (640, 768, 1024px) therefore always apply: the shared primitives write
-the wide layout unprefixed, and the prefixed classes left in pages are inert
-and get folded the same way when a page is next touched. Write new layouts
-unprefixed; `xl:` and `2xl:` still mean something.
+chose, at any width; there is no narrow layout. So `xl:` (1280px) is the
+one breakpoint (`screens` in `tailwind.config.ts`): write the layout that
+applies at 1024px unprefixed. Tailwind generates no `sm:`, `md:`, `lg:` or
+`2xl:` classes, and ESLint fails the first three.
 Content is fluid: metric tiles go 1, 2 then 4 across by the content's own
 width (container queries, `kleaf-metric-grid`; a row of two or three
 tiles shares the width), a table scrolls sideways
@@ -306,18 +309,18 @@ without asking:
 
 | Transition | Class | Built into | What it does |
 | --- | --- | --- | --- |
-| Page | `.kleaf-page-in` | `PageTransition` (`ServicePageShell`) | Fades in and rises 6px, 220ms |
+| Page | `.kleaf-page-in` | `ServicePageShell` | Fades in and rises 6px, 220ms |
 | Head pinning | `.kleaf-page-head[data-stuck]` | `Layout` | Once the band has scrolled away, the strip's frosted fill and hairline fade in and the title scales to 15px, 150ms |
-| Popover, menu, select, tooltip | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `ContextMenuContent`, `SelectContent`, `TooltipContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
+| Popover, menu, select | `.kleaf-pop` | `PopoverContent`, `DropdownMenuContent`, `SelectContent` | Scales from 0.96 out of its trigger (Radix's transform origin), 150ms in, 90ms out |
 | Dialog | `.kleaf-dialog-pop` | `DialogContent`, the sidecar host (`.kleaf-dialog-flow`) | Opening: fades in over 150ms (ease-out) while it travels from up to 36px toward what opened it (`lib/opened-from.ts`, else 8px below) and scales from 0.95 on the spring over 220ms, landing with a slight overshoot. Closing, 150ms ease-in: swells to 1.008 in the first 30% (anticipation), then fades, shrinks to 0.96 and drifts half-way back toward its opener |
-| Alert | `.kleaf-dialog-pop.kleaf-dialog-firm` | `AlertDialogContent`, `ForceActionDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
+| Confirmation | `.kleaf-dialog-pop.kleaf-dialog-firm` | `ConfirmDialog` | The dialog motion, firmer: scales from 0.97 on ease-out, no overshoot |
 | Related pane | `.kleaf-sidecar-pane` | `DialogSidecarHost` | Slides 16px out from behind the host and scales from 0.97 on the spring, 220ms; leaves the way it came, 150ms ease-in, before it unmounts. The host glides to its new place each time (FLIP on the motion tokens) and the quick-add buttons (`.kleaf-sidecar-actions`) follow it in 60ms late |
 | Overlay | `.kleaf-overlay` | every modal's dim (`DIALOG_OVERLAY_CLASS`) | Fades, 220ms in, 150ms out |
 | Row added | `.kleaf-row-in` | `DataTable` (tables with `getRowId`) | An accent wash that drains in 1.2s |
 | Row leaving | `tr[data-row-pending]` | `DataTable pendingRowIds` | Dims to 40% and stops taking clicks at once |
 | Press | `active:scale-[0.97]` | `Button` | Gives under the pointer, 90ms |
 | Notification center | `.kleaf-notifications` | `NotificationCenter` | Slides 16px in from the right and fades, 220ms ease-out; leaves the same way, 150ms ease-in, then leaves the tab order. The page narrows beside it on the sidebar's padding glide (320ms). Under reduced motion it appears and goes at once |
-| Toast | Sileo's springs; leaving `--dur-slow` + `--dur-instant`, ease-in | `Toaster` (`ui/toaster.tsx`) | Sileo draws a toast as a head (a solid badge in the status colour, the title) joined to a body (the description, related actions as small outline buttons, Dismiss a ghost). It takes the app's look through tokens: the floating surface and its edge, the popup radius (6px folded), the floating shadow. Toasts rise into the page panel's bottom-right corner (left of the notification center while it is open); the newest is open, older ones fold to their head until hovered or focused; done, each flies up into the top bar's bell. Under reduced motion it appears and goes without moving |
+| Toast | Sileo's springs; leaving `--dur-slow` + `--dur-instant`, ease-in | `Toaster` (`ui/toaster.tsx`) | Sileo draws a toast as a head (a solid badge in the status colour, the title) joined to a body (the description, related actions as small outline buttons, Dismiss included). It takes the app's look through tokens: the floating surface and its edge, the popup radius (6px folded), the floating shadow. Toasts rise into the page panel's bottom-right corner (left of the notification center while it is open); the newest is open, older ones fold to their head until hovered or focused; done, each flies up into the top bar's bell. Under reduced motion it appears and goes without moving |
 | Skeleton | `.kleaf-skeleton` | `Skeleton` and the skeleton set | A slow sheen, 1.6s |
 | Collapse in place | `CollapsibleRegion` | card details, the toolbar's search | Height and opacity, 200ms |
 | Add mark | `.kleaf-animated-plus` | `AnimatedAddIcon`, in a page's primary button only | Lands on the spring when it mounts; turns a quarter while its button is hovered |
@@ -387,19 +390,19 @@ wash; nothing restates it in a consumer or a global CSS rule.
   sits under it (`FieldError`), named by `aria-describedby`. A refused save
   is still a destructive toast.
 - **Empty**: an icon tile, a title, one line and the action, with no frame of
-  its own (`EmptyState`; `DataTableZeroState` for a list with no records).
+  its own (`EmptyState`; `ZeroState` for a list with no records or a missing record).
 - **No match**: the table's own line when filters hide every record.
-- **Error**: `DataTable error` with Try again; `ServicePageShell
-  showFatalError` when the page could not load at all; `StaleDataNotice`
+- **Error**: `ErrorState` with Try again (`DataTable error`; `ServicePageShell
+  state="error"` when the page could not load at all); `StaleDataNotice`
   over a list whose refresh failed.
-- **Told**: a toast (`toast()` from `hooks/use-toast.ts`, drawn by Sileo
+- **Told**: a toast (`toast()`, the store in `lib/toast.ts`, drawn by Sileo
   in `ui/toaster.tsx`). A confirmation fades after six seconds, paused while
   hovered or focused; an error, and a toast with a live action, stays until
   dismissed (its body has Dismiss; Escape dismisses the focused one). A toast
   about a record or a problem someone can fix carries the actions that lead
   there, in its body: the record's page or its list (`toastLinks` in
   `lib/toast-actions.ts`), History after a deletion (where it can be
-  reversed), Settings' About section (`?tab=settings-about`, the update alert), or Try again. Links are kept with
+  reversed), Settings' About section (`?tab=about`, from `modulePath("settings", "about")` in lib/modules.ts; the update alert), or Try again. Links are kept with
   the toast in the notification history, which the bell's notification
   center lists; a live callback (Try again, Restart to update) is this
   toast's only. The toasts sit in an always-present live region named
@@ -437,7 +440,7 @@ it opens.
   under the pointer or the keys takes the neutral fill; a disabled one is
   half opacity. Select, command lists (entity, country, currency), menus and
   the faceted filters share it.
-- **The calendar** (`Calendar`, `.kleaf-cal*` in index.css) opens under its
+- **The calendar** (`Calendar`, `.kleaf-cal*` in `ui/calendar.css`) opens under its
   trigger's start edge, with focus on the chosen day (or today) so the arrow
   keys move at once. Its head is the month and year as quiet text buttons
   (a native select over each) with the two arrows at its right; day cells are
@@ -500,7 +503,7 @@ it opens.
   edge: it sits on the window's canvas. Hidden, it slides away and leaves
   nothing behind (no icon rail): the panel takes the window's width. The
   choice is remembered on this computer. It lists every module,
-  grouped (`src/lib/navigation.ts`): Dashboard; Sales (Sales, Invoicing,
+  grouped (`src/lib/modules.ts`): Dashboard; Sales (Sales, Invoicing,
   Quotes, Customers, CRM, Register Closure); Stock (Products & Services,
   Inventory); Purchasing (Suppliers & Orders); Schedule (Calendar,
   Appointments); Workshop (Vehicles); Stays (Accommodation); Business
@@ -584,8 +587,8 @@ does.
 The window buttons (`WindowControls`) are 46 by 48px, named, focusable,
 and carry a tooltip; maximise becomes Restore while the window is maximised
 or full screen. The menu button runs the application menu's own items
-(`korvin:menu-command`), so the keyboard shortcuts and the button can never
-drift apart. `KORVIN_WINDOW_CONTROLS=custom` draws the app's own buttons on
+(`kleaf:menu-command`), so the keyboard shortcuts and the button can never
+drift apart. `KLEAF_WINDOW_CONTROLS=custom` draws the app's own buttons on
 macOS, which is how the tests and screenshots reach them there. Windows and
 Linux are verified by reading and by that macOS run only: resizing from the
 edges, Aero Snap by dragging and by Win+arrows, the menu's accelerators
@@ -648,9 +651,9 @@ Rules for anyone changing a gate screen:
 ## Recipes
 
 Every module follows these. Customers is the reference: read
-`pages/services/CustomerService.tsx`, `components/customers/CustomersTable.tsx`,
-`components/customers/CustomerDialog.tsx` and
-`pages/services/CustomerDetailPage.tsx` before starting a module.
+`features/customers/CustomersPage.tsx`, `features/customers/CustomersTable.tsx`,
+`features/customers/CustomerDialog.tsx` and
+`features/customers/CustomerDetailPage.tsx` before starting a module.
 
 ### 1. List page
 
@@ -659,14 +662,13 @@ useSetPageActions(<>…secondary buttons… <Button onClick={add}><AnimatedAddIc
 
 <ServicePageShell
   title={t("Customers")}
-  showInitialSkeleton={isPending}
-  showFatalError={Boolean(error) && data === undefined}
+  state={isPending ? "loading" : error && data === undefined ? "error" : "ready"}
   onRetry={() => void refetch()}
   metrics={<div className="kleaf-metric-grid"><MetricTile … /></div>}
 >
   {error && rows.length > 0 ? <StaleDataNotice /> : null}
   {data !== undefined && rows.length === 0
-    ? <DataTableZeroState icon={<StaticModuleIcon module="customers" />} title=… description=… action=… />
+    ? <ZeroState icon={<StaticModuleIcon module="customers" />} title=… description=… action=… />
     : <CustomersTable … />}
 </ServicePageShell>
 ```
@@ -687,15 +689,16 @@ Checklist:
 5. The table is the `ui/data-table/` kit: `DataTableToolbar` as its child
    (search, faceted filters, Columns; every list is table-only, no card view),
    single-line rows, `getRowId`, actions pinned right as always-visible
-   `DataTableIconActionButton`s inside `DataTableRowActions` (three at most;
+   `IconActionButton`s (`ui/icon-action-button.tsx`) inside `DataTableRowActions` (three at most;
    the rest behind a last "More actions" button that opens an
-   `ActionsDialog`), `onRowClick` to the detail page where one exists. A
+   `ActionsMenu`), `onRowClick` to the detail page where one exists, else
+   to the most obvious action (edit, or expanding the row). A
    status changed from the list is a `StatusSelect` in its cell, not a row
    action.
 6. One home per state: loading is the shell's skeleton
-   (`showInitialSkeleton`), a failed first load is `showFatalError` +
+   (`state="loading"`), a failed first load is `state="error"` +
    `onRetry`, a failed refresh is `StaleDataNotice` over the old rows, an
-   empty dataset is `DataTableZeroState` with the action that adds the first
+   empty dataset is `ZeroState` with the action that adds the first
    record, no match is the table's own line.
 7. A delete marks its row pending (`pendingRowIds`) until the list is read
    again; a refusal clears it.
@@ -798,26 +801,46 @@ of one card. Pick per metric; never pick a variant for variety alone.
 ### 2. Form dialog
 
 ```tsx
-<Dialog open={open} onOpenChange={onClose}>
-  <FormDialogShell title={editing ? t("Edit Customer") : t("Add Customer")} contentClassName="max-w-3xl">
-    <form onSubmit={submit} noValidate>
-      <FieldSection title={t("Basic Info")}>
-        <Field>
-          <FieldLabel htmlFor="fullName">{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
-          <Input id="fullName" aria-required="true" aria-invalid={errors.fullName ? true : undefined}
-                 aria-describedby={errors.fullName ? "fullName-error" : undefined} … />
-          {errors.fullName && <FieldError id="fullName-error">{errors.fullName}</FieldError>}
-        </Field>
-      </FieldSection>
-      <FieldSection title={t("Contact Details")}>…</FieldSection>
-      <FormDialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}><X />{t("Cancel")}</Button>
-        <Button type="submit" loading={saving}><Save />{t("Save")}</Button>
-      </FormDialogFooter>
-    </form>
-  </FormDialogShell>
-</Dialog>
+const uid = useId();
+const fields = useFieldRegistry();
+useFormFill(open, [customer], () => {
+  setErrors({});
+  setFullName(customer?.full_name ?? "");
+  // …every field, blank defaults included
+});
+
+const submit = async () => {
+  const refused = { fullName: fullName.trim() ? undefined : t("Customer name is required") };
+  setErrors(refused);
+  if (refused.fullName) return void fields.focusFirstInvalid(refused);
+  // …save, then onSaved?.(saved) and onClose()
+};
+
+<FormDialogShell open={open} onClose={onClose} fields={fields} size="3xl"
+  title={customer ? t("Edit Customer") : t("Add Customer")}>
+  <div>
+    <FieldSection title={t("Basic Info")}>
+      <Field name="fullName">
+        <FieldLabel htmlFor={`${uid}-fullName`}>{t("Full Name")} <span className="kleaf-dialog-required">*</span></FieldLabel>
+        <Input id={`${uid}-fullName`} aria-required="true" aria-invalid={errors.fullName ? true : undefined}
+               aria-describedby={errors.fullName ? `${uid}-fullName-error` : undefined} … />
+        {errors.fullName && <FieldError id={`${uid}-fullName-error`}>{errors.fullName}</FieldError>}
+      </Field>
+    </FieldSection>
+    <FieldSection title={t("Contact Details")}>…</FieldSection>
+  </div>
+  <FormDialogFooter>
+    <Button type="button" variant="outline" onClick={onClose}><XIcon />{t("Cancel")}</Button>
+    <Button type="submit" onClick={() => void submit()} loading={saving}><FloppyDiskIcon />{t("Save")}</Button>
+  </FormDialogFooter>
+</FormDialogShell>
 ```
+
+The shell owns the modal (`open`, `onClose`, which Escape and the X also
+run), never a `Dialog` around it. The body is a `div`, never a `<form>`.
+Ids come from `useId`, so a dialog opened beside its host never shares one.
+A confirmation is a `ConfirmDialog` (`DeleteConfirmDialog` for a delete),
+never a `FormDialogShell` with its own buttons.
 
 Checklist:
 
@@ -827,7 +850,7 @@ Checklist:
 2. The title is the action ("Add Customer", "Edit Customer"). No icon, no
    module, no tinted badge beside it.
 3. Fields: `Field` + `FieldLabel` + the control; two columns
-   (`grid gap-4 md:grid-cols-2`) for short fields, full width for long ones.
+   (`grid grid-cols-2 gap-4`) for short fields, full width for long ones.
    Required fields carry `kleaf-dialog-required` and `aria-required`. Help
    under a control is `FieldHint`; a switch or checkbox with its label is
    `FieldToggle`; a document's lines (a sale, a quote, an order) are the
@@ -836,18 +859,19 @@ Checklist:
    under the field, named by `aria-describedby`; clear it as the person
    types; focus the first invalid field. A value that only looks wrong gets a
    `FieldWarning` and still saves. A refused save is a destructive toast.
-5. `FormDialogFooter` is the last child of the form, a sibling after the
+5. `FormDialogFooter` is the shell's last child, a sibling after the
    sections (never inside a `space-y-*` wrapper). It is sticky and
    right-aligned: Cancel (`outline`), then the one primary button, each with
-   its icon. The shell adds the `Esc` and `↵` hints and wires the keys.
+   its icon. The primary is `type="submit"` and saves on click; Enter
+   presses it from a field, Escape runs `onClose`.
 6. A destructive action (Delete, Cancel order) is separated: at the footer's
-   leading edge with `className="mr-auto"` and `variant="ghost"` in the
-   danger colour, or in its own last section; it always confirms
+   leading edge with `className="mr-auto"` and `variant="danger"`, or in its
+   own last section; it always confirms
    (`DeleteConfirmDialog`).
 7. While saving, the primary button is `loading`; nothing else changes.
 8. A dialog that only shows a record uses `allowDismiss`; one with a form
    does not.
-9. No sizing of its own beyond a width (`contentClassName="max-w-*"`): the
+9. No sizing of its own beyond `size` (`md` to `4xl`, never a `max-w-*`): the
    shell caps the height at the viewport and the body scrolls only when the
    form is taller than that, its edge fades showing only while there is more
    to see. The scroll body keeps 12px of room on every side (inside the
@@ -865,11 +889,11 @@ Checklist:
   media={<ProfileAvatarButton … />}
   title={<span className="inline-flex flex-wrap items-center gap-2.5">{customer.full_name}<CustomerSegmentBadge … /></span>}
   description={<DetailFacts items={[{ label: t("Code"), value: customer.id }, { label: t("Type"), value: … }]} />}
-  showInitialSkeleton={isPending}
+  state={isPending ? "loading" : "ready"}
   metrics={<div className="kleaf-metric-grid">…</div>}
 >
   <section>…a chart or a related list…</section>
-  <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <section className="grid grid-cols-2 gap-4 xl:grid-cols-3">
     <Card><CardHeader><CardTitle>{t("Business details")}</CardTitle></CardHeader>
       <CardContent><FactList items={[…]} /></CardContent></Card>
   </section>
@@ -887,19 +911,19 @@ Checklist:
 3. Edit is the page's primary action in the page head. Other actions are
    outline buttons before it.
 4. `metrics`: four tiles at most, across the page.
-5. Sections follow: related lists as tables (`DataTable hidePagination` for
-   short ones) under a `PageSection` title, facts as `FactList` in a `Card`
+5. Sections follow: related lists as plain `DataTable`s (their page
+   controls appear only when the list is longer than a page) under a `PageSection` title, facts as `FactList` in a `Card`
    with a `CardTitle`, two cards across below a 1280px window and three from
    there, so a value (an email) is never cut in a 1024px window. No icon, watermark or tint per fact row.
 6. Loading is `DetailSkeleton` (the default once `breadcrumbs` is passed); a
-   missing record is `showFatalError` with a button back to the list.
+   missing record is a `ZeroState` in the content with a button back to the list.
 
 ### 4. Settings page
 
 ```tsx
 <ServicePageShell title={t("Settings")} width="narrow">
   <SettingsStack>
-    <SettingsSection title={t("Business profile")} description=… actions={<Button size="settings-action">…</Button>}>
+    <SettingsSection title={t("Business profile")} description=… actions={<Button>…</Button>}>
       <SettingsPanel>
         <SettingsRow title={t("Company Name")} description=…><Input … /></SettingsRow>
         <SettingsRow title=… stacked>…a wide control…</SettingsRow>
@@ -968,12 +992,12 @@ The rollout removed these; review rejects them.
 7. **"Loading…" text or a spinner for content.** Use the skeleton set or
    `DataTable loading`.
 8. **A hand-rolled busy button**
-   (`{busy ? <Loader2 className="animate-spin" /> : <Save />}`). Use
+   (`{busy ? <LoadingSpinner /> : <FloppyDiskIcon />}`). Use
    `Button loading`.
 9. **Icon-only buttons named only by `title`**, or not at all. Give each an
    `aria-label`; the tooltip follows (a `title` as well doubles it).
 10. **Hand-built empty states** (an icon and two paragraphs in a div). Use
-    `EmptyState` or `DataTableZeroState`.
+    `EmptyState` or `ZeroState`.
 11. **`focus-visible:outline-none` with a ring utility.** The control ends up
     with no focus indication. Remove both; the global outline applies.
 12. **`transition-all`, `duration-200`/`300`/`500` and hand-written curves.**
@@ -987,8 +1011,7 @@ The rollout removed these; review rejects them.
 16. **In-page buttons that repeat a page-head action**, and page actions
     built as a row of same-weight buttons. One primary, the rest outline,
     all in the page head.
-17. **Status drawn with palette colours.** Use `Badge` variants and
-    `ACTION_TONES`.
+17. **Status drawn with palette colours.** Use a `Tone` (`ui/tone.ts`).
 18. **A picker trigger built from an outline button**, or a list whose rows
     set their own height and padding. Use `FieldTrigger` (or
     `FIELD_TRIGGER_CLASS`) and `.kleaf-option` ("Pickers").

@@ -1,0 +1,311 @@
+import { useState, useId } from "react";
+
+import { useVehiclePicker } from "./vehicle-picker";
+import { Button } from "@/components/ui/button";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import {
+  type SidecarAction,
+} from "@/components/ui/dialog-sidecar";
+import { Field, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import {
+  FormDialogFooter,
+  FormDialogShell,
+} from "@/components/ui/form-dialog-shell";
+import { MoneyInput } from "@/components/ui/money-input";
+import {
+  Select,
+  SelectContent,
+  SelectOptions,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { t } from "@/lib/i18n";
+import {
+  maxLengths,
+  vehicleSalesListingSchema,
+} from "@/lib/validation";
+
+import {
+  saveVehicleSalesListing,
+  type VehicleAcquisitionSource,
+  type VehicleRecord,
+  type VehicleSalesListingRecord,
+  type VehicleSalesListingStatus,
+} from "./vehicles-storage";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import {
+  ACQUISITION_SOURCE,
+  LISTING_STATUS,
+} from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, numberOrUndefined } from "@/lib/formats";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { LISTING_MACHINE, LISTING_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(vehicleSalesListingSchema);
+
+interface VehicleSalesListingDialogProps {
+  open: boolean;
+  onClose: () => void;
+  listing?: VehicleSalesListingRecord;
+  vehicles: VehicleRecord[];
+  onSaved?: (listing: VehicleSalesListingRecord) => void;
+}
+
+const VehicleSalesListingDialog = ({
+  open,
+  onClose,
+  listing,
+  vehicles,
+  onSaved,
+}: VehicleSalesListingDialogProps) => {
+  const { timeZone } = useBusiness();
+  const uid = useId();
+  const form = useFormErrors<"vehicleId">();
+  const [submitting, setSubmitting] = useState(false);
+  const isEdit = Boolean(listing);
+
+  const [vehicleId, setVehicleId] = useState("");
+  const [acquisitionCost, setAcquisitionCost] = useState("");
+  const [acquisitionDate, setAcquisitionDate] = useState("");
+  const [acquisitionSource, setAcquisitionSource] = useState<
+    VehicleAcquisitionSource | ""
+  >("");
+  const [askingPrice, setAskingPrice] = useState("");
+  const [minimumPrice, setMinimumPrice] = useState("");
+  const [listingStatus, setListingStatus] =
+    useState<VehicleSalesListingStatus>("draft");
+  const [description, setDescription] = useState("");
+  const [featurePoints, setFeaturePoints] = useState("");
+  /** The listing's own tax group; "" takes the buyer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
+
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (id) => {
+      setVehicleId(id);
+      form.clear("vehicleId");
+    },
+    records: vehicles,
+    ownership: "dealer_stock",
+  });
+
+  useFormFill(open, [listing], () => {
+    form.reset();
+    if (listing) {
+      setVehicleId(listing.vehicleId ?? "");
+      setAcquisitionCost(
+        typeof listing.acquisitionCost === "number"
+          ? String(listing.acquisitionCost)
+          : "",
+      );
+      setAcquisitionDate(listing.acquisitionDate ?? "");
+      setAcquisitionSource(listing.acquisitionSource ?? "");
+      setAskingPrice(
+        typeof listing.askingPrice === "number"
+          ? String(listing.askingPrice)
+          : "",
+      );
+      setMinimumPrice(
+        typeof listing.minimumPrice === "number"
+          ? String(listing.minimumPrice)
+          : "",
+      );
+      setListingStatus(listing.listingStatus);
+      setDescription(listing.description ?? "");
+      setFeaturePoints((listing.featurePoints ?? []).join("\n"));
+      setTaxGroupId(listing.taxGroupId ?? "");
+    } else {
+      setVehicleId("");
+      setAcquisitionCost("");
+      setAcquisitionDate(businessToday(timeZone));
+      setAcquisitionSource("");
+      setAskingPrice("");
+      setMinimumPrice("");
+      setListingStatus("draft");
+      setDescription("");
+      setFeaturePoints("");
+      setTaxGroupId("");
+    }
+  });
+
+  const onSubmit = async () => {
+    const features = featurePoints
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const data = form.check(vehicleSalesListingSchema, {
+      vehicleId,
+      acquisitionCost: numberOrUndefined(acquisitionCost),
+      acquisitionDate: acquisitionDate || undefined,
+      acquisitionSource: acquisitionSource || undefined,
+      askingPrice: numberOrUndefined(askingPrice),
+      minimumPrice: numberOrUndefined(minimumPrice),
+      listingStatus,
+      description: description.trim() || undefined,
+      featurePoints: features.length > 0 ? features : undefined,
+      taxGroupId: taxGroupId || null,
+    });
+    if (!data) return;
+    setSubmitting(true);
+    try {
+      const saved = await saveVehicleSalesListing(
+        data,
+        listing,
+      );
+      toast({
+        title: t("Changes saved"),
+        description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("listings")],
+      });
+      onSaved?.(saved);
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sidecarActions: SidecarAction[] = [vehicle.quickAdd];
+
+  return (
+    <FormDialogShell showsMoney fields={form.fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Listing") : t("Add Listing")}>
+      <div>
+        <FieldSection title={t("Listing")}>
+          <div className="grid gap-4 grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <EntityPicker
+              {...vehicle.picker}
+              id={`${uid}-listing-vehicle`}
+              name="vehicleId"
+              label={t("Vehicle")}
+              required
+              error={form.errors.vehicleId}
+              disabled={isEdit}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-status`}>{t("Status")}</FieldLabel>
+              <Select value={listingStatus} onValueChange={(value) => setListingStatus(value as VehicleSalesListingStatus)}>
+                <SelectTrigger id={`${uid}-listing-status`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* Selling is its own action, Mark sold. */}
+                  <SelectOptions
+                    options={LISTING_STATUS.options(
+                      statusesOutOfReach(LISTING_MACHINE, LISTING_STATUSES.values, listing?.listingStatus ?? null),
+                    )}
+                  />
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+        </FieldSection>
+
+        <FieldSection title={t("Pricing")}>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-asking-price`}>{t("Asking Price")}</FieldLabel>
+              <MoneyInput
+                id={`${uid}-listing-asking-price`}
+                value={askingPrice}
+                onChange={(event) => setAskingPrice(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-minimum-price`}>{t("Minimum Price")}</FieldLabel>
+              <MoneyInput
+                id={`${uid}-listing-minimum-price`}
+                value={minimumPrice}
+                onChange={(event) => setMinimumPrice(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-tax-group`}>{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect id={`${uid}-listing-tax-group`} value={taxGroupId} onChange={setTaxGroupId} inheritLabel={t("Automatic")} />
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Description")}>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-listing-description`} className="sr-only">
+              {t("Description")}
+            </FieldLabel>
+            <Textarea
+              id={`${uid}-listing-description`}
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={MAX.description}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-listing-features`}>{t("Features (one per line)")}</FieldLabel>
+            <Textarea
+              id={`${uid}-listing-features`}
+              rows={3}
+              value={featurePoints}
+              onChange={(event) => setFeaturePoints(event.target.value)}
+              placeholder={`Bluetooth\n${t("Reverse camera")}\n${t("Lane assist")}`}
+            />
+          </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Acquisition")}>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-cost`}>{t("Acquisition Cost")}</FieldLabel>
+              <MoneyInput
+                id={`${uid}-listing-acquisition-cost`}
+                value={acquisitionCost}
+                onChange={(event) => setAcquisitionCost(event.target.value)}
+              />
+            </Field>
+            <DatePickerField
+              label={t("Acquisition Date")}
+              value={acquisitionDate}
+              onChange={setAcquisitionDate}
+              placeholder={t("Pick a date")}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-listing-acquisition-source`}>{t("Acquisition Source")}</FieldLabel>
+              <Select
+                none={t("None")}
+                value={acquisitionSource}
+                onValueChange={(value) => setAcquisitionSource(value as VehicleAcquisitionSource | "")}
+              >
+                <SelectTrigger id={`${uid}-listing-acquisition-source`}>
+                  <SelectValue placeholder={t("None")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={ACQUISITION_SOURCE.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Listing") : t("Add Listing")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+};
+
+export default VehicleSalesListingDialog;

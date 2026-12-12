@@ -1,21 +1,13 @@
-// The main process's dialogs, notification and replies in the interface
-// language the window reports (korvinDesktop.setLanguage), from the window's
-// own translation files. Menu labels stay English for now.
+// The main process's dialogs, menu, notifications and replies, in the
+// interface language the window reports (kleafDesktop.setLanguage), through
+// the same core and keys as the window. The bundle carries only the keys the
+// main process (and the replies of the service it starts) can show:
+// desktop/build.mjs cuts the table down.
 import { translationTable } from "../src/lib/translations";
+import { translate, type Language, type TranslationParams } from "../src/shared/i18n-core";
 
-type Language = keyof typeof translationTable;
+export { pickLanguage } from "../src/shared/i18n-core";
 
-const isShipped = (language: string): language is Language => Object.hasOwn(translationTable, language);
-
-/** The first shipped language among `candidates` (language tags such as "de-AT"), else English. */
-export function pickLanguage(candidates: (string | null | undefined)[]): Language {
-  for (const tag of candidates) {
-    const language = tag?.split("-")[0].toLowerCase();
-    if (language && isShipped(language)) return language;
-  }
-  return "en";
-}
-
-/** `key`'s text in `language`; the English key itself where there is none. */
-export const translate = (language: string, key: string): string =>
-  (isShipped(language) ? (translationTable[language] as Record<string, string>)[key] : undefined) || key;
+/** `key`'s text in `language` with its `{{name}}` slots filled; the English key itself where there is none. */
+export const message = (language: Language, key: string, params?: TranslationParams): string =>
+  translate(translationTable, language, key, params);

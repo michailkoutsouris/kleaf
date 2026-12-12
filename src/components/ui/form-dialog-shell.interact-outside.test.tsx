@@ -1,83 +1,65 @@
-import * as React from "react";
-import { render, screen, fireEvent } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// Spy on restoreDialogFocus at the module boundary: jsdom neither moves
-// focus on mousedown nor reproduces Radix's browser focus choreography, so
-// asserting on document.activeElement here would test jsdom, not the guard.
-// What matters is the ROUTING: a pointerdown inside a portalled popper must
-// NOT trigger the focus restore; a genuine outside pointerdown must.
-const restoreDialogFocusSpy = vi.fn();
-vi.mock("@/components/ui/dialog", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("@/components/ui/dialog")>();
-  return {
-    ...original,
-    restoreDialogFocus: (...args: Parameters<typeof original.restoreDialogFocus>) =>
-      restoreDialogFocusSpy(...args),
-  };
-});
-
-import { Dialog } from "@/components/ui/dialog";
 import { FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-/** Radix attaches its outside-pointerdown listener a macrotask after mount. */
-const afterRadixListeners = () =>
-  new Promise((resolve) => setTimeout(resolve, 0));
+/** Radix arms its outside-pointerdown listener on a timer after mount (so the opening press doesn't close it): run it. */
+const armOutsideListener = () => act(() => vi.runOnlyPendingTimers());
 
-describe("FormDialogShell outside interactions vs portalled poppers", () => {
-  beforeEach(() => {
-    restoreDialogFocusSpy.mockReset();
-  });
+const outsideButton = () => {
+  const outside = document.createElement("button");
+  outside.textContent = "outside";
+  document.body.appendChild(outside);
+  return outside;
+};
 
-  it("does not steal focus from a portalled popper (date-picker calendar)", async () => {
-    // Regression: clicking a calendar day inside a dialog's date picker did
-    // nothing — the popper is portalled to <body>, so the dialog treated the
-    // pointerdown as "outside", yanked focus back to the pane, the popover
-    // dismissed on focus-outside, and the day's click never landed. Keyboard
-    // selection (no pointerdown) worked, which was the tell.
+describe("FormDialogShell outside interactions", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("keeps a form open on an outside click", () => {
+    const onClose = vi.fn();
     render(
-      <Dialog open onOpenChange={() => {}}>
-        <FormDialogShell title="Test dialog">
-          <input aria-label="name" />
-        </FormDialogShell>
-      </Dialog>,
+      <FormDialogShell open onClose={onClose} title="Test dialog">
+        <input aria-label="name" />
+      </FormDialogShell>,
     );
-    await afterRadixListeners();
-
-    // Simulate the portalled calendar: Radix mounts every popper inside
-    // [data-radix-popper-content-wrapper] at document.body.
-    const wrapper = document.createElement("div");
-    wrapper.setAttribute("data-radix-popper-content-wrapper", "");
-    const day = document.createElement("button");
-    day.textContent = "10";
-    wrapper.appendChild(day);
-    document.body.appendChild(wrapper);
-
-    fireEvent.pointerDown(day);
-
-    expect(restoreDialogFocusSpy).not.toHaveBeenCalled();
-    // …and the dialog stayed open (the input is still there).
+    armOutsideListener();
+    fireEvent.pointerDown(outsideButton());
+    expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByLabelText("name")).toBeInTheDocument();
   });
 
-  it("still restores focus for a genuine outside pointerdown", async () => {
+  it("closes a dismissable dialog on an outside click", () => {
+    const onClose = vi.fn();
     render(
-      <Dialog open onOpenChange={() => {}}>
-        <FormDialogShell title="Test dialog">
-          <input aria-label="name" />
-        </FormDialogShell>
-      </Dialog>,
+      <FormDialogShell open onClose={onClose} title="Test dialog" allowDismiss>
+        <p>Read only</p>
+      </FormDialogShell>,
     );
-    await afterRadixListeners();
+    armOutsideListener();
+    fireEvent.pointerDown(outsideButton());
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
-    const outside = document.createElement("button");
-    outside.textContent = "outside";
-    document.body.appendChild(outside);
-
-    fireEvent.pointerDown(outside);
-
-    expect(restoreDialogFocusSpy).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText("name")).toBeInTheDocument();
+  it("treats a portalled popper of the dialog (a calendar) as inside", () => {
+    // A picker's calendar is portalled to <body>, outside the dialog's DOM but
+    // inside its React tree: a pointerdown on a day must not close the dialog.
+    const onClose = vi.fn();
+    render(
+      <FormDialogShell open onClose={onClose} title="Test dialog" allowDismiss>
+        <p>Read only</p>
+        <Popover open>
+          <PopoverTrigger>Pick a day</PopoverTrigger>
+          <PopoverContent>
+            <button type="button">10</button>
+          </PopoverContent>
+        </Popover>
+      </FormDialogShell>,
+    );
+    armOutsideListener();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "10" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

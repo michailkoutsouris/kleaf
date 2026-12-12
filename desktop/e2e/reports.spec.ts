@@ -1,5 +1,5 @@
-// The report builder in the desktop window, on the business file (ticket
-// "Report builder on SQLite"): a report over seeded records renders its chart,
+// The report builder in the desktop window, on the business file: a report
+// over seeded records renders its chart,
 // is saved, and exports as PDF and CSV through a native save dialog, written
 // only where the business owner chooses.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, rpc, workspace } from "./app";
+import { answerSaveDialog, createBusinessFile, goTo, launch, mutate, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -25,7 +25,7 @@ test.afterEach(async () => {
 
 test("a report over seeded records renders its chart, is saved and exports as PDF and CSV where the owner chooses", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Reports Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Reports Test.kleaf"));
   const failures: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/api/") && response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
@@ -33,7 +33,7 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });
   const supplier = await mutate(page, "inventory.upsertInventorySupplier", { name: "Utility Co" });
   const expense = (orderDate: string, subtotal: number, notes: string) =>
-    mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, items: [], subtotal, orderDate, notes });
+    mutate(page, "purchaseOrders.upsertPurchaseOrder", { supplierId: supplier.id, kind: "expense", subtotal, orderDate, notes });
   await expense("2026-05-04", 120.4, "Electricity, May");
   await expense("2026-06-03", 80, "Electricity, June");
   const downloads = join(space.dir, "downloads");
@@ -43,7 +43,7 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   await goTo(page, "/operations/reports");
   await expect(page.getByText("Sum · Order total · Month")).toBeVisible();
   await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
-  await page.getByRole("tab", { name: "Table" }).click();
+  await page.getByRole("radio", { name: "Table" }).click();
   await expect(page.getByRole("row").filter({ hasText: "2026-05" })).toContainText(/120[.,]40/);
   await expect(page.getByRole("row").filter({ hasText: "2026-06" })).toContainText(/80[.,]00/);
 
@@ -57,12 +57,13 @@ test("a report over seeded records renders its chart, is saved and exports as PD
   const chosen = join(space.dir, "chosen");
   await mkdir(chosen);
   const exportAs = async (format: "PDF document" | "CSV spreadsheet", file: string | undefined) => {
-    await answerSaveDialog(app!, file);
+    const answered = await answerSaveDialog(app!, file);
     await page.getByRole("button", { name: "Export" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Export reports" });
     await dialog.getByText(format).click();
     await dialog.getByRole("button", { name: "Export" }).click();
     await expect(dialog).toBeHidden();
+    await expect.poll(answered).toBe(1);
   };
 
   await exportAs("PDF document", join(chosen, "spend.pdf"));
@@ -77,7 +78,6 @@ test("a report over seeded records renders its chart, is saved and exports as PD
 
   // Cancelling the dialog writes nothing anywhere.
   await exportAs("CSV spreadsheet", undefined);
-  await page.waitForTimeout(1_000);
   expect(readdirSync(chosen).sort()).toEqual(["spend.csv", "spend.pdf"]);
   expect(existsSync(downloads) ? readdirSync(downloads) : []).toEqual([]);
   expect(failures).toEqual([]);

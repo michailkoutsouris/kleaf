@@ -1,5 +1,5 @@
 // Locations, settings and the business profile in the desktop window, on the
-// business file (ticket "Locations and business profile on SQLite").
+// business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -36,7 +36,7 @@ async function addLocation(page: Page, name: string, type?: string) {
 test("the owner adds, edits and deletes locations and changes the default", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Locations Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Locations Test.kleaf"));
   await goTo(page, "/operations/locations");
   await expect(page.getByText("No locations yet").first()).toBeVisible();
 
@@ -70,7 +70,7 @@ test("the owner adds, edits and deletes locations and changes the default", asyn
 test("the location picker pre-selects the default and quick-adds a new location", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Picker Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Picker Test.kleaf"));
   await goTo(page, "/operations/locations");
   await addLocation(page, "Central Warehouse");
   await addLocation(page, "Downtown Store", "Store");
@@ -80,7 +80,7 @@ test("the location picker pre-selects the default and quick-adds a new location"
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
 
-  // The vehicle dialog carries the shared picker; vehicles are not on the business file yet.
+  // The vehicle dialog carries the shared picker.
   await goTo(page, "/operations/vehicles");
   await page.getByRole("button", { name: "Add Vehicle" }).first().click();
   const picker = page.getByRole("combobox", { name: /^Location/ });
@@ -97,11 +97,11 @@ test("the location picker pre-selects the default and quick-adds a new location"
 test("with the business profile left empty, every page on the business file works", async () => {
   let page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Empty Profile.korvin"));
-  // A page whose module is not on the business file yet gets 501; anything else failing is a fault.
+  await createBusinessFile(app, page, join(space.dir, "Empty Profile.kleaf"));
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -115,6 +115,7 @@ test("with the business profile left empty, every page on the business file work
   ]) {
     await goTo(page, path);
     await expect(page.getByRole("heading", { name: heading, exact: true }).first()).toBeVisible();
+    // The page's reads must finish before the next page, or a failing one is never seen.
     await page.waitForLoadState("networkidle");
   }
   await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("");
@@ -124,7 +125,7 @@ test("with the business profile left empty, every page on the business file work
 test("settings and the business profile survive lock and restart", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Settings Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Settings Test.kleaf"));
   await goTo(page, "/settings/organization");
 
   await page.getByRole("textbox", { name: "Company Name" }).fill("Example Workshop Ltd");

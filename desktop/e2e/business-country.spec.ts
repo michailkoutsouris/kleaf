@@ -1,7 +1,7 @@
 // Setup's business country in the desktop window (spec stories 7-9): first
 // run with a country preset and with Other both reach the app, and Settings
 // then show the chosen business country, currency and whether catalog prices
-// include tax. With KORVIN_APP set this
+// include tax. With KLEAF_APP set this
 // runs on the packaged test build (Seam 3).
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
@@ -87,7 +87,7 @@ test("a setup step is one move on one stage: the backdrop stays, the old content
 
 test("unlocking opens onto the app as one scene, and the gate is gone when it ends", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Scene.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Scene.kleaf"));
   await clickMenu(app, "lock");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await unlock(page);
@@ -98,14 +98,14 @@ test("unlocking opens onto the app as one scene, and the gate is gone when it en
   await expect(page.locator("[data-topbar]")).toBeAttached();
   await expect(gate).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-gate-reveal");
-  await expect(page).toHaveURL(/^app:\/\/korvin\//);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\//);
 });
 
 test("first run in Greece completes in the computer's time zone, and Settings show Greece and the euro in any language", async () => {
   // The computer's zone, not Greece's: the preset only fills settings.
   ({ app, page } = await launch(space.userData, { TZ: "America/Toronto" }));
-  await createBusinessFile(app, page, join(space.dir, "Greek Shop.korvin"));
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await createBusinessFile(app, page, join(space.dir, "Greek Shop.kleaf"));
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
   await settingsShow("Greece", "EUR", true);
   expect(await rpc(page, "settings.getSettings")).toMatchObject({
@@ -132,8 +132,8 @@ test("first run in Greece completes in the computer's time zone, and Settings sh
 test("first run with Other completes with the currency the owner picked, kept across a lock", async () => {
   ({ app, page } = await launch(space.userData));
   await expectCenteredGate();
-  await createBusinessFile(app, page, join(space.dir, "Elsewhere.korvin"), undefined, { country: "Other", currency: "CHF" });
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await createBusinessFile(app, page, join(space.dir, "Elsewhere.kleaf"), undefined, { country: "Other", currency: "CHF" });
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
   await settingsShow("Other", "CHF", false);
   expect(await rpc(page, "settings.getSettings")).toMatchObject({

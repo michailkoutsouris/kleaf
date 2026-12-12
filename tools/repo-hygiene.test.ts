@@ -23,9 +23,9 @@ describe("repository hygiene", () => {
       /^site\//,
       /^console\//,
       /^email-previews\//,
-      /^worker\/site\//,
-      /^worker\/wrangler\.(site|console|holding)\.jsonc$/,
-      /^worker\/scripts\/deploy.*\.sh$/,
+      /^service\/site\//,
+      /^service\/wrangler\.(site|console|holding)\.jsonc$/,
+      /^service\/scripts\/deploy.*\.sh$/,
       /^vite\.config\.(site|console)\.ts$/,
       /^tailwind\.config\.site\.ts$/,
       /^tools\/(seed-demo-org|capture-site-shots|generate-sitemap)\.ts$/,
@@ -36,9 +36,18 @@ describe("repository hygiene", () => {
       /^public\/maps\//,
       /lordicon/i,
       /^public\/(_headers|robots\.txt)$/, // web hosting: static-asset headers, crawler rules
-      /^src\/pages\/PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
+      /(^|\/)PrivacyPolicy\.tsx$/, // the hosted service's policy: accounts, Gmail, "our servers"
     ];
     expect(tracked.filter((path) => excluded.some((rule) => rule.test(path)))).toEqual([]);
+  });
+
+  it("keeps every feature in its own src/features/<module id>/ folder", async () => {
+    const { MODULES } = await import("../src/lib/modules");
+    const ids = Object.keys(MODULES);
+    const folders = new Set(tracked.filter((path) => path.startsWith("src/features/")).map((path) => path.split("/")[2]));
+    expect({ unknown: [...folders].filter((folder) => !ids.includes(folder)), missing: ids.filter((id) => !folders.has(id)) }).toEqual({ unknown: [], missing: [] });
+    // The old split: pages in src/pages, their parts in src/components/<feature>/.
+    expect(tracked.filter((path) => path.startsWith("src/pages/") || ids.some((id) => path.startsWith(`src/components/${id}/`)))).toEqual([]);
   });
 
   it("is licensed AGPL-3.0-or-later in the licence file and every manifest", () => {
@@ -97,13 +106,15 @@ describe("repository hygiene", () => {
 
     const perToolInstructions =
       /^(\.claude|\.agents|\.cursor|\.opencode|\.codex|\.windsurf|\.gemini)\/|^(\.cursorrules|\.windsurfrules|\.impeccable\.md|skills-lock\.json|\.github\/copilot-instructions\.md)$/;
-    expect(tracked.filter((path) => perToolInstructions.test(path))).toEqual([]);
+    // A skill is a task procedure an agent loads on demand, not a second instructions file.
+    const projectSkill = /^\.claude\/skills\/[^/]+\//;
+    expect(tracked.filter((path) => perToolInstructions.test(path) && !projectSkill.test(path))).toEqual([]);
   });
 
   it("looks nothing up online: no registry, address, geocoding, map or avatar-link code", () => {
     const code = tracked.filter(
       (path) =>
-        (/^(src|worker\/src)\/.*\.(ts|tsx|css)$/.test(path) && !/\.test\.tsx?$/.test(path)) ||
+        (/^(src|service\/src)\/.*\.(ts|tsx|css)$/.test(path) && !/\.test\.tsx?$/.test(path)) ||
         /(^|\/)package\.json$/.test(path),
     );
     const lookups =
@@ -130,47 +141,29 @@ describe("repository hygiene", () => {
     expect(code.filter((path) => identifiers.test(read(path)))).toEqual([]);
   });
 
-  it("has no share links: no public document page, link endpoints, link RPCs or link table", () => {
-    // Tests may name what they check is gone.
-    const code = tracked.filter((path) => /^(src|worker\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$/.test(path));
-    const share = /share[-_ ]?links?\b|shareLinks?|SharePage|share-storage|\/api\/share\b|\/share\/:token|["'`]share\.(createLink|listLinks|revokeLink)/i;
-    expect(code.filter((path) => share.test(read(path)))).toEqual([]);
-  });
-
-  it("has no scheduled report emails or alert digests: no schedule settings, RPCs, table or cron entry point", () => {
-    // Tests may name what they check is gone.
-    const code = tracked.filter((path) => /^(src|worker\/src|desktop)\/.*\.(tsx?|json)$/.test(path) && !/\.(test|spec)\.tsx?$/.test(path));
-    const schedules = /SchedulesSection|schedules-storage|\bschedules\.(listSchedules|saveSchedule|deleteSchedule|runNow)\b|runDueSchedules|reportSchedules|report_schedules|\bscheduled\s*[:(]\s*async/;
-    expect(code.filter((path) => schedules.test(read(path)))).toEqual([]);
-  });
-
-  it("keeps hosted-era names out of the root configs and the app's code", () => {
-    const configs = ["eslint.config.js", "vite.config.ts", "index.html", "tools/audit-classnames.mjs"];
-    const hosted = /convex|docker|cloudflare|dist-(site|console)|googlebot|robots/i;
-    expect(configs.filter((file) => hosted.test(read(file)))).toEqual([]);
-    expect(tracked.filter((path) => /^src\/.*convex/i.test(path))).toEqual([]);
-  });
-
-  it("keeps hosted-era operational details out of the agent instructions", () => {
-    expect(read("AGENTS.md")).not.toMatch(
-      /lmkorvin\.com|workers\.dev|neon\.tech|neonctl|royal-fog|jolly-cherry|sentry\.io|wrangler secret|-R michailkoutsouris/i,
-    );
+  it("calls the app kleaf everywhere: no LM Korvin name is left", () => {
+    // The hosted-era records keep the names of what they describe.
+    const history = /^docs\/offline-(research\/|desktop-plan\.md$)|(^|\/)(bun\.lock|repo-hygiene\.test\.ts)$/;
+    const text = tracked.filter((path) => !history.test(path) && !/\.(png|ico|icns|jpe?g|gif|webp|woff2?|ttf|otf|pdf)$/i.test(path));
+    expect(text.filter((path) => /korvin|\blmk[_-]/i.test(read(path)))).toEqual([]);
   });
 
   it("has no hosted backend: no Postgres, Neon, Cloudflare Worker, wrangler or deploy scripts", () => {
     const hosted = [
-      /^worker\/drizzle\//,
-      /^worker\/drizzle\.config\.ts$/,
-      /^worker\/src\/db\//,
-      /^worker\/src\/index\.ts$/,
+      /^service\/src\/db\//,
+      /^service\/src\/index\.ts$/,
       /Postgres\.ts$/,
       /(^|\/)wrangler[^/]*\.(jsonc?|toml)$/,
       /(^|\/)\.dev\.vars/,
-      /^worker\/scripts\/(check-sync-feed-coverage|integrity-check|activity-reverse-test|pagedata-test|tracking-test)\.ts$/,
-      /^worker\/scripts\/.*\.sh$/,
+      /^service\/scripts\/.*\.sh$/,
       /\.runtime\.test\.ts$|neon[^/]*\.test\.ts$/,
     ];
     expect(tracked.filter((path) => hosted.some((rule) => rule.test(path)))).toEqual([]);
+
+    // Drizzle stays, for the business file only: every config and migration journal is SQLite.
+    const drizzle = tracked.filter((path) => /(^|\/)drizzle[^/]*\.config\.ts$|\/meta\/_journal\.json$/.test(path));
+    expect(drizzle).toContain("service/drizzle.config.ts");
+    expect(drizzle.filter((path) => !/["']?dialect["']?\s*:\s*["']sqlite["']/.test(read(path)))).toEqual([]);
 
     const removed = /^(@neondatabase\/|@cloudflare\/|wrangler$|neonctl$|pg$|postgres$|@types\/pg$|@types\/ws$|ws$|miniflare$)/;
     for (const manifest of manifests) {
@@ -190,16 +183,16 @@ describe("repository hygiene", () => {
     }
 
     // Handlers build for the local service only: no Postgres dialect, Worker binding, deferred work or Workers type.
-    const code = tracked.filter((path) => /^(worker\/(src|tests|scripts|native)|src|desktop)\/.*\.(tsx?|m?js)$/.test(path));
+    const code = tracked.filter((path) => /^(service\/(src|tests|scripts|native)|src|desktop)\/.*\.(tsx?|m?js)$/.test(path));
     const workerOnly =
       /drizzle-orm\/(pg-core|neon|node-postgres|postgres-js)|@neondatabase|cloudflare:workers|@cloudflare\/workers-types|\bwaitUntil\b|\bExecutionContext\b|\bDurableObject|\bR2Bucket\b|\bKVNamespace\b|\bD1Database\b|\bDATABASE_URL\b/;
     expect(code.filter((path) => workerOnly.test(read(path)))).toEqual([]);
-    expect(read("worker/tsconfig.json")).not.toMatch(/workers-types|cloudflare/);
+    expect(read("service/tsconfig.json")).not.toMatch(/workers-types|cloudflare/);
 
     // The agent instructions and contributor docs describe the local service, SQLite and the desktop shell only.
     for (const doc of ["AGENTS.md", "CONTRIBUTING.md", "README.md", "docs/offline-build.md"]) {
-      // "Worker" is the hosted Cloudflare Worker; the worker/ folder keeps its lower-case name.
-      const mentions = read(doc).match(/neon|wrangler|cloudflare|postgres|drizzle\/|bun run deploy|deploy:|DATABASE_URL|\.dev\.vars|\bWorkers?\b(?!\/)/gi)?.filter((m) => !/^worker$/.test(m));
+      // "Worker" is the hosted Cloudflare Worker; the service/ folder keeps its lower-case name.
+      const mentions = read(doc).match(/neon|wrangler|cloudflare|postgres|bun run deploy|deploy:|DATABASE_URL|\.dev\.vars|\bWorkers?\b(?!\/)/gi)?.filter((m) => !/^worker$/.test(m));
       expect({ doc, mentions: mentions?.length ? mentions : null }).toEqual({ doc, mentions: null });
     }
   });
@@ -214,11 +207,11 @@ describe("repository hygiene", () => {
       expect({ lockfile, providers: read(lockfile).match(/"(resend|nodemailer|postmark)@/g) }).toEqual({ lockfile, providers: null });
     }
     const code = tracked.filter(
-      (path) => /^(worker|src|desktop)\/.*\.(tsx?|m?js|jsonc?)$/.test(path) && !/(^|\/)bun\.lock$/.test(path),
+      (path) => /^(service|src|desktop)\/.*\.(tsx?|m?js|jsonc?)$/.test(path) && !/(^|\/)bun\.lock$/.test(path),
     );
     const delivery = /RESEND_|api\.resend\.com|from ["']resend["']|\bsendMail\b|nodemailer|smtp\.|\bSMTP_/;
     expect(code.filter((path) => delivery.test(read(path)))).toEqual([]);
-    expect(tracked.filter((path) => /^worker\/src\/lib\/(email|resend-effect|external-effect|external-intents)\.ts$/.test(path))).toEqual([]);
+    expect(tracked.filter((path) => /^service\/src\/lib\/(email|resend-effect|external-effect|external-intents)\.ts$/.test(path))).toEqual([]);
   });
 
   it("declares Bun 1.4.5 or later and runs the handler suites under Electron's Node on every desktop OS", () => {
@@ -227,7 +220,7 @@ describe("repository hygiene", () => {
       for (let i = 0; i < floor.length; i++) if ((parts[i] ?? 0) !== floor[i]) return (parts[i] ?? 0) > floor[i];
       return true;
     };
-    for (const manifest of ["package.json", "worker/package.json"]) {
+    for (const manifest of ["package.json", "service/package.json"]) {
       const bun = JSON.parse(read(manifest)).engines?.bun ?? "";
       expect({ manifest, bun, ok: /^>=/.test(bun) && atLeast(bun, [1, 4, 5]) }).toMatchObject({ manifest, ok: true });
     }

@@ -1,0 +1,122 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import InvoiceDraftDialog from "./InvoiceDraftDialog";
+import { holdToConfirm } from "@/test/hold-to-confirm";
+import { RpcError } from "@/lib/rpc-client";
+import { documentWording } from "@/shared/document-wording";
+import type { InvoiceRecord } from "./invoices-storage";
+
+const toastMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastMock(...args) }));
+
+const ENGLISH = documentWording("en");
+
+// The invoice the service answers with once it is issued.
+const document = {
+  id: "INV-AAAABBBB",
+  publicId: "INV-AAAABBBB",
+  documentNumber: "INV-00001",
+  sourceType: "customer_sale",
+  documentKind: "invoice",
+  status: "issued",
+  language: "en",
+  issueDate: "2026-11-25",
+  currency: "EUR",
+  paymentMethod: "card",
+  issuerSnapshot: { name: "Example Workshop Ltd" },
+  customerSnapshot: { name: "Example Customer Ltd" },
+  lineItems: [
+    { id: "SLI-AAAABBBB", description: "Service", quantity: 1, unitPrice: 124, discountAmount: 0, vatRate: 24, netAmount: 100, vatAmount: 24, grossAmount: 124 },
+  ],
+  totals: { netAmount: 100, vatAmount: 24, discountAmount: 0, grossAmount: 124, payableAmount: 124, currency: "EUR" },
+  labels: { title: "Invoice", ...ENGLISH.labels, paymentMethods: ENGLISH.paymentMethods },
+  sourceMetadata: [],
+  createdAt: 1_764_028_800_000,
+} as unknown as InvoiceRecord;
+
+function open(props: Partial<Parameters<typeof InvoiceDraftDialog>[0]> = {}) {
+  const onConfirm = vi.fn().mockResolvedValue(document);
+  render(
+    <MemoryRouter>
+      <InvoiceDraftDialog open onClose={() => {}} title="Send for invoicing" onConfirm={onConfirm} {...props} />
+    </MemoryRouter>,
+  );
+  return onConfirm;
+}
+
+describe("the invoicing dialog", () => {
+  it("pre-selects the document the customer's type calls for, and the owner can switch it before issuing", async () => {
+    const user = userEvent.setup();
+    const onConfirm = open({ documentKind: "receipt" });
+
+    expect(screen.getByRole("combobox", { name: "Document" })).toHaveTextContent("Receipt");
+    // No other control's name contains "Document", so the select is found by its name alone.
+    expect(screen.getAllByRole("combobox", { name: /Document/ })).toHaveLength(1);
+    expect(screen.getByRole("combobox", { name: "Invoice language" })).toBeInTheDocument();
+    await user.click(screen.getByRole("combobox", { name: "Document" }));
+    await user.click(await screen.findByRole("option", { name: "Invoice" }));
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: false }));
+  });
+
+  it("saves a draft", async () => {
+    const user = userEvent.setup();
+    const onConfirm = open({ documentKind: "invoice" });
+
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ kind: "invoice", draft: true }));
+  });
+
+  it("dates the document on the source's day (a sale, a return) when given one", async () => {
+    const user = userEvent.setup();
+    const onConfirm = open({ issueDate: "2026-11-30" });
+
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ issueDate: "2026-11-30" }));
+  });
+
+  it("names the business profile details issuing still needs, and leads to the business profile", async () => {
+    const onConfirm = open({ documentKind: "invoice" });
+    onConfirm.mockRejectedValue(
+      new RpcError({ status: 409, code: "BUSINESS_PROFILE_INCOMPLETE", message: "Fill in…", details: { missing: ["taxId", "postalCode"] } }),
+    );
+
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: "destructive",
+        description: "Fill in your business profile to issue documents: Tax ID, Postal code. You can save this one as a draft meanwhile.",
+        actions: [{ label: "Business profile", to: "/settings/organization", link: { to: "businessProfile" } }],
+      }),
+    );
+  });
+
+  it("asks for a payment method when the source records none, starting from the one given", async () => {
+    const onConfirm = open({ paymentMethod: "card" });
+
+    expect(screen.getByRole("combobox", { name: "Payment method" })).toHaveTextContent("Card");
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "card", draft: false }));
+    // The issued invoice shows, ready to open.
+    expect(await screen.findByRole("article", { name: /INV-00001/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "View invoice" })).toBeInTheDocument();
+  });
+
+  it("does nothing more when the source's own answers stop it", async () => {
+    const onConfirm = open();
+    onConfirm.mockResolvedValue(null);
+
+    await holdToConfirm(screen.getByRole("button", { name: "Hold to issue" }));
+
+    expect(toastMock).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Invoice created" }));
+    expect(screen.queryByRole("button", { name: "View invoice" })).not.toBeInTheDocument();
+  });
+});

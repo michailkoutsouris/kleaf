@@ -5,42 +5,33 @@
 // rewraps only one slot of the key envelope, so each takes effect at once.
 // On Linux with a real desktop keyring, "Remember on this computer" adds or
 // removes the keyring slot.
-import { useEffect, useState } from "react";
-
-import { SettingsButtonContent } from "@/components/settings/SettingsButtonContent";
+import { desktopOnly } from "@/components/desktop/desktop-only";
+import { useEffect, useState, useId } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Check, Eye, Key, KeyRound, X } from "@/components/ui/phosphor-icons";
+import { CheckIcon, EyeIcon, KeyIcon, XIcon, WarningIcon } from "@/components/ui/phosphor-icons";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
-import {
-  desktop,
-  desktopErrorText,
-  MIN_PASSPHRASE_LENGTH,
-  succeeded,
-  type KeyringSettings,
-  type KorvinDesktop,
-} from "@/lib/desktop";
+import { toast } from "@/lib/toast";
+import { errorText, errorToast } from "@/lib/errors";
+import { succeeded, type KeyringSettings, type KleafDesktop } from "@/shared/desktop-contract";
+import { passphraseProblems } from "@/lib/passphrase";
 import { t } from "@/lib/i18n";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PassphraseField, SecretText, UnlockSecretField } from "@/components/ui/secret-text";
+import { useSave } from "@/hooks/use-save";
 
 type DialogName = "passphrase" | "recovery" | "reveal" | "remember";
-type DialogProps = { api: KorvinDesktop; onClose: () => void };
+type DialogProps = { api: KleafDesktop; onClose: () => void };
 
 /** Outside the desktop app (the dev web build) there is no business file to protect. */
-export function BusinessFileSecurity() {
-  return desktop ? <BusinessFileSecuritySection api={desktop} /> : null;
-}
+export const BusinessFileSecurity = desktopOnly(BusinessFileSecuritySection);
 
 /** The danger section: Settings mounts it last on the page. */
-export function BusinessFileKeys() {
-  return desktop ? <BusinessFileKeysSection api={desktop} /> : null;
-}
+export const BusinessFileKeys = desktopOnly(BusinessFileKeysSection);
 
 // A danger action (a new recovery key, the database key) reads in the danger colour.
 function SectionAction({
@@ -56,18 +47,17 @@ function SectionAction({
 }) {
   return (
     <Button
-      variant="outline"
-      size="settings-action"
-      className={danger ? "kleaf-dialog-danger-action" : undefined}
+      variant={danger ? "danger" : "outline"}
+      className="w-60 shrink-0"
       onClick={onClick}
     >
-      <SettingsButtonContent icon={icon} label={label} showLabelOnMobile />
+      {icon}
+      {label}
     </Button>
   );
 }
 
-export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
-  const { toast } = useToast();
+export function BusinessFileSecuritySection({ api }: { api: KleafDesktop }) {
   const [open, setOpen] = useState<DialogName | null>(null);
   const [keyring, setKeyring] = useState<KeyringSettings | null>(null);
   const onClose = () => setOpen(null);
@@ -76,14 +66,9 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
     void api.keyringSettings().then((reply) => succeeded(reply) && setKeyring(reply.body));
   }, [api]);
 
+  const { save } = useSave();
   const forget = async () => {
-    const reply = await api.forgetOnThisComputer();
-    if (reply.status === 200) {
-      setKeyring({ offered: true, on: false });
-      toast({ title: t("Changes saved") });
-    } else {
-      toast({ title: t("Couldn't save changes"), description: desktopErrorText(reply.body), variant: "destructive" });
-    }
+    if (await save(() => api.forgetOnThisComputer())) setKeyring({ offered: true, on: false });
   };
 
   return (
@@ -99,7 +84,7 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
           )}
         >
           <SectionAction
-            icon={<Key className="h-4 w-4" />}
+            icon={<KeyIcon />}
             label={t("Change passphrase")}
             onClick={() => setOpen("passphrase")}
           />
@@ -121,18 +106,16 @@ export function BusinessFileSecuritySection({ api }: { api: KorvinDesktop }) {
       </SettingsPanel>
 
       {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
-      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
-        {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
-        {open === "remember" ? (
-          <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
-        ) : null}
-      </Dialog>
+      {open === "passphrase" ? <ChangePassphraseDialog api={api} onClose={onClose} /> : null}
+      {open === "remember" ? (
+        <RememberDialog api={api} onClose={onClose} onRemembered={() => setKeyring({ offered: true, on: true })} />
+      ) : null}
     </SettingsSection>
   );
 }
 
 // Apart from the rest, as the page's last section: each replaces or exposes the key that opens the business file, and asks for the passphrase first.
-export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
+export function BusinessFileKeysSection({ api }: { api: KleafDesktop }) {
   const [open, setOpen] = useState<Extract<DialogName, "recovery" | "reveal"> | null>(null);
   const onClose = () => setOpen(null);
 
@@ -150,7 +133,7 @@ export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
         >
           <SectionAction
             danger
-            icon={<KeyRound className="h-4 w-4" />}
+            icon={<KeyIcon />}
             label={t("Issue new recovery key")}
             onClick={() => setOpen("recovery")}
           />
@@ -161,7 +144,7 @@ export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
         >
           <SectionAction
             danger
-            icon={<Eye className="h-4 w-4" />}
+            icon={<EyeIcon />}
             label={t("Reveal database key")}
             onClick={() => setOpen("reveal")}
           />
@@ -169,83 +152,44 @@ export function BusinessFileKeysSection({ api }: { api: KorvinDesktop }) {
       </SettingsPanel>
 
       {/* Each dialog mounts only while open, so nothing typed or shown outlives it. */}
-      <Dialog open={open !== null} onOpenChange={(value) => !value && onClose()}>
-        {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
-        {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
-      </Dialog>
+      {open === "recovery" ? <NewRecoveryKeyDialog api={api} onClose={onClose} /> : null}
+      {open === "reveal" ? <RevealKeyDialog api={api} onClose={onClose} /> : null}
     </SettingsSection>
   );
 }
 
-// A plain call, not a component: the footer marks its Cancel (Esc) only on a Button element.
 function cancelButton({ onClose, busy, label = t("Cancel") }: { onClose: () => void; busy?: boolean; label?: string }) {
   return (
     <Button variant="outline" onClick={onClose} disabled={busy}>
-      <X className="h-4 w-4" />
+      <XIcon />
       {label}
     </Button>
   );
 }
 
-function PassphraseField({
-  id,
-  label,
-  value,
-  onChange,
-  error,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <PasswordInput
-        id={id}
-        autoComplete="off"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-      />
-      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}
-    </Field>
-  );
-}
-
 function ChangePassphraseDialog({ api, onClose }: DialogProps) {
-  const { toast } = useToast();
+  const uid = useId();
+  const form = useFormErrors<"next" | "repeated">();
+  const { fields, errors } = form;
   const [useRecoveryKey, setUseRecoveryKey] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [repeated, setRepeated] = useState("");
   const [busy, setBusy] = useState(false);
   // The new passphrase is checked here, under its field; the current one only by the business file.
-  const [errors, setErrors] = useState<{ next?: string; repeated?: string }>({});
   const fail = (description: string) =>
     toast({ title: t("Couldn't change the passphrase"), description, variant: "destructive" });
 
   const submit = async () => {
-    const refused = {
-      next: next.length < MIN_PASSPHRASE_LENGTH ? t("Use at least 8 characters.") : undefined,
-      repeated:
-        next.length >= MIN_PASSPHRASE_LENGTH && next !== repeated ? t("The passphrases do not match.") : undefined,
-    };
-    setErrors(refused);
-    if (refused.next || refused.repeated) {
-      document.getElementById(refused.next ? "next-passphrase" : "repeat-next-passphrase")?.focus();
-      return;
-    }
+    // The passphrase rule is shared with the setup screen, which has no fields to focus.
+    if (form.refuse(passphraseProblems(next, repeated))) return;
     setBusy(true);
     try {
       const reply = await api.changePassphrase(
         useRecoveryKey ? { recoveryKey: current } : { passphrase: current },
         next,
       );
-      if (reply.status !== 200) return fail(desktopErrorText(reply.body));
+      if (reply.status !== 200) return fail(errorText(reply.body));
       toast({
         title: t("Passphrase changed"),
         description: t(
@@ -259,68 +203,50 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
   };
 
   return (
-    <FormDialogShell
+    <FormDialogShell fields={fields} open onClose={onClose}
       title={t("Change passphrase")}
       description={t("The change takes effect at once. Your records are not re-encrypted.")}
-      contentClassName="sm:max-w-md"
+      size="md"
     >
       <div className="space-y-4">
-        <Field>
-          <FieldLabel htmlFor="current-secret">
-            {useRecoveryKey ? t("Recovery key") : t("Current passphrase")}
-          </FieldLabel>
-          {useRecoveryKey ? (
-            <Input
-              id="current-secret"
-              autoComplete="off"
-              className="font-mono"
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-            />
-          ) : (
-            <PasswordInput
-              id="current-secret"
-              autoComplete="off"
-              value={current}
-              onChange={(event) => setCurrent(event.target.value)}
-            />
-          )}
-          <Button
-            variant="link"
-            className="h-auto justify-start px-0"
-            onClick={() => {
-              setUseRecoveryKey((value) => !value);
-              setCurrent("");
-            }}
-          >
-            {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
-          </Button>
-        </Field>
+        <UnlockSecretField
+          id={`${uid}-current-secret`}
+          passphraseLabel={t("Current passphrase")}
+          useRecoveryKey={useRecoveryKey}
+          value={current}
+          onChange={setCurrent}
+          onToggle={() => {
+            setUseRecoveryKey((value) => !value);
+            setCurrent("");
+          }}
+        />
         <PassphraseField
-          id="next-passphrase"
+          id={`${uid}-next-passphrase`}
+          name="next"
           label={t("New passphrase")}
           value={next}
           onChange={(value) => {
             setNext(value);
-            setErrors({});
+            form.reset();
           }}
           error={errors.next}
         />
         <PassphraseField
-          id="repeat-next-passphrase"
+          id={`${uid}-repeat-next-passphrase`}
+          name="repeated"
           label={t("Repeat the new passphrase")}
           value={repeated}
           onChange={(value) => {
             setRepeated(value);
-            setErrors((current) => ({ ...current, repeated: undefined }));
+            form.clear("repeated");
           }}
           error={errors.repeated}
         />
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
-        <Button onClick={() => void submit()} disabled={!current || !next} loading={busy}>
-          <Check className="h-4 w-4" />
+        <Button type="submit" onClick={() => void submit()} disabled={!current || !next} loading={busy}>
+          <CheckIcon />
           {t("Change passphrase")}
         </Button>
       </FormDialogFooter>
@@ -329,7 +255,7 @@ function ChangePassphraseDialog({ api, onClose }: DialogProps) {
 }
 
 function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
-  const { toast } = useToast();
+  const uid = useId();
   const [passphrase, setPassphrase] = useState("");
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [stored, setStored] = useState(false);
@@ -340,11 +266,7 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await call();
       if (reply.status === 200) return done(reply.body);
-      toast({
-        title: t("Couldn't issue a new recovery key"),
-        description: desktopErrorText(reply.body),
-        variant: "destructive",
-      });
+      errorToast(t("Couldn't issue a new recovery key"), reply.body);
     } finally {
       setBusy(false);
     }
@@ -372,16 +294,16 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
 
   if (!recoveryKey) {
     return (
-      <FormDialogShell
+      <FormDialogShell open onClose={onClose}
         title={t("Issue new recovery key")}
         description={t("Once you confirm the new key, the old recovery key no longer opens your business file.")}
-        contentClassName="sm:max-w-md"
+        size="md"
       >
-        <PassphraseField id="recovery-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id={`${uid}-recovery-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
-          <Button onClick={() => void issue()} disabled={!passphrase} loading={busy}>
-            <KeyRound className="h-4 w-4" />
+          <Button type="submit" onClick={() => void issue()} disabled={!passphrase} loading={busy}>
+            <KeyIcon />
             {t("Issue new recovery key")}
           </Button>
         </FormDialogFooter>
@@ -390,25 +312,25 @@ function NewRecoveryKeyDialog({ api, onClose }: DialogProps) {
   }
 
   return (
-    <FormDialogShell
-      confirmation
+    <ConfirmDialog
+      open
+      onClose={onClose}
       title={t("Your new recovery key")}
       description={t("Until you confirm, your old recovery key keeps working.")}
-      contentClassName="sm:max-w-md"
+      size="md"
+      confirmLabel={t("Hold to confirm")}
+      confirmIcon={<CheckIcon />}
+      onConfirm={() => void confirm()}
+      confirmDisabled={!stored}
+      loading={busy}
     >
       <RecoveryKeyPrintout recoveryKey={recoveryKey} stored={stored} onStoredChange={setStored} />
-      <FormDialogFooter>
-        {cancelButton({ onClose, busy })}
-        <Button holdToConfirm onClick={() => void confirm()} disabled={!stored} loading={busy}>
-          <Check className="h-4 w-4" />
-        </Button>
-      </FormDialogFooter>
-    </FormDialogShell>
+    </ConfirmDialog>
   );
 }
 
 function RevealKeyDialog({ api, onClose }: DialogProps) {
-  const { toast } = useToast();
+  const uid = useId();
   const [passphrase, setPassphrase] = useState("");
   // Held only in this dialog's state: never stored, never sent anywhere.
   const [databaseKey, setDatabaseKey] = useState<string | null>(null);
@@ -419,36 +341,34 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
     try {
       const reply = await api.revealKey(passphrase);
       if (succeeded(reply)) setDatabaseKey(reply.body.databaseKey);
-      else
-        toast({
-          title: t("Couldn't reveal the key"),
-          description: desktopErrorText(reply.body),
-          variant: "destructive",
-        });
+      else errorToast(t("Couldn't reveal the key"), reply.body);
     } finally {
       setBusy(false);
     }
   };
 
   const warning = (
-    <p className="text-sm font-medium text-destructive">
-      {t(
+    <Alert tone="danger" role="note">
+      <WarningIcon aria-hidden />
+      <AlertDescription>
+        {t(
         "Anyone who has this key can read your business file without the passphrase. Changing the passphrase does not change this key.",
-      )}
-    </p>
+        )}
+      </AlertDescription>
+    </Alert>
   );
 
   if (!databaseKey) {
     return (
-      <FormDialogShell title={t("Reveal database key")} contentClassName="sm:max-w-md">
+      <FormDialogShell open onClose={onClose} title={t("Reveal database key")} size="md">
         <div className="space-y-4">
           {warning}
-          <PassphraseField id="reveal-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+          <PassphraseField id={`${uid}-reveal-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
         </div>
         <FormDialogFooter>
           {cancelButton({ onClose, busy })}
-          <Button onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
-            <Eye className="h-4 w-4" />
+          <Button type="submit" onClick={() => void reveal()} disabled={!passphrase} loading={busy}>
+            <EyeIcon />
             {t("Reveal key")}
           </Button>
         </FormDialogFooter>
@@ -458,18 +378,16 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 
   const literal = `x'${databaseKey}'`;
   return (
-    <FormDialogShell title={t("Database key")} contentClassName="sm:max-w-lg">
+    <FormDialogShell open onClose={onClose} title={t("Database key")}>
       <div className="space-y-4">
         {warning}
-        <p aria-label={t("Database key")} className="kleaf-secret-text text-sm">
-          {literal}
-        </p>
+        <SecretText aria-label={t("Database key")}>{literal}</SecretText>
         <p className="text-sm text-muted-foreground">
           {t(
             "To open your business file in SQLCipher tools: lock kleaf, copy business.db out of the business file folder, open the copy, and run this before anything else. It uses the SQLCipher 4 settings, the default.",
           )}
         </p>
-        <p className="kleaf-secret-text text-xs">{`PRAGMA key = "${literal}";`}</p>
+        <SecretText>{`PRAGMA key = "${literal}";`}</SecretText>
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, label: t("Close") })}
@@ -479,7 +397,7 @@ function RevealKeyDialog({ api, onClose }: DialogProps) {
 }
 
 function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRemembered: () => void }) {
-  const { toast } = useToast();
+  const uid = useId();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -487,13 +405,7 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
     setBusy(true);
     try {
       const reply = await api.rememberOnThisComputer(passphrase);
-      if (reply.status !== 200) {
-        return toast({
-          title: t("Couldn't save changes"),
-          description: desktopErrorText(reply.body),
-          variant: "destructive",
-        });
-      }
+      if (reply.status !== 200) return errorToast(t("Couldn't save changes"), reply.body);
       onRemembered();
       onClose();
     } finally {
@@ -502,24 +414,27 @@ function RememberDialog({ api, onClose, onRemembered }: DialogProps & { onRememb
   };
 
   return (
-    <FormDialogShell title={t("Remember on this computer")} contentClassName="sm:max-w-md">
+    <FormDialogShell open onClose={onClose} title={t("Remember on this computer")} size="md">
       <div className="space-y-4">
-        <p className="text-sm font-medium text-destructive">
-          {t(
+        <Alert tone="danger" role="note">
+          <WarningIcon aria-hidden />
+          <AlertDescription>
+            {t(
             "This is a convenience that trades some protection for speed. Your desktop keyring keeps the key, so anyone who can use this desktop session, and any program you run, can open this business file without the passphrase. Leave it off on shared or untrusted computers.",
-          )}
-        </p>
+            )}
+          </AlertDescription>
+        </Alert>
         <p className="text-sm text-muted-foreground">
           {t(
             "kleaf uses the keyring only when it starts. After a lock, it asks for the passphrase. Backups still open only with the passphrase or the recovery key.",
           )}
         </p>
-        <PassphraseField id="remember-passphrase" label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id={`${uid}-remember-passphrase`} label={t("Passphrase")} value={passphrase} onChange={setPassphrase} />
       </div>
       <FormDialogFooter>
         {cancelButton({ onClose, busy })}
-        <Button onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
-          <Check className="h-4 w-4" />
+        <Button type="submit" onClick={() => void turnOn()} disabled={!passphrase} loading={busy}>
+          <CheckIcon />
           {t("Turn on")}
         </Button>
       </FormDialogFooter>

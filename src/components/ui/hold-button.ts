@@ -2,6 +2,7 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type PointerEvent } from 
 
 import { t } from "@/lib/i18n";
 
+// The one hold length: begin() hands it to the CSS fill as --hold-time.
 export const HOLD_TIME = 2000;
 const POINTER_SLOP = 10;
 
@@ -41,6 +42,7 @@ export function useHoldButton(enabled: boolean, disabled = false) {
 
   function begin(button: HTMLButtonElement, input: number | string) {
     if (active.current || disabled || button.disabled) return false;
+    button.style.setProperty("--hold-time", `${HOLD_TIME}ms`);
     button.dataset.holdPhase = "holding";
     const timer = window.setTimeout(() => {
       cancel();

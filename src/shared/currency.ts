@@ -1,8 +1,9 @@
 import { currencies } from "country-data-list";
 
-import { formatNumber, hiddenAmount, isDiscreet } from "@/lib/formats";
+/** The largest amount a money field takes (the window's inputs and validation). */
+export const MONEY_MAX = 99_999_999.99;
 
-export type CurrencyData = {
+type CurrencyData = {
   code: string;
   decimals: number;
   name: string;
@@ -40,20 +41,34 @@ export function getAllCurrencies() {
   return CURRENCY_LIST;
 }
 
-export function normalizeCurrencyCode(value: string | null | undefined) {
-  const normalized = String(value ?? "").trim().toUpperCase();
-
-  if (!normalized) {
-    return undefined;
-  }
-
-  return CURRENCY_BY_CODE.has(normalized) ? normalized : undefined;
+/**
+ * An ISO 4217 code in capitals, or null. There is no default currency: a record
+ * with none named takes the business currency from the settings.
+ */
+export function normalizeCurrencyCode(value: unknown): string | null {
+  const normalized = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return CURRENCY_BY_CODE.has(normalized) ? normalized : null;
 }
 
 // There is no default currency: with none (or an unknown code) there is no data.
-function getCurrencyData(value: string | null | undefined) {
+export function getCurrencyData(value: string | null | undefined) {
   const normalizedCode = normalizeCurrencyCode(value);
   return normalizedCode ? CURRENCY_BY_CODE.get(normalizedCode) : undefined;
+}
+
+/**
+ * An amount as a business document prints it, in the document's language: the
+ * currency's own decimals, two without a currency. The window's formatMoney
+ * (src/lib/formats.ts) does the same on screen, in the format locale.
+ */
+export function formatDocumentMoney(amount: number, currencyCode: string | null | undefined, language: string) {
+  const currency = getCurrencyData(currencyCode);
+  const digits = currency?.decimals ?? 2;
+  return new Intl.NumberFormat(language, {
+    ...(currency ? { style: "currency", currency: currency.code } : {}),
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
 }
 
 /** The symbol shown in a money input, or "" when there is no currency. */
@@ -100,54 +115,4 @@ export function getCurrencySearchAliases(value: string | null | undefined) {
       ].filter(Boolean),
     ),
   );
-}
-
-/**
- * An amount in its currency, in the format locale. Every amount on screen takes
- * the business currency (useOrganizationCurrency) or its record's own; with
- * none, the amount shows without a currency, never in a made-up one.
- */
-export function formatMoney(
-  amount: number | string | null | undefined,
-  currencyCode: string | null | undefined,
-  options: {
-    minimumFractionDigits?: number;
-    maximumFractionDigits?: number;
-    /** Only for a business document, which formats in the document's language. */
-    locale?: string;
-  } = {},
-) {
-  const currency = getCurrencyData(currencyCode);
-  const value = Number(amount ?? 0);
-  const fallbackDigits = currency?.decimals ?? 2;
-  // With a currency, the number formatter hides the amount itself (lib/formats.ts).
-  if (!currency && isDiscreet()) return hiddenAmount();
-
-  return formatNumber(
-    value,
-    {
-      ...(currency ? { style: "currency", currency: currency.code } : {}),
-      minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
-      maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
-    },
-    options.locale,
-  );
-}
-
-/**
- * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
- * in different currencies are never added together. With no rows, a zero in
- * `emptyCurrency` (the business currency).
- */
-export function formatTotalsByCurrency(
-  rows: Array<{ amount: number | string | null | undefined; currency?: string | null }>,
-  emptyCurrency: string | null,
-) {
-  const totals = new Map<string | null, number>();
-  for (const { amount, currency } of rows) {
-    const code = normalizeCurrencyCode(currency) ?? null;
-    totals.set(code, (totals.get(code) ?? 0) + Number(amount ?? 0));
-  }
-  if (totals.size === 0) return formatMoney(0, emptyCurrency);
-  return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");
 }

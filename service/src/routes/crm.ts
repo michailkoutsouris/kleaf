@@ -1,0 +1,315 @@
+// CRM-lite: leads pipeline + per-lead activity timeline.
+//
+//  - Fixed pipeline: new → contacted → offer → won | lost. Stage changes are
+//    auto-logged on the lead's timeline; won/lost stamp their timestamps.
+//  - `crm.convertLead` turns a won-worthy lead into a customer through the
+//    customers module's own create (insertCustomer: the same field rules as
+//    a customer save) and links it; an already-linked lead keeps its customer.
+//  - `nextFollowUpAt` drives the due follow-ups (`crm.listDueFollowUps`):
+//    open leads whose follow-up date is on or before a given day.
+import { and, eq, isNull } from "drizzle-orm";
+
+import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
+import { buildCreateSyncFields } from "../lib/sync";
+import { logEntityActivity } from "../local/activity";
+import type { LocalDb as Db } from "../local/database";
+import { runMutation } from "../local/mutations";
+import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
+import { HttpError } from "../lib/rpc-error";
+import { readSettings } from "../local/business-settings";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
+import { CLOSED_LEAD_STAGES, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
+import { toOptionalPhone } from "../lib/normalize";
+import { customerFields, insertCustomer } from "./customers";
+
+function leadResponse(row: Lead) {
+  return {
+    id: row.publicId,
+    title: row.title,
+    contactName: row.contactName,
+    companyName: row.companyName,
+    phone: row.phone,
+    email: row.email,
+    source: row.source,
+    stage: row.stage as LeadStage,
+    valueEstimate: row.valueEstimate == null ? null : Number(row.valueEstimate),
+    customerId: row.customerPublicId,
+    quoteId: row.quotePublicId,
+    nextFollowUpAt: row.nextFollowUpAt,
+    wonAt: row.wonAt,
+    lostAt: row.lostAt,
+    lostReason: row.lostReason,
+    notes: row.notes,
+    version: row.version ?? 1,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function activityResponse(row: LeadActivity) {
+  return {
+    id: row.publicId,
+    leadId: row.leadPublicId,
+    kind: row.kind,
+    body: row.body,
+    happenedAt: row.happenedAt,
+    createdAt: row.createdAt,
+    version: row.version ?? 1,
+  };
+}
+
+async function insertActivity(
+  db: Db,
+  leadPublicId: string,
+  kind: EnumValue<typeof LEAD_ACTIVITY_KINDS>,
+  body: string | null,
+  happenedAt = Date.now(),
+) {
+  const now = Date.now();
+  const publicId = allocatePublicId(db, "leadActivities");
+  const [row] = await db.insert(leadActivities).values({
+    publicId,
+    leadPublicId,
+    kind,
+    body,
+    happenedAt,
+    createdAt: now,
+    ...buildCreateSyncFields({ now }),
+  }).returning();
+  return row!;
+}
+
+/** Open leads whose next follow-up falls on or before `onOrBefore` (YYYY-MM-DD), soonest first. */
+export async function listDueFollowUps(db: Db, onOrBefore: string) {
+  const rows = await db
+    .select()
+    .from(leads)
+    .where(and(isNull(leads.deletedAt)));
+  return rows
+    .filter(
+      (l) =>
+        !CLOSED_LEAD_STAGES.includes(l.stage as LeadStage) &&
+        l.nextFollowUpAt != null &&
+        l.nextFollowUpAt <= onOrBefore,
+    )
+    .sort((a, b) => (a.nextFollowUpAt ?? "").localeCompare(b.nextFollowUpAt ?? ""))
+    .map(leadResponse);
+}
+
+const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
+  const rows = await db
+    .select()
+    .from(leads)
+    .where(and(isNull(leads.deletedAt)));
+  const stage = isEnumValue(LEAD_STAGES, args.stage) ? args.stage : null;
+  return rows
+    .filter((l) => !stage || l.stage === stage)
+    .sort((a, b) => Number(b.updatedAt ?? b.createdAt) - Number(a.updatedAt ?? a.createdAt))
+    .map(leadResponse);
+});
+
+const listDueFollowUpsHandler = defineHandler("crm.listDueFollowUps", async ({ db, args }) =>
+  listDueFollowUps(db, String(args.onOrBefore)));
+
+const listActivities = defineHandler("crm.listActivities", async ({ db, args }) => {
+  const leadId = safeNormalizePublicId(args.leadId);
+  if (!leadId) throw new HttpError(400, "A lead is required");
+  const rows = await db
+    .select()
+    .from(leadActivities)
+    .where(
+      and(
+        eq(leadActivities.leadPublicId, leadId),
+        isNull(leadActivities.deletedAt),
+      ),
+    );
+  return rows.sort((a, b) => b.happenedAt - a.happenedAt).map(activityResponse);
+});
+
+const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args }) => {
+  const title: string = args.title;
+  const value = args.valueEstimate == null ? null : Number(args.valueEstimate);
+  if (value != null && (!Number.isFinite(value) || value < 0)) {
+    throw new HttpError(400, "The value estimate must be zero or a positive amount");
+  }
+  const customerPublicId = args.customerId
+    ? safeNormalizePublicId(args.customerId)
+    : null;
+  if (args.customerId && !customerPublicId) {
+    throw new HttpError(400, "The selected customer is invalid");
+  }
+  const fields = {
+    title,
+    ...(args.customerId !== undefined ? { customerPublicId } : {}),
+    contactName: String(args.contactName ?? "").trim() || null,
+    companyName: String(args.companyName ?? "").trim() || null,
+    phone: toOptionalPhone(args.phone, { businessCountry: session.businessCountry }) ?? null,
+    email: String(args.email ?? "").trim() || null,
+    source: String(args.source ?? "").trim() || null,
+    valueEstimate: value,
+    nextFollowUpAt:
+      typeof args.nextFollowUpAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.nextFollowUpAt)
+        ? args.nextFollowUpAt
+        : null,
+    notes: String(args.notes ?? "").trim() || null,
+  };
+  return await runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const requestedId = args.id ? normalizePublicId(String(args.id)) : null;
+      if (customerPublicId) {
+        if (!(await findLive(tx, customers, customerPublicId))) throw new HttpError(400, "The selected customer was not found");
+      }
+      const existing = requestedId ? await findForUpsert(tx, leads, requestedId, expectedVersion) : null;
+      const now = Date.now();
+      const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "leads");
+      if (existing) {
+        await updateVersioned(tx, leads, existing, expectedVersion, fields);
+      } else {
+        await tx.insert(leads).values({
+          publicId,
+          ...fields,
+          stage: "new",
+          createdAt: now,
+          ...buildCreateSyncFields({ now }),
+        });
+      }
+      const saved = (await findByPublicId(tx, leads, publicId))!;
+      const result = leadResponse(saved);
+      await logEntityActivity(
+        { db: tx, session, args },
+        existing
+          ? { action: "update", entityType: "lead", before: existing, after: saved }
+          : { action: "create", entityType: "lead", before: null, after: saved },
+      );
+      return {
+        result,
+      };
+    },
+  );
+});
+
+const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, session, args }) => {
+  const id = safeNormalizePublicId(args.id);
+  const stage = String(args.stage ?? "");
+  if (!isEnumValue(LEAD_STAGES, stage)) throw new HttpError(400, "Unknown pipeline stage");
+  if (!id) throw new HttpError(400, "A lead is required");
+  return await runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const existing = await requireRecord(tx, leads, id, "Lead", expectedVersion);
+      if (stage !== existing.stage) {
+        const now = Date.now();
+        await updateVersioned(tx, leads, existing, expectedVersion, {
+          stage,
+          wonAt: stage === "won" ? now : null,
+          lostAt: stage === "lost" ? now : null,
+          lostReason: stage === "lost" ? String(args.lostReason ?? "").trim() || null : null,
+        });
+        await insertActivity(tx, existing.publicId, "stage_change", `${existing.stage} → ${stage}`);
+      } else {
+        // An unchanged stage writes nothing, but still answers a stale version as a conflict.
+        assertVersion(existing, expectedVersion);
+      }
+      const saved = (await findByPublicId(tx, leads, existing.publicId))!;
+      const result = leadResponse(saved);
+      await logEntityActivity(
+        { db: tx, session, args },
+        { action: "update", entityType: "lead", before: existing, after: saved },
+      );
+      return {
+        result,
+      };
+    },
+  );
+});
+
+const addActivity = defineHandler("crm.addActivity", async ({ pool, session, args }) => {
+  const leadId = safeNormalizePublicId(args.leadId);
+  const kind = args.kind;
+  const body: string = args.body;
+  if (!leadId) throw new HttpError(400, "A lead is required");
+  return await runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const lead = await requireRecord(tx, leads, leadId, "Lead", expectedVersion);
+      const now = Date.now();
+      await updateVersioned(tx, leads, lead, expectedVersion, {});
+      const activity = await insertActivity(
+        tx,
+        lead.publicId,
+        kind,
+        body,
+        Number(args.happenedAt) || now,
+      );
+      await logEntityActivity(
+        { db: tx, session, args },
+        { action: "create", entityType: "lead_activity", before: null, after: activity },
+      );
+      return {
+        result: activityResponse(activity),
+      };
+    },
+  );
+});
+
+const convertLead = defineHandler("crm.convertLead", async ({ pool, session, args }) => {
+  const id = safeNormalizePublicId(args.id);
+  if (!id) throw new HttpError(400, "A lead is required");
+  return await runMutation({ pool, args },
+    async ({ tx, expectedVersion }) => {
+      const lead = await requireRecord(tx, leads, id, "Lead", expectedVersion);
+      let customerId = lead.customerPublicId;
+      if (customerId) {
+        if (!(await findLive(tx, customers, customerId))) throw new HttpError(409, "The linked customer no longer exists");
+      } else {
+        const created = await insertCustomer({ db: tx, session, args }, customerFields({
+          customerType: lead.companyName ? "business" : "individual",
+          fullName: lead.contactName || lead.companyName || lead.title,
+          companyName: lead.companyName,
+          phone: lead.phone,
+          email: lead.email,
+          country: (await readSettings(tx)).countryCode,
+          preferredContactMethod: "phone",
+        }, { countryRequired: false, businessCountry: session.businessCountry }));
+        customerId = created.publicId;
+      }
+      await updateVersioned(tx, leads, lead, expectedVersion, {
+        customerPublicId: customerId,
+        stage: "won",
+        wonAt: lead.wonAt ?? Date.now(),
+        lostAt: null,
+        lostReason: null,
+      });
+      if (lead.stage !== "won") {
+        await insertActivity(tx, lead.publicId, "stage_change", `${lead.stage} → won (converted)`);
+      }
+      const saved = (await findByPublicId(tx, leads, lead.publicId))!;
+      const result = { ...leadResponse(saved), customerId };
+      await logEntityActivity(
+        { db: tx, session, args },
+        { action: "update", entityType: "lead", before: lead, after: saved },
+      );
+      return {
+        result,
+      };
+    },
+  );
+});
+
+const deleteLead = defineHandler("crm.deleteLead", async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    // Its activities are owned children (cascadeRefs): they go and come back with it.
+    await softDelete({ db: tx, session, args }, leads, { id: args.id, expectedVersion, what: "Lead", entityType: "lead" });
+    return { result: { success: true } };
+  }));
+
+export const crmHandlers = {
+  "crm.listLeads": listLeads,
+  "crm.listActivities": listActivities,
+  "crm.listDueFollowUps": listDueFollowUpsHandler,
+  "crm.upsertLead": upsertLead,
+  "crm.updateLeadStage": updateLeadStage,
+  "crm.addActivity": addActivity,
+  "crm.convertLead": convertLead,
+  "crm.deleteLead": deleteLead,
+} satisfies RpcTable<RpcHandler>;

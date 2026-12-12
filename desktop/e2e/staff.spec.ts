@@ -1,5 +1,5 @@
-// Staff members and shifts in the desktop window, on the business file
-// (ticket "Staff, shifts and optional job titles on SQLite").
+// Staff members, their optional job titles and shifts in the desktop window,
+// on the business file.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -23,7 +23,7 @@ const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText
 test("the owner records a staff member without a job title, adds one later and logs a shift", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Staff Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Staff Test.kleaf"));
   // A staff member needs a location; the dialog pre-selects the default one.
   await goTo(page, "/operations/locations");
   await page.getByRole("button", { name: "New location" }).first().click();
@@ -37,9 +37,8 @@ test("the owner records a staff member without a job title, adds one later and l
   await page.getByRole("button", { name: "Add Personnel" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Personnel" });
   // The job title is optional: its label carries no required mark, unlike the name's.
-  await expect(dialog.getByText("Official Title", { exact: true })).toBeVisible();
-  await expect(dialog.locator("label", { hasText: "Official Title" }).locator(".kleaf-dialog-required")).toHaveCount(0);
-  await expect(dialog.locator("label", { hasText: "First Name" }).locator(".kleaf-dialog-required")).toHaveCount(1);
+  await expect(dialog.getByLabel(/^Official Title$/)).toBeVisible();
+  await expect(dialog.getByLabel(/^First Name\s*\*$/)).toBeVisible();
   await dialog.getByRole("textbox", { name: /First Name/ }).fill("Nikos");
   await dialog.getByRole("textbox", { name: /Last Name/ }).fill("Mastoras");
   await dialog.getByRole("button", { name: "Add Personnel" }).click();
@@ -52,7 +51,10 @@ test("the owner records a staff member without a job title, adds one later and l
   dialog = page.getByRole("dialog", { name: "Edit Personnel" });
   await dialog.getByRole("combobox").filter({ hasText: "Select official ESCO title" }).click();
   await page.getByPlaceholder("Search ESCO title, code, or ISCO group").fill("vehicle technician");
-  await page.getByRole("option", { name: /^vehicle technician 7231\.10 / }).click();
+  // A row is named by its title; its codes describe it.
+  const technician = page.getByRole("option", { name: "vehicle technician", exact: true }).filter({ hasText: "7231.10" });
+  await expect(technician).toHaveAccessibleDescription(/^ESCO 7231\.10 · ISCO-08 7231/);
+  await technician.click();
   await dialog.getByRole("button", { name: "Update Personnel" }).click();
   await expect(dialog).toBeHidden();
   await expect(row(page, "Nikos Mastoras").getByText("vehicle technician", { exact: true })).toBeVisible();

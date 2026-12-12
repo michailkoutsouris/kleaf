@@ -1,0 +1,33 @@
+// Row version stamps and the idempotency receipt rules
+// (../local/mutations.ts stores the receipts in the business file).
+import { RpcError } from "./rpc-error";
+
+export type MutationReceiptClaim<T = unknown> =
+  | { kind: "claimed"; receiptId: string }
+  | { kind: "replay"; result: T };
+
+export function receiptReplay<T>(receipt: {
+  requestHash: string | null;
+  status: string;
+  result: unknown;
+}, requestHash: string): MutationReceiptClaim<T> {
+  if (receipt.requestHash !== requestHash) {
+    throw new RpcError({
+      status: 409,
+      code: "IDEMPOTENCY_KEY_REUSED",
+      message: "This mutation ID was already used with different arguments.",
+    });
+  }
+  if (receipt.status !== "completed") {
+    throw new RpcError({
+      status: 409,
+      code: "MUTATION_IN_PROGRESS",
+      message: "This mutation is already being processed.",
+    });
+  }
+  return { kind: "replay", result: receipt.result as T };
+}
+
+export function buildCreateSyncFields(args: { now: number }) {
+  return { version: 1, updatedAt: args.now };
+}

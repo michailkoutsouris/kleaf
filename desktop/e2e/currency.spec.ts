@@ -1,8 +1,6 @@
-// One business currency (ticket "Business currency everywhere; reports never
-// mix currencies"): with pounds sterling as the business currency, no screen in
-// the desktop window shows a euro sign. With KORVIN_APP set this runs on the
-// packaged test build (Seam 3). Saved PDFs join with the modules that make them
-// (quotes, invoices, the report builder) as they move to the business file.
+// One business currency: with pounds sterling as the business currency, no
+// screen in the desktop window shows a euro sign. With KLEAF_APP set this runs
+// on the packaged test build (Seam 3).
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -21,7 +19,7 @@ test.afterEach(async () => {
   await space.cleanup();
 });
 
-// Every page of the app, ported to the business file or not.
+// Every page of the app.
 const SCREENS = [
   "/dashboard",
   "/operations",
@@ -48,7 +46,7 @@ const SCREENS = [
 test("with pounds as the business currency, no screen shows a euro sign", async () => {
   ({ app, page } = await launch(space.userData));
   // A UK business file starts in pounds, so no euro was ever its currency (History shows changes).
-  await createBusinessFile(app, page, join(space.dir, "Pounds.korvin"), undefined, { country: "United Kingdom" });
+  await createBusinessFile(app, page, join(space.dir, "Pounds.kleaf"), undefined, { country: "United Kingdom" });
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Anna Pound");
 

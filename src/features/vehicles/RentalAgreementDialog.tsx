@@ -1,0 +1,341 @@
+import { useState, useId } from "react";
+
+import { Button } from "@/components/ui/button";
+import { type SidecarAction } from "@/components/ui/dialog-sidecar";
+import { Field, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { Input, NumberInput } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
+import { useTaxSettings } from "@/hooks/use-tax-settings";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { labelValue, t } from "@/lib/i18n";
+import type { Customer } from "@/features/customers/customers-storage";
+import { maxLengths, rentalAgreementSchema } from "@/lib/validation";
+import {
+  saveRentalAgreement,
+  type RentalAgreementRecord,
+  type RentalAgreementStatus,
+  type RentalPaymentStatus,
+  type VehicleRecord,
+} from "./vehicles-storage";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { DateTimePickerField } from "@/components/ui/datetime-picker-field";
+import { useCustomerPicker } from "@/features/customers/customer-picker";
+import { useVehiclePicker } from "./vehicle-picker";
+import {
+  RENTAL_PAYMENT_STATUS,
+  RENTAL_STATUS,
+} from "./vehicle-ui";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } from "@/lib/formats";
+import { statusesOutOfReach } from "@/shared/vocabulary";
+import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
+import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(rentalAgreementSchema);
+
+interface RentalAgreementDialogProps {
+  open: boolean;
+  onClose: () => void;
+  rental?: RentalAgreementRecord;
+  vehicles: VehicleRecord[];
+  customers: Customer[];
+  onSaved?: (rental: RentalAgreementRecord) => void;
+}
+
+type RentalField = "vehicleId" | "customerId" | "expectedReturnAt";
+
+const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onSaved }: RentalAgreementDialogProps) => {
+  const { timeZone } = useBusiness();
+  const uid = useId();
+  const form = useFormErrors<RentalField>();
+  const { fields, errors } = form;
+  const [submitting, setSubmitting] = useState(false);
+  const isEdit = Boolean(rental);
+
+  const [vehicleId, setVehicleId] = useState("");
+  const [customerId, setCustomerId] = useState("");
+  const [pickupAt, setPickupAt] = useState("");
+  const [expectedReturnAt, setExpectedReturnAt] = useState("");
+  const [pickupMileage, setPickupMileage] = useState("");
+  const [dailyRate, setDailyRate] = useState("");
+  const [depositAmount, setDepositAmount] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<RentalPaymentStatus>("unpaid");
+  const [agreementStatus, setAgreementStatus] = useState<RentalAgreementStatus>("reserved");
+  const [pickupLocation, setPickupLocation] = useState("");
+  const [returnLocation, setReturnLocation] = useState("");
+  const [damageNotes, setDamageNotes] = useState("");
+  const [notes, setNotes] = useState("");
+  /** The agreement's own tax group; "" takes the customer's, else the business default. */
+  const [taxGroupId, setTaxGroupId] = useState("");
+  const { settings: taxSettings, groupLabel } = useTaxSettings();
+
+  const vehicle = useVehiclePicker({
+    value: vehicleId,
+    onChange: (id) => {
+      setVehicleId(id);
+      form.clear("vehicleId");
+    },
+    records: vehicles,
+    ownership: "rental_fleet",
+  });
+  const customer = useCustomerPicker({
+    value: customerId,
+    onChange: (id) => {
+      setCustomerId(id);
+      form.clear("customerId");
+    },
+    records: customers,
+  });
+  const allCustomers = customer.records;
+
+  useFormFill(open, [rental], () => {
+    form.reset();
+    if (rental) {
+      setVehicleId(rental.vehicleId ?? "");
+      setCustomerId(rental.customerId ?? "");
+      setPickupAt(dateTimeValueOf(rental.pickupAt));
+      setExpectedReturnAt(dateTimeValueOf(rental.expectedReturnAt));
+      setPickupMileage(typeof rental.pickupMileage === "number" ? String(rental.pickupMileage) : "");
+      setDailyRate(String(rental.dailyRate ?? 0));
+      setDepositAmount(typeof rental.depositAmount === "number" ? String(rental.depositAmount) : "");
+      setPaymentStatus(rental.paymentStatus);
+      setAgreementStatus(rental.agreementStatus);
+      setPickupLocation(rental.pickupLocation ?? "");
+      setReturnLocation(rental.returnLocation ?? "");
+      setDamageNotes(rental.damageNotes ?? "");
+      setNotes(rental.notes ?? "");
+      setTaxGroupId(rental.taxGroupId ?? "");
+    } else {
+      const start = businessTodayDate(timeZone);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 3);
+      setVehicleId("");
+      setCustomerId("");
+      // A new rental runs three days, picked up and returned at ten.
+      setPickupAt(`${toDateValue(start)}T10:00`);
+      setExpectedReturnAt(`${toDateValue(end)}T10:00`);
+      setPickupMileage("");
+      setDailyRate("");
+      setDepositAmount("");
+      setPaymentStatus("unpaid");
+      setAgreementStatus("reserved");
+      setPickupLocation("");
+      setReturnLocation("");
+      setDamageNotes("");
+      setNotes("");
+      setTaxGroupId("");
+    }
+  });
+
+  const onSubmit = async () => {
+    const data = form.check(rentalAgreementSchema, {
+      vehicleId,
+      customerId,
+      pickupAt,
+      expectedReturnAt,
+      pickupMileage: numberOrUndefined(pickupMileage),
+      dailyRate: Number(dailyRate),
+      depositAmount: numberOrUndefined(depositAmount),
+      paymentStatus,
+      agreementStatus,
+      pickupLocation: pickupLocation.trim() || undefined,
+      returnLocation: returnLocation.trim() || undefined,
+      damageNotes: damageNotes.trim() || undefined,
+      notes: notes.trim() || undefined,
+      taxGroupId: taxGroupId || null,
+    });
+    if (!data) return;
+    setSubmitting(true);
+    try {
+      const saved = await saveRentalAgreement(data, rental);
+      toast({
+        title: t("Changes saved"),
+        description: t("Your updates have been saved."),
+        actions: [toastLinks.vehicleTab("rentals")],
+      });
+      onSaved?.(saved);
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to update item");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sidecarActions: SidecarAction[] = [vehicle.quickAdd, customer.quickAdd];
+
+  return (
+    <FormDialogShell showsMoney fields={fields} open={open} onClose={onClose} quickAdd={sidecarActions} size="3xl" title={isEdit ? t("Edit Rental") : t("Add Rental")}>
+      <div>
+        <FieldSection title={t("Rental")}>
+          <FieldRow>
+            <EntityPicker
+              {...vehicle.picker}
+              id={`${uid}-rental-vehicle`}
+              name="vehicleId"
+              label={t("Vehicle")}
+              required
+              error={errors.vehicleId}
+              disabled={isEdit}
+            />
+            <EntityPicker
+              {...customer.picker}
+              id={`${uid}-rental-customer`}
+              name="customerId"
+              label={t("Customer")}
+              required
+              error={errors.customerId}
+            />
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-status`}>{t("Status")}</FieldLabel>
+              <Select
+                value={agreementStatus}
+                onValueChange={(value) => setAgreementStatus(value as RentalAgreementStatus)}
+              >
+                <SelectTrigger id={`${uid}-rental-status`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {/* Returning a rental is its own action, Close rental. */}
+                  <SelectOptions
+                    options={RENTAL_STATUS.options(
+                      statusesOutOfReach(RENTAL_MACHINE, RENTAL_STATUSES.values, rental?.agreementStatus ?? null),
+                    )}
+                  />
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-payment-status`}>{t("Payment status")}</FieldLabel>
+              <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as RentalPaymentStatus)}>
+                <SelectTrigger id={`${uid}-rental-payment-status`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={RENTAL_PAYMENT_STATUS.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Schedule")}>
+          <FieldRow>
+            <DateTimePickerField label={t("Pickup")} required value={pickupAt} onChange={setPickupAt} />
+            <DateTimePickerField
+              id={`${uid}-rental-return-time`}
+              name="expectedReturnAt"
+              label={t("Expected Return")}
+              required
+              error={errors.expectedReturnAt}
+              value={expectedReturnAt}
+              onChange={(value) => {
+                setExpectedReturnAt(value);
+                form.clear("expectedReturnAt");
+              }}
+            />
+          </FieldRow>
+          <Field className="max-w-[50%]">
+            <FieldLabel htmlFor={`${uid}-rental-pickup-mileage`}>{t("Pickup Mileage")}</FieldLabel>
+            <NumberInput
+              id={`${uid}-rental-pickup-mileage`}
+              inputMode="numeric"
+              value={pickupMileage}
+              onChange={(event) => setPickupMileage(event.target.value)}
+            />
+          </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Pricing")}>
+          <FieldRow columns={3}>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-daily-rate`} required>
+                {t("Daily rate")}
+              </FieldLabel>
+              <MoneyInput
+                id={`${uid}-rental-daily-rate`}
+                value={dailyRate}
+                onChange={(event) => setDailyRate(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-deposit`}>{t("Deposit")}</FieldLabel>
+              <MoneyInput
+                id={`${uid}-rental-deposit`}
+                value={depositAmount}
+                onChange={(event) => setDepositAmount(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-tax-group`}>{t("Tax group")}</FieldLabel>
+              <TaxGroupSelect
+                id={`${uid}-rental-tax-group`}
+                value={taxGroupId}
+                onChange={setTaxGroupId}
+                inheritLabel={labelValue(
+                  t("Automatic"),
+                  groupLabel(allCustomers.find((c) => c.id === customerId)?.taxGroupId || taxSettings.defaultTaxGroup || null),
+                )}
+              />
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Handover")}>
+          <FieldRow>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-pickup-location`}>{t("Pickup Location")}</FieldLabel>
+              <Input
+                id={`${uid}-rental-pickup-location`}
+                value={pickupLocation}
+                onChange={(event) => setPickupLocation(event.target.value)}
+                maxLength={MAX.pickupLocation}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-rental-return-location`}>{t("Return Location")}</FieldLabel>
+              <Input
+                id={`${uid}-rental-return-location`}
+                value={returnLocation}
+                onChange={(event) => setReturnLocation(event.target.value)}
+                maxLength={MAX.returnLocation}
+              />
+            </Field>
+          </FieldRow>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-rental-damage-notes`}>{t("Damage Notes")}</FieldLabel>
+            <Textarea
+              id={`${uid}-rental-damage-notes`}
+              rows={3}
+              value={damageNotes}
+              onChange={(event) => setDamageNotes(event.target.value)}
+              maxLength={MAX.damageNotes}
+            />
+          </Field>
+        </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} />
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void onSubmit()} loading={submitting}>
+            {isEdit ? <FloppyDiskIcon /> : <PlusIcon />}
+            {isEdit ? t("Update Rental") : t("Add Rental")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+};
+
+export default RentalAgreementDialog;

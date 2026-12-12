@@ -1,18 +1,17 @@
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { formatMoney, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
+import { useMemo } from "react";
+
+import { currencyFormat } from "@/lib/formats";
+import { normalizeCurrencyCode } from "@/shared/currency";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
- * The business currency, from the business file's settings. It is null until
- * setup or the owner chooses one; amounts then show without a currency.
+ * The business currency, from the business file's settings, where setup
+ * chose it. It is null only while the settings load; amounts then show
+ * without a currency.
  */
 export function useOrganizationCurrency() {
-  const { data } = useRpcQuery<{ currency?: string | null }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const currencyCode = normalizeCurrencyCode(data?.currency) ?? null;
-
-  return {
-    currencyCode,
-    currencySuffix: getCurrencyInputSuffix(currencyCode),
-    formatAmount: (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
-  };
+  // One formatter per currency, so a table's column memo can list it.
+  return useMemo(() => currencyFormat(currencyCode), [currencyCode]);
 }

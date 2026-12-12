@@ -1,80 +1,33 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  getLanguage,
-  LANGUAGES,
-  setLanguage,
-  subscribeLanguage,
-  t,
-  translationKeyParity,
-  translationPlaceholderMismatches,
-} from "@/lib/i18n";
+import { getLanguage, LANGUAGE_CODES, setLanguage, subscribeLanguage, t, type Language } from "@/lib/i18n";
+import { interpolate } from "@/shared/i18n-core";
+import { preferenceKey } from "@/shared/preferences";
 
-import beforeSplitJson from "./i18n.before-split.json";
 import { translationTable } from "./translations";
-import { en } from "./translations/en";
 
-// What t() returned for every key, in each language, from the single
-// translation module, just before it was split into one file per language.
-// Frozen on purpose: change an entry only when a later change means to change
-// that text.
-const beforeSplit: Record<"el" | "en", Record<string, string>> = beforeSplitJson;
+const OTHER_LANGUAGES = LANGUAGE_CODES.filter((language) => language !== "en");
+const english = translationTable.en;
 
 afterEach(() => {
-  vi.restoreAllMocks();
-  setLanguage("en");
-  sessionStorage.clear();
   localStorage.clear();
 });
 
-describe("translations", () => {
-  it.each(["el", "en"] as const)(
-    "resolves every key in %s exactly as before the split",
-    (lang) => {
-      setLanguage(lang);
-      const changed = Object.entries(beforeSplit[lang])
-        .filter(([key, text]) => t(key) !== text)
-        .map(([key, text]) => ({ key, before: text, now: t(key) }));
-
-      expect(changed).toEqual([]);
-    },
-  );
-
-  it.each(["el", "en"] as const)("falls back to the key itself in %s", (lang) => {
-    setLanguage(lang);
+describe("t", () => {
+  it.each(LANGUAGE_CODES)("falls back to the key itself in %s", (language) => {
+    setLanguage(language);
     expect(t("A key nobody has translated")).toBe("A key nobody has translated");
   });
-});
 
-// Translators keep every key in step in six files, so a key no code can show
-// (left behind by a removed feature) goes with that feature. A key is in use
-// when its text appears as a string literal in the app, the local service, the
-// desktop shell or the preset data; keys the code builds go in BUILT_KEYS.
-const BUILT_KEYS = new Set(["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"]); // t(`Quarter ${quarter}`)
-
-describe("translation keys", () => {
-  it("are all used by the code", () => {
-    const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "worker/src", "data", "public", "index.html"], { encoding: "utf8" })
-      .split("\0")
-      .filter((path) => existsSync(path) && /\.(tsx?|m?js|html|json)$/.test(path) && !/^src\/lib\/(translations\/|i18n\.before-split\.json)|\.(test|spec)\.tsx?$|^desktop\/e2e\//.test(path));
-    const literals = new Set<string>();
-    for (const path of sources) {
-      const text = readFileSync(path, "utf8");
-      for (const [, double] of text.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)) {
-        try {
-          literals.add(JSON.parse(`"${double}"`));
-        } catch {
-          // Not a string literal (a regex or a stray quote): nothing to match.
-        }
-      }
-      for (const [, single] of text.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) literals.add(single.replace(/\\(['\\])/g, "$1"));
-      for (const [, template] of text.matchAll(/`([^`$]*)`/g)) literals.add(template);
-    }
-
-    const unused = Object.keys(en).filter((key) => !BUILT_KEYS.has(key) && !literals.has(key));
-    expect(unused).toEqual([]);
+  it("fills each {{name}} slot, in the interface language or the one asked for", () => {
+    expect(t("{{count}} items need attention", { count: 4 })).toBe("4 items need attention");
+    expect(t("{{count}} items need attention", { count: 4 }, "el")).toBe("4 εγγραφές χρειάζονται προσοχή");
+    expect(interpolate("{{name}} made {{count}} changes", { name: "Claude", count: 2 })).toBe("Claude made 2 changes");
+    // A slot with no value stays visible rather than vanishing.
+    expect(interpolate("Step {{step}} of {{total}}", { step: 1 })).toBe("Step 1 of {{total}}");
   });
 });
 
@@ -87,139 +40,179 @@ describe("language switching", () => {
     unsubscribe();
 
     expect(getLanguage()).toBe("el");
-    expect(sessionStorage.getItem("language")).toBe("el");
-    expect(localStorage.getItem("language")).toBe("el");
+    expect(localStorage.getItem(preferenceKey("language"))).toBe(JSON.stringify("el"));
     expect(document.documentElement.lang).toBe("el");
-    expect(document.documentElement.getAttribute("data-language")).toBe("el");
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it("tells the desktop shell, whose own dialogs follow it", () => {
-    const setDesktopLanguage = vi.fn();
-    vi.stubGlobal("korvinDesktop", { setLanguage: setDesktopLanguage });
-
-    setLanguage("fr");
-
-    expect(setDesktopLanguage).toHaveBeenCalledWith("fr");
-  });
-
   // The computer's preferred languages (navigator.languages) apply only until
-  // a language is chosen; a computer language that doesn't ship falls back to English.
+  // a language is chosen; a computer language that doesn't ship falls back to
+  // English, never Greek.
   it.each([
-    { session: "en", local: "el", os: ["de-DE"], starts: "en" },
-    { session: null, local: "en", os: ["de-DE"], starts: "en" },
-    { session: null, local: "de", os: ["el-GR"], starts: "de" },
-    { session: null, local: "it", os: ["en-US"], starts: "it" },
-    { session: null, local: null, os: ["el-GR"], starts: "el" },
-    { session: null, local: null, os: ["en-US"], starts: "en" },
-    { session: null, local: null, os: ["de-AT"], starts: "de" },
-    { session: null, local: null, os: ["fr-CA"], starts: "fr" },
-    { session: null, local: null, os: ["es-MX"], starts: "es" },
-    { session: null, local: null, os: ["it-CH"], starts: "it" },
-    { session: null, local: null, os: ["pt-BR", "es-ES"], starts: "es" },
-    { session: null, local: null, os: ["pt-BR"], starts: "en" },
-    { session: "xx", local: "xx", os: ["pt-BR"], starts: "en" },
-    { session: null, local: null, os: [], starts: "en" },
-  ])(
-    "starts in $starts with session=$session, local=$local and computer=$os",
-    async ({ session, local, os, starts }) => {
-      if (session) sessionStorage.setItem("language", session);
-      if (local) localStorage.setItem("language", local);
-      vi.spyOn(navigator, "languages", "get").mockReturnValue(os);
-      vi.resetModules();
+    { chosen: "de", os: ["el-GR"], starts: "de" },
+    { chosen: "it", os: ["en-US"], starts: "it" },
+    { chosen: null, os: ["el-GR"], starts: "el" },
+    { chosen: null, os: ["en-US"], starts: "en" },
+    { chosen: null, os: ["de-AT"], starts: "de" },
+    { chosen: null, os: ["fr-CA"], starts: "fr" },
+    { chosen: null, os: ["es-MX"], starts: "es" },
+    { chosen: null, os: ["it-CH"], starts: "it" },
+    { chosen: null, os: ["pt-BR", "es-ES"], starts: "es" },
+    { chosen: null, os: ["pt-BR"], starts: "en" },
+    { chosen: "xx", os: ["pt-BR"], starts: "en" },
+    { chosen: null, os: [], starts: "en" },
+  ])("starts in $starts with chosen=$chosen and computer=$os", async ({ chosen, os, starts }) => {
+    if (chosen) localStorage.setItem(preferenceKey("language"), JSON.stringify(chosen));
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(os);
+    vi.resetModules();
 
-      const fresh = await import("@/lib/i18n");
+    const fresh = await import("@/lib/i18n");
 
-      expect(fresh.getLanguage()).toBe(starts);
-      expect(document.documentElement.lang).toBe(starts);
-    },
-  );
-});
-
-// The boot script index.html loads to apply the remembered language before the
-// app's code loads.
-const bootScript = readFileSync("public/boot.js", "utf8");
-const runBootScript = () => new Function(bootScript)();
-
-describe("the boot script", () => {
-  it.each(Object.keys(LANGUAGES))("keeps a chosen %s across a restart", (lang) => {
-    localStorage.setItem("language", lang);
-    localStorage.setItem("korvin:visual-preferences", JSON.stringify({ language: lang }));
-
-    runBootScript();
-
-    expect(localStorage.getItem("language")).toBe(lang);
-    expect(sessionStorage.getItem("language")).toBe(lang);
-    expect(document.documentElement.lang).toBe(lang);
-  });
-
-  it("knows exactly the shipped languages", () => {
-    const shipped = JSON.parse(bootScript.match(/var shipped = (\[[^\]]*\]);/)?.[1] ?? "[]");
-    expect(shipped).toEqual(Object.keys(LANGUAGES));
-  });
-
-  it("stores no language until one is chosen, so the computer's language applies", () => {
-    runBootScript();
-
-    expect(localStorage.getItem("language")).toBeNull();
-    expect(sessionStorage.getItem("language")).toBeNull();
+    expect(fresh.getLanguage()).toBe(starts);
+    expect(document.documentElement.lang).toBe(starts);
   });
 });
 
-describe("translation key parity", () => {
-  it("lists the keys a language lacks and adds compared with English", () => {
-    const parity = translationKeyParity({
-      en: { Save: "Save", Close: "Close" },
-      el: { Save: "Αποθήκευση", Open: "Άνοιγμα" },
-    });
-
-    expect(parity).toEqual({ el: { missing: ["Close"], extra: ["Open"] } });
+describe("translation files", () => {
+  // Every shipped language translates every English key, and nothing else.
+  it.each(OTHER_LANGUAGES)("keep %s in step with English", (language) => {
+    const keys = new Set(Object.keys(translationTable[language]));
+    expect({
+      missing: Object.keys(english).filter((key) => !keys.has(key)),
+      extra: [...keys].filter((key) => !(key in english)),
+    }).toEqual({ missing: [], extra: [] });
   });
 
-  // Known untranslated strings go under a language's `missing`, so they stay
-  // visible and a newly added key still fails until every language has it.
-  // Every shipped language translates every English key.
-  it("keeps every shipped language in step with English", () => {
-    const inStep = { missing: [], extra: [] };
-    expect(translationKeyParity()).toEqual({
-      el: inStep,
-      de: inStep,
-      fr: inStep,
-      es: inStep,
-      it: inStep,
-    });
+  const slotsOf = (text: string) => (text.match(/\{\{\w+\}\}/g) ?? []).sort().join(" ");
+
+  it.each(OTHER_LANGUAGES)("keep every English {{slot}} in %s", (language) => {
+    const table = translationTable[language];
+    expect(Object.keys(english).filter((key) => key in table && slotsOf(table[key]) !== slotsOf(key))).toEqual([]);
+  });
+
+  it("use only {{name}} slots", () => {
+    expect(Object.keys(english).filter((key) => /(?<!\{)\{\w+\}(?!\})/.test(key))).toEqual([]);
+  });
+
+  // English is the source text: its file only says which keys exist.
+  it("give each English key its own text", () => {
+    expect(Object.entries(english).filter(([key, text]) => key !== text)).toEqual([]);
+  });
+
+  // One key per term: two keys that differ only in case, a trailing period,
+  // colon or ellipsis are the same words translated twice.
+  it("hold no near-duplicate keys", () => {
+    const groups = new Map<string, string[]>();
+    for (const key of Object.keys(english)) {
+      const plain = key.toLowerCase().replace(/(?:\.\.\.|…|[.:])$/, "").trim();
+      groups.set(plain, [...(groups.get(plain) ?? []), key]);
+    }
+    expect([...groups.values()].filter((keys) => keys.length > 1)).toEqual([]);
+  });
+
+  // Brand names, URLs and enum codes read the same in every language, so they
+  // are no keys; an ellipsis is the one character "…".
+  it("hold no untranslatable keys or three-dot ellipses", () => {
+    expect(Object.keys(english).filter((key) => key.includes("...") || /^https?:|^[a-z]+_[a-z_]+$/.test(key))).toEqual([]);
+  });
+
+  // "warning(s)" reads badly in every language; a count gets a "1 …" key and a "{{count}} …s" key.
+  it("hold no (s) plurals", () => {
+    expect(Object.keys(english).filter((key) => key.includes("(s)"))).toEqual([]);
   });
 });
 
-describe("translation placeholders", () => {
-  it("lists, per language, the strings whose placeholders differ from English", () => {
-    const mismatches = translationPlaceholderMismatches({
-      en: { "Line {{index}}": "Line {{index}}", "In {min} minutes": "In {min} minutes" },
-      de: { "Line {{index}}": "Zeile {{line}}", "In {min} minutes": "In {min} Minuten" },
-    });
+// Every key a t() call names exists, and every key is shown somewhere: as a
+// t() argument, or as a string in a label map, list or message the code passes
+// on to t(). Comments, types, comparisons, imports and class names don't count.
+// And no useMemo keeps translated text past a language switch, and no t() result is patched with .replace().
+describe("translation keys", () => {
+  const sources = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "src", "desktop", "service/src"], { encoding: "utf8" })
+    .split("\0")
+    .filter((path) => /\.tsx?$/.test(path) && !/^src\/lib\/translations\/|\.(test|spec)\.tsx?$|^desktop\/e2e\/|\.d\.ts$/.test(path));
 
-    expect(mismatches).toEqual({ de: ["Line {{index}}"] });
+  const isT = (node: ts.Node) => ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t";
+  const isText = (node: ts.Node): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral =>
+    ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+  // Where a string is code, not text a person reads.
+  const notText = (node: ts.Node): boolean => {
+    const parent = node.parent;
+    return (
+      ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent) ||
+      ts.isLiteralTypeNode(parent) || ts.isCaseClause(parent) || ts.isElementAccessExpression(parent) ||
+      (ts.isBinaryExpression(parent) && /^(?:===|!==|==|!=|in)$/.test(parent.operatorToken.getText())) ||
+      (ts.isJsxAttribute(parent) && /^(?:className|id|key|type|variant|size|tone|side|align|role|value|name|autoComplete|inputMode|data-[\w-]+)$/.test(parent.name.getText())) ||
+      (ts.isPropertyAssignment(parent) && parent.name === node)
+    );
+  };
+
+  // The parts of a key expression that can be the key: a condition's branches, either side of ?? and ||.
+  const keyBranch = (node: ts.Node, child: ts.Node) =>
+    ts.isParenthesizedExpression(node) ||
+    (ts.isConditionalExpression(node) && child !== node.condition) ||
+    (ts.isBinaryExpression(node) && /^(?:\?\?|\|\|)$/.test(node.operatorToken.getText()) && !(ts.isStringLiteral(child) && child.text === ""));
+
+  const called = new Map<string, string>();
+  const shown = new Set<string>();
+  const frozen: string[] = [];
+  const replaced: string[] = [];
+  for (const path of sources) {
+    const text = readFileSync(path, "utf8");
+    const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+    const languageNames = new Set([...text.matchAll(/const (\w+) = useLanguage\(\);/g)].map(([, name]) => name));
+    const callsT = (node: ts.Node): boolean => isT(node) || Boolean(ts.forEachChild(node, (child) => callsT(child) || undefined));
+    const visit = (node: ts.Node, inT: boolean) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "useMemo") {
+        const [compute, deps] = node.arguments;
+        if (compute && deps && ts.isArrayLiteralExpression(deps) && callsT(compute) && !deps.elements.some((dep) => languageNames.has(dep.getText()))) {
+          frozen.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
+      }
+      if (isText(node)) {
+        if (inT) called.set(node.text, `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        if (inT || !notText(node)) shown.add(node.text);
+      }
+      // A t() call's key is its first argument, including each branch of a condition there.
+      if (isT(node)) {
+        if (ts.isPropertyAccessExpression(node.parent) && node.parent.name.text === "replace") {
+          replaced.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
+        const [key, ...rest] = (node as ts.CallExpression).arguments;
+        if (key) visit(key, !ts.isCallExpression(key) || isT(key));
+        for (const argument of rest) visit(argument, false);
+        return;
+      }
+      ts.forEachChild(node, (child) => visit(child, inT && keyBranch(node, child)));
+    };
+    visit(file, false);
+  }
+
+  it("named by a t() call are all in the English file", () => {
+    expect([...called].filter(([key]) => !(key in english)).map(([key, where]) => `${where} ${key}`)).toEqual([]);
   });
 
-  it("keeps every English placeholder in every shipped language", () => {
-    expect(translationPlaceholderMismatches()).toEqual({
-      el: [],
-      de: [],
-      fr: [],
-      es: [],
-      it: [],
-    });
+  // A memo holding translated text would keep the old language's words after a switch.
+  it("are never frozen in a useMemo that ignores the interface language", () => {
+    expect(frozen).toEqual([]);
+  });
+
+  // Values go in as t(key, params); patching the text afterwards misses a language that moved the slot.
+  it("are never patched with .replace() after t()", () => {
+    expect(replaced).toEqual([]);
+  });
+
+  it("are all used by the code", () => {
+    expect(Object.keys(english).filter((key) => !shown.has(key))).toEqual([]);
   });
 });
 
 // Wording a native-speaker review (#51) would catch first, pinned so it stays
 // fixed. Patterns match whole words, Greek included, in translated text only.
 const words = (...forms: string[]) => new RegExp(`(?<!\\p{L})(?:${forms.join("|")})(?!\\p{L})`, "u");
-const matching = (lang: Exclude<keyof typeof translationTable, "en">, keys: RegExp, pattern: RegExp, wanted: boolean) =>
-  Object.entries(translationTable[lang] as Record<string, string>)
+const matching = (language: Language, keys: RegExp, pattern: RegExp, wanted: boolean) =>
+  Object.entries(translationTable[language])
     .filter(([key, text]) => keys.test(key) && pattern.test(text) !== wanted)
     .map(([key, text]) => `${key} => ${text}`);
-
 describe("translation wording", () => {
   // Every language speaks to the user formally: Sie, vous, usted, Lei and the
   // Greek plural. These are the informal forms that slipped in before.
@@ -239,14 +232,14 @@ describe("translation wording", () => {
   });
 
   // Labels shown side by side must not read the same.
-  it.each(["el", "de", "fr", "es", "it"] as const)("keeps neighbouring labels apart in %s", (lang) => {
-    const table = translationTable[lang] as Record<string, string>;
+  it.each(OTHER_LANGUAGES)("keeps neighbouring labels apart in %s", (lang) => {
+    const table = translationTable[lang];
     const pairs = [["Reverse", "Cancel"], ["Asking Price", "Sold Price"]];
     expect(pairs.filter(([a, b]) => table[a] === table[b])).toEqual([]);
   });
 
   // One concept, one word: a field label and its messages use the same term.
-  const TERMS: [Exclude<keyof typeof translationTable, "en">, RegExp, RegExp, boolean][] = [
+  const TERMS: [Language, RegExp, RegExp, boolean][] = [
     ["el", /topic/i, /[θΘ][έε]μ/, true],
     ["de", /topic/i, /Leistung/i, true],
     ["fr", /topic/i, /[Pp]restation/, true],

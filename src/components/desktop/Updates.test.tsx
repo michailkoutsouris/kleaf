@@ -1,15 +1,15 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { AboutSettingsCard } from "@/components/AboutDialog";
+import { AboutSettingsCard } from "@/features/settings/AboutSettingsCard";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
-import { UpdateSettingsCard } from "@/components/settings/UpdateSettingsCard";
-import type { KorvinDesktop, UpdateState } from "@/lib/desktop";
-import { setLanguage } from "@/lib/i18n";
+import { UpdateSettingsCard } from "@/features/settings/UpdateSettingsCard";
+import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
+import { APP_VERSION } from "@/lib/version";
 
 const toast = vi.fn();
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }), toast: (...args: unknown[]) => toast(...args) }));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 const STATE: UpdateState = { on: true, lastCheck: null, ready: null, channel: "github" };
 
@@ -25,10 +25,8 @@ function fakeDesktop(state: Partial<UpdateState> = {}, restartReply = { status: 
       return () => (listener = undefined);
     }),
   };
-  return { api: api as unknown as KorvinDesktop, mocks: api, announce: (next: Partial<UpdateState>) => listener?.({ ...STATE, ...next }) };
+  return { api: api as unknown as KleafDesktop, mocks: api, announce: (next: Partial<UpdateState>) => listener?.({ ...STATE, ...next }) };
 }
-
-beforeEach(() => setLanguage("en"));
 
 describe("the update check setting", () => {
   it("is on by default, says what the check reveals, and turns off at once", async () => {
@@ -72,7 +70,7 @@ describe("About", () => {
     render(<AboutSettingsCard api={api} />);
 
     const about = screen.getByRole("region", { name: "About kleaf" });
-    expect(within(about).getByText("test")).toBeInTheDocument();
+    expect(within(about).getByText(APP_VERSION)).toBeInTheDocument();
     await waitFor(() => expect(within(about).getByText("Last update check").closest("[data-settings-row]")).toHaveTextContent("Never"));
   });
 
@@ -130,7 +128,7 @@ describe("an update that finished downloading", () => {
       description: "kleaf 2.0.0 is ready to install.",
       // The notification history keeps one row per version, with the way to About.
       history: { source: "update", dedupeKey: "update:2.0.0" },
-      actions: [{ label: "Restart to update" }, { label: "About kleaf", to: "/settings/organization?tab=settings-about" }],
+      actions: [{ label: "Restart to update" }, { label: "About kleaf", to: "/settings/organization?tab=about" }],
     });
     shown.actions[0].onClick();
     expect(mocks.restartToUpdate).toHaveBeenCalledTimes(1);

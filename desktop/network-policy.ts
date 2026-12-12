@@ -1,10 +1,11 @@
 // The desktop shell's network policy: nothing leaves the computer through
 // kleaf but the update check. Pages may load only the app's own files (the
 // Content Security Policy), the windows' session cancels every request not
-// addressed to the app, every permission but the camera (barcode scanning) is
-// refused, and no spellchecker dictionary is downloaded. The update check runs
-// in the main process on a session of its own, which reaches the update host's
-// endpoints and nothing else, and only while the check is on (ADR-0004).
+// addressed to the app, every permission is refused but the camera (barcode
+// scanning) and handing a contact's mailto:/tel: link to the person's own mail
+// or phone app, and no spellchecker dictionary is downloaded. The update check
+// runs in the main process on a session of its own, which reaches the update
+// host's endpoints and nothing else, and only while the check is on (ADR-0004).
 import type { MediaAccessPermissionRequest, Session } from "electron";
 
 import { RELEASES_URL } from "../src/lib/project-links";
@@ -29,6 +30,9 @@ export const CONTENT_SECURITY_POLICY = [
 /** URL schemes that never reach the network: in-page data, and the built-in developer tools. */
 const LOCAL_SCHEMES = ["data:", "blob:", "devtools:"];
 
+/** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
+export const SPELLCHECK = process.platform === "darwin";
+
 /**
  * Applies the policy to `session`. `origin` is the app protocol's origin;
  * `files` is the file: URL prefix the app protocol itself reads its pages from.
@@ -41,11 +45,14 @@ export function applyNetworkPolicy(session: Session, { origin, files }: { origin
   const fromApp = (url: string | undefined) => url === origin || Boolean(url?.startsWith(`${origin}/`));
   session.setPermissionRequestHandler((_contents, permission, callback, details) => {
     const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
+    const { externalURL = "" } = details as { externalURL?: string };
     callback(
-      permission === "media" &&
+      (permission === "media" &&
         fromApp(details.requestingUrl) &&
         mediaTypes.length > 0 &&
-        mediaTypes.every((type) => type === "video"),
+        mediaTypes.every((type) => type === "video")) ||
+        // A contact's email or phone link: the person's own mail or phone app opens it, nothing leaves through kleaf.
+        (permission === "openExternal" && fromApp(details.requestingUrl) && /^(mailto|tel):/.test(externalURL)),
     );
   });
   session.setPermissionCheckHandler(
@@ -59,15 +66,12 @@ export function applyNetworkPolicy(session: Session, { origin, files }: { origin
   // from the browser process, past the request block above: no spellchecker, no
   // dictionaries, and a download address that cannot reach the network.
   // macOS checks spelling with its own offline spellchecker.
-  if (process.platform !== "darwin") {
+  if (!SPELLCHECK) {
     session.setSpellCheckerEnabled(false);
     session.setSpellCheckerLanguages([]);
     session.setSpellCheckerDictionaryDownloadURL(`${origin}/no-spellcheck-dictionaries/`);
   }
 }
-
-/** Windows and Linux windows run without the spellchecker (see applyNetworkPolicy). */
-export const SPELLCHECK = process.platform === "darwin";
 
 /** The update host: GitHub, and the storage a release download redirects to. */
 export const UPDATE_HOSTS = ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"];
@@ -96,7 +100,7 @@ export function isUpdateRequest(url: string, feed?: string | null) {
   return UPDATE_HOSTS.includes(host) && pathname.startsWith("/github-production-release-asset");
 }
 
-/** A test's fake release feed (KORVIN_UPDATE_FEED), honoured only on this computer's loopback. */
+/** A test's fake release feed (KLEAF_UPDATE_FEED), honoured only on this computer's loopback. */
 export const testFeed = (url: string | undefined) =>
   url && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+\//.test(url) ? url : null;
 

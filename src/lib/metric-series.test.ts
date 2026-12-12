@@ -1,20 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { setBusinessTimeZone } from "@/lib/formats";
 import {
-  addDays,
   cumulativeSeries,
   dailySeries,
   lastDayKeys,
   monthlySeries,
   monthToDate,
   periodFigures,
+  thisWeekBars,
 } from "@/lib/metric-series";
+import { setFormatOverride } from "@/lib/formats";
+import { addDays } from "@/shared/business-dates";
 
 afterEach(() => {
   vi.useRealTimers();
-  setBusinessTimeZone(null);
+  setFormatOverride(null);
 });
+
+const timeZone = "Europe/Athens";
 
 describe("lastDayKeys", () => {
   it("ends on today, oldest first, across a month and a daylight-saving change", () => {
@@ -36,22 +39,20 @@ describe("dailySeries", () => {
   ];
 
   it("adds each row's value to its day and counts by default", () => {
-    expect(dailySeries(rows, (row) => row.date, (row) => row.amount, 3, "2026-11-29")).toEqual([3, 0, 15]);
-    expect(dailySeries(rows, (row) => row.date, undefined, 3, "2026-11-29")).toEqual([1, 1, 2]);
+    expect(dailySeries(rows, (row) => row.date, { timeZone, value: (row) => row.amount, days: 3, end: "2026-11-29" })).toEqual([3, 0, 15]);
+    expect(dailySeries(rows, (row) => row.date, { timeZone, days: 3, end: "2026-11-29" })).toEqual([1, 1, 2]);
   });
 
   it("puts a moment on the business time zone's day, not the computer's", () => {
-    setBusinessTimeZone("Pacific/Auckland");
     // 11:30 UTC on 29 November is 00:30 on 30 November in Auckland.
     const at = [{ at: "2026-11-29T11:30:00Z" }];
-    expect(dailySeries(at, (row) => row.at, undefined, 2, "2026-11-30")).toEqual([0, 1]);
-    setBusinessTimeZone("America/Los_Angeles");
-    expect(dailySeries(at, (row) => row.at, undefined, 2, "2026-11-30")).toEqual([1, 0]);
+    expect(dailySeries(at, (row) => row.at, { timeZone: "Pacific/Auckland", days: 2, end: "2026-11-30" })).toEqual([0, 1]);
+    expect(dailySeries(at, (row) => row.at, { timeZone: "America/Los_Angeles", days: 2, end: "2026-11-30" })).toEqual([1, 0]);
   });
 
   it("looks ahead when today is moved forward (the week to come)", () => {
     const due = [{ date: "2026-12-01" }, { date: "2026-12-05" }];
-    expect(dailySeries(due, (row) => row.date, undefined, 7, addDays("2026-11-29", 6))).toEqual([0, 0, 1, 0, 0, 0, 1]);
+    expect(dailySeries(due, (row) => row.date, { timeZone, days: 7, end: addDays("2026-11-29", 6) })).toEqual([0, 0, 1, 0, 0, 0, 1]);
   });
 });
 
@@ -74,7 +75,7 @@ describe("periodFigures", () => {
 describe("cumulativeSeries", () => {
   it("starts from what was there before the window and adds each day's", () => {
     const rows = [{ since: "2026-01-01" }, { since: "2026-11-28" }, { since: "2026-11-29" }, { since: "" }];
-    expect(cumulativeSeries(rows, (row) => row.since, undefined, 3, "2026-11-29")).toEqual([1, 2, 3]);
+    expect(cumulativeSeries(rows, (row) => row.since, { timeZone, days: 3, end: "2026-11-29" })).toEqual([1, 2, 3]);
   });
 });
 
@@ -85,12 +86,29 @@ describe("monthlySeries and monthToDate", () => {
       { date: "2026-11-02", amount: 5 },
       { date: "2026-11-20", amount: 1 },
     ];
-    expect(monthlySeries(rows, (row) => row.date, (row) => row.amount, "2026-11-29")).toEqual([10, 0, 6]);
-    expect(monthlySeries([{ date: "2025-12-31" }], (row) => row.date, undefined, "2026-01-05")).toEqual([1, 0]);
-    expect(monthlySeries([], () => null)).toEqual([]);
+    expect(monthlySeries(rows, (row) => row.date, { timeZone, value: (row) => row.amount, end: "2026-11-29" })).toEqual([10, 0, 6]);
+    expect(monthlySeries([{ date: "2025-12-31" }], (row) => row.date, { timeZone, end: "2026-01-05" })).toEqual([1, 0]);
+    expect(monthlySeries([], () => null, { timeZone })).toEqual([]);
   });
 
   it("keeps this month's days of a daily series", () => {
     expect(monthToDate([1, 2, 3, 4, 5], "2026-11-03")).toEqual([3, 4, 5]);
+  });
+});
+
+describe("thisWeekBars", () => {
+  it("draws the calendar week from the format locale's first weekday, counting what the service counts", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2030-07-24T09:00:00Z")); // Wednesday in Athens
+    const appointments = [
+      { scheduledStart: "2030-07-22T09:00", status: "scheduled" }, // Monday
+      { scheduledStart: "2030-07-24T10:00", status: "confirmed" },
+      { scheduledStart: "2030-07-24T11:00", status: "cancelled" },
+      { scheduledStart: "2030-07-28T23:30", status: "scheduled" }, // late Sunday: still Sunday on a computer in another zone
+    ];
+    setFormatOverride("el-GR"); // weeks from Monday
+    expect(thisWeekBars(appointments, timeZone)).toEqual({ values: [1, 0, 1, 0, 0, 0, 1], current: 2 });
+    setFormatOverride("en-US"); // weeks from Sunday
+    expect(thisWeekBars(appointments, timeZone)).toEqual({ values: [0, 1, 0, 1, 0, 0, 0], current: 3 });
   });
 });

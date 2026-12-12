@@ -1,9 +1,21 @@
-/* The gate (setup, unlock, restore) keeps its styles in a file of its own. */
+/* A component's own styles live in a file beside it, imported here. @import has to come
+   first, so Tailwind's directives are a file of their own (tailwind.css): a component
+   file imported after it keeps its plain rules after the utilities, as if written here.
+   The gate (setup, unlock, restore) keeps its styles in gate.css. */
 @import "./gate.css";
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "./tailwind.css";
+@import "./components/layout.css";
+@import "./components/ui/metric-tile.css";
+@import "./features/reports/report-builder.css";
+@import "./components/ui/toaster.css";
+@import "./components/ui/settings-panel.css";
+@import "./components/command-palette.css";
+@import "./components/ui/calendar.css";
+@import "./features/calendar/calendar.css";
+@import "./features/appointments/appointment-schedule.css";
+@import "./features/appointments/staff-schedule.css";
+@import "./components/preferences.css";
+@import "./components/documents/documents.css";
 
 /* The design tokens. DESIGN.md is the reference for what each one is for;
    src/theme-contrast.test.ts holds the text pairs to WCAG AA in both themes. */
@@ -23,7 +35,6 @@
     /* Three radii are the whole vocabulary: 4px badges and chips, 6px
        controls, 12px cards, tables, menus and dialogs (never larger). Pills
        are fully round. */
-    --radius: 6px;
     --radius-sm: 4px;
     --radius-md: 6px;
     --radius-lg: 12px;
@@ -31,6 +42,11 @@
     /* Menus, popovers and select lists: smaller than a card, so a short list
        does not read as a panel. */
     --radius-popup: 8px;
+    /* An event chip (the calendar's and the schedule's): its colour as a
+       tint over the card, stronger under the pointer, and a 3px edge. */
+    --event-tint: 14%;
+    --event-tint-hover: 22%;
+    --event-edge: 3px;
 
     /* Type weights stop at 590: regular for text and quiet controls, medium
        for headings, the primary action and what is selected, semibold for
@@ -101,7 +117,6 @@
        colour in both themes. --success and --warning above are for text. */
     --success-solid: 132 62% 45%;
     --warning-solid: 40 78% 58%;
-    --danger: var(--destructive);
 
     --input: 0 0% 100%;
     --border: 220 13% 89%;
@@ -145,6 +160,13 @@
     --dur-fast: 150ms;
     --dur-med: 220ms;
     --dur-slow: 320ms;
+    /* Longer than a move: the gate's scene and the theme switch take the
+       whole window, a new row's wash drains away, a skeleton's sheen loops.
+       A hold to confirm fills over --hold-time, which ui/hold-button.ts sets
+       on the button from the timer that runs the action. */
+    --dur-scene: 480ms;
+    --dur-highlight: 1200ms;
+    --dur-shimmer: 1600ms;
     --ease: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-out: var(--ease);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -155,10 +177,14 @@
        sidebar on the window's canvas (hidden altogether when the person
        collapses it), and the page in a rounded panel under the bar, inset
        from the window's other edges. The panel's head is the page's title
-       row (an 80px band at rest) that pins as a 48px strip when the page
+       row (a 64px band at rest) that pins as a 48px strip when the page
        scrolls.
-       The page and its header share one centered content column. */
-    --titlebar-h: 3rem;
+       The page and its header share one centered content column.
+       --titlebar-h and --traffic-lights-w (the room macOS's traffic lights
+       take at the bar's left) come from src/shared/shell-chrome.ts, which
+       the main process positions the window buttons by.
+       One of our own window buttons (Windows, Linux): */
+    --window-control-w: 2.875rem;
     --sidebar-w: 15rem;
     --panel-inset: 0.5rem;
     /* The notification center, open: beside the page panel on a wide window,
@@ -173,6 +199,18 @@
     --content-max: 100rem;
     --content-narrow: 64rem;
 
+    /* Stacking, lowest first: the shell's bars and panels, then everything
+       that floats over the page. Order inside one component (a pinned cell,
+       a label over its sliding indicator) stays local: z-[1], z-10. */
+    --z-shell: 30;
+    --z-titlebar: 40;
+    --z-dialog: 50;
+    --z-dialog-nav: 60;
+    --z-popup: 70;
+    --z-toast: 100;
+    --z-gate: 130;
+    --z-tooltip: 200;
+
     /* Compact density on a 4px grid. */
     --layout-pad: clamp(0.75rem, 1.8vw, 1.5rem);
     --section-gap: 1rem;
@@ -180,14 +218,11 @@
     --control-px: 0.75rem;
     --table-cell-py: 0.375rem;
     --table-cell-px: 0.75rem;
-    --toolbar-gap: 0.5rem;
     /* How far a focus ring reaches past its control: the 2px outline 2px
        off it (a field's halo is 3px). Whatever clips keeps this much room. */
     --focus-room: 4px;
 
     --warning-foreground: 32 70% 28%;
-    --warning-border: 40 65% 74%;
-    --warning-bg: 44 75% 95%;
 
     /* Toasts: a card like the app's own (card fill, hairline, soft shadow),
        status colours from the theme, accent actions. */
@@ -213,7 +248,6 @@
 
   .sharp {
     --radius-popup: 0;
-    --radius: 0;
     --radius-sm: 0;
     --radius-md: 0;
     --radius-lg: 0;
@@ -246,7 +280,6 @@
     --destructive-foreground: 210 11% 3.5%;
     --success: 132 62% 45%;
     --warning: 40 78% 58%;
-    --danger: var(--destructive);
 
     --input: 210 5% 7.5%;
     --border: 222.9 9.1% 15.1%;
@@ -261,8 +294,6 @@
     --shadow-soft-xl: 0 4px 32px rgb(8 9 10 / 0.6);
 
     --warning-foreground: 44 70% 76%;
-    --warning-border: 40 35% 24%;
-    --warning-bg: 40 25% 11%;
 
     --toast-shadow: rgb(0 0 0 / 0.45);
   }
@@ -373,7 +404,7 @@
 
   /* A dialog's footer is pinned to the bottom of its scroller: a control
      scrolled into view stops above it, ring and all. */
-  :is([data-kleaf-dialog-content], [data-dialog-scroll]):has([data-dialog-footer]) {
+  :is(.kleaf-dialog-surface, .kleaf-dialog-surface [data-vertical-scroll-viewport]):has([data-dialog-footer]) {
     scroll-padding-bottom: calc(var(--control-h) + 1.75rem + 2px + var(--focus-room));
   }
 
@@ -428,14 +459,6 @@
 }
 
 @layer components {
-  .kleaf-kicker {
-    font-size: 0.68rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: hsl(var(--muted-foreground));
-  }
-
   /* A page's heading inside the page (a detail page's record name, or any
      page rendered outside the shell). In the shell, a list page's title is
      the panel head's (.kleaf-page-title). */
@@ -446,25 +469,6 @@
     line-height: 1.25;
     letter-spacing: var(--tracking-heading);
     text-wrap: balance;
-  }
-
-  /* The page's title in the panel head: 28px at rest, drawn at 15px once the
-     head has pinned as its slim strip (scaled, so the row never reflows). */
-  .kleaf-page-title {
-    min-width: 0;
-    overflow: hidden;
-    font-size: 1.75rem;
-    font-weight: var(--font-weight-medium);
-    line-height: 2.25rem;
-    letter-spacing: var(--tracking-display);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transform-origin: left center;
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-
-  .kleaf-page-head[data-stuck] .kleaf-page-title {
-    transform: scale(0.536);
   }
 
   /* A page keeps to the content column, centred in the panel, in line with
@@ -538,9 +542,9 @@
     -webkit-backdrop-filter: blur(8px) saturate(1.4);
     backdrop-filter: blur(8px) saturate(1.4);
   }
-  /* Muted rows (register-closure suggestions) sit on the sunken wash; the
-     pinned cell lays the same wash over its glass. */
-  tr.kleaf-dt-row-muted > td[data-dt-pinned] {
+  /* Row tones (DataTable rowTone, ROW_TONE_CLASS): a muted row sits on the
+     sunken wash, and the pinned cell lays the same wash over its glass. */
+  tr[data-dt-tone="muted"] > td[data-dt-pinned] {
     background-image: linear-gradient(hsl(var(--fill-sunken)), hsl(var(--fill-sunken)));
   }
   /* Row hover is the hover wash (TableRow). The pinned cell lays the same
@@ -549,8 +553,8 @@
   tr:hover > td[data-dt-pinned] {
     background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
   }
-  /* Attention rows (register closures with warnings) hover at bg-warning/5. */
-  tr.kleaf-dt-row-attention:hover > td[data-dt-pinned] {
+  /* An attention row hovers at bg-warning/5 (ROW_TONE_CLASS). */
+  tr[data-dt-tone="attention"]:hover > td[data-dt-pinned] {
     --dt-row: color-mix(
       in srgb,
       hsl(var(--warning)) 5%,
@@ -579,6 +583,13 @@
     [data-dt-pinned] {
       --dt-glass: var(--dt-row);
     }
+  }
+
+  /* THE field surface, written once (Input, Textarea, the pickers' trigger,
+     PhoneInput, ColorInput): the box, its edge and fill, its type and its
+     transitions. Each control adds only its size and padding; the states follow. */
+  .kleaf-field-control {
+    @apply rounded-md border border-input bg-input text-sm text-foreground transition-[background-color,border-color,box-shadow,color] duration-fast ease-kleaf;
   }
 
   @media (hover: hover) {
@@ -715,11 +726,30 @@
     gap: 0.5rem;
     border-radius: var(--radius-sm);
     padding: 0.25rem 0.5rem;
-    font-size: 0.875rem;
+    font-size: theme(fontSize.sm);
     line-height: 1.25rem;
     color: hsl(var(--foreground));
     outline: none;
     transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  /* An option's own icon is one size; call sites pass the bare icon. The
+     check slot keeps its own (the radio dot is smaller). Zero specificity, so
+     an icon that sizes itself (a Checkbox's tick, a Badge's icon, a smaller
+     caret) keeps its size. A destructive option (variant="danger" on a menu
+     item) reads red and washes red. */
+  :where(.kleaf-option svg:not(.kleaf-option-check svg)) {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .kleaf-option-danger {
+    color: hsl(var(--destructive));
+  }
+
+  .kleaf-option.kleaf-option-danger:is(:focus-visible, [data-highlighted]) {
+    background-color: hsl(var(--destructive) / 0.1);
   }
 
   /* The row under the pointer or the keys: the hover wash, like every other
@@ -735,16 +765,15 @@
     }
   }
 
-  /* A list of options that are ticked on and off (a table's filter): being
-     chosen is the tick's job, so only the row under the pointer or the keys
-     takes the wash. */
-  .kleaf-option[data-checkable][aria-selected="true"]:not([data-highlighted], :focus-visible) {
-    background-color: transparent;
-  }
-
   .kleaf-option:is([data-disabled]:not([data-disabled="false"]), [aria-disabled="true"]) {
     pointer-events: none;
     opacity: 0.5;
+  }
+
+  /* An action that cannot run now but says why (ActionsMenu): it keeps the pointer, for its tooltip. */
+  .kleaf-option[aria-disabled="true"][data-reason] {
+    pointer-events: auto;
+    cursor: not-allowed;
   }
 
   /* Room on the left for the tick, so every label starts at the same x. */
@@ -762,40 +791,36 @@
     justify-content: center;
   }
 
-  .kleaf-field-label[for]:has(+ .kleaf-field-control),
-  .kleaf-field-label[for]:has(+ div > .kleaf-field-control) {
-    display: inline-flex;
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    font-size: 0.8125rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0;
-    line-height: 1.3;
-    text-transform: none;
-    color: hsl(var(--secondary-foreground));
+  /* A Field's own label sits in by its control's corner. Labels beside
+     switches and checkboxes keep their own row alignment. */
+  [data-slot="field"] > [data-slot="field-label"]:not(.sr-only) {
+    margin-inline: var(--radius-md);
   }
 
-  /* Labels above controls line up where the control's top edge straightens.
-     Labels beside switches and checkboxes keep their own row alignment. */
-  :is(
-    [data-slot="field"] > [data-slot="field-label"],
-    .kleaf-field-label:has(+ .kleaf-field-control, + :is(div, span) .kleaf-field-control)
-  ):not(.sr-only) {
-    margin-inline: var(--field-label-inset, var(--radius-md));
+  /* A control's hint, warning and error sit in by the same corner as its label. */
+  [data-slot="field"]:has(.kleaf-field-control) > :is(
+    [data-slot="field-description"],
+    [data-slot="field-hint"],
+    [data-slot="field-warning"],
+    [data-slot="field-error"]
+  ) {
+    margin-inline: var(--radius-md);
+  }
+
+  /* A stacked section's title over a box (FieldSection `stacked`) sits in by
+     the box's corner: the 6px recipes (.kleaf-inset-list, .kleaf-subpanel) or
+     the 8px frame (.kleaf-frame, LineItemList). A box keyed by its utility
+     classes is not seen: use a recipe. */
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child:is(.kleaf-inset-list, .kleaf-subpanel)) {
+    padding-inline: var(--radius-md);
+  }
+
+  [data-slot="field-section"][data-stacked] > :first-child:has(+ * > :first-child.kleaf-frame) {
+    padding-inline: var(--radius-lg);
   }
 
   .kleaf-field-label-row {
     padding-inline: var(--radius-md);
-  }
-
-  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-lg, div > .rounded-lg)) {
-    --field-label-inset: var(--radius-lg);
-  }
-
-  [data-slot="field"] > [data-slot="field-label"]:has(+ :is(.rounded-xl, div > .rounded-xl)) {
-    --field-label-inset: var(--radius-xl);
   }
 
   .kleaf-search-field {
@@ -806,10 +831,8 @@
     );
     --kleaf-search-accessory-gap: 0.25rem;
     --kleaf-search-shortcut-inset: var(--control-px);
-    --kleaf-search-shortcut-pad-x: 0.42rem;
-    --kleaf-search-shortcut-min-width: calc(
-      1ch + (var(--kleaf-search-shortcut-pad-x) * 2)
-    );
+    /* The key hint's width (.kleaf-key-hint). */
+    --kleaf-search-shortcut-min-width: 1.125rem;
     width: 100%;
   }
 
@@ -856,497 +879,32 @@
     margin-block: auto;
   }
 
+  /* The "/" hint (Kbd): placed here, drawn by .kleaf-key-hint. */
   .kleaf-search-shortcut {
     pointer-events: none;
     position: absolute;
     right: var(--kleaf-search-shortcut-inset);
     top: 50%;
     transform: translateY(-50%);
-    border-radius: 999px;
-    border: 1px solid hsl(var(--border-strong) / 0.72);
-    background: hsl(var(--fill-sunken));
-    padding: 0.1rem var(--kleaf-search-shortcut-pad-x);
-    min-width: var(--kleaf-search-shortcut-min-width);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0.02em;
-    color: hsl(var(--muted-foreground));
-  }
-
-  .kleaf-dialog-empty {
-    border-radius: var(--radius-md);
-    border: 1px dashed hsl(var(--border-strong) / 0.7);
-    background: hsl(var(--fill-sunken));
-    color: hsl(var(--muted-foreground));
-  }
-
-  /* Doubled so it outranks the button variant's text-foreground utility, which Tailwind emits later. */
-  .kleaf-dialog-danger-action.kleaf-dialog-danger-action {
-    color: hsl(var(--destructive));
-  }
-
-  .kleaf-dialog-danger-action.kleaf-dialog-danger-action:hover {
-    color: hsl(var(--destructive));
-    background: hsl(var(--destructive) / 0.1);
-  }
-
-  .kleaf-icon-action {
-    color: hsl(var(--foreground) / 0.62);
-  }
-
-  .kleaf-icon-action:hover {
-    color: hsl(var(--foreground));
-    background: hsl(var(--fill-hover));
-  }
-
-  .kleaf-dialog-rating-active {
-    color: hsl(var(--accent-ink));
-    fill: hsl(var(--accent-ink));
   }
 
   .kleaf-dialog-required {
     color: hsl(var(--destructive));
   }
 
-  /* Shared layout/typography utilities (see CLAUDE.md "Shared UI primitives").
+  /* Shared layout/typography utilities (see AGENTS.md "Shared UI primitives").
      When the same utility-class string starts repeating across files, promote
      it to a kleaf-* class here instead of copy-pasting it. */
 
-  /* Page-content container: page grids respond to the actual content width
-     rather than the viewport. */
-  .kleaf-shell-content {
-    max-width: var(--content-max);
-    margin-inline: auto;
-    container-type: inline-size;
-    container-name: shell;
-  }
-
-  /* ── The page panel (Layout) ─────────────────────────────────────────
-     The page's own scroll container, a card inset from the window. Its
-     scrollbar starts under the pinned strip, so the thumb never runs under
-     the strip or the window buttons. */
-  .kleaf-shell-panel {
-    scrollbar-gutter: stable;
-    /* A control scrolled into view clears the pinned strip, ring and all. */
-    scroll-padding-top: calc(var(--page-strip-h) + var(--focus-room));
-  }
-
-  .kleaf-shell-panel::-webkit-scrollbar-track {
-    margin-block: var(--page-strip-h) var(--radius-xl);
-  }
-
-  /* The panel's head: the page's title row at the bottom of an 80px band.
-     Sticky with a negative top, so the band scrolls away until only the row
-     is left, pinned as a slim strip with a frosted fill and a hairline. */
-  .kleaf-page-head {
-    position: sticky;
-    top: calc(var(--page-strip-h) - var(--page-head-h));
-    z-index: 30;
-    display: flex;
-    height: var(--page-head-h);
-    flex-direction: column;
-    justify-content: flex-end;
-    transition:
-      background-color var(--dur-fast) var(--ease-out),
-      box-shadow var(--dur-fast) var(--ease-out);
-  }
-
-  /* Align the title and actions with the straight top edge of the page's cards. */
-  .kleaf-page-head-col {
-    display: flex;
-    width: 100%;
-    max-width: var(--content-max);
-    min-width: 0;
-    height: 100%;
-    margin-inline: auto;
-    padding-inline: var(--radius-lg);
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  :root[data-notifications-open] {
-    --notifications-room: calc(var(--notifications-w) + var(--panel-inset));
-  }
-
-  /* ── The notification center (NotificationCenter) ────────────────────
-     A card like the page panel, under the top bar at the window's right.
-     From 1360px it sits beside the page, which narrows to make room (the
-     page frame's right padding, .kleaf-shell-frame); below that it lies
-     over the page with the floating shadow. It slides 16px in from the
-     right and fades, on the motion tokens, and is out of the tab order
-     (visibility) once it has gone. */
-  .kleaf-shell-frame {
-    padding-right: var(--panel-inset);
-  }
-
-  @media (min-width: 1360px) {
-    .kleaf-shell-frame {
-      padding-right: calc(var(--panel-inset) + var(--notifications-room));
-    }
-  }
-
-  .kleaf-notifications {
-    transition:
-      transform var(--dur-med) var(--ease-out),
-      opacity var(--dur-med) var(--ease-out);
-  }
-
-  .kleaf-notifications[data-state="closed"] {
-    visibility: hidden;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateX(1rem);
-    transition:
-      transform var(--dur-fast) var(--ease-in),
-      opacity var(--dur-fast) var(--ease-in),
-      visibility 0s linear var(--dur-fast);
-  }
-
-  @media (max-width: 1359.98px) {
-    .kleaf-notifications {
-      box-shadow: var(--shadow-soft-lg);
-    }
-  }
-
-  .kleaf-page-head[data-stuck] {
-    background-color: hsl(var(--card) / 0.86);
-    box-shadow: inset 0 -1px 0 hsl(var(--border));
-    backdrop-filter: blur(12px);
-  }
-
-  /* Standard metric-tile grid at the top of every service page. */
-  .kleaf-metric-grid {
-    @apply grid gap-4;
-  }
-  @container shell (min-width: 40rem) {
-    .kleaf-metric-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  /* Four across from 44rem: a 1024px window with the sidebar open leaves
-     about 46rem of content, and a tile's figure fits a quarter of it. A row
-     of two or three tiles shares the width instead of leaving a gap. */
-  @container shell (min-width: 44rem) {
-    .kleaf-metric-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> :last-child:nth-child(2)) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> :last-child:nth-child(3)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  /* A hero tile (MetricTile variant="hero", first in its grid) takes a row
-     of its own while a row is narrow (a 1024px window), the others sharing
-     the row under it; from 60rem it is two columns of one row (2 + 1 + 1 + 1). */
-  @container shell (min-width: 40rem) {
-    .kleaf-metric-grid > [data-variant="hero"] {
-      grid-column: 1 / -1;
-    }
-    /* Two across: the odd tile left under the hero fills its row. */
-    .kleaf-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even) {
-      grid-column: 1 / -1;
-    }
-  }
-  @container shell (min-width: 44rem) {
-    .kleaf-metric-grid:has(> [data-variant="hero"]) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .kleaf-metric-grid:has(> [data-variant="hero"]) > :last-child:nth-child(even):not([data-variant="hero"]) {
-      grid-column: auto;
-    }
-  }
-  @container shell (min-width: 60rem) {
-    .kleaf-metric-grid:has(> [data-variant="hero"]) {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(3)) {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid:has(> [data-variant="hero"]):has(> :last-child:nth-child(2)) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .kleaf-metric-grid > [data-variant="hero"] {
-      grid-column: span 2;
-    }
-  }
-
-  /* ── The metric tile (MetricTile) ─────────────────────────────────────
-     The figure and its context on the left, the chart on the right; in a
-     narrow tile the chart drops under the figure, left-aligned, so neither
-     is squeezed. A linked tile's label stretches over the whole card (one
-     focus stop, one hit area) and draws the focus ring round the card; the
-     period switch sits above it. */
-  .kleaf-metric-tile {
-    position: relative;
-    transition: border-color var(--dur-fast) var(--ease-out);
-  }
-
-  /* The query container sits inside the tile: containment would stop the
-     tile itself from being a subgrid. */
-  .kleaf-metric-body {
-    display: flex;
-    flex-direction: column;
-    container: metric / inline-size;
-  }
-
-  /* In a grid of tiles, a row's labels and figures line up: each tile is two
-     rows of the grid (label, then the rest), whatever wraps in its label. */
-  .kleaf-metric-grid > .kleaf-metric-tile {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    row-gap: 0.75rem;
-  }
-
-  .kleaf-metric-tile:has(.kleaf-metric-hit:hover) {
-    border-color: hsl(var(--border-strong));
-  }
-
-  .kleaf-metric-hit {
-    color: inherit;
-    text-align: left;
-  }
-
-  .kleaf-metric-hit::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-
-  .kleaf-metric-tile:has(.kleaf-metric-hit:hover) .kleaf-metric-hit {
-    color: hsl(var(--foreground));
-  }
-
-  .kleaf-metric-hit:focus-visible {
-    outline: none;
-  }
-
-  .kleaf-metric-hit:focus-visible::after {
-    outline: 2px solid hsl(var(--ring));
-    outline-offset: 2px;
-  }
-
-  .kleaf-metric-period {
-    position: relative;
-    z-index: 1;
-    margin-block: -0.125rem;
-    margin-right: -0.375rem;
-  }
-
-  /* 32px to aim at, like every small control. */
-  .kleaf-metric-period::before {
-    content: "";
-    position: absolute;
-    inset: -0.25rem;
-  }
-
-  .kleaf-metric-period svg {
-    width: 0.75rem;
-    height: 0.75rem;
-  }
-
-  /* Narrow: the figure, its line, then the chart across the tile. Wide: the
-     chart beside the figure and the line under both, so it is never cut.
-     Every variant but `standard` keeps the stacked order at any width. */
-  .kleaf-metric-layout {
-    --metric-chart-justify: flex-start;
-    display: grid;
-    flex: 1;
-    gap: 0.25rem 0.75rem;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    grid-template-areas: "figure" "hint" "chart";
-  }
-
-  /* Every figure's line box ends 2.25rem under the label row, whatever its
-     size, so a row's figures share a baseline: the padding is 2.25rem less
-     the variant's line height. */
-  .kleaf-metric-figure {
-    grid-area: figure;
-    overflow: hidden;
-    padding-top: 0.5rem;
-    font-size: 1.25rem;
-    font-weight: var(--font-weight-medium);
-    line-height: 1.75rem;
-    letter-spacing: var(--tracking-display);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .kleaf-metric-hint {
-    grid-area: hint;
-  }
-
-  /* The picture sits on the tile's floor, so a row's pictures line up too. */
-  .kleaf-metric-chart {
-    grid-area: chart;
-    align-self: end;
-    min-width: 0;
-    margin-top: 0.5rem;
-  }
-
-  /* Side by side once the figure keeps 11rem beside the chart (a row of two
-     or three tiles). */
-  @container metric (min-width: 18rem) {
-    [data-variant="standard"] .kleaf-metric-layout:has(> .kleaf-metric-chart) {
-      --metric-chart-justify: flex-end;
-      grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 38%);
-      grid-template-rows: auto 1fr;
-      grid-template-areas: "figure chart" "hint hint";
-    }
-    [data-variant="standard"] .kleaf-metric-chart {
-      margin-top: 0;
-    }
-  }
-
-  @container metric (min-width: 14rem) {
-    .kleaf-metric-figure {
-      font-size: 1.375rem;
-    }
-  }
-
-  .kleaf-metric-change {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.125rem;
-    margin-left: 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: var(--font-weight-medium);
-    letter-spacing: 0;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .kleaf-metric-change svg {
-    width: 0.75rem;
-    height: 0.75rem;
-  }
-
-  /* Hero: the page's one figure, large, and a chart across its two columns. */
-  .kleaf-metric-tile[data-variant="hero"] {
-    --metric-chart-h: 4.5rem;
-  }
-
-  .kleaf-metric-tile[data-variant="hero"] .kleaf-metric-figure {
-    padding-top: 0;
-    font-size: 2rem;
-    line-height: 2.25rem;
-    letter-spacing: var(--tracking-display);
-  }
-
-  .kleaf-metric-tile[data-variant="hero"] .kleaf-metric-chart {
-    margin-top: 1rem;
-  }
-
-  /* A hero with a row to itself (a 1024px window) draws its chart beside
-     the figure, so the row stays as low as the tiles under it. */
-  @container metric (min-width: 32rem) {
-    [data-variant="hero"] .kleaf-metric-layout:has(> .kleaf-metric-chart) {
-      --metric-chart-justify: flex-end;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 60%);
-      grid-template-rows: auto 1fr;
-      grid-template-areas: "figure chart" "hint chart";
-    }
-    [data-variant="hero"] .kleaf-metric-chart {
-      margin-top: 0;
-    }
-  }
-
-  /* Status: a fact at text size (its quiet surface is set on the Card). */
-  .kleaf-metric-tile[data-variant="status"] .kleaf-metric-figure {
-    padding-top: 0.75rem;
-    font-size: 1rem;
-    line-height: 1.5rem;
-    letter-spacing: var(--tracking-heading);
-  }
-
-  /* Attention: tinted while it holds records (on the Card); the icon takes the tone. */
-  .kleaf-metric-tile[data-alert="warning"] .kleaf-metric-icon {
-    color: hsl(var(--warning));
-  }
-
-  .kleaf-metric-tile[data-alert="danger"] .kleaf-metric-icon {
-    color: hsl(var(--destructive));
-  }
-
-  .kleaf-metric-items {
-    display: grid;
-    gap: 0.125rem;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  .kleaf-metric-items > li {
-    display: flex;
-    min-width: 0;
-    gap: 0.75rem;
-    justify-content: space-between;
-  }
-
-  .kleaf-metric-clear {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-    color: hsl(var(--muted-foreground));
-  }
-
-  .kleaf-metric-clear svg {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  /* Breakdown: the parts under the bar, as many to a line as fit. */
-  .kleaf-metric-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem 0.875rem;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-  }
-
-  .kleaf-metric-legend > li {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  /* Report-builder control grid: 1 → 2 → 4 columns by content width. */
-  .kleaf-report-grid {
-    @apply grid gap-3;
-  }
-  @container shell (min-width: 40rem) {
-    .kleaf-report-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @container shell (min-width: 64rem) {
-    .kleaf-report-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  /* A label over a group of rows (a sidebar group, a command group, a day's
+     notifications): caption type in sentence case. */
+  .kleaf-group-label {
+    @apply text-xs font-medium text-muted-foreground;
   }
 
   /* Uppercase micro-heading (table group headers, stat captions). */
   .kleaf-eyebrow {
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
-  }
-
-  /* A secret shown once to copy (the database key, an agent grant's token):
-     selectable in one click, wrapped anywhere. Text size stays at the call site. */
-  .kleaf-secret-text {
-    @apply select-all break-all rounded-md border border-border bg-secondary/40 p-3 font-mono;
   }
 
   /* While a print sheet (the recovery key) is on screen, printing shows only it,
@@ -1376,53 +934,46 @@
     }
   }
 
-  [data-kleaf-dialog-content="true"] {
-    border-color: hsl(var(--border-strong));
-    background: hsl(var(--card));
-    color: hsl(var(--foreground));
-    box-shadow: var(--shadow-soft-xl);
-  }
-
-  /* Key labels in the shortcut reference. */
-  /* A key that is always shown beside what it triggers (the "/" on the top bar's search). */
-  .kleaf-key-hint {
+  /* A key shown beside what it triggers (Kbd): the "/" on a search, the command palette's footer. */
+  .kleaf-key-hint,
+  .kleaf-macro-key {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.125rem;
-    height: 1.125rem;
     padding: 0 0.25rem;
-    border: 1px solid hsl(var(--border-strong));
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: theme(fontSize.mini);
     line-height: 1;
+  }
+  .kleaf-key-hint {
+    min-width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid hsl(var(--border-strong));
     color: hsl(var(--muted-foreground));
   }
 
   /* A shortcut's indicator while the master key is held (a sidebar page, a
      table's Search): the master key and the key, on the accent. */
   .kleaf-macro-key {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     min-width: 1.25rem;
     height: 1.25rem;
-    padding: 0 0.25rem;
-    border-radius: var(--radius-sm);
     background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
     font-weight: var(--font-weight-semibold);
-    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Every modal's card: Dialog, AlertDialog, the force-action dialog and a
-     sidecar pane look the same. */
+  /* THE frame: a Card, a settings panel, the calendar and the schedule, and
+     the skeletons standing in for them. A hairline edge at the cards' radius. */
+  .kleaf-frame {
+    @apply rounded-lg border-hairline border-border bg-card;
+  }
+
+  /* Every modal's card: a dialog, a confirmation and a sidecar pane look the same. */
   .kleaf-dialog-surface {
-    @apply rounded-xl border-hairline border-border-strong bg-card text-foreground shadow-xl;
+    @apply rounded-xl border-hairline border-border-strong bg-card text-foreground;
+    box-shadow: var(--shadow-soft-xl);
   }
 
   /* The one floating surface: popover, menu, context menu, select list,
@@ -1431,17 +982,21 @@
     @apply rounded-[var(--radius-popup)] border-hairline border-border-strong bg-popover text-popover-foreground shadow-lg;
   }
 
-  /* The chosen segment of a SegmentedControl, gliding under its label. */
+  /* A segment and the chip under it share one radius: the track's, less its 2px padding. */
+  .kleaf-segment,
+  .kleaf-segment-indicator {
+    border-radius: max(0px, calc(var(--radius-md) - 2px));
+  }
+
   .kleaf-segment-indicator {
     border: var(--hairline-w) solid hsl(var(--border-strong));
-    border-radius: max(0px, calc(var(--radius-md) - 2px));
     background-color: hsl(var(--segment-selected));
     box-shadow: var(--shadow-soft-sm);
   }
 
   /* The cards of a detail page (a customer's, a supplier's, a vehicle's). */
   .kleaf-detail-grid {
-    @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+    @apply grid grid-cols-2 gap-4 xl:grid-cols-3;
   }
 
   /* A bordered list or table inside a dialog or a card (calendars, ranks,
@@ -1464,12 +1019,12 @@
 
   /* ── Tones: a status as a tint (badges, notices, icon tiles) ─────────
      One tint level for every status, --tone-tint; neutral is the selected
-     wash with muted text, accent the accent wash with accent ink. */
+     wash with muted text, info the accent wash with accent text. */
   .kleaf-tone-neutral {
     background-color: hsl(var(--fill-selected));
     color: hsl(var(--muted-foreground));
   }
-  .kleaf-tone-accent {
+  .kleaf-tone-info {
     background-color: hsl(var(--accent-soft));
     color: hsl(var(--accent-text));
   }
@@ -1481,7 +1036,7 @@
     background-color: hsl(var(--warning) / var(--tone-tint));
     color: hsl(var(--warning-foreground));
   }
-  .kleaf-tone-destructive {
+  .kleaf-tone-danger {
     background-color: hsl(var(--destructive) / var(--tone-tint));
     color: hsl(var(--destructive));
   }
@@ -1498,18 +1053,7 @@
     height: 0;
   }
 
-  .contain-paint {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 400px;
-  }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum";
-  }
-
 }
-
 
 @keyframes kleaf-page-fade {
   from {
@@ -1518,18 +1062,6 @@
 
   to {
     opacity: 1;
-  }
-}
-
-@keyframes kleaf-fade-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 20px, 0) scale3d(0.985, 0.985, 1);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -1557,11 +1089,7 @@
   transform-origin: var(--radix-popper-transform-origin, center);
 }
 
-.kleaf-pop:is(
-    [data-state="open"],
-    [data-state="delayed-open"],
-    [data-state="instant-open"]
-  ) {
+.kleaf-pop[data-state="open"] {
   animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
 }
 
@@ -1667,19 +1195,26 @@
   animation: kleaf-sidecar-in var(--dur-med) var(--ease-out) 60ms backwards;
 }
 
-/* A quick-add button beside a dialog. It floats on the dimmed, blurred page,
-   so it cannot be see-through (its label would sit on the blur): it is a
-   piece of the dialog's own surface, with the wash laid over that on hover. */
-.kleaf-sidecar-action,
-.kleaf-sidecar-action:hover {
+/* A quick-add button beside a dialog: the outline button, as a dialog's Cancel
+   looks on the dialog's surface. It floats on the dimmed, blurred page, so it
+   cannot be see-through (its label would sit on the blur): it is a piece of the
+   dialog's own surface, with the wash laid over that on hover. Scoped to the
+   strip so it outranks the outline button's own translucent hover. */
+.kleaf-sidecar-actions .kleaf-sidecar-action,
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover,
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
   border: var(--hairline-w) solid hsl(var(--border-strong));
   background-color: hsl(var(--card));
   color: hsl(var(--foreground));
-  box-shadow: var(--shadow-soft-lg);
 }
 
-.kleaf-sidecar-action:hover {
+.kleaf-sidecar-actions .kleaf-sidecar-action:hover {
   background-image: linear-gradient(hsl(var(--fill-hover)), hsl(var(--fill-hover)));
+}
+
+/* A menu button while its menu is open: the selected wash over the same solid surface. */
+.kleaf-sidecar-actions .kleaf-sidecar-action[data-state="open"] {
+  background-image: linear-gradient(hsl(var(--fill-selected)), hsl(var(--fill-selected)));
 }
 
 @keyframes kleaf-sidecar-in {
@@ -1696,7 +1231,17 @@
   }
 }
 
-/* The dim behind every modal surface. */
+/* The dim behind every modal surface: a dim and a light blur, so the page
+   reads as set back but stays legible; deeper in the dark theme. */
+.kleaf-overlay {
+  background-color: hsl(var(--overlay) / 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.dark .kleaf-overlay {
+  background-color: hsl(var(--overlay) / 0.7);
+}
+
 .kleaf-overlay[data-state="open"] {
   animation: kleaf-page-fade var(--dur-med) var(--ease-out);
 }
@@ -1733,7 +1278,7 @@
 /* A row that was not in the list a moment ago: it fades in under an accent
    wash that drains away, so the eye finds what was just added. */
 .kleaf-row-in > td {
-  animation: kleaf-row-in 1200ms var(--ease-out);
+  animation: kleaf-row-in var(--dur-highlight) var(--ease-out);
 }
 
 @keyframes kleaf-row-in {
@@ -1768,7 +1313,7 @@ tr[data-row-pending="true"] {
   );
   background-size: 200% 100%;
   background-repeat: no-repeat;
-  animation: kleaf-shimmer 1600ms linear infinite;
+  animation: kleaf-shimmer var(--dur-shimmer) linear infinite;
 }
 
 @keyframes kleaf-shimmer {
@@ -1787,11 +1332,6 @@ tr[data-row-pending="true"] {
   }
 }
 
-/* ── The window's own title bar ──────────────────────────────────────── *
- * The window has no native frame: the shell's top bar, the page panel's *
- * head and the gate's logo bar are what the person drags it by.        * Every control in them, and every layer that can   *
- * open over them, opts back out, or the OS would take its clicks as a   *
- * drag.                                                                 */
 /* Discreet mode (docs/discreet-mode.md). The formatter already gives dots in place of every amount
    (lib/formats.ts); where an amount has its own element it is blurred too (a primitive's
    data-amount, or data-hidden-amount from lib/discreet-mode.ts), and so is every chart, whose
@@ -1806,6 +1346,10 @@ html[data-discreet] [data-chart] {
   filter: blur(12px);
 }
 
+/* The window has no native frame: the shell's top bar, the page panel's
+   head and the gate's logo bar are what the person drags it by. Every
+   control in them, and every layer that can open over them, opts back out,
+   or the OS would take its clicks as a drag. */
 .kleaf-drag {
   -webkit-app-region: drag;
 }
@@ -1831,243 +1375,14 @@ html[data-discreet] [data-chart] {
   -webkit-app-region: no-drag;
 }
 
-/* Toasts (Sileo; components/ui/toaster.tsx). Sileo injects its own sheet
- * after this one, so every rule here starts at the viewport to outrank it.
- * Sileo draws each toast as a head (the status badge and the title) joined
- * to a body. They take the app's look: the floating surface and its edge,
- * the popup radius, a solid badge in the status colour, the app's small
- * buttons for the related actions and a ghost Dismiss. */
-[data-sileo-viewport] {
-  z-index: 100;
-  --sileo-state-success: hsl(var(--toast-success));
-  --sileo-state-warning: hsl(var(--toast-warning));
-  --sileo-state-error: hsl(var(--toast-error));
-  --sileo-state-info: hsl(var(--toast-info));
-  --sileo-state-action: hsl(var(--toast-info));
-  --sileo-state-loading: hsl(var(--toast-muted));
-}
-
-[data-sileo-viewport] :is([data-sileo-pill], [data-sileo-body]) {
-  fill: hsl(var(--toast-fill));
-  rx: var(--radius-popup);
-  ry: var(--radius-popup);
-}
-
-[data-sileo-viewport] [data-sileo-toast][data-expanded="false"] [data-sileo-pill] {
-  rx: var(--radius-md);
-  ry: var(--radius-md);
-}
-
-/* In square mode the SVG filter would still round the join. */
-.sharp [data-sileo-viewport] [data-sileo-svg] > g {
-  filter: none;
-}
-
-/* The badge is a solid chip in its status colour with the glyph cut out of
-   it in the status's own foreground, the way the primary button is drawn:
-   the same in both themes. */
-[data-sileo-viewport] [data-sileo-badge] {
-  width: 1.25rem;
-  height: 1.25rem;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  background-color: var(--sileo-tone);
-  color: hsl(var(--toast-on-status));
-}
-
-[data-sileo-viewport] [data-sileo-badge][data-state="error"] {
-  color: hsl(var(--destructive-foreground));
-}
-
-[data-sileo-viewport] [data-sileo-badge]:is([data-state="info"], [data-state="action"], [data-state="loading"]) {
-  color: hsl(var(--toast-fill));
-}
-
-/* The surface's edge and its shadow, drawn around the merged shape (a stroke
-   would seam where the head meets the body). */
-[data-sileo-viewport] [data-sileo-canvas] {
-  filter: drop-shadow(0 0 0.5px hsl(var(--toast-edge))) drop-shadow(0 0 0.5px hsl(var(--toast-edge)))
-    drop-shadow(0 6px 16px var(--toast-shadow));
-}
-
-/* Toasts sit in the page panel's bottom-right corner and rise into place;
-   done, each flies up into the top bar's bell (shrinking toward its top
-   right corner), so the eye follows it to the notification center. Sileo
-   transitions transform and opacity: these set where it starts and ends,
-   and give the flight a plain ease-in instead of Sileo's springy overshoot. */
-[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast] {
-  transform-origin: top right;
-}
-
-[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]) {
-  opacity: 0;
-  transform: translateY(1rem) scale(0.96);
-}
-
-[data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
-  opacity: 0;
-  transform: translate(calc(var(--panel-inset) + var(--layout-pad) - var(--bell-end, 0.5rem) - 0.5rem), calc(-100dvh + 5rem))
-    scale(0.12);
-  transition:
-    transform calc(var(--dur-slow) + var(--dur-instant)) var(--ease-in),
-    opacity calc(var(--dur-slow) + var(--dur-instant)) cubic-bezier(0.7, 0, 1, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast]:not([data-ready="true"]),
-  [data-sileo-viewport][data-position^="bottom"] [data-sileo-toast][data-ready="true"][data-exiting="true"] {
-    transform: none;
-  }
-}
-
-[data-sileo-viewport] [data-sileo-title] {
-  max-width: 17.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: hsl(var(--toast-text));
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-medium);
-  text-transform: none;
-}
-
-[data-sileo-viewport] [data-sileo-description] {
-  padding: 0.75rem 1rem 1rem;
-  color: hsl(var(--toast-muted));
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-/* Sileo skips a folded body (content-visibility: hidden), which takes its
-   text from screen readers and its actions from the tab order. It stays
-   transparent instead; focus inside opens it (toaster.tsx). */
-[data-sileo-viewport] [data-sileo-content]:not([data-visible="true"]) {
-  content-visibility: visible;
-}
-
-.kleaf-toast-text {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.kleaf-toast-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.75rem;
-}
-
-.kleaf-toast-actions:first-child {
-  margin-top: 0;
-}
-
-/* The app's small outline button. The first action is in the accent's text
-   colour and Dismiss is a ghost. */
-[data-sileo-viewport] .kleaf-toast-action {
-  --sileo-btn-color: hsl(var(--toast-text));
-  --sileo-btn-bg: transparent;
-  --sileo-btn-bg-hover: hsl(var(--fill-hover));
-  display: inline-flex;
-  align-items: center;
-  height: 1.75rem;
-  margin-top: 0;
-  padding: 0 0.625rem;
-  border: 1px solid hsl(var(--border-strong));
-  border-radius: var(--radius-md);
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-[data-sileo-viewport] .kleaf-toast-action:first-child:not([data-quiet]) {
-  --sileo-btn-color: hsl(var(--toast-action));
-}
-
-[data-sileo-viewport] .kleaf-toast-action[data-quiet] {
-  --sileo-btn-color: hsl(var(--toast-muted));
-  --sileo-btn-bg: transparent;
-  --sileo-btn-bg-hover: transparent;
-  border-color: transparent;
-}
-
-[data-sileo-viewport] .kleaf-toast-action[data-quiet]:hover {
-  color: hsl(var(--toast-text));
-}
-
-[data-sileo-viewport] .kleaf-toast-action:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-
-/* The command palette, opened on the top bar's search (CommandPalette): it
-   grows down out of the field, which stays put, and folds back into it. */
-.kleaf-dialog-pop.kleaf-palette[data-state="open"] {
-  animation: kleaf-palette-in var(--dur-med) var(--ease-out);
-}
-
-.kleaf-dialog-pop.kleaf-palette[data-state="closed"] {
-  animation: kleaf-palette-out var(--dur-fast) var(--ease-in) forwards;
-}
-
-@keyframes kleaf-palette-in {
-  from {
-    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
-  }
-  to {
-    clip-path: inset(0 0 0 0 round 0.5rem);
-  }
-}
-
-@keyframes kleaf-palette-out {
-  to {
-    opacity: 0;
-    clip-path: inset(0 0 calc(100% - var(--cc-height)) 0 round 0.5rem);
-  }
-}
-
-/* Minimise, maximise and close, where the OS draws none (Windows, Linux). */
-.kleaf-window-control {
-  display: inline-flex;
-  width: 2.875rem;
-  height: var(--titlebar-h);
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  color: hsl(var(--muted-foreground));
-  outline-offset: -3px;
-  transition:
-    background-color var(--dur-instant) var(--ease-out),
-    color var(--dur-instant) var(--ease-out);
-}
-
-.kleaf-window-control:hover {
-  background-color: hsl(var(--foreground) / 0.08);
-  color: hsl(var(--foreground));
-}
-
-.kleaf-window-control:active {
-  background-color: hsl(var(--foreground) / 0.14);
-}
-
-.kleaf-window-control[data-control="close"]:hover {
-  background-color: #c42b1c;
-  color: #fff;
-}
-
-.kleaf-window-control[data-control="close"]:active {
-  background-color: #a52317;
-  color: #fff;
-}
-
-
 /* The one tooltip (TooltipLayer): names an icon-only button on hover or focus. */
-/* THE tooltip: the TooltipLayer's (data-tip) and the Radix TooltipContent. */
 .kleaf-tip {
   max-width: 16rem;
   border-radius: var(--radius-sm);
   background: hsl(var(--foreground));
   padding: 0.25rem 0.5rem;
   color: hsl(var(--background));
-  font-size: 0.75rem;
+  font-size: theme(fontSize.xs);
   font-weight: var(--font-weight-medium);
   line-height: 1.3;
   box-shadow: var(--shadow-soft);
@@ -2083,16 +1398,14 @@ html[data-discreet] [data-chart] {
  * CSS custom properties --tt-x, --tt-y, --tt-r are set by JS before   *
  * the transition starts so the @keyframes can read them.               */
 
-/* Old snapshot: stays fully visible behind, no animation */
 ::view-transition-old(root) {
   animation: none;
   z-index: 1;
   mix-blend-mode: normal;
 }
 
-/* New snapshot: clip-path reveals from click origin */
 ::view-transition-new(root) {
-  animation: theme-ripple-in 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: theme-ripple-in var(--dur-scene) var(--ease-in-out) both;
   z-index: 9999;
   mix-blend-mode: normal;
 }
@@ -2108,7 +1421,7 @@ html[data-discreet] [data-chart] {
   }
 }
 
-/* While the RTA transition is running, kill all per-element color/bg
+/* While the theme transition is running, kill all per-element color/bg
    transitions so individual elements don't race the coordinated reveal.
    The view-transition pseudo-elements handle the visual change instead. */
 [data-theme-transition] *,
@@ -2117,28 +1430,7 @@ html[data-discreet] [data-chart] {
   transition-duration: 0s !important;
 }
 
-/* Saved preferences can arrive after first paint while auth/Convex hydrate.
-   Suppress color/background transitions during that correction so controls
-   don't replay hover-like flashes when the document theme classes change. */
-[data-kleaf-visual-settling="true"] *,
-[data-kleaf-visual-settling="true"] *::before,
-[data-kleaf-visual-settling="true"] *::after {
-  transition-delay: 0s !important;
-  transition-duration: 0s !important;
-}
-
-/* Route navigation remounts page-owned layout surfaces. If the cursor is
-   already above a newly mounted button/link, the browser applies :hover on
-   first paint; suppress transitions during that settle window so hover
-   styles don't flash in from their idle state. */
-[data-kleaf-route-settling="true"] *,
-[data-kleaf-route-settling="true"] *::before,
-[data-kleaf-route-settling="true"] *::after {
-  transition-delay: 0s !important;
-  transition-duration: 0s !important;
-}
-
-/* Animated add "+" — the add icon of a page's primary (cobalt) button (see
+/* Animated add "+" — the add icon of a page's primary button (see
    AnimatedAddIcon). A plain plus that pops in on mount and does a
    quarter-turn while its button is hovered: the only icon in the app that
    moves on hover. Colour follows currentColor; the global
@@ -2169,16 +1461,6 @@ a:hover .kleaf-animated-plus-mark {
     opacity: 1;
     transform: none;
   }
-}
-
-/* Hover backgrounds must not fade out after the pointer leaves. Tailwind's
-   `transition-colors` includes background-color, which creates visible hover
-   trails when moving quickly across dense controls. */
-[class*="hover:bg"].transition-colors,
-[class*="hover:bg"].transition-all {
-  transition-property:
-    border-color, color, text-decoration-color, fill, stroke, box-shadow,
-    opacity, transform !important;
 }
 
 /* Logo theme: driven by .dark parent so the view transition snapshot
@@ -2214,1108 +1496,6 @@ a:hover .kleaf-animated-plus-mark {
   }
 }
 
-/* ── Calendar picker (react-day-picker, ui/calendar.tsx) ─────────────── *
- * A compact head: the month and year as quiet text buttons (a native
- * select laid over each, so the list and its keys are the system's), the
- * arrows at the head's right. Day cells are a control tall; today is the
- * accent with a dot under it, the chosen day is filled with the accent and
- * a range is washed between its two filled ends. The cell (td) carries
- * react-day-picker's data-today / data-selected and the range classes. */
-.kleaf-cal {
-  --cal-cell: var(--control-h);
-  padding: 0.75rem 0.75rem 0.5rem;
-}
-
-.kleaf-cal-months {
-  position: relative;
-  display: flex;
-  gap: 1.25rem;
-}
-
-.kleaf-cal-month {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.kleaf-cal-nav {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  display: flex;
-  gap: 0.125rem;
-}
-
-.kleaf-cal-nav-button {
-  position: relative;
-  display: inline-flex;
-  height: 1.75rem;
-  width: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  color: hsl(var(--muted-foreground));
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-/* A 32px hit area round the 28px arrow. */
-.kleaf-cal-nav-button::before {
-  content: "";
-  position: absolute;
-  inset: -0.125rem;
-}
-
-.kleaf-cal-nav-button:hover {
-  background-color: hsl(var(--fill-hover));
-  color: hsl(var(--foreground));
-}
-
-.kleaf-cal-nav-button[aria-disabled="true"] {
-  pointer-events: none;
-  opacity: 0.4;
-}
-
-.kleaf-cal-caption {
-  display: flex;
-  height: 1.75rem;
-  align-items: center;
-  /* Room for the arrows, which sit over the last month's head. */
-  padding-right: 3.75rem;
-}
-
-.kleaf-cal-caption-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.375rem;
-  font-size: 0.875rem;
-  font-weight: var(--font-weight-medium);
-  white-space: nowrap;
-  user-select: none;
-}
-
-.kleaf-cal-caption-label > svg {
-  height: 0.75rem;
-  width: 0.75rem;
-  color: hsl(var(--muted-foreground));
-}
-
-.kleaf-cal-dropdowns {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.kleaf-cal-dropdown-root {
-  position: relative;
-  display: inline-flex;
-  height: 1.75rem;
-  align-items: center;
-  border-radius: var(--radius-sm);
-  outline: 1px solid transparent;
-  outline-offset: -1px;
-  transition: outline-color var(--dur-fast) var(--ease-out);
-}
-
-@media (hover: hover) {
-  .kleaf-cal-dropdown-root:hover:has(> select:not(:disabled, :focus)) {
-    outline-color: hsl(var(--field-edge-hover));
-  }
-}
-
-.kleaf-cal-dropdown-root:has(select:focus-visible) {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-
-/* The native select is invisible over its label: the label is what shows. */
-.kleaf-cal-dropdown {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.kleaf-cal-grid {
-  border-collapse: collapse;
-}
-
-.kleaf-cal-weekday {
-  height: 1.75rem;
-  width: var(--cal-cell);
-  padding: 0;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  color: hsl(var(--muted-foreground));
-  text-align: center;
-}
-
-.kleaf-cal-day {
-  height: var(--cal-cell);
-  width: var(--cal-cell);
-  padding: 0;
-  text-align: center;
-}
-
-.kleaf-cal-day-button {
-  position: relative;
-  display: inline-flex;
-  height: var(--cal-cell);
-  width: var(--cal-cell);
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  color: hsl(var(--foreground));
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-cal-day-button:hover {
-  background-color: hsl(var(--fill-hover));
-}
-
-.kleaf-cal-day-button:disabled {
-  pointer-events: none;
-  color: hsl(var(--muted-foreground));
-  opacity: 0.45;
-}
-
-.kleaf-cal-day[data-outside] > .kleaf-cal-day-button {
-  color: hsl(var(--muted-foreground));
-}
-
-.kleaf-cal-day[data-today] > .kleaf-cal-day-button {
-  color: hsl(var(--accent-text));
-  font-weight: var(--font-weight-semibold);
-}
-
-.kleaf-cal-day[data-today] > .kleaf-cal-day-button::after {
-  content: "";
-  position: absolute;
-  bottom: 0.25rem;
-  left: 50%;
-  height: 0.25rem;
-  width: 0.25rem;
-  margin-left: -0.125rem;
-  border-radius: 9999px;
-  background-color: currentColor;
-}
-
-.kleaf-cal-day[data-selected] > .kleaf-cal-day-button {
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  font-weight: var(--font-weight-medium);
-}
-
-.kleaf-cal-day[data-selected] > .kleaf-cal-day-button:hover {
-  background-color: hsl(var(--primary-hover));
-}
-
-/* A range: the wash runs under the days between its ends (rounded where a
-   week breaks it), the ends keep the accent fill. */
-.kleaf-cal-range-start,
-.kleaf-cal-range-middle,
-.kleaf-cal-range-end {
-  background-color: hsl(var(--accent-soft));
-}
-
-.kleaf-cal-range-start,
-.kleaf-cal-range-middle:first-child {
-  border-start-start-radius: var(--radius-sm);
-  border-end-start-radius: var(--radius-sm);
-}
-
-.kleaf-cal-range-end,
-.kleaf-cal-range-middle:last-child {
-  border-start-end-radius: var(--radius-sm);
-  border-end-end-radius: var(--radius-sm);
-}
-
-.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button {
-  background-color: transparent;
-  color: hsl(var(--foreground));
-  font-weight: inherit;
-}
-
-.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button:hover {
-  background-color: hsl(var(--accent) / 0.14);
-}
-
-.kleaf-cal-day.kleaf-cal-range-middle[data-today] > .kleaf-cal-day-button {
-  color: hsl(var(--accent-text));
-  font-weight: var(--font-weight-semibold);
-}
-
-.kleaf-cal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  border-top: 1px solid hsl(var(--border));
-  padding: 0.5rem 0.75rem;
-}
-
-/* ── Calendar (FullCalendar) ─────────────────────────────────────────── *
- * One frame: the date and the view switch as its header, the grid under
- * it, scrolling inside the frame so the day names stay in sight. Every
- * rule names `.fc` too, so it outranks the styles FullCalendar injects.
- * An event takes its calendar's colour (the owner's own choice, set as
- * --kleaf-event-color by the page) as a quiet tint and edge.            */
-.kleaf-calendar-frame {
-  display: flex;
-  flex-direction: column;
-  height: max(26rem, calc(100dvh - var(--shell-chrome-h) - 7.25rem));
-  overflow: hidden;
-  border: var(--hairline-w) solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
-}
-
-.kleaf-calendar-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.75rem;
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 0.5rem 0.75rem;
-}
-
-/* Holds the title's jump-to-date button, which truncates itself; no clipping here, so its focus ring shows whole. */
-.kleaf-calendar-title {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  font-size: 0.9375rem;
-  letter-spacing: var(--tracking-heading);
-}
-
-.kleaf-calendar-note {
-  flex: none;
-  border-bottom: 1px solid hsl(var(--border));
-  padding: 0.5rem 0.75rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-}
-
-.kleaf-calendar-shell {
-  --fc-border-color: hsl(var(--border));
-  --fc-page-bg-color: hsl(var(--card));
-  --fc-neutral-bg-color: hsl(var(--fill-sunken));
-  --fc-list-event-hover-bg-color: hsl(var(--fill-hover));
-  --fc-today-bg-color: hsl(var(--accent-soft) / 0.45);
-  --fc-highlight-color: hsl(var(--accent-soft) / 0.8);
-  --fc-now-indicator-color: hsl(var(--primary));
-  --fc-event-selected-overlay-color: transparent;
-  min-height: 0;
-  flex: 1;
-  overflow-x: auto;
-  overflow-y: hidden;
-}
-
-/* A week or month never squeezes a day under six rem; a column the person
-   widened (--kleaf-calendar-min-width) makes the frame scroll sideways. */
-.kleaf-calendar-view-dayGridMonth,
-.kleaf-calendar-view-timeGridWeek {
-  --kleaf-calendar-floor: 42rem;
-}
-
-.kleaf-calendar-shell .fc {
-  height: 100%;
-  min-width: max(
-    100%,
-    var(--kleaf-calendar-floor, 0px),
-    var(--kleaf-calendar-min-width, 0px)
-  );
-  color: hsl(var(--foreground));
-  font-family: inherit;
-  font-size: 0.8125rem;
-}
-
-/* The frame draws the outer edge. */
-.kleaf-calendar-shell .fc .fc-scrollgrid {
-  border-width: 0;
-}
-
-.kleaf-calendar-shell .fc .fc-scrollgrid > * > tr > * {
-  border-right-width: 0;
-}
-
-.kleaf-calendar-shell .fc .fc-scrollgrid > tbody > tr:last-child > * {
-  border-bottom-width: 0;
-}
-
-.kleaf-calendar-shell .fc .fc-col-header-cell:last-child,
-.kleaf-calendar-shell .fc .fc-daygrid-day:last-child,
-.kleaf-calendar-shell .fc .fc-timegrid-col:last-child,
-.kleaf-calendar-shell .fc .fc-timegrid-slot-lane,
-.kleaf-calendar-shell .fc .fc-list {
-  border-right-width: 0;
-}
-
-.kleaf-calendar-shell .fc .fc-list {
-  border-width: 0;
-}
-
-/* Day names: a table header's type, with no band (like the list tables). */
-.kleaf-calendar-shell .fc .fc-col-header-cell {
-  background: transparent;
-}
-
-.kleaf-calendar-shell .fc .fc-col-header-cell-cushion {
-  padding: 0.4375rem 0.5rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-.kleaf-calendar-shell .fc .fc-day-today .fc-col-header-cell-cushion {
-  /* Text on today's tint: the deeper accent keeps 4.5:1 in both themes. */
-  color: hsl(var(--primary-hover));
-  font-weight: var(--font-weight-semibold);
-}
-
-/* Month: the day's number, and today's in the accent. */
-.kleaf-calendar-shell .fc .fc-daygrid-day-number {
-  min-width: 1.5rem;
-  margin: 0.25rem;
-  border-radius: 999px;
-  padding: 0.125rem 0.375rem;
-  color: hsl(var(--foreground));
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.25rem;
-  text-align: center;
-  text-decoration: none;
-}
-
-.kleaf-calendar-shell .fc .fc-day-today .fc-daygrid-day-number {
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  font-weight: var(--font-weight-semibold);
-}
-
-.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-top {
-  opacity: 1;
-}
-
-.kleaf-calendar-shell .fc .fc-day-other .fc-daygrid-day-number {
-  color: hsl(var(--muted-foreground));
-}
-
-/* Week and day: half-hour slots, quiet hour labels. */
-.kleaf-calendar-shell .fc .fc-timegrid-slot {
-  height: 1.75rem;
-}
-
-.kleaf-calendar-shell .fc .fc-timegrid-slot-label-cushion,
-.kleaf-calendar-shell .fc .fc-timegrid-axis-cushion {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.kleaf-calendar-shell .fc .fc-timegrid-now-indicator-line {
-  border-width: 1px 0 0;
-}
-
-/* Event chips. */
-.kleaf-calendar-shell .fc .fc-h-event,
-.kleaf-calendar-shell .fc .fc-v-event {
-  --kleaf-event-color: hsl(var(--muted-foreground));
-  border: 0 solid var(--kleaf-event-color) !important;
-  border-inline-start-width: 3px !important;
-  border-radius: var(--radius-sm);
-  background-color: color-mix(
-    in srgb,
-    var(--kleaf-event-color) 14%,
-    hsl(var(--card))
-  ) !important;
-  box-shadow: none;
-  cursor: pointer;
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-/* An event sits flush with its day's edge, inside a clipped scroller. */
-.kleaf-calendar-shell .fc .fc-event:focus-visible {
-  outline-offset: -2px;
-}
-
-.kleaf-calendar-shell .fc .fc-h-event:hover,
-.kleaf-calendar-shell .fc .fc-v-event:hover,
-.kleaf-calendar-shell .fc .fc-event-mirror {
-  background-color: color-mix(
-    in srgb,
-    var(--kleaf-event-color) 26%,
-    hsl(var(--card))
-  ) !important;
-}
-
-.kleaf-calendar-shell .fc .fc-h-event .fc-event-main,
-.kleaf-calendar-shell .fc .fc-v-event .fc-event-main {
-  padding: 1px 0.3125rem;
-  color: hsl(var(--foreground)) !important;
-}
-
-.kleaf-calendar-shell .fc .fc-event-time {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-regular);
-}
-
-.kleaf-calendar-shell .fc .fc-h-event {
-  overflow: hidden;
-}
-
-.kleaf-calendar-shell .fc .fc-v-event .fc-event-time {
-  white-space: nowrap;
-}
-
-.kleaf-calendar-shell .fc .fc-h-event .fc-event-time {
-  flex: none;
-  margin-inline-end: 0.25rem;
-  overflow: visible;
-}
-
-.kleaf-calendar-shell .fc .fc-h-event .fc-event-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.kleaf-calendar-shell .fc .fc-daygrid-event-harness + .fc-daygrid-event-harness {
-  margin-top: 1px;
-}
-
-/* A packed day's "+N": opens the day's full list. */
-.kleaf-calendar-shell .fc .fc-daygrid-more-link {
-  margin: 1px 0.125rem;
-  border-radius: var(--radius-sm);
-  padding: 0 0.375rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-.kleaf-calendar-shell .fc .fc-daygrid-more-link:hover {
-  background: hsl(var(--fill-hover));
-  color: hsl(var(--foreground));
-}
-
-.kleaf-calendar-shell .fc .fc-more-popover {
-  overflow: hidden;
-  max-height: 60vh;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-md);
-  background: hsl(var(--popover));
-  box-shadow: var(--shadow-soft-lg);
-  color: hsl(var(--popover-foreground));
-  animation: kleaf-pop-in var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-header {
-  border-bottom: 1px solid hsl(var(--border));
-  background: transparent;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.kleaf-calendar-shell .fc .fc-more-popover .fc-popover-body {
-  max-height: calc(60vh - 2.5rem);
-  overflow-y: auto;
-  padding: 0.375rem;
-}
-
-/* Agenda: one row per event, grouped by day. */
-.kleaf-calendar-shell .fc .fc-list-day-cushion {
-  background: hsl(var(--fill-sunken));
-  padding: 0.375rem 0.75rem;
-  font-size: 0.8125rem;
-}
-
-.kleaf-calendar-shell .fc .fc-list-day-text,
-.kleaf-calendar-shell .fc .fc-list-day-side-text {
-  color: hsl(var(--foreground));
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-}
-
-.kleaf-calendar-shell .fc .fc-list-day-side-text {
-  color: hsl(var(--muted-foreground));
-  font-weight: var(--font-weight-regular);
-}
-
-.kleaf-calendar-shell .fc .fc-list-day.fc-day-today .fc-list-day-text {
-  color: hsl(var(--accent-text));
-}
-
-.kleaf-calendar-shell .fc .fc-list-event {
-  cursor: pointer;
-}
-
-.kleaf-calendar-shell .fc .fc-list-event td {
-  padding: 0.4375rem 0.75rem;
-  font-size: 0.8125rem;
-}
-
-.kleaf-calendar-shell .fc .fc-list-event-time {
-  color: hsl(var(--muted-foreground));
-  font-variant-numeric: tabular-nums;
-}
-
-.kleaf-calendar-shell .fc .fc-list-event-title {
-  font-weight: var(--font-weight-medium);
-}
-
-.kleaf-calendar-shell .fc .fc-list-event-dot {
-  border-width: 4px;
-}
-
-.kleaf-calendar-shell .fc .fc-list-empty {
-  background: transparent;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-}
-
-/* The dividers the person drags to resize a day column or a row. */
-.kleaf-resize-handle {
-  position: absolute;
-  z-index: 6;
-  touch-action: none;
-  user-select: none;
-}
-
-.kleaf-resize-handle--col {
-  top: 0;
-  right: -3px;
-  bottom: 0;
-  width: 7px;
-  cursor: col-resize;
-}
-
-.kleaf-resize-handle--row {
-  right: 0;
-  bottom: -3px;
-  left: 0;
-  height: 7px;
-  cursor: row-resize;
-}
-
-.kleaf-resize-handle::after {
-  position: absolute;
-  margin: auto;
-  border-radius: 999px;
-  content: "";
-  inset: 0;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-resize-handle--col::after {
-  width: 2px;
-  height: 60%;
-}
-
-.kleaf-resize-handle--row::after {
-  width: 60%;
-  height: 2px;
-}
-
-.kleaf-resize-handle:hover::after,
-.kleaf-resize-handle[data-active="true"]::after {
-  background-color: hsl(var(--primary));
-}
-
-/* ── Appointments schedule: a column per staff member against a time axis ─ *
- * A staff member's colour is the owner's own choice (--staff-color): it
- * marks their chip, column and appointments as a dot or an edge, never a
- * fill.                                                                   */
-.kleaf-schedule-staff {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-/* A staff member's chip in the schedule: a Toggle (states from the
-   primitive) with the person's colour dot and a name that truncates. */
-.kleaf-schedule-staff-chip {
-  min-width: 0;
-  max-width: 16rem;
-  gap: 0.5rem;
-  padding: 0 0.625rem;
-}
-
-.kleaf-schedule-staff-chip > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kleaf-schedule-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  flex: none;
-  border-radius: 999px;
-  background: var(--staff-color);
-}
-
-.kleaf-schedule-staff-chip[aria-pressed="false"] .kleaf-schedule-dot {
-  opacity: 0.35;
-}
-
-.kleaf-schedule-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-
-.kleaf-schedule-datebar,
-.kleaf-schedule-navigation,
-.kleaf-schedule-toolbar-actions {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.kleaf-schedule-navigation {
-  flex: none;
-  gap: 0.25rem;
-}
-
-.kleaf-schedule-location-control {
-  width: 12rem;
-}
-
-.kleaf-schedule-frame {
-  overflow: hidden;
-  border: var(--hairline-w) solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
-}
-
-/* The grid scrolls inside its frame, so the staff names and the hours stay in sight. */
-.kleaf-schedule-scroll {
-  max-height: max(24rem, calc(100dvh - var(--shell-chrome-h) - 4.5rem));
-  overflow: auto;
-}
-
-.kleaf-schedule-grid {
-  display: grid;
-  min-width: calc(
-    3.5rem + var(--schedule-columns) * var(--schedule-col-min, 9.5rem)
-  );
-  align-items: stretch;
-  grid-template-columns: 3.5rem repeat(
-      var(--schedule-columns),
-      minmax(var(--schedule-col-min, 9.5rem), 1fr)
-    );
-}
-
-.kleaf-schedule-corner,
-.kleaf-schedule-column-head {
-  position: sticky;
-  top: 0;
-  z-index: 8;
-  min-height: 2.75rem;
-  border-bottom: 1px solid hsl(var(--border));
-  /* Like a table's header (no band), but opaque: appointments scroll under it. */
-  background: hsl(var(--card));
-}
-
-.kleaf-schedule-corner {
-  left: 0;
-  z-index: 12;
-}
-
-.kleaf-schedule-column-head {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-  border-left: 1px solid hsl(var(--border));
-  padding: 0.375rem 0.75rem;
-}
-
-.kleaf-schedule-column-head strong,
-.kleaf-schedule-column-head small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kleaf-schedule-column-head strong {
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.3;
-}
-
-.kleaf-schedule-column-head small {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  line-height: 1.3;
-}
-
-.kleaf-schedule-column-head[data-today] strong {
-  color: hsl(var(--accent-text));
-}
-
-.kleaf-schedule-time-axis {
-  position: sticky;
-  left: 0;
-  z-index: 7;
-  background: hsl(var(--card));
-}
-
-.kleaf-schedule-time-axis span {
-  position: absolute;
-  right: 0.5rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  translate: 0 -50%;
-}
-
-.kleaf-schedule-column-body {
-  position: relative;
-  min-width: var(--schedule-col-min, 9.5rem);
-  border-left: 1px solid hsl(var(--border));
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
-}
-
-/* While an appointment is dragged: where it may land, and where it may not. */
-.kleaf-schedule-column-body.is-drop-supported {
-  background: hsl(var(--accent-soft) / 0.5);
-}
-
-.kleaf-schedule-column-body.is-drop-unsupported {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.kleaf-schedule-column-body.is-closure-mode {
-  cursor: crosshair;
-}
-
-.kleaf-schedule-grid-line,
-.kleaf-schedule-off-hours,
-.kleaf-schedule-now-line {
-  position: absolute;
-  inset-inline: 0;
-  pointer-events: none;
-}
-
-.kleaf-schedule-grid-line {
-  height: 1px;
-  background: hsl(var(--border));
-}
-
-.kleaf-schedule-grid-line[data-half] {
-  opacity: 0.5;
-}
-
-/* Outside working hours, and breaks. */
-.kleaf-schedule-off-hours {
-  background: hsl(var(--fill-sunken));
-}
-
-.kleaf-schedule-now-line {
-  z-index: 5;
-  height: 1px;
-  background: hsl(var(--primary));
-}
-
-.kleaf-schedule-now-line::before {
-  position: absolute;
-  top: 50%;
-  left: -0.1875rem;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 999px;
-  background: hsl(var(--primary));
-  content: "";
-  translate: 0 -50%;
-}
-
-.kleaf-schedule-event {
-  position: absolute;
-  top: var(--event-top);
-  right: 0.25rem;
-  left: 0.25rem;
-  z-index: 4;
-  display: flex;
-  height: var(--event-height);
-  flex-direction: column;
-  gap: 0.125rem;
-  overflow: hidden;
-  border-inline-start: 3px solid var(--event-color);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--event-color) 14%, hsl(var(--card)));
-  padding: 0.25rem 0.5rem;
-  color: hsl(var(--foreground));
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
-    opacity var(--dur-fast) var(--ease-out);
-}
-
-/* Under the pointer or in focus, an appointment opens to show all of itself. */
-.kleaf-schedule-event:hover,
-.kleaf-schedule-event:focus-visible {
-  z-index: 6;
-  height: auto;
-  min-height: var(--event-height);
-  background: color-mix(in srgb, var(--event-color) 22%, hsl(var(--card)));
-  box-shadow: var(--shadow-soft);
-}
-
-/* Too short for two lines: the time and the name share one. */
-.kleaf-schedule-event[data-compact]:not(:hover, :focus-visible) {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.375rem;
-  padding-block: 0;
-}
-
-.kleaf-schedule-event.is-draggable {
-  cursor: grab;
-  touch-action: none;
-}
-
-.kleaf-schedule-event.is-draggable:active,
-.kleaf-schedule-event.is-dragging {
-  cursor: grabbing;
-}
-
-.kleaf-schedule-event.is-dragging {
-  z-index: 20;
-  opacity: 0.4;
-}
-
-.kleaf-schedule-event.is-saving {
-  cursor: wait;
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-/* A closure is time nobody can book: neutral and hatched, not a status colour. */
-.kleaf-schedule-event.is-closure {
-  border: 1px dashed hsl(var(--border-strong));
-  background: repeating-linear-gradient(
-    135deg,
-    hsl(var(--secondary)) 0,
-    hsl(var(--secondary)) 6px,
-    hsl(var(--card)) 6px,
-    hsl(var(--card)) 12px
-  );
-}
-
-.kleaf-schedule-event__time {
-  flex: none;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.kleaf-schedule-event__customer,
-.kleaf-schedule-event__service,
-.kleaf-schedule-event__resource {
-  flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kleaf-schedule-event__customer {
-  font-size: 0.8125rem;
-  font-weight: var(--font-weight-medium);
-  line-height: 1.25;
-}
-
-.kleaf-schedule-event[data-compact]:not(:hover, :focus-visible)
-  .kleaf-schedule-event__customer {
-  min-width: 0;
-  flex: 1;
-}
-
-.kleaf-schedule-event__service,
-.kleaf-schedule-event__resource {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  line-height: 1.3;
-}
-
-.kleaf-schedule-closure-draft,
-.kleaf-schedule-drag-preview,
-.kleaf-schedule-quick-create {
-  position: absolute;
-  inset-inline: 0.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-medium);
-  pointer-events: none;
-}
-
-.kleaf-schedule-closure-draft {
-  z-index: 7;
-  border: 1px dashed hsl(var(--border-strong));
-  background: hsl(var(--secondary) / 0.85);
-}
-
-.kleaf-schedule-drag-preview {
-  z-index: 24;
-  border: 1px solid hsl(var(--primary));
-  background: hsl(var(--accent-soft));
-  color: hsl(var(--primary-hover));
-}
-
-.kleaf-schedule-drag-preview.is-invalid {
-  border: 1px dashed hsl(var(--destructive));
-  background: hsl(var(--destructive) / 0.1);
-  color: hsl(var(--destructive));
-}
-
-/* Where a click would add an appointment: the free slot under the pointer. */
-.kleaf-schedule-quick-create {
-  z-index: 18;
-  gap: 0.375rem;
-  border: 1px dashed hsl(var(--primary));
-  background: hsl(var(--accent-soft) / 0.7);
-  color: hsl(var(--primary-hover));
-  cursor: pointer;
-  pointer-events: auto;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-schedule-quick-create:hover,
-.kleaf-schedule-quick-create:focus-visible {
-  background: hsl(var(--accent-soft));
-}
-
-/* ── A row per staff member that opens an editor (working hours, topics) ─ */
-.kleaf-staff-schedule-table {
-  overflow: hidden;
-  border: var(--hairline-w) solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  background: hsl(var(--card));
-}
-
-.kleaf-staff-schedule-row + .kleaf-staff-schedule-row {
-  border-top: 1px solid hsl(var(--border));
-}
-
-.kleaf-staff-schedule-head {
-  display: grid;
-  width: 100%;
-  align-items: center;
-  gap: 0.75rem;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  padding: 0.625rem 0.75rem;
-  color: hsl(var(--foreground));
-  font-size: 0.8125rem;
-  text-align: left;
-  /* The row fills the rounded, clipped table: the ring goes inside it. */
-  outline-offset: -2px;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-staff-schedule-head:hover,
-.kleaf-staff-schedule-head[aria-expanded="true"] {
-  background: hsl(var(--fill-selected));
-}
-
-.kleaf-staff-schedule-head strong,
-.kleaf-staff-schedule-head small {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kleaf-staff-schedule-head strong {
-  font-weight: var(--font-weight-medium);
-}
-
-.kleaf-staff-schedule-head small,
-.kleaf-staff-schedule-summary {
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-}
-
-.kleaf-staff-schedule-head svg {
-  color: hsl(var(--muted-foreground));
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.kleaf-staff-schedule-head[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
-.kleaf-staff-schedule-summary {
-  max-width: 28rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kleaf-staff-schedule-editor {
-  display: grid;
-  gap: 1.25rem;
-  border-top: 1px solid hsl(var(--border));
-  padding: 1rem 0.75rem;
-}
-
-.kleaf-staff-schedule-labels,
-.kleaf-staff-schedule-day {
-  display: grid;
-  align-items: center;
-  gap: 0.5rem;
-  grid-template-columns: minmax(7.5rem, 1.2fr) repeat(4, minmax(6rem, 1fr));
-}
-
-.kleaf-staff-schedule-labels {
-  padding-bottom: 0.25rem;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  font-weight: var(--font-weight-medium);
-}
-
-.kleaf-staff-schedule-day {
-  border-top: 1px solid hsl(var(--border));
-  padding: 0.375rem 0;
-}
-
-/* A picker (a button that opens a list or a calendar) whose field was refused
-   takes the red edge an invalid input has; its wrapper says so. */
-[data-field-invalid="true"] button:is([role="combobox"], [aria-haspopup="dialog"]) {
-  border-color: hsl(var(--destructive));
-}
-
 .kleaf-dialog-dismiss {
   position: absolute;
   z-index: 3;
@@ -3323,17 +1503,8 @@ a:hover .kleaf-animated-plus-mark {
   right: 0.875rem;
 }
 
-[data-kleaf-dialog-content]:has(> .kleaf-dialog-dismiss) > :is([data-dialog-header], h2) {
+.kleaf-dialog-surface:has(> .kleaf-dialog-dismiss) > [data-dialog-header] {
   padding-inline-end: calc(var(--control-h) + 0.5rem);
-}
-
-[data-kleaf-dialog-content] [cmdk-input-wrapper] {
-  padding-inline-end: calc(var(--control-h) + 1.25rem);
-}
-
-[data-kleaf-dialog-content]:has(> [cmdk-root]) > .kleaf-dialog-dismiss {
-  top: 0.375rem;
-  right: 0.375rem;
 }
 
 .kleaf-command-glide > [cmdk-list-sizer] {
@@ -3345,19 +1516,10 @@ a:hover .kleaf-animated-plus-mark {
   isolation: isolate;
 }
 
+/* A menu's sliding highlight (GlideHighlight): the hovered row's wash, moved under the active row. */
 .kleaf-glide-highlight {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: none;
   border-radius: var(--radius-sm);
   background: hsl(var(--fill-hover));
-  opacity: 0;
-}
-
-[data-glide-active] .kleaf-glide-highlight {
-  opacity: 1;
-  transition: transform var(--dur-med) var(--ease-out), width var(--dur-med) var(--ease-out), height var(--dur-med) var(--ease-out);
 }
 
 :is(.kleaf-glide, .kleaf-command-glide) .kleaf-option {
@@ -3388,13 +1550,13 @@ button[data-hold-action]::after {
   mask-position: left top, right top;
   mask-repeat: no-repeat, repeat-y;
   transform: translateX(-101%);
-  transition: transform 200ms ease-out;
+  transition: transform var(--dur-med) var(--ease-out);
 }
 
 button[data-hold-phase="holding"]::after {
   transform: translateX(0);
-  transition: transform 2s linear;
-  animation: kleaf-hold-wave 1.1s linear infinite;
+  transition: transform var(--hold-time) linear;
+  animation: kleaf-hold-wave calc(var(--hold-time) * 0.55) linear infinite;
 }
 
 @keyframes kleaf-hold-wave {
@@ -3402,19 +1564,15 @@ button[data-hold-phase="holding"]::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-glide-active] .kleaf-glide-highlight {
-    transition: none;
-  }
-
   button[data-hold-action]::after {
     opacity: 0;
     transform: none;
-    transition: opacity 200ms ease-out;
+    transition: opacity var(--dur-med) var(--ease-out);
   }
 
   button[data-hold-phase="holding"]::after {
     opacity: 1;
-    transition: opacity 2s linear;
+    transition: opacity var(--hold-time) linear;
     animation: none;
   }
 }
@@ -3438,127 +1596,4 @@ button[data-hold-phase="holding"]::after {
   .kleaf-settings-layout {
     grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
   }
-}
-
-@container (max-width: 37rem) {
-  .kleaf-settings-layout [data-settings-row] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .kleaf-settings-layout [data-settings-row] > :last-child {
-    min-width: 0;
-    justify-self: stretch;
-  }
-}
-
-/* The appearance choices in Preferences: a small picture of the shell in
-   each theme, drawn from that theme's own tokens (the panel carries the
-   `light` or `dark` class, which re-declares them for its subtree). */
-.kleaf-appearance-example {
-  --example-r: 3px;
-  display: flex;
-  width: 100%;
-  height: 4.5rem;
-  overflow: hidden;
-  border-radius: calc(var(--example-r) * 1.5);
-}
-
-/* Rounded unless the choice shown is "sharp", or the app is sharp and the picture is about something else. */
-.kleaf-appearance-example[data-sharp],
-.sharp .kleaf-appearance-example:not([data-rounded]) {
-  --example-r: 0px;
-}
-
-.kleaf-appearance-example-panel {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  grid-template-rows: 0.5rem minmax(0, 1fr);
-  min-width: 0;
-  gap: 0.25rem;
-  padding: 0.375rem;
-  border: 1px solid hsl(var(--border-strong));
-  background: hsl(var(--background));
-}
-
-/* The top bar: the logo, then the search. */
-.kleaf-appearance-example-toolbar {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-
-.kleaf-appearance-example-toolbar > span {
-  width: 18%;
-  height: 0.25rem;
-  border-radius: var(--example-r);
-  background: hsl(var(--heading-foreground));
-}
-
-.kleaf-appearance-example-toolbar > span:last-child {
-  width: 45%;
-  height: 100%;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--fill-sunken));
-}
-
-/* The sidebar sits on the canvas; the page is a card with a hairline. */
-.kleaf-appearance-example-sidebar,
-.kleaf-appearance-example-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-  padding: 0.25rem;
-  border-radius: var(--example-r);
-}
-
-.kleaf-appearance-example-content {
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
-}
-
-.kleaf-appearance-example-sidebar > span {
-  height: 0.25rem;
-  border-radius: var(--example-r);
-  background: hsl(var(--subtle-foreground) / 0.55);
-}
-
-/* The page you are on. */
-.kleaf-appearance-example-sidebar > span:first-child {
-  height: 0.5rem;
-  background: hsl(var(--fill-selected));
-}
-
-.kleaf-appearance-example-sidebar > span:last-child {
-  width: 70%;
-}
-
-.kleaf-appearance-example-title {
-  width: 62%;
-  height: 0.3rem;
-  flex-shrink: 0;
-  border-radius: var(--example-r);
-  background: hsl(var(--heading-foreground));
-}
-
-.kleaf-appearance-example-cards {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.2rem;
-}
-
-.kleaf-appearance-example-cards > span {
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--example-r);
-  background: hsl(var(--fill-sunken));
-}
-
-/* The primary action. */
-.kleaf-appearance-example-cards > span:first-child {
-  border-color: transparent;
-  background: hsl(var(--primary));
 }

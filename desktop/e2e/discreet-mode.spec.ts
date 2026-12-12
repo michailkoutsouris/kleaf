@@ -24,7 +24,7 @@ const PRICE = /10[.,]00/;
 const BLOCKED = "Documents, exports and anything that shows prices stay closed while it is on.";
 
 test("discreet mode hides amounts, keeps a dialog with prices closed, survives a restart and turns off only with the passphrase", async () => {
-  const file = join(space.dir, "Discreet.korvin");
+  const file = join(space.dir, "Discreet.kleaf");
   ({ app, page } = await launch(space.userData));
   await createBusinessFile(app, page, file);
   const shop = await mutate(page, "locations.upsertLocation", { name: "Shop", type: "store" });

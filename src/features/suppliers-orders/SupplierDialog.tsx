@@ -1,0 +1,607 @@
+import { useState, useId } from "react";
+import { api } from "@/lib/rpc-api";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { AddressFields } from "@/components/ui/address-fields";
+import { TaxIdFields } from "@/components/ui/tax-id-fields";
+import { Button } from "@/components/ui/button";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
+import { Input } from "@/components/ui/input";
+import { MoneyInput } from "@/components/ui/money-input";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectOptions,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { saveInventorySupplier, type InventorySupplier, type InventorySupplierContact, type InventorySupplierType, type InventorySupplierPaymentMethod, type InventorySupplierPaymentTerms } from "./suppliers-storage";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { useBusiness } from "@/context/BusinessContext";
+import { t } from "@/lib/i18n";
+import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
+import { PlusIcon, TrashIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { SUPPLIER_CONTACT_MAX as CONTACT_MAX, inventorySupplierProfileSchema, maxLengths } from "@/lib/validation";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { SUPPLIER_PAYMENT_METHOD, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPE, SupplierRating } from "./supplier-ui";
+import { SUPPLIER_DEFAULTS } from "@/shared/vocabularies";
+import { ErrorState } from "@/components/ui/state";
+import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(inventorySupplierProfileSchema);
+
+interface SupplierDialogProps {
+  open: boolean;
+  onClose: () => void;
+  supplier?: InventorySupplier;
+  /** Receives the created/updated supplier so callers (sidecar quick-add) can
+   *  flow it back into a host form. */
+  onSaved?: (supplier?: InventorySupplier) => void;
+}
+
+const SupplierDialog = ({
+  open,
+  onClose,
+  supplier,
+  onSaved,
+}: SupplierDialogProps) => {
+  const uid = useId();
+  const form = useFormErrors();
+  const { fields } = form;
+  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const [name, setName] = useState("");
+  const [legalName, setLegalName] = useState("");
+  const [taxId, setTaxId] = useState("");
+  const [taxOffice, setTaxOffice] = useState("");
+  const [supplierType, setSupplierType] =
+    useState<InventorySupplierType>(SUPPLIER_DEFAULTS.type);
+  const [notes, setNotes] = useState("");
+  const [rating, setRating] = useState<number>(0);
+
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [website, setWebsite] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const business = useBusiness();
+  const [country, setCountry] = useState(business.countryAlpha3);
+
+  const [paymentTerms, setPaymentTerms] =
+    useState<InventorySupplierPaymentTerms>(SUPPLIER_DEFAULTS.paymentTerms);
+  const [paymentMethod, setPaymentMethod] =
+    useState<InventorySupplierPaymentMethod>(SUPPLIER_DEFAULTS.paymentMethod);
+  const [creditLimit, setCreditLimit] = useState<string>("");
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [bankName, setBankName] = useState("");
+  const [bankIban, setBankIban] = useState("");
+
+  const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
+
+  useFormFill(open, [supplier?.id], () => {
+    form.reset();
+    // The people are read separately below; the previous supplier's must not stay.
+    setContacts([]);
+    setName(supplier?.name ?? "");
+    setLegalName(supplier?.legalName || "");
+    setTaxId(supplier?.taxId || "");
+    setTaxOffice(supplier?.taxOffice || "");
+    // A record made outside this form (an import, an older file) can carry a
+    // value the lists below lack: it opens on the neutral choice and can be saved.
+    setSupplierType(
+      supplier ? (SUPPLIER_TYPE.values.includes(supplier.supplierType) ? supplier.supplierType : "other") : SUPPLIER_DEFAULTS.type,
+    );
+    setNotes(supplier?.notes || "");
+    setRating(supplier?.rating || 0);
+    setEmail(supplier?.email || "");
+    setPhone(supplier?.phone || "");
+    setMobile(supplier?.mobile || "");
+    setWebsite(supplier?.website || "");
+    setAddress(supplier?.address || "");
+    setCity(supplier?.city || "");
+    setPostalCode(supplier?.postalCode || "");
+    setCountry(supplier?.country || business.countryAlpha3);
+    setPaymentTerms(
+      supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
+    );
+    setPaymentMethod(
+      supplier && SUPPLIER_PAYMENT_METHOD.values.includes(supplier.paymentMethod)
+        ? supplier.paymentMethod
+        : SUPPLIER_DEFAULTS.paymentMethod,
+    );
+    setCreditLimit(supplier?.creditLimit?.toString() || "");
+    setCurrency(supplier?.currency || organizationCurrency);
+    setBankName(supplier?.bankName || "");
+    setBankIban(supplier?.bankIban || "");
+  });
+
+  // A supplier being edited has its people read here. Until they are in, the
+  // save waits; if they cannot be read it stays off, since a save writes them.
+  const supplierId = supplier?.id;
+  const detailsQuery = useRpcQuery(
+    api.inventory.getInventorySupplier,
+    { id: supplierId ?? "" },
+    { enabled: open && Boolean(supplierId) },
+  );
+  const details = supplierId ? detailsQuery.data : undefined;
+  const contactsFailed = Boolean(supplierId) && detailsQuery.isError && details === undefined;
+  const isLoadingDetails = open && Boolean(supplierId) && details === undefined && !contactsFailed;
+  useFormFill(open, [details], () => {
+    if (details !== undefined) setContacts(details?.contacts ?? []);
+  });
+
+  const handleAddContact = () => {
+    setContacts([
+      ...contacts,
+      {
+        name: "",
+        role: "",
+        email: "",
+        phone: "",
+        mobile: "",
+        isPrimary: contacts.length === 0,
+        notes: "",
+      },
+    ]);
+  };
+
+  const handleRemoveContact = (index: number) => setContacts(removeKeepingChoice(contacts, index, "isPrimary"));
+
+  const handleContactChange = <K extends keyof InventorySupplierContact>(
+    index: number,
+    field: K,
+    value: InventorySupplierContact[K]
+  ) => {
+    if (field === "isPrimary" && value === true) {
+      setContacts(chooseOnly(contacts, index, "isPrimary"));
+      return;
+    }
+    setContacts(contacts.map((contact, i) => (i === index ? { ...contact, [field]: value } : contact)));
+  };
+
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    setIsSubmitting(true);
+
+    try {
+      const data = form.check(inventorySupplierProfileSchema, {
+        businessCountry: business.countryAlpha2,
+        name: name.trim(),
+        legalName: legalName.trim() || undefined,
+        // Saved as typed: the tax-ID check only warns (TaxIdFields).
+        taxId: taxId.trim() || undefined,
+        taxOffice: taxOffice.trim() || undefined,
+        supplierType,
+        notes: notes.trim() || undefined,
+        rating: rating || undefined,
+        email: email.trim().toLowerCase() || undefined,
+        phone: phone.trim() || undefined,
+        mobile: mobile.trim() || undefined,
+        website: website.trim() || undefined,
+        address: address.trim() || undefined,
+        city: city.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
+        country: country.trim() || undefined,
+        paymentTerms,
+        paymentMethod,
+        creditLimit: creditLimit ? parseFloat(creditLimit) : undefined,
+        currency: (currency ?? "").trim() || organizationCurrency || undefined,
+        bankName: bankName.trim() || undefined,
+        bankIban: bankIban.toUpperCase().trim() || undefined,
+        contacts: contacts
+          .filter((c) => c.name.trim())
+          .map((c) => ({
+            name: c.name.trim(),
+            role: (c.role || "").trim() || undefined,
+            email: (c.email || "").trim().toLowerCase() || undefined,
+            phone: (c.phone || "").trim() || undefined,
+            mobile: (c.mobile || "").trim() || undefined,
+            isPrimary: c.isPrimary,
+            notes: (c.notes || "").trim() || undefined,
+          })),
+      });
+
+      if (!data) return;
+
+      const supplierData: Parameters<typeof saveInventorySupplier>[0] = {
+        id: supplier?.id,
+        version: supplier?.version,
+        name: data.name,
+        legalName: data.legalName,
+        taxId: data.taxId,
+        taxOffice: data.taxOffice,
+        supplierType: data.supplierType,
+        notes: data.notes,
+        rating: data.rating,
+        email: data.email,
+        phone: data.phone,
+        mobile: data.mobile,
+        website: data.website,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
+        country: data.country,
+        paymentTerms: data.paymentTerms,
+        paymentMethod: data.paymentMethod,
+        creditLimit: data.creditLimit,
+        currency: data.currency,
+        bankName: data.bankName,
+        bankIban: data.bankIban,
+        contacts: data.contacts.map((contact) => ({
+          name: contact.name,
+          role: contact.role,
+          email: contact.email,
+          phone: contact.phone,
+          mobile: contact.mobile,
+          isPrimary: contact.isPrimary,
+          notes: contact.notes,
+        })),
+      };
+
+      const savedSupplier = await saveInventorySupplier(supplierData);
+
+      toast({
+        title: t("Changes saved"),
+        description: supplier
+          ? t("Supplier updated successfully")
+          : t("Supplier added successfully"),
+          actions: [toastLinks.supplier(savedSupplier.id)],
+      });
+
+      onSaved?.(savedSupplier);
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, supplier ? "Failed to update supplier" : "Failed to add supplier");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+
+  return (
+    <FormDialogShell showsMoney fields={fields}
+      open={open}
+      onClose={onClose}
+      size="3xl"
+      title={supplier ? t("Edit supplier") : t("Add Supplier")}
+    >
+      <div>
+        <FieldSection title={t("Basic Info")}>
+          <FieldRow>
+            <Field name="name">
+              <FieldLabel htmlFor={`${uid}-name`} required>
+                {t("Supplier Name")}
+              </FieldLabel>
+              <Input
+                id={`${uid}-name`}
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  form.clear("name");
+                }}
+                placeholder={t("Enter supplier name")}
+                maxLength={MAX.name}
+                aria-required="true"
+                aria-invalid={form.errors.name ? true : undefined}
+                aria-describedby={form.errors.name ? `${uid}-name-error` : undefined}
+              />
+              {form.errors.name && <FieldError id={`${uid}-name-error`}>{form.errors.name}</FieldError>}
+            </Field>
+
+            <Field>
+              <FieldLabel>{t("Supplier Type")}</FieldLabel>
+              <Select
+                value={supplierType}
+                onValueChange={(value: InventorySupplierType) => setSupplierType(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={SUPPLIER_TYPE.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+          </FieldRow>
+
+          <Field>
+            <FieldLabel htmlFor={`${uid}-legalName`}>{t("Legal Name")}</FieldLabel>
+            <Input
+              id={`${uid}-legalName`}
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder={t("Enter legal/registered name if different")}
+              maxLength={MAX.legalName}
+            />
+          </Field>
+
+          <TaxIdFields
+            country={country}
+            taxId={taxId}
+            taxOffice={taxOffice}
+            onChange={(patch) => {
+              if (patch.taxId !== undefined) setTaxId(patch.taxId);
+              if (patch.taxOffice !== undefined) setTaxOffice(patch.taxOffice);
+            }}
+          />
+        </FieldSection>
+
+        <FieldSection title={t("Contact details")}>
+          <FieldRow>
+            <Field>
+              <FieldLabel htmlFor={`${uid}-email`}>{t("Email")}</FieldLabel>
+              <Input
+                id={`${uid}-email`}
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={t("Enter email address")}
+                maxLength={MAX.email}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-website`}>{t("Website")}</FieldLabel>
+              <Input
+                id={`${uid}-website`}
+                type="url"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://example.com"
+                maxLength={MAX.website}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-phone`}>{t("Phone")}</FieldLabel>
+              <PhoneInput
+                id={`${uid}-phone`}
+                value={phone}
+                onChange={setPhone}
+                placeholder={t("Enter phone number")}
+                country={country}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-mobile`}>{t("Mobile")}</FieldLabel>
+              <PhoneInput
+                id={`${uid}-mobile`}
+                value={mobile}
+                onChange={setMobile}
+                placeholder={t("Enter mobile number")}
+                country={country}
+              />
+            </Field>
+          </FieldRow>
+
+          <AddressFields
+            idPrefix="supplier"
+            value={{ address, city, postalCode, country }}
+            onChange={(patch) => {
+              if (patch.address !== undefined) setAddress(patch.address);
+              if (patch.city !== undefined) setCity(patch.city);
+              if (patch.postalCode !== undefined) setPostalCode(patch.postalCode);
+              if (patch.country !== undefined) setCountry(patch.country);
+            }}
+          />
+        </FieldSection>
+
+        <FieldSection title={t("People")} description={t("Add contact people for this supplier")}>
+          {contactsFailed ? (
+            <ErrorState onRetry={() => void detailsQuery.refetch()} />
+          ) : isLoadingDetails ? (
+            <LinesSkeleton controls count={2} />
+          ) : (
+            <>
+              {contacts.length > 0 ? (
+                <LineItemList>
+                  {contacts.map((contact, index) => (
+                    <LineItemRow key={index}>
+                      <LineItemFields className="grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-contact-name-${index}`}>{t("Name")}</FieldLabel>
+                          <Input
+                            id={`${uid}-contact-name-${index}`}
+                            value={contact.name}
+                            onChange={(e) => handleContactChange(index, "name", e.target.value)}
+                            placeholder={t("Contact name")}
+                            maxLength={CONTACT_MAX.name}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-contact-role-${index}`}>{t("Role")}</FieldLabel>
+                          <Input
+                            id={`${uid}-contact-role-${index}`}
+                            value={contact.role || ""}
+                            onChange={(e) => handleContactChange(index, "role", e.target.value)}
+                            placeholder={t("e.g., Sales Manager")}
+                            maxLength={CONTACT_MAX.role}
+                          />
+                        </Field>
+                        <LineItemActions>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="icon-sm"
+                            onClick={() => handleRemoveContact(index)}
+                            aria-label={t("Remove contact")}
+                          >
+                            <TrashIcon />
+                          </Button>
+                        </LineItemActions>
+                      </LineItemFields>
+                      <FieldRow columns={3}>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-contact-email-${index}`}>{t("Email")}</FieldLabel>
+                          <Input
+                            id={`${uid}-contact-email-${index}`}
+                            type="email"
+                            value={contact.email || ""}
+                            onChange={(e) => handleContactChange(index, "email", e.target.value)}
+                            maxLength={CONTACT_MAX.email}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-contact-phone-${index}`}>{t("Phone")}</FieldLabel>
+                          <PhoneInput
+                            id={`${uid}-contact-phone-${index}`}
+                            value={contact.phone || ""}
+                            onChange={(phone) => handleContactChange(index, "phone", phone)}
+                            country={country}
+                          />
+                        </Field>
+                        <Field>
+                          <FieldLabel htmlFor={`${uid}-contact-mobile-${index}`}>{t("Mobile")}</FieldLabel>
+                          <PhoneInput
+                            id={`${uid}-contact-mobile-${index}`}
+                            value={contact.mobile || ""}
+                            onChange={(mobile) => handleContactChange(index, "mobile", mobile)}
+                            country={country}
+                          />
+                        </Field>
+                      </FieldRow>
+                      <FieldToggle htmlFor={`${uid}-primary-${index}`} label={t("Primary Contact")}>
+                        <Switch
+                          id={`${uid}-primary-${index}`}
+                          checked={contact.isPrimary || false}
+                          onCheckedChange={(checked) => handleContactChange(index, "isPrimary", checked)}
+                        />
+                      </FieldToggle>
+                    </LineItemRow>
+                  ))}
+                </LineItemList>
+              ) : null}
+              <div>
+                <Button type="button" variant="outline" onClick={handleAddContact}>
+                  <PlusIcon />
+                  {t("Add Contact")}
+                </Button>
+              </div>
+            </>
+          )}
+        </FieldSection>
+
+        <FieldSection title={t("Financial")}>
+          <FieldRow>
+            <Field>
+              <FieldLabel>{t("Payment Terms")}</FieldLabel>
+              <Select
+                value={paymentTerms}
+                onValueChange={(value: InventorySupplierPaymentTerms) => setPaymentTerms(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={SUPPLIER_PAYMENT_TERMS.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel>{t("Payment method")}</FieldLabel>
+              <Select
+                value={paymentMethod}
+                onValueChange={(value: InventorySupplierPaymentMethod) => setPaymentMethod(value)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectOptions options={SUPPLIER_PAYMENT_METHOD.options()} />
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-creditLimit`}>{t("Credit limit")}</FieldLabel>
+              <MoneyInput
+                id={`${uid}-creditLimit`}
+                currencyCode={currency}
+                value={creditLimit}
+                onChange={(e) => setCreditLimit(e.target.value)}
+                placeholder={t("Enter credit limit")}
+              />
+            </Field>
+
+            <CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-bankName`}>{t("Bank Name")}</FieldLabel>
+              <Input
+                id={`${uid}-bankName`}
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder={t("Enter bank name")}
+                maxLength={MAX.bankName}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-bankIban`}>{t("IBAN")}</FieldLabel>
+              <Input
+                id={`${uid}-bankIban`}
+                value={bankIban}
+                onChange={(e) => setBankIban(e.target.value.toUpperCase())}
+                placeholder={t("Enter IBAN")}
+                maxLength={MAX.bankIban}
+              />
+            </Field>
+          </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Notes")}>
+          <Field>
+            <FieldLabel>{t("Rating")}</FieldLabel>
+            <SupplierRating rating={rating} onChange={setRating} />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
+            <Textarea
+              id={`${uid}-notes`}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t("Enter any additional notes")}
+              maxLength={MAX.notes}
+              rows={3}
+            />
+          </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSubmitting}
+          >
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          {/* Its contacts are saved with it, so it waits for them to be read. */}
+          <Button onClick={handleSubmit} type="submit" loading={isSubmitting} disabled={isLoadingDetails || contactsFailed}>
+            {supplier ? <FloppyDiskIcon /> : <PlusIcon />}
+            {supplier ? t("Update Supplier") : t("Add Supplier")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+};
+
+export default SupplierDialog;

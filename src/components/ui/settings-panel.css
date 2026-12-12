@@ -1,0 +1,14 @@
+/* SettingsRow (ui/settings-panel.tsx). Imported by index.css after the
+   utilities, so these plain rules override the row's grid classes.
+   In a narrow container (the settings page's tab panel, beside its tab
+   list) the label and its control stack. */
+@container (max-width: 37rem) {
+  [data-settings-row] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-settings-row] > :last-child {
+    min-width: 0;
+    justify-self: stretch;
+  }
+}

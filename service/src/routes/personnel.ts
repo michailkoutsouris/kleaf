@@ -1,0 +1,125 @@
+// Staff members on the business file: ordinary records of who works where,
+// when and on what (working hours, bookable services and their overrides). A
+// staff member grants nobody access. The official job title is optional.
+import type { RpcParsedArgs } from "../validation";
+import { isNull } from "drizzle-orm";
+
+import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
+import { toOptionalPhone, toOptionalString } from "../lib/normalize";
+import { buildCreateSyncFields } from "../lib/sync";
+import { logEntityActivity } from "../local/activity";
+import { runMutation } from "../local/mutations";
+import { personnel, type Person } from "../local/schema";
+import { optionalLocation, resolveLocation } from "./locations";
+import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+
+
+/** A staff member as every read and save returns it: the publicId is its id. */
+function personnelResponse(row: Person) {
+  return {
+    ...row,
+    id: row.publicId,
+    workingHours: row.workingHours ?? undefined,
+    bookableServiceIds: row.bookableServiceIds ?? [],
+    bookableServiceOverrides: row.bookableServiceOverrides ?? {},
+  };
+}
+
+export const listPersonnel = defineHandler("personnel.listPersonnel", async ({ db }) => {
+  const rows = await db
+    .select()
+    .from(personnel)
+    .where(isNull(personnel.deletedAt));
+
+  return rows
+    .sort((l, r) => {
+      if (l.employmentStatus !== r.employmentStatus) {
+        if (l.employmentStatus === "active") return -1;
+        if (r.employmentStatus === "active") return 1;
+      }
+      return l.fullName.localeCompare(r.fullName);
+    })
+    .map(personnelResponse);
+});
+
+function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, businessCountry: string) {
+  const { firstName, lastName } = args;
+  // The job title is optional: each field is kept as given, and a save without one clears it.
+  const titleField = (v: unknown) => toOptionalString(v) ?? null;
+  return {
+    firstName,
+    lastName,
+    fullName: `${firstName} ${lastName}`.trim(),
+    preferredName: toOptionalString(args.preferredName),
+    officialTitleUri: titleField(args.officialTitleUri),
+    officialTitleCode: titleField(args.officialTitleCode),
+    officialTitleLabelEn: titleField(args.officialTitleLabelEn),
+    officialTitleLabelEl: titleField(args.officialTitleLabelEl),
+    iscoCode: titleField(args.iscoCode),
+    iscoGroup: titleField(args.iscoGroup),
+    department: toOptionalString(args.department),
+    employmentType: args.employmentType,
+    employmentStatus: args.employmentStatus,
+    startDate: toOptionalString(args.startDate),
+    endDate: toOptionalString(args.endDate),
+    weeklyHours: args.weeklyHours ?? null,
+    workingHours: args.workingHours ?? null,
+    bookableServiceIds: args.bookableServiceIds ?? [],
+    bookableServiceOverrides: args.bookableServiceOverrides ?? {},
+    calendarColor: toOptionalString(args.calendarColor),
+    payType: args.payType ?? null,
+    salaryAmount: args.salaryAmount ?? null,
+    hourlyRate: args.hourlyRate ?? null,
+    email: toOptionalString(args.email),
+    phone: toOptionalPhone(args.phone, { businessCountry }),
+    taxId: toOptionalString(args.taxId),
+    socialInsuranceNumber: toOptionalString(args.socialInsuranceNumber),
+    emergencyContactName: toOptionalString(args.emergencyContactName),
+    emergencyContactPhone: toOptionalPhone(args.emergencyContactPhone, { businessCountry }),
+    notes: toOptionalString(args.notes),
+  };
+}
+
+const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool, session, args }) => {
+  const payload = buildPayload(args, session.businessCountry);
+  return await runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    const now = Date.now();
+    const providedLocationId = await optionalLocation(tx, args.locationId);
+    const existing = args.id ? await findForUpsert(tx, personnel, args.id, expectedVersion) : null;
+    let saved: Person;
+    if (existing) {
+      saved = await updateVersioned(tx, personnel, existing, expectedVersion, {
+        ...payload,
+        ...(providedLocationId !== undefined ? { locationId: providedLocationId } : {}),
+      });
+      await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "personnel", before: existing, after: saved });
+    } else {
+      const publicId = args.id
+        ? normalizePublicId(String(args.id))
+        : allocatePublicId(tx, "personnel");
+      const rows = await tx.insert(personnel).values({
+        publicId,
+        createdAt: now,
+        locationId: providedLocationId ?? await resolveLocation(tx, undefined),
+        ...buildCreateSyncFields({ now }),
+        ...payload,
+      }).returning();
+      saved = rows[0]!;
+      await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "personnel", before: null, after: saved });
+    }
+    return { result: personnelResponse(saved) };
+  });
+});
+
+const deletePersonnel = defineHandler("personnel.deletePersonnel", async ({ pool, session, args }) =>
+  runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
+    await softDelete({ db: tx, session, args }, personnel, { id: args.id, expectedVersion, what: "Staff member", entityType: "personnel" });
+    return { result: { success: true } };
+  }));
+
+export const personnelHandlers = {
+  "personnel.listPersonnel": listPersonnel,
+  "personnel.upsertPersonnel": upsertPersonnel,
+  "personnel.deletePersonnel": deletePersonnel,
+} satisfies RpcTable<RpcHandler>;

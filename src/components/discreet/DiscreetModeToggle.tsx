@@ -1,24 +1,24 @@
 // The top bar's discreet mode switch (docs/discreet-mode.md). On at one click, with nothing to
 // confirm; off only with the business file's passphrase, so the person the screen was turned
 // towards cannot turn it off.
-import { useEffect, useState } from "react";
+import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
+import { useEffect, useState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Eye, EyeOff, X } from "@/components/ui/phosphor-icons";
-import { useToast } from "@/hooks/use-toast";
-import { desktopErrorText, succeeded, type KorvinDesktop } from "@/lib/desktop";
+import { EyeIcon, EyeSlashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import { toast } from "@/lib/toast";
+import { errorToast } from "@/lib/errors";
+import { succeeded, type KleafDesktop } from "@/shared/desktop-contract";
 import { dismissDiscreetNotice, onDiscreetOffRequest } from "@/lib/discreet-mode";
 import { isDiscreet, setDiscreet, useDiscreet } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export function DiscreetModeToggle({ api }: { api: KorvinDesktop }) {
+export const DiscreetModeToggle = desktopOnly(function DiscreetModeToggle({ api, className }: DesktopProps & { className?: string }) {
   const discreet = useDiscreet();
-  const { toast } = useToast();
   const [asking, setAsking] = useState(false);
 
   // The notice a closed dialog leaves has a button that asks for the same dialog.
@@ -35,23 +35,21 @@ export function DiscreetModeToggle({ api }: { api: KorvinDesktop }) {
         variant="quiet"
         size="icon"
         data-discreet-toggle
-        className={cn("shrink-0", discreet && "bg-fill-selected text-foreground")}
+        className={cn("shrink-0", discreet && "bg-fill-selected text-foreground", className)}
         aria-label={t("Discreet mode")}
         aria-pressed={discreet}
         tooltip={discreet ? t("Discreet mode is on: amounts are hidden") : t("Hide amounts (discreet mode)")}
         onClick={() => (discreet ? setAsking(true) : turnOn())}
       >
-        {discreet ? <EyeOff aria-hidden="true" className="size-4 shrink-0" /> : <Eye aria-hidden="true" className="size-4 shrink-0" />}
+        {discreet ? <EyeSlashIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
       </Button>
-      <Dialog open={asking} onOpenChange={(open) => !open && setAsking(false)}>
-        {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
-      </Dialog>
+      {asking ? <TurnOffDialog api={api} onClose={() => setAsking(false)} /> : null}
     </>
   );
-}
+});
 
-function TurnOffDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => void }) {
-  const { toast } = useToast();
+function TurnOffDialog({ api, onClose }: { api: KleafDesktop; onClose: () => void }) {
+  const uid = useId();
   const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -60,7 +58,7 @@ function TurnOffDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => vo
     try {
       const reply = await api.checkPassphrase(passphrase);
       if (!succeeded(reply)) {
-        toast({ title: t("Discreet mode stays on"), description: desktopErrorText(reply.body), variant: "destructive" });
+        errorToast(t("Discreet mode stays on"), reply.body);
         return;
       }
       dismissDiscreetNotice();
@@ -74,14 +72,16 @@ function TurnOffDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => vo
 
   return (
     <FormDialogShell
+      open
+      onClose={onClose}
       title={t("Turn off discreet mode")}
       description={t("Enter the business file's passphrase to show amounts again.")}
-      contentClassName="sm:max-w-md"
+      size="md"
     >
       <Field>
-        <FieldLabel htmlFor="discreet-passphrase">{t("Passphrase")}</FieldLabel>
+        <FieldLabel htmlFor={`${uid}-discreet-passphrase`}>{t("Passphrase")}</FieldLabel>
         <PasswordInput
-          id="discreet-passphrase"
+          id={`${uid}-discreet-passphrase`}
           autoComplete="off"
           autoFocus
           value={passphrase}
@@ -90,11 +90,11 @@ function TurnOffDialog({ api, onClose }: { api: KorvinDesktop; onClose: () => vo
       </Field>
       <FormDialogFooter>
         <Button variant="outline" onClick={onClose} disabled={busy}>
-          <X className="h-4 w-4" />
+          <XIcon />
           {t("Cancel")}
         </Button>
-        <Button onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
-          <Eye className="h-4 w-4" />
+        <Button type="submit" onClick={() => void turnOff()} disabled={!passphrase} loading={busy}>
+          <EyeIcon />
           {t("Show amounts")}
         </Button>
       </FormDialogFooter>

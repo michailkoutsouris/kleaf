@@ -18,7 +18,7 @@ afterEach(async () => {
 });
 
 async function stockElectron() {
-  const dir = await mkdtemp(join(tmpdir(), "korvin-fuses-"));
+  const dir = await mkdtemp(join(tmpdir(), "kleaf-fuses-"));
   folders.push(dir);
   const binary = join(dir, "electron");
   const wire = Buffer.concat([Buffer.from(SENTINEL), Buffer.from([1, STOCK_WIRE.length]), Buffer.from(STOCK_WIRE)]);

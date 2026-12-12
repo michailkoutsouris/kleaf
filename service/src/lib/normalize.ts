@@ -1,0 +1,22 @@
+import { isPhonePrefixOnly, normalizePhoneToE164, type PhoneContext } from "../../../src/shared/phone";
+
+export const iso = (ms?: number | null) => new Date(Number(ms ?? Date.now())).toISOString();
+
+export function toOptionalString(value: unknown): string | undefined {
+  const next = typeof value === "string" ? value.trim() : "";
+  return next ? next : undefined;
+}
+
+/**
+ * The one phone rule for every record that keeps a phone: blank or only a
+ * dialling prefix is none, a number that parses is stored as E.164, and one
+ * that does not is kept as typed, trimmed. A local number is read in
+ * `context`'s country, else the business country (session.businessCountry);
+ * with neither (Other) it is kept as typed rather than read in a guessed one.
+ * A phone is optional, so it never refuses its record.
+ */
+export function toOptionalPhone(value: unknown, context: PhoneContext): string | undefined {
+  const next = toOptionalString(value);
+  if (!next || isPhonePrefixOnly(next, context)) return undefined;
+  return normalizePhoneToE164(next, context) ?? next;
+}

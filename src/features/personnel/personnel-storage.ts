@@ -1,0 +1,155 @@
+import { rpcMutation } from "@/lib/rpc-client";
+import type { EnumValue } from "@/shared/vocabulary";
+import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
+import { publicIdWith } from "@/shared/public-ids";
+import { api, type RpcResult } from "@/lib/rpc-api";
+
+export type PersonnelEmploymentType = EnumValue<typeof PERSONNEL_EMPLOYMENT_TYPES>;
+
+export type PersonnelStatus = EnumValue<typeof PERSONNEL_STATUSES>;
+export type PersonnelPayType = EnumValue<typeof PERSONNEL_PAY_TYPES>;
+
+type PersonnelAppointmentTopicOverride = {
+  durationMinutes?: number | null;
+  price?: number | null;
+};
+
+export type PersonnelAppointmentTopicOverrides = Record<
+  string,
+  PersonnelAppointmentTopicOverride
+>;
+
+export type Personnel = RpcResult<"personnel.listPersonnel">[number];
+
+/** The fields one official job title fills: they are set and cleared together. */
+export const JOB_TITLE_FIELDS = [
+  "officialTitleUri",
+  "officialTitleCode",
+  "officialTitleLabelEn",
+  "officialTitleLabelEl",
+  "iscoCode",
+  "iscoGroup",
+] as const;
+
+function buildLocalPersonnel(
+  payload: Partial<Personnel>,
+  id: string,
+  existing?: Personnel | null,
+) {
+  const firstName = payload.firstName ?? existing?.firstName ?? "";
+  const lastName = payload.lastName ?? existing?.lastName ?? "";
+  // A job-title field set to null clears it; left out, the current one stays.
+  const titleField = (key: (typeof JOB_TITLE_FIELDS)[number]) =>
+    payload[key] !== undefined ? payload[key] : (existing?.[key] ?? null);
+  return {
+    id: payload.id ?? id,
+    firstName,
+    lastName,
+    fullName:
+      payload.fullName ||
+      `${firstName} ${lastName}`.trim() ||
+      existing?.fullName ||
+      "",
+    preferredName: payload.preferredName ?? existing?.preferredName ?? null,
+    officialTitleUri: titleField("officialTitleUri"),
+    officialTitleCode: titleField("officialTitleCode"),
+    officialTitleLabelEn: titleField("officialTitleLabelEn"),
+    officialTitleLabelEl: titleField("officialTitleLabelEl"),
+    iscoCode: titleField("iscoCode"),
+    iscoGroup: titleField("iscoGroup"),
+    department: payload.department ?? existing?.department ?? null,
+    employmentType: payload.employmentType ?? existing?.employmentType ?? "full_time",
+    employmentStatus:
+      payload.employmentStatus ?? existing?.employmentStatus ?? "active",
+    startDate: payload.startDate ?? existing?.startDate ?? null,
+    endDate: payload.endDate ?? existing?.endDate ?? null,
+    weeklyHours: payload.weeklyHours ?? existing?.weeklyHours ?? null,
+    workingHours: payload.workingHours ?? existing?.workingHours,
+    bookableServiceIds:
+      payload.bookableServiceIds ?? existing?.bookableServiceIds ?? [],
+    bookableServiceOverrides:
+      payload.bookableServiceOverrides ??
+      existing?.bookableServiceOverrides ??
+      {},
+    calendarColor: payload.calendarColor ?? existing?.calendarColor ?? null,
+    payType: payload.payType ?? existing?.payType ?? null,
+    salaryAmount: payload.salaryAmount ?? existing?.salaryAmount ?? null,
+    hourlyRate: payload.hourlyRate ?? existing?.hourlyRate ?? null,
+    email: payload.email ?? existing?.email ?? null,
+    phone: payload.phone ?? existing?.phone ?? null,
+    taxId: payload.taxId ?? existing?.taxId ?? null,
+    socialInsuranceNumber:
+      payload.socialInsuranceNumber ?? existing?.socialInsuranceNumber ?? null,
+    emergencyContactName:
+      payload.emergencyContactName ?? existing?.emergencyContactName ?? null,
+    emergencyContactPhone: payload.emergencyContactPhone ?? existing?.emergencyContactPhone ?? null,
+    notes: payload.notes ?? existing?.notes ?? null,
+    locationId: payload.locationId ?? existing?.locationId ?? null,
+  };
+}
+
+function buildPersonnelMutationArgs(personnel: ReturnType<typeof buildLocalPersonnel>) {
+  return {
+    id: personnel.id,
+    firstName: personnel.firstName,
+    lastName: personnel.lastName,
+    preferredName: personnel.preferredName || undefined,
+    officialTitleUri: personnel.officialTitleUri || undefined,
+    officialTitleCode: personnel.officialTitleCode || undefined,
+    officialTitleLabelEn: personnel.officialTitleLabelEn || undefined,
+    officialTitleLabelEl: personnel.officialTitleLabelEl || undefined,
+    iscoCode: personnel.iscoCode || undefined,
+    iscoGroup: personnel.iscoGroup || undefined,
+    department: personnel.department || undefined,
+    employmentType: personnel.employmentType,
+    employmentStatus: personnel.employmentStatus,
+    startDate: personnel.startDate || undefined,
+    endDate: personnel.endDate || undefined,
+    weeklyHours: personnel.weeklyHours ?? undefined,
+    workingHours: personnel.workingHours,
+    bookableServiceIds: personnel.bookableServiceIds,
+    bookableServiceOverrides: personnel.bookableServiceOverrides,
+    calendarColor: personnel.calendarColor || undefined,
+    payType: personnel.payType || undefined,
+    salaryAmount: personnel.salaryAmount ?? undefined,
+    hourlyRate: personnel.hourlyRate ?? undefined,
+    email: personnel.email || undefined,
+    phone: personnel.phone || undefined,
+    taxId: personnel.taxId || undefined,
+    socialInsuranceNumber: personnel.socialInsuranceNumber || undefined,
+    emergencyContactName: personnel.emergencyContactName || undefined,
+    emergencyContactPhone: personnel.emergencyContactPhone || undefined,
+    notes: personnel.notes || undefined,
+    locationId: personnel.locationId ?? undefined,
+  };
+}
+
+export const savePersonnel = async (
+  payload: Partial<Personnel>,
+): Promise<Personnel> => {
+  const personnel = buildLocalPersonnel(
+    payload,
+    payload.id ?? publicIdWith("PER"),
+  );
+  const result = await rpcMutation(
+    api.personnel.upsertPersonnel,
+    {
+      ...buildPersonnelMutationArgs(personnel),
+    },
+  );
+  return result;
+};
+
+/** Saves an edit of `existing` (the row the window holds): fields the patch leaves out keep that row's values. */
+export const updatePersonnel = async (existing: Personnel, payload: Partial<Personnel>): Promise<Personnel> =>
+  rpcMutation(api.personnel.upsertPersonnel, {
+    ...buildPersonnelMutationArgs(buildLocalPersonnel({ ...payload, id: existing.id }, existing.id, existing)),
+    // The version the edit started from: a newer save from another window refuses this one.
+    expectedVersion: existing.version,
+  });
+
+export const deletePersonnel = async (id: string): Promise<void> => {
+  await rpcMutation(api.personnel.deletePersonnel, {
+    id,
+  });
+};

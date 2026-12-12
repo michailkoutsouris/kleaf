@@ -3,21 +3,12 @@ import animate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
-  content: [
-    "./src/**/*.{ts,tsx}",
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
-  ],
+  content: ["./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
-    container: {
-      center: true,
-      padding: "1.25rem",
-      screens: {
-        "2xl": "1560px",
-      },
-    },
+    // The window is never narrower than 1024px (electron minWidth), so the
+    // sm/md/lg breakpoints would always apply; xl is the one that remains.
+    screens: { xl: "1280px" },
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)"],
@@ -35,6 +26,14 @@ export default {
       // A control's and a table's text size (13px).
       fontSize: {
         control: ["0.8125rem", { lineHeight: "1.25rem" }],
+        // The in-between sizes of the type scale, font size only (the line
+        // height stays the context's). micro: initials, count pills, key caps;
+        // mini: micro-headings over a table or a command group; figure: a
+        // table's mono figures; title: a card or section title.
+        micro: "0.625rem",
+        mini: "0.7rem",
+        figure: "0.78rem",
+        title: "0.9375rem",
       },
       letterSpacing: {
         body: "var(--tracking-body)",
@@ -67,7 +66,6 @@ export default {
           selected: "hsl(var(--fill-selected))",
           sunken: "hsl(var(--fill-sunken))",
         },
-        focus: "hsl(var(--focus) / <alpha-value>)",
         primary: {
           DEFAULT: "hsl(var(--primary) / <alpha-value>)",
           foreground: "hsl(var(--primary-foreground) / <alpha-value>)",
@@ -101,19 +99,15 @@ export default {
           DEFAULT: "hsl(var(--card) / <alpha-value>)",
           foreground: "hsl(var(--card-foreground) / <alpha-value>)",
         },
+        // `success` is also the success text colour; warning text is `warning-foreground` (deeper, readable on a tint).
         success: {
           DEFAULT: "hsl(var(--success) / <alpha-value>)",
           solid: "hsl(var(--success-solid) / <alpha-value>)",
-          foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
         },
         warning: {
           DEFAULT: "hsl(var(--warning) / <alpha-value>)",
           solid: "hsl(var(--warning-solid) / <alpha-value>)",
-          foreground: "hsl(var(--accent-foreground) / <alpha-value>)",
-        },
-        danger: {
-          DEFAULT: "hsl(var(--danger) / <alpha-value>)",
-          foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
+          foreground: "hsl(var(--warning-foreground) / <alpha-value>)",
         },
       },
       // A field's edge is --field-edge and its fill --input; small controls
@@ -136,31 +130,31 @@ export default {
         lg: "var(--shadow-soft-lg)",
         xl: "var(--shadow-soft-xl)",
       },
+      // The stacking scale (--z-* in index.css); local order inside a component keeps z-[1]/z-10.
+      zIndex: {
+        shell: "var(--z-shell)",
+        titlebar: "var(--z-titlebar)",
+        dialog: "var(--z-dialog)",
+        "dialog-nav": "var(--z-dialog-nav)",
+        popup: "var(--z-popup)",
+        toast: "var(--z-toast)",
+        tooltip: "var(--z-tooltip)",
+      },
+      // `transition-colors` leaves the background out: a hover wash that faded
+      // out would trail behind the pointer across dense rows. A background that
+      // should fade (a drop target, a step filling) names it: transition-[…,background-color].
+      transitionProperty: {
+        colors: "color, border-color, text-decoration-color, fill, stroke",
+      },
       transitionTimingFunction: {
         kleaf: "var(--ease)",
-        "kleaf-in": "var(--ease-in)",
         "kleaf-in-out": "var(--ease-in-out)",
-        "kleaf-spring": "var(--ease-spring)",
       },
       transitionDuration: {
         instant: "var(--dur-instant)",
         fast: "var(--dur-fast)",
         med: "var(--dur-med)",
         slow: "var(--dur-slow)",
-      },
-      keyframes: {
-        "fade-in-up": {
-          from: { opacity: "0", transform: "translateY(8px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "fade-in": {
-          from: { opacity: "0" },
-          to: { opacity: "1" },
-        },
-      },
-      animation: {
-        "fade-in-up": "fade-in-up var(--dur-med) var(--ease)",
-        "fade-in": "fade-in var(--dur-fast) var(--ease)",
       },
     },
   },

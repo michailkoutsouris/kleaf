@@ -5,9 +5,9 @@ import presetFile from "../../data/country-presets.json";
 const presets = presetFile.presets;
 
 // The desktop shell hands the computer's locale to the UI as
-// `korvinDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
+// `kleafDesktop.systemLocale` (desktop/preload.ts); the helper reads it on load.
 async function formatsOn(systemLocale: string | undefined) {
-  vi.stubGlobal("korvinDesktop", systemLocale === undefined ? undefined : { systemLocale });
+  vi.stubGlobal("kleafDesktop", systemLocale === undefined ? undefined : { systemLocale, setLanguage: () => {} });
   vi.resetModules();
   return import("@/lib/formats");
 }
@@ -48,8 +48,6 @@ describe("formats follow the computer's locale", () => {
 
 describe("the format override in Settings", () => {
   it("formats in Greek with English as the interface language, keeps it across a restart and can follow the computer again", async () => {
-    const { setLanguage } = await import("@/lib/i18n");
-    setLanguage("en");
     const formats = await formatsOn("en-US");
     const changed = vi.fn();
     formats.subscribeFormats(changed);
@@ -98,7 +96,7 @@ describe("country names", () => {
 describe("amounts", () => {
   it("use the format locale with the business currency", async () => {
     await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
 
     expect(formatMoney(1234.5, "EUR")).toBe("1.234,50\u00a0€");
     expect(formatMoney(1234.5, "USD")).toBe("1.234,50\u00a0$");
@@ -130,7 +128,7 @@ describe("the locales Settings offers", () => {
 describe("discreet mode", () => {
   it("hides every amount in its currency's place, and leaves plain numbers, percentages and dates", async () => {
     const formats = await formatsOn("en-US");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     const changed = vi.fn();
     formats.subscribeFormats(changed);
     expect(formatMoney(1234.5, "EUR")).toBe("€1,234.50");
@@ -157,9 +155,36 @@ describe("discreet mode", () => {
     formats.setDiscreet(true);
 
     const restarted = await formatsOn("de-DE");
-    const { formatMoney } = await import("@/shared/currency");
+    const { formatMoney } = await import("@/lib/formats");
     expect(restarted.isDiscreet()).toBe(true);
     expect(formatMoney(1234.5, "EUR")).toBe(`${restarted.HIDDEN_MARK}•••••\u00a0€`);
     restarted.setDiscreet(false);
+  });
+});
+
+describe("numberOrUndefined", () => {
+  it("reads a typed number and leaves blank or junk undefined", async () => {
+    const { numberOrUndefined } = await formatsOn("en-US");
+    expect(numberOrUndefined("12.5")).toBe(12.5);
+    expect(numberOrUndefined("0")).toBe(0);
+    expect(numberOrUndefined("  ")).toBeUndefined();
+    expect(numberOrUndefined("abc")).toBeUndefined();
+  });
+});
+
+describe("afterBusinessToday", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("disables the days after today in the business time zone, not the computer's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    // 02:30 on 1 April in Athens, still 31 March in New York.
+    vi.setSystemTime(new Date("2026-03-31T23:30:00Z"));
+    const { afterBusinessToday } = await formatsOn("en-US");
+
+    const athens = afterBusinessToday("Europe/Athens");
+    expect(athens(new Date(2026, 2, 31))).toBe(false);
+    expect(athens(new Date(2026, 3, 1))).toBe(false);
+    expect(athens(new Date(2026, 3, 2))).toBe(true);
+    expect(afterBusinessToday("America/New_York")(new Date(2026, 3, 1))).toBe(true);
   });
 });

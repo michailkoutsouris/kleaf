@@ -1,0 +1,373 @@
+import { useEffect, useMemo, useRef, useState, useId } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { PlusIcon, ArrowClockwiseIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
+import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
+import { useSupplierPicker } from "./supplier-picker";
+import { EntityPicker } from "@/components/ui/entity-picker";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { CollapsibleRegion, DisclosureButton } from "@/components/ui/collapsible";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel, FieldRow } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import {
+  FormDialogFooter,
+  FormDialogShell,
+} from "@/components/ui/form-dialog-shell";
+import { MoneyInput } from "@/components/ui/money-input";
+import {
+  Select,
+  SelectContent,
+  SelectOptions,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { DataTable } from "@/components/ui/data-table/data-table";
+import { useDataTable } from "@/components/ui/data-table/use-data-table";
+import { rowActionsColumn } from "@/components/ui/data-table-actions";
+import { IconActionButton } from "@/components/ui/icon-action-button";
+import { DataTableAmountText, DataTableDateText, DataTablePrimaryText } from "@/components/ui/data-table-content";
+import { Badge } from "@/components/ui/badge";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { api } from "@/lib/rpc-api";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useRowDelete } from "@/hooks/use-row-delete";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { t } from "@/lib/i18n";
+import { deleteRecurringExpense, generateRecurringExpenseBill, saveRecurringExpense, type RecurringExpenseRecord } from "./purchase-orders-storage";
+import type { InventorySupplier } from "./suppliers-storage";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, formatDate, useDisplayMemo } from "@/lib/formats";
+import { errorToast } from "@/lib/errors";
+import { maxLengths, recurringExpenseSchema } from "@/lib/validation";
+import { defineVocabulary } from "@/lib/vocabulary";
+import { RECURRING_EXPENSE_CADENCES } from "@/shared/vocabularies";
+
+
+type Cadence = RecurringExpenseRecord["cadence"];
+const CADENCE = defineVocabulary(RECURRING_EXPENSE_CADENCES.entries);
+const MAX = maxLengths(recurringExpenseSchema);
+
+interface RecurringExpensesPanelProps {
+  suppliers?: InventorySupplier[];
+}
+
+export default function RecurringExpensesPanel({
+  suppliers,
+}: RecurringExpensesPanelProps) {
+  const { timeZone } = useBusiness();
+  const uid = useId();
+  const form = useFormErrors<"name" | "nextDueDate">();
+  const { fields, errors } = form;
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const { data, error, refetch } = useRpcQuery(
+    api.recurringExpenses.listRecurringExpenses,
+    {},
+  );
+  const loadFailed = Boolean(error) && data === undefined;
+  const expenses = useMemo(() => data ?? [], [data]);
+  const today = businessToday(timeZone);
+  const [sectionOpen, setSectionOpen] = useState(false);
+  // Once the first answer arrives it opens if any is due, so the due ones show (or
+  // if the list failed to load, so the retry shows). After that it is the owner's.
+  const anyDue = expenses.some((e) => e.nextDueDate <= today);
+  const openDecided = useRef(false);
+  useEffect(() => {
+    if (openDecided.current || (data === undefined && !loadFailed)) return;
+    openDecided.current = true;
+    if (anyDue || loadFailed) setSectionOpen(true);
+  }, [data, anyDue, loadFailed]);
+
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [cadence, setCadence] = useState<Cadence>("monthly");
+  const [nextDueDate, setNextDueDate] = useState("");
+  /** "" for an expense with no supplier. */
+  const [supplierId, setSupplierId] = useState("");
+  const supplier = useSupplierPicker({ value: supplierId, onChange: setSupplierId, records: suppliers });
+  const [saving, setSaving] = useState(false);
+
+  const openCreate = () => {
+    setEditing(null);
+    form.reset();
+    setName("");
+    setAmount("");
+    setCadence("monthly");
+    setNextDueDate(businessToday(timeZone));
+    setSupplierId("");
+    setDialogOpen(true);
+  };
+  const openEdit = (e: RecurringExpenseRecord) => {
+    setEditing(e);
+    form.reset();
+    setName(e.name);
+    setAmount(String(e.amount));
+    setCadence(e.cadence);
+    setNextDueDate(e.nextDueDate);
+    setSupplierId(e.supplierId ?? "");
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const data = form.check(recurringExpenseSchema, { name, nextDueDate });
+    if (!data) return;
+    setSaving(true);
+    try {
+      await saveRecurringExpense({
+        id: editing?.id,
+        expectedVersion: editing?.version,
+        name: data.name,
+        amount: Math.max(0, Number(amount) || 0),
+        cadence,
+        nextDueDate: data.nextDueDate,
+        supplierId: supplierId || null,
+      });
+      toast({
+        title: t("Changes saved"),
+        description: t("The recurring expense was saved."),
+        actions: [toastLinks.expenses()],
+      });
+      setDialogOpen(false);
+    } catch (error) {
+      errorToast(t("Couldn't save"), error, "Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGenerate = async (e: RecurringExpenseRecord) => {
+    setBusyId(e.id);
+    try {
+      await generateRecurringExpenseBill(e.id, e.version);
+      toast({
+        title: t("Bill created"),
+        description: t("An expense bill was created and the next due date advanced."),
+        actions: [toastLinks.expenses()],
+      });
+    } catch (error) {
+      errorToast(t("Couldn't create bill"), error, "Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const remove = useRowDelete<RecurringExpenseRecord>(expenses, (expense) => deleteRecurringExpense(expense.id), {
+    rowId: (expense) => expense.id,
+    name: (expense) => expense.name,
+  });
+  const askDelete = remove.ask;
+
+  const { formatAmount } = useOrganizationCurrency();
+
+  const columns = useDisplayMemo<ColumnDef<RecurringExpenseRecord>[]>(() => {
+    const defs: ColumnDef<RecurringExpenseRecord>[] = [
+      {
+        id: "name",
+        accessorKey: "name",
+        cell: ({ row }) => (
+          <DataTablePrimaryText>{row.original.name}</DataTablePrimaryText>
+        ),
+        enableSorting: false,
+        enableHiding: false,
+        meta: { label: t("Name") },
+      },
+      {
+        id: "cadence",
+        accessorKey: "cadence",
+        cell: ({ row }) => CADENCE.label(row.original.cadence),
+        enableSorting: false,
+        meta: { label: t("Cadence") },
+      },
+      {
+        id: "amount",
+        accessorKey: "amount",
+        cell: ({ row }) => (
+          <DataTableAmountText>{formatAmount(row.original.amount)}</DataTableAmountText>
+        ),
+        enableSorting: false,
+        meta: { label: t("Amount"), align: "right" },
+      },
+      {
+        id: "nextDue",
+        accessorKey: "nextDueDate",
+        cell: ({ row }) => (
+          <span className="flex items-center gap-2">
+            <DataTableDateText>{formatDate(row.original.nextDueDate)}</DataTableDateText>
+            {row.original.nextDueDate <= today ? (
+              <Badge tone="warning">{t("Due now")}</Badge>
+            ) : null}
+          </span>
+        ),
+        enableSorting: false,
+        meta: { label: t("Next due") },
+      },
+      rowActionsColumn<RecurringExpenseRecord>((expense) => (
+        <>
+          <IconActionButton
+            aria-label={t("Create bill")}
+            loading={busyId === expense.id}
+            onClick={() => handleGenerate(expense)}
+          >
+            <ArrowClockwiseIcon />
+          </IconActionButton>
+          <IconActionButton
+            tone="danger"
+            aria-label={t("Delete")}
+            disabled={busyId === expense.id}
+            onClick={() => askDelete(expense)}
+          >
+            <TrashIcon />
+          </IconActionButton>
+        </>
+      )),
+    ];
+
+    return defs;
+  }, [busyId, today, formatAmount, askDelete]);
+
+  const table = useDataTable({
+    data: expenses,
+    columns,
+    getRowId: (row) => String(row.id),
+  });
+
+  const dueCount = expenses.filter((e) => e.nextDueDate <= today).length;
+  const regionId = "recurring-expenses-list";
+
+  return (
+    <>
+      {/* Used now and then: one quiet line over the ledger that says what is
+          due, and opens on the list when something is. */}
+      <Card>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
+          <DisclosureButton
+            className="flex-1"
+            open={sectionOpen}
+            controls={regionId}
+            onToggle={() => setSectionOpen((current) => !current)}
+          >
+            <span className="text-control font-semibold">{t("Recurring expenses")}</span>
+            {dueCount > 0 ? (
+              <Badge tone="warning" icon={null}>
+                {t("{{count}} due", { count: dueCount })}
+              </Badge>
+            ) : data !== undefined ? (
+              <span className="truncate text-control text-muted-foreground">
+                {expenses.length === 0
+                  ? t("Rent, utilities, subscriptions: create each period's bill in one click.")
+                  : t("{{count}} set up, none due", { count: expenses.length })}
+              </span>
+            ) : null}
+          </DisclosureButton>
+          <Button variant="outline" size="sm" onClick={openCreate}>
+            <PlusIcon />
+            {t("Add recurring expense")}
+          </Button>
+        </div>
+        <CollapsibleRegion open={sectionOpen}>
+          <div id={regionId} className="border-t border-border p-3">
+            <DataTable
+              table={table}
+              loading={data === undefined && !loadFailed}
+              error={loadFailed ? t("Couldn't load data") : undefined}
+              onRetry={() => void refetch()}
+              emptyContent={t("No recurring expenses yet.")}
+              pendingRowIds={remove.pendingRowIds}
+              onRowClick={(expense) => openEdit(expense)}
+            />
+          </div>
+        </CollapsibleRegion>
+      </Card>
+
+      <DeleteConfirmDialog
+        {...remove.dialogProps}
+        title={t("Delete recurring expense?")}
+        description={t("No more bills will be created from it. The bills it already created stay in the ledger.")}
+      />
+
+      <FormDialogShell showsMoney
+        fields={fields}
+        quickAdd={[supplier.quickAdd]}
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        size="xl"
+        title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
+      >
+        <FieldRow>
+          <Field name="name" className="col-span-2">
+            <FieldLabel htmlFor={`${uid}-recurring-name`} required>
+              {t("Name")}
+            </FieldLabel>
+            <Input
+              id={`${uid}-recurring-name`}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                form.clear("name");
+              }}
+              placeholder={t("e.g. Office rent")}
+              maxLength={MAX.name}
+              aria-required="true"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? `${uid}-recurring-name-error` : undefined}
+            />
+            {errors.name && <FieldError id={`${uid}-recurring-name-error`}>{errors.name}</FieldError>}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-recurring-amount`}>{t("Amount")}</FieldLabel>
+            <MoneyInput
+              id={`${uid}-recurring-amount`}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${uid}-recurring-cadence`}>{t("Cadence")}</FieldLabel>
+            <Select value={cadence} onValueChange={(v) => setCadence(v as Cadence)}>
+              <SelectTrigger id={`${uid}-recurring-cadence`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectOptions options={CADENCE.options()} />
+              </SelectContent>
+            </Select>
+          </Field>
+          <DatePickerField
+            name="nextDueDate"
+            label={t("Next due date")}
+            required
+            error={errors.nextDueDate}
+            value={nextDueDate}
+            onChange={(value) => {
+              setNextDueDate(value);
+              form.clear("nextDueDate");
+            }}
+          />
+          <EntityPicker
+            {...supplier.picker}
+            id={`${uid}-recurring-supplier`}
+            label={t("Supplier")}
+            clearable
+            noneLabel={t("No supplier")}
+            placeholder={t("No supplier")}
+          />
+        </FieldRow>
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={handleSave} loading={saving} loadingLabel={t("Saving…")}>
+            {editing ? <FloppyDiskIcon /> : <PlusIcon />}
+            {editing ? t("Update recurring expense") : t("Add recurring expense")}
+          </Button>
+        </FormDialogFooter>
+      </FormDialogShell>
+    </>
+  );
+}

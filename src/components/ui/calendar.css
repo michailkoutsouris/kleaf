@@ -1,0 +1,250 @@
+/* The calendar picker (ui/calendar.tsx).
+   Imported by index.css, so it shares Tailwind's layers and order. */
+
+/* A compact head: the month and year as quiet text buttons (a native
+ * select laid over each, so the list and its keys are the system's), the
+ * arrows at the head's right. Day cells are a control tall; today is the
+ * accent with a dot under it, the chosen day is filled with the accent and
+ * a range is washed between its two filled ends. The cell (td) carries
+ * react-day-picker's data-today / data-selected and the range classes. */
+.kleaf-cal {
+  --cal-cell: var(--control-h);
+  padding: 0.75rem 0.75rem 0.5rem;
+}
+
+.kleaf-cal-months {
+  position: relative;
+  display: flex;
+  gap: 1.25rem;
+}
+
+.kleaf-cal-month {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.kleaf-cal-nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.125rem;
+}
+
+.kleaf-cal-nav-button {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: hsl(var(--muted-foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+/* A 32px hit area round the 28px arrow. */
+.kleaf-cal-nav-button::before {
+  content: "";
+  position: absolute;
+  inset: -0.125rem;
+}
+
+.kleaf-cal-nav-button:hover {
+  background-color: hsl(var(--fill-hover));
+  color: hsl(var(--foreground));
+}
+
+.kleaf-cal-nav-button[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.kleaf-cal-caption {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  /* Room for the arrows, which sit over the last month's head. */
+  padding-right: 3.75rem;
+}
+
+.kleaf-cal-caption-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.375rem;
+  font-size: theme(fontSize.sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.kleaf-cal-caption-label > svg {
+  height: 0.75rem;
+  width: 0.75rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.kleaf-cal-dropdowns {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.kleaf-cal-dropdown-root {
+  position: relative;
+  display: inline-flex;
+  height: 1.75rem;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .kleaf-cal-dropdown-root:hover:has(> select:not(:disabled, :focus)) {
+    outline-color: hsl(var(--field-edge-hover));
+  }
+}
+
+.kleaf-cal-dropdown-root:has(select:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The native select is invisible over its label: the label is what shows. */
+.kleaf-cal-dropdown {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.kleaf-cal-grid {
+  border-collapse: collapse;
+}
+
+.kleaf-cal-weekday {
+  height: 1.75rem;
+  width: var(--cal-cell);
+  padding: 0;
+  font-size: theme(fontSize.xs);
+  font-weight: var(--font-weight-medium);
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+
+.kleaf-cal-day {
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  padding: 0;
+  text-align: center;
+}
+
+.kleaf-cal-day-button {
+  position: relative;
+  display: inline-flex;
+  height: var(--cal-cell);
+  width: var(--cal-cell);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: theme(fontSize.control);
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--foreground));
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.kleaf-cal-day-button:hover {
+  background-color: hsl(var(--fill-hover));
+}
+
+.kleaf-cal-day-button:disabled {
+  pointer-events: none;
+  color: hsl(var(--muted-foreground));
+  opacity: 0.45;
+}
+
+.kleaf-cal-day[data-outside] > .kleaf-cal-day-button {
+  color: hsl(var(--muted-foreground));
+}
+
+.kleaf-cal-day[data-today] > .kleaf-cal-day-button {
+  color: hsl(var(--accent-text));
+  font-weight: var(--font-weight-semibold);
+}
+
+.kleaf-cal-day[data-today] > .kleaf-cal-day-button::after {
+  content: "";
+  position: absolute;
+  bottom: 0.25rem;
+  left: 50%;
+  height: 0.25rem;
+  width: 0.25rem;
+  margin-left: -0.125rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+}
+
+.kleaf-cal-day[data-selected] > .kleaf-cal-day-button {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-weight: var(--font-weight-medium);
+}
+
+.kleaf-cal-day[data-selected] > .kleaf-cal-day-button:hover {
+  background-color: hsl(var(--primary-hover));
+}
+
+/* A range: the wash runs under the days between its ends (rounded where a
+   week breaks it), the ends keep the accent fill. */
+.kleaf-cal-range-start,
+.kleaf-cal-range-middle,
+.kleaf-cal-range-end {
+  background-color: hsl(var(--accent-soft));
+}
+
+.kleaf-cal-range-start,
+.kleaf-cal-range-middle:first-child {
+  border-start-start-radius: var(--radius-sm);
+  border-end-start-radius: var(--radius-sm);
+}
+
+.kleaf-cal-range-end,
+.kleaf-cal-range-middle:last-child {
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+}
+
+.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button {
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  font-weight: inherit;
+}
+
+.kleaf-cal-day.kleaf-cal-range-middle > .kleaf-cal-day-button:hover {
+  background-color: hsl(var(--accent) / 0.14);
+}
+
+.kleaf-cal-day.kleaf-cal-range-middle[data-today] > .kleaf-cal-day-button {
+  color: hsl(var(--accent-text));
+  font-weight: var(--font-weight-semibold);
+}
+
+.kleaf-cal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+}

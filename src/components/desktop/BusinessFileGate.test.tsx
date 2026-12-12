@@ -1,37 +1,53 @@
-import { UserPreferencesSyncProvider } from "@/context/UserPreferencesSyncContext";
+import { MemoryRouter } from "react-router-dom";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DesktopGate } from "@/components/desktop/BusinessFileGate";
-import type { BusinessFileStatus, KorvinDesktop } from "@/lib/desktop";
+import type { BusinessFileStatus, KleafDesktop } from "@/shared/desktop-contract";
+import type { ErrorCode } from "@/shared/errors";
 
-const PATH = "/home/owner/My business.korvin";
+const PATH = "/home/owner/My business.kleaf";
 
 /** The preload API with one locked business file; unlocking flips what status() reports. */
-function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KorvinDesktop> = {}) {
+function fakeDesktop(keyringUnlock: boolean, overrides: Partial<KleafDesktop> = {}) {
   let status: BusinessFileStatus = { path: PATH, locked: true, keyringUnlock };
   const unlocked = async () => {
     status = { path: PATH, locked: false, keyringUnlock: false };
     return { status: 200, body: null };
   };
   return {
-    status: vi.fn(async () => ({ status: 200, body: status })),
+    status: vi.fn(async () => status),
     onStateChanged: vi.fn(() => () => undefined),
     unlock: vi.fn(unlocked),
     unlockWithKeyring: vi.fn(unlocked),
     ...overrides,
-  } as unknown as KorvinDesktop;
+  } as unknown as KleafDesktop;
 }
 
-async function renderGate(api: KorvinDesktop) {
+async function renderGate(api: KleafDesktop) {
   render(
-    <UserPreferencesSyncProvider><DesktopGate api={api}>
+    <MemoryRouter><DesktopGate api={api}>
       <p>The records</p>
-    </DesktopGate></UserPreferencesSyncProvider>,
+    </DesktopGate></MemoryRouter>,
   );
   return userEvent.setup();
 }
+
+describe("a window that loads with the business file already open", () => {
+  it("opens onto the app and removes the splash", async () => {
+    const splash = document.createElement("div");
+    splash.id = "boot-loader";
+    document.body.append(splash);
+    const api = fakeDesktop(false, {
+      status: vi.fn(async () => ({ path: PATH, locked: false, keyringUnlock: false })),
+    });
+    await renderGate(api);
+
+    expect(await screen.findByText("The records")).toBeInTheDocument();
+    expect(document.getElementById("boot-loader")).toBeNull();
+  });
+});
 
 describe("the unlock screen with Remember on this computer", () => {
   it("unlocks with the desktop keyring when the business file is remembered, without the passphrase", async () => {
@@ -47,7 +63,7 @@ describe("the unlock screen with Remember on this computer", () => {
     const api = fakeDesktop(true, {
       unlockWithKeyring: vi.fn(async () => ({
         status: 409,
-        body: { code: "KEYRING_UNAVAILABLE", message: "Your desktop keyring is locked or not available." },
+        body: { code: "KEYRING_UNAVAILABLE" as const, message: "Your desktop keyring is locked or not available." },
       })),
     });
     const user = await renderGate(api);
@@ -75,20 +91,11 @@ describe("the unlock screen with Remember on this computer", () => {
 /** First run: no business file yet. `create` answers with a recovery key. */
 const firstRun = () =>
   fakeDesktop(false, {
-    status: vi.fn(async () => ({ status: 200, body: { path: null, locked: true, keyringUnlock: false } })),
+    status: vi.fn(async () => ({ path: null, locked: true, keyringUnlock: false })),
     create: vi.fn(async () => ({ status: 200, body: { recoveryKey: "AAAA-BBBB" } })),
   });
 
 describe("setup's business-country step", () => {
-  // jsdom lacks the pointer-capture methods Radix Select calls.
-  beforeAll(() => {
-    Object.assign(HTMLElement.prototype, {
-      hasPointerCapture: () => false,
-      setPointerCapture: () => {},
-      releasePointerCapture: () => {},
-    });
-  });
-
   async function finishIntro(user: ReturnType<typeof userEvent.setup>) {
     expect(await screen.findByText("Step 1 of 7")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Give the router a break" }));
@@ -116,7 +123,7 @@ describe("setup's business-country step", () => {
     const user = await renderGate(firstRun());
     await finishIntro(user);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Choose your business country." })).toBeInTheDocument();
     await user.click(screen.getByRole("combobox", { name: "Business country" }));
     const names = within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
 
@@ -186,10 +193,10 @@ describe("the gate's page outline", () => {
 });
 
 describe("a business file this version can't use", () => {
-  const refusing = (code: string, message: string) =>
+  const refusing = (code: ErrorCode, message: string) =>
     fakeDesktop(false, { unlock: vi.fn(async () => ({ status: 422, body: { code, message } })) });
 
-  async function unlockWith(api: KorvinDesktop) {
+  async function unlockWith(api: KleafDesktop) {
     const user = await renderGate(api);
     await user.type(await screen.findByLabelText("Passphrase"), "the passphrase");
     await user.click(screen.getByRole("button", { name: "Unlock" }));
@@ -221,6 +228,17 @@ describe("a business file this version can't use", () => {
     expect(screen.queryByText("The records")).not.toBeInTheDocument();
   });
 
+  it("when made before the baseline, says to open it with the version that made it", async () => {
+    const api = refusing(
+      "BUSINESS_FILE_TOO_OLD",
+      "This business file was made by an earlier version of kleaf, in a format this version can't open. Open it with the version that made it.",
+    );
+    await unlockWith(api);
+
+    expect(await screen.findByRole("heading", { name: "This business file is from an older kleaf" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Open it with the version that made it.");
+  });
+
   it("when its upgrade failed, says nothing was changed and lets the person try again", async () => {
     const api = refusing(
       "BUSINESS_FILE_UPGRADE_FAILED",
@@ -237,14 +255,11 @@ describe("a business file this version can't use", () => {
   it("when the last business file could not even be opened at start, shows why instead of a new setup", async () => {
     const api = fakeDesktop(false, {
       status: vi.fn(async () => ({
-        status: 200,
-        body: {
-          path: PATH,
-          locked: true,
-          problem: {
-            code: "BUSINESS_FILE_DAMAGED",
-            message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
-          },
+        path: PATH,
+        locked: true,
+        problem: {
+          code: "BUSINESS_FILE_DAMAGED" as const,
+          message: "This business file is damaged and can't be opened. Restore your latest backup of it to keep working.",
         },
       })),
     });

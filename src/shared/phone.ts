@@ -1,4 +1,3 @@
-import { lookup } from "country-data-list";
 import {
   getCountries,
   getCountryCallingCode,
@@ -9,23 +8,9 @@ import {
 
 import { resolveCountryInput } from "./country";
 
-const DEFAULT_PHONE_COUNTRY_ALPHA2 = "GR";
-
 const PREFERRED_CALLING_CODE_COUNTRIES: Record<string, CountryCode> = {
   "1": "US",
   "44": "GB",
-};
-
-export type PhoneCountryData = {
-  alpha2: string;
-  alpha3: string;
-  countryCallingCodes: string[];
-  currencies: string[];
-  emoji?: string;
-  ioc: string;
-  languages: string[];
-  name: string;
-  status: string;
 };
 
 type PhoneResolution =
@@ -33,27 +18,27 @@ type PhoneResolution =
       status: "missing";
       rawInput: null;
       normalizedInput: "";
-      defaultCountryAlpha2: string;
+      defaultCountryAlpha2: string | undefined;
     }
   | {
       status: "empty";
       rawInput: string;
       normalizedInput: string;
-      defaultCountryAlpha2: string;
+      defaultCountryAlpha2: string | undefined;
       alpha2?: string;
     }
   | {
       status: "unresolved";
       rawInput: string;
       normalizedInput: string;
-      defaultCountryAlpha2: string;
+      defaultCountryAlpha2: string | undefined;
       alpha2?: string;
     }
   | {
       status: "resolved";
       rawInput: string;
       normalizedInput: string;
-      defaultCountryAlpha2: string;
+      defaultCountryAlpha2: string | undefined;
       alpha2: string;
       e164: string;
       countryCallingCode: string;
@@ -66,6 +51,8 @@ export interface PhoneContext {
   country?: string | null;
   countryCode?: string | null;
   defaultCountryAlpha2?: string | null;
+  /** The business's country, in any form: a number typed without its code is read in it when nothing closer says. */
+  businessCountry?: string | null;
 }
 
 const CALLING_CODE_TO_ALPHA2 = new Map<string, CountryCode>();
@@ -162,13 +149,13 @@ export function resolveDefaultPhoneCountryAlpha2(
     resolveAlpha2FromCountry(context.country) ||
     resolveAlpha2FromCallingCode(context.countryCode) ||
     resolveAlpha2FromPhone(context.rawInput) ||
-    DEFAULT_PHONE_COUNTRY_ALPHA2
+    resolveAlpha2FromCountry(context.businessCountry)
   );
 }
 
 function inferAlpha2FromValue(
   normalizedInput: string,
-  defaultCountryAlpha2: string,
+  defaultCountryAlpha2: string | undefined,
 ) {
   return (
     resolveAlpha2FromPhone(normalizedInput) ||
@@ -201,7 +188,7 @@ export function isPhonePrefixOnly(
     return true;
   }
 
-  return digits === getCountryCallingCode(defaultCountryAlpha2 as CountryCode);
+  return defaultCountryAlpha2 !== undefined && digits === getCountryCallingCode(defaultCountryAlpha2);
 }
 
 export function resolvePhoneInput(
@@ -240,7 +227,7 @@ export function resolvePhoneInput(
       normalizedInput,
       normalizedInput.startsWith("+")
         ? undefined
-        : (defaultCountryAlpha2 as CountryCode),
+        : defaultCountryAlpha2,
     );
 
     if (parsed?.isValid() && parsed.number) {
@@ -249,9 +236,7 @@ export function resolvePhoneInput(
         rawInput: trimmedInput,
         normalizedInput,
         defaultCountryAlpha2,
-        alpha2: (parsed.country ||
-          inferAlpha2FromValue(normalizedInput, defaultCountryAlpha2) ||
-          defaultCountryAlpha2) as string,
+        alpha2: (parsed.country || inferAlpha2FromValue(normalizedInput, defaultCountryAlpha2)) as string,
         e164: parsed.number,
         countryCallingCode: parsed.countryCallingCode,
         international: parsed.formatInternational(),
@@ -295,17 +280,6 @@ export function formatPhoneDisplayValue(
   }
 
   return resolved.normalizedInput || undefined;
-}
-
-export function getPhoneCountryData(alpha2: string | null | undefined) {
-  const normalizedAlpha2 = normalizeAlpha2(alpha2);
-  if (!normalizedAlpha2) {
-    return undefined;
-  }
-
-  return lookup.countries({
-    alpha2: normalizedAlpha2.toLowerCase(),
-  })[0] as PhoneCountryData | undefined;
 }
 
 export function getPhoneCallingCode(alpha2: string | null | undefined) {

@@ -1,0 +1,93 @@
+import { MODULES, useModuleTab } from "@/lib/modules";
+
+import { AboutSettingsCard } from "./AboutSettingsCard";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { BusinessFileKeys, BusinessFileSecurity } from "@/components/desktop/BusinessFileSecurity";
+import { AgentAccessSettingsCard } from "./AgentAccessSettingsCard";
+import { BackupSettingsCard } from "./BackupSettingsCard";
+import { BusinessProfileSettingsCard } from "./BusinessProfileSettingsCard";
+import { FinancialSettingsCard } from "./FinancialSettingsCard";
+import { BusinessTimeZoneSettingsCard } from "./BusinessTimeZoneSettingsCard";
+import { DocumentNoticeSettingsCard } from "./DocumentNoticeSettingsCard";
+import { DocumentSeriesSettingsCard } from "./DocumentSeriesSettingsCard";
+import { FormatsSettingsCard } from "./FormatsSettingsCard";
+import { IdlePeriodSettingsCard } from "./IdlePeriodSettingsCard";
+import { UpdateSettingsCard } from "./UpdateSettingsCard";
+import { PaymentSettingsCard } from "./PaymentSettingsCard";
+import { ProcurementSettingsCard } from "./ProcurementSettingsCard";
+import { TaxSettingsCard } from "./TaxSettingsCard";
+import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const SettingsPage = () => {
+  // The open section is in the address (?tab=), so a link can land on it.
+  const [tab, setTab] = useModuleTab("settings");
+
+  // Agents need the desktop app's local connector: the web dev build has no such section.
+  const groups = MODULES.settings.tabs.filter(({ id }) => desktop || id !== "agents");
+  const selectedTab = groups.some(({ id }) => id === tab) ? tab : groups[0].id;
+
+  return (
+    <ServicePageShell title={t("Settings")} className="kleaf-settings-page">
+      <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
+        onValueChange={setTab}
+      >
+        <TabsList macroKeys aria-label={t("Settings sections")}>
+          {groups.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id} title={t(label)}>
+              {t(label)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="business" keepMounted>
+          <BusinessProfileSettingsCard />
+
+          <FinancialSettingsCard />
+
+          <BusinessTimeZoneSettingsCard />
+        </TabsContent>
+
+        <TabsContent value="documents" keepMounted>
+          <TaxSettingsCard />
+
+          <DocumentSeriesSettingsCard />
+
+          <DocumentNoticeSettingsCard />
+
+          <PaymentSettingsCard />
+
+          <ProcurementSettingsCard />
+        </TabsContent>
+
+
+        <TabsContent value="computer" keepMounted>
+          <FormatsSettingsCard />
+
+          <UpdateSettingsCard />
+        </TabsContent>
+
+        <TabsContent value="security" keepMounted>
+          <BusinessFileSecurity />
+
+          <IdlePeriodSettingsCard />
+
+          <BackupSettingsCard />
+
+          {/* The dangerous settings, last on the page. */}
+          <BusinessFileKeys />
+        </TabsContent>
+        {desktop ? (
+          <TabsContent value="agents" keepMounted>
+            <AgentAccessSettingsCard />
+          </TabsContent>
+        ) : null}
+        <TabsContent value="about">
+          <AboutSettingsCard />
+        </TabsContent>
+      </Tabs>
+    </ServicePageShell>
+  );
+};
+
+export default SettingsPage;

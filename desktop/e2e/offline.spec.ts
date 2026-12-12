@@ -1,5 +1,5 @@
 // The offline guarantee at the desktop shell: nothing leaves the computer
-// through kleaf. With KORVIN_APP set they drive the packaged test build
+// through kleaf. With KLEAF_APP set they drive the packaged test build
 // (Seam 3), which CI runs with all outbound traffic blocked and monitored.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { mkdir, readdir, readFile } from "node:fs/promises";
@@ -7,10 +7,11 @@ import { join } from "node:path";
 
 import { pdfText } from "../../src/test/pdf-text";
 
-import { holdToConfirm, addCustomer, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, unlock, workspace } from "./app";
+import { holdToConfirm, addCustomer, callDesktop, answerBackupFolderStep, answerOpenDialog, answerSaveDialog, appProcesses, clickMenu, createBusinessFile, goTo, internetSockets, launch, mutate, PASSPHRASE, rowAction, rpc, storePreference, unlock, workspace } from "./app";
+import { APP_ORIGIN } from "../layout.mjs";
 
 /** A business profile complete enough to issue business documents under the Greek preset (a fabricated, checksum-valid tax ID). */
-const PROFILE = { companyName: "Korvin Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
+const PROFILE = { companyName: "Kleaf Workshop", taxId: "094014201", street: "Ermou", streetNumber: "1", city: "Athens", postalCode: "10563" };
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -67,6 +68,7 @@ test("the Content Security Policy refuses an injected inline script and a remote
 
   const outcome = await page.evaluate(async () => {
     const violations: string[] = [];
+    (window as never as { violations: string[] }).violations = violations;
     document.addEventListener("securitypolicyviolation", (event) =>
       violations.push(`${event.effectiveDirective} ${event.blockedURI}`),
     );
@@ -80,15 +82,14 @@ test("the Content Security Policy refuses an injected inline script and a remote
       img.src = "https://example.invalid/pixel.png";
       document.body.append(img);
     });
-    await new Promise((resolve) => setTimeout(resolve, 100)); // violation events are queued
-    return { injected: (window as never as { injected?: boolean }).injected ?? null, image, violations };
+    return { injected: (window as never as { injected?: boolean }).injected ?? null, image };
   });
 
-  expect(outcome).toEqual({
-    injected: null,
-    image: "refused",
-    violations: expect.arrayContaining(["script-src-elem inline", "img-src https://example.invalid/pixel.png"]),
-  });
+  expect(outcome).toEqual({ injected: null, image: "refused" });
+  // Violation events are queued: wait for both reports.
+  await expect
+    .poll(() => page.evaluate(() => (window as never as { violations: string[] }).violations))
+    .toEqual(expect.arrayContaining(["script-src-elem inline", "img-src https://example.invalid/pixel.png"]));
 });
 
 test("the permission handler grants the camera and denies every other permission", async () => {
@@ -136,7 +137,7 @@ test("copying text goes through the shell, since the window itself may not write
     expect(
       await page.evaluate(() => navigator.clipboard.writeText("From the window").then(() => "written", (e: Error) => e.name)),
     ).toBe("NotAllowedError");
-    await page.evaluate(() => (window as never as { korvinDesktop: { copyText(t: string): Promise<void> } }).korvinDesktop.copyText("LOC-COPY1"));
+    await callDesktop(page, "copyText", "LOC-COPY1");
     expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe("LOC-COPY1");
   } finally {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), before);
@@ -145,14 +146,14 @@ test("copying text goes through the shell, since the window itself may not write
 
 test("Report an issue opens the public tracker's new-issue page in the system browser, with the app version", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Report Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Report Test.kleaf"));
   await app.evaluate(({ shell }) => {
     const opened: string[] = ((globalThis as never as { opened: string[] }).opened = []);
     shell.openExternal = (async (url: string) => void opened.push(url)) as never;
   });
   const opened = () => app!.evaluate(() => (globalThis as never as { opened: string[] }).opened);
 
-  await goTo(page, "/settings/organization?tab=settings-about");
+  await goTo(page, "/settings/organization?tab=about");
   const about = page.getByRole("region", { name: "About kleaf" });
   await expect(about).toContainText("https://github.com/michailkoutsouris/kleaf/releases");
   const version = (await about.locator("[data-settings-row]", { hasText: /^Version/ }).locator(":scope > :last-child").textContent())!;
@@ -181,7 +182,7 @@ async function filesContaining(dir: string, text: string) {
 
 test("after a session that saves and searches customers, the app's browser profile holds no text from the records", async () => {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Marker Test.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Marker Test.kleaf"));
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Plaintextmarker Qx7Vw Customer");
   // The command palette remembers what was searched (SPE-2): it must keep it in memory only.
@@ -205,9 +206,9 @@ test("after a session that saves and searches customers, the app's browser profi
  * in every process, and sampling the app's processes' internet sockets covers Node
  * (the main process and the local service), which bypasses that stack.
  * shortcut: sampling misses a Node socket that opens and closes between two samples;
- * the packaged suite's blocked-egress run (desktop/e2e/offline-run.ts) is the complete check.
+ * the packaged suite's blocked-egress run (desktop/ci/offline.ts) is the complete check.
  */
-async function outboundAttempts(run: (app: ElectronApplication, page: Page) => Promise<void>) {
+async function outboundAttempts(run: (app: ElectronApplication, page: Page, sockets: ReadonlySet<string>) => Promise<void>) {
   const netLogPath = join(space.dir, "net-log.json");
   ({ app, page } = await launch(space.userData, {}, [`--log-net-log=${netLogPath}`]));
   const watched = app;
@@ -221,7 +222,9 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
     }
   })();
   try {
-    await run(app, page);
+    await run(app, page, sockets);
+    // A drain for connections attempted as the run ends: nothing reports when the last attempt has been sampled.
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
   } finally {
     sampling = false;
     await sampler;
@@ -239,7 +242,7 @@ async function outboundAttempts(run: (app: ElectronApplication, page: Page) => P
   const withAddress = new Set(network.filter((entry) => entry.includes(" ")).map((entry) => entry.split(" ")[0]));
   // Not outbound: a request for the app's own origin. Linux asks for its spellchecker dictionary once at the
   // address the network policy gave it, which is under that origin and reaches no host (desktop/network-policy.ts).
-  const outbound = (entry: string) => !entry.startsWith("URL_REQUEST app://korvin/") && (entry.includes(" ") || !withAddress.has(entry));
+  const outbound = (entry: string) => !entry.startsWith(`URL_REQUEST ${APP_ORIGIN}/`) && (entry.includes(" ") || !withAddress.has(entry));
   return { network: [...new Set(network)].filter(outbound), sockets: [...sockets] };
 }
 
@@ -249,7 +252,7 @@ type NetLog = {
 };
 
 test("the traffic monitor notices a host lookup in Chromium and an internet socket in Node", async () => {
-  const seen = await outboundAttempts(async (app) => {
+  const seen = await outboundAttempts(async (app, _page, sockets) => {
     await expect(app.evaluate(({ session }) => session.defaultSession.resolveHost("localhost").then(() => "resolved"))).resolves.toBe("resolved");
     // Binding a UDP socket opens it on every interface without sending anything.
     await app.evaluate(async () => {
@@ -257,7 +260,7 @@ test("the traffic monitor notices a host lookup in Chromium and an internet sock
       await new Promise<void>((resolve) => socket.bind(0, "0.0.0.0", resolve));
       setTimeout(() => socket.close(), 1_000);
     });
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await expect.poll(() => [...sockets]).toContainEqual(expect.stringMatching(/^UDP \*:\d+$/));
   });
 
   expect(seen.network).toEqual(expect.arrayContaining([expect.stringMatching(/HOST_RESOLVER/)]));
@@ -273,10 +276,10 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 
     const folder = join(space.dir, "Backup drive");
     await mkdir(folder);
-    await createBusinessFile(app, page, join(space.dir, "Egress Test.korvin"), folder);
+    await createBusinessFile(app, page, join(space.dir, "Egress Test.kleaf"), folder);
     await clickMenu(app, "lock");
     await unlock(page);
-    await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+    await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
 
     await goTo(page, "/operations/customers");
     await addCustomer(page, "Egress Check Customer");
@@ -284,6 +287,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     await page.getByRole("button", { name: "Add Customer" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Add Customer" });
     await dialog.getByLabel(/full name/i).pressSequentially("Typed custmer naem wiht mispellings", { delay: 20 });
+    // A drain while the misspellings are on screen: nothing reports that a spellchecker has looked at them.
     await page.waitForTimeout(1_000);
     await dialog.getByRole("button", { name: "Cancel" }).click();
 
@@ -294,25 +298,24 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
     );
     expect(printed).toBeGreaterThan(1_000);
 
-    await goTo(page, "/settings/organization?tab=settings-about");
+    await goTo(page, "/settings/organization?tab=about");
     await expect(page.getByRole("region", { name: "About kleaf" })).toContainText("releases");
 
     // Back up, then restore that backup into a new business file.
-    await goTo(page, "/settings/organization?tab=settings-security");
+    await goTo(page, "/settings/organization?tab=security");
     const backups = page.getByRole("region", { name: "Backups" });
     await backups.getByRole("button", { name: "Back up now" }).click();
-    await expect(backups.getByText(/^Succeeded .*\(on demand\)$/)).toBeVisible(); // not the lock's automatic one
+    await expect(backups.getByText(/^Succeeded .*\(On demand\)$/)).toBeVisible(); // not the lock's automatic one
     await backups.getByRole("button", { name: "Restore a backup" }).click();
     const [backup] = (await readdir(folder)).filter((name) => !name.includes("automatic")); // the lock wrote one
     await answerOpenDialog(app, join(folder, backup));
     await page.getByRole("button", { name: "Choose backup file" }).click();
     await page.getByLabel("Passphrase", { exact: true }).fill(PASSPHRASE);
-    await answerSaveDialog(app, join(space.dir, "Egress Restored.korvin"));
+    await answerSaveDialog(app, join(space.dir, "Egress Restored.kleaf"));
     await page.getByRole("button", { name: "Restore", exact: true }).click();
     await answerBackupFolderStep(app, page);
     await goTo(page, "/operations/customers");
     await expect(page.getByText("Egress Check Customer").first()).toBeVisible();
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -321,7 +324,7 @@ test("a run through first run, unlock, a customer save, typing, printing, About,
 
 test("an appointment confirmation is saved as a PDF, sent as an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Confirmation Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Confirmation Test.kleaf"));
     const location = await mutate(page, "locations.upsertLocation", { name: "Studio", type: "office" });
     const topic = await mutate(page, "catalog.upsertCatalogItem", {
       customName: "Consultation",
@@ -357,7 +360,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
       shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
 
-    await page.evaluate(() => localStorage.setItem("korvin:appointments:orario-schedule", JSON.stringify({ view: "list" })));
+    await storePreference(page, "appointmentSchedule", { view: "list" });
     await goTo(page, "/operations/appointments");
     await page.getByRole("button", { name: "Edit" }).first().click();
     const confirmation = page.getByRole("dialog", { name: "Edit Appointment" }).getByRole("group", { name: "Appointment confirmation" });
@@ -372,7 +375,7 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     const drafted = join(space.dir, "Draft attachment.pdf");
     await answerSaveDialog(app, drafted);
     await confirmation.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("The confirmation was saved and a draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
     expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
     expect(revealed).toEqual([drafted]);
@@ -394,19 +397,18 @@ test("an appointment confirmation is saved as a PDF, sent as an email draft and 
     await confirmation.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Appointment confirmation.*Μαρία Παπαδοπούλου.*Consultation.*Alex Staff/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
 });
 
-test("a sale recorded in the window takes stock, and its payment reminder opens as an email draft and prints as a letter, attempting no outbound connection", async () => {
+test("a sale recorded in the window takes stock, and its payment reminder is a letter saved for an email draft and printed, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Sales Test.korvin"));
-    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    await createBusinessFile(app, page, join(space.dir, "Sales Test.kleaf"));
+    // Any failed API call is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+      if (response.url().includes("/api/") && response.status() >= 400) {
         failures.push(`${response.status()} ${response.url()}`);
       }
     });
@@ -426,13 +428,15 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     await goTo(page, "/operations/sales");
     await page.getByRole("button", { name: "Record Sale" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Record Customer Sale" });
-    const choose = async (combobox: string, option: string) => {
+    const choose = async (combobox: string, option: string | RegExp) => {
       await dialog.getByRole("combobox", { name: combobox }).click();
       await page.getByRole("option", { name: option, exact: true }).click();
     };
-    await choose("Customer", "Acme Ltd");
-    await choose("Payment Status", "Unpaid (on credit)");
-    // The dialog starts with one line on the first catalog item.
+    // The customer picker's rows carry the contact details after the name.
+    await choose("Customer", /^Acme Ltd\b/);
+    await choose("Payment status", "Unpaid");
+    // The dialog starts with one empty line.
+    await choose("Catalog item *", /^Widget/);
     await expect(dialog.getByRole("combobox", { name: "Catalog item *" })).toHaveText("Widget");
     await dialog.getByRole("spinbutton").first().fill("3");
     await dialog.getByRole("button", { name: "Add Sale" }).click();
@@ -443,9 +447,10 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 
     // The receivables row, and its payment reminder.
     await app.evaluate(({ shell }) => {
-      const record: { opened: string[] } = { opened: [] };
+      const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };
       (globalThis as never as { shell: typeof record }).shell = record;
       shell.openExternal = (async (url: string) => void record.opened.push(url)) as never;
+      shell.showItemInFolder = ((path: string) => void record.revealed.push(path)) as never;
     });
     await page.getByRole("tab", { name: /Receivables/ }).click(); // what is owed is a tab away from the ledger
     await page.getByRole("row").filter({ hasText: "Acme Ltd" }).getByRole("button", { name: "Payment reminder" }).click();
@@ -454,9 +459,12 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     const subject = /^Payment reminder: \D*30\.00\D* outstanding$/;
     await expect(reminder.getByText(subject)).toBeVisible();
 
-    // Email draft: a mailto draft to the customer in the owner's mail app, and nothing saved or sent.
+    // Email draft: the letter's PDF saved where the person chose, a mailto draft to the customer, nothing sent.
+    const drafted = join(space.dir, "Reminder attachment.pdf");
+    await answerSaveDialog(app, drafted);
     await reminder.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("A draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
+    expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[] } }).shell);
     expect(opened).toHaveLength(1);
     const mailto = new URL(opened[0]);
@@ -465,18 +473,17 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
     expect(mailto.searchParams.get("subject")).toMatch(subject);
     expect(mailto.searchParams.get("body")).toContain("Dear Acme Ltd,");
 
-    // Print letter: Chromium's print path shows the letter alone.
+    // Print: Chromium's print path shows the letter alone.
     await page.evaluate(() => {
       window.print = () => {
         const sheet = document.querySelector(".kleaf-print-only");
         document.body.setAttribute("data-printed", sheet?.parentElement === document.body ? (sheet.textContent ?? "") : "");
       };
     });
-    await reminder.getByRole("button", { name: "Print letter" }).click();
+    await reminder.getByRole("button", { name: "Print" }).click();
     await expect(page.locator("body")).toHaveAttribute("data-printed", /Acme Ltd.*Payment reminder: \D*30\.00\D* outstanding.*Dear Acme Ltd,/);
     await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     expect(failures).toEqual([]);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -484,7 +491,7 @@ test("a sale recorded in the window takes stock, and its payment reminder opens 
 
 test("a quote is saved as a PDF, sent as an email draft and printed, and accepted into a sale, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Quote Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Quote Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Garden", type: "site" });
     await mutate(page, "businessProfile.saveBusinessProfile", { companyName: "Κήπος Παπαδόπουλος", city: "Athens" });
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Иван Петров", email: "ivan@example.test", country: "GRC" });
@@ -523,7 +530,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
     const drafted = join(space.dir, "Quote attachment.pdf");
     await answerSaveDialog(app, drafted);
     await forCustomer.getByRole("button", { name: "Email draft" }).click();
-    await expect(page.getByText("The quote was saved and a draft opened in your mail app.")).toBeVisible();
+    await expect(page.getByText("The document was saved and a draft opened in your mail app.")).toBeVisible();
     expect((await readFile(drafted)).subarray(0, 5).toString()).toBe("%PDF-");
     const { opened, revealed } = await app.evaluate(() => (globalThis as never as { shell: { opened: string[]; revealed: string[] } }).shell);
     expect(revealed).toEqual([drafted]);
@@ -549,10 +556,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
 
     // The customer said yes: the owner accepts the quote with its own action, which records the sale.
     await page.keyboard.press("Escape");
-    await page.getByRole("row").filter({ hasText: quote.documentNumber }).getByRole("button", { name: "More actions" }).click();
-    const actions = page.getByRole("dialog", { name: /^Quote actions/ });
-    await actions.getByRole("radio", { name: /Accept & convert to sale/ }).click();
-    await actions.getByRole("button", { name: "Apply" }).click();
+    await rowAction(page, page.getByRole("row").filter({ hasText: quote.documentNumber }), /Accept & convert to sale/);
     await expect(page.getByText("Quote accepted")).toBeVisible();
     const [sale] = await rpc(page, "customerSales.listCustomerSales");
     expect(sale).toMatchObject({ customerId: customer.publicId, amount: 200, paymentStatus: "unpaid" });
@@ -566,7 +570,6 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
         ["quote", "update", "desktop"],
       ]),
     );
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -577,11 +580,11 @@ const NOT_A_TAX_DOCUMENT = "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟ�
 
 test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, Greek and Cyrillic names drawn in the PDF, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Invoice Test.korvin"));
-    // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+    await createBusinessFile(app, page, join(space.dir, "Invoice Test.kleaf"));
+    // Any failed API call is a fault.
     const failures: string[] = [];
     page.on("response", (response) => {
-      if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+      if (response.url().includes("/api/") && response.status() >= 400) {
         failures.push(`${response.status()} ${response.url()}`);
       }
     });
@@ -641,7 +644,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
     const mailto = new URL(opened[0]);
     expect(mailto.protocol).toBe("mailto:");
     expect(mailto.pathname).toBe("ivan@example.test");
-    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* INV-00001 — Korvin Workshop$/);
+    expect(mailto.searchParams.get("subject")).toMatch(/^\S.* INV-00001 — Kleaf Workshop$/);
     expect(mailto.searchParams.get("body")).toContain("Иван Петров");
     expect(mailto.searchParams.get("body")).toContain("INV-00001");
 
@@ -676,7 +679,6 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
       ["create", "INV-00001", "desktop"],
     ]);
     expect(failures).toEqual([]);
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });
@@ -684,7 +686,7 @@ test("an invoice is saved as a PDF, printed and drafted as an email, its Latin, 
 
 test("a receipt, a delivery note and a credit note are each saved as a PDF, printed and drafted as an email, attempting no outbound connection", async () => {
   const seen = await outboundAttempts(async (app, page) => {
-    await createBusinessFile(app, page, join(space.dir, "Documents Test.korvin"));
+    await createBusinessFile(app, page, join(space.dir, "Documents Test.kleaf"));
     await mutate(page, "locations.upsertLocation", { name: "Workshop", type: "garage" });
     await mutate(page, "businessProfile.saveBusinessProfile", PROFILE);
     const customer = await mutate(page, "customers.upsertCustomer", { fullName: "Мария Иванова", email: "maria@example.test", country: "GRC" });
@@ -742,7 +744,7 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       await expect.poll(async () => (await readFile(saved).catch(() => Buffer.alloc(0))).length).toBeGreaterThan(10_000);
       const { text, missing } = pdfText(await readFile(saved));
       expect(missing).toBe(0);
-      for (const shown of [`${title} ${number}`, "Korvin Workshop", "094014201", "Мария Иванова", "Επισκευή λέβητα"]) expect(text).toContain(shown);
+      for (const shown of [`${title} ${number}`, "Kleaf Workshop", "094014201", "Мария Иванова", "Επισκευή λέβητα"]) expect(text).toContain(shown);
 
       const drafted = join(space.dir, `${number} attachment.pdf`);
       await answerSaveDialog(app, drafted);
@@ -759,7 +761,6 @@ test("a receipt, a delivery note and a credit note are each saved as a PDF, prin
       await expect(page.locator("body")).toHaveAttribute("data-printed", new RegExp(`${title} ${number}`));
       await expect(page.locator(".kleaf-print-only")).toHaveCount(0);
     }
-    await page.waitForTimeout(1_000);
   });
 
   expect(seen).toEqual({ network: [], sockets: [] });

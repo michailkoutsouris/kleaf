@@ -4,6 +4,9 @@
 // backup, or the unlock screen. Lock reloads every window (main process), so
 // the gate is also what a locked window shows.
 //
+import { useNavigate } from "react-router-dom";
+import { PassphraseField, UnlockSecretField } from "@/components/ui/secret-text";
+import { DASHBOARD_PATH } from "@/lib/modules";
 import {
   createContext,
   useContext,
@@ -16,51 +19,31 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { MemoryRouter } from "react-router-dom";
 
 import BrandLogo from "@/components/BrandLogo";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CurrencySelect } from "@/components/ui/currency-select";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  FolderOpen,
-  Lock,
-  Plus,
-  RotateCcw,
-  Unlock,
-} from "@/components/ui/phosphor-icons";
+import { WarningCircleIcon, ArrowLeftIcon, ArrowRightIcon, FolderOpenIcon, LockIcon, PlusIcon, ArrowCounterClockwiseIcon, LockOpenIcon } from "@/components/ui/phosphor-icons";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { StepProgress } from "@/components/ui/steps";
 import { hasTrafficLights, useWindowState, WindowControls } from "./WindowControls";
-import { GateBackdrop, motionMs, prefersReducedMotion } from "./UnlockPattern";
+import { GateBackdrop } from "./UnlockPattern";
 import { RecoveryKeyPrintout } from "./RecoveryKeyPrintout";
 import { businessCountries } from "@/lib/business-countries";
-import {
-  desktop,
-  desktopErrorText,
-  MIN_PASSPHRASE_LENGTH,
-  onShowRestoreScreen,
-  succeeded,
-  type BusinessFileStatus,
-  type DesktopError,
-  type KorvinDesktop,
-} from "@/lib/desktop";
-import { LANGUAGES, t, useLanguage, type Language } from "@/lib/i18n";
-import { useUserPreferencesSync } from "@/context/UserPreferencesSyncContext";
-import { Sun, Moon, Monitor, Globe } from "@/components/ui/phosphor-icons";
+import { AUTOMATIC_BACKUPS_KEPT, businessFileName } from "@/shared/business-file";
+import { desktop, onShowRestoreScreen } from "@/lib/desktop";
+import { errorText } from "@/lib/errors";
+import { succeeded, type BusinessFileStatus, type DesktopError, type KleafDesktop } from "@/shared/desktop-contract";
+import { passphraseProblems } from "@/lib/passphrase";
+import { LANGUAGES, setLanguage, t, useLanguage, type Language } from "@/lib/i18n";
+import { motionMs, prefersReducedMotion } from "@/lib/motion";
+import { setTheme, THEME_LABELS, THEMES, usePreference } from "@/lib/preferences";
+import { SunIcon, MoonIcon, MonitorIcon, GlobeIcon } from "@/components/ui/phosphor-icons";
 
-const fileName = (path: string) =>
-  path
-    .split(/[\\/]/)
-    .pop()!
-    .replace(/\.korvin$/, "");
 
 const introPages = [
   [
@@ -79,13 +62,34 @@ const introPages = [
     "Invoices first, source code later",
   ],
 ] as const;
-const SETUP_STEPS = introPages.length + 4;
+
+type ScreenId =
+  | "unlock" | "intro1" | "intro2" | "intro3" | "country" | "passphrase" | "recoveryKey" | "backupFolder"
+  | "restoredBackupFolder" | "restore" | "fileProblem";
+/**
+ * Every gate screen: the backdrop pattern it shows (a new pattern is a new screen arriving), its step in
+ * first-run setup, and whether its form is tall: tall screens keep three rows of the grid, so typing an
+ * error never resizes the panel.
+ */
+const SCREENS: Record<ScreenId, { pattern: number; step?: number; tall?: boolean }> = {
+  unlock: { pattern: 0 },
+  intro1: { pattern: 8, step: 1 },
+  intro2: { pattern: 9, step: 2 },
+  intro3: { pattern: 10, step: 3 },
+  country: { pattern: 1, step: 4, tall: true },
+  passphrase: { pattern: 2, step: 5, tall: true },
+  recoveryKey: { pattern: 3, step: 6, tall: true },
+  backupFolder: { pattern: 4, step: 7 },
+  restoredBackupFolder: { pattern: 7 },
+  restore: { pattern: 6, tall: true },
+  fileProblem: { pattern: 5 },
+};
+const INTRO_SCREENS = ["intro1", "intro2", "intro3"] as const satisfies readonly ScreenId[];
+const SETUP_STEPS = Object.values(SCREENS).filter((screen) => screen.step).length;
 
 const FileActions = createContext<{ open(): void; create(): void; restore(): void } | null>(null);
 
-const themes = ["light", "system", "dark"] as const;
-const themeIcons = { light: Sun, system: Monitor, dark: Moon };
-const themeLabels = { light: "Light mode", system: "System theme", dark: "Dark mode" };
+const themeIcons = { light: SunIcon, system: MonitorIcon, dark: MoonIcon };
 const languages = Object.keys(LANGUAGES) as Language[];
 
 // ── The stage ────────────────────────────────────────────────────────────
@@ -118,8 +122,13 @@ const Stage = createContext<{
   depart(content: HTMLElement, step: number | undefined): void;
 } | null>(null);
 
-/** The screens whose forms are tallest keep three rows of the grid, so typing an error never resizes the panel. */
-const TALL_SCREENS = new Set([1, 2, 3, 6]);
+/** Removes index.html's splash (#boot-loader), which covers the window until `when`; the gate is its one owner. */
+function useRemoveSplash(when: boolean) {
+  useEffect(() => {
+    if (when) document.getElementById("boot-loader")?.remove();
+  }, [when]);
+}
+
 /** How far content travels sideways between steps, in px. */
 const STEP_TRAVEL = 24;
 
@@ -136,10 +145,11 @@ function GateStage({
   onLeft: () => void;
   children: ReactNode;
 }) {
-  const { theme, setThemePreference, setLanguagePreference, language } = useUserPreferencesSync();
+  const theme = usePreference("theme");
+  const language = useLanguage();
   const ThemeIcon = themeIcons[theme];
-  const nextTheme = themes[(themes.indexOf(theme) + 1) % themes.length];
-  const themeLabel = `${t(themeLabels[theme])} → ${t(themeLabels[nextTheme])}`;
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const themeLabel = `${t(THEME_LABELS[theme])} → ${t(THEME_LABELS[nextTheme])}`;
   const languageLabel = `${t("Language")} · ${LANGUAGES[language].name}`;
   const trafficLights = hasTrafficLights(desktop, useWindowState());
 
@@ -149,15 +159,10 @@ function GateStage({
   const onBack = useRef<(() => void) | undefined>();
   const departed = useRef<Departed | null>(null);
 
-  // index.html's splash covers the window until the first screen is known.
-  useEffect(() => {
-    if (ready) document.getElementById("boot-loader")?.remove();
-  }, [ready]);
-
   // The leave animation ends the scene; the timer is for a window that never runs it.
   useEffect(() => {
     if (!leaving) return;
-    const timer = window.setTimeout(onLeft, motionMs("--dur-scene", 480) + motionMs("--dur-slow", 320) + 400);
+    const timer = window.setTimeout(onLeft, motionMs("--dur-scene") + motionMs("--dur-slow") + 400);
     return () => window.clearTimeout(timer);
   }, [leaving, onLeft]);
 
@@ -209,7 +214,7 @@ function GateStage({
       const drop = () => picture.remove();
       picture
         .animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${-travel}px, 0, 0)` }], {
-          duration: motionMs("--dur-fast", 150),
+          duration: motionMs("--dur-fast"),
           easing: easing("--ease-in", "ease-in"),
           fill: "forwards",
         })
@@ -219,7 +224,7 @@ function GateStage({
       const height = frame.getBoundingClientRect().height;
       if (Math.abs(height - from.panelHeight) > 1) {
         frame.animate([{ height: `${from.panelHeight}px` }, { height: `${height}px` }], {
-          duration: motionMs("--dur-slow", 320),
+          duration: motionMs("--dur-slow"),
           easing: easing("--ease-in-out", "ease-in-out"),
         });
       }
@@ -231,7 +236,7 @@ function GateStage({
   // A plain text link, by the owner's choice: a button's hover fill would reach past the step bar.
   const back = (
     <button type="button" className="kleaf-gate-link" onClick={() => onBack.current?.()}>
-      <ArrowLeft aria-hidden="true" className="size-3" />
+      <ArrowLeftIcon aria-hidden="true" className="size-3" />
       {t("Back")}
     </button>
   );
@@ -256,7 +261,7 @@ function GateStage({
             size="icon"
             aria-label={themeLabel}
             className="shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => void setThemePreference(nextTheme)}
+            onClick={() => setTheme(nextTheme)}
           >
             <ThemeIcon aria-hidden="true" />
           </Button>
@@ -264,11 +269,11 @@ function GateStage({
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon" aria-label={languageLabel}
                 className="shrink-0 text-muted-foreground hover:text-foreground data-[state=open]:text-foreground">
-                <Globe aria-hidden="true" />
+                <GlobeIcon aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" aria-label={t("Language")}>
-              <DropdownMenuRadioGroup value={language} onValueChange={value => void setLanguagePreference(value as Language)}>
+              <DropdownMenuRadioGroup value={language} onValueChange={value => setLanguage(value as Language)}>
                 {languages.map(code => (
                   <DropdownMenuRadioItem key={code} value={code}>
                     <span lang={code}>{LANGUAGES[code].name}</span>
@@ -303,10 +308,8 @@ type ScreenProps = {
   description?: ReactNode;
   /** The business file this screen is about, shown at the top of the card. */
   fileLabel?: string;
-  pattern?: number;
+  screen: ScreenId;
   onBack?: () => void;
-  /** The step of first-run setup this screen is, from 1. */
-  step?: number;
   primaryAction?: ReactNode;
   /** The screen's way past its primary action (Not now), under it, with the line that says what skipping means. */
   secondaryAction?: { label: string; hint?: string; onClick: () => void };
@@ -327,18 +330,17 @@ const WAY_LABELS: Record<Way, string> = {
 const WAYS_FROM_SETUP = ["open", "restore"] as const;
 const WAYS_FROM_A_FILE = ["openAnother", "create", "restore"] as const;
 
-/** A gate screen: the panel's content. Each screen has its own pattern, so a new pattern is a new screen arriving. */
+/** A gate screen: the panel's content. A new screen id is a new screen arriving. */
 function Screen(props: ScreenProps) {
-  return <ScreenContent key={props.pattern ?? props.step ?? 0} {...props} />;
+  return <ScreenContent key={props.screen} {...props} />;
 }
 
 function ScreenContent({
   title,
   description,
   fileLabel,
-  pattern,
+  screen,
   onBack,
-  step,
   primaryAction,
   secondaryAction,
   ways = [],
@@ -348,7 +350,7 @@ function ScreenContent({
   const stage = useContext(Stage);
   const actions = useContext(FileActions);
   const content = useRef<HTMLDivElement>(null);
-  const id = pattern ?? step ?? 0;
+  const { pattern, step, tall } = SCREENS[screen];
 
   // Once per screen (Screen keys this component): play in over whatever just left, and leave a picture behind.
   useLayoutEffect(() => {
@@ -357,11 +359,11 @@ function ScreenContent({
     stage.arrive(node, step);
     return () => stage.depart(node, step);
   }, [stage, step]);
-  useLayoutEffect(() => stage?.present({ pattern: id, step, back: Boolean(onBack) }, onBack));
+  useLayoutEffect(() => stage?.present({ pattern, step, back: Boolean(onBack) }, onBack));
   const go = (way: Way) => (way === "create" ? actions?.create : way === "restore" ? actions?.restore : actions?.open);
 
   return (
-    <div ref={content} className="kleaf-gate-content" data-rows={TALL_SCREENS.has(id) ? 3 : 2}>
+    <div ref={content} className="kleaf-gate-content" data-rows={tall ? 3 : 2}>
       <div className="kleaf-gate-fields">
         <header className="space-y-2 text-center">
           <h1 className="kleaf-unlock-title">{title}</h1>
@@ -369,7 +371,7 @@ function ScreenContent({
         </header>
         {fileLabel ? (
           <p className="kleaf-gate-file">
-            <Lock aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+            <LockIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 break-words">{fileLabel}</span>
           </p>
         ) : null}
@@ -399,13 +401,10 @@ function ScreenContent({
 
 function ErrorLine({ text }: { text: string | null }) {
   return text ? (
-    <p
-      role="alert"
-      className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[0.8125rem] font-medium leading-snug text-destructive"
-    >
-      <AlertCircle className="mt-px h-4 w-4 shrink-0" />
-      <span>{text}</span>
-    </p>
+    <Alert tone="danger">
+      <WarningCircleIcon aria-hidden="true" />
+      <AlertDescription>{text}</AlertDescription>
+    </Alert>
   ) : null;
 }
 
@@ -413,6 +412,7 @@ function ErrorLine({ text }: { text: string | null }) {
 const FILE_PROBLEMS: Record<string, string> = {
   BUSINESS_FILE_DAMAGED: "This business file is damaged",
   BUSINESS_FILE_TOO_NEW: "This business file needs a newer kleaf",
+  BUSINESS_FILE_TOO_OLD: "This business file is from an older kleaf",
   BUSINESS_FILE_UPGRADE_FAILED: "This business file could not be upgraded",
 };
 
@@ -421,24 +421,24 @@ const fileProblem = (body: unknown) => {
   return error?.code && error.code in FILE_PROBLEMS ? error : null;
 };
 
-/** A damaged business file points to its backup; one from a newer version asks for an update. */
+/** A damaged business file points to its backup; one from a newer version asks for an update; one from before the baseline names the version to open it with. */
 function FileProblemScreen({ path, problem, onRetry }: { path: string; problem: DesktopError; onRetry?: () => void }) {
   return (
     <Screen
       title={t(FILE_PROBLEMS[problem.code!])}
-      fileLabel={fileName(path)}
+      fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
-      pattern={5}
+      screen="fileProblem"
       primaryAction={
         problem.code === "BUSINESS_FILE_UPGRADE_FAILED" && onRetry ? (
           <Button className="w-full" onClick={onRetry}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeftIcon />
             {t("Try again")}
           </Button>
         ) : null
       }
     >
-      <ErrorLine text={desktopErrorText(problem)} />
+      <ErrorLine text={errorText(problem)} />
     </Screen>
   );
 }
@@ -448,7 +448,7 @@ function CreateScreen({
   onCreated,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onCreated: (recoveryKey: string) => void;
   onBack?: () => void;
 }) {
@@ -474,15 +474,15 @@ function CreateScreen({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (passphrase.length < MIN_PASSPHRASE_LENGTH) return setError(t("Use at least 8 characters."));
-    if (passphrase !== repeated) return setError(t("The passphrases do not match."));
+    const refused = passphraseProblems(passphrase, repeated);
+    if (refused.next || refused.repeated) return setError(refused.next ?? refused.repeated!);
     setError(null);
     setBusy(true);
     try {
       const reply = await api.create(passphrase, asksCurrency ? { country, currency } : { country });
       if (!reply) return; // the person cancelled the save dialog
       if (succeeded(reply)) onCreated(reply.body.recoveryKey);
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -492,12 +492,10 @@ function CreateScreen({
     const [title, body, action] = introPages[intro];
     return (
       <Screen
-        key={intro}
         title={t(title)}
         description={t(body)}
         ways={WAYS_FROM_SETUP}
-        pattern={8 + intro}
-        step={intro + 1}
+        screen={INTRO_SCREENS[intro]}
         onBack={intro > 0 ? () => setIntro(intro - 1) : onBack}
         primaryAction={
           <Button
@@ -510,7 +508,7 @@ function CreateScreen({
               }
             }}
           >
-            {t(action)} <ArrowRight className="h-4 w-4" />
+            {t(action)} <ArrowRightIcon />
           </Button>
         }
       />
@@ -520,15 +518,14 @@ function CreateScreen({
   if (step === "country") {
     return (
       <Screen
-        title={t("Choose your business country")}
+        title={t("Choose your business country.")}
         description={t("Your business currency, taxes and document rules start from this country's preset.")}
         onBack={() => setIntro(introPages.length - 1)}
         ways={WAYS_FROM_SETUP}
-        pattern={1}
-        step={introPages.length + 1}
+        screen="country"
         primaryAction={
           <Button type="submit" form="gate-form" className="w-full">
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRightIcon />
             {t("Continue")}
           </Button>
         }
@@ -556,20 +553,15 @@ function CreateScreen({
             </Select>
           </Field>
           {asksCurrency ? (
-            <Field>
-              <FieldLabel htmlFor="business-currency">{t("Business currency")}</FieldLabel>
-              {/* CurrencySelect closes on navigation, so it needs a router; the gate sits outside the app's. */}
-              <MemoryRouter>
-                <CurrencySelect
-                  id="business-currency"
-                  value={currency || undefined}
-                  onValueChange={(value) => {
-                    setCurrency(value);
-                    setError(null);
-                  }}
-                />
-              </MemoryRouter>
-            </Field>
+            <CurrencyPicker
+              id="business-currency"
+              label={t("Business currency")}
+              value={currency}
+              onChange={(value) => {
+                setCurrency(value);
+                setError(null);
+              }}
+            />
           ) : null}
           <ErrorLine text={error} />
         </form>
@@ -589,85 +581,20 @@ function CreateScreen({
       }}
       busy={busy}
       ways={WAYS_FROM_SETUP}
-      pattern={2}
-      step={introPages.length + 2}
+      screen="passphrase"
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" loading={busy} loadingLabel={t("Creating business file…")}>
-          <Plus className="h-4 w-4" />
+          <PlusIcon />
           {t("Create business file")}
         </Button>
       }
     >
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <Field>
-          <FieldLabel htmlFor="new-passphrase">{t("Passphrase")}</FieldLabel>
-          <PasswordInput
-            id="new-passphrase"
-            autoComplete="new-password"
-            autoFocus
-            value={passphrase}
-            onChange={(event) => setPassphrase(event.target.value)}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="repeat-passphrase">{t("Repeat the passphrase")}</FieldLabel>
-          <PasswordInput
-            id="repeat-passphrase"
-            autoComplete="new-password"
-            value={repeated}
-            onChange={(event) => setRepeated(event.target.value)}
-          />
-        </Field>
+        <PassphraseField id="new-passphrase" label={t("Passphrase")} autoComplete="new-password" autoFocus value={passphrase} onChange={setPassphrase} />
+        <PassphraseField id="repeat-passphrase" label={t("Repeat the passphrase")} autoComplete="new-password" value={repeated} onChange={setRepeated} />
         <ErrorLine text={error} />
       </form>
     </Screen>
-  );
-}
-
-/** The passphrase or recovery-key field, with the link that switches between them. */
-function SecretField({
-  useRecoveryKey,
-  value,
-  onChange,
-  onToggle,
-}: {
-  useRecoveryKey: boolean;
-  value: string;
-  onChange: (value: string) => void;
-  onToggle: () => void;
-}) {
-  return (
-    <Field>
-      <div className="kleaf-field-label-row flex flex-wrap items-baseline justify-between gap-x-3">
-        <FieldLabel htmlFor="unlock-secret">{useRecoveryKey ? t("Recovery key") : t("Passphrase")}</FieldLabel>
-        <Button
-          type="button"
-          variant="link"
-          className="h-auto whitespace-normal px-0 py-1 text-right text-xs"
-          onClick={onToggle}
-        >
-          {useRecoveryKey ? t("Use the passphrase instead") : t("Use the recovery key instead")}
-        </Button>
-      </div>
-      {useRecoveryKey ? (
-        <Input
-          id="unlock-secret"
-          autoComplete="off"
-          autoFocus
-          className="font-mono"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <PasswordInput
-          id="unlock-secret"
-          autoComplete="current-password"
-          autoFocus
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
-    </Field>
   );
 }
 
@@ -677,7 +604,7 @@ function RestoreScreen({
   onRestored,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onRestored: () => void;
   onBack: () => void;
 }) {
@@ -700,7 +627,7 @@ function RestoreScreen({
       const reply = await api.restore(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
       if (!reply) return; // the person cancelled the save dialog
       if (reply.status === 200) onRestored();
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -714,25 +641,28 @@ function RestoreScreen({
       )}
       onBack={busy ? undefined : onBack}
       busy={busy}
-      pattern={6}
+      screen="restore"
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={!secret || !backupName} loading={busy} loadingLabel={t("Restoring…")}>
-          <RotateCcw className="h-4 w-4" />
+          <ArrowCounterClockwiseIcon />
           {t("Restore")}
         </Button>
       }
     >
       <div className="space-y-2">
         <Button variant="outline" className="w-full" onClick={() => void choose()}>
-          <FolderOpen className="h-4 w-4" />
+          <FolderOpenIcon />
           {t("Choose backup file")}
         </Button>
         {backupName ? (
-          <p className="break-all text-center text-[0.8125rem] text-muted-foreground">{backupName}</p>
+          <p className="break-all text-center text-control text-muted-foreground">{backupName}</p>
         ) : null}
       </div>
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <SecretField
+        <UnlockSecretField
+          id="unlock-secret"
+          autoComplete="current-password"
+          autoFocus
           useRecoveryKey={useRecoveryKey}
           value={secret}
           onChange={setSecret}
@@ -755,7 +685,7 @@ function BackupFolderScreen({
   restored,
   onBack,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   onDone: () => void;
   /** Reached by restoring a backup rather than as setup's last step. */
   restored: boolean;
@@ -771,7 +701,7 @@ function BackupFolderScreen({
       const reply = await api.chooseBackupFolder();
       if (!reply) return; // the person cancelled the folder dialog
       if (reply.status === 200) onDone();
-      else setError(desktopErrorText(reply.body));
+      else setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -781,16 +711,14 @@ function BackupFolderScreen({
     <Screen
       title={t("Choose a backup folder")}
       description={t(
-        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last 14. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.",
-      )}
+        "Each day you close kleaf, it writes an encrypted backup of your business file to this folder and keeps the last {{count}}. Choose an external drive, a network drive or a folder your own cloud app syncs, so your records survive a broken disk.", { count: AUTOMATIC_BACKUPS_KEPT })}
       secondaryAction={{ label: t("Not now"), hint: t("You can choose or change it later in Settings."), onClick: onDone }}
       busy={busy}
-      pattern={restored ? 7 : 4}
+      screen={restored ? "restoredBackupFolder" : "backupFolder"}
       onBack={busy ? undefined : onBack}
-      step={restored ? undefined : SETUP_STEPS}
       primaryAction={
         <Button className="w-full" loading={busy} loadingLabel={t("Choosing folder…")} onClick={() => void choose()}>
-          <FolderOpen className="h-4 w-4" />
+          <FolderOpenIcon />
           {t("Choose backup folder")}
         </Button>
       }
@@ -806,11 +734,10 @@ function RecoveryKeyScreen({ recoveryKey, onDone }: { recoveryKey: string; onDon
     <Screen
       title={t("Your recovery key")}
       busy={!stored}
-      pattern={3}
-      step={introPages.length + 3}
+      screen="recoveryKey"
       primaryAction={
         <Button className="w-full print:hidden" disabled={!stored} onClick={onDone}>
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRightIcon />
           {t("Continue")}
         </Button>
       }
@@ -826,7 +753,7 @@ function UnlockScreen({
   tryKeyring,
   onUnlocked,
 }: {
-  api: KorvinDesktop;
+  api: KleafDesktop;
   path: string;
   /** "Remember on this computer" is on: try the desktop keyring before asking for the passphrase. */
   tryKeyring: boolean;
@@ -846,7 +773,10 @@ function UnlockScreen({
     void api.unlockWithKeyring().then((reply) => {
       if (reply.status === 200) return onUnlocked();
       setProblem(fileProblem(reply.body));
-      setError(`${desktopErrorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
+      setError(`${errorText(reply.body)} ${t("Unlock with the passphrase or the recovery key.")}`);
+      setKeyringBusy(false);
+    }, () => {
+      setError(t("Unlock with the passphrase or the recovery key."));
       setKeyringBusy(false);
     });
   }, [api, tryKeyring, onUnlocked]);
@@ -859,7 +789,7 @@ function UnlockScreen({
       const reply = await api.unlock(useRecoveryKey ? { recoveryKey: secret } : { passphrase: secret });
       if (reply.status === 200) return onUnlocked();
       setProblem(fileProblem(reply.body));
-      setError(desktopErrorText(reply.body));
+      setError(errorText(reply.body));
     } finally {
       setBusy(false);
     }
@@ -881,18 +811,22 @@ function UnlockScreen({
   return (
     <Screen
       title={t("Unlock your business file")}
-      fileLabel={fileName(path)}
+      screen="unlock"
+      fileLabel={businessFileName(path)}
       ways={WAYS_FROM_A_FILE}
       busy={busy || keyringBusy}
       primaryAction={
         <Button type="submit" form="gate-form" className="w-full" disabled={keyringBusy || !secret} loading={busy} loadingLabel={t("Unlocking…")}>
-          <Unlock className="h-4 w-4" />
+          <LockOpenIcon />
           {t("Unlock")}
         </Button>
       }
     >
       <form id="gate-form" className="flex flex-col gap-4" onSubmit={submit}>
-        <SecretField
+        <UnlockSecretField
+          id="unlock-secret"
+          autoComplete="current-password"
+          autoFocus
           useRecoveryKey={useRecoveryKey}
           value={secret}
           onChange={setSecret}
@@ -914,14 +848,15 @@ function UnlockScreen({
   );
 }
 
-export function DesktopGate({ api, children }: { api: KorvinDesktop; children: ReactNode }) {
-  useLanguage();
+export function DesktopGate({ api, children }: { api: KleafDesktop; children: ReactNode }) {
+  useLanguage(); // the gate's screens sit above the app shell that re-renders on a language switch
+  const navigate = useNavigate();
   const [status, setStatus] = useState<BusinessFileStatus | null>(null);
   const [creationAttempt, setCreationAttempt] = useState(0);
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [screen, setScreen] = useState<"create" | "restore" | "backup-folder" | "restored-backup-folder" | null>(null);
 
-  const refresh = useCallback(async () => setStatus((await api.status()).body), [api]);
+  const refresh = useCallback(async () => setStatus(await api.status()), [api]);
   useEffect(() => {
     void refresh();
     return api.onStateChanged(() => void refresh());
@@ -951,7 +886,7 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
         onDone={() => {
           setRecoveryKey(null);
           // A new business file starts on the dashboard, whatever route the window had.
-          window.history.replaceState(null, "", "/");
+          navigate(DASHBOARD_PATH, { replace: true });
           setScreen(null);
         }}
       />
@@ -1010,7 +945,8 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
       delete document.documentElement.dataset.gateReveal;
     };
   }, [leaving]);
-  // Without a screen to leave from there is no gate to remove the splash: the app's shell does it.
+  // The splash goes once the first screen is known, or when a file opened before the gate showed any.
+  useRemoveSplash(status !== null || open);
 
   return (
     <>
@@ -1044,6 +980,12 @@ export function DesktopGate({ api, children }: { api: KorvinDesktop; children: R
 }
 
 /** Outside the desktop app (the dev web build) there is no gate. */
-export function BusinessFileGate({ children }: { children: ReactNode }) {
-  return desktop ? <DesktopGate api={desktop}>{children}</DesktopGate> : <>{children}</>;
+export function BusinessFileGate({ children, api = desktop }: { children: ReactNode; api?: KleafDesktop }) {
+  return api ? <DesktopGate api={api}>{children}</DesktopGate> : <NoGate>{children}</NoGate>;
+}
+
+/** The web dev build has no business file to open: the splash goes as soon as the app renders. */
+function NoGate({ children }: { children: ReactNode }) {
+  useRemoveSplash(true);
+  return <>{children}</>;
 }

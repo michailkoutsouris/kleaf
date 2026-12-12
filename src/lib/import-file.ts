@@ -4,14 +4,16 @@
 // read in the sandboxed window, refused over the size, row or column limits
 // before it is fully parsed, and its formulas are kept as text, never run.
 // The local service checks the same row and column limits again
-// (worker/src/validation/customers.ts).
+// (service/src/validation/customers.ts).
 import { strFromU8, unzipSync } from "fflate";
 import Papa from "papaparse";
 
 import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
+import { IMPORT_LIMITS } from "@/shared/import-limits";
 
-export const IMPORT_LIMITS = { bytes: 5 * 1024 * 1024, rows: 5_000, columns: 100 } as const;
+export { IMPORT_LIMITS };
+
 /** What a workbook's parts may unpack to: a few-MB workbook unpacks to tens of MB. */
 const XLSX_UNPACKED_BYTES = 100 * 1024 * 1024;
 
@@ -23,10 +25,7 @@ export type ImportTable = { columns: string[]; rows: string[][] };
 
 const refuse = (message: string, values: Record<string, string | number> = {}) =>
   new ImportFileError(
-    Object.entries(values).reduce(
-      (text, [name, value]) => text.replace(`{{${name}}}`, typeof value === "number" ? formatNumber(value) : value),
-      t(message),
-    ),
+    t(message, Object.fromEntries(Object.entries(values).map(([name, value]) => [name, typeof value === "number" ? formatNumber(value) : value]))),
   );
 const tooManyRows = () =>
   refuse("This file has more than {{rows}} rows. Split it into smaller files and import each one.", {

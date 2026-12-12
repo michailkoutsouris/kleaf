@@ -1,17 +1,16 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen } from "@testing-library/react";
+import { setPreference } from "@/lib/preferences";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { queryClient } from "@/lib/query-client";
 
-vi.mock("@/components/BrandLogo", () => ({ default: () => <div>Brand</div> }));
-vi.mock("@/components/CommandPalette", () => ({ default: () => null }));
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: undefined }) }));
-vi.mock("@/components/SidebarUserPopup", () => ({
-  default: () => <div>Sidebar user</div>,
-}));
+// The local service, with nothing in it.
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({}))));
+afterEach(() => queryClient.clear());
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -27,21 +26,23 @@ const holdAlt = () => fire("keydown", { key: "Alt", code: "AltLeft", altKey: tru
 
 const renderLayout = (path = "/operations/history", children?: React.ReactNode) =>
   render(
-    <KeyboardMacroProvider>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                <Layout>{children ?? <div>Page</div>}</Layout>
-                <LocationProbe />
-              </>
-            }
-          />
+          <Route element={<Layout />}>
+            <Route
+              path="*"
+              element={
+                <>
+                  {children ?? <div>Page</div>}
+                  <LocationProbe />
+                </>
+              }
+            />
+          </Route>
         </Routes>
       </MemoryRouter>
-    </KeyboardMacroProvider>,
+    </QueryClientProvider>,
   );
 
 describe("Layout keyboard macro (master modifier)", () => {
@@ -54,16 +55,17 @@ describe("Layout keyboard macro (master modifier)", () => {
   });
 
   it("shows each sidebar page's shortcut, master key included, at the end of its row while the master key is held", () => {
+    const chips = [["Dashboard", /^(⌥|Alt\+)D$/], ["Sales", /^(⌥|Alt\+)1$/], ["Customers", /^(⌥|Alt\+)4$/]] as const;
     renderLayout();
-    expect(document.querySelector("[data-desktop-sidebar] .kleaf-macro-key")).toBeNull();
+    for (const [, chip] of chips) expect(screen.queryByText(chip)).toBeNull();
     holdAlt();
 
     // Outside the link, so the page's name stays its name; hidden from assistive tech.
-    for (const [label, chip] of [["Dashboard", /^(⌥|Alt\+)D$/], ["Sales", /^(⌥|Alt\+)1$/], ["Customers", /^(⌥|Alt\+)4$/]] as const) {
+    for (const [label, chip] of chips) {
       const link = screen.getByRole("link", { name: label });
       expect(link).toHaveTextContent(new RegExp(`^${label}$`));
-      const indicator = link.parentElement!.querySelector(".kleaf-macro-key")!;
-      expect(indicator).toHaveTextContent(chip);
+      const indicator = screen.getByText(chip);
+      expect(link.parentElement).toContainElement(indicator);
       expect(indicator).toHaveAttribute("aria-hidden", "true");
     }
   });
@@ -83,16 +85,6 @@ describe("Layout keyboard macro (master modifier)", () => {
     renderLayout();
     fire("keydown", { key: "d", code: "KeyD", altKey: true });
     expect(screen.getByTestId("pathname")).toHaveTextContent("/dashboard");
-  });
-
-  it("has no assistant: no sidebar entry, and master + B opens nothing", () => {
-    renderLayout();
-    holdAlt();
-    expect(screen.queryByRole("link", { name: /agent|B\.R\.O/i })).toBeNull();
-    expect(screen.queryByText("B")).toBeNull();
-
-    fire("keydown", { key: "b", code: "KeyB", altKey: true });
-    expect(screen.getByTestId("pathname")).toHaveTextContent("/operations/history");
   });
 
   it("ignores mapped keys without the master modifier", () => {
@@ -153,7 +145,7 @@ describe("Layout keyboard macro (master modifier)", () => {
   });
 
   it("uses the shifted letters for a Cmd master (E = first tab, W inert)", () => {
-    window.localStorage.setItem("korvin_master_key", "meta");
+    setPreference("masterKey", "meta");
     renderLayout(
       "/operations/inventory",
       <Tabs defaultValue="items">

@@ -1,10 +1,16 @@
 // The one place the UI formats dates, times, numbers, percentages and amounts.
 // Formats follow the computer's locale, which the desktop shell hands over,
 // never the interface language. ESLint keeps every other formatter out of src/.
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore, type DependencyList } from "react";
+
+import presetFile from "../../data/country-presets.json";
 
 import { desktop } from "@/lib/desktop";
-import { getLanguage } from "@/lib/i18n";
+import { getLanguage, useLanguage } from "@/lib/i18n";
+import { getPreference, setPreference, subscribePreference } from "@/lib/preferences";
+import { dateInTimeZone } from "@/shared/business-dates";
+import { regionName } from "@/shared/country";
+import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
 
 /**
  * A BCP 47 tag for what the shell reports, or undefined. macOS reports its
@@ -23,86 +29,45 @@ function readLocale(reported: string | undefined): string | undefined {
 
 const computerLocale = readLocale(desktop?.systemLocale) ?? navigator.language;
 
-// The override is a preference of this computer, like the interface language.
-const OVERRIDE_KEY = "formatLocale";
-const CHANGED_EVENT = "formatsChanged";
-
-let override: string | null = (() => {
-  try {
-    return readLocale(localStorage.getItem(OVERRIDE_KEY) ?? undefined) ?? null;
-  } catch {
-    return null;
-  }
-})();
-
 /** The locales Settings offers: every country preset's (data/country-presets.json) and US English. */
-export const FORMAT_LOCALES = [
-  "bg-BG", "cs-CZ", "da-DK", "de-AT", "de-DE", "el-CY", "el-GR", "en-GB", "en-IE", "en-MT",
-  "en-US", "es-ES", "et-EE", "fi-FI", "fr-FR", "fr-LU", "hr-HR", "hu-HU", "it-IT", "lt-LT",
-  "lv-LV", "nl-BE", "nl-NL", "pl-PL", "pt-PT", "ro-RO", "sk-SK", "sl-SI", "sv-SE",
-] as const;
+export const FORMAT_LOCALES: readonly string[] = [
+  ...new Set([
+    ...Object.values(presetFile.presets)
+      .map((preset) => preset.locale.locale)
+      .filter((locale) => locale.includes("-")),
+    "en-US",
+  ]),
+].sort();
 
 /** A locale's name in the interface language, e.g. "German (Austria)". */
 export const localeName = (locale: string): string =>
   new Intl.DisplayNames([getLanguage()], { type: "language", languageDisplay: "standard" }).of(locale) ?? locale;
 
 /** The locale chosen in Settings, or null to follow the computer. */
-export const getFormatOverride = (): string | null => override;
-
-export function setFormatOverride(locale: string | null) {
-  override = (locale && readLocale(locale)) || null;
-  try {
-    if (override) localStorage.setItem(OVERRIDE_KEY, override);
-    else localStorage.removeItem(OVERRIDE_KEY);
-  } catch {
-    // Storage refused: the choice holds until the window reloads.
-  }
-  window.dispatchEvent(new Event(CHANGED_EVENT));
+let override: { stored: string | null; locale: string | null } | undefined;
+export function getFormatOverride(): string | null {
+  // Every format asks: the parsed locale is kept while the stored one is the same.
+  const stored = getPreference("formatLocale");
+  if (override?.stored !== stored) override = { stored, locale: readLocale(stored ?? undefined) ?? null };
+  return override.locale;
 }
 
-// ── Discreet mode ──────────────────────────────────────────────────────────
-// A preference of this computer: every amount on screen reads as hidden. It is here because the
+export function setFormatOverride(locale: string | null) {
+  setPreference("formatLocale", (locale && readLocale(locale)) || null);
+}
+
+// Discreet mode is a preference of this computer: every amount on screen reads as hidden. It is here because the
 // amount formatter is what hides them, so no page has to remember to (docs/discreet-mode.md).
-const DISCREET_KEY = "discreetMode";
+// The style sheet blurs what is hidden (index.css, "Discreet mode"): the preferences store marks <html>.
 
 /** An invisible character that opens every hidden amount, so one can be told in any text on screen. */
 export const HIDDEN_MARK = "\u2063";
 
-const readDiscreet = () => {
-  try {
-    return localStorage.getItem(DISCREET_KEY) === "on";
-  } catch {
-    return false;
-  }
-};
-let discreet = readDiscreet();
-// The style sheet blurs what is hidden (index.css, "Discreet mode"); set before the first paint.
-const markDocument = () => typeof document !== "undefined" && document.documentElement.toggleAttribute("data-discreet", discreet);
-markDocument();
-
 /** Whether discreet mode is on: amounts are hidden, and documents and dialogs with prices stay closed. */
-export const isDiscreet = (): boolean => discreet;
+export const isDiscreet = (): boolean => getPreference("discreet");
 
 export function setDiscreet(on: boolean) {
-  discreet = on;
-  markDocument();
-  try {
-    if (on) localStorage.setItem(DISCREET_KEY, "on");
-    else localStorage.removeItem(DISCREET_KEY);
-  } catch {
-    // Storage refused: the choice holds until the window reloads.
-  }
-  window.dispatchEvent(new Event(CHANGED_EVENT));
-}
-
-// Another window of the app turned it on or off.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (event) => {
-    if (event.key !== DISCREET_KEY || discreet === readDiscreet()) return;
-    discreet = !discreet;
-    markDocument();
-    window.dispatchEvent(new Event(CHANGED_EVENT));
-  });
+  setPreference("discreet", on);
 }
 
 /** Re-renders when discreet mode turns on or off. */
@@ -129,16 +94,29 @@ const hiddenFormat = (format: Intl.NumberFormat) =>
     resolvedOptions: () => format.resolvedOptions(),
   }) as unknown as Intl.NumberFormat;
 
+/** Calls `onChange` after the format locale or discreet mode changes (both preferences, src/lib/preferences.ts). */
 export function subscribeFormats(onChange: () => void): () => void {
-  window.addEventListener(CHANGED_EVENT, onChange);
-  return () => window.removeEventListener(CHANGED_EVENT, onChange);
+  const unsubscribe = [subscribePreference("formatLocale", onChange), subscribePreference("discreet", onChange)];
+  return () => unsubscribe.forEach((stop) => stop());
 }
 
 /** The locale every format uses: the override, else the computer's. */
-export const formatLocale = (): string => override ?? computerLocale;
+export const formatLocale = (): string => getFormatOverride() ?? computerLocale;
 
 /** Re-renders on a format change; returns the format locale. */
 export const useFormatLocale = (): string => useSyncExternalStore(subscribeFormats, formatLocale);
+
+/**
+ * useMemo for what the screen shows in words or formats (t(), the formatters):
+ * it is worked out again when the language or the format locale changes, which
+ * those read from outside React. List only the memo's own deps.
+ */
+export function useDisplayMemo<T>(factory: () => T, deps: DependencyList): T {
+  const language = useLanguage();
+  const locale = useFormatLocale();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller's deps (checked at the call site) plus what t() and the formatters read
+  return useMemo(factory, [...deps, language, locale]);
+}
 
 type WeekInfo = { firstDay: number };
 
@@ -153,14 +131,19 @@ export function weekStartsOn(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
   return (firstDay % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }
 
-/** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
-export function countryName(alpha2: string): string | undefined {
-  try {
-    return new Intl.DisplayNames([getLanguage()], { type: "region", fallback: "none" }).of(alpha2.toUpperCase());
-  } catch {
-    return undefined;
-  }
+/** The ISO weekdays (1 Mon … 7 Sun) in the locale's week order. */
+export function weekdaysInOrder(): number[] {
+  const first = weekStartsOn() || 7;
+  return Array.from({ length: 7 }, (_, index) => ((first - 1 + index) % 7) + 1);
 }
+
+/** An ISO weekday's name (1 Mon … 7 Sun) in the format locale. */
+export const weekdayName = (isoDay: number, width: "long" | "short" = "long"): string =>
+  // 1 January 2024 was a Monday.
+  formatDate(new Date(2024, 0, isoDay), { weekday: width });
+
+/** A country's name (ISO alpha-2 code) from the platform, in the interface language. */
+export const countryName = (alpha2: string): string | undefined => regionName(alpha2, getLanguage());
 
 const formatters = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
 
@@ -178,7 +161,7 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
 
 /**
  * A number, percentage (`style: "percent"`) or amount (`style: "currency"`; see
- * formatMoney in shared/currency) in the format locale. `locale` is only for a
+ * formatMoney below) in the format locale. `locale` is only for a
  * business document, which formats in the document's language.
  */
 export function formatNumber(
@@ -189,10 +172,17 @@ export function formatNumber(
   return numberFormat(options, locale).format(Number.isFinite(value) ? Number(value) : 0);
 }
 
+/** A typed number field's value; blank or not a number is undefined. */
+export function numberOrUndefined(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 /** The number formatter itself, for code that keeps one (charts); ask again after a format change. */
 export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = formatLocale()) => {
   const format = cached("number", locale, options, () => new Intl.NumberFormat(locale, options));
-  return discreet && options.style === "currency" ? hiddenFormat(format) : format;
+  return isDiscreet() && options.style === "currency" ? hiddenFormat(format) : format;
 };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
@@ -207,6 +197,12 @@ const toDate = (value: Date | string | number | null | undefined) =>
 
 /** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
 export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+
+/** A record's date on a page or in a table: "25 Nov 2026" in the locale's words. */
+export const RECORD_DATE: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
+
+/** A record's date and time: "25 Nov 2026, 14:30". */
+export const RECORD_DATE_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
 /**
  * A date, time or both (by `options`) in the format locale; "—" when there is
@@ -230,55 +226,127 @@ const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60_000],
 ];
 
-/** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago"; "now" under a second. */
-export function formatTimeAgo(value: Date | string | number, now = Date.now()): string {
+/** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago" ("12 sec. ago" in the short style); "now" under a second. */
+export function formatTimeAgo(value: Date | string | number, now = Date.now(), style: Intl.RelativeTimeFormatStyle = "long"): string {
   const elapsed = (toDate(value)?.getTime() ?? now) - now;
   const [unit, size] = RELATIVE_UNITS.find(([, ms]) => Math.abs(elapsed) >= ms) ?? ["second", 1000];
   const count = Math.trunc(elapsed / size);
   // numeric "auto" says "now", not "0 seconds ago".
-  return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always" }).format(count, unit);
+  return new Intl.RelativeTimeFormat(formatLocale(), { numeric: count === 0 ? "auto" : "always", style }).format(count, unit);
 }
 
-/** The calendar date ("YYYY-MM-DD") it is now in `timeZone`. */
-export function dateKeyInTimeZone(timeZone: string, date = new Date()): string {
-  // en-CA writes dates as YYYY-MM-DD in Latin digits; this is a key, not a display format.
-  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-}
+// The business file's own zone (Settings > Business time zone; components take
+// it from useBusiness(), context/BusinessContext.tsx) decides what today, this
+// month and a business date are. Times still display in the computer's zone.
 
-// ── The business time zone ──────────────────────────────────────────────────
-// The business file's own zone (Settings > Business time zone, read by
-// useBusinessTimeZoneSync) decides what today, this month and a business date
-// are; the computer's zone stands in until the settings load. Times still
-// display in the computer's zone.
-
-let businessTimeZone: string | null = null;
-
-/** The business time zone, or the computer's while none is known. */
-export const getBusinessTimeZone = (): string => businessTimeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-/** Sets the business time zone from the business file's settings; null falls back to the computer's. */
-export function setBusinessTimeZone(timeZone: string | null) {
-  if (timeZone === businessTimeZone) return;
-  businessTimeZone = timeZone;
-  window.dispatchEvent(new Event(CHANGED_EVENT));
-}
-
-/** Re-renders when the business time zone changes; returns it. */
-export const useBusinessTimeZone = (): string => useSyncExternalStore(subscribeFormats, getBusinessTimeZone);
-
-/** The business date ("YYYY-MM-DD") of a moment, now by default; a date-only value already is one ("" if invalid). */
-export function businessDate(value: Date | string | number = Date.now()): string {
+/** The business date ("YYYY-MM-DD") of a moment in `timeZone`; a date-only value already is one ("" if invalid). */
+export function businessDate(value: Date | string | number, timeZone: string): string {
   const date = toDate(value);
   if (!date || Number.isNaN(date.getTime())) return "";
-  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateKeyInTimeZone(getBusinessTimeZone(), date);
+  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateInTimeZone(timeZone, date);
 }
 
 /** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
-export const businessToday = (): string => businessDate();
+export const businessToday = (timeZone: string): string => businessDate(Date.now(), timeZone);
 
 /** Every IANA time zone this platform knows (its canonical names), for the business time zone picker. */
 export const timeZoneNames = (): string[] =>
-  (Intl as unknown as { supportedValuesOf(key: "timeZone"): string[] }).supportedValuesOf("timeZone");
+  Intl.supportedValuesOf("timeZone");
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/* The picker family's values are wall-clock strings: a date "YYYY-MM-DD", a
+   time "HH:mm", a date-time the two joined by "T". These turn them into local
+   Dates and back, for calendar arithmetic. "" is no value. */
+
+/** A local Date's day as a date value, "YYYY-MM-DD". */
+export const toDateValue = (date: Date): string => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+/** A date value's local midnight, or undefined for "" or a malformed value. */
+export const parseDateValue = (value: string | null | undefined): Date | undefined =>
+  value && DATE_ONLY.test(value) ? new Date(`${value}T00:00:00`) : undefined;
+
+/** A local Date as a date-time value, "YYYY-MM-DDTHH:mm". */
+export const toDateTimeValue = (date: Date): string => `${toDateValue(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+
+/** A date-time value as a local Date, or undefined for "" or a malformed value. */
+export const parseDateTimeValue = (value: string | null | undefined): Date | undefined => {
+  const match = value ? /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value) : null;
+  return match ? new Date(`${match[1]}T${match[2]}:${match[3]}:00`) : undefined;
+};
+
+/** The date value ("YYYY-MM-DD") a stored date or timestamp starts with, or "" when it has none. */
+export const dateValueOf = (stored: string | null | undefined): string => stored?.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+
+/** A stored local date-time (seconds or not) as a date-time value; "" for none. */
+export const dateTimeValueOf = (stored: string | null | undefined): string => {
+  const date = parseDateTimeValue(stored);
+  return date ? toDateTimeValue(date) : "";
+};
 
 /** Today in the business time zone as a local-midnight Date, for date pickers and date-fns calendar arithmetic. */
-export const businessTodayDate = (): Date => new Date(`${businessToday()}T00:00:00`);
+export const businessTodayDate = (timeZone: string): Date => new Date(`${businessToday(timeZone)}T00:00:00`);
+
+/** A date picker's `disabledDates` for a date that cannot be in the future: any day after the business's today. */
+export const afterBusinessToday = (timeZone: string) => (day: Date) => day > businessTodayDate(timeZone);
+
+/**
+ * An amount in its currency, in the format locale. Every amount on screen takes
+ * the business currency (useOrganizationCurrency) or its record's own; with
+ * none, the amount shows without a currency, never in a made-up one.
+ */
+export function formatMoney(
+  amount: number | string | null | undefined,
+  currencyCode: string | null | undefined,
+  options: {
+    minimumFractionDigits?: number;
+    maximumFractionDigits?: number;
+    /** Only for a business document, which formats in the document's language. */
+    locale?: string;
+  } = {},
+) {
+  const currency = getCurrencyData(currencyCode);
+  const value = Number(amount ?? 0);
+  const fallbackDigits = currency?.decimals ?? 2;
+  // With a currency, the number formatter hides the amount itself (hiddenFormat).
+  if (!currency && isDiscreet()) return hiddenAmount();
+
+  return formatNumber(
+    value,
+    {
+      ...(currency ? { style: "currency", currency: currency.code } : {}),
+      minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
+      maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
+    },
+    options.locale,
+  );
+}
+
+/** What a screen needs for amounts in one currency (useOrganizationCurrency): its code, the amount fields' suffix and the formatter. */
+export const currencyFormat = (currencyCode: string | null) => ({
+  currencyCode,
+  currencySuffix: getCurrencyInputSuffix(currencyCode),
+  formatAmount: (amount: number | string | null | undefined) => formatMoney(amount, currencyCode),
+});
+
+/** An amount for a CSV cell: a plain number in its currency's decimals, no grouping or symbol, so a spreadsheet reads it as a number. */
+export const csvAmount = (amount: number | string | null | undefined, currencyCode: string | null | undefined): string =>
+  Number(amount ?? 0).toFixed(getCurrencyData(currencyCode)?.decimals ?? 2);
+
+/**
+ * Amounts totalled once per currency and joined, "£120.00 · US$50.25": amounts
+ * in different currencies are never added together. With no rows, a zero in
+ * `emptyCurrency` (the business currency).
+ */
+export function formatTotalsByCurrency(
+  rows: Array<{ amount: number | string | null | undefined; currency?: string | null }>,
+  emptyCurrency: string | null,
+) {
+  const totals = new Map<string | null, number>();
+  for (const { amount, currency } of rows) {
+    const code = normalizeCurrencyCode(currency) ?? null;
+    totals.set(code, (totals.get(code) ?? 0) + Number(amount ?? 0));
+  }
+  if (totals.size === 0) return formatMoney(0, emptyCurrency);
+  return [...totals].map(([code, total]) => formatMoney(total, code)).join(" · ");
+}

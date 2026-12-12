@@ -1,0 +1,104 @@
+// Shared building blocks for per-module RPC argument schemas.
+//
+// Philosophy: the schema is the one home of a field's type, bounds, enum,
+// trimming and "is required" (with its message); the handler takes what passes
+// as given. Business formats the window alone checks (email shape, phone
+// format, country spelling) stay out. Every object schema uses .passthrough() so a
+// field a schema missed is never silently stripped (handlers read explicit
+// fields and never spread raw args into the DB, so extra keys are inert).
+import { z } from "zod";
+
+import { MONEY_MAX } from "../../../src/shared/currency";
+import { LINE_MAX, NOTES_MAX } from "../../../src/shared/field-limits";
+import { DATE_RE, TIME_RE } from "../../../src/shared/schedule";
+import { IMPORT_LIMITS } from "../../../src/shared/import-limits";
+import { RECURRENCE_LIMITS } from "../../../src/shared/recurrence";
+import { RECURRENCE_FREQUENCIES } from "../../../src/shared/vocabularies";
+
+/** A publicId-style identifier ("CUS-…"). */
+export const idArg = z.string().min(1).max(64);
+export const optionalIdArg = idArg.optional().nullable();
+
+const clientMutationId = z.string().max(200).optional();
+const expectedVersion = z.number().int().positive().optional();
+
+/** Fields every mutation may carry. */
+export const mutationBase = {
+  clientMutationId,
+  expectedVersion,
+};
+
+export const shortText = z.string().max(500);
+export const mediumText = z.string().max(5_000);
+export const longText = z.string().max(50_000);
+/** A record's notes, as long as the window's NotesSection lets them be. */
+export const notesText = z.string().max(NOTES_MAX);
+/** One order or document line's description, and its notes. */
+export const lineText = { description: z.string().max(LINE_MAX.description), notes: z.string().max(LINE_MAX.notes) };
+
+/** An amount the owner types: the same bound as the window's MoneyInput (MONEY_MAX). */
+export const money = z.number().finite().min(-MONEY_MAX).max(MONEY_MAX);
+/** An amount that can't be negative (a price, a limit, a threshold). */
+export const amount = money.min(0);
+/**
+ * A quantity, a count or a total the window computed from typed amounts:
+ * wider than one typed amount, since many lines add up past it.
+ */
+export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_000_000_000);
+/** A percentage: a tax rate or a discount, 0 to 100. */
+export const percent = z.number().finite().min(0).max(100);
+
+/** ISO-ish date string ("2026-03-15" or full ISO). Format is validated by the
+ *  client; here we only bound it. */
+export const dateString = z.string().max(64);
+
+/** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
+export const calendarDate = z
+  .string()
+  .regex(DATE_RE, "Expected a YYYY-MM-DD date")
+  .refine((value) => {
+    const at = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
+  }, "Expected a date that exists");
+
+/** A tax group from the settings (its id); none follows the defaults. */
+export const taxGroupId = z.string().max(64).optional().nullable();
+
+/** A time of day on the 24-hour clock, HH:MM. */
+export const clockTime = z.string().regex(TIME_RE, "Expected an HH:MM time");
+
+/** A list's page size, at most `max`; the handler takes it as given and fills in its own default when left out. */
+export const pageSize = (max: number) => z.number().int().min(1).max(max).optional();
+
+/** An args object with no expected fields (still passthrough for safety). */
+export const noArgs = z.object({}).passthrough();
+
+// A file the import wizard read: its rows (the header row left out) as text
+// cells, and the column each field takes. The wizard refuses files over the
+// same row and column limits (src/shared/import-limits.ts) before sending.
+export const importColumn = z.number().int().min(0).max(IMPORT_LIMITS.columns - 1);
+
+/** An import kind's preview (a read) and import (a mutation), given the column each field may take. */
+export function importSchemas(mapping: z.ZodRawShape, extra: z.ZodRawShape = {}) {
+  const request = {
+    rows: z.array(z.array(z.string().max(5_000)).max(IMPORT_LIMITS.columns)).min(1).max(IMPORT_LIMITS.rows),
+    mapping: z.object(mapping),
+    fileName: z.string().max(255).optional(),
+    ...extra,
+  };
+  return {
+    preview: z.object(request).passthrough(),
+    import: z.object({ ...mutationBase, ...request }).passthrough(),
+  };
+}
+
+export { z };
+
+/** A repeat, within the limits calendar events and staff availability share (src/shared/recurrence.ts). */
+export const recurrenceArg = z.object({
+  frequency: z.enum(RECURRENCE_FREQUENCIES.values),
+  interval: z.number().int().min(RECURRENCE_LIMITS.interval.min).max(RECURRENCE_LIMITS.interval.max),
+  until: calendarDate.optional().nullable(),
+  count: z.number().int().min(RECURRENCE_LIMITS.count.min).max(RECURRENCE_LIMITS.count.max).optional().nullable(),
+  weekdays: z.array(z.number().int().min(1).max(7)).max(7).optional().nullable(),
+});

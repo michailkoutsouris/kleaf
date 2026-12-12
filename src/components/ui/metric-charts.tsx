@@ -1,11 +1,12 @@
 import * as React from "react";
 
-import { Check } from "@/components/ui/phosphor-icons";
+import { CheckIcon } from "@/components/ui/phosphor-icons";
+import type { Tone } from "@/components/ui/tone";
 import { numberFormat } from "@/lib/formats";
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
-/* ── Metric tile charts ────────────────────────────────────────────────
-   The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
+/* The pictures of a MetricTile (ui/metric-tile.tsx), one or more per tile
    variant: Sparkline and DayBars (standard, hero), DayChecks and DotGrid
    (standard), Meter (progress), Breakdown (breakdown), CompareBars
    (compare). Plain SVG and boxes: no chart library for a 40px picture. Each
@@ -16,16 +17,16 @@ import { cn } from "@/lib/utils";
    rings), so a quiet day looks like a quiet day and not like a fault.
    Nothing animates, so there is nothing for reduced motion to stop. */
 
-export type MetricTone = "accent" | "soft" | "success" | "warning" | "danger" | "muted";
+/** A status tone (ui/tone.ts; `info` is the accent that draws the data), or `soft`: a second part of a breakdown beside the accent one, before the grey rest. */
+type ChartTone = Tone | "soft";
 
-const TONE_COLOR: Record<MetricTone, string> = {
-  accent: "hsl(var(--primary))",
-  // A second part of a breakdown beside the accent one, before the grey rest.
+const TONE_COLOR: Record<ChartTone, string> = {
+  info: "hsl(var(--primary))",
   soft: "hsl(var(--primary) / 0.45)",
   success: "hsl(var(--success-solid))",
   warning: "hsl(var(--warning-solid))",
   danger: "hsl(var(--destructive))",
-  muted: "hsl(var(--muted-foreground) / 0.45)",
+  neutral: "hsl(var(--muted-foreground) / 0.45)",
 };
 
 // The empty part of a ring, a bar or a grid.
@@ -40,7 +41,7 @@ const Frame = ({ className, children }: { className?: string; children: React.Re
 );
 
 /** A trend line with a soft area under it: money or a level over time. */
-function Sparkline({ values, tone = "accent", className }: { values: readonly number[]; tone?: MetricTone; className?: string }) {
+function Sparkline({ values, tone = "info", className }: { values: readonly number[]; tone?: ChartTone; className?: string }) {
   const gradientId = `metric-area-${React.useId().replace(/:/g, "")}`;
   const flat = values.every((value) => value === values[0]) || values.length < 2;
   const min = Math.min(0, ...values);
@@ -74,7 +75,7 @@ function Sparkline({ values, tone = "accent", className }: { values: readonly nu
  * a series that looks ahead) is full accent, the other days lighter. A bar is
  * at most 16px wide, so a short series stays bars, not one block.
  */
-function DayBars({ values, tone = "accent", current = values.length - 1, className }: { values: readonly number[]; tone?: MetricTone; current?: number; className?: string }) {
+function DayBars({ values, tone = "info", current = values.length - 1, className }: { values: readonly number[]; tone?: ChartTone; current?: number; className?: string }) {
   const max = Math.max(0, ...values);
   return (
     <Frame className={cn("flex items-end", values.length > 14 ? "gap-px" : "gap-[3px]", className)}>
@@ -110,7 +111,7 @@ function DayChecks({ days, className }: { days: ReadonlyArray<boolean | null>; c
               : { boxShadow: `inset 0 0 0 1.5px ${done === null ? "hsl(var(--border))" : TRACK}` }
           }
         >
-          {done ? <Check weight="bold" className="size-[60%]" /> : null}
+          {done ? <CheckIcon weight="bold" className="size-[60%]" /> : null}
         </span>
       ))}
     </Frame>
@@ -118,7 +119,7 @@ function DayChecks({ days, className }: { days: ReadonlyArray<boolean | null>; c
 }
 
 /** Dots for a count out of a small whole (vehicles out of the fleet). Over `max` dots, each dot stands for a share; an empty whole draws none. */
-function DotGrid({ filled, total, tone = "accent", max = 24, className }: { filled: number; total: number; tone?: MetricTone; max?: number; className?: string }) {
+function DotGrid({ filled, total, tone = "info", max = 24, className }: { filled: number; total: number; tone?: ChartTone; max?: number; className?: string }) {
   const dots = Math.min(Math.max(total, 0), max);
   const lit = total > 0 ? Math.round((Math.min(filled, total) / total) * dots) : 0;
   return (
@@ -138,7 +139,7 @@ function DotGrid({ filled, total, tone = "accent", max = 24, className }: { fill
 }
 
 /** A progress tile's meter: a bar filled to `part` of `total`, its share printed at the end. */
-function Meter({ part, total, tone = "accent", className }: { part: number; total: number; tone?: MetricTone; className?: string }) {
+function Meter({ part, total, tone = "info", className }: { part: number; total: number; tone?: ChartTone; className?: string }) {
   const ratio = total > 0 && Number.isFinite(part) ? Math.min(Math.max(part / total, 0), 1) : 0;
   return (
     // Not a Frame: the printed share is read with the tile (its detail), only the bar is hidden.
@@ -181,14 +182,14 @@ function CompareBars({
   );
   return (
     <Frame className={cn("grid h-auto grid-cols-[minmax(0,max-content)_minmax(0,1fr)] items-center gap-x-2 gap-y-1", className)}>
-      {bar(labels[0], current, TONE_COLOR.accent)}
-      {bar(labels[1], previous, TONE_COLOR.muted)}
+      {bar(labels[0], current, TONE_COLOR.info)}
+      {bar(labels[1], previous, TONE_COLOR.neutral)}
     </Frame>
   );
 }
 
 /** A bar split into shares of a whole (open, overdue, paid). Zero shares take no room. */
-function ShareBar({ segments, className }: { segments: ReadonlyArray<{ value: number; tone: MetricTone }>; className?: string }) {
+function ShareBar({ segments, className }: { segments: ReadonlyArray<{ value: number; tone: ChartTone }>; className?: string }) {
   const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
   return (
     <Frame className={cn("flex items-center", className)}>
@@ -218,7 +219,7 @@ function Breakdown({
   segments,
   className,
 }: {
-  segments: ReadonlyArray<{ key: string; label: React.ReactNode; value: number; display: React.ReactNode; tone: MetricTone }>;
+  segments: ReadonlyArray<{ key: string; label: React.ReactNode; value: number; display: React.ReactNode; tone: ChartTone }>;
   className?: string;
 }) {
   return (
@@ -229,7 +230,7 @@ function Breakdown({
           <li key={segment.key}>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: TONE_COLOR[segment.tone] }} />
             <span className="truncate text-muted-foreground">{segment.label}</span>
-            <span className="font-mono tabular-nums">{segment.display}</span>
+            <Figure>{segment.display}</Figure>
           </li>
         ))}
       </ul>

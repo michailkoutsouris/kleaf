@@ -6,11 +6,15 @@
 // document titles (business-documents.ts), not from here. A translator edits
 // the language's block; every block has the same keys.
 
-export const DOCUMENT_LANGUAGES = ["el", "en", "de", "fr", "es", "it"] as const;
-export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number];
+import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 
-export const isDocumentLanguage = (value: unknown): value is DocumentLanguage =>
-  typeof value === "string" && (DOCUMENT_LANGUAGES as readonly string[]).includes(value);
+/**
+ * A document's language: `value` when it is a document language, else
+ * `fallback` (the window passes the interface language, which is the
+ * computer's when it ships), else English.
+ */
+export const documentLanguage = (value: unknown, fallback?: unknown): Language =>
+  isLanguage(value) ? value : isLanguage(fallback) ? fallback : FALLBACK_LANGUAGE;
 
 const en = {
   // The labels each document snapshots as it is issued.
@@ -23,7 +27,6 @@ const en = {
     contactName: "Contact",
     taxId: "VAT / Tax ID",
     taxOffice: "Tax office",
-    gemi: "GEMI",
     profession: "Profession",
     address: "Address",
     description: "Description",
@@ -47,6 +50,7 @@ const en = {
   // What a document says about its source record.
   source: {
     saleId: "Sale ID",
+    quoteId: "Quote ID",
     repairOrderId: "Repair order ID",
     vehicle: "Vehicle",
     vin: "VIN",
@@ -113,7 +117,6 @@ const el: DocumentWording = {
     contactName: "Επαφή",
     taxId: "ΑΦΜ",
     taxOffice: "ΔΟΥ",
-    gemi: "ΓΕΜΗ",
     profession: "Επάγγελμα",
     address: "Διεύθυνση",
     description: "Περιγραφή",
@@ -136,6 +139,7 @@ const el: DocumentWording = {
   paymentMethods: { cash: "Μετρητά", card: "Κάρτα", transfer: "Τραπεζική μεταφορά", other: "Άλλο" },
   source: {
     saleId: "Αρ. πώλησης",
+    quoteId: "Αρ. προσφοράς",
     repairOrderId: "Αρ. εντολής",
     vehicle: "Όχημα",
     vin: "VIN",
@@ -197,7 +201,6 @@ const de: DocumentWording = {
     contactName: "Ansprechpartner",
     taxId: "USt-IdNr. / Steuernr.",
     taxOffice: "Finanzamt",
-    gemi: "Handelsregister-Nr.",
     profession: "Tätigkeit",
     address: "Adresse",
     description: "Beschreibung",
@@ -220,11 +223,12 @@ const de: DocumentWording = {
   paymentMethods: { cash: "Bar", card: "Karte", transfer: "Überweisung", other: "Sonstige" },
   source: {
     saleId: "Verkaufs-Nr.",
+    quoteId: "Angebots-Nr.",
     repairOrderId: "Werkstattauftrag-Nr.",
     vehicle: "Fahrzeug",
     vin: "FIN",
     plate: "Kennzeichen",
-    listingId: "Angebots-Nr.",
+    listingId: "Inserats-Nr.",
     rentalId: "Miet-Nr.",
     rentalPeriod: "Mietzeitraum",
     pickupMileage: "Km-Stand bei Abholung",
@@ -282,7 +286,6 @@ const fr: DocumentWording = {
     contactName: "Contact",
     taxId: "N° TVA / identifiant fiscal",
     taxOffice: "Service des impôts",
-    gemi: "N° RCS",
     profession: "Activité",
     address: "Adresse",
     description: "Désignation",
@@ -305,6 +308,7 @@ const fr: DocumentWording = {
   paymentMethods: { cash: "Espèces", card: "Carte", transfer: "Virement", other: "Autre" },
   source: {
     saleId: "N° de vente",
+    quoteId: "N° de devis",
     repairOrderId: "N° d'ordre de réparation",
     vehicle: "Véhicule",
     vin: "VIN",
@@ -367,7 +371,6 @@ const es: DocumentWording = {
     contactName: "Contacto",
     taxId: "NIF / IVA",
     taxOffice: "Delegación de Hacienda",
-    gemi: "Registro Mercantil",
     profession: "Actividad",
     address: "Dirección",
     description: "Descripción",
@@ -390,6 +393,7 @@ const es: DocumentWording = {
   paymentMethods: { cash: "Efectivo", card: "Tarjeta", transfer: "Transferencia", other: "Otro" },
   source: {
     saleId: "N.º de venta",
+    quoteId: "N.º de presupuesto",
     repairOrderId: "N.º de orden de reparación",
     vehicle: "Vehículo",
     vin: "VIN",
@@ -451,7 +455,6 @@ const it: DocumentWording = {
     contactName: "Referente",
     taxId: "Partita IVA / Codice fiscale",
     taxOffice: "Ufficio delle entrate",
-    gemi: "N. REA",
     profession: "Attività",
     address: "Indirizzo",
     description: "Descrizione",
@@ -474,6 +477,7 @@ const it: DocumentWording = {
   paymentMethods: { cash: "Contanti", card: "Carta", transfer: "Bonifico", other: "Altro" },
   source: {
     saleId: "N. vendita",
+    quoteId: "N. preventivo",
     repairOrderId: "N. ordine di riparazione",
     vehicle: "Veicolo",
     vin: "VIN",
@@ -525,7 +529,7 @@ const it: DocumentWording = {
   },
 };
 
-const WORDING: Record<DocumentLanguage, DocumentWording> = { el, en, de, fr, es, it };
+const WORDING: Record<Language, DocumentWording> = { el, en, de, fr, es, it };
 
-/** A document's wording in `language`; an unknown one (a document from before) reads as Greek, as it always did. */
-export const documentWording = (language: unknown): DocumentWording => WORDING[isDocumentLanguage(language) ? language : "el"];
+/** A document's wording in `language`; an unknown one reads as English (documentLanguage). */
+export const documentWording = (language: unknown): DocumentWording => WORDING[documentLanguage(language)];

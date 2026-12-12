@@ -3,8 +3,7 @@ import * as React from "react";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/* ── Skeletons ─────────────────────────────────────────────────────────
-   What is loading keeps its shape: a table shows its frame and rows, a
+/* What is loading keeps its shape: a table shows its frame and rows, a
    tile its label and figure, a detail page its heading and sections. A
    spinner is for an action in progress (a button's `loading`), never for
    a page or a list. The sheen is `.kleaf-skeleton` (index.css) and stops
@@ -20,9 +19,29 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
 /** The region that announces loading for the skeletons inside it. */
 function SkeletonRegion({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div role="status" aria-busy="true" aria-label={t("Loading")} className={className} {...props}>
+    <div role="status" aria-busy="true" aria-label={t("Loading…")} className={className} {...props}>
       {children}
     </div>
+  );
+}
+
+const LINE_WIDTHS = ["w-full", "w-2/3", "w-5/6"];
+
+/**
+ * A block of a dialog or a panel that is loading: `count` lines of text, or
+ * with `controls` rows the height of a field (a list of links, a form part).
+ * It announces itself (it is its own SkeletonRegion).
+ */
+function LinesSkeleton({ count = 3, controls = false, className }: { count?: number; controls?: boolean; className?: string }) {
+  return (
+    <SkeletonRegion className={cn(controls ? "space-y-2" : "space-y-2.5", "py-1", className)}>
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton
+          key={index}
+          className={cn(controls ? "h-[var(--control-h)]" : "h-4", LINE_WIDTHS[index % LINE_WIDTHS.length])}
+        />
+      ))}
+    </SkeletonRegion>
   );
 }
 
@@ -32,7 +51,7 @@ const CELL_WIDTHS = ["w-32", "w-44", "w-28", "w-20", "w-24", "w-16"];
 /** A list table that is loading: its frame, a header line and `rows` rows. */
 function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; columns?: number; className?: string }) {
   return (
-    <div aria-hidden="true" className={cn("overflow-hidden rounded-lg border border-border bg-card", className)}>
+    <div aria-hidden="true" className={cn("kleaf-frame overflow-hidden", className)}>
       {Array.from({ length: rows + 1 }, (_, row) => (
         <div
           key={row}
@@ -41,7 +60,7 @@ function TableSkeleton({ rows = 8, columns = 5, className }: { rows?: number; co
           {Array.from({ length: columns }, (_, column) => (
             <Skeleton
               key={column}
-              className={cn("h-3", row === 0 ? "w-20" : CELL_WIDTHS[(row + column * 2) % CELL_WIDTHS.length], column === 0 ? "shrink-0" : "hidden sm:block")}
+              className={cn("h-3", row === 0 ? "w-20" : CELL_WIDTHS[(row + column * 2) % CELL_WIDTHS.length], column === 0 && "shrink-0")}
             />
           ))}
         </div>
@@ -55,7 +74,7 @@ function MetricTilesSkeleton({ count = 4, className }: { count?: number; classNa
   return (
     <div aria-hidden="true" className={cn("kleaf-metric-grid", className)}>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
+        <div key={index} className="kleaf-frame flex flex-col gap-3 p-4 shadow-xs">
           <Skeleton className="my-1 h-3 w-24" />
           <div className="space-y-2">
             <Skeleton className="h-6 w-24" />
@@ -99,4 +118,4 @@ function DetailSkeleton({ className }: { className?: string }) {
   );
 }
 
-export { DetailSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };
+export { DetailSkeleton, LinesSkeleton, MetricTilesSkeleton, PageSkeleton, Skeleton, SkeletonRegion, TableSkeleton };

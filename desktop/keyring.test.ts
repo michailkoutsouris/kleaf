@@ -1,17 +1,18 @@
 // The desktop shell's side of "Remember on this computer" (Linux): when it is
 // offered, where the keyring slot's secret is kept, and how the unlock screen
 // falls back to the passphrase. Electron's safeStorage and the local service
-// are test doubles here; Seam 1 (worker/tests/local/keyring-slot.test.ts)
+// are test doubles here; Seam 1 (service/tests/local/keyring-slot.test.ts)
 // covers the slot itself.
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRemember, type SafeStorageApi } from "./keyring";
+import type { ServiceCall } from "./reply";
 
 const PASSPHRASE = "correct horse battery staple";
-const BUSINESS_FILE = "/home/owner/My business.korvin";
+const BUSINESS_FILE = "/home/owner/My business.kleaf";
 
 /**
  * Chromium tags each ciphertext with the key that made it: "v11" the Secret
@@ -69,13 +70,13 @@ function fakeService() {
 
 let folder: string;
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "korvin-keyring-"));
+  folder = await mkdtemp(join(tmpdir(), "kleaf-keyring-"));
 });
 afterEach(() => rm(folder, { recursive: true, force: true }));
 
 /** One run of the app: a fresh shell over the same user-data folder. */
 function shell(service: ReturnType<typeof fakeService>, safeStorage = fakeSafeStorage(), platform: NodeJS.Platform = "linux") {
-  return createRemember({ call: service.call, safeStorage, platform, file: join(folder, "keyring.json") });
+  return createRemember({ call: service.call as unknown as ServiceCall, safeStorage, platform, file: join(folder, "keyring.json") });
 }
 
 describe("when Remember on this computer is offered", () => {
@@ -141,7 +142,7 @@ describe("turning it on and off", () => {
   it("removes the slot again when the secret can't be kept", async () => {
     const service = fakeService();
     const remember = createRemember({
-      call: service.call,
+      call: service.call as unknown as ServiceCall,
       safeStorage: fakeSafeStorage(),
       platform: "linux",
       file: join(folder, "missing folder", "keyring.json"),
@@ -212,6 +213,23 @@ describe("unlocking with the keyring", () => {
     service.state.keyringSecret = "a newer slot";
     expect(await shell(service).unlock()).toMatchObject({ status: 401, body: { code: "WRONG_KEYRING_SECRET" } });
     expect(service.state.locked).toBe(true);
+  });
+
+  it("falls back to the passphrase when keyring.json is damaged, and turning it off and on again repairs it", async () => {
+    const service = await remembered();
+    await writeFile(join(folder, "keyring.json"), "{ not json");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    expect(await shell(service).unlock()).toMatchObject({ status: 409, body: { code: "KEYRING_FILE_DAMAGED" } });
+    expect(askedToUnlock(service)).toBe(false);
+    // Shown as on while the slot exists, so it can be turned off.
+    expect(await shell(service).settings()).toEqual({ offered: true, on: true });
+
+    expect(await shell(service).turnOff()).toEqual({ status: 200, body: null });
+    expect(JSON.parse(await readFile(join(folder, "keyring.json"), "utf8"))).toEqual({});
+    expect(await shell(service).turnOn(PASSPHRASE)).toEqual({ status: 200, body: null });
+    expect(await shell(service).unlock()).toEqual({ status: 200, body: null });
+    quiet.mockRestore();
   });
 
   it("is used only when the app starts: after a lock, the passphrase is needed until a restart", async () => {

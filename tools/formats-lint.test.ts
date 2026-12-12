@@ -1,4 +1,3 @@
-// @vitest-environment node
 // The lint rule that keeps every date, time, number and amount format in
 // src/lib/formats.ts: `bun run lint` (and so CI) fails when one comes back.
 import { ESLint } from "eslint";
@@ -24,7 +23,7 @@ const REINTRODUCED = {
 describe("the formats lint rule", () => {
   for (const [what, code] of Object.entries(REINTRODUCED)) {
     it(`fails on ${what} in a page or a shared UI primitive`, async () => {
-      expect(await formatErrors(code, "src/pages/Example.tsx")).not.toEqual([]);
+      expect(await formatErrors(code, "src/features/sales/Example.tsx")).not.toEqual([]);
       expect(await formatErrors(code, "src/components/ui/example.tsx")).not.toEqual([]);
     });
   }
@@ -34,7 +33,7 @@ describe("the formats lint rule", () => {
     expect(
       await formatErrors(
         `import { formatISO } from "date-fns";\nexport const key = formatISO(new Date(), { representation: "date" });`,
-        "src/pages/Example.tsx",
+        "src/features/sales/Example.tsx",
       ),
     ).toEqual([]);
   });

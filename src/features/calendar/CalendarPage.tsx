@@ -1,0 +1,481 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getPreference, setPreference } from "@/lib/preferences";
+import FullCalendar from "@fullcalendar/react";
+import { keepPreviousData } from "@tanstack/react-query";
+import type {
+  DateSelectArg,
+  DatesSetArg,
+  EventClickArg,
+  EventDropArg,
+  EventMountArg,
+} from "@fullcalendar/core";
+import type { EventResizeDoneArg } from "@fullcalendar/interaction";
+import dayGridPlugin from "@fullcalendar/daygrid";
+import timeGridPlugin from "@fullcalendar/timegrid";
+import listPlugin from "@fullcalendar/list";
+import interactionPlugin from "@fullcalendar/interaction";
+
+import { CalendarEventDetailDialog } from "./CalendarEventDetailDialog";
+import { CalendarEventDialog } from "./CalendarEventDialog";
+import { CalendarExportDialog } from "./CalendarExportDialog";
+import { useCalendarLayout } from "./calendar-layout";
+import {
+  CALENDAR_VIEW_VALUES,
+  VIEW_OPTIONS,
+  sourceTitle,
+  toDateInputValue,
+  type CalendarView,
+  type EventDialogPreset,
+} from "./calendar-shared";
+import { LocalCalendarsDialog } from "./LocalCalendarsDialog";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import { Button } from "@/components/ui/button";
+import { DateNavigator } from "@/components/ui/date-navigator";
+import {
+  DataTableDisplayPanel,
+  FilterToolbar,
+  type FilterValues,
+} from "@/components/ui/data-table/data-table-toolbar";
+import { FieldToggle } from "@/components/ui/field";
+import { CalendarIcon, DownloadIcon, ArrowCounterClockwiseIcon } from "@/components/ui/phosphor-icons";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { StaleDataNotice } from "@/components/ui/state";
+import { Switch } from "@/components/ui/switch";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { useSettings } from "@/context/BusinessContext";
+import { readScheduleSettings } from "@/shared/schedule";
+import { formatLocale, formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
+import { useRpcQuery } from "@/lib/rpc-hooks";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import {
+  CalendarEventRecord,
+  CalendarSourceId,
+  CUSTOM_CALENDAR_COLOR,
+  filterCalendarEvents,
+  getCalendarRangeForDate,
+  getDefaultVisibleCalendarIds,
+  toFullCalendarEvent,
+  withCalendarLook,
+  withEventTitle,
+} from "./calendar-events";
+import { saveCalendarEvent } from "./calendar-storage";
+import { t } from "@/lib/i18n";
+import { api } from "@/lib/rpc-api";
+import { errorToast } from "@/lib/errors";
+
+/** An event chip takes its calendar's colour as a quiet tint and edge (calendar.css), and names itself in full on hover. */
+function dressEvent(arg: EventMountArg) {
+  arg.el.style.setProperty("--kleaf-event-color", arg.backgroundColor || CUSTOM_CALENDAR_COLOR);
+  arg.el.setAttribute("data-tip", arg.event.title);
+}
+
+const CalendarPage = () => {
+  const calendarRef = useRef<FullCalendar | null>(null);
+  const calendarShellRef = useRef<HTMLDivElement | null>(null);
+  const [range, setRange] = useState(() => getCalendarRangeForDate());
+  const [calendarTitle, setCalendarTitle] = useState("");
+  // The date FullCalendar is showing, for the title's jump-to-date picker.
+  const [calendarDate, setCalendarDate] = useState<Date | undefined>();
+  const [currentView, setCurrentView] = useState<CalendarView>(() => getPreference("calendarView"));
+  const [selectedCalendarIds, setSelectedCalendarIds] = useState<
+    CalendarSourceId[]
+  >([]);
+  const [showAllCalendars, setShowAllCalendars] = useState(false);
+  const seenCalendarIds = useRef(new Set<CalendarSourceId>());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [eventDialogOpen, setEventDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEventRecord>();
+  const [dialogPreset, setDialogPreset] = useState<EventDialogPreset>();
+  const [selectedEvent, setSelectedEvent] =
+    useState<CalendarEventRecord | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [localCalendarsOpen, setLocalCalendarsOpen] = useState(false);
+
+  // A new range keeps the previous range's events on screen until it loads.
+  const {
+    data: calendarData,
+    isPending: isInitialLoading,
+    error: calendarError,
+    refetch: reloadCalendar,
+  } = useRpcQuery(api.calendar.listCalendarPageData, range, { placeholderData: keepPreviousData });
+
+  // A new range that fails to load has no data of its own, so the page keeps
+  // the last range it loaded, under the stale-data notice, as a failed refresh does.
+  const [lastData, setLastData] = useState(calendarData);
+  if (calendarData !== undefined && calendarData !== lastData) setLastData(calendarData);
+  const data = calendarData ?? lastData;
+  const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
+  const events = useDisplayMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events]);
+  const hasResolved = data !== undefined;
+  const allCalendarIds = useMemo(
+    () => calendars.map((calendar) => calendar.id),
+    [calendars],
+  );
+
+  // Calendars that show by default are selected when they first appear: on the
+  // first load, and when the owner adds a local calendar.
+  useEffect(() => {
+    const fresh = calendars.filter((calendar) => !seenCalendarIds.current.has(calendar.id));
+    if (fresh.length === 0) return;
+    fresh.forEach((calendar) => seenCalendarIds.current.add(calendar.id));
+    const shown = [...getDefaultVisibleCalendarIds(fresh)];
+    if (shown.length > 0) {
+      setSelectedCalendarIds((current) => [...new Set([...current, ...shown])]);
+    }
+  }, [calendars]);
+
+  const activeCalendarIds = showAllCalendars
+    ? allCalendarIds
+    : selectedCalendarIds;
+  const selectedCalendarSet = useMemo(
+    () => new Set(activeCalendarIds),
+    [activeCalendarIds],
+  );
+  const visibleEvents = useMemo(
+    () => filterCalendarEvents(events, selectedCalendarSet, searchQuery),
+    [events, searchQuery, selectedCalendarSet],
+  );
+  const fullCalendarEvents = useMemo(
+    () => visibleEvents.map(toFullCalendarEvent),
+    [visibleEvents],
+  );
+
+  const layout = useCalendarLayout({ view: currentView, shellRef: calendarShellRef, calendarRef });
+
+  // The day views show the whole day, opened at the week's earliest opening time.
+  const { data: settings } = useSettings();
+  const scrollTime = useMemo(() => {
+    const week = Object.values(readScheduleSettings({ data: settings }).hours);
+    return `${week.filter((day) => day.open).map((day) => day.from).sort()[0] ?? week[0].from}:00`;
+  }, [settings]);
+
+  const calendarEventCounts = useMemo(() => {
+    const counts = new Map<CalendarSourceId, number>();
+    for (const calendar of calendars) {
+      counts.set(calendar.id, 0);
+    }
+    for (const event of events) {
+      counts.set(event.calendarId, (counts.get(event.calendarId) ?? 0) + 1);
+    }
+    return counts;
+  }, [calendars, events]);
+
+  const calendarFilterValues = useMemo<FilterValues>(
+    () => ({ calendars: activeCalendarIds }),
+    [activeCalendarIds],
+  );
+
+  const calendarFilterSections = useDisplayMemo(
+    () => [
+      {
+        key: "calendars",
+        title: t("Calendars"),
+        options: calendars.map((calendar) => ({
+          value: calendar.id,
+          label: sourceTitle(calendar),
+          color: calendar.color,
+          count: calendarEventCounts.get(calendar.id) ?? 0,
+        })),
+      },
+    ],
+    [calendarEventCounts, calendars],
+  );
+
+  const handleCalendarFiltersChange = useCallback(
+    (next: FilterValues) => {
+      setShowAllCalendars(false);
+      const validIds = new Set(calendars.map((calendar) => calendar.id));
+      setSelectedCalendarIds(
+        (next.calendars ?? []).filter((id): id is CalendarSourceId =>
+          validIds.has(id as CalendarSourceId),
+        ),
+      );
+    },
+    [calendars],
+  );
+
+  const openAddEvent = useCallback((preset?: EventDialogPreset) => {
+    setEditingEvent(undefined);
+    setDialogPreset(preset);
+    setEventDialogOpen(true);
+  }, []);
+
+  const handleDatesSet = useCallback(
+    (arg: DatesSetArg) => {
+      const nextView = arg.view.type as CalendarView;
+      setCalendarTitle(arg.view.title);
+      setCalendarDate(arg.view.calendar.getDate());
+      setCurrentView(nextView);
+      if (CALENDAR_VIEW_VALUES.has(nextView)) setPreference("calendarView", nextView);
+      setRange((current) => {
+        const next = getCalendarRangeForDate(arg.start);
+        if (current.from === next.from && current.to === next.to) {
+          return current;
+        }
+        return next;
+      });
+    },
+    [],
+  );
+
+  const changeView = (view: CalendarView) => {
+    setCurrentView(view);
+    setPreference("calendarView", view);
+    calendarRef.current?.getApi().changeView(view);
+  };
+
+  const handleSelect = (selection: DateSelectArg) => {
+    openAddEvent({
+      start: selection.start,
+      end: selection.end,
+      allDay: selection.allDay,
+    });
+    selection.view.calendar.unselect();
+  };
+
+  /** The record a FullCalendar event was built from. */
+  const recordOf = (event: EventClickArg["event"]) => event.extendedProps.rawEvent as CalendarEventRecord | undefined;
+
+  const handleEventClick = (arg: EventClickArg) => {
+    const rawEvent = recordOf(arg.event);
+    if (rawEvent) setSelectedEvent(rawEvent);
+  };
+
+  // A drag or a resize: only a one-off custom event moves; anything else snaps back.
+  const handleEventMoved = async ({ event, revert }: EventDropArg | EventResizeDoneArg) => {
+    const rawEvent = recordOf(event);
+    const start = event.start;
+    if (!rawEvent || rawEvent.source !== "custom" || !rawEvent.recordId || !start) {
+      revert();
+      return;
+    }
+    if (rawEvent.recurrence) {
+      revert();
+      toast({
+        title: t("Couldn't update event"),
+        description: t("Edit repeating events from the event dialog."),
+        variant: "destructive",
+      });
+      return;
+    }
+    const { end, allDay } = event;
+    try {
+      await saveCalendarEvent({
+        id: rawEvent.recordId,
+        expectedVersion: rawEvent.version,
+        calendarId: rawEvent.calendarId,
+        title: rawEvent.title,
+        description: rawEvent.description,
+        location: rawEvent.location,
+        startAt: allDay ? toDateInputValue(start) : start.toISOString(),
+        endAt: end ? (allDay ? toDateInputValue(end) : end.toISOString()) : undefined,
+        allDay,
+        color: rawEvent.color ?? CUSTOM_CALENDAR_COLOR,
+      });
+      toast({
+        title: t("Event updated"),
+        description: t("The event has been updated."),
+        actions: [toastLinks.calendar()],
+      });
+    } catch (error) {
+      revert();
+      errorToast(t("Couldn't save event"), error, "Please try again.");
+    }
+  };
+
+  useSetPageActions(
+    <div className="flex items-center gap-2">
+      <Button type="button" variant="ghost" onClick={() => setLocalCalendarsOpen(true)}>
+        <CalendarIcon />
+        {t("Local calendars")}
+      </Button>
+      <Button type="button" variant="ghost" onClick={() => setExportOpen(true)}>
+        <DownloadIcon />
+        {t("Export Calendar")}
+      </Button>
+      <Button onClick={() => openAddEvent()}>
+        <AnimatedAddIcon />
+        {t("Add Event")}
+      </Button>
+    </div>,
+  );
+
+  const visibleCount = visibleEvents.length;
+
+  // The time views' recipe (DESIGN.md): title and actions in the page head, one
+  // toolbar (search, which calendars, display), then the calendar in its own
+  // frame with the date and the view switch as its header. Drag across empty
+  // time to add an event; the page head's Add Event does the same from the keyboard.
+  return (
+    <>
+      <ServicePageShell
+        title={t("Calendar")}
+        state={isInitialLoading && !hasResolved ? "loading" : Boolean(calendarError) && !hasResolved ? "error" : "ready"}
+        onRetry={() => void reloadCalendar?.()}
+      >
+        {calendarError && hasResolved ? <StaleDataNotice /> : null}
+        <FilterToolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder={t("Search events")}
+          filters={calendarFilterSections}
+          filterValues={calendarFilterValues}
+          onFiltersChange={handleCalendarFiltersChange}
+          summary={`${t("Showing {{shown}} of {{total}} events", { shown: formatNumber(visibleCount), total: formatNumber(events.length) })} · ${t("Upcoming: {{count}}", { count: formatNumber(data?.metrics?.upcomingEvents ?? 0) })}`}
+          trailing={
+            <DataTableDisplayPanel className="w-72">
+              <div className="grid gap-3">
+                <FieldToggle label={t("Show all calendars")} htmlFor="calendar-show-all">
+                  <Switch
+                    id="calendar-show-all"
+                    checked={showAllCalendars}
+                    onCheckedChange={setShowAllCalendars}
+                  />
+                </FieldToggle>
+                {layout.hasLayout ? (
+                  <Button type="button" variant="outline" size="sm" onClick={layout.resetLayout}>
+                    <ArrowCounterClockwiseIcon />
+                    {t("Reset layout")}
+                  </Button>
+                ) : null}
+              </div>
+            </DataTableDisplayPanel>
+          }
+        />
+
+        <section className="kleaf-calendar-frame" aria-label={t("Calendar")}>
+          <header className="kleaf-calendar-bar">
+            <div className="kleaf-calendar-title">
+              <DateNavigator
+                date={calendarDate}
+                label={calendarTitle || t("Calendar")}
+                onStep={(direction) => {
+                  const api = calendarRef.current?.getApi();
+                  if (direction < 0) api?.prev();
+                  else api?.next();
+                }}
+                onDateChange={(next) => calendarRef.current?.getApi().gotoDate(next)}
+              />
+            </div>
+            <SegmentedControl
+              value={currentView}
+              onValueChange={changeView}
+              ariaLabel={t("Calendar views")}
+              className="shrink-0"
+              items={VIEW_OPTIONS.map((view) => ({
+                value: view.value,
+                label: t(view.label),
+                content: t(view.label),
+              }))}
+            />
+          </header>
+
+          {hasResolved && events.length > 0 && visibleCount === 0 ? (
+            <p className="kleaf-calendar-note" role="status">
+              {t("No events match the current calendar selection.")}
+            </p>
+          ) : null}
+
+          <div
+            ref={calendarShellRef}
+            className={`kleaf-calendar-shell kleaf-calendar-view-${currentView}`}
+            style={layout.style}
+          >
+            <FullCalendar
+              ref={calendarRef}
+              plugins={[
+                dayGridPlugin,
+                timeGridPlugin,
+                listPlugin,
+                interactionPlugin,
+              ]}
+              initialView={currentView}
+              headerToolbar={false}
+              height="100%"
+              expandRows
+              nowIndicator
+              selectable
+              editable
+              eventStartEditable
+              eventDurationEditable
+              selectMirror
+              eventInteractive
+              firstDay={weekStartsOn()}
+              locale={formatLocale()}
+              scrollTime={scrollTime}
+              eventMinHeight={22}
+              eventShortHeight={30}
+              allDayText={t("All-day")}
+              noEventsText={t("Nothing scheduled.")}
+              moreLinkText={(count) => `+${formatNumber(count)}`}
+              events={fullCalendarEvents}
+              datesSet={handleDatesSet}
+              select={handleSelect}
+              eventClick={handleEventClick}
+              eventDrop={(arg) => void handleEventMoved(arg)}
+              eventResize={(arg) => void handleEventMoved(arg)}
+              eventDidMount={dressEvent}
+              eventDisplay="block"
+              displayEventTime
+              slotEventOverlap={false}
+              views={{
+                // A packed day keeps what fits and puts the rest behind its "+N" link.
+                dayGridMonth: { dayMaxEvents: true, dayHeaderContent: layout.dayHeaderContent, dayCellContent: layout.dayCellContent },
+                timeGridWeek: { dayMaxEvents: false, dayMaxEventRows: false, dayHeaderContent: layout.dayHeaderContent, slotLabelContent: layout.slotLabelContent },
+                timeGridDay: { dayMaxEvents: false, dayMaxEventRows: false, dayHeaderContent: layout.dayHeaderContent, slotLabelContent: layout.slotLabelContent },
+              }}
+            />
+          </div>
+        </section>
+      </ServicePageShell>
+
+      <CalendarEventDialog
+        open={eventDialogOpen}
+        event={editingEvent}
+        preset={dialogPreset}
+        calendars={calendars}
+        defaultCalendarId={activeCalendarIds[0] ?? "custom"}
+        onClose={() => {
+          setEventDialogOpen(false);
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+        onSaved={() => {
+          setEditingEvent(undefined);
+          setDialogPreset(undefined);
+        }}
+      />
+
+      <CalendarEventDetailDialog
+        event={selectedEvent}
+        calendars={calendars}
+        onClose={() => setSelectedEvent(null)}
+        onEdit={(event) => {
+          setSelectedEvent(null);
+          setEditingEvent(event);
+          setDialogPreset(undefined);
+          setEventDialogOpen(true);
+        }}
+        onDeleted={() => setSelectedEvent(null)}
+      />
+
+      <LocalCalendarsDialog
+        open={localCalendarsOpen}
+        calendars={calendars}
+        onClose={() => setLocalCalendarsOpen(false)}
+      />
+
+      <CalendarExportDialog
+        open={exportOpen}
+        calendars={calendars}
+        events={visibleEvents}
+        selectedCalendarIds={selectedCalendarSet}
+        onClose={() => setExportOpen(false)}
+      />
+    </>
+  );
+};
+
+export default CalendarPage;

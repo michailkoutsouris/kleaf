@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties, type RefObject } from "react";
 import {
   Dialog,
   DialogContent,
@@ -6,42 +6,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { SearchField } from "@/components/ui/search-field";
 import { VerticalScrollFades } from "@/components/ui/vertical-scroll-fades";
 import { EmptyState } from "@/components/ui/state";
 import { t } from "@/lib/i18n";
+import { useDisplayMemo } from "@/lib/formats";
 import { cn } from "@/lib/utils";
-import {
-  Search,
-  Home,
-  BuildingApartment,
-  CalendarGlyph,
-  CashRegister,
-  Car,
-  FileText,
-  Settings,
-  Users,
-  User,
-  Invoice,
-  TrendingUp,
-  Building2,
-  ShoppingCart,
-  Package,
-  Plus,
-  Tag,
-  MapPin,
-  Warehouse,
-} from "@/components/ui/phosphor-icons";
+import { MagnifyingGlassIcon, CarIcon, UserIcon, BuildingsIcon, PackageIcon, TagIcon } from "@/components/ui/phosphor-icons";
+import { modulePath, PALETTE_PAGES, QUICK_CREATE, quickCreate, recordPath, type QuickCreateId } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import type {
-  ConvexCustomerRow,
-  InventoryItem,
-  InventorySupplier,
-  StoreCatalogItem,
-} from "@/lib/storage";
-import type { VehicleRecord } from "@/lib/vehicles-storage";
+import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 
 interface CommandAction {
   id: string;
@@ -56,26 +34,13 @@ interface CommandAction {
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The top bar's search button: the palette opens on top of it. */
+  anchorRef: RefObject<HTMLElement | null>;
 }
-
-// Stable args object so the entity-search queries keep a stable TanStack key.
-const EMPTY_ARGS = {};
-// Cap results per entity section so the list stays scannable.
-const ENTITY_RESULT_LIMIT = 5;
 
 const optionId = (index: number) => `command-palette-option-${index}`;
 
-/** A key in the footer's hints: decoration beside its meaning, so hidden from assistive tech. */
-const Kbd = ({ children }: { children: React.ReactNode }) => (
-  <kbd
-    aria-hidden="true"
-    className="rounded border border-border px-1 py-px font-mono text-[0.625rem] font-medium leading-4"
-  >
-    {children}
-  </kbd>
-);
-
-const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
+const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) => {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -85,7 +50,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
   const [anchor, setAnchor] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
-    const field = document.querySelector<HTMLElement>("[data-command-center]");
+    const field = anchorRef.current;
     const bar = field?.offsetParent;
     // The button's resting box (offset*), not its rect: a press scales it, and the palette must
     // land on the button as it looks idle.
@@ -99,461 +64,108 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           }
         : null,
     );
-  }, [open]);
+  }, [open, anchorRef]);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const commandRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // ── Entity search (server data via the TanStack cache) ─────────────
-  // Only fetch while the palette is open and the user typed 2+ characters;
-  // these lists are usually already cached from page visits.
+  // The service matches the records, one read per search term.
   const trimmedSearch = search.trim();
-  const entitySearchEnabled =
-    open && trimmedSearch.length >= 2;
-
-  const { data: customerRows } = useRpcQuery<ConvexCustomerRow[]>(
-    api.customers.listCustomers,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: inventoryRows } = useRpcQuery<InventoryItem[]>(
-    api.inventory.listInventoryItems,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: supplierRows } = useRpcQuery<InventorySupplier[]>(
-    api.inventory.listInventorySuppliers,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: catalogRows } = useRpcQuery<StoreCatalogItem[]>(
-    api.catalog.listCatalogItems,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
-  );
-  const { data: vehicleRows } = useRpcQuery<VehicleRecord[]>(
-    api.vehicles.listVehicles,
-    EMPTY_ARGS,
-    { enabled: entitySearchEnabled },
+  const entitySearchEnabled = open && trimmedSearch.length >= 2;
+  const { data: found } = useRpcQuery(
+    api.pageData.searchRecords,
+    { query: trimmedSearch },
+    { enabled: entitySearchEnabled, placeholderData: keepPreviousData },
   );
 
   // Recent searches live in memory only: they can name customers, and browser
   // storage is unencrypted on disk and shared by every business file. Locking
   // or switching the file unmounts the app, which forgets them.
-  useEffect(() => {
-    try {
-      localStorage.removeItem("commandPaletteRecent"); // what earlier versions kept
-    } catch {
-      // Storage can be unavailable; then nothing was kept there either.
-    }
-  }, []);
-
   const saveRecentSearch = useCallback((searchTerm: string) => {
     if (!searchTerm.trim()) return;
     setRecentSearches((current) => [searchTerm, ...current.filter((s) => s !== searchTerm)].slice(0, 5));
   }, []);
 
-  // Define all available commands
-  const commands: CommandAction[] = useMemo(
+  // The pages (lib/modules.ts), then the records the palette starts.
+  const commands: CommandAction[] = useDisplayMemo(
     () => [
-      // Navigation - Only sidebar pages
-      {
-        id: "nav-dashboard",
-        title: t("Dashboard"),
-        description: t("View overview and statistics"),
-        icon: Home,
+      ...PALETTE_PAGES.map((page) => ({
+        id: `nav-${page.id}`,
+        title: t(page.label),
+        description: page.description && t(page.description),
+        icon: page.icon,
         category: t("Navigation"),
-        keywords: ["dashboard", "home", "overview", "stats"],
+        keywords: [...page.keywords],
         action: () => {
-          navigate("/dashboard");
+          navigate(page.to);
           onOpenChange(false);
         },
-      },
-      {
-        id: "nav-bills",
-        title: t("Expenses"),
-        description: t("Manage expenses and bills"),
-        icon: FileText,
-        category: t("Navigation"),
-        keywords: ["bills", "expenses", "costs"],
-        action: () => {
-          navigate("/operations/suppliers-orders?tab=bills");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-store-data",
-        title: t("Register Closure"),
-        description: t("Track sales and revenue"),
-        icon: TrendingUp,
-        category: t("Navigation"),
-        keywords: ["store", "sales", "revenue", "income", "core"],
-        action: () => {
-          navigate("/operations/register-closure");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-inventory",
-        title: t("Inventory"),
-        description: t("Manage inventory items"),
-        icon: Warehouse,
-        category: t("Navigation"),
-        keywords: ["inventory", "stock", "items", "products"],
-        action: () => {
-          navigate("/operations/inventory");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-locations",
-        title: t("Locations"),
-        description: t("Warehouses, stores and business sites"),
-        icon: MapPin,
-        category: t("Navigation"),
-        keywords: ["locations", "warehouse", "store", "site", "branch"],
-        action: () => {
-          navigate("/operations/locations");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-customers",
-        title: t("Customers"),
-        description: t("Manage customer information"),
-        icon: Users,
-        category: t("Navigation"),
-        keywords: ["customers", "clients", "contacts"],
-        action: () => {
-          navigate("/operations/customers");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-sales-service",
-        title: t("Sales"),
-        description: t("Track and analyze customer sales transactions"),
-        icon: ShoppingCart,
-        category: t("Navigation"),
-        keywords: ["sales", "operations", "revenue", "pos"],
-        action: () => {
-          navigate("/operations/sales");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-quotes",
-        title: t("Quotes"),
-        description: t("Prepare price offers and convert them into sales"),
-        icon: Invoice,
-        category: t("Navigation"),
-        keywords: ["quote", "quotes", "offer", "proposal", "προσφορά", "operations"],
-        action: () => {
-          navigate("/operations/quotes");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-crm",
-        title: t("CRM"),
-        description: t("Track sales leads through the pipeline"),
-        icon: Users,
-        category: t("Navigation"),
-        keywords: ["crm", "lead", "leads", "pipeline", "ευκαιρία", "operations"],
-        action: () => {
-          navigate("/operations/crm");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-invoicing",
-        title: t("Invoicing"),
-        description: t("Preview and download generated invoice documents"),
-        icon: Invoice,
-        category: t("Navigation"),
-        keywords: ["invoices", "invoice", "pdf", "billing", "operations"],
-        action: () => {
-          navigate("/operations/invoicing");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-suppliers-orders",
-        title: t("Suppliers & Orders"),
-        description: t("Manage suppliers and purchase orders"),
-        icon: Building2,
-        category: t("Navigation"),
-        keywords: ["suppliers", "vendors", "orders", "purchase"],
-        action: () => {
-          navigate("/operations/suppliers-orders");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-register-closure",
-        title: t("Register Closure"),
-        description: t("Daily register reconciliation"),
-        icon: CashRegister,
-        category: t("Navigation"),
-        keywords: ["register", "closure", "cash", "reconciliation", "daily"],
-        action: () => {
-          navigate("/operations/register-closure");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-accommodation",
-        title: t("Accommodation"),
-        description: t("Manage accommodation bookings"),
-        icon: BuildingApartment,
-        category: t("Navigation"),
-        keywords: ["accommodation", "bookings", "reservations", "hotel"],
-        action: () => {
-          navigate("/operations/accommodation");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-calendar",
-        title: t("Calendar"),
-        description: t("Plan and review operational dates across every module"),
-        icon: CalendarGlyph,
-        category: t("Navigation"),
-        keywords: ["calendar", "schedule", "events", "timeline", "operations"],
-        action: () => {
-          navigate("/operations/calendar");
-          onOpenChange(false);
-        },
-      },
-      {
-        id: "nav-appointments",
-        title: t("Appointments"),
-        description: t(
-          "Schedule service appointments and configure appointment sale prompts",
-        ),
-        icon: CalendarGlyph,
-        category: t("Navigation"),
-        keywords: [
-          "appointments",
-          "schedule",
-          "service",
-          "potential sales",
-          "operations",
-        ],
-        action: () => {
-          navigate("/operations/appointments");
-          onOpenChange(false);
-        },
-      },
-
-      // Quick Actions - Match button labels on pages
-      {
-        id: "action-add-sale",
-        title: t("Add Sale"),
-        description: t("Record a new sale"),
-        icon: Plus,
+      })),
+      ...(Object.keys(QUICK_CREATE) as QuickCreateId[]).map((id) => ({
+        id: `action-${id}`,
+        title: t(QUICK_CREATE[id].label),
+        description: t(QUICK_CREATE[id].description),
+        icon: QUICK_CREATE[id].icon,
         category: t("Quick Actions"),
-        keywords: ["add", "new", "sale", "income", "create"],
+        keywords: [...QUICK_CREATE[id].keywords],
         action: () => {
           onOpenChange(false);
-          navigate("/operations/register-closure");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-sale"));
-          }, 150);
+          const { to, state } = quickCreate(id);
+          navigate(to, { state });
         },
-      },
-      {
-        id: "action-add-bill",
-        title: t("Add Bill"),
-        description: t("Record a new expense"),
-        icon: Plus,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "bill", "expense", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders?tab=bills");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-bill"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-supplier",
-        title: t("Add Supplier"),
-        description: t("Add a new supplier"),
-        icon: Plus,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "supplier", "vendor", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-supplier"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-new-order",
-        title: t("New Order"),
-        description: t("Create a new purchase order"),
-        icon: Plus,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "purchase", "order", "po", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/suppliers-orders");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-purchase-order"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-item",
-        title: t("Add Item"),
-        description: t("Add a new inventory item"),
-        icon: Plus,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "inventory", "item", "stock", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/inventory");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-inventory-item"));
-          }, 150);
-        },
-      },
-      {
-        id: "action-add-booking",
-        title: t("Add Booking"),
-        description: t("Create a new booking"),
-        icon: Plus,
-        category: t("Quick Actions"),
-        keywords: ["add", "new", "booking", "reservation", "create"],
-        action: () => {
-          onOpenChange(false);
-          navigate("/operations/accommodation");
-          setTimeout(() => {
-            window.dispatchEvent(new CustomEvent("korvin:add-booking"));
-          }, 150);
-        },
-      },
+      })),
     ],
     [navigate, onOpenChange],
   );
 
-  // Entity search results, grouped per business record type. Already matched
-  // against the search term, so they bypass the navigation-command filter.
-  const entityCommands = useMemo<CommandAction[]>(() => {
-    if (!entitySearchEnabled) return [];
-
-    const query = trimmedSearch.toLowerCase();
-    const matches = (...fields: Array<string | null | undefined>) =>
-      fields.some((field) => (field ?? "").toLowerCase().includes(query));
-    const goTo = (path: string) => () => {
-      navigate(path);
-      onOpenChange(false);
-    };
-    const results: CommandAction[] = [];
-
-    (customerRows ?? [])
-      .filter((row) =>
-        matches(row.fullName, row.companyName, row.publicId, row.phone, row.email),
-      )
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-customer-${row.publicId}`,
-          title: row.fullName || row.companyName || row.publicId,
-          description:
-            [row.phone, row.email].filter(Boolean).join(" · ") || row.publicId,
-          icon: User,
-          category: t("Customers"),
-          keywords: [],
-          action: goTo(`/operations/customers/customer/${row.publicId}`),
-        });
-      });
-
-    (inventoryRows ?? [])
-      .filter((row) => matches(row.name, row.sku, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-inventory-${row.id}`,
-          title: row.name,
-          description: row.sku || row.id,
-          icon: Package,
-          category: t("Inventory Items"),
-          keywords: [],
-          action: goTo("/operations/inventory"),
-        });
-      });
-
-    (supplierRows ?? [])
-      .filter((row) => matches(row.name, row.taxId, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-supplier-${row.id}`,
-          title: row.name,
-          description: row.taxId || row.id,
-          icon: Building2,
-          category: t("Suppliers"),
-          keywords: [],
-          action: goTo(`/operations/suppliers-orders/supplier/${row.id}`),
-        });
-      });
-
-    (catalogRows ?? [])
-      .filter((row) => matches(row.customName, row.id))
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-catalog-${row.id}`,
-          title: row.customName,
-          description: row.categoryLabel || row.id,
-          icon: Tag,
-          category: t("Products & Services"),
-          keywords: [],
-          action: goTo("/operations/products-services"),
-        });
-      });
-
-    (vehicleRows ?? [])
-      .filter((row) =>
-        matches(
-          row.make,
-          row.model,
-          `${row.make} ${row.model}`,
-          row.licensePlate,
-          row.publicId,
+  // Record search results, grouped per kind of record. Already matched against
+  // the search term, so they bypass the navigation-command filter.
+  const entityCommands = useDisplayMemo<CommandAction[]>(() => {
+    if (!entitySearchEnabled || !found) return [];
+    const result = (id: string, title: string, description: string, icon: CommandAction["icon"], category: string, path: string): CommandAction => ({
+      id,
+      title,
+      description,
+      icon,
+      category,
+      keywords: [],
+      action: () => {
+        navigate(path);
+        onOpenChange(false);
+      },
+    });
+    return [
+      ...found.customers.map((row) =>
+        result(
+          `entity-customer-${row.id}`,
+          customerDisplayName(row) || row.id,
+          [customerOtherName(row), row.phone, row.email].filter(Boolean).join(" · ") || row.id,
+          UserIcon,
+          t("Customers"),
+          recordPath("customers", row.id),
         ),
-      )
-      .slice(0, ENTITY_RESULT_LIMIT)
-      .forEach((row) => {
-        results.push({
-          id: `entity-vehicle-${row.publicId}`,
-          title: [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
-          description: row.licensePlate || row.publicId,
-          icon: Car,
-          category: t("Vehicles"),
-          keywords: [],
-          action: goTo(`/operations/vehicles/vehicle/${row.publicId}`),
-        });
-      });
+      ),
+      ...found.inventoryItems.map((row) =>
+        result(`entity-inventory-${row.id}`, row.name, row.sku || row.id, PackageIcon, t("Inventory Items"), modulePath("inventory")),
+      ),
+      ...found.suppliers.map((row) =>
+        result(`entity-supplier-${row.id}`, row.name, row.taxId || row.id, BuildingsIcon, t("Suppliers"), recordPath("suppliers-orders", row.id)),
+      ),
+      ...found.catalogItems.map((row) =>
+        result(`entity-catalog-${row.id}`, row.customName, row.categoryLabel || row.id, TagIcon, t("Products & Services"), modulePath("products-services")),
+      ),
+      ...found.vehicles.map((row) =>
+        result(
+          `entity-vehicle-${row.publicId}`,
+          [row.make, row.model].filter(Boolean).join(" ") || row.publicId,
+          row.licensePlate || row.publicId,
+          CarIcon,
+          t("Vehicles"),
+          recordPath("vehicles", row.publicId),
+        ),
+      ),
+    ];
+  }, [entitySearchEnabled, found, navigate, onOpenChange]);
 
-    return results;
-  }, [
-    entitySearchEnabled,
-    trimmedSearch,
-    customerRows,
-    inventoryRows,
-    supplierRows,
-    catalogRows,
-    vehicleRows,
-    navigate,
-    onOpenChange,
-  ]);
-
-  // Filter commands based on search; entity results render below them.
   const filteredCommands = useMemo(() => {
     if (!search.trim()) return commands;
 
@@ -568,7 +180,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     return [...matchingCommands, ...entityCommands];
   }, [search, commands, entityCommands]);
 
-  // Group filtered commands by category
   const groupedCommands = useMemo(() => {
     const groups: Record<string, CommandAction[]> = {};
     filteredCommands.forEach((cmd) => {
@@ -580,7 +191,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     return groups;
   }, [filteredCommands]);
 
-  // Reset selected index when search changes
   useEffect(() => {
     setSelectedIndex(0);
   }, [search]);
@@ -617,7 +227,6 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, selectedIndex, filteredCommands, search, saveRecentSearch]);
 
-  // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
       setSearch("");
@@ -664,10 +273,10 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
               } as CSSProperties)
             : undefined
         }
+        size="2xl"
         className={cn(
-          "flex flex-col max-h-[min(30rem,calc(100dvh-1.5rem))] max-w-2xl gap-0 overflow-hidden p-0 sm:max-h-[min(30rem,calc(100dvh-2.5rem))]",
-          anchor &&
-            "kleaf-palette left-[var(--cc-left)] top-[var(--cc-top)] w-[var(--cc-width)] max-w-none translate-x-0 translate-y-0 rounded-lg sm:w-[var(--cc-width)] sm:max-h-[min(30rem,calc(100dvh-var(--cc-top)-1rem))]",
+          "flex flex-col gap-0 overflow-hidden p-0 max-h-[min(30rem,calc(100dvh-2.5rem))]",
+          anchor && "kleaf-palette",
         )}
         onEscapeKeyDown={(event) => {
           if (!search.trim()) {
@@ -680,7 +289,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
       >
         <DialogTitle className="sr-only">{t("Command Palette")}</DialogTitle>
         <DialogDescription className="sr-only">
-          {t("Search for actions, pages, and more")}
+          {t("Search for actions, pages, and more…")}
         </DialogDescription>
         <div className={anchor ? "shrink-0 h-[calc(var(--cc-height)-1px)] border-b border-border bg-fill-sunken" : "border-b border-border p-3"}>
           <SearchField
@@ -690,10 +299,8 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={handleSearchKeyDown}
             onClear={handleClearSearch}
-            placeholder={t("Search for actions, pages, and more...")}
-            clearLabel={t("Clear search")}
-            showShortcutHint={false}
-            enableGlobalShortcut={false}
+            placeholder={t("Search for actions, pages, and more…")}
+            shortcut={false}
             aria-controls="command-palette-results"
             aria-activedescendant={hasResults ? optionId(selectedIndex) : undefined}
             autoFocus
@@ -704,7 +311,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
           <div className="p-2">
             {!search && recentSearches.length > 0 && (
               <div className="mb-2">
-                <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+                <div className="kleaf-group-label px-2 py-1.5">
                   {t("Recent Searches")}
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-2 pb-1">
@@ -726,7 +333,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             {!hasResults ? (
               <EmptyState
                 density="compact"
-                icon={<Search />}
+                icon={<MagnifyingGlassIcon />}
                 title={t("No results found")}
                 description={t("Try a different search term")}
               />
@@ -745,7 +352,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
                   >
                     <div
                       aria-hidden="true"
-                      className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+                      className="kleaf-group-label px-2 py-1.5"
                     >
                       {category}
                     </div>
@@ -807,7 +414,7 @@ const CommandPalette = ({ open, onOpenChange }: CommandPaletteProps) => {
             </span>
           </div>
           <span role="status" className="tabular-nums">
-            {filteredCommands.length} {t("results")}
+            {filteredCommands.length === 1 ? t("1 result") : t("{{count}} results", { count: filteredCommands.length })}
           </span>
         </div>
       </DialogContent>

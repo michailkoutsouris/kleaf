@@ -1,6 +1,6 @@
 // The synthetic sample business file (issue #68): `bun run sample` makes it,
 // and the desktop app opens and unlocks it like any other business file, with
-// the dashboard and the module pages showing its records. With KORVIN_APP set
+// the dashboard and the module pages showing its records. With KLEAF_APP set
 // this runs on the packaged test build.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
@@ -11,7 +11,7 @@ import { goTo, launch, rpc, unlock, workspace } from "./app";
 
 // The sample-only passphrase documented in CONTRIBUTING.md.
 const SAMPLE_PASSPHRASE = "sample business only";
-const WORKER = fileURLToPath(new URL("../../worker", import.meta.url));
+const SERVICE = fileURLToPath(new URL("../../service", import.meta.url));
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -27,14 +27,14 @@ test.afterEach(async () => {
 });
 
 test("the sample business file opens and unlocks, and the dashboard and module pages show its records", async () => {
-  const file = join(space.dir, "Sample.korvin");
-  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: WORKER, encoding: "utf8", timeout: 120_000 });
+  const file = join(space.dir, "Sample.kleaf");
+  const made = spawnSync("bun", ["run", "sample", file, "--seed", "1"], { cwd: SERVICE, encoding: "utf8", timeout: 120_000 });
   expect(made.status, made.stderr).toBe(0);
   expect(made.stdout).toContain(`Passphrase:   ${SAMPLE_PASSPHRASE}`);
 
   ({ app, page } = await launch(space.userData, {}, [file]));
   await unlock(page, SAMPLE_PASSPHRASE);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect(page.getByRole("heading", { name: /^Needs attention/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Φίλτρο λαδιού/ }).first()).toBeVisible(); // low stock
 

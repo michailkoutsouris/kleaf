@@ -1,5 +1,5 @@
 // Seam 3: business files across versions and crashes (#65, spec stories 19,
-// 141 and 142). With KORVIN_APP set these drive the installed test build; CI
+// 141 and 142). With KLEAF_APP set these drive the installed test build; CI
 // runs them with all outbound traffic blocked and monitored.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
@@ -24,6 +24,7 @@ import {
   unlock,
   workspace,
 } from "./app";
+import { harnessEnv } from "../env";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -68,7 +69,7 @@ const IMPORTED = 5_000;
 test("after a forced exit during writes, a copy of representative data reopens intact: no committed change lost, no partial transaction", async () => {
   test.setTimeout(300_000);
   ({ app, page } = await launch(space.userData));
-  const original = join(space.dir, "Representative.korvin");
+  const original = join(space.dir, "Representative.kleaf");
   await createBusinessFile(app, page, original);
   // Representative data: imported customers, one with an attachment, all in History.
   const rows = Array.from({ length: 300 }, (_, i) => [`Representative ${i}`, i % 7 ? "GR" : "CY"]);
@@ -79,7 +80,7 @@ test("after a forced exit during writes, a copy of representative data reopens i
   await app.close();
 
   // The crash runs on a copy, opened in a fresh profile.
-  const copy = join(space.dir, "Crash copy.korvin");
+  const copy = join(space.dir, "Crash copy.kleaf");
   await cp(original, copy, { recursive: true });
   const userData = join(space.dir, "crash user data");
   ({ app, page } = await launch(userData));
@@ -151,10 +152,10 @@ test("after a forced exit during writes, a copy of representative data reopens i
   });
 });
 
-test("a business file from a newer version and a damaged one are explained, and left byte-identical", async () => {
+test("a business file from a newer version, one from before the baseline and a damaged one are explained, and left byte-identical", async () => {
   test.setTimeout(240_000);
   ({ app, page } = await launch(space.userData));
-  const path = join(space.dir, "Explained.korvin");
+  const path = join(space.dir, "Explained.kleaf");
   await createBusinessFile(app, page, path);
   await goTo(page, "/operations/customers");
   await addCustomer(page, "Explained Customer");
@@ -174,9 +175,24 @@ test("a business file from a newer version and a damaged one are explained, and 
   await app.close();
   expect(await fingerprint(path)).toEqual(before);
 
-  // Damaged: the last page of the database, which holds records, is overwritten.
+  // From before the baseline: its first migration is not this build's baseline.
   db = openBusinessDatabase(database, key);
   db.prepare(`DELETE FROM __drizzle_migrations WHERE "hash" = 'a newer migration'`).run();
+  // Drizzle's record has no integer key, so rows are found by rowid.
+  const baseline = db.prepare(`SELECT rowid, "hash" FROM __drizzle_migrations ORDER BY rowid LIMIT 1`).all()[0] as { rowid: number; hash: string };
+  db.prepare(`UPDATE __drizzle_migrations SET "hash" = 'an older first migration' WHERE rowid = ?`).run(baseline.rowid);
+  db.close();
+  before = await fingerprint(path);
+  ({ app, page } = await launch(space.userData));
+  await unlock(page);
+  await expect(page.getByRole("heading", { name: "This business file is from an older kleaf" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Open it with the version that made it.");
+  await app.close();
+  expect(await fingerprint(path)).toEqual(before);
+
+  // Damaged: the last page of the database, which holds records, is overwritten.
+  db = openBusinessDatabase(database, key);
+  db.prepare(`UPDATE __drizzle_migrations SET "hash" = ? WHERE rowid = ?`).run(baseline.hash, baseline.rowid);
   db.close();
   const bytes = await readFile(database);
   bytes.fill(0x5a, bytes.length - 2048, bytes.length - 1984);
@@ -193,14 +209,14 @@ test("a business file from a newer version and a damaged one are explained, and 
 });
 
 // Installing over an older version runs in two phases around the install
-// (desktop.yml): KORVIN_UPGRADE_PHASE=older with the older build, then =newer
-// with this one, sharing KORVIN_UPGRADE_DIR (the person's documents and the
-// app's user data). Locally, KORVIN_MAIN can point the older phase at another
+// (desktop.yml): KLEAF_UPGRADE_PHASE=older with the older build, then =newer
+// with this one, sharing KLEAF_UPGRADE_DIR (the person's documents and the
+// app's user data). Locally, KLEAF_MAIN can point the older phase at another
 // checkout's unpackaged build.
 test("installing over an older version keeps its business file: it unlocks with its records and attachment", async () => {
-  const dir = process.env.KORVIN_UPGRADE_DIR;
-  const phase = process.env.KORVIN_UPGRADE_PHASE;
-  test.skip(!dir || !phase, "set KORVIN_UPGRADE_DIR and KORVIN_UPGRADE_PHASE (older, then newer)");
+  const dir = harnessEnv("upgradeDir");
+  const phase = harnessEnv("upgradePhase");
+  test.skip(!dir || !phase, "set KLEAF_UPGRADE_DIR and KLEAF_UPGRADE_PHASE (older, then newer)");
   test.setTimeout(180_000);
   const userData = join(dir!, "user data");
   const expectedFile = join(dir!, "expected.json");
@@ -208,7 +224,7 @@ test("installing over an older version keeps its business file: it unlocks with 
 
   if (phase === "older") {
     await mkdir(dir!, { recursive: true });
-    await createBusinessFile(app, page, join(dir!, "Installed over.korvin"));
+    await createBusinessFile(app, page, join(dir!, "Installed over.kleaf"));
     await goTo(page, "/operations/customers");
     await addCustomer(page, "Installed Over Customer");
     const id = await customerId(page, "Installed Over Customer");

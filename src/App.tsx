@@ -1,349 +1,162 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipLayer } from "@/components/ui/tooltip-layer";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { IconContext } from "@/components/ui/phosphor-icons";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
-import { lazy, Suspense } from "react";
-import { PageSkeleton } from "@/components/ui/skeleton";
+import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
-  Outlet,
-  useLocation,
-  useParams,
 } from "react-router-dom";
-import { RouteInteractionGuard } from "@/components/RouteInteractionGuard";
 import Layout from "@/components/Layout";
+import { DASHBOARD_PATH, MODULES, recordRoute, type ModuleId, type RecordModuleId } from "@/lib/modules";
 import { useFormatLocale } from "@/lib/formats";
-import { useBusinessCountrySync } from "@/hooks/use-business-country-sync";
-import { useBusinessTimeZoneSync } from "@/hooks/use-business-time-zone-sync";
 import { useLanguage } from "@/lib/i18n";
+import { BusinessProvider } from "@/context/BusinessContext";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import {
-  UserPreferencesSyncProvider,
-  useUserPreferencesSync,
-} from "@/context/UserPreferencesSyncContext";
-import { UniversalLoaderProvider } from "@/context/UniversalLoaderContext";
-import { KeyboardMacroProvider } from "@/context/KeyboardMacroContext";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { RpcConflictDialog } from "@/components/RpcConflictDialog";
 import { BusinessFileGate } from "@/components/desktop/BusinessFileGate";
 import { UpdateReadyNotice } from "@/components/desktop/UpdateReadyNotice";
-import { desktop } from "@/lib/desktop";
 // Pages are lazy route-level chunks: the initial bundle carries only the shell
 // (providers, layout, guards); each page loads on first navigation and is
 // cached by the browser afterwards.
-const Dashboard = lazy(() => import("./pages/Dashboard"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const OrganizationSettings = lazy(
-  () => import("./pages/settings/OrganizationSettings"),
+const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const NotFound = lazy(() => import("@/components/NotFound"));
+const SettingsPage = lazy(
+  () => import("@/features/settings/SettingsPage"),
 );
-const AccommodationService = lazy(
-  () => import("./pages/services/AccommodationService"),
+const AccommodationPage = lazy(
+  () => import("@/features/accommodation/AccommodationPage"),
 );
-const InventoryService = lazy(
-  () => import("./pages/services/InventoryService"),
+const InventoryPage = lazy(
+  () => import("@/features/inventory/InventoryPage"),
 );
-const CustomerService = lazy(() => import("./pages/services/CustomerService"));
+const CustomersPage = lazy(() => import("@/features/customers/CustomersPage"));
 const CustomerDetailPage = lazy(
-  () => import("./pages/services/CustomerDetailPage"),
+  () => import("@/features/customers/CustomerDetailPage"),
 );
-const ReportsService = lazy(() => import("./pages/services/ReportsService"));
-const ReportBuilderService = lazy(
-  () => import("./pages/services/ReportBuilderService"),
+const SalesPage = lazy(() => import("@/features/sales/SalesPage"));
+const ReportsPage = lazy(
+  () => import("@/features/reports/ReportsPage"),
 );
-const LocationsService = lazy(
-  () => import("./pages/services/LocationsService"),
+const LocationsPage = lazy(
+  () => import("@/features/locations/LocationsPage"),
 );
-const SuppliersAndOrdersService = lazy(
-  () => import("./pages/services/SuppliersAndOrdersService"),
+const SuppliersOrdersPage = lazy(
+  () => import("@/features/suppliers-orders/SuppliersOrdersPage"),
 );
 const SupplierDetailPage = lazy(
-  () => import("./pages/services/SupplierDetailPage"),
+  () => import("@/features/suppliers-orders/SupplierDetailPage"),
 );
-const RegisterClosureService = lazy(
-  () => import("./pages/services/RegisterClosureService"),
+const RegisterClosurePage = lazy(
+  () => import("@/features/register-closure/RegisterClosurePage"),
 );
-const PersonnelService = lazy(
-  () => import("./pages/services/PersonnelService"),
+const PersonnelPage = lazy(
+  () => import("@/features/personnel/PersonnelPage"),
 );
-const VehiclesService = lazy(() => import("./pages/services/VehiclesService"));
+const VehiclesPage = lazy(() => import("@/features/vehicles/VehiclesPage"));
 const VehicleDetailPage = lazy(
-  () => import("./pages/services/VehicleDetailPage"),
+  () => import("@/features/vehicles/VehicleDetailPage"),
 );
-const AppointmentsService = lazy(
-  () => import("./pages/services/AppointmentsService"),
+const AppointmentsPage = lazy(
+  () => import("@/features/appointments/AppointmentsPage"),
 );
-const QuotesService = lazy(
-  () => import("./pages/services/QuotesService"),
+const QuotesPage = lazy(
+  () => import("@/features/quotes/QuotesPage"),
 );
-const CrmService = lazy(() => import("./pages/services/CrmService"));
-const InvoicingService = lazy(
-  () => import("./pages/services/InvoicingService"),
+const CrmPage = lazy(() => import("@/features/crm/CrmPage"));
+const InvoicingPage = lazy(
+  () => import("@/features/invoicing/InvoicingPage"),
 );
-const CalendarService = lazy(() => import("./pages/services/CalendarService"));
-const HistoryService = lazy(() => import("./pages/services/HistoryService"));
-const ProductsServices = lazy(() => import("./pages/ProductsServices"));
+const CalendarPage = lazy(() => import("@/features/calendar/CalendarPage"));
+const HistoryPage = lazy(() => import("@/features/history/HistoryPage"));
+const ProductsServicesPage = lazy(() => import("@/features/products-services/ProductsServicesPage"));
 
-/** While a page's chunk loads, its place holds the shape of a page (the shell stays mounted). */
-const RouteChunkFallback = () => <PageSkeleton />;
-
-/**
- * Layout-level route. Renders the persistent `<Layout>` shell once
- * for every nested route below, so the sidebar, navbar, command palette and
- * notification center stay mounted across navigations. Pages render into
- * `<Outlet />` inside Layout's `<main>`.
- *
- * This is what eliminates the previous per-page `<Layout>` unmount/re-mount
- * cycle on every route change (and the sidebar lag that came with it).
- */
-const AppLayoutRoute = () => {
-  return (
-    <AppErrorBoundary>
-      <Layout>
-        {/* Inner boundary: a lazy page chunk suspends here, keeping the
-            sidebar/navbar shell mounted instead of bubbling to the outer
-            route-level Suspense. */}
-        <Suspense fallback={<RouteChunkFallback />}>
-          <Outlet />
-        </Suspense>
-      </Layout>
-    </AppErrorBoundary>
-  );
+// Every module's page, and the record pages; the addresses come from the registry (lib/modules.ts).
+const PAGES: Record<ModuleId, LazyExoticComponent<ComponentType>> = {
+  dashboard: DashboardPage,
+  sales: SalesPage,
+  invoicing: InvoicingPage,
+  quotes: QuotesPage,
+  customers: CustomersPage,
+  crm: CrmPage,
+  "register-closure": RegisterClosurePage,
+  "products-services": ProductsServicesPage,
+  inventory: InventoryPage,
+  "suppliers-orders": SuppliersOrdersPage,
+  calendar: CalendarPage,
+  appointments: AppointmentsPage,
+  vehicles: VehiclesPage,
+  accommodation: AccommodationPage,
+  reports: ReportsPage,
+  history: HistoryPage,
+  personnel: PersonnelPage,
+  locations: LocationsPage,
+  settings: SettingsPage,
 };
-
-const LegacyPathRedirect = ({ to }: { to: string }) => {
-  const location = useLocation();
-
-  return <Navigate to={`${to}${location.search}${location.hash}`} replace />;
-};
-
-const LegacyCustomerDetailRedirect = () => {
-  const { customerId } = useParams();
-  const location = useLocation();
-  const normalizedCustomerId = (customerId ?? "").replace(/^customer-/, "");
-
-  return (
-    <Navigate
-      to={`/operations/customers/customer/${normalizedCustomerId}${location.search}${location.hash}`}
-      replace
-    />
-  );
+const RECORD_PAGES: Partial<Record<RecordModuleId, LazyExoticComponent<ComponentType>>> = {
+  customers: CustomerDetailPage,
+  "suppliers-orders": SupplierDetailPage,
+  vehicles: VehicleDetailPage,
 };
 
 const AppRoutes = () => {
   return (
-    <Suspense fallback={<RouteChunkFallback />}>
-      <Routes>
-      {/* App root redirects to dashboard */}
-      <Route index element={<Navigate to="/dashboard" replace />} />
+    <Routes>
+      <Route index element={<Navigate to={DASHBOARD_PATH} replace />} />
 
       {/* App pages share one persistent <Layout> shell. The sidebar, navbar
           and command palette mount once and stay mounted across navigations;
           pages render into the inner `<Outlet />`. */}
-      <Route element={<AppLayoutRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route
-          path="/settings/organization"
-          element={<OrganizationSettings />}
-        />
-        <Route
-          path="/operations/products-services"
-          element={<ProductsServices />}
-        />
-        <Route
-          path="/operations/accommodation"
-          element={<AccommodationService />}
-        />
-        <Route path="/operations/inventory" element={<InventoryService />} />
-        <Route path="/operations/customers" element={<CustomerService />} />
-        <Route
-          path="/operations/customers/customer/:customerId"
-          element={<CustomerDetailPage />}
-        />
-        <Route path="/operations/personnel" element={<PersonnelService />} />
-        <Route path="/operations/reports" element={<ReportBuilderService />} />
-        <Route path="/operations/locations" element={<LocationsService />} />
-        <Route path="/operations/sales" element={<ReportsService />} />
-        <Route path="/operations/quotes" element={<QuotesService />} />
-        <Route path="/operations/crm" element={<CrmService />} />
-        <Route path="/operations/invoicing" element={<InvoicingService />} />
-        <Route
-          path="/operations/suppliers-orders"
-          element={<SuppliersAndOrdersService />}
-        />
-        <Route
-          path="/operations/suppliers-orders/supplier/:supplierId"
-          element={<SupplierDetailPage />}
-        />
-        <Route
-          path="/operations/register-closure"
-          element={<RegisterClosureService />}
-        />
-        <Route path="/operations/vehicles" element={<VehiclesService />} />
-        <Route
-          path="/operations/vehicles/vehicle/:vehicleId"
-          element={<VehicleDetailPage />}
-        />
-        <Route
-          path="/operations/appointments"
-          element={<AppointmentsService />}
-        />
-        <Route path="/operations/calendar" element={<CalendarService />} />
-        <Route path="/operations/history" element={<HistoryService />} />
+      <Route element={<Layout />}>
+        {(Object.keys(PAGES) as ModuleId[]).map((id) => {
+          const Page = PAGES[id];
+          return <Route key={id} path={MODULES[id].path} element={<Page />} />;
+        })}
+        {(Object.keys(RECORD_PAGES) as RecordModuleId[]).map((id) => {
+          const Page = RECORD_PAGES[id]!;
+          return <Route key={id} path={recordRoute(id)} element={<Page />} />;
+        })}
         {/* An address with no page says so inside the shell: the sidebar is the way out. */}
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      {/* Redirect-only routes — no element to render under <Layout>, so they
-          stay at the top level and resolve to a `<Navigate />` immediately. */}
-      {/* The Operations card page is gone: the sidebar lists every module. */}
-      <Route path="/operations" element={<Navigate to="/dashboard" replace />} />
-      {/* /core retired 2026-07: its tabs live in their canonical pages
-          (Suppliers & Orders — incl. the Expenses tab — and Register Closure). */}
-      <Route
-        path="/core"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/products-services"
-        element={<LegacyPathRedirect to="/operations/products-services" />}
-      />
-      <Route
-        path="/settings/webui"
-        element={<Navigate to="/settings/organization" replace />}
-      />
-      <Route
-        path="/operations/customers/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/operations/procurement"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/operations/suppliers"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/operations/purchase-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-
-      {/* Legacy services routes */}
-      <Route path="/services" element={<Navigate to="/dashboard" replace />} />
-      <Route
-        path="/services/products-services"
-        element={<LegacyPathRedirect to="/operations/products-services" />}
-      />
-      <Route
-        path="/services/accommodation"
-        element={<LegacyPathRedirect to="/operations/accommodation" />}
-      />
-      <Route
-        path="/services/inventory"
-        element={<LegacyPathRedirect to="/operations/inventory" />}
-      />
-      <Route
-        path="/services/customers"
-        element={<LegacyPathRedirect to="/operations/customers" />}
-      />
-      <Route
-        path="/services/customers/customer/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/services/customers/:customerId"
-        element={<LegacyCustomerDetailRedirect />}
-      />
-      <Route
-        path="/services/personnel"
-        element={<LegacyPathRedirect to="/operations/personnel" />}
-      />
-      <Route
-        path="/services/reports"
-        element={<LegacyPathRedirect to="/operations/sales" />}
-      />
-      <Route
-        path="/services/sales"
-        element={<LegacyPathRedirect to="/operations/sales" />}
-      />
-      <Route
-        path="/services/invoicing"
-        element={<LegacyPathRedirect to="/operations/invoicing" />}
-      />
-      <Route
-        path="/services/procurement"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/suppliers-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/suppliers"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/purchase-orders"
-        element={<LegacyPathRedirect to="/operations/suppliers-orders" />}
-      />
-      <Route
-        path="/services/calendar"
-        element={<LegacyPathRedirect to="/operations/calendar" />}
-      />
-      <Route
-        path="/services/appointments"
-        element={<LegacyPathRedirect to="/operations/appointments" />}
-      />
-      </Routes>
-    </Suspense>
+    </Routes>
   );
 };
 
 const PreferenceAwareAppShell = () => {
-  useUserPreferencesSync();
   useLanguage(); // re-render the app tree on language change so `t()` updates live
   useFormatLocale(); // and on a format change, so every date and number re-formats
-  useBusinessTimeZoneSync(); // and on a business time zone change, so every "today" is that zone's
-  useBusinessCountrySync();
 
   return (
-    <KeyboardMacroProvider>
+    <BusinessProvider>
       <RpcConflictDialog />
       <AppErrorBoundary>
         <PageActionsProvider>
-          <RouteInteractionGuard />
           <AppRoutes />
         </PageActionsProvider>
       </AppErrorBoundary>
-    </KeyboardMacroProvider>
+    </BusinessProvider>
   );
 };
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <IconContext.Provider value={{ weight: "bold" }}>
-      <TooltipProvider>
-        <TooltipLayer />
-        <UserPreferencesSyncProvider>
-          <BusinessFileGate>
-            {desktop ? <UpdateReadyNotice api={desktop} /> : null}
-            <BrowserRouter
-              future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-            >
-              {/* Inside the gate and the router: toast actions navigate, and locking clears them. */}
-              <Toaster />
-              <UniversalLoaderProvider>
-                <PreferenceAwareAppShell />
-              </UniversalLoaderProvider>
-            </BrowserRouter>
-          </BusinessFileGate>
-        </UserPreferencesSyncProvider>
-      </TooltipProvider>
+      <TooltipLayer />
+      {/* The router is above the gate, so the gate's screens and controls navigate with it. */}
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <BusinessFileGate>
+          <UpdateReadyNotice />
+          {/* Inside the gate: locking clears the toasts. */}
+          <Toaster />
+          <PreferenceAwareAppShell />
+        </BusinessFileGate>
+      </BrowserRouter>
     </IconContext.Provider>
   </QueryClientProvider>
 );

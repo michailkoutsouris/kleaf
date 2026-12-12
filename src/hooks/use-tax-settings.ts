@@ -1,7 +1,6 @@
 import { t, useLanguage } from "@/lib/i18n";
-import { api } from "@/lib/rpc-api";
-import { useRpcQuery } from "@/lib/rpc-hooks";
 import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSettings, type Wording } from "@/shared/tax-engine";
+import { useSettings } from "@/context/BusinessContext";
 
 /**
  * The business file's tax codes, tax groups and default group (from
@@ -10,7 +9,7 @@ import { computeLineTaxes, lineTaxGroupId, pickWording, roundMoney, type TaxSett
  */
 export function useTaxSettings() {
   const language = useLanguage();
-  const { data } = useRpcQuery<TaxSettings & { pricesIncludeTax?: boolean | null }>(api.settings.getSettings, {});
+  const { data } = useSettings();
   const settings: TaxSettings = {
     taxCodes: data?.taxCodes ?? [],
     taxGroups: data?.taxGroups ?? [],
@@ -19,8 +18,8 @@ export function useTaxSettings() {
   const wording = (text: Wording | null | undefined) => pickWording(text, language);
   return {
     settings,
-    // A business file from before setup asked keeps them tax-included, as the local service does.
-    pricesIncludeTax: data?.pricesIncludeTax !== false,
+    // As the business country's preset seeded it (false only until the settings load).
+    pricesIncludeTax: data?.pricesIncludeTax === true,
     loaded: data !== undefined,
     language,
     wording,

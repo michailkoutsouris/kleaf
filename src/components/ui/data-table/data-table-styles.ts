@@ -8,4 +8,7 @@ const DATA_TABLE_GRID_CLASS = [
   "[&_tbody_tr:last-child_td]:border-b-0",
 ].join(" ");
 
-export { DATA_TABLE_GRID_CLASS, DATA_TABLE_HEAD_CELL_CLASS };
+/** The one width long text is cut at (column meta `truncate`, or a cell that builds its own tooltip). */
+const DATA_TABLE_TRUNCATE_CLASS = "max-w-[18rem] truncate";
+
+export { DATA_TABLE_GRID_CLASS, DATA_TABLE_HEAD_CELL_CLASS, DATA_TABLE_TRUNCATE_CLASS };

@@ -4,7 +4,9 @@
 // where midnight falls, formats.ts), so a sale at 00:30 counts for the day the
 // business is in, not the computer's.
 
-import { businessDate, businessToday } from "@/lib/formats";
+import { businessDate, businessToday, weekStartsOn } from "@/lib/formats";
+import { addDays, calendarWeek, daysBetween } from "@/shared/business-dates";
+import { dueThisWeek } from "@/shared/schedule";
 
 /** The periods a tile's switch cycles through, in order. "all" is for a figure that has always been all-time. */
 export type MetricPeriod = "all" | "today" | "7d" | "30d";
@@ -16,48 +18,42 @@ export const METRIC_PERIODS: readonly MetricPeriod[] = ["all", "today", "7d", "3
 
 export const DAY_PERIODS: readonly DayPeriod[] = ["today", "7d", "30d"];
 
-export const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
+const PERIOD_DAYS: Record<DayPeriod, number> = { today: 1, "7d": 7, "30d": 30 };
 
 /** How many days a series holds: the longest period and the one before it. */
-export const SERIES_DAYS = 60;
-
-const DAY_MS = 86_400_000;
+const SERIES_DAYS = 60;
 
 /** The last `days` business dates ("YYYY-MM-DD"), oldest first, ending on `today`. */
-export function lastDayKeys(days: number, today = businessToday()): string[] {
+export function lastDayKeys(days: number, today: string): string[] {
   return Array.from({ length: days }, (_, index) => addDays(today, index - (days - 1)));
 }
 
 type DateLike = string | number | Date | null | undefined;
 
-/** The business date `days` after (or before, negative) a "YYYY-MM-DD" key. */
-export function addDays(key: string, days: number): string {
-  // Arithmetic on the key itself (read as UTC, where no day is 23 or 25 hours), not on a moment.
-  const day = new Date(Date.parse(`${key}T00:00:00Z`) + days * DAY_MS);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${day.getUTCFullYear()}-${pad(day.getUTCMonth() + 1)}-${pad(day.getUTCDate())}`;
-}
+/**
+ * Which days a series covers: `days` business days in `timeZone` ending on
+ * `end` (today by default), each row adding `value(row)` (1, a count, by default).
+ */
+export type SeriesWindow<T> = { timeZone: string; value?: (row: T) => number; days?: number; end?: string };
 
 /**
  * One total per business day over the last `days` days, oldest first: each
- * row adds `valueOf(row)` (1 by default, a count) to the day `dateOf(row)`
+ * row adds `value(row)` (1 by default, a count) to the day `dateOf(row)`
  * falls on. Rows without a date, outside the window or with a value that is
  * not a number add nothing.
  */
 export function dailySeries<T>(
   rows: readonly T[],
   dateOf: (row: T) => DateLike,
-  valueOf: (row: T) => number = () => 1,
-  days = SERIES_DAYS,
-  today = businessToday(),
+  { timeZone, value: valueOf = () => 1, days = SERIES_DAYS, end = businessToday(timeZone) }: SeriesWindow<T>,
 ): number[] {
-  const keys = lastDayKeys(days, today);
+  const keys = lastDayKeys(days, end);
   const position = new Map(keys.map((key, index) => [key, index]));
   const series = new Array<number>(days).fill(0);
   for (const row of rows) {
     const date = dateOf(row);
     if (date === null || date === undefined || date === "") continue;
-    const index = position.get(businessDate(date));
+    const index = position.get(businessDate(date, timeZone));
     if (index === undefined) continue;
     const value = valueOf(row);
     if (Number.isFinite(value)) series[index] += value;
@@ -84,30 +80,28 @@ export function periodFigures(series: readonly number[], period: DayPeriod) {
 
 /**
  * A running level per business day over the last `days` days, oldest first:
- * how many rows (or how much of `valueOf`) had started by the end of each day.
+ * how many rows (or how much of `value`) had started by the end of each day.
  * Rows dated before the window count from its first day; undated rows never.
  */
 export function cumulativeSeries<T>(
   rows: readonly T[],
   dateOf: (row: T) => DateLike,
-  valueOf: (row: T) => number = () => 1,
-  days = 30,
-  today = businessToday(),
+  { timeZone, value: valueOf = () => 1, days = 30, end = businessToday(timeZone) }: SeriesWindow<T>,
 ): number[] {
-  const first = lastDayKeys(days, today)[0];
+  const first = lastDayKeys(days, end)[0];
   let level = 0;
   for (const row of rows) {
     const date = dateOf(row);
     if (date === null || date === undefined || date === "") continue;
-    const key = businessDate(date);
+    const key = businessDate(date, timeZone);
     const value = valueOf(row);
     if (key !== "" && key < first && Number.isFinite(value)) level += value;
   }
-  return dailySeries(rows, dateOf, valueOf, days, today).map((value) => (level += value));
+  return dailySeries(rows, dateOf, { timeZone, value: valueOf, days, end }).map((value) => (level += value));
 }
 
 /** The days of the current month so far, as a slice of a daily series ending today. */
-export function monthToDate(series: readonly number[], today = businessToday()): number[] {
+export function monthToDate(series: readonly number[], today: string): number[] {
   return series.slice(-Number(today.slice(8, 10)));
 }
 
@@ -115,14 +109,13 @@ export function monthToDate(series: readonly number[], today = businessToday()):
 export function monthlySeries<T>(
   rows: readonly T[],
   dateOf: (row: T) => DateLike,
-  valueOf: (row: T) => number = () => 1,
-  today = businessToday(),
+  { timeZone, value: valueOf = () => 1, end = businessToday(timeZone) }: Omit<SeriesWindow<T>, "days">,
 ): number[] {
   const totals = new Map<string, number>();
   for (const row of rows) {
     const date = dateOf(row);
     if (date === null || date === undefined || date === "") continue;
-    const month = businessDate(date).slice(0, 7);
+    const month = businessDate(date, timeZone).slice(0, 7);
     const value = valueOf(row);
     if (month && Number.isFinite(value)) totals.set(month, (totals.get(month) ?? 0) + value);
   }
@@ -130,12 +123,30 @@ export function monthlySeries<T>(
   if (!first) return [];
   const series: number[] = [];
   let [year, month] = first.split("-").map(Number);
-  const end = today.slice(0, 7);
-  for (let key = first; key <= end; ) {
+  const last = end.slice(0, 7);
+  for (let key = first; key <= last; ) {
     series.push(totals.get(key) ?? 0);
     month += 1;
     if (month > 12) [year, month] = [year + 1, 1];
     key = `${year}-${String(month).padStart(2, "0")}`;
   }
   return series;
+}
+
+/**
+ * The bars of a 'This week' tile: one per day of the calendar week holding
+ * today (from the window's first weekday), counting the appointments the
+ * service counts for the tile (dueThisWeek), and today's index.
+ */
+export function thisWeekBars(
+  appointments: readonly { scheduledStart?: string | null; status?: string | null }[],
+  timeZone: string,
+): { values: number[]; current: number } {
+  const today = businessToday(timeZone);
+  const { start } = calendarWeek(today, weekStartsOn());
+  const due = dueThisWeek(appointments, today, weekStartsOn());
+  return {
+    values: dailySeries(due, (appointment) => appointment.scheduledStart?.slice(0, 10), { timeZone, days: 7, end: addDays(start, 6) }),
+    current: daysBetween(start, today),
+  };
 }

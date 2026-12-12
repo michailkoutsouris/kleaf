@@ -1,711 +1,184 @@
-// The Electron main process (ADR-0001). It serves the built SPA over the
-// internal app:// protocol and forwards /api calls to the local service in a
-// Node utility process, so no TCP port opens and the RPC client is unchanged.
-// Only this process starts lifecycle operations, each from a native dialog or
-// a menu command; renderers get the narrow preload API and nothing else. It
-// also runs the update check, the one request that leaves the computer (ADR-0004).
-import {
-  app,
-  BrowserWindow,
-  clipboard,
-  dialog,
-  ipcMain,
-  Menu,
-  net,
-  Notification,
-  powerMonitor,
-  protocol,
-  safeStorage,
-  session,
-  shell,
-  utilityProcess,
-  type ClientRequest,
-  type IpcMainInvokeEvent,
-  type UtilityProcess,
-} from "electron";
-import { autoUpdater, DebUpdater, RpmUpdater } from "electron-updater";
-import { existsSync, statSync, writeFileSync } from "node:fs";
+// The Electron main process (ADR-0001): the start-up wiring. It serves the
+// built SPA over the internal app:// protocol and forwards /api calls to the
+// local service in a Node utility process (service-client.ts), so no TCP port
+// opens. Only this process starts lifecycle operations, each from a native
+// dialog or a menu command (session.ts); renderers get the narrow preload API
+// and nothing else (ipc.ts). It also runs the update check, the one request
+// that leaves the computer (ADR-0004).
+import { app, BrowserWindow, Menu, net, Notification, powerMonitor, protocol, safeStorage, session } from "electron";
+import { existsSync, statSync } from "node:fs";
 import { url as inspectorUrl } from "node:inspector";
-import { writeFile } from "node:fs/promises";
-import { basename, join, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
+import { agentActivityText } from "../src/lib/activity-labels";
+import type { RpcName } from "../src/shared/rpc-catalogue";
+import type { RpcResult } from "../service/src/routes/registry";
+import { createAgentNotice } from "./agent-notice";
 import { attentionText, createAttentionNotice } from "./attention-notice";
 import { businessFileArgument, isBusinessFile } from "./command-line";
-import { mailtoUrl, parseEmailDraft } from "./email-draft";
-import { pickLanguage, translate } from "./messages";
+import { focusedOrFirst, pickDownloadPathSync, showError, warn } from "./dialogs";
+import { readShellEnv } from "./env";
 import { createIdleLock, isPersonInput } from "./idle-lock";
-import { createJsonFile } from "./json-file";
-import { refuse, type Reply } from "./reply";
+import { registerIpc } from "./ipc";
 import { createRemember } from "./keyring";
-import {
-  applyNetworkPolicy,
-  applyUpdatePolicy,
-  CONTENT_SECURITY_POLICY,
-  isUpdateRequest,
-  SPELLCHECK,
-  testFeed,
-  UPDATE_PARTITION,
-} from "./network-policy";
-import { createUpdates, updateChannel, type UpdateError, type UpdateSettings } from "./updates";
-import { frameOptions, isMenuCommand, isWindowCommand, runWindowCommand, windowControls, windowState } from "./window-chrome";
-import { NEW_ISSUE_URL } from "../src/lib/project-links";
+import { APP_ID, APP_NAME, APP_ORIGIN, APP_SCHEME, BUILD, bridgeFile, storeBridgePath } from "./layout.mjs";
+import type { Language, Translate } from "../src/shared/i18n-core";
+import { message, pickLanguage } from "./messages";
+import { applyNetworkPolicy, applyUpdatePolicy, CONTENT_SECURITY_POLICY, isUpdateRequest, testFeed, UPDATE_PARTITION } from "./network-policy";
+import { served, type Reply } from "./reply";
+import { createServiceClient } from "./service-client";
+import { createSession } from "./session";
+import { desktopSettings, idlePeriodOf, localConnectorOf } from "./settings";
+import { createElectronUpdater } from "./updater";
+import { createUpdates, updateChannel } from "./updates";
+import { appIcon, broadcast, buildMenu, createWindow as openWindow, reloadAll } from "./windows";
+import { windowControls } from "./window-chrome";
 
-const ORIGIN = "app://korvin";
+/** The repository, or the staged app, which keeps its layout (layout.mjs BUILD). */
 const ROOT = resolve(__dirname, "../..");
-const DIST = join(ROOT, "dist");
-// The service bundle sits two levels under worker/ (see build.mjs), so its
-// migrations folder and its packages resolve as they do from worker/src/local.
-const SERVICE_ENTRY = join(ROOT, "worker/build/desktop/service.mjs");
+const DIST = join(ROOT, BUILD.dist);
 
-type ServiceRequest = Record<string, unknown> & { op: string };
+// A test build: run from source, or the package with its inspector on (desktop/fuses.ts test-build), never a release.
+const ENV = readShellEnv(process.env, !app.isPackaged || Boolean(inspectorUrl()));
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
-app.setName("kleaf");
+app.setName(APP_NAME);
 // Windows shows a notification only for the AUMID of the app's Start menu shortcut: the installers' appId.
-if (process.platform === "win32") app.setAppUserModelId("com.lmkorvin.desktop");
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
 // No proxy resolution: on Windows it would look up "wpad" (proxy auto-discovery) at start.
 app.commandLine.appendSwitch("no-proxy-server");
-// Keep the original data directory so existing preferences and remembered files still load.
-app.setPath("userData", process.env.KORVIN_USER_DATA_DIR || join(app.getPath("appData"), "LM Korvin"));
+app.setPath("userData", ENV.userDataDir || join(app.getPath("appData"), APP_NAME));
 
-// ── the local service in a utility process ─────────────────────────────────
+const settings = desktopSettings(app.getPath("userData"));
 
-let service: UtilityProcess | null = null;
+/** The interface language of the main process's dialogs, menu and notifications: the window's. */
+let language: Language = "en";
+const t: Translate = (key, params) => message(language, key, params);
+
 let quitting = false;
-/** The local connector setting (off by default): a restarted service process turns it on again. */
-let connectorOn = false;
-let nextId = 0;
-const pending = new Map<number, (reply: Reply) => void>();
-
-function startService() {
-  const child = utilityProcess.fork(SERVICE_ENTRY, [], { serviceName: "kleaf local service" });
-  child.on("message", (message: { id: number; reply: Reply } | { change: unknown }) => {
-    if ("change" in message) {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", message.change);
-      return;
-    }
-    pending.get(message.id)?.(message.reply);
-    pending.delete(message.id);
-  });
-  child.on("exit", () => {
-    if (service !== child) return;
-    service = null;
-    for (const settle of pending.values()) {
-      settle(refuse(503, "SERVICE_STOPPED", "Please try again."));
-    }
-    pending.clear();
-    // The key went with the process: every window goes back to the unlock screen.
+const service = createServiceClient({
+  entry: join(ROOT, BUILD.service),
+  changed: (change) => {
+    broadcast("changed", change);
+    agentNotice.changed(change);
+  },
+  // The key went with the process: every window goes back to the unlock screen.
+  stopped: () => {
     if (!quitting) reloadAll();
-  });
-  service = child;
-  if (connectorOn) void call({ op: "connector", on: true }).then(reportConnectorFailure);
-}
-
-function reportConnectorFailure(reply: Reply) {
-  if (reply.status !== 200) console.error("[desktop] the local connector could not start:", reply.body);
-}
-
-function call(request: ServiceRequest): Promise<Reply> {
-  if (!service) startService();
-  const id = ++nextId;
-  return new Promise((settle) => {
-    pending.set(id, settle);
-    service!.postMessage({ id, request });
-  });
-}
-
-// ── settings saved on this computer ─────────────────────────────────────────
-
-type DesktopSettings = {
-  lastBusinessFile?: string;
-  idlePeriodMinutes?: number;
-  localConnector?: boolean;
-  /** The interface language the window last reported, for dialogs shown before a window has. */
-  language?: string;
-} & UpdateSettings;
-
-const settings = createJsonFile<DesktopSettings>(join(app.getPath("userData"), "desktop-settings.json"));
-const readSettings = settings.read;
-const saveSettings = settings.update;
-
-/** The interface language of the main process's dialogs and notification: the window's (menu labels stay English). */
-let language = "en";
-const t = (key: string) => translate(language, key);
-
-const lastBusinessFile = async () => (await readSettings()).lastBusinessFile;
-const rememberBusinessFile = (path: string) => saveSettings({ lastBusinessFile: path });
-
-const isIdlePeriod = (minutes: unknown): minutes is number => (IDLE_PERIOD_MINUTES as readonly unknown[]).includes(minutes);
-
-/** The saved idle period in minutes; the default when none (or an unknown one) is saved. */
-async function idlePeriod() {
-  const { idlePeriodMinutes } = await readSettings();
-  return isIdlePeriod(idlePeriodMinutes) ? idlePeriodMinutes : DEFAULT_IDLE_PERIOD_MINUTES;
-}
+  },
+});
+const { call } = service;
 
 // "Remember on this computer" (Linux): the keyring slot's secret, kept through safeStorage.
-const remember = createRemember({
-  call,
-  safeStorage,
-  platform: process.platform,
-  file: join(app.getPath("userData"), "keyring.json"),
-});
-
-/**
- * The service's state; selects the last business file (locked) if none is.
- * `keyringUnlock` tells the unlock screen to try the keyring first. When the
- * last business file can't be opened (damaged, or from a newer version),
- * `problem` says why, so the window explains it instead of starting over.
- */
-async function status(): Promise<Reply> {
-  let reply = await call({ op: "status" });
-  const last = await lastBusinessFile();
-  let problem: { path: string; problem: unknown } | null = null;
-  if ((reply.body as { path: string | null }).path === null && last && isBusinessFile(last)) {
-    const opened = await call({ op: "open", path: last });
-    if (opened.status !== 200) problem = { path: last, problem: opened.body };
-    reply = await call({ op: "status" });
-  }
-  const body = reply.body as { keyringSlot?: boolean };
-  return { ...reply, body: { ...body, keyringUnlock: remember.offersUnlock(Boolean(body.keyringSlot)), ...problem } };
-}
-
-// ── windows, lock and business files ────────────────────────────────────────
+const remember = createRemember({ call, safeStorage, platform: process.platform, file: join(app.getPath("userData"), "keyring.json") });
 
 const MINUTE = 60_000;
-const idleLock = createIdleLock(DEFAULT_IDLE_PERIOD_MINUTES * MINUTE, () => void lockEverywhere());
-
-function reloadAll() {
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.reload();
-}
-
-/** Closes every window but `keep`, so nothing from the previous business file stays open. */
-function closeOthers(keep: BrowserWindow) {
-  for (const win of BrowserWindow.getAllWindows()) if (win !== keep) win.destroy();
-}
-
-/**
- * Drops the data key (the service closes the database once a running write
- * commits) and reloads every window, which discards its query cache and all
- * in-memory UI state, open dialogs included. Each comes back on the unlock screen.
- * The reload starts at once, so the records are off screen before the computer
- * sleeps: the service drops access as soon as it reads the lock message, ahead
- * of any call the reloaded windows make.
- */
-async function lockEverywhere() {
-  idleLock.disarm();
-  remember.locked(); // until a restart, unlocking takes the passphrase again
-  const locked = call({ op: "lock" });
-  reloadAll();
-  await reportBackupFailure(await locked);
-}
-
-/** Closing writes the day's automatic backup; a failure is shown, never hidden. */
-async function reportBackupFailure(reply: Reply) {
-  const record = reply.body as { ok?: boolean; message?: string } | null;
-  if (reply.status !== 200 || record?.ok !== false) return;
-  const options = {
-    type: "warning" as const,
-    message: t("The automatic backup failed"),
-    detail: `${t(record.message ?? "")}\n\n${t("Your records are safe in the business file. Settings shows the last backup.")}`,
-  };
-  const win = focusedOrFirst();
-  await (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
-}
-
-async function openBusinessFile(win: BrowserWindow) {
-  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: t("Open a business file"),
-    properties: ["openDirectory"],
-  });
-  if (canceled || !filePaths[0]) return;
-  await openBusinessFileAt(win, filePaths[0]);
-}
-
-/** Refuses a path that is not a business file, before anything is closed. */
-function refuseNotBusinessFile(path: string) {
-  dialog.showErrorBox(
-    t("This is not a business file"),
-    `${path}\n\n${t("kleaf opens only business files: the folders ending in .korvin that it creates.")}`,
-  );
-}
-
-/** Opens the business file at `path`, locked, in `win` alone. */
-async function openBusinessFileAt(win: BrowserWindow, path: string) {
-  if (!isBusinessFile(path)) return refuseNotBusinessFile(path);
-  idleLock.disarm();
-  // Opening closes the previous business file even when the new one is refused.
-  // Closing it here first shows a failed automatic backup instead of hiding it.
-  await reportBackupFailure(await call({ op: "lock" }));
-  const reply = await call({ op: "open", path });
-  if (reply.status === 200) await rememberBusinessFile(path);
-  else dialog.showErrorBox(t("This business file can't be opened"), t((reply.body as { message?: string }).message ?? ""));
-  closeOthers(win);
-  void win.loadURL(`${ORIGIN}/`); // a route of the previous file means nothing in this one
-}
-
-// ── updates (ADR-0004) ──────────────────────────────────────────────────────
-
-// A test's local fake release feed, honoured from source and in the test build
-// (its inspector on), never in a release, whose feed is the project's GitHub
-// Releases (app-update.yml).
-const UPDATE_FEED = !app.isPackaged || inspectorUrl() ? testFeed(process.env.KORVIN_UPDATE_FEED) : null;
-
-// The system package manager installs a downloaded deb or rpm from the file
-// alone: never apt-get or dnf, which would fetch from the distribution's mirrors.
-DebUpdater.installWithCommandRunner = (_manager, file, run) => run(["dpkg", "-i", file]);
-RpmUpdater.installWithCommandRunner = (_manager, file, run) => run(["rpm", "-U", file]);
-
-/**
- * Before an update installs: backs up the open business file, then locks it once any running write commits.
- * Every other business file gets its backup from the new version, before that version upgrades it (service.ts openDatabase).
- */
-async function prepareForUpdate(): Promise<UpdateError | null> {
-  const { path, locked } = (await call({ op: "status" })).body as { path: string | null; locked: boolean };
-  if (path && locked) {
-    return { code: "LOCKED", message: "Unlock the business file first, so that kleaf can back it up before the update." };
-  }
-  if (path) {
-    const backup = await call({ op: "backUp" });
-    if (backup.status !== 200) return backup.body as UpdateError;
-  }
-  await lockEverywhere();
-  return null;
-}
-
-function createUpdater() {
-  const updater = autoUpdater;
-  updater.autoDownload = true;
-  updater.autoInstallOnAppQuit = false; // only Restart to update installs, after its backup
-  if (UPDATE_FEED) {
-    updater.forceDevUpdateConfig = true;
-    // An unpackaged run has no app-update.yml, where the download cache is named.
-    if (!app.isPackaged) {
-      const config = join(app.getPath("userData"), "dev-app-update.yml");
-      writeFileSync(config, "updaterCacheDirName: lm-korvin-updater-test\n");
-      updater.updateConfigPath = config; // before the feed: setting it forgets one
-    }
-    updater.setFeedURL({ provider: "generic", url: UPDATE_FEED });
-  }
-  const updateSession = session.fromPartition(UPDATE_PARTITION, { cache: false });
-  // electron-updater's cancel leaves its request running, and closing the
-  // session's connections spares active ones: its requests are kept here, so
-  // turning the check off can abort them.
-  const executor = (updater as unknown as { httpExecutor: { createRequest(...args: unknown[]): ClientRequest } }).httpExecutor;
-  const inFlight = new Set<ClientRequest>();
-  const createRequest = executor.createRequest.bind(executor);
-  executor.createRequest = (...args) => {
-    const request = createRequest(...args);
-    const done = () => inFlight.delete(request);
-    inFlight.add(request);
-    request.on("response", (response) => response.on("end", done).on("aborted", done).on("error", done));
-    request.on("abort", done).on("error", done);
-    return request;
-  };
-  const updates = createUpdates({
-    updater,
-    settings: { read: readSettings, save: saveSettings },
-    prepare: prepareForUpdate,
-    stopTraffic: () => {
-      for (const request of inFlight) request.abort();
-      void updateSession.closeAllConnections();
-    },
-    channel: updateChannel(process.platform, process.windowsStore === true),
-    changed: (state) => {
-      for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:update-state", state);
-    },
-    installFailed: (detail) => {
-      const options = {
-        type: "warning" as const,
-        message: t("The update could not be installed"),
-        detail: `${detail}\n\n${t("kleaf keeps running this version. Your records are safe in the business file.")}`,
-      };
-      const win = focusedOrFirst();
-      void (win ? dialog.showMessageBox(win, options) : dialog.showMessageBox(options));
-    },
-  });
-  applyUpdatePolicy(updateSession, (url) => updates.allowsTraffic() && isUpdateRequest(url, UPDATE_FEED));
-  return updates;
-}
-
-let updates: ReturnType<typeof createUpdates>;
-
-/** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
-const WINDOW_CONTROLS = windowControls(process.platform, process.env.KORVIN_WINDOW_CONTROLS);
-// Test runs (desktop/e2e) keep their windows hidden so the person at the computer keeps it:
-// Chromium still renders, lays out and screenshots a hidden window.
-const BACKGROUND_WINDOWS = process.env.KORVIN_BACKGROUND_WINDOWS === "1";
-
-function createWindow() {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    // The shell with its sidebar open has no narrow layout: 1024px leaves the page a usable
-    // column, and 680px fits a 1366x768 screen's work area and a full form dialog.
-    minWidth: 1024,
-    minHeight: 680,
-    show: !BACKGROUND_WINDOWS,
-    title: "kleaf",
-    icon: join(DIST, "favicon.png"),
-    // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
-    ...frameOptions(WINDOW_CONTROLS),
-    webPreferences: {
-      preload: join(__dirname, "preload.cjs"),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      spellcheck: SPELLCHECK,
-    },
-  });
-  win.webContents.on("input-event", (_event, input) => {
-    if (isPersonInput(input)) idleLock.touch();
-  });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    // "Report an issue": the person's own browser opens the public tracker; the app sends nothing.
-    if (url.startsWith(`${NEW_ISSUE_URL}?`)) void shell.openExternal(url);
-    return { action: "deny" };
-  });
-  win.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(`${ORIGIN}/`)) event.preventDefault();
-  });
-  // A page's beforeunload must never keep records on screen through a lock.
-  win.webContents.on("will-prevent-unload", (event) => event.preventDefault());
-  // The app draws the maximise button and the room for the traffic lights from this.
-  const sendWindowState = () => win.webContents.send("korvin:window-state", windowState(win));
-  win.on("maximize", sendWindowState);
-  win.on("unmaximize", sendWindowState);
-  win.on("enter-full-screen", sendWindowState);
-  win.on("leave-full-screen", sendWindowState);
-  void win.loadURL(`${ORIGIN}/`);
-  return win;
-}
-
-const focusedOrFirst = () => BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
-
-function buildMenu() {
-  const isMac = process.platform === "darwin";
-  return Menu.buildFromTemplate([
-    ...(isMac ? [{ role: "appMenu" as const }] : []),
-    {
-      label: "File",
-      submenu: [
-        { id: "new-window", label: "New Window", accelerator: "CmdOrCtrl+N", click: () => createWindow() },
-        {
-          id: "open-business-file",
-          label: "Open Business File…",
-          accelerator: "CmdOrCtrl+O",
-          click: () => {
-            const win = focusedOrFirst() ?? createWindow();
-            void openBusinessFile(win);
-          },
-        },
-        { type: "separator" },
-        { id: "lock", label: "Lock", accelerator: "CmdOrCtrl+L", click: () => void lockEverywhere() },
-        { type: "separator" },
-        isMac ? { role: "close" as const } : { id: "quit", role: "quit" as const },
-      ],
-    },
-    { role: "editMenu" },
-    {
-      // The view menu's own items, with ids so the app's menu button can run them.
-      label: "View",
-      submenu: [
-        { role: "reload" },
-        { role: "forceReload" },
-        { role: "toggleDevTools" },
-        { type: "separator" },
-        { id: "reset-zoom", role: "resetZoom" },
-        { id: "zoom-in", role: "zoomIn" },
-        { id: "zoom-out", role: "zoomOut" },
-        { type: "separator" },
-        { id: "toggle-full-screen", role: "togglefullscreen" },
-      ],
-    },
-    { role: "windowMenu" },
-  ]);
-}
-
-// ── the preload API ─────────────────────────────────────────────────────────
-
-/** Only the app's own pages may call the preload API. */
-function fromApp(event: IpcMainInvokeEvent) {
-  if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`)) throw new Error("Refused: not a kleaf window.");
-  return BrowserWindow.fromWebContents(event.sender)!;
-}
+const idleLock = createIdleLock(idlePeriodOf({}) * MINUTE, () => void businessFile.lockEverywhere());
 
 /** The one notification of this run: how many records Needs attention lists at the first unlock. */
 const attentionNotice = createAttentionNotice({
   count: async () => {
-    const reply = await call({ op: "api", method: "POST", path: "/api/rpc/reminders.listReminders", body: "{}" });
-    if (reply.status !== 200) throw new Error("Needs attention could not be read");
-    return (reply.body as { counts: { total: number } }).counts.total;
+    const reply = await call({ op: "rpc", name: "reminders.listReminders" satisfies RpcName });
+    if (!served(reply)) throw new Error(`reminders.listReminders: ${JSON.stringify((reply as { body: unknown }).body)}`);
+    return (reply.body as RpcResult<"reminders.listReminders">).counts.total;
   },
   show: (count) => {
-    if (Notification.isSupported()) new Notification({ title: "kleaf", body: attentionText(count, t) }).show();
+    if (Notification.isSupported()) new Notification({ title: APP_NAME, body: attentionText(count, t) }).show();
   },
 });
 
-/** After an unlock attempt: a successful one arms the idle lock and tells every window. */
-function unlocked(reply: Reply) {
-  if (reply.status !== 200) return reply;
-  idleLock.arm();
-  // Every window, the sender too: it may have reloaded while Argon2 ran.
-  for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:state-changed");
-  void attentionNotice.afterUnlock();
-  void reportBackupFailure(reply); // the backup written before an upgrade
-  return reply;
-}
-
-/** Asks where a new business file goes; its path, ending in .korvin, or null when the person cancels. */
-async function chooseNewBusinessFile(win: BrowserWindow, title: string, buttonLabel: string, defaultName: string) {
-  const defaultPath = join(app.getPath("documents"), `${defaultName}.korvin`);
-  const { canceled, filePath } = await dialog.showSaveDialog(win, { title, buttonLabel, defaultPath });
-  if (canceled || !filePath) return null;
-  return filePath.endsWith(".korvin") ? filePath : `${filePath}.korvin`;
-}
-
-/** A new business file is open (created or restored): the app starts on it next time, in `win` alone. */
-async function startOn(win: BrowserWindow, path: string) {
-  await rememberBusinessFile(path);
-  closeOthers(win);
-  idleLock.arm();
-}
-
-const invalid = (message: string) => refuse(400, "VALIDATION_ERROR", message);
-
-function unlockSecret(secret: unknown) {
-  const s = secret as { passphrase?: unknown; recoveryKey?: unknown } | null;
-  if (typeof s?.passphrase === "string") return { passphrase: s.passphrase };
-  if (typeof s?.recoveryKey === "string") return { recoveryKey: s.recoveryKey };
-  return null;
-}
-
-/** The backup each window picked to restore, so the renderer never names a path. */
-const chosenBackups = new Map<number, string>();
-
-function registerIpc() {
-  // The computer's locale for formats, read by the preload once per page; it is no secret.
-  ipcMain.on("korvin:system-locale", (event) => {
-    event.returnValue = app.getSystemLocale();
-  });
-  ipcMain.handle("korvin:status", (event) => (fromApp(event), status()));
-
-  // The window's own title bar: who draws the window buttons, read by the preload once per page.
-  ipcMain.on("korvin:window-chrome", (event) => {
-    event.returnValue = { platform: process.platform, controls: WINDOW_CONTROLS };
-  });
-  ipcMain.handle("korvin:window-state", (event) => windowState(fromApp(event)));
-  ipcMain.handle("korvin:window-control", (event, command: unknown) => {
-    const win = fromApp(event);
-    if (isWindowCommand(command)) runWindowCommand(win, command);
-  });
-  // The app's menu button runs the application menu's own items, so each command has one definition.
-  ipcMain.handle("korvin:menu-command", (event, id: unknown) => {
-    const win = fromApp(event);
-    // A role item (zoom, full screen) acts on the window and page it is handed.
-    if (isMenuCommand(id)) Menu.getApplicationMenu()?.getMenuItemById(id)?.click(undefined, win, event.sender);
-  });
-  // The interface language, reported by every page as it loads and whenever the person changes it.
-  ipcMain.on("korvin:language", (event, value: unknown) => {
-    if (!event.senderFrame?.url.startsWith(`${ORIGIN}/`) || typeof value !== "string") return;
-    const next = pickLanguage([value]);
-    if (next === language) return;
-    language = next;
-    void saveSettings({ language });
-  });
-
-  ipcMain.handle("korvin:create", async (event, passphrase: unknown, setup: unknown) => {
-    const win = fromApp(event);
-    if (typeof passphrase !== "string" || !passphrase) return invalid("Choose a passphrase.");
-    // The local service checks the country against the presets before writing anything.
-    const { country, currency } = (setup ?? {}) as { country?: unknown; currency?: unknown };
-    if (typeof country !== "string") return invalid("Choose a business country.");
-    const path = await chooseNewBusinessFile(win, t("Create a business file"), t("Create"), "My business");
-    if (!path) return null;
-    const reply = await call({
-      op: "create",
-      path,
-      passphrase,
-      setup: { country, currency: typeof currency === "string" ? currency : null },
+/** What an agent changes: a toast in every window, and the operating system's notification while kleaf is in the background. */
+const agentNotice = createAgentNotice({
+  deliver: (activity) => {
+    broadcast("agentActivity", activity);
+    // Background windows (the e2e runs) never have focus: no notification then, to keep the runs off the screen.
+    if (ENV.backgroundWindows || BrowserWindow.getFocusedWindow() || !Notification.isSupported()) return;
+    const notification = new Notification(agentActivityText(activity, t));
+    notification.on("click", () => {
+      const win = focusedOrFirst();
+      if (!win) return;
+      win.show();
+      win.focus();
     });
-    if (reply.status === 200) await startOn(win, path);
-    return reply;
+    notification.show();
+  },
+});
+
+const businessFile = createSession({
+  call,
+  settings,
+  remember,
+  idleLock,
+  t,
+  afterFirstUnlock: () => void attentionNotice.afterUnlock(),
+});
+
+/** Who draws minimise, maximise and close: macOS, or the app itself (window-chrome.ts). */
+const WINDOW_CONTROLS = windowControls(process.platform, ENV.customWindowControls);
+
+const createWindow = () =>
+  openWindow({
+    root: ROOT,
+    controls: WINDOW_CONTROLS,
+    hidden: ENV.backgroundWindows,
+    onPersonInput: (input) => isPersonInput(input) && idleLock.touch(),
   });
 
-  ipcMain.handle("korvin:open", (event) => openBusinessFile(fromApp(event)));
+const windowFor = () => focusedOrFirst() ?? createWindow();
 
-  ipcMain.handle("korvin:unlock", async (event, secret: unknown) => {
-    fromApp(event);
-    const checked = unlockSecret(secret);
-    if (!checked) return invalid("Enter the passphrase or the recovery key.");
-    return unlocked(await call({ op: "unlock", secret: checked }));
-  });
-
-  ipcMain.handle("korvin:unlock-with-keyring", async (event) => (fromApp(event), unlocked(await remember.unlock())));
-
-  // "Remember on this computer" (Linux). Turning it on needs the passphrase typed again.
-  ipcMain.handle("korvin:keyring-settings", async (event) => (fromApp(event), { status: 200, body: await remember.settings() }));
-  ipcMain.handle("korvin:remember", (event, passphrase: unknown) => {
-    fromApp(event);
-    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
-    return remember.turnOn(passphrase);
-  });
-  ipcMain.handle("korvin:forget", (event) => (fromApp(event), remember.turnOff()));
-
-  ipcMain.handle("korvin:lock", (event) => (fromApp(event), lockEverywhere()));
-
-  ipcMain.handle("korvin:backup-status", (event) => (fromApp(event), call({ op: "backupStatus" })));
-
-  ipcMain.handle("korvin:choose-backup-folder", async (event) => {
-    const win = fromApp(event);
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: t("Choose a backup folder"),
-      buttonLabel: t("Choose"),
-      properties: ["openDirectory", "createDirectory"],
-    });
-    if (canceled || !filePaths[0]) return null;
-    return call({ op: "setBackupFolder", path: filePaths[0] });
-  });
-
-  ipcMain.handle("korvin:back-up", (event) => (fromApp(event), call({ op: "backUp" })));
-
-  ipcMain.handle("korvin:choose-backup", async (event) => {
-    const win = fromApp(event);
-    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-      title: t("Choose a backup to restore"),
-      properties: ["openFile"],
-      filters: [{ name: t("kleaf backups"), extensions: ["korvin-backup"] }],
-    });
-    if (canceled || !filePaths[0]) return null;
-    chosenBackups.set(event.sender.id, filePaths[0]);
-    return basename(filePaths[0]);
-  });
-
-  ipcMain.handle("korvin:restore", async (event, secret: unknown) => {
-    const win = fromApp(event);
-    const backupPath = chosenBackups.get(event.sender.id);
-    if (!backupPath) return invalid("Choose a backup first.");
-    const checked = unlockSecret(secret);
-    if (!checked) return invalid("Enter the passphrase or the recovery key.");
-    const path = await chooseNewBusinessFile(win, t("Save the restored business file"), t("Restore"), "Restored business");
-    if (!path) return null;
-    const reply = await call({ op: "restore", backupPath, secret: checked, path });
-    if (reply.status === 200) {
-      chosenBackups.delete(event.sender.id);
-      await startOn(win, path);
-      void reportBackupFailure(reply); // the business file it closed
-    }
-    return reply;
-  });
-
-  // The permission policy refuses the web clipboard, so copy buttons write through here.
-  ipcMain.handle("korvin:copy-text", (event, text: unknown) => {
-    fromApp(event);
-    if (typeof text === "string") clipboard.writeText(text);
-  });
-
-  // An email draft: open a mailto draft in the person's mail app. With a
-  // document, save it where they choose first and reveal the file to attach.
-  // Nothing is sent.
-  ipcMain.handle("korvin:email-draft", async (event, value: unknown) => {
-    const win = fromApp(event);
-    const draft = parseEmailDraft(value);
-    if (!draft) return invalid("That document can't be saved.");
-    if (!draft.data || !draft.fileName) {
-      await shell.openExternal(mailtoUrl(draft));
-      return { status: 200, body: { saved: false } };
-    }
-    const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      defaultPath: join(app.getPath("downloads"), draft.fileName),
-      filters: [{ name: "PDF", extensions: ["pdf"] }],
-    });
-    if (canceled || !filePath) return { status: 200, body: { saved: false } };
-    await writeFile(filePath, draft.data);
-    await shell.openExternal(mailtoUrl(draft));
-    shell.showItemInFolder(filePath);
-    return { status: 200, body: { saved: true } };
-  });
-
-  // Key lifecycle (settings). Each needs the secret typed again; device unlock never counts.
-  ipcMain.handle("korvin:change-passphrase", (event, current: unknown, newPassphrase: unknown) => {
-    fromApp(event);
-    const checked = unlockSecret(current);
-    if (!checked) return invalid("Enter the passphrase or the recovery key.");
-    if (typeof newPassphrase !== "string" || !newPassphrase) return invalid("Choose a passphrase.");
-    return call({ op: "changePassphrase", current: checked, newPassphrase });
-  });
-  ipcMain.handle("korvin:reissue-recovery-key", (event, passphrase: unknown) => {
-    fromApp(event);
-    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
-    return call({ op: "reissueRecoveryKey", passphrase });
-  });
-  ipcMain.handle("korvin:confirm-recovery-key", (event, recoveryKey: unknown) => {
-    fromApp(event);
-    if (typeof recoveryKey !== "string") return invalid("Enter the recovery key.");
-    return call({ op: "confirmRecoveryKey", recoveryKey });
-  });
-  ipcMain.handle("korvin:check-passphrase", (event, passphrase: unknown) => {
-    fromApp(event);
-    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
-    return call({ op: "checkPassphrase", passphrase });
-  });
-  ipcMain.handle("korvin:reveal-key", (event, passphrase: unknown) => {
-    fromApp(event);
-    if (typeof passphrase !== "string") return invalid("Enter the passphrase.");
-    return call({ op: "revealKey", passphrase });
-  });
-
-  ipcMain.handle("korvin:idle-period", (event) => (fromApp(event), idlePeriod()));
-
-  ipcMain.handle("korvin:updates", (event) => (fromApp(event), updates.state()));
-  ipcMain.handle("korvin:set-update-check", async (event, on: unknown) => {
-    fromApp(event);
-    if (typeof on !== "boolean") return invalid("Turn the update check on or off.");
-    await updates.setOn(on);
-    return { status: 200, body: null };
-  });
-  ipcMain.handle("korvin:restart-to-update", (event) => (fromApp(event), updates.restart()));
-
-  // Whether it listens: a connector that could not start at launch shows off.
-  ipcMain.handle("korvin:local-connector", async (event) => {
-    fromApp(event);
-    const reply = await call({ op: "connectorStatus" });
-    const bridge = process.platform === "win32" ? "kleaf-mcp.exe" : "kleaf-mcp";
-    return {
-      // The Store's package moves with every update, so its bridge has a command of its own
-      // (desktop/resources/appx-extensions.xml) where Windows keeps app commands.
-      bridgePath: process.windowsStore
-        ? join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps", bridge)
-        : app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, "worker/build/native", `${process.platform}-${process.arch}`, bridge),
-      connectorDir: process.env.LMK_CONNECTOR_DIR,
-      on: (reply.body as { on?: boolean } | null)?.on === true };
-  });
-  ipcMain.handle("korvin:set-local-connector", async (event, on: unknown) => {
-    fromApp(event);
-    if (typeof on !== "boolean") return invalid("Turn the local connector on or off.");
-    const reply = await call({ op: "connector", on });
-    if (reply.status !== 200) return reply;
-    connectorOn = on;
-    await saveSettings({ localConnector: on });
-    // The top bar's agent indicator, in every window, follows the switch.
-    for (const win of BrowserWindow.getAllWindows()) win.webContents.send("korvin:changed", { rpc: "agentGrants.listGrants", changeSource: "desktop" });
-    return { status: 200, body: null };
-  });
-
-  ipcMain.handle("korvin:set-idle-period", async (event, minutes: unknown) => {
-    fromApp(event);
-    if (!isIdlePeriod(minutes)) return invalid("Choose one of the offered idle periods.");
-    await saveSettings({ idlePeriodMinutes: minutes });
-    idleLock.setPeriod(minutes * MINUTE);
-    return { status: 200, body: null };
-  });
+function applyMenu() {
+  Menu.setApplicationMenu(
+    buildMenu({
+      platform: process.platform,
+      t,
+      run: {
+        "new-window": () => void createWindow(),
+        "open-business-file": () => void businessFile.openChosen(windowFor()),
+        lock: () => void businessFile.lockEverywhere(),
+      },
+    }),
+  );
 }
 
-// ── start ───────────────────────────────────────────────────────────────────
+function setLanguage(value: string) {
+  const next = pickLanguage([value]);
+  if (next === language) return;
+  language = next;
+  void settings.update({ language });
+  if (app.isReady()) applyMenu();
+}
+
+function createAppUpdates() {
+  // A test's local fake release feed; a release's feed is the project's GitHub Releases (app-update.yml).
+  const feed = testFeed(ENV.updateFeed);
+  const { updater, abortRequests } = createElectronUpdater({ feed, packaged: app.isPackaged, userData: app.getPath("userData") });
+  const updateSession = session.fromPartition(UPDATE_PARTITION, { cache: false });
+  const updates = createUpdates({
+    updater,
+    settings: { read: settings.read, save: settings.update },
+    prepare: businessFile.prepareForUpdate,
+    stopTraffic: () => {
+      abortRequests();
+      void updateSession.closeAllConnections();
+    },
+    channel: updateChannel(process.platform, process.windowsStore === true),
+    changed: (state) => broadcast("updateState", state),
+    installFailed: (detail) =>
+      void warn(t("The update could not be installed"), `${detail}\n\n${t("kleaf keeps running this version. Your records are safe in the business file.")}`),
+  });
+  applyUpdatePolicy(updateSession, (url) => updates.allowsTraffic() && isUpdateRequest(url, feed));
+  return updates;
+}
+
+/** The MCP bridge an agent's client is given to start. */
+function bridgePath() {
+  if (process.windowsStore) return storeBridgePath(process.env.LOCALAPPDATA ?? "");
+  const bridge = bridgeFile(process.platform);
+  return app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, BUILD.native, `${process.platform}-${process.arch}`, bridge);
+}
 
 if (!app.requestSingleInstanceLock()) {
   // A second copy on the same user data would be a second writer: hand over.
@@ -717,9 +190,9 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", (_event, argv, cwd) => {
     const path = commandLineFile(argv, cwd);
     if (!path) return void createWindow();
-    const win = focusedOrFirst() ?? createWindow();
-    if (!BACKGROUND_WINDOWS) win.focus();
-    void openBusinessFileAt(win, path);
+    const win = windowFor();
+    if (!ENV.backgroundWindows) win.focus();
+    void businessFile.openAt(win, path);
   });
 
   // macOS: a business file opened in Finder (a document package of the app's
@@ -728,20 +201,27 @@ if (!app.requestSingleInstanceLock()) {
   let launchFile = commandLineFile(process.argv, process.cwd());
   app.on("open-file", (event, path) => {
     event.preventDefault();
-    if (app.isReady()) void openBusinessFileAt(focusedOrFirst() ?? createWindow(), path);
+    if (app.isReady()) void businessFile.openAt(windowFor(), path);
     else launchFile = path;
   });
 
   app.whenReady().then(async () => {
-    if (!app.isPackaged) app.dock?.setIcon(join(DIST, "favicon.png"));
-    language = pickLanguage([(await readSettings()).language, ...app.getPreferredSystemLanguages()]);
-    if (launchFile && !isBusinessFile(launchFile)) refuseNotBusinessFile(launchFile);
-    else if (launchFile) await rememberBusinessFile(launchFile);
-    protocol.handle("app", async (request) => {
+    if (!app.isPackaged) app.dock?.setIcon(appIcon(ROOT));
+    // A damaged settings file stops the launch: read as empty it would quietly turn every setting back to its default.
+    const saved = await settings.read().catch((error: Error) => {
+      language = pickLanguage(app.getPreferredSystemLanguages());
+      showError(t("kleaf's settings can't be read"), `${t("Repair or delete this file, then start kleaf again:")}\n${settings.file}\n\n${error.message}`);
+      app.exit(1);
+      throw error;
+    });
+    language = pickLanguage([saved.language, ...app.getPreferredSystemLanguages()]);
+    if (launchFile && !isBusinessFile(launchFile)) businessFile.refuseNotBusinessFile(launchFile);
+    else if (launchFile) await businessFile.rememberBusinessFile(launchFile);
+    protocol.handle(APP_SCHEME, async (request) => {
       const url = new URL(request.url);
-      if (url.host !== "korvin") return new Response("Not found", { status: 404 });
+      if (url.host !== APP_NAME) return new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) {
-        const reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
+        const reply: Reply = await call({ op: "api", method: request.method, path: url.pathname, body: await request.text() });
         // no-store: nothing from the records may land in Chromium's disk cache.
         const headers = { "Cache-Control": "no-store" };
         return reply.contentType // a stored file's bytes (GET /api/files/<id>)
@@ -757,29 +237,46 @@ if (!app.requestSingleInstanceLock()) {
       return new Response(page.body, { status: page.status, headers });
     });
     // The app protocol reads its pages from dist/ with file: requests, which the session must let through.
-    applyNetworkPolicy(session.defaultSession, { origin: ORIGIN, files: `${pathToFileURL(DIST).href}/` });
+    applyNetworkPolicy(session.defaultSession, { origin: APP_ORIGIN, files: `${pathToFileURL(DIST).href}/` });
     // The update host's name is looked up by the operating system, as for any program. Chromium's
     // own resolver would query the DNS servers itself and may open an HTTPS connection to them.
     app.configureHostResolver({ enableBuiltInResolver: false, secureDnsMode: "off" });
-    updates = createUpdater();
+    const updates = createAppUpdates();
 
     // Every browser-style download asks where to save; cancelling writes nothing.
     session.defaultSession.on("will-download", (event, item, contents) => {
-      const win = BrowserWindow.fromWebContents(contents);
-      const options = { defaultPath: join(app.getPath("downloads"), item.getFilename()) };
-      const filePath = win ? dialog.showSaveDialogSync(win, options) : dialog.showSaveDialogSync(options);
+      const filePath = pickDownloadPathSync(BrowserWindow.fromWebContents(contents), item.getFilename());
       if (filePath) item.setSavePath(filePath);
       else event.preventDefault();
     });
 
-    registerIpc();
-    void idlePeriod().then((minutes) => idleLock.setPeriod(minutes * MINUTE));
-    Menu.setApplicationMenu(buildMenu());
+    registerIpc({
+      call,
+      session: businessFile,
+      remember,
+      updates,
+      idlePeriod: async () => idlePeriodOf(await settings.read()),
+      setIdlePeriod: async (minutes) => {
+        await settings.update({ idlePeriodMinutes: minutes });
+        idleLock.setPeriod(minutes * MINUTE);
+      },
+      setConnector: async (on) => {
+        service.setConnectorOn(on);
+        await settings.update({ localConnector: on });
+      },
+      bridgePath,
+      connectorDir: ENV.connectorDir,
+      windowChrome: { platform: process.platform, controls: WINDOW_CONTROLS },
+      setLanguage,
+      t,
+    });
+    idleLock.setPeriod(idlePeriodOf(saved) * MINUTE);
+    applyMenu();
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
-    powerMonitor.on("suspend", () => void lockEverywhere());
-    powerMonitor.on("lock-screen", () => void lockEverywhere());
-    connectorOn = (await readSettings()).localConnector === true;
-    startService();
+    powerMonitor.on("suspend", () => void businessFile.lockEverywhere());
+    powerMonitor.on("lock-screen", () => void businessFile.lockEverywhere());
+    service.setConnectorOn(localConnectorOf(saved));
+    service.start();
     createWindow();
     void updates.start(); // at launch, then daily, while the setting is on
   });
@@ -791,12 +288,9 @@ if (!app.requestSingleInstanceLock()) {
     // Preferences such as the interface language live in localStorage, which
     // Chromium writes to disk lazily: a choice made just before quitting is kept.
     session.defaultSession.flushStorageData();
-    if (quitting || !service) return;
+    if (quitting || !service.running()) return;
     event.preventDefault();
     quitting = true;
-    idleLock.disarm();
-    void call({ op: "lock" })
-      .then(reportBackupFailure)
-      .finally(() => app.quit());
+    void businessFile.close().finally(() => app.quit());
   });
 }

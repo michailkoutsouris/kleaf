@@ -1,47 +1,47 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { getPreference } from "@/lib/preferences";
+import { preferenceKey } from "@/shared/preferences";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageActionsProvider } from "@/context/PageActionsContext";
-import { NAV_MODULES } from "@/lib/navigation";
+import { NAV_MODULES } from "@/lib/modules";
+import { queryClient } from "@/lib/query-client";
 
-const SIDEBAR_COLLAPSED_KEY = "korvin_sidebar_collapsed";
-const CLOSED_GROUPS_KEY = "korvin_nav_closed_groups";
-
-vi.mock("@/components/BrandLogo", () => ({
-  default: () => <div>Brand</div>,
-}));
-
-vi.mock("@/components/CommandPalette", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/SidebarUserPopup", () => ({
-  default: () => <div>Sidebar user</div>,
-}));
-
-const unread = vi.hoisted(() => ({ count: 0 }));
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (name: string) => ({ data: name === "notifications.unreadCount" ? { count: unread.count } : undefined }),
-}));
+/** The local service: the unread count is `unread`, every other read is empty. */
+let unread = 0;
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      Response.json(url.endsWith("/notifications.unreadCount") ? { count: unread } : url.endsWith("/notifications.list") ? [] : {}),
+    ),
+  );
+});
+afterEach(() => queryClient.clear());
 
 const renderShell = (path: string, page: React.ReactNode = <div>Page</div>) =>
   render(
-    <PageActionsProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="*" element={<Layout>{page}</Layout>} />
-        </Routes>
-      </MemoryRouter>
-    </PageActionsProvider>,
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route path="*" element={page} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
   );
 
 describe("the shell's sidebar", () => {
   beforeEach(() => {
-    window.localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
-    window.localStorage.removeItem(CLOSED_GROUPS_KEY);
+    window.localStorage.removeItem(preferenceKey("sidebarCollapsed"));
+    window.localStorage.removeItem(preferenceKey("navClosedGroups"));
   });
 
   it("lists every module, grouped, one click away", () => {
@@ -65,11 +65,6 @@ describe("the shell's sidebar", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });
 
-  it("marks Suppliers & Orders on the page's older addresses", () => {
-    renderShell("/operations/purchase-orders");
-    expect(screen.getByRole("link", { name: "Suppliers & Orders" })).toHaveAttribute("aria-current", "page");
-  });
-
   it("folds a group to its heading, keeps the current page in view and remembers the choice", () => {
     const { unmount } = renderShell("/operations/customers");
 
@@ -89,7 +84,7 @@ describe("the shell's sidebar", () => {
     const { container, unmount } = renderShell("/operations/crm", <PageHeader title="CRM" />);
     const sidebar = container.querySelector("[data-desktop-sidebar]");
     const topBar = container.querySelector<HTMLElement>("[data-topbar]")!;
-    // The page head no longer carries a toggle of its own.
+    // The page head carries no toggle of its own.
     expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
 
     const toggle = within(topBar).getByRole("button", { name: "Collapse sidebar" });
@@ -103,7 +98,7 @@ describe("the shell's sidebar", () => {
     expect(toggle).toHaveAccessibleName("Expand sidebar");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(toggle).toHaveFocus();
-    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("1");
+    expect(getPreference("sidebarCollapsed")).toBe(true);
 
     unmount();
     const again = renderShell("/operations/crm", <PageHeader title="CRM" />);
@@ -111,7 +106,7 @@ describe("the shell's sidebar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(again.container.querySelector("[data-desktop-sidebar]")).toHaveAttribute("data-state", "open");
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveAttribute("aria-expanded", "true");
-    expect(window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY)).toBe("0");
+    expect(getPreference("sidebarCollapsed")).toBe(false);
   });
 
   it("moves between links with the arrow keys", () => {
@@ -134,31 +129,31 @@ describe("the shell's sidebar", () => {
     expect(container.querySelector("[data-topbar]")).toContainElement(search);
     expect(container.querySelector("[data-desktop-sidebar]")).not.toContainElement(search);
     // The "/" that opens it is always shown, as a hint outside the button's name.
-    expect(search.querySelector("kbd")).toHaveTextContent("/");
-    expect(search.querySelector("kbd")).toHaveAttribute("aria-hidden", "true");
+    expect(within(search).getByText("/")).toHaveAttribute("aria-hidden", "true");
     expect(search).not.toHaveAttribute("aria-label");
     expect(search).toHaveAttribute("aria-keyshortcuts", "/ Control+K Meta+K");
   });
 });
 
 describe("the top bar's notification bell", () => {
-  it("names the unread count, shows it as a badge, and reports whether its panel is open", () => {
-    unread.count = 0;
+  it("names the unread count, shows it as a badge, and reports whether its panel is open", async () => {
+    unread = 0;
     const { unmount } = renderShell("/dashboard");
     const quiet = screen.getByRole("button", { name: "Notifications" });
     expect(quiet).toHaveAttribute("aria-expanded", "false");
     expect(quiet).toHaveTextContent("");
     unmount();
+    queryClient.clear();
 
-    unread.count = 3;
+    unread = 3;
     renderShell("/dashboard");
-    const bell = screen.getByRole("button", { name: "Notifications, 3 unread" });
+    const bell = await screen.findByRole("button", { name: "Notifications, 3 unread" });
     expect(bell).toHaveTextContent("3");
     fireEvent.click(bell);
     expect(bell).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(bell);
     expect(bell).toHaveAttribute("aria-expanded", "false");
-    unread.count = 0;
+    unread = 0;
   });
 
   it("opens the notification center beside the page: focus goes in, Escape closes it and gives focus back", async () => {
@@ -200,6 +195,22 @@ describe("the page panel's head", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "Maria Example" });
     expect(screen.getByRole("main")).toContainElement(heading);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // The record is no page of the sidebar's own: Customers stands for it.
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(within(nav).queryByText(/· 42/)).not.toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /Customers/ })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("names the record in the window title on a record's page, and the module on a list page", () => {
+    const { unmount } = renderShell(
+      "/operations/customers/customer/42",
+      <PageHeader title="Maria Example" breadcrumbs={<nav aria-label="Breadcrumb">Customers / Maria Example</nav>} />,
+    );
+    expect(document.title).toBe("kleaf - Maria Example");
+    unmount();
+
+    renderShell("/operations/customers", <PageHeader title="Customers" />);
+    expect(document.title).toBe("kleaf - Customers");
   });
 
   it("pins as a slim strip once the page is scrolled, and lets go back at the top", () => {

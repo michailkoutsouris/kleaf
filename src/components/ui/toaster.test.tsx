@@ -1,11 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/notifications-storage", () => ({ recordNotification: vi.fn(() => Promise.resolve({})) }));
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
 
 const renderShell = () =>
   render(
@@ -18,13 +17,16 @@ const renderShell = () =>
     </MemoryRouter>,
   );
 
+// Each toast is recorded in the notification history: the local service takes it.
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "NTF-1" }))));
+
 const toastElement = (title: string) => screen.getByText(title).closest<HTMLElement>("[data-sileo-toast]")!;
 
 describe("the toast viewport", () => {
   it("shows the related actions in the body; a link opens its route and closes the toast", async () => {
     renderShell();
     act(() => {
-      toast({ title: "Changes saved", description: "Customer added successfully", actions: [{ label: "Open customer", to: "/operations/customers/customer/CUS-1" }] });
+      toast({ title: "Changes saved", description: "Customer added successfully", actions: [toastLinks.customer("CUS-1")] });
     });
 
     const link = await screen.findByRole("link", { name: "Open customer" });

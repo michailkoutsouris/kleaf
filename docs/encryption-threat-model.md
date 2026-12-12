@@ -7,7 +7,7 @@ feature that is planned but not in the app yet is marked as such.
 
 ## How a business file is protected
 
-- A business file is a folder (`<name>.korvin`). Its database, `business.db`,
+- A business file is a folder (`<name>.kleaf`). Its database, `business.db`,
   is encrypted with a random 256-bit **data key** in the SQLCipher 4 format:
   each page is encrypted with AES-256 and authenticated with HMAC-SHA512.
   Attachments are rows inside that database, so they are encrypted too. The
@@ -53,8 +53,8 @@ feature that is planned but not in the app yet is marked as such.
   anyone using the computer sees what you see. Lock the app (File > Lock) or
   the computer when you step away, and keep the idle period short.
 - **An agent with a grant sending what it reads online, or changing records.**
-  With the local connector on (Settings > Agents, off by default), an agent
-  grant lets an AI agent you choose work with the open business file as far as
+  With the local connector on (Settings > Agents, off by default), an
+  agent grant lets an AI agent you choose work with the open business file as far as
   the grant's switches go: a new grant reads the catalog and stock levels
   without prices, and you can switch on other areas, prices, and adding and
   changing records. An agent never deletes, and its changes are in History

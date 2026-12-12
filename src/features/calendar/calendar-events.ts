@@ -1,0 +1,158 @@
+import type { EventInput } from "@fullcalendar/core";
+import { t } from "@/lib/i18n";
+import type { RpcResult } from "@/lib/rpc-api";
+import { resolveLink } from "@/lib/toast-actions";
+import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, type BuiltInCalendarId } from "@/shared/calendar";
+import type { RecurrenceRule } from "@/shared/recurrence";
+
+export const CALENDAR_SOURCE_IDS = BUILT_IN_CALENDARS.map((calendar) => calendar.id);
+
+type BuiltInCalendarSourceId = BuiltInCalendarId;
+export type CalendarSourceId = BuiltInCalendarSourceId | (string & {});
+
+export type CalendarPageData = RpcResult<"calendar.listCalendarPageData">;
+
+/** A calendar as the service sends it: a built-in one is its id alone (see withCalendarLook). */
+export type CalendarSourceData = CalendarPageData["calendars"][number];
+
+/** A calendar as the window shows it: withCalendarLook gives a built-in one its title and colour. */
+export type CalendarSourceRecord = CalendarSourceData & { title: string; color: string };
+
+/** An event as the service sends it; withEventTitle words its title in the window's language. */
+export type CalendarEventRecord = CalendarPageData["events"][number];
+
+export type CalendarEventFormValues = {
+  id?: string;
+  /** The version an edited event was read at. */
+  expectedVersion?: number;
+  calendarId?: CalendarSourceId;
+  title: string;
+  description?: string;
+  location?: string;
+  startAt: string;
+  endAt?: string;
+  allDay: boolean;
+  color?: string;
+  notes?: string;
+  /** The repeat as the form edits it (RecurrenceFields); the save normalizes it. */
+  recurrence?: RecurrenceRule | null;
+};
+
+// A hex value, not a token: it is stored on the calendar or event and fills a colour input.
+export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
+
+/** Each built-in calendar's title (an English key) and colour (hex: FullCalendar and the colour input take it). */
+const BUILT_IN_LOOK: Record<BuiltInCalendarId, { title: string; color: string }> = {
+  accommodation: { title: "Accommodation", color: "#10b981" },
+  customers: { title: "Customers", color: "#06b6d4" },
+  sales: { title: "Sales", color: "#f43f5e" },
+  "register-closure": { title: "Register closure", color: "#22c55e" },
+  appointments: { title: "Appointments", color: "#f59e0b" },
+  vehicles: { title: "Vehicles", color: "#6366f1" },
+  custom: { title: "Custom Events", color: DEFAULT_CALENDAR_COLOR },
+};
+
+const builtInLook = (id: string) => (Object.hasOwn(BUILT_IN_LOOK, id) ? BUILT_IN_LOOK[id as BuiltInCalendarId] : undefined);
+
+/** A calendar as the window shows it: a built-in one gets its title and colour here. */
+export const withCalendarLook = (calendar: CalendarSourceData): CalendarSourceRecord => ({
+  ...calendar,
+  title: calendar.title ?? builtInLook(calendar.id)?.title ?? calendar.id,
+  color: calendar.color ?? builtInLook(calendar.id)?.color ?? DEFAULT_CALENDAR_COLOR,
+});
+
+export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) {
+  return new Set(
+    calendars
+      .filter((calendar) => calendar.defaultVisible)
+      .map((calendar) => calendar.id),
+  );
+}
+
+function eventMatchesCalendarSelection(
+  event: CalendarEventRecord,
+  selectedCalendarIds: Set<CalendarSourceId>,
+) {
+  return selectedCalendarIds.has(event.calendarId);
+}
+
+export function filterCalendarEvents(
+  events: CalendarEventRecord[],
+  selectedCalendarIds: Set<CalendarSourceId>,
+  query: string,
+) {
+  const normalizedQuery = query.trim().toLowerCase();
+  return events.filter((event) => {
+    if (!eventMatchesCalendarSelection(event, selectedCalendarIds)) {
+      return false;
+    }
+    if (!normalizedQuery) {
+      return true;
+    }
+    return [
+      event.title,
+      event.description,
+      event.location,
+      event.status,
+      event.recordId,
+      event.recordTable,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase()
+      .includes(normalizedQuery);
+  });
+}
+
+/** The event as the window shows it: an operation event's kind in the window's language, then its record's name; its colour. */
+export const withEventTitle = (event: CalendarEventRecord): CalendarEventRecord => ({
+  ...event,
+  ...(event.label ? { title: [t(event.label), event.title].filter(Boolean).join(" · ") } : {}),
+  // An event in a built-in calendar takes the calendar's colour unless it has its own.
+  color: event.color ?? builtInLook(event.calendarId)?.color,
+});
+
+/** The in-app route of the event's record, if it has one. */
+export const eventRoute = (event: CalendarEventRecord) => (event.link ? resolveLink(event.link).to : undefined);
+
+export function toFullCalendarEvent(event: CalendarEventRecord): EventInput {
+  const color = event.color ?? CUSTOM_CALENDAR_COLOR;
+  return {
+    id: event.id,
+    title: event.title,
+    start: event.start,
+    end: event.end,
+    allDay: event.allDay,
+    editable: event.editable,
+    resourceId: event.calendarId,
+    backgroundColor: color,
+    borderColor: color,
+    extendedProps: {
+      calendarId: event.calendarId,
+      rawEvent: event,
+      source: event.source,
+      recordId: event.recordId,
+    },
+  };
+}
+
+export function getCalendarRangeForDate(date = new Date()) {
+  const from = new Date(date);
+  from.setDate(1);
+  from.setHours(0, 0, 0, 0);
+  from.setDate(from.getDate() - 7);
+
+  const to = new Date(date);
+  to.setMonth(to.getMonth() + 2, 0);
+  to.setHours(23, 59, 59, 999);
+  to.setDate(to.getDate() + 7);
+
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+  };
+}
+
+export function getEventPublicId(event: CalendarEventRecord) {
+  return event.recordId ?? event.id.replace(/^custom:/, "");
+}

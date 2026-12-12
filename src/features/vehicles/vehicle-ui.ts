@@ -1,0 +1,32 @@
+import { defineVocabulary } from "@/lib/vocabulary";
+import { ACQUISITION_SOURCES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
+
+export const VEHICLE_OWNERSHIP = defineVocabulary(VEHICLE_OWNERSHIPS.entries);
+
+export const VEHICLE_FUEL = defineVocabulary(VEHICLE_FUEL_TYPES.entries);
+
+export const VEHICLE_TRANSMISSION = defineVocabulary(VEHICLE_TRANSMISSIONS.entries);
+
+// Status tones (DESIGN.md): the accent marks the one status that is live work,
+// green a finished step, amber one that waits on something, red one that stopped.
+export const REPAIR_ORDER_STATUS = defineVocabulary(REPAIR_ORDER_STATUSES.entries);
+
+export const LISTING_STATUS = defineVocabulary(LISTING_STATUSES.entries);
+
+export const ACQUISITION_SOURCE = defineVocabulary(ACQUISITION_SOURCES.entries);
+
+export const RENTAL_STATUS = defineVocabulary(RENTAL_STATUSES.entries);
+
+export const RENTAL_PAYMENT_STATUS = defineVocabulary(RENTAL_PAYMENT_STATUSES.entries);
+
+export function formatVehicleHeadline(args: {
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+}) {
+  const parts = [args.year ? String(args.year) : "", args.make, args.model]
+    .filter(Boolean)
+    .map((part) => part!.trim())
+    .filter(Boolean);
+  return parts.join(" ");
+}

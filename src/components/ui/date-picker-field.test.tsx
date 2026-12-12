@@ -4,14 +4,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { TimePickerField } from "@/components/ui/datetime-picker-field";
-import { setBusinessTimeZone, setFormatOverride } from "@/lib/formats";
+import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
+import { setFormatOverride } from "@/lib/formats";
+import { businessWrapper } from "@/test/business";
 
 afterEach(() => setFormatOverride(null));
 
-async function openPicker(value: string) {
+async function openPicker(value: string, timeZone?: string) {
   const user = userEvent.setup();
-  render(<DatePickerField valueType="string" value={value} onChange={() => {}} />);
+  render(<DatePickerField value={value} onChange={() => {}} />, { wrapper: businessWrapper({ timeZone }) });
   await user.click(screen.getByRole("button"));
   return screen.getByRole("grid");
 }
@@ -57,7 +58,6 @@ describe("date pickers' today is the business time zone's", () => {
   const computerZone = process.env.TZ;
   afterEach(() => {
     vi.useRealTimers();
-    setBusinessTimeZone(null);
     process.env.TZ = computerZone;
   });
 
@@ -68,11 +68,10 @@ describe("date pickers' today is the business time zone's", () => {
   ])("marks $today as today in $zone at $now", async ({ zone, now, today }) => {
     process.env.TZ = "UTC";
     setFormatOverride("en-US");
-    setBusinessTimeZone(zone);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(now));
 
-    const grid = await openPicker("");
+    const grid = await openPicker("", zone);
 
     expect(within(grid).getByRole("button", { name: `Today, ${today}` })).toBeInTheDocument();
   });
@@ -81,12 +80,11 @@ describe("date pickers' today is the business time zone's", () => {
 describe("every calendar picker ends on Today", () => {
   afterEach(() => {
     vi.useRealTimers();
-    setBusinessTimeZone(null);
   });
+  const athens = { wrapper: businessWrapper({ timeZone: "Europe/Athens" }) };
 
   const at = (now: string) => {
     setFormatOverride("en-US");
-    setBusinessTimeZone("Europe/Athens");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(now));
   };
@@ -95,7 +93,7 @@ describe("every calendar picker ends on Today", () => {
     at("2026-11-30T10:00:00Z");
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<DatePickerField valueType="string" value="2026-01-15" onChange={onChange} />);
+    render(<DatePickerField value="2026-01-15" onChange={onChange} />, athens);
     await user.click(screen.getByRole("button"));
     await user.click(screen.getByRole("button", { name: "Today" }));
 
@@ -108,11 +106,11 @@ describe("every calendar picker ends on Today", () => {
     const user = userEvent.setup();
     render(
       <DatePickerField
-        valueType="string"
         value=""
         onChange={() => {}}
         disabledDates={(date) => date.getDate() === 30}
       />,
+      athens,
     );
     await user.click(screen.getByRole("button"));
 
@@ -123,7 +121,7 @@ describe("every calendar picker ends on Today", () => {
     at("2026-11-30T10:00:00Z");
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<DateRangePicker value={{ from: "2026-11-02", to: "2026-11-02" }} onChange={onChange} />);
+    render(<DateRangePicker value={{ from: "2026-11-02", to: "2026-11-02" }} onChange={onChange} />, athens);
     await user.click(screen.getByRole("button"));
     await user.click(screen.getByRole("button", { name: "Today" }));
 
@@ -137,7 +135,7 @@ describe("every calendar picker ends on Today", () => {
     at("2026-11-30T10:00:00Z");
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<DateRangePicker value={value} onChange={onChange} />);
+    render(<DateRangePicker value={value} onChange={onChange} />, athens);
     await user.click(screen.getByRole("button"));
     await user.click(screen.getByRole("button", { name: "Today" }));
 
@@ -151,14 +149,14 @@ describe("an optional date clears", () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
     const { rerender } = render(
-      <DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" clearable />,
+      <DatePickerField value="2027-09-15" onChange={onChange} aria-label="Expiry date" clearable />,
     );
     // A label names the trigger without hiding the chosen date.
     await user.click(screen.getByRole("button", { name: "Expiry date, September 15, 2027" }));
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(onChange).toHaveBeenCalledWith("");
 
-    rerender(<DatePickerField valueType="string" value="2027-09-15" onChange={onChange} aria-label="Expiry date" />);
+    rerender(<DatePickerField value="2027-09-15" onChange={onChange} aria-label="Expiry date" />);
     await user.click(screen.getByRole("button", { name: /Expiry date/ }));
     expect(screen.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
   });
@@ -225,11 +223,36 @@ describe("the time picker", () => {
         <label htmlFor="t">Start</label>
         <TimePickerField id="t" value="09:30" onChange={() => {}} />
         <label htmlFor="d">From</label>
-        <DatePickerField id="d" valueType="string" value="2026-05-01" onChange={() => {}} />
+        <DatePickerField id="d" value="2026-05-01" onChange={() => {}} />
       </>,
     );
     expect(screen.getByRole("button", { name: "Start" })).toHaveAccessibleDescription("9:30 AM");
     expect(screen.getByRole("button", { name: "From" })).toHaveAccessibleDescription("May 1, 2026");
+  });
+
+  it("describes a picker named by its own label (no id) with the chosen value", () => {
+    setFormatOverride("en-US");
+    render(
+      <>
+        <DatePickerField label="Due" value="2026-05-01" onChange={() => {}} />
+        <DateTimePickerField label="Ends" value="2026-05-01T09:30" onChange={() => {}} />
+        <TimePickerField label="Opens" value="09:30" onChange={() => {}} />
+        <DateRangePicker label="Period" value={{ from: "2026-05-01", to: "2026-05-03" }} onChange={() => {}} />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Due" })).toHaveAccessibleDescription("May 1, 2026");
+    expect(screen.getByRole("button", { name: "Ends" })).toHaveAccessibleDescription(/May 1, 2026.*9:30/);
+    expect(screen.getByRole("button", { name: "Opens" })).toHaveAccessibleDescription("9:30 AM");
+    expect(screen.getByRole("button", { name: "Period" })).toHaveAccessibleDescription(/May 1, 2026 – May 3, 2026/);
+  });
+
+  it("clears a date-time to an empty string when clearable", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<DateTimePickerField value="2026-05-01T09:30" onChange={onChange} aria-label="End" clearable />);
+    await user.click(screen.getByRole("button", { name: /^End, / }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(onChange).toHaveBeenCalledWith("");
   });
 
   it("clears to an empty string only when clearable", async () => {

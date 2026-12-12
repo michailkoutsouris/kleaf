@@ -4,7 +4,8 @@
 // packaged app against a local fake release feed is desktop/e2e/updates.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createUpdates, updateChannel, type UpdateChannel, type UpdateSettings, type Updater } from "./updates";
+import type { UpdateChannel } from "../src/shared/desktop-contract";
+import { createUpdates, updateChannel, type UpdateError, type UpdateSettings, type Updater } from "./updates";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,7 +33,7 @@ function updateFound(version: string) {
 function setUp({
   saved = {} as UpdateSettings,
   updater = fakeUpdater(),
-  prepare = async () => null as null | { code: string; message: string },
+  prepare = async () => null as null | UpdateError,
   channel = "github" as UpdateChannel,
 } = {}) {
   const settings = { ...saved };
@@ -182,7 +183,7 @@ describe("Restart to update", () => {
   it("waits, installing nothing, while the backup can't be written", async () => {
     const found = updateFound("2.0.0");
     const updater = fakeUpdater(async () => found.result);
-    const refusal = { code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." };
+    const refusal = { code: "NO_BACKUP_FOLDER" as const, message: "Choose a backup folder first." };
     const { updates } = setUp({ updater, prepare: async () => refusal });
     await updates.start();
     found.settle.resolve();

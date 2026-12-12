@@ -1,0 +1,192 @@
+import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
+import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessDate, businessToday, formatNumber } from "@/lib/formats";
+import { t } from "@/lib/i18n";
+import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
+import type { Customer } from "./customers-storage";
+import { useCustomers } from "./customer-data";
+import CustomersTable from "./CustomersTable";
+import CustomerDialog from "./CustomerDialog";
+import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
+import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
+import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
+import { StaleDataNotice, ZeroState } from "@/components/ui/state";
+import { StaticModuleIcon } from "@/components/ui/static-module-icon";
+import { useSetPageActions } from "@/context/PageActionsContext";
+import { PriceListsDialog } from "./PriceListsDialog";
+import { ImportDialog } from "@/components/import/ImportDialog";
+import { CUSTOMER_IMPORT } from "./customer-import";
+import { TagIcon, UploadIcon } from "@/components/ui/phosphor-icons";
+import { ServicePageShell } from "@/components/ServicePageShell";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+
+type CustomerMetrics = {
+  totalCustomers: number;
+  newThisMonth: number;
+  vipCustomers: number;
+  avgPurchaseValue: number;
+  /** Customers on the books at the end of each of the last 30 days. */
+  customerLevel: number[];
+  /** New customers per day this month. */
+  newPerDay: number[];
+};
+
+const CustomersPage = () => {
+  const [priceListsOpen, setPriceListsOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
+    undefined
+  );
+
+  const {
+    data: customerRows,
+    isPending: isLoading,
+    error: customerServerError,
+    refetch: reloadCustomers,
+  } = useCustomers();
+  const customers = useMemo(() => customerRows ?? [], [customerRows]);
+  const hasResolvedCustomerPage = customerRows !== undefined;
+
+  const { timeZone } = useBusiness();
+  const metrics = useMemo<CustomerMetrics>(() => {
+    const currentMonthPrefix = businessToday(timeZone).slice(0, 7);
+    const totalPurchaseValue = customers.reduce((sum, customer) => {
+      return sum + Number(customer.averagePurchaseValue ?? 0);
+    }, 0);
+    const since = (customer: Customer) => customer.customerSince;
+    return {
+      customerLevel: cumulativeSeries(customers, since, { timeZone }),
+      newPerDay: monthToDate(dailySeries(customers, since, { timeZone }), businessToday(timeZone)),
+      totalCustomers: customers.length,
+      newThisMonth: customers.filter((customer) =>
+        businessDate(customer.customerSince ?? "", timeZone).startsWith(currentMonthPrefix),
+      ).length,
+      vipCustomers: customers.filter(
+        (customer) => customer.customerSegment === "vip",
+      ).length,
+      avgPurchaseValue:
+        customers.length > 0 ? totalPurchaseValue / customers.length : 0,
+    };
+  }, [customers, timeZone]);
+
+  const { formatAmount: formatCurrency } = useOrganizationCurrency();
+  // A tile's click filters the table below (each request is a new array).
+  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+
+  const handleAddCustomer = () => {
+    setEditingCustomer(undefined);
+    setDialogOpen(true);
+  };
+
+  const handleEditCustomer = (customer: Customer) => {
+    setEditingCustomer(customer);
+    setDialogOpen(true);
+  };
+
+  const handleCloseDialog = () => {
+    setDialogOpen(false);
+    setEditingCustomer(undefined);
+  };
+
+  useSetPageActions(
+    <div className="flex items-center gap-2">
+      <Button variant="ghost" onClick={() => setPriceListsOpen(true)}>
+        <TagIcon />
+        {t("Price lists")}
+      </Button>
+      <Button variant="ghost" onClick={() => setImportOpen(true)}>
+        <UploadIcon />
+        {t("Import")}
+      </Button>
+      <Button onClick={handleAddCustomer}>
+        <AnimatedAddIcon />
+        {t("Add Customer")}
+      </Button>
+    </div>
+  );
+
+  // The list recipe (DESIGN.md): title and actions in the page head, tiles, then
+  // the table with its own toolbar. Each state has one home: the shell draws
+  // loading and a failed first load, the zero state invites the first record,
+  // and the table owns "no match".
+  return (
+    <>
+      <ServicePageShell
+        title={t("Customers")}
+        state={isLoading ? "loading" : Boolean(customerServerError) && !hasResolvedCustomerPage ? "error" : "ready"}
+        onRetry={() => void reloadCustomers()}
+        metrics={
+          <div className="kleaf-metric-grid">
+            <MetricTile
+              title={t("Total Customers")}
+              value={formatNumber(metrics.totalCustomers)}
+              hint={t("Last 30 days")}
+              chart={<Sparkline values={metrics.customerLevel} />}
+              icon={UsersIcon}
+              onSelect={() => setFilterRequest([])}
+            />
+            <MetricTile
+              title={t("New This Month")}
+              value={formatNumber(metrics.newThisMonth)}
+              chart={<DayBars values={metrics.newPerDay} />}
+              icon={UserPlusIcon}
+            />
+            <MetricTile
+              variant="progress"
+              title={t("VIP Customers")}
+              value={formatNumber(metrics.vipCustomers)}
+              unit={ofTotal(formatNumber(metrics.totalCustomers))}
+              chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
+              icon={CrownIcon}
+              onSelect={() => setFilterRequest([{ id: "segment", value: ["vip"] }])}
+            />
+            <MetricTile
+              variant="status"
+              title={t("Avg Purchase Value")}
+              value={formatCurrency(metrics.avgPurchaseValue)}
+              hint={t("Per customer")}
+              icon={TrendUpIcon}
+            />
+          </div>
+        }
+      >
+        {customerServerError && customers.length > 0 ? <StaleDataNotice /> : null}
+        {hasResolvedCustomerPage && customers.length === 0 ? (
+          <ZeroState
+            icon={<StaticModuleIcon module="customers" />}
+            title={t("No customers yet")}
+            description={t("Add your first customer to start tracking relationships and sales history.")}
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="outline" onClick={() => setImportOpen(true)}>
+                  <UploadIcon />
+                  {t("Import")}
+                </Button>
+                <Button onClick={handleAddCustomer}>
+                  <PlusIcon />
+                  {t("Add Customer")}
+                </Button>
+              </div>
+            }
+          />
+        ) : (
+          <CustomersTable customers={customers} onEdit={handleEditCustomer} filterRequest={filterRequest} />
+        )}
+      </ServicePageShell>
+
+      <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
+      <ImportDialog definition={CUSTOMER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <CustomerDialog
+        open={dialogOpen}
+        onClose={handleCloseDialog}
+        customer={editingCustomer}
+      />
+    </>
+  );
+};
+
+export default CustomersPage;

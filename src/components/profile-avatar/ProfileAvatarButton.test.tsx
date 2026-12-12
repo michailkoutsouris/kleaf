@@ -1,29 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ProfileAvatarButton } from "@/components/profile-avatar/ProfileAvatarButton";
 import { holdToConfirm } from "@/test/hold-to-confirm";
-import { setLanguage } from "@/lib/i18n";
-
-const useLocalAvatarUrlMock = vi.fn();
-
-vi.mock("@/lib/local-media", () => ({
-  useLocalAvatarUrl: (...args: unknown[]) => useLocalAvatarUrlMock(...args),
-}));
 
 describe("ProfileAvatarButton", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    useLocalAvatarUrlMock.mockReset().mockReturnValue(null);
-  });
-
   it("opens update and remove actions from the avatar trigger", async () => {
     const user = userEvent.setup();
     const onUpdate = vi.fn();
     const onRemove = vi.fn();
-
-    useLocalAvatarUrlMock.mockReturnValue("https://example.com/avatar.png");
 
     render(
       <ProfileAvatarButton

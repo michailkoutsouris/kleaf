@@ -4,8 +4,9 @@
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldLabel } from "@/components/ui/field";
-import { Printer } from "@/components/ui/phosphor-icons";
+import { PrinterIcon } from "@/components/ui/phosphor-icons";
 import { t } from "@/lib/i18n";
+import { SecretText } from "@/components/ui/secret-text";
 
 export function RecoveryKeyPrintout({
   recoveryKey,
@@ -23,14 +24,11 @@ export function RecoveryKeyPrintout({
           "If you forget your passphrase, this key is the only way to open your business file. Print it or write it down and keep it somewhere safe, away from this computer. Anyone who has it can open your records.",
         )}
       </p>
-      <p
-        aria-label={t("Recovery key")}
-        className="select-all break-words rounded-md border border-border bg-fill-sunken p-4 text-center font-mono text-lg leading-relaxed tracking-wide"
-      >
+      <SecretText prominent aria-label={t("Recovery key")}>
         {recoveryKey}
-      </p>
+      </SecretText>
       <Button variant="outline" className="w-full print:hidden" onClick={() => window.print()}>
-        <Printer className="h-4 w-4" />
+        <PrinterIcon />
         {t("Print recovery key")}
       </Button>
       <div className="flex items-center gap-2 print:hidden">

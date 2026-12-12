@@ -1,103 +1,63 @@
 import * as z from "zod";
 
-import { businessCountryAlpha2 } from "./business-countries";
 import { t } from "./i18n";
 import { normalizeCountryToAlpha3 } from "../shared/country";
-import { normalizeCurrencyCode } from "../shared/currency";
+import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
+import { ACQUISITION_SOURCES, APPOINTMENT_STATUSES, CONTACT_METHODS, CUSTOMER_TYPES, APPOINTMENT_TYPES, BOOKING_PLATFORMS, INVENTORY_ITEM_STATUSES, LISTING_STATUSES, PAYMENT_STATUSES, PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES, PURCHASE_ORDER_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, PAYMENT_METHODS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../shared/vocabularies";
+import { APPOINTMENT_MINUTES } from "../shared/schedule";
+import {
+  ADDRESS_MAX,
+  APPOINTMENT_MAX,
+  BATCH_NUMBER_MAX,
+  BOOKING_MAX,
+  BUSINESS_PROFILE_MAX,
+  CALENDAR_MAX,
+  CATALOG_ITEM_MAX,
+  CONTACT_MAX,
+  COUNTRY_MAX,
+  CURRENCY_MAX,
+  CUSTOMER_MAX,
+  DELIVERY_ADDRESS_MAX,
+  FISCAL_DOCUMENT_MAX,
+  INVENTORY_CATEGORY_MAX,
+  INVENTORY_ITEM_MAX,
+  LEAD_MAX,
+  LINE_MAX,
+  LISTING_MAX,
+  LOCATION_MAX,
+  MILEAGE_MAX,
+  MOVEMENT_PLATE_MAX,
+  NOTES_MAX,
+  PERSONNEL_MAX,
+  PURCHASE_ORDER_MAX,
+  RECURRING_EXPENSE_NAME_MAX,
+  RENTAL_MAX,
+  REPORT_NAME_MAX,
+  REPAIR_ORDER_MAX,
+  SUPPLIER_MAX,
+  TAX_IDENTITY_MAX,
+  TAX_WORDING_MAX,
+  VEHICLE_MAX,
+} from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
-  normalizePhoneToE164,
+  resolvePhoneInput,
   type PhoneContext,
 } from "../shared/phone";
-
-/**
- * International Tax ID (VAT/TIN) validation patterns
- * Supports major international tax systems
- */
-const INTERNATIONAL_TAX_ID_PATTERNS: Record<string, RegExp> = {
-  // European VAT Numbers (with country prefix)
-  EU: /^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/, // Format: CCNNXXXXXXXX (CC=country, NN=type/number)
-  // Greece (Greek Tax Authority - ΑΦΜ) - 9 digits
-  GR: /^(\d{9})$|^(EL\d{9})$/,
-  // Germany (Umsatzsteuer-Identifikationsnummer) - DE + 9 digits
-  DE: /^DE\d{9}$/,
-  // France (Numéro de TVA) - FR + 11 characters
-  FR: /^FR[0-9A-Z]{2}[0-9]{9}$/,
-  // Italy (Partita IVA) - 11 digits
-  IT: /^(\d{11})$|^(IT\d{11})$/,
-  // Spain (NIF/CIF) - 9 characters
-  ES: /^([A-Z]\d{7}[0-9A-Z]|\d{8}[A-Z])$|^(ES[A-Z0-9]{9})$/,
-  // United Kingdom - 12 digits (format: GBNNNNNNNNNNNN)
-  GB: /^GB\d{12}$|^\d{12}$/,
-  // Poland - 10 digits
-  PL: /^PL\d{10}$|\d{10}$/,
-  // Netherlands - 12 digits (format: NLUUUUUUUUUUB01)
-  NL: /^NL\d{12}B\d{2}$|\d{12}$/,
-  // Belgium - 12 digits (format: BEUUUUUUUUUUU)
-  BE: /^BE\d{12}$|\d{12}$/,
-  // Austria - 9 digits (format: ATU + 8 digits)
-  AT: /^ATU\d{8}$|\d{9}$/,
-  // Portugal - 9 digits
-  PT: /^PT\d{9}$|\d{9}$/,
-  // Ireland - 8 digits + letters
-  IE: /^IE\d{7}[A-Z]{1,2}$|\d{7}[A-Z]{1,2}$/,
-  // Finland - 8 digits
-  FI: /^FI\d{8}$|\d{8}$/,
-  // Denmark - 8 digits
-  DK: /^DK\d{8}$|\d{8}$/,
-  // Sweden - 12 digits
-  SE: /^SE\d{12}$|\d{12}$/,
-  // USA - EIN (Employer Identification Number) - 9 digits (format: XX-XXXXXXX)
-  US: /^\d{2}-\d{7}$|\d{9}$/,
-  // Canada - Business Number - 9 digits + program ID
-  CA: /^\d{2}[R]\d{6}$|\d{9}$/,
-  // Australia - ABN - 11 digits
-  AU: /^\d{11}$/,
-  // New Zealand - GST Number - 9 digits with optional dashes
-  NZ: /^\d{2}-\d{3}-\d{3}|\d{9}$/,
-  // Switzerland - UID (Unternehmens-Identifikationsnummer) - 12 digits
-  CH: /^CHE\d{9}$|\d{12}$/,
-  // Norway - Organisasjonsnummer - 9 digits
-  NO: /^\d{9}$/,
-  // India - GSTIN - 15 alphanumeric
-  IN: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/,
-  // Brazil - CNPJ - 14 digits
-  BR: /^\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{14}$/,
-  // Mexico - RFC - 13 alphanumeric
-  MX: /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/,
-  // Japan - Corporate Number - 13 digits
-  JP: /^\d{13}$/,
-  // Singapore - UEN - 9 or 10 characters
-  SG: /^[0-9]{8}[A-Z]{1,2}$|^[0-9]{9}[A-Z]$|\d{8,10}$/,
-  // Hong Kong - BRN - 8 digits
-  HK: /^\d{8}$/,
-  // South Korea - BRN - 12 digits
-  KR: /^\d{12}$/,
-};
-
-/**
- * Validate international Tax ID / VAT Number
- * Accepts formats with or without country prefix
- */
-const validateInternationalTaxId = (taxId: string): boolean => {
-  if (!taxId || taxId.length < 6) return false;
-
-  const normalized = taxId.replace(/[\s./-]/g, "").toUpperCase();
-
-  // Check if it matches any known pattern
-  for (const pattern of Object.values(INTERNATIONAL_TAX_ID_PATTERNS)) {
-    if (pattern.test(normalized)) {
-      return true;
-    }
-  }
-
-  // Fallback: Accept any combination of 6-30 alphanumeric characters
-  return /^[A-Z0-9]{6,30}$/.test(normalized);
-};
 
 const INVALID_COUNTRY_MESSAGE = "Please select a valid country";
 const INVALID_CURRENCY_MESSAGE = "Please select a valid currency";
 const INVALID_PHONE_MESSAGE = "Invalid phone number";
+
+/** A typed number: blank is left out, a number string becomes its number, anything else is refused by `schema`. */
+const numberString = <S extends z.ZodTypeAny>(schema: S) =>
+  z.preprocess((value) => {
+    if (typeof value !== "string") return value ?? undefined;
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : trimmed;
+  }, schema);
 
 function normalizeOptionalPhoneField(
   value: string | undefined,
@@ -111,22 +71,21 @@ function normalizeOptionalPhoneField(
     return undefined;
   }
 
-  const normalized = normalizePhoneToE164(rawValue, context);
-  if (!normalized) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path,
-      message: INVALID_PHONE_MESSAGE,
-    });
-    return z.NEVER;
-  }
-
-  return normalized;
+  const resolution = resolvePhoneInput(rawValue, context);
+  if (resolution.status === "resolved") return resolution.e164;
+  // No country to read it in (an Other business, no record country): kept as typed, as the service does.
+  if (!resolution.defaultCountryAlpha2 && !resolution.normalizedInput.startsWith("+")) return rawValue;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path,
+    message: INVALID_PHONE_MESSAGE,
+  });
+  return z.NEVER;
 }
 
 const requiredCountrySchema = z
   .string()
-  .max(100, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX)
   .trim()
   .min(2, "Country is required")
   .transform((value, ctx) => {
@@ -144,7 +103,7 @@ const requiredCountrySchema = z
 
 const optionalCountrySchema = z
   .string()
-  .max(100, "Country must not exceed 100 characters")
+  .max(COUNTRY_MAX)
   .trim()
   .optional()
   .transform((value, ctx) => {
@@ -168,7 +127,7 @@ const optionalCountrySchema = z
 
 const currencyCodeSchema = z
   .string()
-  .max(10, "Currency must not exceed 10 characters")
+  .max(CURRENCY_MAX)
   .trim()
   .transform((value, ctx) => {
     const normalized = normalizeCurrencyCode(value);
@@ -184,253 +143,123 @@ const currencyCodeSchema = z
     return normalized;
   });
 
-// Supplier validation schema
-export const supplierSchema = z.object({
-  name: z
-    .string()
-    .min(2, "Supplier name must be at least 2 characters")
-    .max(100, "Supplier name must not exceed 100 characters")
-    .trim()
-    .refine(
-      (val) => /^[α-ωΑ-Ωa-zA-Z0-9\s\-.,&'()]*$/.test(val),
-      "Invalid characters in supplier name"
-    ),
-  taxId: z
-    .string()
-    .min(6, "Tax ID must be at least 6 characters")
-    .max(30, "Tax ID must not exceed 30 characters")
-    .transform((val) => val.replace(/[\s./-]/g, "").toUpperCase()),
-  phone: z
-    .string()
-    .max(30)
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { defaultCountryAlpha2: businessCountryAlpha2() },
-    ctx,
-    ["phone"],
-  );
 
-  if (phone === z.NEVER) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-  };
-});
-
-type SupplierInput = z.infer<typeof supplierSchema>;
-
-const USER_THEME_VALUES = ["light", "dark", "system"] as const;
-const USER_LANGUAGE_VALUES = ["el", "en"] as const;
-const USER_BORDER_RADIUS_VALUES = ["rounded", "sharp"] as const;
-const BILL_STATUS_VALUES = ["unpaid", "partially_paid", "paid"] as const;
-const CUSTOMER_SALE_PAYMENT_METHOD_VALUES = [
-  "cash",
-  "card",
-  "transfer",
-  "other",
-] as const;
-const BOOKING_PLATFORM_VALUES = [
-  "airbnb",
-  "booking",
-  "vrbo",
-  "other",
-] as const;
-const INVENTORY_ITEM_STATUS_VALUES = [
-  "active",
-  "inactive",
-  "discontinued",
-] as const;
-const INVENTORY_SUPPLIER_TYPE_VALUES = [
-  "manufacturer",
-  "distributor",
-  "wholesaler",
-  "retailer",
-  "service_provider",
-  "other",
-] as const;
-const INVENTORY_SUPPLIER_PAYMENT_METHOD_VALUES = [
-  "bank_transfer",
-  "cash",
-  "check",
-  "credit_card",
-  "other",
-] as const;
-const INVENTORY_SUPPLIER_PAYMENT_TERMS_VALUES = [
-  "immediate",
-  "net_7",
-  "net_15",
-  "net_30",
-  "net_45",
-  "net_60",
-  "net_90",
-  "custom",
-] as const;
-const userThemeSchema = z.enum(USER_THEME_VALUES, {
-  errorMap: () => ({ message: "Invalid theme" }),
-});
-const userLanguageSchema = z.enum(USER_LANGUAGE_VALUES, {
-  errorMap: () => ({ message: "Invalid language" }),
-});
-const userBorderRadiusSchema = z.enum(USER_BORDER_RADIUS_VALUES, {
-  errorMap: () => ({ message: "Invalid border radius" }),
-});
-const billStatusSchema = z.enum(BILL_STATUS_VALUES, {
-  errorMap: () => ({ message: "Invalid status" }),
-});
-const customerSalePaymentMethodSchema = z.enum(
-  CUSTOMER_SALE_PAYMENT_METHOD_VALUES,
+const paymentMethodSchema = z.enum(
+  PAYMENT_METHODS.values,
   {
     errorMap: () => ({ message: "Invalid payment method" }),
   },
 );
-const bookingPlatformSchema = z.enum(BOOKING_PLATFORM_VALUES, {
+const bookingPlatformSchema = z.enum(BOOKING_PLATFORMS.values, {
   errorMap: () => ({ message: "Invalid booking platform" }),
 });
-const inventoryItemStatusSchema = z.enum(INVENTORY_ITEM_STATUS_VALUES, {
+const inventoryItemStatusSchema = z.enum(INVENTORY_ITEM_STATUSES.values, {
   errorMap: () => ({ message: "Invalid item status" }),
 });
-const inventorySupplierTypeSchema = z.enum(INVENTORY_SUPPLIER_TYPE_VALUES, {
+const inventorySupplierTypeSchema = z.enum(SUPPLIER_TYPES.values, {
   errorMap: () => ({ message: "Invalid supplier type" }),
 });
 const inventorySupplierPaymentMethodSchema = z.enum(
-  INVENTORY_SUPPLIER_PAYMENT_METHOD_VALUES,
+  SUPPLIER_PAYMENT_METHODS.values,
   {
     errorMap: () => ({ message: "Invalid supplier payment method" }),
   },
 );
 const inventorySupplierPaymentTermsSchema = z.enum(
-  INVENTORY_SUPPLIER_PAYMENT_TERMS_VALUES,
+  SUPPLIER_PAYMENT_TERMS.values,
   {
     errorMap: () => ({ message: "Invalid supplier payment terms" }),
   },
 );
-// Bill validation schema
-export const billSchema = z
-  .object({
-    // supplierId accepts the canonical string publicId (e.g. "SUP-XXXX") or the
-    // legacy numeric id for backwards compatibility with existing bill records.
-    supplierId: z.union([z.string().min(1), z.number().min(1)], {
-      errorMap: () => ({ message: "Supplier is required" }),
-    }),
-    date: z
-      .string()
-      .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-    amount: z
-      .number()
-      .min(0.01, "Amount must be greater than 0")
-      .max(999999.99, "Amount too large"),
-    paidAmount: z
-      .number()
-      .min(0, "Paid amount cannot be negative")
-      .max(999999.99, "Paid amount too large"),
-    status: billStatusSchema,
-  })
-  .refine(
-    (data) => {
-      if (data.status === "partially_paid") {
-        return data.paidAmount > 0 && data.paidAmount < data.amount;
-      }
-      if (data.status === "paid") {
-        return data.paidAmount === data.amount;
-      }
-      if (data.status === "unpaid") {
-        return data.paidAmount === 0;
-      }
-      return true;
-    },
-    {
-      message: "Invalid amount for selected status",
-      path: ["paidAmount"],
-    }
-  );
+/**
+ * Each string field's longest length in a form schema, for its input's
+ * maxLength, so a form states a limit only in its schema.
+ */
+export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<keyof z.input<S>, number>> {
+  const unwrap = (type: z.ZodTypeAny): z.ZodTypeAny =>
+    type instanceof z.ZodEffects
+      ? unwrap(type.innerType())
+      : type instanceof z.ZodOptional || type instanceof z.ZodNullable
+        ? unwrap(type.unwrap())
+        : type instanceof z.ZodDefault
+          ? unwrap(type.removeDefault())
+          : type;
+  const object = unwrap(schema);
+  if (!(object instanceof z.ZodObject)) return {};
+  const limits: Record<string, number> = {};
+  for (const [key, field] of Object.entries(object.shape as z.ZodRawShape)) {
+    const text = unwrap(field);
+    if (text instanceof z.ZodString && text.maxLength != null) limits[key] = text.maxLength;
+  }
+  return limits as Partial<Record<keyof z.input<S>, number>>;
+}
 
-type BillInput = z.infer<typeof billSchema>;
+/** A party's address, as customers, suppliers and the AddressFields group take it. */
+const addressFields = {
+  address: z.string().trim().max(ADDRESS_MAX.address).optional(),
+  city: z.string().trim().max(ADDRESS_MAX.city).optional(),
+  postalCode: z.string().trim().max(ADDRESS_MAX.postalCode).optional(),
+  region: z.string().trim().max(ADDRESS_MAX.region).optional(),
+};
 
-// Customer validation schema
+/** A party's tax identity, as customers, suppliers and the TaxIdFields group take it. */
+const taxIdentityFields = {
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional(),
+  taxOffice: z.string().trim().max(TAX_IDENTITY_MAX.taxOffice).optional(),
+};
+
+const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(CONTACT_MAX.email)
+  .optional()
+  .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format");
+
+const phoneField = z.string().trim().max(CONTACT_MAX.phone).optional();
+
+/**
+ * A date-time's milliseconds, NaN when blank or not a date. A NaN compares
+ * false, so an order check written as "not before" passes while either time is
+ * missing and only that field's own message shows.
+ */
+const timeOf = (value?: string) => (value ? new Date(value).getTime() : Number.NaN);
+
+/** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
+const notesField = z.string().trim().max(NOTES_MAX).optional();
+
 export const customerSchema = z.object({
-  customer_type: z.enum(["individual", "business"], {
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
+  customerType: z.enum(CUSTOMER_TYPES.values, {
     errorMap: () => ({ message: "Invalid customer type" }),
   }),
-  full_name: z
+  fullName: z
     .string()
+    .trim()
+    .min(1, "Customer name is required")
     .min(2, "Customer name must be at least 2 characters")
-    .max(200, "Customer name must not exceed 200 characters")
-    .trim(),
-  company_name: z
+    .max(CUSTOMER_MAX.fullName),
+  companyName: z
     .string()
-    .max(200, "Company name must not exceed 200 characters")
     .trim()
+    .max(CUSTOMER_MAX.companyName)
     .optional(),
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  tax_id: z
-    .string()
-    .max(30, "Tax ID must not exceed 30 characters")
-    .optional(),
-  tax_office: z
-    .string()
-    .max(100, "Tax office must not exceed 100 characters")
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-  phone: z
-    .string()
-    .max(30, "Phone number must not exceed 30 characters")
-    .trim()
-    .optional(),
-  address: z
-    .string()
-    .max(255, "Address must not exceed 255 characters")
-    .trim()
-    .optional(),
-  city: z
-    .string()
-    .max(100, "City must not exceed 100 characters")
-    .trim()
-    .optional(),
-  postal_code: z
-    .string()
-    .max(20, "Postal code must not exceed 20 characters")
-    .trim()
-    .optional(),
+  ...taxIdentityFields,
+  email: emailField,
+  phone: phoneField,
+  ...addressFields,
   country: requiredCountrySchema,
-  preferred_contact_method: z.enum(["email", "phone", "sms"], {
+  preferredContactMethod: z.enum(CONTACT_METHODS, {
     errorMap: () => ({ message: "Invalid contact method" }),
   }),
-  marketing_consent: z.boolean(),
-  notes: z
-    .string()
-    .max(2000, "Notes must not exceed 2000 characters")
-    .trim()
-    .optional(),
+  marketingConsent: z.boolean(),
+  notes: notesField,
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );
@@ -445,51 +274,54 @@ export const customerSchema = z.object({
   };
 });
 
-type CustomerInput = z.infer<typeof customerSchema>;
 
 const bookingObjectSchema = z.object({
-  property_name: z.string().max(200).trim().optional(),
-  platform_booking_id: z.string().max(100).trim().optional(),
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
+  propertyName: z.string().max(BOOKING_MAX.propertyName).trim().optional(),
+  platformBookingId: z.string().max(BOOKING_MAX.platformBookingId).trim().optional(),
   platform: bookingPlatformSchema,
-  guest_name: z.string().min(1, "Guest name is required").max(200).trim(),
-  guest_email: z
+  guestName: z.string().min(1, "Guest name is required").max(BOOKING_MAX.guestName).trim(),
+  guestEmail: z
     .string()
-    .max(255)
+    .max(CONTACT_MAX.email)
     .trim()
     .optional()
     .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  guest_phone: z.string().max(30).trim().optional(),
-  guest_country: optionalCountrySchema,
-  guest_tax_id: z.string().max(30).trim().optional(),
-  check_in_date: z
+  guestPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
+  guestCountry: optionalCountrySchema,
+  guestTaxId: z.string().max(TAX_IDENTITY_MAX.taxId).trim().optional(),
+  checkInDate: z
     .string()
+    .min(1, "Check-in date is required")
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  check_out_date: z
+  checkOutDate: z
     .string()
+    .min(1, "Check-out date is required")
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  num_nights: z.number().int().min(1).max(3650),
-  num_guests: z.number().int().min(1).max(100),
-  total_price: z.number().min(0).max(99999999.99),
+  numNights: z.number().int().min(1).max(3650),
+  numGuests: z.number().int().min(1).max(100),
+  totalPrice: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
-  tourist_tax: z.number().min(0).max(99999999.99),
-  guest_service_fee: z.number().min(0).max(99999999.99).optional(),
-  host_service_fee: z.number().min(0).max(99999999.99).optional(),
-  gross_revenue: z.number().min(0).max(99999999.99).optional(),
-  net_amount: z.number().min(0).max(99999999.99).optional(),
+  touristTax: z.number().min(0).max(MONEY_MAX),
+  guestServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
+  hostServiceFee: z.number().min(0).max(MONEY_MAX).optional(),
+  grossRevenue: z.number().min(0).max(MONEY_MAX).optional(),
+  netAmount: z.number().min(0).max(MONEY_MAX).optional(),
 });
 
 function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
   return schema
-    .refine((data) => data.check_out_date >= data.check_in_date, {
+    .refine((data) => data.checkOutDate >= data.checkInDate, {
       message: "Check-out date must be after check-in date",
-      path: ["check_out_date"],
+      path: ["checkOutDate"],
     })
     .transform((data, ctx) => {
       const guestPhone = normalizeOptionalPhoneField(
-        data.guest_phone,
-        { country: data.guest_country },
+        data.guestPhone,
+        { country: data.guestCountry, businessCountry: data.businessCountry },
         ctx,
-        ["guest_phone"],
+        ["guestPhone"],
       );
 
       if (guestPhone === z.NEVER) {
@@ -498,24 +330,23 @@ function withBookingNormalization<T extends z.ZodTypeAny>(schema: T) {
 
       return {
         ...data,
-        guest_phone: guestPhone,
+        guestPhone: guestPhone,
       };
     });
 }
 
 export const bookingSchema = withBookingNormalization(bookingObjectSchema);
 
-type BookingInput = z.infer<typeof bookingSchema>;
 
 export const inventoryCategorySchema = z.object({
   name: z
     .string()
+    .trim()
     .min(1, "Category name is required")
-    .max(100, "Category name must not exceed 100 characters")
-    .trim(),
+    .max(INVENTORY_CATEGORY_MAX.name),
   description: z
     .string()
-    .max(500, "Description must not exceed 500 characters")
+    .max(INVENTORY_CATEGORY_MAX.description)
     .trim()
     .optional(),
   parentId: z.string().min(1, "Parent category is invalid").optional(),
@@ -527,7 +358,6 @@ export const inventoryCategorySchema = z.object({
     .optional(),
 });
 
-type InventoryCategoryInput = z.infer<typeof inventoryCategorySchema>;
 
 type InventoryItemSupplierInput = {
   supplierId: string;
@@ -540,65 +370,51 @@ type InventoryItemSupplierInput = {
 
 const inventoryItemSupplierSchema = z.object({
   supplierId: z.string().min(1),
-  supplierSku: z.string().max(100).trim().optional(),
-  costPrice: z.number().min(0).max(99999999.99).optional(),
+  supplierSku: z.string().max(INVENTORY_ITEM_MAX.supplierSku).trim().optional(),
+  costPrice: z.number().min(0).max(MONEY_MAX).optional(),
   leadTimeDays: z.number().int().min(0).max(3650).optional(),
   minimumOrderQty: z.number().int().min(1).max(999999).optional(),
   isPreferred: z.boolean().optional(),
 });
 
 export const inventoryItemSchema = z.object({
-  sku: z.string().min(1, "SKU is required").max(100).trim(),
-  barcode: z.string().max(100).trim().optional(),
-  name: z.string().min(1, "Item name is required").max(255).trim(),
-  description: z.string().max(2000).trim().optional(),
+  sku: z.string().min(1, "SKU is required").max(INVENTORY_ITEM_MAX.sku).trim(),
+  barcode: z.string().max(INVENTORY_ITEM_MAX.barcode).trim().optional(),
+  name: z.string().min(1, "Item name is required").max(INVENTORY_ITEM_MAX.name).trim(),
+  description: z.string().max(INVENTORY_ITEM_MAX.description).trim().optional(),
   categoryId: z.string().min(1).optional(),
-  unit: z.string().min(1).max(20).trim(),
+  unit: z.string().min(1).max(INVENTORY_ITEM_MAX.unit).trim(),
   status: inventoryItemStatusSchema,
-  location: z.string().max(255).trim().optional(),
+  location: z.string().max(INVENTORY_ITEM_MAX.location).trim().optional(),
   weightKg: z.number().min(0).max(100000).optional(),
-  notes: z.string().max(2000).trim().optional(),
-  costPrice: z.number().min(0).max(99999999.99),
-  sellingPrice: z.number().min(0).max(99999999.99).optional(),
-  wholesalePrice: z.number().min(0).max(99999999.99).optional(),
-  currentStock: z.number().min(0).max(99999999.99),
-  minimumStock: z.number().min(0).max(99999999.99),
-  reorderPoint: z.number().min(0).max(99999999.99),
-  reorderQuantity: z.number().min(1).max(99999999.99),
+  notes: notesField,
+  costPrice: numberString(
+    z.number({ required_error: "Cost price is required", invalid_type_error: "Cost price is required" }).min(0).max(MONEY_MAX),
+  ),
+  sellingPrice: z.number().min(0).max(MONEY_MAX).optional(),
+  wholesalePrice: z.number().min(0).max(MONEY_MAX).optional(),
+  currentStock: z.number().min(0).max(MONEY_MAX),
+  minimumStock: z.number().min(0).max(MONEY_MAX),
+  reorderQuantity: z.number().min(1).max(MONEY_MAX),
   trackStock: z.boolean(),
   allowNegativeStock: z.boolean(),
   primarySupplierId: z.string().min(1).optional(),
   suppliers: z.array(inventoryItemSupplierSchema).max(50).optional(),
 });
 
-export type InventoryItemInput = z.infer<typeof inventoryItemSchema>;
 export type { InventoryItemSupplierInput };
+export const SUPPLIER_LINK_MAX = maxLengths(inventoryItemSupplierSchema);
 
-const PURCHASE_ORDER_STATUS_VALUES = [
-  "draft",
-  "pending",
-  "approved",
-  "ordered",
-  "partial",
-  "received",
-  "cancelled",
-  "closed",
-] as const;
 
-const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUS_VALUES);
+const purchaseOrderStatusSchema = z.enum(PURCHASE_ORDER_STATUSES.values);
 
-const PURCHASE_ORDER_PAYMENT_STATUS_VALUES = [
-  "unpaid",
-  "partial",
-  "paid",
-] as const;
 
 const purchaseOrderPaymentStatusSchema = z.enum(
-  PURCHASE_ORDER_PAYMENT_STATUS_VALUES,
+  PAYMENT_STATUSES.values,
 );
 
 export const purchaseOrderSchema = z.object({
-  supplierId: z.string().min(1, "Supplier is required"),
+  supplierId: z.string().min(1, "Please select a supplier"),
   status: purchaseOrderStatusSchema.optional(),
   orderDate: z
     .string()
@@ -607,70 +423,54 @@ export const purchaseOrderSchema = z.object({
     .string()
     .optional()
     .refine((val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  shippingCost: z.number().min(0).max(99999999.99),
-  discountAmount: z.number().min(0).max(99999999.99),
+  shippingCost: z.number().min(0).max(MONEY_MAX),
+  discountAmount: z.number().min(0).max(MONEY_MAX),
   currency: currencyCodeSchema,
-  paymentMethod: z.string().max(50).trim().optional(),
+  paymentMethod: paymentMethodSchema.optional(),
   paymentStatus: purchaseOrderPaymentStatusSchema,
-  shippingAddress: z.string().max(1000).trim().optional(),
-  notes: z.string().max(2000).trim().optional(),
-  internalNotes: z.string().max(2000).trim().optional(),
+  shippingAddress: z.string().max(PURCHASE_ORDER_MAX.shippingAddress).trim().optional(),
+  notes: notesField,
+  internalNotes: notesField,
   items: z
     .array(
       z.object({
         itemId: z.string().min(1),
-        description: z.string().max(500).trim().optional(),
-        quantityOrdered: z.number().min(0.0001).max(99999999.99),
-        unitPrice: z.number().min(0).max(99999999.99),
+        description: z.string().max(LINE_MAX.description).trim().optional(),
+        quantityOrdered: z.number().min(0.0001).max(MONEY_MAX),
+        unitPrice: z.number().min(0).max(MONEY_MAX),
         discountPercent: z.number().min(0).max(100),
         taxGroupId: z.string().max(64).optional(),
-        notes: z.string().max(500).trim().optional(),
+        notes: z.string().max(LINE_MAX.notes).trim().optional(),
       })
     )
     .min(1, "Please add at least one item"),
 });
 
-type PurchaseOrderInput = z.infer<typeof purchaseOrderSchema>;
-
-export const purchaseOrderStatusUpdateSchema = z.object({
-  id: z.string().min(1, "Order is required"),
-  status: purchaseOrderStatusSchema,
-});
-
-type PurchaseOrderStatusUpdateInput = z.infer<
-  typeof purchaseOrderStatusUpdateSchema
->;
 
 export const purchaseOrderReceiptSchema = z.object({
-  receiptNotes: z.string().max(2000).trim().optional(),
+  receiptNotes: notesField,
   items: z
     .array(
       z.object({
         orderItemId: z.string().min(1),
-        quantityReceived: z.number().min(0.0001).max(99999999.99),
-        notes: z.string().max(500).trim().optional(),
+        quantityReceived: z.number().min(0.0001).max(MONEY_MAX),
+        notes: z.string().max(LINE_MAX.notes).trim().optional(),
       })
     )
     .min(1, "Please enter quantities to receive"),
 });
 
-type PurchaseOrderReceiptInput = z.infer<typeof purchaseOrderReceiptSchema>;
 
 const inventorySupplierContactSchema = z.object({
-  name: z.string().min(1).max(100).trim(),
-  role: z.string().max(100).trim().optional(),
-  email: z
-    .string()
-    .max(255)
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  phone: z.string().max(30).trim().optional(),
-  mobile: z.string().max(30).trim().optional(),
+  name: z.string().trim().min(1).max(SUPPLIER_MAX.contactName),
+  role: z.string().trim().max(SUPPLIER_MAX.contactRole).optional(),
+  email: emailField,
+  phone: phoneField,
+  mobile: phoneField,
   isPrimary: z.boolean().optional(),
-  notes: z.string().max(500).trim().optional(),
+  notes: z.string().trim().max(LINE_MAX.notes).optional(),
 });
+export const SUPPLIER_CONTACT_MAX = maxLengths(inventorySupplierContactSchema);
 
 type InventorySupplierContactInput = {
   name: string;
@@ -683,52 +483,45 @@ type InventorySupplierContactInput = {
 };
 
 export const inventorySupplierProfileSchema = z.object({
+  /** The business country (alpha-2): a phone with no country of its own is read in it. */
+  businessCountry: z.string().optional(),
   name: z
     .string()
-    .min(2, "Supplier name must be at least 2 characters")
-    .max(100, "Supplier name must not exceed 100 characters")
-    .trim(),
-  legalName: z.string().max(200).trim().optional(),
-  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
-  taxId: z.string().max(30).optional(),
-  taxOffice: z.string().max(100).trim().optional(),
-  supplierType: inventorySupplierTypeSchema,
-  notes: z.string().max(2000).trim().optional(),
-  rating: z.number().int().min(0).max(5).optional(),
-  email: z
-    .string()
-    .max(255)
     .trim()
-    .toLowerCase()
-    .optional()
-    .refine((val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), "Invalid email format"),
-  phone: z.string().max(30).trim().optional(),
-  mobile: z.string().max(30).trim().optional(),
-  website: z.string().max(255).trim().optional(),
-  address: z.string().max(255).trim().optional(),
-  city: z.string().max(100).trim().optional(),
-  postalCode: z.string().max(20).trim().optional(),
+    .min(1, "Supplier name is required")
+    .min(2, "Supplier name must be at least 2 characters")
+    .max(SUPPLIER_MAX.name),
+  legalName: z.string().trim().max(SUPPLIER_MAX.legalName).optional(),
+  ...taxIdentityFields,
+  supplierType: inventorySupplierTypeSchema,
+  notes: notesField,
+  rating: z.number().int().min(0).max(5).optional(),
+  email: emailField,
+  phone: phoneField,
+  mobile: phoneField,
+  website: z.string().trim().max(SUPPLIER_MAX.website).optional(),
+  ...addressFields,
   country: optionalCountrySchema,
   paymentTerms: inventorySupplierPaymentTermsSchema,
   paymentMethod: inventorySupplierPaymentMethodSchema,
-  creditLimit: z.number().min(0).max(99999999.99).optional(),
-  // None named: the supplier takes the business currency, if the file has one yet.
+  creditLimit: z.number().min(0).max(MONEY_MAX).optional(),
+  // None named: the supplier takes the business currency.
   currency: currencyCodeSchema.optional(),
-  bankName: z.string().max(200).trim().optional(),
-  bankIban: z.string().max(50).trim().optional(),
+  bankName: z.string().trim().max(SUPPLIER_MAX.bankName).optional(),
+  bankIban: z.string().trim().toUpperCase().max(SUPPLIER_MAX.bankIban).optional(),
   contacts: z
     .array(inventorySupplierContactSchema)
     .max(50),
 }).transform((data, ctx) => {
   const phone = normalizeOptionalPhoneField(
     data.phone,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["phone"],
   );
   const mobile = normalizeOptionalPhoneField(
     data.mobile,
-    { country: data.country },
+    { country: data.country, businessCountry: data.businessCountry },
     ctx,
     ["mobile"],
   );
@@ -740,13 +533,13 @@ export const inventorySupplierProfileSchema = z.object({
   const contacts = data.contacts.map((contact: InventorySupplierContactInput, index) => {
     const contactPhone = normalizeOptionalPhoneField(
       contact.phone,
-      { country: data.country },
+      { country: data.country, businessCountry: data.businessCountry },
       ctx,
       ["contacts", index, "phone"],
     );
     const contactMobile = normalizeOptionalPhoneField(
       contact.mobile,
-      { country: data.country },
+      { country: data.country, businessCountry: data.businessCountry },
       ctx,
       ["contacts", index, "mobile"],
     );
@@ -774,25 +567,39 @@ export const inventorySupplierProfileSchema = z.object({
   };
 });
 
-type InventorySupplierProfileInput = z.infer<typeof inventorySupplierProfileSchema>;
 
+const SALE_QUANTITY_REFUSED = "Quantity must be greater than zero";
+const SALE_PRICE_REFUSED = "Unit price must be valid";
+const SALE_DISCOUNT_REFUSED = "Discount must be zero or positive";
 export const customerSaleSchema = z.object({
   customerId: z.string().min(1).nullable(),
   date: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
-  paymentMethod: customerSalePaymentMethodSchema,
-  notes: z.string().max(2000).trim().optional(),
+  paymentMethod: paymentMethodSchema,
+  notes: notesField,
   items: z
     .array(
       z
         .object({
-          catalogItemId: z.string().min(1),
-          quantity: z.number().min(0.0001).max(99999999.99),
-          unitPrice: z.number().min(0.0001).max(99999999.99),
-          discountAmount: z.number().min(0).max(99999999.99),
+          catalogItemId: z.string().min(1, "Select a catalog item"),
+          quantity: numberString(
+            z
+              .number({ required_error: SALE_QUANTITY_REFUSED, invalid_type_error: SALE_QUANTITY_REFUSED })
+              .min(0.0001, SALE_QUANTITY_REFUSED)
+              .max(MONEY_MAX),
+          ),
+          unitPrice: numberString(
+            z
+              .number({ required_error: SALE_PRICE_REFUSED, invalid_type_error: SALE_PRICE_REFUSED })
+              .min(0.0001, SALE_PRICE_REFUSED)
+              .max(MONEY_MAX),
+          ),
+          discountAmount: numberString(
+            z.number({ invalid_type_error: SALE_DISCOUNT_REFUSED }).min(0, SALE_DISCOUNT_REFUSED).max(MONEY_MAX),
+          ),
           taxGroupId: z.string().max(64).optional(),
-          notes: z.string().max(500).trim().optional(),
+          notes: z.string().max(LINE_MAX.notes).trim().optional(),
         })
         .refine((item) => item.discountAmount <= item.quantity * item.unitPrice, {
           message: "Discount cannot exceed line total",
@@ -802,19 +609,19 @@ export const customerSaleSchema = z.object({
     .min(1, "Add at least one product or service"),
 });
 
-type CustomerSaleInput = z.infer<typeof customerSaleSchema>;
 
-// Catalog item validation schema
 export const catalogItemSchema = z.object({
   customName: z
     .string()
+    .trim()
     .min(1, "Display name is required")
-    .max(255, "Display name must not exceed 255 characters")
-    .trim(),
-  defaultPrice: z
-    .number()
-    .min(0, "Default price cannot be negative")
-    .max(999999.99, "Default price too large"),
+    .max(CATALOG_ITEM_MAX.customName),
+  defaultPrice: numberString(
+    z
+      .number({ invalid_type_error: "Please provide valid numeric values." })
+      .min(0, "Default price cannot be negative")
+      .max(MONEY_MAX, "Default price too large"),
+  ),
   vatRate: z
     .number()
     .min(0, "VAT rate cannot be negative")
@@ -822,79 +629,35 @@ export const catalogItemSchema = z.object({
   unitLabel: z
     .string()
     .min(1, "Unit label is required")
-    .max(50, "Unit label must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.unitLabel)
     .trim(),
-  notes: z
-    .string()
-    .max(2000, "Notes must not exceed 2000 characters")
-    .trim()
-    .optional(),
+  notes: notesField,
 });
 
-type CatalogItemInput = z.infer<typeof catalogItemSchema>;
 
 export const catalogManualTemplateSchema = z.object({
   // The classification code is optional and never decides the item type.
   categoryCode: z
     .string()
-    .max(50, "Category code must not exceed 50 characters")
+    .max(CATALOG_ITEM_MAX.categoryCode)
     .trim()
     .optional(),
   categoryLabel: z
     .string()
-    .max(255, "Category label must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.categoryLabel)
     .trim()
     .optional(),
   templateName: z
     .string()
     .min(1, "Template name is required")
-    .max(255, "Template name must not exceed 255 characters")
+    .max(CATALOG_ITEM_MAX.templateName)
     .trim(),
   description: z
     .string()
-    .max(1000, "Template description must not exceed 1000 characters")
+    .max(CATALOG_ITEM_MAX.templateDescription)
     .trim()
     .optional(),
 });
-
-type CatalogManualTemplateInput = z.infer<typeof catalogManualTemplateSchema>;
-
-// Supplier edit validation schema (partial)
-export const supplierEditSchema = z.object({
-  phone: z
-    .string()
-    .max(30)
-    .trim()
-    .optional(),
-  email: z
-    .string()
-    .max(255, "Email must not exceed 255 characters")
-    .trim()
-    .toLowerCase()
-    .optional()
-    .refine(
-      (val) => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val),
-      "Invalid email format"
-    ),
-}).transform((data, ctx) => {
-  const phone = normalizeOptionalPhoneField(
-    data.phone,
-    { defaultCountryAlpha2: businessCountryAlpha2() },
-    ctx,
-    ["phone"],
-  );
-
-  if (phone === z.NEVER) {
-    return z.NEVER;
-  }
-
-  return {
-    ...data,
-    phone,
-  };
-});
-
-type SupplierEditInput = z.infer<typeof supplierEditSchema>;
 
 /** Every issue a schema finds, by its top-level field, with translated messages. */
 export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ field: string; message: string }> => {
@@ -903,108 +666,52 @@ export const validationIssues = (schema: z.ZodTypeAny, data: unknown): Array<{ f
     ? []
     : result.error.issues.map((issue) => ({
         field: String(issue.path[0] ?? ""),
-        message: t(issue.message),
+        message: issueText(issue),
       }));
 };
 
-// Validation helper function
-// Infer from the concrete schema type (not through z.ZodType<T, …>, which
-// degrades inference to a partial shape for schemas wrapped in .refine()).
-export const validateInput = <S extends z.ZodTypeAny>(
-  schema: S,
-  data: unknown
-): { success: boolean; data?: z.infer<S>; error?: string } => {
-  try {
-    const result = schema.parse(data);
-    return { success: true, data: result };
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      const firstError = error.errors[0];
-      const errorMessage = firstError.message;
-      // Translate error message to Greek if available
-      const translatedError = t(errorMessage);
-      return { success: false, error: translatedError };
-    }
-    return {
-      success: false,
-      error: t("Validation failed"),
-    };
-  }
-};
+/**
+ * A refusal in the interface language. A text over its limit names the limit,
+ * read from the schema's own .max(), so no message restates a number.
+ */
+export function issueText(issue: z.ZodIssue): string {
+  return issue.code === "too_big" && issue.type === "string"
+    ? t("Use at most {{max}} characters.", { max: String(issue.maximum) })
+    : t(issue.message);
+}
 
-// Extract the first validation error message from a react-hook-form FieldErrors tree.
-// Used by dialogs that bind useForm({ resolver: zodResolver }) to surface a single toast
-// on submit. Works with arbitrarily nested arrays/objects.
-type RhfErrorNode = { message?: string } | Record<string, unknown> | undefined;
+// Dialogs keep string form state (inputs are strings) and these schemas
+// preprocess strings to numbers, so what useFormErrors' check returns is typed.
 
-export const getFirstErrorMessage = (errors: unknown): string | undefined => {
-  if (!errors || typeof errors !== "object") return undefined;
-  const node = errors as RhfErrorNode;
-  if (node && typeof node === "object" && "message" in node) {
-    const message = (node as { message?: unknown }).message;
-    if (typeof message === "string" && message.length > 0) {
-      return t(message);
-    }
-  }
-  for (const value of Object.values(node as Record<string, unknown>)) {
-    const nested = getFirstErrorMessage(value);
-    if (nested) return nested;
-  }
-  return undefined;
-};
-
-// ────────────────────────────────────────────────────────────────────
-// Additional schemas added for Phase 1 hardening — all new dialog /
-// in-page-edit surfaces that previously had no Zod coverage.
-// Schemas are shaped for `useForm` + `zodResolver`: dialogs keep string
-// form state (because inputs are strings) and these schemas preprocess
-// strings to numbers, so the validated onSubmit payload is typed.
-// ────────────────────────────────────────────────────────────────────
-
-const requiredMoneyString = (options?: { min?: number; max?: number }) =>
-  z.preprocess(
-    (value) => {
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
+const requiredMoneyString = () =>
+  numberString(
     z
-      .number({ invalid_type_error: "Amount is required" })
-      .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? 99999999.99, "Amount too large"),
+      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
+      .min(0, "Amount cannot be negative")
+      .max(MONEY_MAX, "Amount too large"),
   );
 
-const optionalMoneyString = (options?: { min?: number; max?: number }) =>
-  z.preprocess(
-    (value) => {
-      if (value == null) return undefined;
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
-    z
-      .number()
-      .min(options?.min ?? 0, "Amount cannot be negative")
-      .max(options?.max ?? 99999999.99, "Amount too large")
-      .optional(),
-  );
-
-// Register Closure — opening/closing cash + per-method sales.
-// Shape is form-layer: money fields accept string input and coerce.
+const optionalMoneyString = () =>
+  numberString(z.number().min(0, "Amount cannot be negative").max(MONEY_MAX, "Amount too large").optional());
 
 // Drawer variance at or above this forces an explanatory note (industry
 // convention: a discrepancy over ~1 unit demands a re-count or a reason).
 export const CASH_VARIANCE_NOTE_THRESHOLD = 1;
+
+/** A bill's header; its payment is saved from its own sidecar. */
+export const billSchema = z.object({
+  supplierId: z.string().min(1, "Supplier is required"),
+  date: z
+    .string()
+    .min(1, "Bill date is required")
+    .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
+  amount: numberString(
+    z
+      .number({ required_error: "Amount is required", invalid_type_error: "Amount is required" })
+      .min(0.01, "Amount must be greater than 0")
+      .max(MONEY_MAX, "Amount too large"),
+  ),
+});
 
 export const registerClosureSchema = z
   .object({
@@ -1017,7 +724,7 @@ export const registerClosureSchema = z
     cardSales: requiredMoneyString(),
     totalSales: requiredMoneyString(),
     closingCash: requiredMoneyString(),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) =>
@@ -1047,24 +754,13 @@ export const registerClosureSchema = z
 
 export type RegisterClosureInput = z.infer<typeof registerClosureSchema>;
 
-// Stock Adjustment
 export const stockAdjustmentSchema = z.object({
   adjustmentType: z.enum(["add", "remove", "set"]),
-  quantity: z.preprocess(
-    (value) => {
-      if (typeof value === "number") return value;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        if (!trimmed) return undefined;
-        const parsed = Number(trimmed);
-        return Number.isFinite(parsed) ? parsed : trimmed;
-      }
-      return value;
-    },
+  quantity: numberString(
     z
-      .number({ invalid_type_error: "Please enter a valid quantity" })
+      .number({ required_error: "Please enter a valid quantity", invalid_type_error: "Please enter a valid quantity" })
       .positive("Please enter a valid quantity")
-      .max(99999999.99, "Quantity too large"),
+      .max(MONEY_MAX, "Quantity too large"),
   ),
   movementType: z.enum([
     "in",
@@ -1074,8 +770,8 @@ export const stockAdjustmentSchema = z.object({
     "damaged",
     "expired",
   ]),
-  batchNumber: z.string().max(100).trim().optional(),
-  notes: z.string().max(2000).trim().optional(),
+  batchNumber: z.string().max(BATCH_NUMBER_MAX).trim().optional(),
+  notes: notesField,
 });
 
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
@@ -1084,130 +780,26 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 export const businessProfileSchema = z.object({
   companyName: z
     .string()
-    .max(200, "Company name must not exceed 200 characters")
+    .max(BUSINESS_PROFILE_MAX.companyName)
     .trim()
     .optional(),
-  taxId: z
-    .string()
-    .max(30, "Tax ID must not exceed 30 characters")
-    .trim()
-    .optional()
-    .refine(
-      (val) => !val || validateInternationalTaxId(val),
-      "Invalid Tax ID format. Supports international formats (Greece, EU, USA, Australia, etc.)",
-    ),
-  gemiNumber: z.string().max(50).trim().optional(),
-  gemiOffice: z.string().max(200).trim().optional(),
-  taxOffice: z.string().max(200).trim().optional(),
-  businessProfession: z.string().max(200).trim().optional(),
-  street: z.string().max(200).trim().optional(),
-  streetNumber: z.string().max(20).trim().optional(),
-  city: z.string().max(100).trim().optional(),
-  postalCode: z.string().max(20).trim().optional(),
-  region: z.string().max(100).trim().optional(),
+  // Free text: the form warns about a mistyped tax ID (lib/tax-id-warning) and never refuses it.
+  taxId: z.string().max(BUSINESS_PROFILE_MAX.taxId).trim().optional(),
+  gemiNumber: z.string().max(BUSINESS_PROFILE_MAX.gemiNumber).trim().optional(),
+  gemiOffice: z.string().max(BUSINESS_PROFILE_MAX.gemiOffice).trim().optional(),
+  taxOffice: z.string().max(BUSINESS_PROFILE_MAX.taxOffice).trim().optional(),
+  businessProfession: z.string().max(BUSINESS_PROFILE_MAX.businessProfession).trim().optional(),
+  street: z.string().max(BUSINESS_PROFILE_MAX.street).trim().optional(),
+  streetNumber: z.string().max(BUSINESS_PROFILE_MAX.streetNumber).trim().optional(),
+  city: z.string().max(BUSINESS_PROFILE_MAX.city).trim().optional(),
+  postalCode: z.string().max(BUSINESS_PROFILE_MAX.postalCode).trim().optional(),
+  region: z.string().max(BUSINESS_PROFILE_MAX.region).trim().optional(),
 });
 
-export const userPreferencesPatchSchema = z
-  .object({
-    theme: userThemeSchema.optional(),
-    language: userLanguageSchema.optional(),
-    borderRadius: userBorderRadiusSchema.optional(),
-  })
-  .refine(
-    (data) =>
-      data.theme !== undefined ||
-      data.language !== undefined ||
-      data.borderRadius !== undefined,
-    {
-      message: "At least one preference must be provided",
-    },
-  );
-
-export type UserPreferencesPatchInput = z.infer<typeof userPreferencesPatchSchema>;
-
-// ────────────────────────────────────────────────────────────────────
-// Vehicles operation — schemas for vehicles, repair orders,
-// service appointments, sales listings, and rental agreements.
-// ────────────────────────────────────────────────────────────────────
-
-export const VEHICLE_OWNERSHIP_VALUES = [
-  "customer",
-  "dealer_stock",
-  "rental_fleet",
-] as const;
-export const VEHICLE_FUEL_TYPE_VALUES = [
-  "petrol",
-  "diesel",
-  "hybrid",
-  "electric",
-  "lpg",
-  "cng",
-  "other",
-] as const;
-export const VEHICLE_TRANSMISSION_VALUES = [
-  "manual",
-  "automatic",
-  "cvt",
-  "dct",
-  "other",
-] as const;
-export const REPAIR_ORDER_STATUS_VALUES = [
-  "draft",
-  "estimate",
-  "approved",
-  "in_progress",
-  "awaiting_parts",
-  "completed",
-  "invoiced",
-  "cancelled",
-] as const;
 const REPAIR_ORDER_ITEM_LINE_TYPE_VALUES = [
   "labor",
   "part",
   "misc",
-] as const;
-export const SERVICE_APPOINTMENT_STATUS_VALUES = [
-  "scheduled",
-  "confirmed",
-  "in_progress",
-  "completed",
-  "no_show",
-  "cancelled",
-] as const;
-export const SERVICE_APPOINTMENT_TYPE_VALUES = [
-  "service",
-  "diagnosis",
-  "mot",
-  "tire_swap",
-  "bodywork",
-  "other",
-] as const;
-export const VEHICLE_SALES_LISTING_STATUS_VALUES = [
-  "draft",
-  "available",
-  "reserved",
-  "sold",
-  "withdrawn",
-] as const;
-export const VEHICLE_ACQUISITION_SOURCE_VALUES = [
-  "trade_in",
-  "auction",
-  "private",
-  "dealer",
-  "other",
-] as const;
-export const RENTAL_AGREEMENT_STATUS_VALUES = [
-  "reserved",
-  "active",
-  "completed",
-  "cancelled",
-  "overdue",
-] as const;
-export const RENTAL_PAYMENT_STATUS_VALUES = [
-  "unpaid",
-  "deposit_paid",
-  "paid",
-  "refunded",
 ] as const;
 
 const CURRENT_YEAR = new Date().getUTCFullYear();
@@ -1215,7 +807,7 @@ const VIN_PATTERN = /^[A-HJ-NPR-Z0-9]{17}$/;
 
 const vehicleVinSchema = z
   .string()
-  .max(17, "VIN must be 17 characters")
+  .max(VEHICLE_MAX.vin, "VIN must be 17 characters")
   .trim()
   .toUpperCase()
   .optional()
@@ -1226,40 +818,40 @@ const vehicleVinSchema = z
 
 const vehicleLicensePlateSchema = z
   .string()
-  .max(15, "License plate must not exceed 15 characters")
+  .max(VEHICLE_MAX.licensePlate)
   .trim()
   .toUpperCase()
   .optional();
 
 export const vehicleSchema = z
   .object({
-    ownership: z.enum(VEHICLE_OWNERSHIP_VALUES, {
+    ownership: z.enum(VEHICLE_OWNERSHIPS.values, {
       errorMap: () => ({ message: "Invalid ownership type" }),
     }),
     customerId: z.string().min(1).optional().nullable(),
     vin: vehicleVinSchema,
     licensePlate: vehicleLicensePlateSchema,
-    make: z.string().min(1, "Make is required").max(100).trim(),
-    model: z.string().min(1, "Model is required").max(100).trim(),
+    make: z.string().min(1, "Make is required").max(VEHICLE_MAX.make).trim(),
+    model: z.string().min(1, "Model is required").max(VEHICLE_MAX.model).trim(),
     year: z
       .number()
       .int("Year must be a whole number")
       .min(1900, "Year must be 1900 or later")
       .max(CURRENT_YEAR + 2, "Year is too far in the future")
       .optional(),
-    trim: z.string().max(100).trim().optional(),
-    bodyType: z.string().max(60).trim().optional(),
+    trim: z.string().max(VEHICLE_MAX.trim).trim().optional(),
+    bodyType: z.string().max(VEHICLE_MAX.bodyType).trim().optional(),
     fuelType: z
-      .enum(VEHICLE_FUEL_TYPE_VALUES, {
+      .enum(VEHICLE_FUEL_TYPES.values, {
         errorMap: () => ({ message: "Invalid fuel type" }),
       })
       .optional(),
     transmission: z
-      .enum(VEHICLE_TRANSMISSION_VALUES, {
+      .enum(VEHICLE_TRANSMISSIONS.values, {
         errorMap: () => ({ message: "Invalid transmission" }),
       })
       .optional(),
-    color: z.string().max(60).trim().optional(),
+    color: z.string().max(VEHICLE_MAX.color).trim().optional(),
     engineSizeCc: z
       .number()
       .min(0, "Engine size cannot be negative")
@@ -1270,11 +862,11 @@ export const vehicleSchema = z
       .min(0, "Engine power cannot be negative")
       .max(2000, "Engine power is too large")
       .optional(),
-    driveType: z.string().max(40).trim().optional(),
+    driveType: z.string().max(VEHICLE_MAX.driveType).trim().optional(),
     mileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     firstRegistrationDate: z
       .string()
@@ -1293,7 +885,7 @@ export const vehicleSchema = z
     nextServiceDueMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     motDueDate: z
       .string()
@@ -1309,39 +901,38 @@ export const vehicleSchema = z
         (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
         "Invalid date format",
       ),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) => data.ownership !== "customer" || Boolean(data.customerId),
     {
-      message: "Customer is required for customer-owned vehicles",
+      message: "Customer is required",
       path: ["customerId"],
     },
   );
 
-type VehicleInput = z.infer<typeof vehicleSchema>;
 
 const repairOrderItemSchema = z
   .object({
     lineType: z.enum(REPAIR_ORDER_ITEM_LINE_TYPE_VALUES),
     productServiceId: z.string().min(1).optional(),
     inventoryItemId: z.string().min(1).optional(),
-    description: z.string().max(500).trim().optional(),
+    description: z.string().max(LINE_MAX.description).trim().optional(),
     quantity: z
       .number({ invalid_type_error: "Quantity is required" })
       .min(0.0001, "Quantity must be greater than 0")
-      .max(99999999.99, "Quantity is too large"),
+      .max(MONEY_MAX, "Quantity is too large"),
     unitPrice: z
       .number({ invalid_type_error: "Unit price is required" })
       .min(0, "Unit price cannot be negative")
-      .max(99999999.99, "Unit price is too large"),
+      .max(MONEY_MAX, "Unit price is too large"),
     discountAmount: z
       .number()
       .min(0, "Discount cannot be negative")
-      .max(99999999.99, "Discount is too large")
+      .max(MONEY_MAX, "Discount is too large")
       .optional(),
     taxGroupId: z.string().max(64).optional(),
-    notes: z.string().max(500).trim().optional(),
+    notes: z.string().max(LINE_MAX.notes).trim().optional(),
   })
   .refine(
     (item) =>
@@ -1369,12 +960,11 @@ const repairOrderItemSchema = z
     },
   );
 
-type RepairOrderItemInput = z.infer<typeof repairOrderItemSchema>;
 
 export const repairOrderSchema = z.object({
   vehicleId: z.string().min(1, "Vehicle is required"),
   customerId: z.string().min(1).optional().nullable(),
-  status: z.enum(REPAIR_ORDER_STATUS_VALUES, {
+  status: z.enum(REPAIR_ORDER_STATUSES.values, {
     errorMap: () => ({ message: "Invalid status" }),
   }),
   openedAt: z
@@ -1387,37 +977,35 @@ export const repairOrderSchema = z.object({
   mileageAtService: z
     .number()
     .min(0, "Mileage cannot be negative")
-    .max(99999999, "Mileage is too large")
+    .max(MILEAGE_MAX, "Mileage is too large")
     .optional(),
-  complaint: z.string().max(2000).trim().optional(),
-  diagnosis: z.string().max(2000).trim().optional(),
-  recommendation: z.string().max(2000).trim().optional(),
-  technicianName: z.string().max(200).trim().optional(),
+  complaint: z.string().max(REPAIR_ORDER_MAX.complaint).trim().optional(),
+  diagnosis: z.string().max(REPAIR_ORDER_MAX.diagnosis).trim().optional(),
+  recommendation: z.string().max(REPAIR_ORDER_MAX.recommendation).trim().optional(),
   discountAmount: z
     .number()
     .min(0, "Discount cannot be negative")
-    .max(99999999.99, "Discount is too large")
+    .max(MONEY_MAX, "Discount is too large")
     .optional(),
-  notes: z.string().max(2000).trim().optional(),
+  notes: notesField,
   items: z.array(repairOrderItemSchema).max(200).optional(),
 });
 
-type RepairOrderInput = z.infer<typeof repairOrderSchema>;
 
 export const serviceAppointmentSchema = z
   .object({
     vehicleId: z.string().min(1).optional().nullable(),
     customerId: z.string().min(1).optional().nullable(),
-    customerName: z.string().max(200).trim().optional(),
-    customerPhone: z.string().max(64).trim().optional(),
-    customerEmail: z.string().email().max(320).trim().optional().or(z.literal("")),
+    customerName: z.string().max(APPOINTMENT_MAX.customerName).trim().optional(),
+    customerPhone: z.string().max(APPOINTMENT_MAX.customerPhone).trim().optional(),
+    customerEmail: z.string().email().max(APPOINTMENT_MAX.customerEmail).trim().optional().or(z.literal("")),
     personnelId: z.string().min(1).optional().nullable(),
     serviceId: z.string().min(1).optional().nullable(),
-    durationMinutes: z.number().int().min(5).max(1440).optional(),
-    totalPrice: z.number().min(0).max(99999999.99).optional(),
+    durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional(),
+    totalPrice: z.number().min(0).max(MONEY_MAX).optional(),
     scheduledStart: z
       .string()
-      .min(1, "Start time is required")
+      .min(1, "Pick a start time for the appointment.")
       .refine(
         (val) => !Number.isNaN(new Date(val).getTime()),
         "Invalid date/time",
@@ -1429,35 +1017,30 @@ export const serviceAppointmentSchema = z
         (val) => !val || !Number.isNaN(new Date(val).getTime()),
         "Invalid date/time",
       ),
-    bayLabel: z.string().max(60).trim().optional(),
-    assignedTechnicianName: z.string().max(200).trim().optional(),
-    status: z.enum(SERVICE_APPOINTMENT_STATUS_VALUES, {
+    bayLabel: z.string().max(APPOINTMENT_MAX.bayLabel).trim().optional(),
+    status: z.enum(APPOINTMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid status" }),
     }),
-    appointmentType: z.enum(SERVICE_APPOINTMENT_TYPE_VALUES, {
+    appointmentType: z.enum(APPOINTMENT_TYPES.values, {
       errorMap: () => ({ message: "Invalid appointment type" }),
     }),
-    notes: z.string().max(2000).trim().optional(),
+    notes: notesField,
   })
   .refine(
-    (data) =>
-      !data.scheduledEnd ||
-      new Date(data.scheduledEnd).getTime() >=
-        new Date(data.scheduledStart).getTime(),
+    (data) => !(timeOf(data.scheduledEnd) < timeOf(data.scheduledStart)),
     {
       message: "End time must be after start time",
       path: ["scheduledEnd"],
     },
   );
 
-type ServiceAppointmentInput = z.infer<typeof serviceAppointmentSchema>;
 
 export const vehicleSalesListingSchema = z.object({
   vehicleId: z.string().min(1, "Vehicle is required"),
   acquisitionCost: z
     .number()
     .min(0, "Cost cannot be negative")
-    .max(99999999.99, "Cost is too large")
+    .max(MONEY_MAX, "Cost is too large")
     .optional(),
   acquisitionDate: z
     .string()
@@ -1467,45 +1050,41 @@ export const vehicleSalesListingSchema = z.object({
       "Invalid date format",
     ),
   acquisitionSource: z
-    .enum(VEHICLE_ACQUISITION_SOURCE_VALUES, {
+    .enum(ACQUISITION_SOURCES.values, {
       errorMap: () => ({ message: "Invalid acquisition source" }),
     })
     .optional(),
   askingPrice: z
     .number()
     .min(0, "Price cannot be negative")
-    .max(99999999.99, "Price is too large")
+    .max(MONEY_MAX, "Price is too large")
     .optional(),
   minimumPrice: z
     .number()
     .min(0, "Price cannot be negative")
-    .max(99999999.99, "Price is too large")
+    .max(MONEY_MAX, "Price is too large")
     .optional(),
-  listingStatus: z.enum(VEHICLE_SALES_LISTING_STATUS_VALUES, {
+  listingStatus: z.enum(LISTING_STATUSES.values, {
     errorMap: () => ({ message: "Invalid listing status" }),
   }),
-  description: z.string().max(4000).trim().optional(),
-  featurePoints: z.array(z.string().min(1).max(200).trim()).max(50).optional(),
+  description: z.string().max(LISTING_MAX.description).trim().optional(),
+  featurePoints: z.array(z.string().min(1).max(LISTING_MAX.featurePoint).trim()).max(50).optional(),
   taxGroupId: z.string().max(64).nullable().optional(),
 });
 
-type VehicleSalesListingInput = z.infer<typeof vehicleSalesListingSchema>;
 
 export const vehicleSalesListingMarkSoldSchema = z.object({
   soldToCustomerId: z.string().min(1, "Customer is required"),
   soldPrice: z
     .number({ invalid_type_error: "Sold price is required" })
     .min(0, "Sold price cannot be negative")
-    .max(99999999.99, "Sold price is too large"),
+    .max(MONEY_MAX, "Sold price is too large"),
   soldAt: z
     .string()
     .refine((val) => /^\d{4}-\d{2}-\d{2}$/.test(val), "Invalid date format"),
   taxGroupId: z.string().max(64).nullable().optional(),
 });
 
-type VehicleSalesListingMarkSoldInput = z.infer<
-  typeof vehicleSalesListingMarkSoldSchema
->;
 
 export const rentalAgreementSchema = z
   .object({
@@ -1528,40 +1107,37 @@ export const rentalAgreementSchema = z
     pickupMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     dailyRate: z
       .number({ invalid_type_error: "Daily rate is required" })
       .min(0, "Daily rate cannot be negative")
-      .max(99999999.99, "Daily rate is too large"),
+      .max(MONEY_MAX, "Daily rate is too large"),
     depositAmount: z
       .number()
       .min(0, "Deposit cannot be negative")
-      .max(99999999.99, "Deposit is too large")
+      .max(MONEY_MAX, "Deposit is too large")
       .optional(),
-    paymentStatus: z.enum(RENTAL_PAYMENT_STATUS_VALUES, {
+    paymentStatus: z.enum(RENTAL_PAYMENT_STATUSES.values, {
       errorMap: () => ({ message: "Invalid payment status" }),
     }),
-    agreementStatus: z.enum(RENTAL_AGREEMENT_STATUS_VALUES, {
+    agreementStatus: z.enum(RENTAL_STATUSES.values, {
       errorMap: () => ({ message: "Invalid agreement status" }),
     }),
-    pickupLocation: z.string().max(255).trim().optional(),
-    returnLocation: z.string().max(255).trim().optional(),
-    damageNotes: z.string().max(2000).trim().optional(),
-    notes: z.string().max(2000).trim().optional(),
+    pickupLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
+    returnLocation: z.string().max(RENTAL_MAX.location).trim().optional(),
+    damageNotes: notesField,
+    notes: notesField,
     taxGroupId: z.string().max(64).nullable().optional(),
   })
   .refine(
-    (data) =>
-      new Date(data.expectedReturnAt).getTime() >=
-      new Date(data.pickupAt).getTime(),
+    (data) => !(timeOf(data.expectedReturnAt) <= timeOf(data.pickupAt)),
     {
       message: "Expected return must be after pickup",
       path: ["expectedReturnAt"],
     },
   );
 
-type RentalAgreementInput = z.infer<typeof rentalAgreementSchema>;
 
 export const rentalAgreementCloseSchema = z
   .object({
@@ -1575,46 +1151,25 @@ export const rentalAgreementCloseSchema = z
     returnMileage: z
       .number()
       .min(0, "Mileage cannot be negative")
-      .max(99999999, "Mileage is too large")
+      .max(MILEAGE_MAX, "Mileage is too large")
       .optional(),
     finalAmount: z
       .number()
       .min(0, "Amount cannot be negative")
-      .max(99999999.99, "Amount is too large")
+      .max(MONEY_MAX, "Amount is too large")
       .optional(),
-    damageNotes: z.string().max(2000).trim().optional(),
+    damageNotes: notesField,
   });
 
-type RentalAgreementCloseInput = z.infer<
-  typeof rentalAgreementCloseSchema
->;
 
-const PERSONNEL_EMPLOYMENT_TYPE_VALUES = [
-  "full_time",
-  "part_time",
-  "seasonal",
-  "contractor",
-  "temporary",
-  "intern",
-] as const;
 
-const PERSONNEL_STATUS_VALUES = [
-  "active",
-  "on_leave",
-  "offboarded",
-] as const;
 
-const PERSONNEL_PAY_TYPE_VALUES = [
-  "salary",
-  "hourly",
-  "contract",
-] as const;
 
 export const personnelSchema = z
   .object({
-    firstName: z.string().min(1, "First name is required").max(120).trim(),
-    lastName: z.string().min(1, "Last name is required").max(120).trim(),
-    preferredName: z.string().max(120).trim().optional(),
+    firstName: z.string().trim().min(1, "First name is required").max(PERSONNEL_MAX.name),
+    lastName: z.string().trim().min(1, "Last name is required").max(PERSONNEL_MAX.name),
+    preferredName: z.string().max(PERSONNEL_MAX.name).trim().optional(),
     // The official job title is optional; one that is picked comes from ESCO.
     officialTitleUri: z
       .string()
@@ -1623,15 +1178,14 @@ export const personnelSchema = z
         "Official title must come from ESCO",
       )
       .optional(),
-    officialTitleCode: z.string().max(32).trim().optional(),
-    officialTitleLabelEn: z.string().max(240).trim().optional(),
-    officialTitleLabelEl: z.string().max(260).trim().optional(),
-    iscoCode: z.string().max(16).trim().optional(),
-    iscoGroup: z.string().max(240).trim().optional(),
-    department: z.string().max(120).trim().optional(),
-    workLocation: z.string().max(160).trim().optional(),
-    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPE_VALUES),
-    employmentStatus: z.enum(PERSONNEL_STATUS_VALUES),
+    officialTitleCode: z.string().max(PERSONNEL_MAX.officialTitleCode).trim().optional(),
+    officialTitleLabelEn: z.string().max(PERSONNEL_MAX.officialTitleLabelEn).trim().optional(),
+    officialTitleLabelEl: z.string().max(PERSONNEL_MAX.officialTitleLabelEl).trim().optional(),
+    iscoCode: z.string().max(PERSONNEL_MAX.iscoCode).trim().optional(),
+    iscoGroup: z.string().max(PERSONNEL_MAX.iscoGroup).trim().optional(),
+    department: z.string().max(PERSONNEL_MAX.department).trim().optional(),
+    employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
+    employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: z
       .string()
       .optional()
@@ -1646,17 +1200,17 @@ export const personnelSchema = z
         (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
         "Invalid end date",
       ),
-    weeklyHours: z.number().min(0).max(168).optional(),
-    payType: z.enum(PERSONNEL_PAY_TYPE_VALUES).optional(),
-    salaryAmount: z.number().min(0).max(99999999.99).optional(),
+    payType: z.enum(PERSONNEL_PAY_TYPES.values).optional(),
+    salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
-    email: z.string().email("Invalid email").max(255).trim().optional(),
-    phone: z.string().max(40).trim().optional(),
-    taxId: z.string().max(32).trim().optional(),
-    socialInsuranceNumber: z.string().max(64).trim().optional(),
-    emergencyContactName: z.string().max(160).trim().optional(),
-    emergencyContactPhone: z.string().max(40).trim().optional(),
-    notes: z.string().max(2000).trim().optional(),
+    email: emailField,
+    phone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
+    // Stored compact: separators dropped, letters upper case.
+    taxId: z.string().max(PERSONNEL_MAX.taxId).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
+    socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).trim().optional(),
+    emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).trim().optional(),
+    emergencyContactPhone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
+    notes: notesField,
   })
   .refine(
     (data) =>
@@ -1669,5 +1223,119 @@ export const personnelSchema = z
     },
   );
 
-type PersonnelInput = z.infer<typeof personnelSchema>;
 
+
+// Settings → Tax codes and tax groups: a name in the business language; the rest are picked.
+const taxWordingName = z.string().trim().min(1, "Name is required").max(TAX_WORDING_MAX.name);
+const TAX_RATE_REFUSED = "Rate must be between 0 and 100";
+export const taxCodeSchema = z.object({
+  name: taxWordingName,
+  rate: numberString(
+    z
+      .number({ required_error: TAX_RATE_REFUSED, invalid_type_error: TAX_RATE_REFUSED })
+      .min(0, TAX_RATE_REFUSED)
+      .max(100, TAX_RATE_REFUSED),
+  ),
+  note: z.string().trim().max(TAX_WORDING_MAX.note),
+});
+export const taxGroupSchema = z.object({ name: taxWordingName });
+
+// A fiscal document the owner issued outside the app: its channel is picked, its number and mark typed.
+export const fiscalDocumentSchema = z.object({
+  channel: z.string(),
+  documentNumber: z.string().trim().min(1, "Document number is required").max(FISCAL_DOCUMENT_MAX.documentNumber),
+  authorityMark: z.string().trim().min(1, "Authority mark is required").max(FISCAL_DOCUMENT_MAX.authorityMark),
+});
+
+// CRM: a lead and an activity logged on it.
+export const leadSchema = z.object({
+  title: z.string().trim().min(1, "Title is required.").max(LEAD_MAX.title),
+  contactName: z.string().trim().max(LEAD_MAX.contactName),
+  companyName: z.string().trim().max(LEAD_MAX.companyName),
+  email: z.string().trim().max(LEAD_MAX.email),
+  notes: z.string().trim().max(LEAD_MAX.notes),
+});
+export const leadActivitySchema = z.object({
+  body: z.string().trim().min(1, "Say what happened.").max(LEAD_MAX.notes),
+});
+
+/** Operations → Locations: the address goes through AddressFields. */
+export const locationSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(LOCATION_MAX.name),
+  code: z.string().trim().max(LOCATION_MAX.code),
+  phone: z.string().trim().max(LOCATION_MAX.phone),
+});
+
+/** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
+const movementPlate = z.string().trim().max(MOVEMENT_PLATE_MAX);
+export const checkInEntrySchema = z.object({
+  vehiclePlate: movementPlate.min(1, "Enter the vehicle's plate."),
+  notes: notesField,
+});
+/** A delivery note: every field may be left empty, the service fills the addresses on file. */
+export const deliveryNoteSchema = z.object({
+  vehiclePlate: movementPlate,
+  loadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
+  unloadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
+});
+
+/** A local calendar's name. */
+export const calendarSourceSchema = z.object({
+  title: z.string().trim().min(1, "Calendar name is required.").max(CALENDAR_MAX.title),
+});
+
+/** A saved report's name (SaveReportDialog). */
+export const savedReportSchema = z.object({
+  name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
+});
+
+/** A recurring expense; the amount stays as MoneyInput gives it. */
+export const recurringExpenseSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(RECURRING_EXPENSE_NAME_MAX),
+  nextDueDate: z.string().min(1, "Next due date is required"),
+});
+
+/** One of the owner's own calendar events; the repeat is checked by RecurrenceFields. */
+export const calendarEventSchema = z.object({
+  title: z.string().trim().min(1, "Title is required.").max(CALENDAR_MAX.eventTitle),
+  description: z.string().max(CALENDAR_MAX.eventDescription).optional(),
+  startAt: z.string().min(1, "Start date is required."),
+});
+
+/** A quote line that is complete: a quote needs one, and saves only those. */
+export const quoteLineSchema = z.object({
+  catalogItemId: z.string().min(1, "Select a catalog item"),
+  quantity: z.number({ invalid_type_error: "Quantity must be greater than zero" }).gt(0, "Quantity must be greater than zero"),
+  unitPrice: z.number({ invalid_type_error: "Unit price must be valid" }).gt(0, "Unit price must be valid"),
+});
+
+/**
+ * A staff availability entry (ClosureDialog). The start and the end are each a
+ * date and a time; `allDay` leaves the times out. Their refusals show under the
+ * `start` and `end` pickers.
+ */
+export const closureSchema = z
+  .object({
+    // The staff it is for, or the "everyone" choice.
+    personnelIds: z.array(z.string()).min(1, "Choose a staff member before saving the closure."),
+    startDate: z.string(),
+    endDate: z.string(),
+    startTime: z.string(),
+    endTime: z.string(),
+    allDay: z.boolean(),
+    notes: notesField,
+  })
+  .superRefine((data, ctx) => {
+    const pickTimes = "Pick a start and end time for the closure.";
+    if (!data.startDate || (!data.allDay && !data.startTime)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["start"], message: pickTimes });
+    }
+    const endsBeforeStart =
+      data.endDate < data.startDate ||
+      (!data.allDay && data.endDate === data.startDate && data.endTime <= data.startTime);
+    if (!data.allDay && !data.endTime) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end"], message: pickTimes });
+    } else if (endsBeforeStart) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end"], message: "End time must be after start time" });
+    }
+  });

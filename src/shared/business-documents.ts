@@ -1,7 +1,8 @@
 // The five kinds of business document and their document series, shared by
-// the local service and the window. It imports nothing, so the worker can
-// import it too. Today's eight Greek document kinds map onto these five: every
-// kind of invoice is an invoice, a retail or service receipt is a receipt.
+// the local service and the window. Today's eight Greek document kinds map
+// onto these five: every kind of invoice is an invoice, a retail or service
+// receipt is a receipt.
+import type { PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
@@ -9,8 +10,11 @@ export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
 /** A kind's document series: the owner's prefix and whether numbering restarts each year. */
 export type DocumentSeries = { kind: BusinessDocumentKind; prefix: string; yearlyReset: boolean };
 
+/** The longest prefix a document series takes. */
+export const DOCUMENT_PREFIX_MAX = 16;
+
 /** The prefixes a business file starts with; the owner changes them in Settings. */
-export const DEFAULT_DOCUMENT_PREFIXES: Record<BusinessDocumentKind, string> = {
+const DEFAULT_DOCUMENT_PREFIXES: Record<BusinessDocumentKind, string> = {
   invoice: "INV",
   receipt: "RCT",
   credit_note: "CRN",
@@ -55,8 +59,86 @@ export const formatDocumentNumber = (prefix: string, year: string | null, sequen
 export const saleDocumentKind = (customer: { customerType?: string | null; companyName?: string | null } | null): "invoice" | "receipt" =>
   customer?.customerType === "business" || customer?.companyName ? "invoice" : "receipt";
 
+/**
+ * The payment method a source's document starts from, in the window and when a
+ * caller leaves it out: a workshop job is paid at the counter, a vehicle by
+ * transfer, a rental by the card it was booked on. A sale records its own.
+ */
+export const SOURCE_PAYMENT_METHOD = {
+  vehicle_repair_order: "cash",
+  vehicle_sale_listing: "transfer",
+  vehicle_rental: "card",
+} as const satisfies Record<string, PaymentMethod>;
+
 /** Wording by language code. */
 type Wording = Record<string, string>;
+
+/**
+ * The business-profile details an issued document prints, with their labels
+ * (English keys the window translates). The service refuses to issue while one
+ * is missing (BUSINESS_PROFILE_INCOMPLETE names them); the tax ID counts only
+ * where the business country has one.
+ */
+export const ISSUER_DETAILS = {
+  companyName: "Company Name",
+  taxId: "Tax ID",
+  street: "Street",
+  city: "City",
+  postalCode: "Postal code",
+} as const;
+
+export type IssuerDetail = keyof typeof ISSUER_DETAILS;
+
+/**
+ * The issuer details missing from a profile before a document can freeze it:
+ * every ISSUER_DETAILS field, the tax ID only where the business country has one.
+ */
+export function missingIssuerDetails(profile: IssuerProfile, hasTaxId: boolean): IssuerDetail[] {
+  return (Object.keys(ISSUER_DETAILS) as IssuerDetail[]).filter(
+    (field) => (field !== "taxId" || hasTaxId) && !profile[field]?.trim(),
+  );
+}
+
+/** The business profile's columns (business_profile): the issuer details a document can print. */
+export const ISSUER_FIELDS = [
+  "companyName",
+  "taxId",
+  "taxOffice",
+  "gemiNumber",
+  "gemiOffice",
+  "businessProfession",
+  "street",
+  "streetNumber",
+  "city",
+  "postalCode",
+  "region",
+] as const;
+
+export type IssuerField = (typeof ISSUER_FIELDS)[number];
+
+/** The business profile's issuer details as stored (businessProfile); any may be blank. */
+export type IssuerProfile = Partial<Record<IssuerField, string | null>>;
+
+/** The issuer as a document prints it, frozen on an issued invoice and a quote that left draft. */
+export type IssuerSnapshot = ReturnType<typeof buildIssuerSnapshot>;
+
+/** `country`: the business country's two-letter code. */
+export function buildIssuerSnapshot(org: IssuerProfile, country: string | undefined) {
+  const street = [org.street, org.streetNumber].filter(Boolean).join(" ").trim() || undefined;
+  return {
+    name: org.companyName || "",
+    taxId: org.taxId || undefined,
+    taxOffice: org.taxOffice || undefined,
+    gemiNumber: org.gemiNumber || undefined,
+    gemiOffice: org.gemiOffice || undefined,
+    profession: org.businessProfession || undefined,
+    address: street,
+    city: org.city || undefined,
+    postalCode: org.postalCode || undefined,
+    region: org.region || undefined,
+    country,
+  };
+}
 
 /** The business file's document-validity setting (settings `documentValidity`, seeded from its country preset). */
 export type DocumentValidity = {

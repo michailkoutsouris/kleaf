@@ -1,5 +1,4 @@
-// Accommodation bookings in the desktop window, on the business file (ticket
-// "Accommodation bookings with a per-stay tourist tax on SQLite"): the owner
+// Accommodation bookings in the desktop window, on the business file: the owner
 // books a stay with the business country's tourist tax (Greece's climate
 // resilience fee), edits and deletes it, and History has each, undoable.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
@@ -29,11 +28,11 @@ async function pickDay(page: Page, trigger: string, day: string) {
 test("the owner books a stay with its climate resilience fee, edits it, deletes it and undoes the deletion from History", async () => {
   let page: Page;
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, "Stays Test.korvin"));
-  // A call to a module not on the business file yet answers 501; anything else failing is a fault.
+  await createBusinessFile(app, page, join(space.dir, "Stays Test.kleaf"));
+  // Any failed API call is a fault.
   const failures: string[] = [];
   page.on("response", (response) => {
-    if (response.url().includes("/api/") && response.status() >= 400 && response.status() !== 501) {
+    if (response.url().includes("/api/") && response.status() >= 400) {
       failures.push(`${response.status()} ${response.url()}`);
     }
   });
@@ -43,8 +42,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   let dialog = page.getByRole("dialog", { name: "Add Booking" });
   await dialog.getByLabel(/^Guest Name/).fill("Ann Guest");
-  await pickDay(page, "Pick a date", "10");
-  await pickDay(page, "Pick a date", "14");
+  await pickDay(page, "Check-in", "10");
+  await pickDay(page, "Check-out", "14");
   await expect(dialog.getByLabel("Nights")).toHaveValue("4");
   await dialog.getByLabel("Total Paid by Guest").fill("400");
   // A Greek business file names the per-stay tax after its country's preset.
@@ -96,8 +95,8 @@ test("the owner books a stay with its climate resilience fee, edits it, deletes 
     .last()
     .getByRole("button", { name: "Reverse" })
     .click();
-  const reverse = page.getByRole("dialog", { name: "Reverse action?" });
-  await reverse.getByRole("button", { name: "Reverse" }).click();
+  const reverse = page.getByRole("alertdialog", { name: "Reverse action?" });
+  await holdToConfirm(reverse.getByRole("button", { name: "Hold to reverse" }));
   await expect(reverse).toBeHidden();
   expect(await rpc(page, "bookings.listBookings")).toEqual([expect.objectContaining({ id: booking.id, touristTax: 10 })]);
   await goTo(page, "/operations/accommodation");
@@ -109,7 +108,7 @@ test("a business file from another country words its tourist tax in the interfac
   let page: Page;
   ({ app, page } = await launch(space.userData));
   // Germany's preset words the tax in German and English; the English interface takes the English.
-  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.korvin"), undefined, { country: "Germany" });
+  await createBusinessFile(app, page, join(space.dir, "Ortstaxe Test.kleaf"), undefined, { country: "Germany" });
   await goTo(page, "/operations/accommodation");
   await page.getByRole("button", { name: "Add Booking" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Add Booking" });

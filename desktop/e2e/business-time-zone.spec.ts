@@ -4,7 +4,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, goTo, launch, unlock, workspace } from "./app";
+import { createBusinessFile, goTo, launch, storePreference, unlock, workspace } from "./app";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -25,14 +25,14 @@ const todayIn = (timeZone: string) =>
 
 /** Opens Settings with the formats set to US English, so the dates read the same on every computer. */
 async function openSettings() {
-  await page.evaluate(() => localStorage.setItem("formatLocale", "en-US"));
+  await storePreference(page, "formatLocale", "en-US");
   await goTo(page, "/settings/organization");
   return page.getByRole("combobox", { name: "Time zone" });
 }
 
 test("a new business file takes the computer's time zone, and choosing another changes today", async () => {
   ({ app, page } = await launch(space.userData, { TZ: "Asia/Tokyo" }));
-  await createBusinessFile(app, page, join(space.dir, "Zones.korvin"));
+  await createBusinessFile(app, page, join(space.dir, "Zones.kleaf"));
 
   const zone = await openSettings();
   await expect(zone).toHaveText("Asia/Tokyo");
@@ -51,7 +51,7 @@ test("a new business file takes the computer's time zone, and choosing another c
   await app.close();
   ({ app, page } = await launch(space.userData, { TZ: "Europe/Lisbon" }));
   await unlock(page);
-  await expect(page).toHaveURL(/^app:\/\/korvin\/dashboard/);
+  await expect(page).toHaveURL(/^app:\/\/kleaf\/dashboard/);
   await expect(await openSettings()).toHaveText("Pacific/Pago_Pago");
   await expect(page.getByText(todayIn("Pacific/Pago_Pago"), { exact: true })).toBeVisible();
 });

@@ -1,0 +1,476 @@
+import { useEffect, useState, useId } from "react";
+import { Button } from "@/components/ui/button";
+import { CurrencyPicker } from "@/components/ui/currency-picker";
+import { DatePickerField } from "@/components/ui/date-picker-field";
+import { Input, NumberInput } from "@/components/ui/input";
+import { CountryPicker } from "@/components/ui/country-picker";
+import { PhoneInput } from "@/components/ui/phone-input";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { MoneyInput } from "@/components/ui/money-input";
+import {
+  Select,
+  SelectContent,
+  SelectOptions,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { BOOKING_PLATFORM, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
+import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
+import { useBusiness } from "@/context/BusinessContext";
+import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
+import { daysBetween } from "@/shared/business-dates";
+import { saveBooking, type Booking, updateBooking } from "./bookings-storage";
+import { toast } from "@/lib/toast";
+import { toastLinks } from "@/lib/toast-actions";
+import { t } from "@/lib/i18n";
+import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
+import { bookingSchema, maxLengths } from "@/lib/validation";
+import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
+import { useTouristTaxLabel } from "./use-tourist-tax-label";
+import { errorToast } from "@/lib/errors";
+
+const MAX = maxLengths(bookingSchema);
+
+interface BookingDialogProps {
+  open: boolean;
+  onClose: () => void;
+  booking?: Booking;
+  onSaved?: () => void;
+}
+
+const BookingDialog = ({
+  open,
+  onClose,
+  booking,
+  onSaved,
+}: BookingDialogProps) => {
+  const business = useBusiness();
+  const { timeZone } = business;
+  const uid = useId();
+  const form = useFormErrors<"guestName" | "checkInDate" | "checkOutDate">();
+  const { fields, errors } = form;
+  const [propertyName, setPropertyName] = useState("");
+  const [platformBookingId, setPlatformBookingId] = useState("");
+  const [platform, setPlatform] = useState<string>(DEFAULT_BOOKING_PLATFORM);
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestCountry, setGuestCountry] = useState("");
+  const [guestTaxId, setGuestTaxId] = useState("");
+  const [checkInDate, setCheckInDate] = useState("");
+  const [checkOutDate, setCheckOutDate] = useState("");
+  const [numNights, setNumNights] = useState("");
+  const [numGuests, setNumGuests] = useState("");
+  const [totalPrice, setTotalPrice] = useState("");
+  const [currency, setCurrency] = useState<string | null>(null);
+  const [touristTax, setTouristTax] = useState("");
+  const [guestServiceFee, setGuestServiceFee] = useState("");
+  const [hostServiceFee, setHostServiceFee] = useState("");
+  const [grossRevenue, setGrossRevenue] = useState("");
+  const [netAmount, setNetAmount] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const touristTaxLabel = useTouristTaxLabel();
+
+  useFormFill(open, [booking?.id, organizationCurrency], () => {
+    form.reset();
+    if (booking) {
+      setPropertyName(booking.propertyName || "");
+      setPlatformBookingId(booking.platformBookingId || "");
+      setPlatform(booking.platform || DEFAULT_BOOKING_PLATFORM);
+      setGuestName(booking.guestName || "");
+      setGuestEmail(booking.guestEmail || "");
+      setGuestPhone(booking.guestPhone || "");
+      const countryValue = booking.guestCountry ?? "";
+      setGuestCountry(countryValue);
+      setGuestTaxId(booking.guestTaxId ?? "");
+
+      setCheckInDate(dateValueOf(booking.checkInDate));
+      setCheckOutDate(dateValueOf(booking.checkOutDate));
+
+      setNumNights(booking.numNights?.toString() || "");
+      setNumGuests(booking.numGuests?.toString() || "");
+      setTotalPrice(booking.totalPrice?.toString() || "");
+      setCurrency(booking.currency || organizationCurrency);
+      setTouristTax(booking.touristTax?.toString() || "");
+      setGuestServiceFee(booking.guestServiceFee?.toString() || "");
+      setHostServiceFee(booking.hostServiceFee?.toString() || "");
+      setGrossRevenue(booking.grossRevenue?.toString() || "");
+      setNetAmount(booking.netAmount?.toString() || "");
+    } else {
+      setPropertyName("");
+      setPlatformBookingId("");
+      setPlatform(DEFAULT_BOOKING_PLATFORM);
+      setGuestName("");
+      setGuestEmail("");
+      setGuestPhone("");
+      setGuestCountry("");
+      setGuestTaxId("");
+      setCheckInDate("");
+      setCheckOutDate("");
+      setNumNights("");
+      setNumGuests("");
+      setTotalPrice("");
+      setCurrency(organizationCurrency);
+      setTouristTax("");
+      setGuestServiceFee("");
+      setHostServiceFee("");
+      setGrossRevenue("");
+      setNetAmount("");
+    }
+  });
+
+  // The nights follow the dates as they change; typed nights stay until then.
+  useEffect(() => {
+    if (!parseDateValue(checkInDate) || !parseDateValue(checkOutDate)) return;
+    const nights = daysBetween(checkInDate, checkOutDate);
+    if (nights > 0) setNumNights(String(nights));
+  }, [checkInDate, checkOutDate]);
+
+  const handleSave = async () => {
+    const data = form.check(bookingSchema, {
+        businessCountry: business.countryAlpha2,
+        propertyName: propertyName.trim() || undefined,
+        platformBookingId: platformBookingId.trim() || undefined,
+        platform: platform || DEFAULT_BOOKING_PLATFORM,
+        guestName: guestName.trim(),
+        guestEmail: guestEmail.trim().toLowerCase() || undefined,
+        guestPhone: guestPhone.trim() || undefined,
+        guestCountry: guestCountry.trim() || undefined,
+        guestTaxId: guestTaxId.trim() || undefined,
+        checkInDate: checkInDate,
+        checkOutDate: checkOutDate,
+        numNights: numNights ? parseInt(numNights, 10) : 0,
+        numGuests: numGuests ? parseInt(numGuests, 10) : 1,
+        totalPrice: totalPrice ? parseFloat(totalPrice) : 0,
+        currency: (currency ?? "").trim() || organizationCurrency,
+        touristTax: touristTax ? parseFloat(touristTax) : 0,
+        guestServiceFee: guestServiceFee
+          ? parseFloat(guestServiceFee)
+          : undefined,
+        hostServiceFee: hostServiceFee
+          ? parseFloat(hostServiceFee)
+          : undefined,
+        grossRevenue: grossRevenue ? parseFloat(grossRevenue) : undefined,
+        netAmount: netAmount ? parseFloat(netAmount) : undefined,
+      });
+    if (!data) return;
+
+    try {
+      const payload = {
+        platform: data.platform ?? DEFAULT_BOOKING_PLATFORM,
+        platformBookingId: data.platformBookingId || "",
+        propertyName: data.propertyName,
+        guestName: data.guestName,
+        guestEmail: data.guestEmail || "",
+        guestPhone: data.guestPhone,
+        guestCountry: data.guestCountry,
+        guestTaxId: data.guestTaxId,
+        checkInDate: data.checkInDate,
+        checkOutDate: data.checkOutDate,
+        numNights: data.numNights,
+        numGuests: data.numGuests,
+        totalPrice: data.totalPrice,
+        currency: data.currency,
+        touristTax: data.touristTax,
+        guestServiceFee: data.guestServiceFee,
+        hostServiceFee: data.hostServiceFee,
+        grossRevenue: data.grossRevenue,
+        netAmount: data.netAmount,
+        // The day it was booked is set once, when it is first saved.
+        ...(booking ? {} : { bookingDate: businessToday(timeZone) }),
+      } satisfies Partial<Booking>;
+
+      setSaving(true);
+      if (booking) {
+        await updateBooking(booking, payload);
+      } else {
+        await saveBooking(payload);
+      }
+
+      toast({
+        title: booking ? t("Booking updated") : t("Booking saved"),
+        description: booking
+          ? t("The booking has been updated successfully.")
+          : t("The booking has been saved successfully."),
+          actions: [toastLinks.bookings()],
+      });
+
+      onSaved?.();
+      onClose();
+    } catch (error) {
+      errorToast(t("Couldn't save changes"), error, "Failed to save booking. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormDialogShell showsMoney fields={fields}
+      open={open}
+      onClose={onClose}
+      size="3xl"
+      title={booking ? t("Edit Booking") : t("Add Booking")}
+    >
+
+      <div>
+        <FieldSection title={t("Guest")}>
+            <FieldRow>
+              <Field name="guestName">
+                <FieldLabel htmlFor={`${uid}-guestName`} required>
+                  {t("Guest Name")}
+                </FieldLabel>
+                <Input
+                  id={`${uid}-guestName`}
+                  value={guestName}
+                  onChange={(e) => {
+                    setGuestName(e.target.value);
+                    form.clear("guestName");
+                  }}
+                  placeholder={t("Enter guest name")}
+                  maxLength={MAX.guestName}
+                  aria-required="true"
+                  aria-invalid={errors.guestName ? true : undefined}
+                  aria-describedby={errors.guestName ? `${uid}-guestName-error` : undefined}
+                />
+                {errors.guestName ? <FieldError id={`${uid}-guestName-error`}>{errors.guestName}</FieldError> : null}
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-guestEmail`}>{t("Guest Email")}</FieldLabel>
+                <Input
+                  id={`${uid}-guestEmail`}
+                  type="email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder={t("Enter guest email")}
+                  maxLength={MAX.guestEmail}
+                />
+              </Field>
+            </FieldRow>
+
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-guestPhone`}>{t("Guest Phone")}</FieldLabel>
+                <PhoneInput
+                  id={`${uid}-guestPhone`}
+                  value={guestPhone}
+                  onChange={setGuestPhone}
+                  placeholder={t("Enter guest phone")}
+                  country={guestCountry}
+                />
+              </Field>
+              <CountryPicker
+                id={`${uid}-guestCountry`}
+                label={t("Guest Country")}
+                value={guestCountry}
+                onChange={setGuestCountry}
+                clearable
+              />
+            </FieldRow>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-guestTaxId`}>{t("Guest Tax ID")}</FieldLabel>
+              <Input
+                id={`${uid}-guestTaxId`}
+                value={guestTaxId}
+                onChange={(e) => setGuestTaxId(e.target.value)}
+                placeholder={t("Enter tax ID")}
+                maxLength={MAX.guestTaxId}
+              />
+            </Field>
+        </FieldSection>
+
+        <FieldSection title={t("Reservation")}>
+            <FieldRow>
+              <DatePickerField
+                name="checkInDate"
+                label={t("Check-in")}
+                required
+                error={errors.checkInDate}
+                value={checkInDate}
+                onChange={(date) => {
+                  setCheckInDate(date);
+                  form.clear("checkInDate");
+                }}
+                displayFormat={NUMERIC_DATE}
+              />
+
+              <DatePickerField
+                name="checkOutDate"
+                label={t("Check-out")}
+                required
+                error={errors.checkOutDate}
+                value={checkOutDate}
+                onChange={(date) => {
+                  setCheckOutDate(date);
+                  form.clear("checkOutDate");
+                }}
+                displayFormat={NUMERIC_DATE}
+              />
+
+            </FieldRow>
+
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-numNights`}>{t("Nights")}</FieldLabel>
+                <NumberInput
+                  id={`${uid}-numNights`}
+                  min="1"
+                  max="3650"
+                  step="1"
+                  value={numNights}
+                  onChange={(e) => setNumNights(e.target.value)}
+                  placeholder={t("Enter number of nights")}
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor={`${uid}-numGuests`}>{t("Number of Guests")}</FieldLabel>
+                <NumberInput
+                  id={`${uid}-numGuests`}
+                  min="1"
+                  max="100"
+                  step="1"
+                  value={numGuests}
+                  onChange={(e) => setNumGuests(e.target.value)}
+                  placeholder={t("Enter number of guests")}
+                />
+              </Field>
+            </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Payment")}>
+            <FieldRow>
+<CurrencyPicker id={`${uid}-currency`} label={t("Currency")} value={currency ?? ""} onChange={setCurrency} />
+            </FieldRow>
+
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-totalPrice`}>{t("Total Paid by Guest")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-totalPrice`}
+                  currencyCode={currency}
+                  value={totalPrice}
+                  onChange={(e) => setTotalPrice(e.target.value)}
+                  placeholder={t("Enter total amount")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-touristTax`}>{touristTaxLabel}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-touristTax`}
+                  currencyCode={currency}
+                  value={touristTax}
+                  onChange={(e) => setTouristTax(e.target.value)}
+                  placeholder={t("Enter the tax for this stay")}
+                />
+              </Field>
+            </FieldRow>
+
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-guestServiceFee`}>
+                  {t("Guest Service Fee")}
+                </FieldLabel>
+                <MoneyInput
+                  id={`${uid}-guestServiceFee`}
+                  currencyCode={currency}
+                  value={guestServiceFee}
+                  onChange={(e) => setGuestServiceFee(e.target.value)}
+                  placeholder={t("Enter guest service fee")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-hostServiceFee`}>{t("Host Service Fee")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-hostServiceFee`}
+                  currencyCode={currency}
+                  value={hostServiceFee}
+                  onChange={(e) => setHostServiceFee(e.target.value)}
+                  placeholder={t("Enter host service fee")}
+                />
+              </Field>
+            </FieldRow>
+
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-grossRevenue`}>{t("Gross Revenue")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-grossRevenue`}
+                  currencyCode={currency}
+                  value={grossRevenue}
+                  onChange={(e) => setGrossRevenue(e.target.value)}
+                  placeholder={t("Enter gross revenue")}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-netAmount`}>{t("Host Earnings")}</FieldLabel>
+                <MoneyInput
+                  id={`${uid}-netAmount`}
+                  currencyCode={currency}
+                  value={netAmount}
+                  onChange={(e) => setNetAmount(e.target.value)}
+                  placeholder={t("Enter net amount")}
+                />
+              </Field>
+            </FieldRow>
+        </FieldSection>
+
+        <FieldSection title={t("Listing")}>
+            <FieldRow>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-propertyName`}>{t("Listing Name")}</FieldLabel>
+                <Input
+                  id={`${uid}-propertyName`}
+                  value={propertyName}
+                  onChange={(e) => setPropertyName(e.target.value)}
+                  placeholder={t("Enter listing name")}
+                  maxLength={MAX.propertyName}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${uid}-platform`}>{t("Platform")}</FieldLabel>
+                <Select
+                  value={platform}
+                  onValueChange={setPlatform}
+                >
+                  <SelectTrigger id={`${uid}-platform`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectOptions options={BOOKING_PLATFORM.options()} />
+                  </SelectContent>
+                </Select>
+              </Field>
+            </FieldRow>
+
+            <Field>
+              <FieldLabel htmlFor={`${uid}-bookingId`}>{t("Booking ID")}</FieldLabel>
+              <Input
+                id={`${uid}-bookingId`}
+                value={platformBookingId}
+                onChange={(e) => setPlatformBookingId(e.target.value)}
+                placeholder={t("Enter booking ID")}
+                maxLength={MAX.platformBookingId}
+              />
+            </Field>
+        </FieldSection>
+
+        <FormDialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <XIcon />
+            {t("Cancel")}
+          </Button>
+          <Button type="submit" onClick={() => void handleSave()} loading={saving} loadingLabel={t("Saving…")}>
+            {booking ? <FloppyDiskIcon /> : <PlusIcon />}
+            {booking ? t("Update Booking") : t("Add Booking")}
+          </Button>
+        </FormDialogFooter>
+      </div>
+    </FormDialogShell>
+  );
+};
+
+export default BookingDialog;

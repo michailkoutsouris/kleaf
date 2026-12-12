@@ -1,9 +1,10 @@
 // The catalog of products and services in the desktop window, on the business
-// file (ticket "Catalog on SQLite; item type chosen by the business owner").
+// file, each item's type chosen by the business owner.
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { holdToConfirm, choose, createBusinessFile, goTo, launch, workspace } from "./app";
+import { holdToConfirm, choose, createBusinessFile, goTo, launch, mutate, storePreference, workspace } from "./app";
+import type { Language } from "../../src/shared/i18n-core";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 let app: ElectronApplication | undefined;
@@ -24,14 +25,8 @@ const row = (page: Page, text: string) => page.getByRole("row").filter({ hasText
 /** A new business file with a default location (every catalog item has one), on the products and services page. */
 async function openCatalog(name: string) {
   ({ app, page } = await launch(space.userData));
-  await createBusinessFile(app, page, join(space.dir, `${name}.korvin`));
-  const saved = await page.evaluate(() =>
-    fetch("/api/rpc/locations.upsertLocation", {
-      method: "POST",
-      body: JSON.stringify({ name: "Central Warehouse", type: "warehouse", clientMutationId: crypto.randomUUID() }),
-    }).then((response) => response.status),
-  );
-  expect(saved).toBe(200);
+  await createBusinessFile(app, page, join(space.dir, `${name}.kleaf`));
+  await mutate(page, "locations.upsertLocation", { name: "Central Warehouse", type: "warehouse" });
   await goTo(page, "/operations/products-services");
   await expect(page.getByRole("heading", { name: "Products & Services" }).first()).toBeVisible();
 }
@@ -47,8 +42,8 @@ async function addManualItem(name: string, itemType: string, unit?: string) {
   await expect(row(page, name)).toBeVisible();
 }
 
-const setLanguage = async (language: string) => {
-  await page.evaluate((value) => localStorage.setItem("language", value), language);
+const setLanguage = async (language: Language) => {
+  await storePreference(page, "language", language);
   await page.reload();
 };
 
@@ -68,10 +63,10 @@ test("the owner creates, edits, searches and deletes products and services, seei
   await expect(row(page, "Wiper blade")).toContainText(/12[.,]50/);
 
   await page.getByRole("button", { name: "Search", exact: true }).last().click();
-  await page.getByPlaceholder("Search catalog (name, code, category)...").fill("wiper");
+  await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("wiper");
   await expect(row(page, "Window cleaning")).toHaveCount(0);
   await expect(row(page, "Wiper blade")).toBeVisible();
-  await page.getByPlaceholder("Search catalog (name, code, category)...").fill("");
+  await page.getByPlaceholder("Search catalog (name, code, category, template)…").fill("");
 
   // Switching the interface language switches the unit names shown.
   await setLanguage("el");
@@ -96,9 +91,11 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   const templateRow = (text: string) => library.getByRole("row").filter({ hasText: text });
 
   await library.getByRole("button", { name: /^Sector/ }).click();
-  await page.getByRole("option", { name: /ΔΙΑΜΟΝΗ ΚΑΙ ΥΠΗΡΕΣΙΕΣ ΕΣΤΙΑΣΗΣ/ }).click();
+  await page.getByRole("option", { name: /^Section I — Accommodation and food service activities/ }).click();
   await page.keyboard.press("Escape");
   await expect(templateRow("Ξενοδοχεία και παρόμοια καταλύματα")).toContainText("Nights");
+  // The Sector cell says the section as the filter does, in the app's language.
+  await expect(templateRow("Ξενοδοχεία και παρόμοια καταλύματα")).toContainText("Section I — Accommodation and food service activities");
   await expect(templateRow("κομμωτηρίων")).toHaveCount(0);
   await library.getByRole("button", { name: "Clear Sector", exact: true }).click();
 
@@ -129,11 +126,11 @@ test("the owner builds a bundle from catalog items", async () => {
   await row(page, "Wash and cut").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   // Bundle items are a section of the one page, below the item's details.
-  await choose(edit.getByRole("combobox", { name: "Child catalog item" }), "Shampoo");
-  await edit.getByRole("button", { name: "Add bundle item" }).click();
+  // Picking an item adds it.
+  await choose(edit.getByRole("combobox", { name: "Add bundle item" }), /^Shampoo/);
   await expect(edit.getByRole("row").filter({ hasText: "Shampoo" })).toBeVisible();
   await edit.getByRole("button", { name: "Cancel" }).click();
   await expect(edit).toBeHidden();
 
-  await expect(row(page, "Wash and cut")).toContainText("1 bundle items");
+  await expect(row(page, "Wash and cut")).toContainText(/\b1 bundle item\b/);
 });
