@@ -10,12 +10,15 @@ import type { Customer } from "./customers-storage";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "@/shared/vocabularies";
+import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "@/shared/vocabularies";
 
 /** A customer's segment. Only VIP takes the accent; the other segments stay neutral. */
 export const CUSTOMER_SEGMENT = defineVocabulary(CUSTOMER_SEGMENTS.entries, { new: SparkleIcon, regular: UserCheckIcon, vip: CrownIcon, inactive: ProhibitIcon });
 
 export const CUSTOMER_TYPE = defineVocabulary(CUSTOMER_TYPES.entries, { individual: UserIcon, business: BuildingsIcon });
+
+/** How a customer prefers to be contacted. */
+export const CONTACT_METHOD = defineVocabulary(CONTACT_METHODS.entries);
 
 function getCustomerSegmentCriteria(
   segment: Customer["customerSegment"],

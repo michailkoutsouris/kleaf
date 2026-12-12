@@ -371,7 +371,7 @@ describe("/operations/products-services", () => {
 
     await user.click(within(templateToolbar).getByRole("button", { name: /^Type/ }));
     await user.click(
-      within(await screen.findByRole("dialog")).getByText("Services"),
+      within(await screen.findByRole("dialog")).getByText("Service"),
     );
     await user.keyboard("{Escape}");
 

@@ -18,6 +18,7 @@ import { LEAD_ACTIVITY, LEAD_STAGE } from "./lead-ui";
 import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { leadActivitySchema, maxLengths } from "@/lib/validation";
+import { LOGGED_LEAD_ACTIVITY_KINDS, type LoggedLeadActivityKind } from "@/shared/vocabularies";
 
 const MAX = maxLengths(leadActivitySchema);
 
@@ -29,7 +30,7 @@ export function LeadActivityDialog({
   onClose: () => void;
 }) {
   const uid = useId();
-  const [kind, setKind] = useState<"note" | "call" | "email" | "meeting">("note");
+  const [kind, setKind] = useState<LoggedLeadActivityKind>("note");
   const [body, setBody] = useState("");
   const [happenedAt, setHappenedAt] = useState(() => toDateTimeValue(new Date()));
   const [busy, setBusy] = useState(false);
@@ -73,7 +74,7 @@ export function LeadActivityDialog({
               </SelectTrigger>
               <SelectContent>
                 {/* A stage change is written by moving the lead, never added by hand. */}
-                <SelectOptions options={LEAD_ACTIVITY.options().filter((option) => option.value !== "stage_change")} />
+                <SelectOptions options={LEAD_ACTIVITY.options().filter((option) => (LOGGED_LEAD_ACTIVITY_KINDS as readonly string[]).includes(option.value))} />
               </SelectContent>
             </Select>
           </Field>

@@ -6,10 +6,13 @@ import {
   WarningIcon,
 } from "@/components/ui/phosphor-icons";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES } from "@/shared/vocabularies";
+import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
 
 // The common status is neutral: the accent is not spent on every row.
 export const INVENTORY_ITEM_STATUS = defineVocabulary(INVENTORY_ITEM_STATUSES.entries);
+
+/** How an item tracks its units. */
+export const TRACKING_MODE = defineVocabulary(TRACKING_MODES.entries);
 
 
 // One chip per movement: its own glyph says the kind. Colour is kept for

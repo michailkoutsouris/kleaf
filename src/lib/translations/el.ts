@@ -553,7 +553,6 @@ export const el: Record<string, string> = {
   "Add manual item": "Προσθήκη χειροκίνητου στοιχείου",
   "Search by name, category or code": "Αναζήτηση με όνομα, κατηγορία ή κωδικό",
   "Products": "Προϊόντα",
-  "Bundles": "Πακέτα",
   "Category": "Κατηγορία",
   "Template": "Πρότυπο",
   "Unit": "Μονάδα",

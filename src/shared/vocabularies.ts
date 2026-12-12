@@ -9,8 +9,12 @@ import { defineEnum, type EnumValue, type StatusMachine } from "./vocabulary";
 // green a finished step, amber one that waits on something, red one that stopped.
 
 /** A repair order line: work, a stock part, or anything else. */
-export const REPAIR_ORDER_LINE_TYPES = ["labor", "part", "misc"] as const;
-export type RepairOrderLineType = (typeof REPAIR_ORDER_LINE_TYPES)[number];
+export const REPAIR_ORDER_LINE_TYPES = defineEnum({
+  labor: { label: "Labor" },
+  part: { label: "Part" },
+  misc: { label: "Misc" },
+});
+export type RepairOrderLineType = EnumValue<typeof REPAIR_ORDER_LINE_TYPES>;
 
 export const REPAIR_ORDER_STATUSES = defineEnum({
   draft: { label: "Draft", tone: "neutral" },
@@ -333,8 +337,12 @@ export const CUSTOMER_TYPES = defineEnum({
 });
 
 /** How a customer prefers to be contacted. */
-export const CONTACT_METHODS = ["email", "phone", "sms"] as const;
-export type ContactMethod = (typeof CONTACT_METHODS)[number];
+export const CONTACT_METHODS = defineEnum({
+  email: { label: "Email" },
+  phone: { label: "Phone" },
+  sms: { label: "SMS" },
+});
+export type ContactMethod = EnumValue<typeof CONTACT_METHODS>;
 
 /** What a new customer starts with (the country is the business's own). */
 export const CUSTOMER_DEFAULTS = { customerType: "individual", customerSegment: "new", preferredContactMethod: "email", marketingConsent: false } as const;
@@ -358,7 +366,8 @@ export const LEAD_ACTIVITY_KINDS = defineEnum({
   stage_change: { label: "Stage change" },
 });
 /** The kinds a person logs by hand; stage changes are logged by moving the lead. */
-export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] as const;
+export const LOGGED_LEAD_ACTIVITY_KINDS = ["note", "call", "email", "meeting"] as const satisfies readonly EnumValue<typeof LEAD_ACTIVITY_KINDS>[];
+export type LoggedLeadActivityKind = (typeof LOGGED_LEAD_ACTIVITY_KINDS)[number];
 
 /** How many days a stocked item goes without a count before a cycle count is due. */
 export const COUNT_DUE_DAYS = 90;
@@ -527,8 +536,11 @@ export type InvoiceSourceType =
 export type FiscalDocumentChannel = "authority_app" | "provider" | "fiscal_device";
 
 /** How an inventory item tracks its units: by serial number or by lot. */
-export const TRACKING_MODES = ["serial", "lot"] as const;
-export type TrackingMode = (typeof TRACKING_MODES)[number];
+export const TRACKING_MODES = defineEnum({
+  serial: { label: "Serial numbers" },
+  lot: { label: "Lots / batches (expiry)" },
+});
+export type TrackingMode = EnumValue<typeof TRACKING_MODES>;
 
 /** Where a tracked serial number is now. */
 export type SerialStatus = "in_stock" | "sold" | "consumed" | "removed";

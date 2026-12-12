@@ -554,7 +554,6 @@ export const fr: Record<string, string> = {
   "Add manual item": "Ajouter un article manuel",
   "Search by name, category or code": "Rechercher par nom, catégorie ou code",
   "Products": "Produits",
-  "Bundles": "Lots",
   "Category": "Catégorie",
   "Template": "Modèle",
   "Unit": "Unité",

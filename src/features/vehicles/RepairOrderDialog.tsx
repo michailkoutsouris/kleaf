@@ -25,7 +25,7 @@ import {
   LineItemTotal,
 } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
@@ -50,7 +50,7 @@ import {
 } from "./vehicles-storage";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { REPAIR_ORDER_STATUS } from "./vehicle-ui";
+import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
 import { lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
@@ -635,9 +635,7 @@ const RepairOrderDialog = ({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="labor">{t("Labor")}</SelectItem>
-                            <SelectItem value="part">{t("Part")}</SelectItem>
-                            <SelectItem value="misc">{t("Misc")}</SelectItem>
+                            <SelectOptions options={REPAIR_ORDER_LINE_TYPE.options()} />
                           </SelectContent>
                         </Select>
                       </Field>

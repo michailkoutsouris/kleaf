@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CUSTOMER_TYPE } from "./customer-ui";
+import { CUSTOMER_TYPE, CONTACT_METHOD } from "./customer-ui";
 import { Switch } from "@/components/ui/switch";
 import { FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { saveCustomer, updateCustomer, type Customer } from "./customers-storage";
@@ -361,9 +361,7 @@ const CustomerDialog = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="email">{t("Email")}</SelectItem>
-                  <SelectItem value="phone">{t("Phone")}</SelectItem>
-                  <SelectItem value="sms">{t("SMS")}</SelectItem>
+                  <SelectOptions options={CONTACT_METHOD.options()} />
                 </SelectContent>
               </Select>
             </Field>

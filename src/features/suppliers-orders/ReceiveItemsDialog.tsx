@@ -28,6 +28,7 @@ import { maxLengths, purchaseOrderReceiptSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";
+import { type TrackingMode } from "@/shared/vocabularies";
 
 const MAX = maxLengths(purchaseOrderReceiptSchema);
 const LINE_MAX = maxLengths(purchaseOrderReceiptSchema.shape.items.element);
@@ -50,7 +51,7 @@ interface ReceiveLineItem {
   remaining: number;
   notes: string;
   /** Unit tracking (strict): 'serial' | 'lot' when the inventory item is tracked. */
-  trackingMode?: "serial" | "lot" | null;
+  trackingMode?: TrackingMode | null;
   /** Serial-per-line or "LOT x qty"-per-line free text, parsed on submit. */
   trackingText: string;
 }
@@ -224,7 +225,7 @@ const ReceiveItemsDialog = ({
     }
   };
 
-  const trackingLabel = (mode: "serial" | "lot") =>
+  const trackingLabel = (mode: TrackingMode) =>
     mode === "serial" ? t("Serials (comma-separated)") : t("Lots: number x qty, comma-separated");
 
   return (

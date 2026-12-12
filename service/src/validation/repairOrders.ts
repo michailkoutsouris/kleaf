@@ -9,7 +9,7 @@ import { REPAIR_ORDER_MAX, TRACKING_CODE_MAX } from "../../../src/shared/field-l
 const repairOrderLineItem = z
   .object({
     id: optionalIdArg,
-    lineType: z.enum(REPAIR_ORDER_LINE_TYPES),
+    lineType: z.enum(REPAIR_ORDER_LINE_TYPES.values),
     productServiceId: optionalIdArg,
     inventoryItemId: optionalIdArg,
     description: lineText.description.optional().nullable(),

@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INVENTORY_ITEM_STATUS } from "./inventory-ui";
+import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
@@ -57,6 +57,7 @@ import { profitMargin } from "@/shared/margin";
 import { MarginFigure } from "@/features/products-services/MarginFigure";
 import { errorText, errorToast } from "@/lib/errors";
 import { WARRANTY_MONTHS_MAX } from "@/shared/field-limits";
+import { type TrackingMode } from "@/shared/vocabularies";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -140,7 +141,7 @@ const InventoryItemDialog = ({
   const [reorderQuantity, setReorderQuantity] = useState<string>("1");
   const [trackStock, setTrackStock] = useState(true);
   const [allowNegativeStock, setAllowNegativeStock] = useState(false);
-  const [trackingMode, setTrackingMode] = useState<"" | "serial" | "lot">("");
+  const [trackingMode, setTrackingMode] = useState<"" | TrackingMode>("");
   const [warrantyMonths, setWarrantyMonths] = useState("");
   const [taxGroupId, setTaxGroupId] = useState("");
   const { settings: taxSettings, groupLabel } = useTaxSettings();
@@ -617,15 +618,14 @@ const InventoryItemDialog = ({
               <Select
                 none={t("None")}
                 value={trackingMode}
-                onValueChange={(v) => setTrackingMode(v as "" | "serial" | "lot")}
+                onValueChange={(v) => setTrackingMode(v as "" | TrackingMode)}
                 disabled={Boolean(item && item.currentStock !== 0 && (item.trackingMode || trackingMode))}
               >
                 <SelectTrigger id={`${uid}-trackingMode`} aria-describedby={`${uid}-trackingMode-hint`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="serial">{t("Serial numbers")}</SelectItem>
-                  <SelectItem value="lot">{t("Lots / batches (expiry)")}</SelectItem>
+                  <SelectOptions options={TRACKING_MODE.options()} />
                 </SelectContent>
               </Select>
               <FieldHint id={`${uid}-trackingMode-hint`}>

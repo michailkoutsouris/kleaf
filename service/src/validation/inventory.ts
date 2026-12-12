@@ -41,7 +41,7 @@ const upsertInventoryItem = z
     weightKg: quantity.optional().nullable(),
     trackStock: z.boolean().optional(),
     allowNegativeStock: z.boolean().optional(),
-    trackingMode: z.enum(TRACKING_MODES).optional().nullable(),
+    trackingMode: z.enum(TRACKING_MODES.values).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(WARRANTY_MONTHS_MAX).optional().nullable(),
     taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),

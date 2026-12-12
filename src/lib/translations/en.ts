@@ -554,7 +554,6 @@ export const en: Record<string, string> = {
   "Add manual item": "Add manual item",
   "Search by name, category or code": "Search by name, category or code",
   "Products": "Products",
-  "Bundles": "Bundles",
   "Category": "Category",
   "Template": "Template",
   "Unit": "Unit",

@@ -23,7 +23,7 @@ const upsertCustomer = z
     postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),
     country: z.string().max(COUNTRY_MAX).optional().nullable(),
     customerSegment: z.enum(CUSTOMER_SEGMENTS.values).optional(),
-    preferredContactMethod: z.enum(CONTACT_METHODS).optional(),
+    preferredContactMethod: z.enum(CONTACT_METHODS.values).optional(),
     marketingConsent: z.boolean().optional(),
     notes: notesText.optional().nullable(),
     priceListId: optionalIdArg,

@@ -96,10 +96,8 @@ const ProductsServicesPage = () => {
       {
         key: "type",
         title: t("Type"),
-        options: [
-          { value: "product", label: t("Products") },
-          { value: "service", label: t("Services") },
-        ],
+        // A starter template is a product or a service, never a bundle.
+        options: CATALOG_ITEM_TYPE.options().filter((option) => option.value !== "bundle"),
       },
       {
         key: "sector",
@@ -350,11 +348,7 @@ const ProductsServicesPage = () => {
         meta: {
           label: t("Type"),
           variant: "multiSelect",
-          options: [
-            { value: "product", label: t("Products") },
-            { value: "service", label: t("Services") },
-            { value: "bundle", label: t("Bundles") },
-          ],
+          options: CATALOG_ITEM_TYPE.options(),
         },
         enableSorting: false,
       },

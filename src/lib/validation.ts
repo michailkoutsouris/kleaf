@@ -251,7 +251,7 @@ export const customerSchema = z.object({
   phone: phoneField,
   ...addressFields,
   country: requiredCountrySchema,
-  preferredContactMethod: z.enum(CONTACT_METHODS, {
+  preferredContactMethod: z.enum(CONTACT_METHODS.values, {
     errorMap: () => ({ message: "Invalid contact method" }),
   }),
   marketingConsent: z.boolean(),

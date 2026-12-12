@@ -2,6 +2,7 @@ import { rpcMutation } from "@/lib/rpc-client";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
+import { type PaymentStatus } from "@/shared/vocabularies";
 
 /** A sale with its lines, as customerSales.listCustomerSales returns it. */
 export type CustomerSaleRecord = RpcResult<"customerSales.listCustomerSales">[number];
@@ -10,7 +11,7 @@ type CustomerSaleMutationPayload = {
   customerId: string | null;
   date: string;
   paymentMethod: PaymentMethod;
-  paymentStatus?: "paid" | "partial" | "unpaid";
+  paymentStatus?: PaymentStatus;
   paidAmount?: number;
   notes?: string;
   items: Array<{

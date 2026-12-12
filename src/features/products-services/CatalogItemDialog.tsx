@@ -13,6 +13,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectOptions,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -54,6 +55,7 @@ import {
 import { roundMoney } from "@/shared/rounding";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
+import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -337,9 +339,7 @@ const CatalogItemDialog = ({
                   <SelectValue placeholder={t("Select item type")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="product">{t("Product")}</SelectItem>
-                  <SelectItem value="service">{t("Service")}</SelectItem>
-                  <SelectItem value="bundle">{t("Bundle")}</SelectItem>
+                  <SelectOptions options={CATALOG_ITEM_TYPE.options()} />
                 </SelectContent>
               </Select>
             </Field>
