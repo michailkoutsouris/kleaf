@@ -12,6 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { clickMenu, createBusinessFile, goTo, launch, PACKAGED, recordMeasurements, unlock, workspace } from "./app";
 import { SHELL_ENV } from "../env";
+import { APP_NAME } from "../layout.mjs";
+import packageJson from "../../package.json";
 
 let space: Awaited<ReturnType<typeof workspace>>;
 const WINDOWS = process.platform === "win32";
@@ -102,7 +104,7 @@ test("the local connector is off until turned on, and a grant made in Settings l
       capabilities: {},
       clientInfo: { name: "e2e-client", version: "1.0.0" },
     });
-    expect(opened.result.serverInfo).toEqual({ name: "kleaf", version: "1.0.0" });
+    expect(opened.result.serverInfo).toEqual({ name: APP_NAME, version: packageJson.version });
     expect(await client.search("anything")).toEqual({ items: [] });
     await expect(section.getByText(/Last connected from e2e-client 1\.0\.0/)).toBeVisible();
     // The top bar names the agent and how long ago it called, and pulses while its calls come.

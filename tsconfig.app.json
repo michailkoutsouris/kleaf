@@ -5,6 +5,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
+    /* The service's types reach desktop/layout.mjs (the app's name), which is plain JavaScript. */
+    "allowJs": true,
 
     /* Bundler mode */
     "moduleResolution": "bundler",
