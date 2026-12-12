@@ -271,8 +271,12 @@ Read before you change anything:
   `src/lib/formats.ts`; the metric series take it too. In handlers the business
   date is `session.today` and the zone `session.timeZone` (dispatch reads the
   setting once per call and fills both, by the service's clock); date math is
-  `dateInTimeZone`, `startOfDayInTimeZone`, `addDays` and `addMonths` from
-  `src/shared/business-dates.ts`. ESLint (`bun run lint`) fails on a
+  `dateInTimeZone`, `startOfDayInTimeZone`, `addDays`, `addMonths` and
+  `daysBetween` (whole days between two dates, never a millisecond difference
+  divided by a day) from `src/shared/business-dates.ts`, which also holds the
+  one `DATE_RE` / `isCalendarDate` (a bare "YYYY-MM-DD") and `DAY_MS` /
+  `MINUTE_MS` for the window, the service, the scripts and the desktop shell;
+  never retype them. ESLint (`bun run lint`) fails on a
   hard-coded zone or an ISO timestamp cut to its date or month in `src/` or
   `service/src/`.
 - **Business currency:** a business file has one, an ISO 4217 code in its

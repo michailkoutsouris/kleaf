@@ -44,6 +44,7 @@ import {
   type ScheduleSettings,
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
+import { MINUTE_MS } from "@/shared/business-dates";
 
 const MAX = maxLengths(serviceAppointmentSchema);
 
@@ -160,7 +161,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
     setEndAt(
       parseDateTimeValue(appointment?.scheduledEnd) ??
         initial?.end ??
-        (newWorkshopVisit ? undefined : new Date(start.getTime() + duration * 60_000)),
+        (newWorkshopVisit ? undefined : new Date(start.getTime() + duration * MINUTE_MS)),
     );
     setResource(appointment?.bayLabel ?? "");
     setStatus(appointment?.status ?? "scheduled");
@@ -178,7 +179,7 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
   // A new appointment ends when its service does.
   useEffect(() => {
     if (!selectedService || !startAt || appointment) return;
-    setEndAt(new Date(startAt.getTime() + selectedDuration * 60_000));
+    setEndAt(new Date(startAt.getTime() + selectedDuration * MINUTE_MS));
   }, [appointment, selectedDuration, selectedService, startAt]);
 
   // A new visit's customer is the vehicle's owner.

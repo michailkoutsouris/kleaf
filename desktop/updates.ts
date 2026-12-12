@@ -13,11 +13,10 @@
 // and a copy from the Microsoft Store is updated by the Store. Those copies ask
 // the release feed nothing and install nothing.
 import type { UpdateChannel, UpdateState } from "../src/shared/desktop-contract";
+import { DAY_MS } from "../src/shared/business-dates";
 import type { ErrorCode } from "../src/shared/errors";
 import { ok, refuse } from "./reply";
 import { updateCheckOf, type DesktopSettings } from "./settings";
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /** The channel of this copy: the Store's package, an unsigned Windows installer, or a copy that updates itself. */
 export const updateChannel = (platform: NodeJS.Platform, windowsStore: boolean): UpdateChannel =>
@@ -118,7 +117,7 @@ export function createUpdates({
 
   function scheduleDaily() {
     clearInterval(daily);
-    daily = setInterval(() => void check(), DAY);
+    daily = setInterval(() => void check(), DAY_MS);
   }
 
   return {

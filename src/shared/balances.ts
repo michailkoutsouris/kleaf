@@ -2,6 +2,7 @@
 // payment status leaves paid, the open balance of a sale or bill, when a sale
 // is overdue, and per-currency totals. The service's saves, receivables,
 // reminders, credit check and dashboard, and the window's tables, use these.
+import { daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney } from "./rounding";
 import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS } from "./vocabularies";
 
@@ -20,8 +21,6 @@ export function paidAmountFor(paymentStatus: string, total: number, requested: u
   if (paymentStatus === "unpaid") return 0;
   return Math.max(0, Math.min(amountOf(total), amountOf(requested, fallback)));
 }
-
-const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * What a document of `total` still has open under its payment status: nothing
@@ -47,8 +46,8 @@ export const billBalance = (order: BillBalance) =>
 
 /** Days from a YYYY-MM-DD date to `today` (0 for a future, blank or unreadable date). */
 export function daysOpen(date: string | null, today: string): number {
-  const days = Math.round((Date.parse(today) - Date.parse(date ?? "")) / DAY);
-  return Number.isFinite(days) ? Math.max(0, days) : 0;
+  const day = date?.slice(0, 10);
+  return isCalendarDate(day) ? Math.max(0, daysBetween(day, today)) : 0;
 }
 
 /** An open sale is overdue once it leaves the current aging bucket (over 30 days). */

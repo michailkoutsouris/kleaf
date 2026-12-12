@@ -1,6 +1,7 @@
+import { MINUTE_MS } from "./business-dates";
 /** How long an event saved with no end lasts. */
 const DEFAULT_EVENT_MINUTES = 60;
-export const DEFAULT_EVENT_MS = DEFAULT_EVENT_MINUTES * 60_000;
+export const DEFAULT_EVENT_MS = DEFAULT_EVENT_MINUTES * MINUTE_MS;
 /** The time of day an all-day event starts at when it is made a timed one. */
 export const DEFAULT_EVENT_START = "09:00";
 /** The time of day a rental is picked up and returned at until one is set. */

@@ -30,6 +30,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { assertVersion, findForUpsert, findLive, softDelete, updateVersioned, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { searchKey } from "../../../src/shared/search";
+import { dateInTimeZone, daysBetween } from "../../../src/shared/business-dates";
 
 type Category = typeof inventoryCategories.$inferSelect;
 type Count = typeof inventoryStockCounts.$inferSelect;
@@ -922,7 +923,8 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
 
 /**
  * Cycle counting: active items that track stock and are due for a count, never
- * counted or last counted more than `days` ago, longest-waiting first.
+ * counted or last counted `days` or more business days ago (by the business
+ * date, not the clock: a count stays fresh all its last day), longest-waiting first.
  * Serial- and lot-tracked items are left out: counts cannot adjust them.
  */
 function countDueItems(
@@ -930,7 +932,7 @@ function countDueItems(
   counts: ReadonlyArray<Pick<Count, "publicId" | "completedAt" | "createdAt" | "deletedAt">>,
   countItems: ReadonlyArray<Pick<CountItem, "stockCountId" | "inventoryItemId" | "deletedAt">>,
   days: number,
-  now = Date.now(),
+  { today, timeZone }: { today: string; timeZone: string },
 ) {
   const countAt = new Map<string, number>();
   for (const c of counts) {
@@ -941,7 +943,7 @@ function countDueItems(
     const at = ci.deletedAt == null ? countAt.get(ci.stockCountId) : undefined;
     if (at && at > (lastCounted.get(ci.inventoryItemId) ?? 0)) lastCounted.set(ci.inventoryItemId, at);
   }
-  const cutoff = now - days * 86_400_000;
+  const daysSince = (at: number) => daysBetween(dateInTimeZone(timeZone, at), today);
   return items
     .filter(
       (i) =>
@@ -949,7 +951,7 @@ function countDueItems(
         i.isActive !== false &&
         i.trackStock !== false &&
         !itemTrackingMode(i) &&
-        (lastCounted.get(i.publicId) ?? 0) < cutoff,
+        (!lastCounted.has(i.publicId) || daysSince(lastCounted.get(i.publicId)!) >= days),
     )
     .map((i) => {
       const at = lastCounted.get(i.publicId);
@@ -959,20 +961,20 @@ function countDueItems(
         sku: i.sku,
         currentStock: Number(i.currentStock ?? 0),
         lastCountedAt: at ?? null,
-        daysSinceCount: at ? Math.floor((now - at) / 86_400_000) : null,
+        daysSinceCount: at ? daysSince(at) : null,
       };
     })
     .sort((a, b) => (a.lastCountedAt ?? 0) - (b.lastCountedAt ?? 0));
 }
 
-const listCountDueItems = defineHandler("inventory.listCountDueItems", async ({ db, args }) => {
+const listCountDueItems = defineHandler("inventory.listCountDueItems", async ({ db, session, args }) => {
   const days = args.days ?? COUNT_DUE_DAYS;
   const [items, counts, countItems] = await Promise.all([
     liveItems(db),
     db.select().from(inventoryStockCounts),
     db.select().from(inventoryStockCountItems),
   ]);
-  return countDueItems(items, counts, countItems, days);
+  return countDueItems(items, counts, countItems, days, session);
 });
 
 export const inventoryHandlers = {

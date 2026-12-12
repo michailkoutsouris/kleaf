@@ -22,6 +22,7 @@ import { CONVERTED_LEAD_CONTACT_METHOD, followUpState, LEAD_STAGES, type LEAD_AC
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
+import { isCalendarDate } from "../../../src/shared/business-dates";
 
 function leadResponse(row: Lead) {
   return {
@@ -142,10 +143,7 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
     email: String(args.email ?? "").trim() || null,
     source: String(args.source ?? "").trim() || null,
     valueEstimate: value,
-    nextFollowUpAt:
-      typeof args.nextFollowUpAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(args.nextFollowUpAt)
-        ? args.nextFollowUpAt
-        : null,
+    nextFollowUpAt: isCalendarDate(args.nextFollowUpAt) ? args.nextFollowUpAt : null,
     notes: String(args.notes ?? "").trim() || null,
   };
   return await runMutation({ pool, args },

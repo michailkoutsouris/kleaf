@@ -22,7 +22,7 @@ import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
-import { zonedDateTimeToUtc } from "../../../src/shared/business-dates";
+import { DAY_MS, isCalendarDate, zonedDateTimeToUtc } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 
 export type Rental = typeof rentalAgreements.$inferSelect;
@@ -32,14 +32,14 @@ type Customer = typeof customers.$inferSelect;
 
 /** A wall-clock date or date-time as if it were UTC, so a day is always 24 hours (no daylight-saving change in between). */
 const wallClockMs = (value: string) =>
-  zonedDateTimeToUtc(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
+  zonedDateTimeToUtc(isCalendarDate(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
 
 /** Days between pickup and return, rounded up; at least 1. */
 export function dayCount(pickup: string, expectedReturn: string) {
   const start = wallClockMs(pickup);
   const end = wallClockMs(expectedReturn);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 1;
-  return Math.max(1, Math.ceil((end - start) / (24 * 60 * 60 * 1000)));
+  return Math.max(1, Math.ceil((end - start) / DAY_MS));
 }
 
 

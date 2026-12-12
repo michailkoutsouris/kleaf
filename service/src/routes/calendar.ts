@@ -10,7 +10,7 @@ import { runMutation } from "../local/mutations";
 import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
+import { DAY_MS, computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
@@ -19,7 +19,6 @@ import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersion
 type CalendarEvent = typeof calendarEvents.$inferSelect;
 type CalendarSourceRow = typeof calendarSources.$inferSelect;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
 type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
 /** What an operation event is, as an English key the window words (service/tests/blocker-labels.test.ts checks each is translated). */

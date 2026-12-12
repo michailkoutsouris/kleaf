@@ -85,7 +85,6 @@ export function normalizeSlotMinutes(value: number): number {
   return Math.min(max, Math.max(min, Math.ceil(finite / step) * step));
 }
 
-export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** The schedule rules saved in a settings row, with the defaults for anything not saved. */

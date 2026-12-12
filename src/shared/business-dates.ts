@@ -1,3 +1,12 @@
+/** A calendar date as stored and sent: "YYYY-MM-DD", nothing after it. */
+export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const isCalendarDate = (value: unknown): value is string => typeof value === "string" && DATE_RE.test(value);
+
+export const MINUTE_MS = 60_000;
+/** A clock day; day differences between calendar dates go through daysBetween, which no DST change can skew. */
+export const DAY_MS = 24 * 60 * MINUTE_MS;
+
 const LOCAL_DATE_TIME_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/;
 const OFFSET_RE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
@@ -110,7 +119,7 @@ export function appointmentUtcRange(args: {
   if (!start) return null;
   const end = args.scheduledEnd
     ? zonedDateTimeToUtc(args.scheduledEnd, args.timeZone)
-    : new Date(start.getTime() + args.durationMinutes * 60_000);
+    : new Date(start.getTime() + args.durationMinutes * MINUTE_MS);
   if (!end || end.getTime() <= start.getTime()) return null;
   return { start, end };
 }
@@ -162,7 +171,7 @@ export function addDays(date: string, days: number): string {
 
 /** Whole days from one calendar date to another ("YYYY-MM-DD"), negative when `to` is earlier; no clock, so a DST change never adds a day. */
 export const daysBetween = (from: string, to: string): number =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
 /**
  * The calendar week holding a date: its first day (the weekday `weekStartsOn`,

@@ -3,7 +3,7 @@
 import * as z from "zod";
 
 import presetFile from "../../data/country-presets.json";
-import { dateInTimeZone } from "./business-dates";
+import { DATE_RE, dateInTimeZone } from "./business-dates";
 
 import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents";
 import { normalizeCurrencyCode } from "./currency";
@@ -55,7 +55,7 @@ const documentTitles = z.record(z.string().max(16), titles);
 const labelled = z.object({ label: text });
 const businessRegistry = z.object({ number: labelled, office: labelled });
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a YYYY-MM-DD date");
+const isoDate = z.string().regex(DATE_RE, "must be a YYYY-MM-DD date");
 const sources = z
   .array(z.object({ title: z.string().min(1), url: z.string().url(), accessed: isoDate, note: z.string().optional() }))
   .min(1, "needs at least one source");

@@ -11,6 +11,7 @@ import {
   type CalendarSourceRecord,
 } from "./calendar-events";
 import { DEFAULT_EVENT_MS } from "@/shared/calendar";
+import { DAY_MS } from "@/shared/business-dates";
 
 type CalendarExportFile = {
   fileName: string;
@@ -18,7 +19,6 @@ type CalendarExportFile = {
 };
 
 const PROD_ID = "-//kleaf//Operations Calendar//EN";
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function pad(value: number) {
   return String(value).padStart(2, "0");

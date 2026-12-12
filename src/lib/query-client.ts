@@ -5,8 +5,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { desktop } from "@/lib/desktop";
 import type { ChangeKind, RpcName } from "@/shared/rpc-catalogue";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+import { DAY_MS } from "@/shared/business-dates";
 
 // The local service answers in-process: a failed call is the answer, not a
 // dropped connection, so nothing is retried.

@@ -1,7 +1,7 @@
 // How a record repeats, for calendar events and staff availability alike: one
 // rule shape, one set of frequencies and one set of limits, checked the same
 // way by the window's forms and the local service.
-import { addDays, addMonths } from "./business-dates";
+import { addDays, addMonths, daysBetween, isCalendarDate } from "./business-dates";
 import { RECURRENCE_FREQUENCIES } from "./vocabularies";
 import { isEnumValue, type EnumValue } from "./vocabulary";
 
@@ -32,7 +32,7 @@ export function normalizeRecurrence(value: unknown): RecurrenceRule | undefined 
   const raw = value as Record<string, unknown>;
   if (!isEnumValue(RECURRENCE_FREQUENCIES, raw.frequency)) return undefined;
   const rule: RecurrenceRule = { frequency: raw.frequency, interval: clamp(raw.interval, RECURRENCE_LIMITS.interval, 1) };
-  if (typeof raw.until === "string" && /^\d{4}-\d{2}-\d{2}/.test(raw.until)) rule.until = raw.until.slice(0, 10);
+  if (typeof raw.until === "string" && isCalendarDate(raw.until.slice(0, 10))) rule.until = raw.until.slice(0, 10);
   if (raw.count != null && raw.count !== "") rule.count = clamp(raw.count, RECURRENCE_LIMITS.count, 1);
   if (rule.frequency === "weekly" && Array.isArray(raw.weekdays)) {
     const weekdays = [...new Set(raw.weekdays.map(Number).filter((day) => Number.isInteger(day) && day >= 1 && day <= 7))].sort();
@@ -40,8 +40,6 @@ export function normalizeRecurrence(value: unknown): RecurrenceRule | undefined 
   }
   return rule;
 }
-
-const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
 
 /** ISO weekday (1 Mon … 7 Sun) of a "YYYY-MM-DD" date. */
 export function isoWeekday(date: string): number {
@@ -54,12 +52,12 @@ const lastDayOfMonth = (date: string) =>
 
 /** Whether the rule's pattern lands on `date`, counting from `first` (limits aside). */
 function patternHits(rule: RecurrenceRule, first: string, date: string): boolean {
-  const days = dayNumber(date) - dayNumber(first);
+  const days = daysBetween(first, date);
   if (rule.frequency === "daily") return days % rule.interval === 0;
   if (rule.frequency === "weekly") {
     const weekdays = rule.weekdays?.length ? rule.weekdays : [isoWeekday(first)];
     // Whole weeks between the Mondays of the two dates.
-    const weeks = (dayNumber(date) - isoWeekday(date) - (dayNumber(first) - isoWeekday(first))) / 7;
+    const weeks = (days - isoWeekday(date) + isoWeekday(first)) / 7;
     return weekdays.includes(isoWeekday(date)) && weeks % rule.interval === 0;
   }
   const months = (Number(date.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(date.slice(5, 7)) - Number(first.slice(5, 7));

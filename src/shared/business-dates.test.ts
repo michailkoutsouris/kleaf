@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, appointmentUtcRange, calendarWeek, daysBetween, dateInTimeZone, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
+import { addDays, addMonths, appointmentUtcRange, calendarWeek, daysBetween, dateInTimeZone, isCalendarDate, startOfDayInTimeZone, zonedDateTimeToUtc } from "./business-dates";
+import { daysOpen } from "./balances";
 
 describe("zonedDateTimeToUtc", () => {
   it("converts Athens wall time using the date-specific offset", () => {
@@ -61,5 +62,25 @@ describe("calendarWeek", () => {
     expect(calendarWeek("2030-07-24", 0)).toEqual({ start: "2030-07-21", end: "2030-07-28" });
     expect(calendarWeek("2030-07-21", 1)).toEqual({ start: "2030-07-15", end: "2030-07-22" });
     expect(calendarWeek("2030-07-27", 6)).toEqual({ start: "2030-07-27", end: "2030-08-03" });
+  });
+});
+
+describe("isCalendarDate", () => {
+  it("takes a bare YYYY-MM-DD date only", () => {
+    expect(isCalendarDate("2026-03-29")).toBe(true);
+    expect(isCalendarDate("2026-03-29T10:00")).toBe(false);
+    expect(isCalendarDate(20260329)).toBe(false);
+    expect(isCalendarDate(undefined)).toBe(false);
+  });
+});
+
+describe("daysOpen", () => {
+  it("counts calendar days to today, none for a future, blank or unreadable date", () => {
+    // Across the March DST change, still whole days.
+    expect(daysOpen("2026-03-01", "2026-04-01")).toBe(31);
+    expect(daysOpen("2026-03-01T22:30:00.000Z", "2026-03-02")).toBe(1);
+    expect(daysOpen("2026-05-01", "2026-04-01")).toBe(0);
+    expect(daysOpen(null, "2026-04-01")).toBe(0);
+    expect(daysOpen("soon", "2026-04-01")).toBe(0);
   });
 });

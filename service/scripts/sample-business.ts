@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 
 import { generateSampleBusiness } from "../src/local/sample-business";
 import { createLocalService } from "../src/local/service";
+import { isCalendarDate } from "../../src/shared/business-dates";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -17,7 +18,7 @@ const { values, positionals } = parseArgs({
 });
 const seed = Number(values.seed);
 if (!Number.isInteger(seed) || seed < 0) throw new Error("--seed takes a whole number");
-if (values.date && !/^\d{4}-\d{2}-\d{2}$/.test(values.date)) throw new Error("--date takes YYYY-MM-DD");
+if (values.date && !isCalendarDate(values.date)) throw new Error("--date takes YYYY-MM-DD");
 
 const path = resolve(positionals[0] ?? "sample-business.kleaf");
 const service = createLocalService();

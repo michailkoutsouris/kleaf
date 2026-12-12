@@ -12,10 +12,10 @@ import type { Link } from "../../../src/shared/links";
 import { notifications, type NotificationRow } from "../local/schema";
 import { remindersOn, type Reminder } from "./reminders";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
+import { DAY_MS } from "../../../src/shared/business-dates";
 
 export const NOTIFICATION_RETENTION = { rows: 1000, days: 90 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 type NewNotification = {
   source: NotificationSource;

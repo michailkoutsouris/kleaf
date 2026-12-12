@@ -12,6 +12,7 @@ import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { agentActivityText } from "../src/lib/activity-labels";
+import { MINUTE_MS } from "../src/shared/business-dates";
 import type { RpcName } from "../src/shared/rpc-catalogue";
 import type { RpcResult } from "../service/src/routes/registry";
 import { createAgentNotice } from "./agent-notice";
@@ -76,8 +77,7 @@ const { call } = service;
 // "Remember on this computer" (Linux): the keyring slot's secret, kept through safeStorage.
 const remember = createRemember({ call, safeStorage, platform: process.platform, file: join(app.getPath("userData"), "keyring.json") });
 
-const MINUTE = 60_000;
-const idleLock = createIdleLock(idlePeriodOf({}) * MINUTE, () => void businessFile.lockEverywhere());
+const idleLock = createIdleLock(idlePeriodOf({}) * MINUTE_MS, () => void businessFile.lockEverywhere());
 
 /** The one notification of this run: how many records Needs attention lists at the first unlock. */
 const attentionNotice = createAttentionNotice({
@@ -260,7 +260,7 @@ if (!app.requestSingleInstanceLock()) {
       idlePeriod: async () => idlePeriodOf(await settings.read()),
       setIdlePeriod: async (minutes) => {
         await settings.update({ idlePeriodMinutes: minutes });
-        idleLock.setPeriod(minutes * MINUTE);
+        idleLock.setPeriod(minutes * MINUTE_MS);
       },
       setConnector: async (on) => {
         service.setConnectorOn(on);
@@ -272,7 +272,7 @@ if (!app.requestSingleInstanceLock()) {
       setLanguage,
       t,
     });
-    idleLock.setPeriod(idlePeriodOf(saved) * MINUTE);
+    idleLock.setPeriod(idlePeriodOf(saved) * MINUTE_MS);
     applyMenu();
     // Sleep locks on every OS; Electron reports screen lock on macOS and Windows only.
     powerMonitor.on("suspend", () => void businessFile.lockEverywhere());

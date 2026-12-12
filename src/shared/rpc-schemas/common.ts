@@ -10,7 +10,8 @@ import * as z from "zod";
 
 import { MONEY_MAX } from "../currency";
 import { ADDRESS_MAX, CONTACT_MAX, LINE_MAX, NOTES_MAX, TAX_IDENTITY_MAX } from "../field-limits";
-import { DATE_RE, TIME_RE } from "../schedule";
+import { DATE_RE } from "../business-dates";
+import { TIME_RE } from "../schedule";
 import { IMPORT_LIMITS } from "../import-limits";
 import type { ImportField } from "../import-fields";
 import { RECURRENCE_LIMITS } from "../recurrence";

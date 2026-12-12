@@ -13,11 +13,11 @@ import { RpcError } from "../lib/rpc-error";
 import { agentChangeSource, type ChangeSource } from "../../../src/shared/agent-access";
 import type { LocalDb } from "./database";
 import { agentGrants } from "./schema";
+import { MINUTE_MS } from "../../../src/shared/business-dates";
 
 /** How many tool calls each agent grant may make in any minute; the local service refuses the rest. */
 export const AGENT_CALLS_PER_MINUTE = 60;
 
-const MINUTE_MS = 60_000;
 
 /** How often an agent's last call is saved to the business file; the window shows the exact time from memory. */
 const LAST_USED_SAVE_MS = MINUTE_MS;

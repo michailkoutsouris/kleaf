@@ -2,6 +2,7 @@
 // in the document's own language, whatever the computer's locale, and an amount
 // in its currency's own decimals. The window's sheets and the service's letters
 // both use these; the screen uses src/lib/formats.ts.
+import { isCalendarDate } from "./business-dates";
 import { getCurrencyData } from "./currency";
 
 /** An amount: the currency's own decimals, two without a currency. */
@@ -30,6 +31,6 @@ export function formatDocumentDate(value: string | null | undefined, language: s
   if (!value) return "—";
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) return value;
-  const zone = /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : timeZone;
+  const zone = isCalendarDate(value) ? "UTC" : timeZone;
   return new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: zone }).format(at);
 }

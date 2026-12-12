@@ -8,7 +8,7 @@ import { and, inArray, isNull } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
 import { normalizeRecurrence } from "../../../src/shared/recurrence";
-import { availabilityFor, availabilityOn, DATE_RE, DEFAULT_APPOINTMENT_MINUTES, TIME_RE, toMin, type StaffAvailability } from "../../../src/shared/schedule";
+import { availabilityFor, availabilityOn, DEFAULT_APPOINTMENT_MINUTES, TIME_RE, toMin, type StaffAvailability } from "../../../src/shared/schedule";
 import { UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -17,6 +17,7 @@ import { personnel, serviceAppointments, staffAvailability, type StaffAvailabili
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
+import { DATE_RE } from "../../../src/shared/business-dates";
 
 /** An entry as every read and save returns it: the publicId is its id. */
 function staffAvailabilityResponse(row: StaffAvailabilityRow) {

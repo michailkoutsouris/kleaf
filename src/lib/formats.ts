@@ -5,7 +5,7 @@ import { useMemo, useSyncExternalStore, type DependencyList } from "react";
 
 import { desktop } from "@/lib/desktop";
 import { currentLanguage, getPreference, setPreference, subscribePreference, useLanguage } from "@/lib/preferences";
-import { dateInTimeZone } from "@/shared/business-dates";
+import { DAY_MS, MINUTE_MS, dateInTimeZone, isCalendarDate } from "@/shared/business-dates";
 import { regionName } from "@/shared/country";
 import { COUNTRY_PRESETS } from "@/shared/country-presets";
 import { getCurrencyData, getCurrencyInputSuffix, normalizeCurrencyCode } from "@/shared/currency";
@@ -187,15 +187,13 @@ export const numberFormat = (options: Intl.NumberFormatOptions = {}, locale = fo
   return isDiscreet() && options.style === "currency" ? hiddenFormat(format) : format;
 };
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
 // A date-only value ("2026-11-30") is a calendar date: it reads as that day, never as UTC midnight.
 const toDate = (value: Date | string | number | null | undefined) =>
   value instanceof Date
     ? value
     : value == null || value === ""
       ? null
-      : new Date(typeof value === "string" && DATE_ONLY.test(value) ? `${value}T00:00:00` : value);
+      : new Date(isCalendarDate(value) ? `${value}T00:00:00` : value);
 
 /** A date in digits only, in the locale's order: 25.11.2026, 25/11/2026, 11/25/2026. */
 export const NUMERIC_DATE: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
@@ -243,11 +241,11 @@ export function formatDuration(minutes: number, unitDisplay: "long" | "short" | 
 }
 
 const RELATIVE_UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 365 * 86_400_000],
-  ["month", 30 * 86_400_000],
-  ["day", 86_400_000],
-  ["hour", 3_600_000],
-  ["minute", 60_000],
+  ["year", 365 * DAY_MS],
+  ["month", 30 * DAY_MS],
+  ["day", DAY_MS],
+  ["hour", 60 * MINUTE_MS],
+  ["minute", MINUTE_MS],
 ];
 
 /** How long ago (or ahead) a moment is, in its largest whole unit: "3 days ago" ("12 sec. ago" in the short style); "now" under a second. */
@@ -267,7 +265,7 @@ export function formatTimeAgo(value: Date | string | number, now = Date.now(), s
 export function businessDate(value: Date | string | number, timeZone: string): string {
   const date = toDate(value);
   if (!date || Number.isNaN(date.getTime())) return "";
-  return typeof value === "string" && DATE_ONLY.test(value) ? value : dateInTimeZone(timeZone, date);
+  return isCalendarDate(value) ? value : dateInTimeZone(timeZone, date);
 }
 
 /** Today in the business time zone, "YYYY-MM-DD": the default for every business date. */
@@ -305,7 +303,7 @@ export const startOfLocalWeek = (date: Date): Date => addLocalDays(date, -((date
 
 /** A date value's local midnight, or undefined for "" or a malformed value. */
 export const parseDateValue = (value: string | null | undefined): Date | undefined =>
-  value && DATE_ONLY.test(value) ? new Date(`${value}T00:00:00`) : undefined;
+  isCalendarDate(value) ? new Date(`${value}T00:00:00`) : undefined;
 
 /** A local Date as a date-time value, "YYYY-MM-DDTHH:mm". */
 export const toDateTimeValue = (date: Date): string => `${toDateValue(date)}T${pad2(date.getHours())}:${pad2(date.getMinutes())}`;

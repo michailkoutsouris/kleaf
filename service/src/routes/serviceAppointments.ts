@@ -10,7 +10,6 @@ import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { HttpError, RpcError } from "../lib/rpc-error";
 import {
-  DATE_RE,
   closedBetween,
   computeDaySlots,
   APPOINTMENT_MINUTES,
@@ -25,7 +24,7 @@ import {
   type ExistingAppointment,
   type ScheduleSettings,
 } from "../../../src/shared/schedule";
-import { addDays, appointmentUtcRange } from "../../../src/shared/business-dates";
+import { addDays, appointmentUtcRange, DATE_RE, MINUTE_MS } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
@@ -220,7 +219,7 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         person: assignedPerson,
         status,
         scheduledStart,
-        durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / 60_000),
+        durationMinutes: Math.round((utcRange.end.getTime() - utcRange.start.getTime()) / MINUTE_MS),
       });
       assertStaffSlotFree(db, {
         publicId,

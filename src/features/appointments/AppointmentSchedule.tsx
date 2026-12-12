@@ -51,6 +51,7 @@ import {
   type ScheduleSettings,
 } from "@/shared/schedule";
 import { errorToast } from "@/lib/errors";
+import { MINUTE_MS } from "@/shared/business-dates";
 
 type ScheduleView = "day" | "week" | "list";
 const isScheduleView = (value: unknown): value is ScheduleView => value === "day" || value === "week" || value === "list";
@@ -78,7 +79,7 @@ type Props = {
 };
 
 /** A slot that started less than this ago still takes a booking: the minute in progress is not the past. */
-const PAST_GRACE_MS = 60_000;
+const PAST_GRACE_MS = MINUTE_MS;
 
 type ScheduleColumn = {
   key: string;
@@ -169,7 +170,7 @@ function appointmentEnd(appointment: ServiceAppointmentRecord): Date {
   return appointment.scheduledEnd
     ? new Date(appointment.scheduledEnd)
     : new Date(
-        start.getTime() + (appointment.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES) * 60_000,
+        start.getTime() + (appointment.durationMinutes ?? DEFAULT_APPOINTMENT_MINUTES) * MINUTE_MS,
       );
 }
 
@@ -177,7 +178,7 @@ function appointmentDuration(appointment: ServiceAppointmentRecord): number {
   const start = new Date(appointment.scheduledStart);
   return Math.max(
     5,
-    (appointmentEnd(appointment).getTime() - start.getTime()) / 60_000,
+    (appointmentEnd(appointment).getTime() - start.getTime()) / MINUTE_MS,
   );
 }
 
@@ -568,7 +569,7 @@ function ScheduleGrid({
       0,
       0,
     );
-    const end = new Date(start.getTime() + appointmentDuration(appointment) * 60_000);
+    const end = new Date(start.getTime() + appointmentDuration(appointment) * MINUTE_MS);
     setSavingId(appointment.publicId);
     try {
       await saveServiceAppointment(
