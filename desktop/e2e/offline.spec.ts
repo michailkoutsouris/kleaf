@@ -498,7 +498,7 @@ test("a quote is saved as a PDF, sent as an email draft and printed, and accepte
       customerId: customer.publicId,
       language: "en",
       validUntil: "2030-12-31",
-      items: [{ catalogItemId: work.id, quantity: 2, unitPrice: 100, vatRate: 24 }],
+      items: [{ catalogItemId: work.id, quantity: 2, unitPrice: 100 }],
     });
     await app.evaluate(({ shell }) => {
       const record: { opened: string[]; revealed: string[] } = { opened: [], revealed: [] };

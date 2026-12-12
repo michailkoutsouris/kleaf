@@ -40,7 +40,7 @@ test("the owner closes the register against the day's sales, edits the closure, 
   for (const [unitPrice, paymentMethod] of [
     [30, "cash"],
     [50, "card"],
-  ]) {
+  ] as const) {
     await mutate(page, "customerSales.upsertCustomerSale", { date: today, paymentMethod, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice }] });
   }
 
