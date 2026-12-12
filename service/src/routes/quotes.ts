@@ -9,7 +9,7 @@ import { and, eq } from "drizzle-orm";
 import { buildIssuerSnapshot, missingIssuerDetails } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
-import type { LineTax } from "../../../src/shared/tax-engine";
+import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, PUBLIC_ID_PREFIXES, rePrefixPublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -146,7 +146,7 @@ async function replaceItems(db: Db, quoteId: string, rawItems: any[], customer: 
     const quantity = qty(raw.quantity, 1);
     const unitPrice = money(raw.unitPrice, Number(cat.defaultPrice ?? 0));
     const discountAmount = money(raw.discountAmount ?? 0, 0);
-    const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
+    const amount = lineAmount(quantity, unitPrice, discountAmount);
     const { gross, ...taxed } = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, cat.taxGroupId);
     subtotal += taxed.netAmount;
     vatAmount += taxed.taxAmount;

@@ -5,7 +5,7 @@
 // check-in entry and completing it closes it (./checkInLog.ts).
 import { and, eq } from "drizzle-orm";
 
-import { spreadDiscount } from "../../../src/shared/tax-engine";
+import { lineAmount, spreadDiscount } from "../../../src/shared/tax-engine";
 import { roundMoney } from "../../../src/shared/rounding";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -74,9 +74,8 @@ async function replaceLineItems(db: Db, args: {
       .set({ deletedAt: args.now, version: NEXT_VERSION, updatedAt: args.now })
       .where(eq(repairOrderItems.id, row.id));
   }
-  const lineAmount = (item: Record<string, any>) =>
-    Math.max(0, roundMoney(Number(item.quantity ?? 0) * Number(item.unitPrice ?? 0) - Number(item.discountAmount ?? 0)));
-  const shares = spreadDiscount(args.items.map(lineAmount), args.discountAmount);
+  const amounts = args.items.map((item) => lineAmount(Number(item.quantity ?? 0), Number(item.unitPrice ?? 0), Number(item.discountAmount ?? 0)));
+  const shares = spreadDiscount(amounts, args.discountAmount);
   for (const [index, item] of args.items.entries()) {
     const product = item.lineType === "labor" && item.productServiceId
       ? await findLive(db, productsServices, String(item.productServiceId))
@@ -89,7 +88,7 @@ async function replaceLineItems(db: Db, args: {
 
     // A line with no words of its own stays blank: the window and documents word it.
     const description = toOptionalString(item.description) || product?.customName || inv?.name || null;
-    const amount = roundMoney(lineAmount(item) - shares[index]!);
+    const amount = roundMoney(amounts[index]! - shares[index]!);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, item.taxGroupId, args.customer?.taxGroupId, product?.taxGroupId ?? inv?.taxGroupId);
 
     const publicId = item.id ? normalizePublicId(String(item.id)) : allocatePublicId(db, "repairOrderItems");

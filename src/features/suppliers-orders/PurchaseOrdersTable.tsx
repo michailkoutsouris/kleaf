@@ -94,8 +94,7 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
                 0,
                 Number(item.quantityOrdered) - received,
               );
-              const lineTotal =
-                item.lineTotal ?? item.quantityOrdered * item.unitPrice;
+              const lineTotal = item.lineTotal;
 
               return (
                 <TableRow key={item.id ?? `${item.itemId}-${index}`}>

@@ -52,7 +52,7 @@ import { ProductPicker } from "@/components/ui/product-picker";
 import { REPAIR_ORDER_STATUS, REPAIR_ORDER_LINE_TYPE } from "./vehicle-ui";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney, useDisplayMemo } from "@/lib/formats";
-import { lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
+import { lineAmount, lineTaxGroupId, spreadDiscount } from "@/shared/tax-engine";
 import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
@@ -286,7 +286,7 @@ const RepairOrderDialog = ({
     lineTaxGroupId(taxSettings, customerTaxGroup, productTaxGroup(line));
   const totals = (() => {
     const amounts = lines.map((line) =>
-      Math.max(0, roundMoney(toNumber(line.quantity) * toNumber(line.unitPrice) - toNumber(line.discountAmount))),
+      lineAmount(toNumber(line.quantity), toNumber(line.unitPrice), toNumber(line.discountAmount)),
     );
     // The order's own discount is spread over the lines before tax, as the server does.
     const shares = spreadDiscount(amounts, toNumber(discountAmount));

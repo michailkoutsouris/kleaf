@@ -5,7 +5,7 @@
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { and, eq, isNull } from "drizzle-orm";
 
-import type { LineTax } from "../../../src/shared/tax-engine";
+import { percentLineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isEnumValue } from "../../../src/shared/vocabulary";
@@ -198,7 +198,7 @@ async function replaceOrderItems(
     const quantityOrdered = qty(it.quantityOrdered, 0);
     const unitPrice = money(it.unitPrice, 0);
     const discountPercent = money(it.discountPercent ?? 0, 0);
-    const amount = money(quantityOrdered * unitPrice * (1 - discountPercent / 100), 0);
+    const amount = percentLineAmount(quantityOrdered, unitPrice, discountPercent);
     const { gross, ...taxed } = taxLine(taxSettings, amount, pricesIncludeTax, it.taxGroupId, inv.taxGroupId);
     subtotal += taxed.netAmount;
     taxAmount += taxed.taxAmount;

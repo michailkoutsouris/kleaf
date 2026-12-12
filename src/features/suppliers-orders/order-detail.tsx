@@ -98,7 +98,7 @@ export function OrderLines({ items, money, received = false }: { items: Purchase
             <TableCell numeric>{item.quantityOrdered}</TableCell>
             {received ? <TableCell numeric>{item.quantityReceived ?? 0}</TableCell> : null}
             <TableCell numeric>{money(item.unitPrice)}</TableCell>
-            <TableCell numeric>{money(item.lineTotal ?? item.quantityOrdered * item.unitPrice)}</TableCell>
+            <TableCell numeric>{money(item.lineTotal)}</TableCell>
           </TableRow>
         ))}
       </TableBody>

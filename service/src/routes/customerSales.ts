@@ -9,7 +9,7 @@ import { customerDisplayName, customerOtherName } from "../../../src/shared/cust
 import { and, eq, sql } from "drizzle-orm";
 
 import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
-import { type LineTax } from "../../../src/shared/tax-engine";
+import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
@@ -151,7 +151,7 @@ async function prepareSaleItems(
     if (unitPrice <= 0) throw new HttpError(400, "Line {{line}} needs a unit price above zero", { line: index + 1 });
     const discountAmount = money(raw.discountAmount ?? 0);
     if (discountAmount < 0) throw new HttpError(400, "Line {{line}} needs a discount of zero or more", { line: index + 1 });
-    const amount = Math.max(0, money(quantity * unitPrice - discountAmount));
+    const amount = lineAmount(quantity, unitPrice, discountAmount);
     if (amount <= 0) throw new HttpError(400, "Line {{line}} needs a total above zero", { line: index + 1 });
     const taxed = taxLine(taxSettings, amount, prices[index].pricesIncludeTax, raw.taxGroupId, customer?.taxGroupId, catalog.taxGroupId);
     items.push({

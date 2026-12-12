@@ -5,7 +5,7 @@ import { t } from "@/lib/i18n";
 import { getResolvedPrices } from "./price-lists-storage";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { lineTaxGroupId } from "@/shared/tax-engine";
+import { lineAmount, lineTaxGroupId } from "@/shared/tax-engine";
 import { roundMoney } from "@/shared/rounding";
 import { errorToast } from "@/lib/errors";
 
@@ -52,7 +52,7 @@ export function useLinePricing({
   );
   const taxes = lines.map((line, index) =>
     lineTaxes(
-      (Number(line.quantity) || 0) * (Number(line.unitPrice) || 0) - (Number(line.discountAmount) || 0),
+      lineAmount(Number(line.quantity) || 0, Number(line.unitPrice) || 0, Number(line.discountAmount) || 0),
       pricing?.prices[index]?.pricesIncludeTax ?? pricesIncludeTax,
       line.taxGroupId,
       customerTaxGroupId,

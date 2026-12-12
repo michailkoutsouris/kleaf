@@ -52,6 +52,7 @@ import { Figure } from "@/components/ui/figure";
 import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { MONEY_MAX } from "@/shared/currency";
 import { errorToast } from "@/lib/errors";
+import { percentLineAmount } from "@/shared/tax-engine";
 
 
 const MAX = maxLengths(purchaseOrderSchema);
@@ -202,7 +203,7 @@ const PurchaseOrderDialog = ({
   const itemTaxGroup = (itemId: string | undefined) => allInventoryItems.find((i) => i.id === itemId)?.taxGroupId ?? null;
   const taxedLines = items.map((item) =>
     lineTaxes(
-      (Number(item.quantityOrdered) || 0) * (Number(item.unitPrice) || 0) * (1 - (Number(item.discountPercent) || 0) / 100),
+      percentLineAmount(Number(item.quantityOrdered) || 0, Number(item.unitPrice) || 0, Number(item.discountPercent) || 0),
       pricesIncludeTax,
       item.taxGroupId,
       itemTaxGroup(item.itemId),

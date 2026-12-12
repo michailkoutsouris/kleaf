@@ -104,6 +104,14 @@ export function computeLineTaxes(
 export const defaultTaxRate = (settings: TaxSettings): number =>
   computeLineTaxes(settings, { amount: 100, pricesIncludeTax: false, taxGroupId: settings.defaultTaxGroup ?? null }).tax;
 
+/** A document line's amount before tax: quantity × unit price less its discount, in money, never below zero. */
+export const lineAmount = (quantity: number, unitPrice: number, discountAmount = 0): number =>
+  Math.max(0, roundMoney(quantity * unitPrice - discountAmount));
+
+/** A line whose discount is a percent of it (a purchase order's), as lineAmount. */
+export const percentLineAmount = (quantity: number, unitPrice: number, discountPercent = 0): number =>
+  Math.max(0, roundMoney(quantity * unitPrice * (1 - discountPercent / 100)));
+
 /**
  * A discount on a whole document (a repair order's own), spread over its
  * lines' amounts in proportion to them, so each line is taxed on what is left
