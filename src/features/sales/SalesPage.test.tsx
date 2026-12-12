@@ -1,9 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import SalesPage from "./SalesPage";
@@ -12,8 +11,9 @@ import type { CustomerSaleRecord } from "./sales-storage";
 import { PageActionsProvider } from "@/context/PageActionsContext";
 import { quickCreate } from "@/lib/modules";
 import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
-import { businessWrapper } from "@/test/business";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 const toastSpy = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
@@ -95,38 +95,27 @@ const SERVER_FIGURES = {
 
 /**
  * The local service: the sales page data is `page` (a promise that never
- * settles: still loading); nobody owes anything. Every write is kept in `writes`.
+ * settles: still loading); nobody owes anything.
  */
-let page: object | Promise<never> = {};
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+let page: RpcFixture<"pageData.getReportsPageData"> | Promise<never> = {};
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
   page = { customers: CUSTOMERS_FIXTURES, sales: SALES_FIXTURES, ...SERVER_FIGURES };
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      if (rpc === "pageData.getReportsPageData") return Response.json(await page);
-      if (rpc === "receivables.getAging") return Response.json({ rows: [] });
-      if (rpc === "entities.deleteAnalyze") return Response.json({ blockers: [], cascadeable: [], manual: [], canDelete: true, canCascade: false });
-      if (rpc.includes(".list") || rpc.includes(".get")) return Response.json(rpc.includes(".list") ? [] : null);
-      writes.push({ rpc, args: JSON.parse(String(init.body)) });
-      return Response.json(null);
-    }),
-  );
+  service = serveRpc({
+    "pageData.getReportsPageData": () => page,
+    "receivables.getAging": { rows: [] },
+    "entities.deleteAnalyze": { blockers: [], cascadeable: [], manual: [], canDelete: true, canCascade: false },
+  });
 });
-afterEach(() => queryClient.clear());
 
 const renderPage = (entry: NonNullable<ComponentProps<typeof MemoryRouter>["initialEntries"]>[number] = "/operations/sales") =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={[entry]}>
-          <SalesPage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
-    { wrapper: businessWrapper({ currency: "GBP" }) },
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={[entry]}>
+        <SalesPage />
+      </MemoryRouter>
+    </PageActionsProvider>,
+    { business: { currency: "GBP" } },
   );
 
 describe("/operations/sales", () => {
@@ -284,9 +273,7 @@ describe("/operations/sales", () => {
     await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
     await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "SAL-AAAABBBD" })));
-    expect(writes).toEqual([
-      { rpc: "customerSales.deleteCustomerSale", args: { id: "SAL-AAAABBBD", cascade: false, clientMutationId: expect.any(String) } },
-    ]);
+    expect(service.sent("customerSales.deleteCustomerSale")).toEqual([{ id: "SAL-AAAABBBD", cascade: false, clientMutationId: expect.any(String) }]);
   });
 
   it("asks about a business's sale by its company name, as its row reads", async () => {

@@ -1,10 +1,10 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PaymentReminderDialog } from "./PaymentReminderDialog";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type SentArgs } from "@/test/service";
 
 // The letter's PDF, as bytes enough to attach.
 vi.mock("@/components/documents/DocumentPdf", () => ({
@@ -18,7 +18,7 @@ const emailDraft = vi.hoisted(() => {
 });
 
 /** What receivables.getReminder prepares, in the language asked for. */
-function prepared(args: { customerId: string; language: "el" | "en" }) {
+function prepared(args: SentArgs<"receivables.getReminder">) {
   const greek = args.language === "el";
   return {
     customerId: args.customerId,
@@ -31,30 +31,17 @@ function prepared(args: { customerId: string; language: "el" | "en" }) {
   };
 }
 
-/** The local service prepares the reminder; every request is kept in `sent`. */
-let sent: Array<{ url: string; args: { customerId: string; language: "el" | "en" } }> = [];
+/** The local service prepares the reminder. */
+let service: ReturnType<typeof serveRpc>;
 beforeEach(() => {
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const args = JSON.parse(String(init.body));
-      sent.push({ url, args });
-      return Response.json(url.endsWith("/receivables.getReminder") ? prepared(args) : null);
-    }),
-  );
+  service = serveRpc({ "receivables.getReminder": prepared });
 });
-afterEach(() => queryClient.clear());
 
-/** The dialog with its reminder prepared. */
+/** The dialog with its reminder prepared; how many calls that took. */
 async function renderDialog() {
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} />
-    </QueryClientProvider>,
-  );
+  renderInApp(<PaymentReminderDialog customer={{ id: "CUS-ACME0001", name: "Acme" }} onClose={vi.fn()} />);
   await screen.findByText("Payment reminder: £550.00 outstanding");
-  return sent.length;
+  return service.calls().length;
 }
 
 describe("the payment reminder", () => {
@@ -62,7 +49,8 @@ describe("the payment reminder", () => {
     const user = userEvent.setup();
     await renderDialog();
 
-    expect(sent).toEqual([{ url: "/api/rpc/receivables.getReminder", args: { customerId: "CUS-ACME0001", language: "en" } }]);
+    expect(service.calls()).toEqual(["receivables.getReminder"]);
+    expect(service.sent("receivables.getReminder")).toEqual([{ customerId: "CUS-ACME0001", language: "en" }]);
     expect(screen.getByText(/An outstanding balance of £550\.00\./)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send/i })).not.toBeInTheDocument();
 
@@ -73,7 +61,7 @@ describe("the payment reminder", () => {
     ]);
     await user.click(screen.getByRole("option", { name: "Ελληνικά" }));
     expect(await screen.findByText("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £")).toBeInTheDocument();
-    expect(sent.at(-1)).toEqual({ url: "/api/rpc/receivables.getReminder", args: { customerId: "CUS-ACME0001", language: "el" } });
+    expect(service.sent("receivables.getReminder").at(-1)).toEqual({ customerId: "CUS-ACME0001", language: "el" });
   });
 
   it("Email draft hands the owner's mail app a draft with recipient, subject, body and the letter's PDF, and requests nothing", async () => {
@@ -90,7 +78,7 @@ describe("the payment reminder", () => {
         data: expect.any(Uint8Array),
       }),
     );
-    expect(sent).toHaveLength(asked);
+    expect(service.calls()).toHaveLength(asked);
   });
 
   it("Print prints the letter alone through the print path", async () => {
@@ -106,6 +94,6 @@ describe("the payment reminder", () => {
     await waitFor(() => expect(printed).toContain("Payment reminder: £550.00 outstanding"));
     expect(printed).toContain("Dear Acme,");
     await waitFor(() => expect(document.querySelector(".kleaf-print-only")).toBeNull());
-    expect(sent).toHaveLength(asked);
+    expect(service.calls()).toHaveLength(asked);
   });
 });

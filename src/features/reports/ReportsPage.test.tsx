@@ -1,28 +1,29 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
 import ReportsPage from "./ReportsPage";
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { queryClient } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type RpcFixture } from "@/test/service";
 
 // The page's actions (Export, Save report) live in the shell's top bar.
 const TopBarActions = () => <div>{usePageActions()}</div>;
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter>
-          <TopBarActions />
-          <ReportsPage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter>
+        <TopBarActions />
+        <ReportsPage />
+      </MemoryRouter>
+    </PageActionsProvider>,
+    { business: { currency: "EUR" } },
   );
 
-const CATALOG = {
+const CATALOG: RpcFixture<"reports.getReportSchema"> = {
   sources: [
     {
       key: "purchase_orders",
@@ -47,7 +48,7 @@ const CATALOG = {
   countMetric: "__count",
 };
 
-const RESULT = {
+const RESULT: RpcFixture<"reports.getReportData"> = {
   rows: [
     { key: "2026-05", label: "2026-05", value: 100, count: 1, currency: "EUR" },
     { key: "2026-06", label: "2026-06", value: 250, count: 2, currency: "EUR" },
@@ -56,7 +57,7 @@ const RESULT = {
 };
 
 // The report as the page first builds it from the catalog.
-const DEFAULT_QUERY = {
+const DEFAULT_QUERY: NonNullable<RpcFixture<"reports.listReports">[number]["config"]> = {
   source: "purchase_orders",
   metric: { field: "total_amount", agg: "sum" },
   groupBy: "month",
@@ -66,38 +67,28 @@ const DEFAULT_QUERY = {
   chartType: "bar",
 };
 
-/** The local service: the report catalog, `result` for every report asked, and `saved` reports; every request is kept in `sent`. */
-let result: unknown = RESULT;
-let saved: unknown[] = [];
-let sent: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+/** The local service: the report catalog, `result` for every report asked, and `saved` reports. */
+let result = RESULT;
+let saved: RpcFixture<"reports.listReports"> = [];
+let service: ReturnType<typeof serveRpc>;
+/** What was sent to `rpc`, without the clientMutationId. */
+const sentTo = (rpc: RpcName) => service.sent(rpc).map(({ clientMutationId: _, ...args }) => args);
 beforeEach(() => {
   result = RESULT;
   saved = [];
-  sent = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      const { clientMutationId: _, ...args } = JSON.parse(String(init.body));
-      sent.push({ rpc, args });
-      const replies: Record<string, unknown> = {
-        "reports.getReportSchema": CATALOG,
-        "reports.listReports": saved,
-        "reports.getReportData": result,
-        "reports.getFilterOptions": { options: [] },
-        "settings.getSettings": { currency: "EUR", version: 1 },
-        "reports.saveReport": { publicId: "RPT-BBBB2222", name: "June spend" },
-      };
-      return Response.json(replies[rpc] ?? null);
-    }),
-  );
+  service = serveRpc({
+    "reports.getReportSchema": CATALOG,
+    "reports.listReports": () => saved,
+    "reports.getReportData": () => result,
+    "reports.getFilterOptions": { options: [] },
+    "reports.saveReport": { publicId: "RPT-BBBB2222", name: "June spend" },
+  });
 });
-afterEach(() => queryClient.clear());
 
 /** The page once its report has been read. */
 const renderReport = async () => {
   renderPage();
-  await waitFor(() => expect(sent.map(({ rpc }) => rpc)).toContain("reports.getReportData"));
+  await waitFor(() => expect(service.calls()).toContain("reports.getReportData"));
   await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 };
 
@@ -138,9 +129,9 @@ describe("/operations/reports", () => {
   it("asks the local service for the report built from the catalog, by its RPC names", async () => {
     await renderReport();
 
-    expect(sent).toContainEqual({ rpc: "reports.getReportSchema", args: {} });
-    expect(sent).toContainEqual({ rpc: "reports.listReports", args: {} });
-    expect(sent).toContainEqual({ rpc: "reports.getReportData", args: DEFAULT_QUERY });
+    expect(sentTo("reports.getReportSchema")).toContainEqual({});
+    expect(sentTo("reports.listReports")).toContainEqual({});
+    expect(sentTo("reports.getReportData")).toContainEqual(DEFAULT_QUERY);
   });
 
   it("shows one total per currency, never a sum of two currencies", async () => {
@@ -171,17 +162,17 @@ describe("/operations/reports", () => {
   it("saves the report it shows, and deletes a saved one by its id", async () => {
     saved = [{ publicId: "RPT-AAAA1111", name: "Spend by month", config: DEFAULT_QUERY, createdAt: 1, updatedAt: 1 }];
     await renderReport();
-    const writes = () => sent.filter(({ rpc }) => rpc === "reports.saveReport" || rpc === "reports.deleteReport");
 
     fireEvent.click(screen.getByRole("button", { name: "Save report" }));
     fireEvent.change(await screen.findByLabelText(/^Report name/), { target: { value: "June spend" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Save report" }).at(-1)!);
-    await waitFor(() => expect(writes()).toEqual([{ rpc: "reports.saveReport", args: { name: "June spend", config: DEFAULT_QUERY } }]));
+    await waitFor(() => expect(sentTo("reports.saveReport")).toEqual([{ name: "June spend", config: DEFAULT_QUERY }]));
 
     // Deleting a saved report asks first.
     fireEvent.click(await screen.findByRole("button", { name: "Delete report" }));
-    expect(writes()).toHaveLength(1);
+    expect(sentTo("reports.deleteReport")).toEqual([]);
     await holdToConfirm(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hold to delete" }));
-    await waitFor(() => expect(writes().at(-1)).toEqual({ rpc: "reports.deleteReport", args: { id: "RPT-AAAA1111" } }));
+    await waitFor(() => expect(sentTo("reports.deleteReport")).toEqual([{ id: "RPT-AAAA1111" }]));
+    expect(sentTo("reports.saveReport")).toHaveLength(1);
   });
 });

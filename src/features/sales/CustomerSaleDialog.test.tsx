@@ -1,20 +1,20 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
 import { BusinessProvider } from "@/context/BusinessContext";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
+import { refusal, serveRpc, type RpcFixture } from "@/test/service";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-const code = (id: string, rate: number, kind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
+const code = (id: string, rate: number, kind: "standard" | "exempt" = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
 /** A business file in euros, taxed with GST and PST, plus an exempt group. */
-const SETTINGS = {
+const SETTINGS: RpcFixture<"settings.getSettings"> = {
   version: 1,
   currency: "EUR",
   pricesIncludeTax: true,
@@ -30,49 +30,37 @@ const SETTINGS = {
 /**
  * The local service: the customers and the catalog to sell from, and the
  * price oracle (the trade buyer's list prices exclude tax; every other price
- * includes it). A sale write answers `saleReply`; every write is kept in `writes`.
+ * includes it). A sale write answers `saleReply`.
  */
-let customers: Array<Record<string, unknown>> = [];
-let catalog: Array<Record<string, unknown>> = [];
+let customers: RpcFixture<"customers.listCustomers"> = [];
+let catalog: RpcFixture<"catalog.listCatalogItems"> = [];
 let saleReply: Response | null = null;
-let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+let service: ReturnType<typeof serveRpc>;
+/** Every sale write sent. */
+const saleWrites = () => service.sent("customerSales.upsertCustomerSale");
 beforeEach(() => {
   customers = [];
   catalog = [];
   saleReply = null;
-  writes = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      const rpc = url.replace("/api/rpc/", "");
-      const args = JSON.parse(String(init.body));
-      if (rpc === "settings.getSettings") return Response.json(SETTINGS);
-      if (rpc === "customers.listCustomers") return Response.json(customers);
-      if (rpc === "catalog.listCatalogItems") return Response.json(catalog);
-      if (rpc === "priceLists.getResolvedPrices")
-        return Response.json({
-          prices: (args.lines ?? []).map((line: object) => ({
-            ...line,
-            unitPrice: null,
-            source: args.customerId === "CUS-TRADE001" ? "tier" : "default",
-            pricesIncludeTax: args.customerId !== "CUS-TRADE001",
-          })),
-        });
-      if (rpc.includes(".list") || rpc.includes(".get")) return Response.json(rpc.includes(".list") ? [] : null);
-      writes.push({ rpc, args });
-      return saleReply ?? Response.json(null);
+  service = serveRpc({
+    "settings.getSettings": SETTINGS,
+    "customers.listCustomers": () => customers,
+    "catalog.listCatalogItems": () => catalog,
+    "priceLists.getResolvedPrices": ({ customerId, lines }) => ({
+      prices: (lines ?? []).map(({ catalogItemId, quantity }) => ({
+        catalogItemId: catalogItemId ?? undefined,
+        quantity,
+        unitPrice: null,
+        source: customerId === "CUS-TRADE001" ? "tier" : "default",
+        pricesIncludeTax: customerId !== "CUS-TRADE001",
+      })),
     }),
-  );
+    "customerSales.upsertCustomerSale": () => saleReply ?? {},
+  });
 });
-afterEach(() => queryClient.clear());
 
 // The business provider reads the served settings, as in the app: the currency comes from there.
-const render = (ui: ReactElement) =>
-  renderUi(
-    <QueryClientProvider client={queryClient}>
-      <BusinessProvider>{ui}</BusinessProvider>
-    </QueryClientProvider>,
-  );
+const render = (ui: ReactElement) => renderInApp(<BusinessProvider>{ui}</BusinessProvider>);
 
 /** The customers the picker lists. */
 const setCustomers = (list: Array<{ id: string; fullName: string; taxGroupId?: string }>) => {
@@ -108,15 +96,10 @@ describe("CustomerSaleDialog", () => {
         componentCount: 0,
       },
     ]);
-    saleReply = Response.json(
-      {
-        code: "HTTP_ERROR",
-        message: "Not enough stock for this sale (in stock / needed): Olive Oil (0 / 1)",
-        key: "Not enough stock for this sale (in stock / needed): {{items}}",
-        params: { items: "Olive Oil (0 / 1)" },
-      },
-      { status: 409 },
-    );
+    saleReply = refusal("HTTP_ERROR", "Not enough stock for this sale (in stock / needed): Olive Oil (0 / 1)", 409, {
+      key: "Not enough stock for this sale (in stock / needed): {{items}}",
+      params: { items: "Olive Oil (0 / 1)" },
+    });
 
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
@@ -203,7 +186,7 @@ describe("CustomerSaleDialog validation", () => {
     expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
     expect(quantity).toHaveAttribute("aria-invalid", "true");
     expect(quantity).toHaveFocus();
-    expect(writes).toEqual([]);
+    expect(saleWrites()).toEqual([]);
 
     // Corrected, the reason goes.
     await user.type(quantity, "2");
@@ -221,7 +204,7 @@ describe("CustomerSaleDialog validation", () => {
     await user.click(screen.getByRole("button", { name: /add sale/i }));
 
     expect(await screen.findByText("Select a catalog item")).toBeInTheDocument();
-    expect(writes).toEqual([]);
+    expect(saleWrites()).toEqual([]);
   });
 
   it("keeps the other lines' errors when a line is removed", async () => {
@@ -253,7 +236,7 @@ describe("CustomerSaleDialog taxes", () => {
     defaultPrice: 11.2,
     vatRate: 12,
     taxGroupId: "gst-pst",
-    itemType: "product",
+    itemType: "product" as const,
     unitLabel: "pcs",
     isActive: true,
     categoryCode: "",
@@ -286,11 +269,8 @@ describe("CustomerSaleDialog taxes", () => {
 
     await user.click(screen.getByRole("button", { name: /add sale/i }));
     await waitFor(() =>
-      expect(writes).toEqual([
-        {
-          rpc: "customerSales.upsertCustomerSale",
-          args: expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),
-        },
+      expect(saleWrites()).toEqual([
+        expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),
       ]),
     );
   });
