@@ -3,7 +3,7 @@
 import * as z from "zod";
 
 import { argsOf, requiredDate, optionalCountrySchema, currencyCodeSchema, normalizeOptionalPhoneField } from "@/lib/validation";
-import { inOrder } from "@/shared/rpc-schemas/common";
+import { checkOutAfterCheckIn } from "@/shared/rpc-schemas/bookings";
 
 const bookingArgs = argsOf("bookings.upsertBooking");
 export const bookingSchema = bookingArgs
@@ -31,7 +31,7 @@ export const bookingSchema = bookingArgs
     checkOutDate: requiredDate(bookingArgs.shape.checkOutDate, "Check-out date is required"),
     currency: currencyCodeSchema,
   })
-  .refine(...inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date"))
+  .refine(...checkOutAfterCheckIn)
   .transform((data, ctx) => {
     const guestPhone = normalizeOptionalPhoneField(data.guestPhone, { country: data.guestCountry, businessCountry: data.businessCountry }, ctx, ["guestPhone"]);
     return guestPhone === z.NEVER ? z.NEVER : { ...data, guestPhone };

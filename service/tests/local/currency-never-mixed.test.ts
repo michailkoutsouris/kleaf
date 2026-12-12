@@ -294,7 +294,7 @@ describe("a record of a sale, repair, rental or register closure", () => {
         vehicleId: fleet.id,
         customerId: customer.publicId,
         pickupAt: date,
-        expectedReturnAt: date,
+        expectedReturnAt: `${date}T18:00`,
         dailyRate: amount,
         agreementStatus: "reserved",
       });

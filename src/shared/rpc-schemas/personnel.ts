@@ -4,6 +4,9 @@ import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } f
 import type { RpcTable } from "../rpc-catalogue";
 import { PERSONNEL_MAX } from "../field-limits";
 
+/** The form applies the same order check, so both refuse the same records with the same words. */
+export const employmentInOrder = inOrder("startDate", "endDate", "End date must be after start date");
+
 /** An hourly rate is far below a salary's bound (MONEY_MAX). */
 const HOURLY_RATE_MAX = 999_999.99;
 
@@ -73,7 +76,7 @@ const upsertPersonnel = z
     emergencyContactPhone: phoneArg,
     notes: notesText.optional().nullable(),
   })
-  .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
+  .refine(...employmentInOrder);
 
 export const personnelSchemas = {
   "personnel.listPersonnel": noArgs,

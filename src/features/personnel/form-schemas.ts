@@ -1,7 +1,7 @@
 // This feature's form schemas: each picks its fields from the RPC it saves
 // through (the helpers that read what was typed are in src/lib/validation.ts).
 import { argsOf } from "@/lib/validation";
-import { inOrder } from "@/shared/rpc-schemas/common";
+import { employmentInOrder } from "@/shared/rpc-schemas/personnel";
 
 const personnelArgs = argsOf("personnel.upsertPersonnel");
 export const personnelSchema = personnelArgs
@@ -26,4 +26,4 @@ export const personnelSchema = personnelArgs
     notes: true,
     email: true,
   })
-  .refine(...inOrder("startDate", "endDate", "End date must be after start date"));
+  .refine(...employmentInOrder);

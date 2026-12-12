@@ -8,6 +8,12 @@ import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { RENTAL_MAX } from "../field-limits";
 
+/**
+ * The form applies the same order check, so both refuse the same records with the same words. A rental runs for
+ * some time, so a return at the pickup moment is refused too.
+ */
+export const returnAfterPickup = inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup", { strictly: true });
+
 const upsertRentalAgreement = z
   .object({
     ...mutationBase,
@@ -32,8 +38,7 @@ const upsertRentalAgreement = z
     damageNotes: notesText.optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  // The window asks for a return after the pickup (validation.ts); the service takes one at the same moment.
-  .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup"));
+  .refine(...returnAfterPickup);
 
 export const rentalAgreementsSchemas = {
   "rentalAgreements.listRentalAgreements": z

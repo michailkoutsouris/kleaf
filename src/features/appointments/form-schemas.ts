@@ -3,7 +3,7 @@
 import * as z from "zod";
 
 import { argsOf, requiredDate } from "@/lib/validation";
-import { inOrder } from "@/shared/rpc-schemas/common";
+import { endsAfterStart } from "@/shared/rpc-schemas/serviceAppointments";
 
 const appointmentArgs = argsOf("serviceAppointments.upsertServiceAppointment");
 export const serviceAppointmentSchema = appointmentArgs
@@ -18,7 +18,7 @@ export const serviceAppointmentSchema = appointmentArgs
     status: appointmentArgs.shape.status.unwrap(),
     appointmentType: appointmentArgs.shape.appointmentType.unwrap(),
   })
-  .refine(...inOrder("scheduledStart", "scheduledEnd", "End time must be after start time"));
+  .refine(...endsAfterStart);
 
 /**
  * A staff availability entry (ClosureDialog). The start and the end are each a

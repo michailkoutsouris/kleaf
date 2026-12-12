@@ -3,8 +3,9 @@
 import * as z from "zod";
 
 import { argsOf, formObject, requiredDate } from "@/lib/validation";
-import { discountWithinLine, inOrder } from "@/shared/rpc-schemas/common";
+import { discountWithinLine } from "@/shared/rpc-schemas/common";
 import { REPAIR_ORDER_LINES_MAX, repairLineNamed, repairOrderLineItem } from "@/shared/rpc-schemas/repairOrders";
+import { returnAfterPickup } from "@/shared/rpc-schemas/rentalAgreements";
 
 const vehicleArgs = argsOf("vehicles.upsertVehicle");
 // The window's check only: an older vehicle's chassis number can be shorter, and an agent may record it as written.
@@ -90,7 +91,7 @@ export const rentalAgreementSchema = rentalArgs
     // None follows the business's default tax group.
     taxGroupId: rentalArgs.shape.taxGroupId.nullable(),
   })
-  .refine(...inOrder("pickupAt", "expectedReturnAt", "Expected return must be after pickup", { strictly: true }));
+  .refine(...returnAfterPickup);
 
 const rentalInvoiceArgs = argsOf("invoices.createVehicleRentalInvoice");
 export const rentalAgreementCloseSchema = rentalInvoiceArgs.pick({ returnMileage: true, finalAmount: true, damageNotes: true }).extend({

@@ -5,6 +5,9 @@ import type { RpcTable } from "../rpc-catalogue";
 import { BOOKING_PLATFORMS, BOOKING_STATUSES } from "../vocabularies";
 import { BOOKING_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../field-limits";
 
+/** The form applies the same order check, so both refuse the same records with the same words. */
+export const checkOutAfterCheckIn = inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date");
+
 const upsertBooking = z
   .object({
     ...mutationBase,
@@ -34,7 +37,7 @@ const upsertBooking = z
     grossRevenue: amount.optional().nullable(),
     bookingStatus: z.enum(BOOKING_STATUSES.values).optional().nullable(),
   })
-  .refine(...inOrder("checkInDate", "checkOutDate", "Check-out date must be after check-in date"));
+  .refine(...checkOutAfterCheckIn);
 
 export const bookingsSchemas = {
   "bookings.listBookings": noArgs,

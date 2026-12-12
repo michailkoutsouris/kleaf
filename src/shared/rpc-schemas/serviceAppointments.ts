@@ -7,6 +7,9 @@ import { APPOINTMENT_MINUTES } from "../schedule";
 import type { RpcTable } from "../rpc-catalogue";
 import { APPOINTMENT_MAX } from "../field-limits";
 
+/** The form applies the same order check, so both refuse the same records with the same words. */
+export const endsAfterStart = inOrder("scheduledStart", "scheduledEnd", "End time must be after start time");
+
 const upsertServiceAppointment = z
   .object({
     ...mutationBase,
@@ -29,7 +32,7 @@ const upsertServiceAppointment = z
     appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),
     notes: notesText.optional().nullable(),
   })
-  .refine(...inOrder("scheduledStart", "scheduledEnd", "End time must be after start time"));
+  .refine(...endsAfterStart);
 
 export const serviceAppointmentsSchemas = {
   "serviceAppointments.listServiceAppointments": z
