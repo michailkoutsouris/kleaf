@@ -5,24 +5,11 @@ import { WarningIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { ErrorState } from "@/components/ui/state";
 import { errorText } from "@/lib/errors";
 import { rpcQuery } from "@/lib/rpc-client";
-import { api } from "@/lib/rpc-api";
+import { api, type RpcResult } from "@/lib/rpc-api";
+import { DependentsList } from "@/components/DependentsList";
 import { t } from "@/lib/i18n";
 
-interface DeleteBlocker {
-  key: string;
-  label: string;
-  kind: "cascade" | "manual";
-  count: number;
-}
-interface DeleteAnalysis {
-  entityType: string;
-  publicId: string;
-  blockers: DeleteBlocker[];
-  cascadeable: DeleteBlocker[];
-  manual: DeleteBlocker[];
-  canDelete: boolean;
-  canCascade: boolean;
-}
+type DeleteAnalysis = RpcResult<"entities.deleteAnalyze">;
 
 interface DeleteConfirmDialogProps {
   open: boolean;
@@ -41,7 +28,7 @@ interface DeleteConfirmDialogProps {
   entityId?: string;
 }
 
-const sumCount = (rows: DeleteBlocker[]) =>
+const sumCount = (rows: DeleteAnalysis["cascadeable"]) =>
   rows.reduce((n, b) => n + b.count, 0);
 
 const DeleteConfirmDialog = ({
@@ -123,13 +110,7 @@ const DeleteConfirmDialog = ({
         <Alert tone="warning" role="note">
           <WarningIcon />
           <AlertTitle>{t("Resolve these first — they can't be removed automatically")}</AlertTitle>
-          <ul className="space-y-0.5 text-foreground">
-            {manual.map((b) => (
-              <li key={b.key} className="list-disc">
-                {b.count} × {t(b.label)}
-              </li>
-            ))}
-          </ul>
+          <DependentsList rows={manual} />
         </Alert>
       ) : null}
 
@@ -140,13 +121,7 @@ const DeleteConfirmDialog = ({
               ? t("These would also be removed:")
               : t("Deleting this will also remove:")}
           </div>
-          <ul className="space-y-0.5 pl-5 text-foreground">
-            {cascadeable.map((b) => (
-              <li key={b.key} className="list-disc">
-                {b.count} × {t(b.label)}
-              </li>
-            ))}
-          </ul>
+          <DependentsList rows={cascadeable} />
         </div>
       ) : null}
     </ConfirmDialog>

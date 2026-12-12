@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { errorText } from "@/lib/errors";
+import { dependentText, errorText } from "@/lib/errors";
+import { formatNumber } from "@/lib/formats";
 import { setLanguage } from "@/lib/i18n";
 import { RpcError } from "@/lib/rpc-client";
 
@@ -34,6 +35,10 @@ describe("errorText", () => {
   it("names what still uses a record whose delete was refused", () => {
     const error = rpcError("DELETE_BLOCKED", "Delete blocked", { details: { blockers: [{ label: "Sales", count: 2 }], manual: [] } });
     expect(errorText(error)).toBe("Still used by 2 × Sales. Remove or reassign those first.");
+  });
+
+  it("formats a dependent count like every other number", () => {
+    expect(dependentText({ label: "Sales", count: 1200 })).toBe(`${formatNumber(1200)} × Sales`);
   });
 
   it("gives the caller's fallback for an internal error or something that is no error", () => {

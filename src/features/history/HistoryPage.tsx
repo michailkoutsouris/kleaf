@@ -33,6 +33,7 @@ import { resolveLink } from "@/lib/toast-actions";
 import type { LinkTarget } from "@/shared/links";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
+import { DependentsList } from "@/components/DependentsList";
 import type { ActivityAction } from "@/shared/vocabularies";
 
 type ActivityEntry = RpcResult<"activity.list">["entries"][number];
@@ -496,13 +497,7 @@ const HistoryPage = () => {
           <Alert tone="warning" role="note">
             <WarningIcon />
             <AlertTitle>{t("Can't reverse — other records depend on it")}</AlertTitle>
-            <ul className="space-y-0.5 text-foreground">
-              {analysis?.blockers.map((b) => (
-                <li key={b.label} className="list-disc">
-                  {b.count} × {t(b.label)}
-                </li>
-              ))}
-            </ul>
+            <DependentsList rows={analysis?.blockers ?? []} />
             <p className="mt-2 text-xs text-muted-foreground">
               {t("Remove or reverse those first, then try again.")}
             </p>

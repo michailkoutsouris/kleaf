@@ -3,6 +3,7 @@
 // is worded by its code where the window has its own words for it, else by the
 // service's message: a translation key, its slots filled from `params`. Any
 // other error by its message. Display code never reads `error.message` itself.
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { toast } from "@/lib/toast";
 import { isErrorCode, messageText, type ErrorBody, type ErrorCode } from "@/shared/errors";
@@ -23,14 +24,18 @@ type Coded = Partial<Omit<ErrorBody, "code">> & { code: ErrorCode };
 export const codedError = (error: unknown): Coded | null =>
   typeof error === "object" && error !== null && "code" in error && isErrorCode(error.code) ? (error as Coded) : null;
 
-type Blocker = { label: string; count: number };
+/** A group of records that depend on another (a delete's or a reversal's blockers). */
+export type Dependent = { label: string; count: number };
+
+/** One group of dependents in words, "3 × Repair orders": the count formatted, the label translated. */
+export const dependentText = ({ label, count }: Dependent) => `${formatNumber(count)} × ${t(label)}`;
 
 /** A refused delete names what still uses the record (its DELETE_BLOCKED analysis); a refused cascade only what can't go with it. */
 function blockedText(details: Record<string, unknown> | undefined) {
-  const { blockers = [], manual = [] } = (details ?? {}) as { blockers?: Blocker[]; manual?: Blocker[] };
+  const { blockers = [], manual = [] } = (details ?? {}) as { blockers?: Dependent[]; manual?: Dependent[] };
   const rows = manual.length ? manual : blockers;
   if (!rows.length) return null;
-  const records = rows.map((b) => `${b.count} × ${t(b.label)}`).join(", ");
+  const records = rows.map(dependentText).join(", ");
   return t("Still used by {{records}}. Remove or reassign those first.", { records });
 }
 
