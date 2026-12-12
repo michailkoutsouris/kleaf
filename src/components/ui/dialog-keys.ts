@@ -20,6 +20,12 @@ interface Pane {
 /** Open panes, oldest first: the last is the front dialog. */
 const panes: Pane[] = [];
 
+/** The front dialog pane (the last opened), or null when no dialog is open. */
+export const frontPane = (): HTMLElement | null => panes.at(-1)?.element ?? null;
+
+/** True while any dialog, confirmation or sidecar pane is open: the page's own shortcuts stand down. */
+export const isDialogOpen = (): boolean => panes.length > 0;
+
 /** Every Radix popper (Select list, Popover, calendar, combobox) mounts in this wrapper at <body>. */
 const FLOATING_LAYER = "[data-radix-popper-content-wrapper]";
 

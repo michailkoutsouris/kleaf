@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { useDialogPane } from "@/components/ui/dialog-keys";
 import { preferenceKey } from "@/shared/preferences";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -99,13 +100,11 @@ describe("the keyboard layer", () => {
     expect(result.current).toBe(false);
     input.remove();
 
-    const dialog = document.createElement("div");
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("data-state", "open");
-    document.body.appendChild(dialog);
+    // An open dialog pane registers with the dialog keyboard engine, which the layer asks.
+    const pane = renderHook(() => useDialogPane(document.createElement("div"), true));
     keydown({ key: "Alt", code: "AltLeft", altKey: true });
     expect(result.current).toBe(false);
-    dialog.remove();
+    pane.unmount();
   });
 
   it("keeps holding while the other Alt is still down, and lets go when the window loses focus", () => {

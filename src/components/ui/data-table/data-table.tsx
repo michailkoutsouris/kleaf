@@ -90,7 +90,8 @@ function useNewRowIds<TData>(table: TanstackTable<TData>, active: boolean) {
 /** What a row's click leaves alone: the row's own controls, and what they open in a portal (a menu, a popover). */
 const ROW_CONTROL = "a, button, input, select, textarea, label, [role='button'], [role='checkbox'], [role='switch'], [role='menuitem'], [role='option'], [data-row-click-ignore]";
 
-function isOwnRowClick(event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) {
+/** A click or key on the row itself, not on a control inside it: the rule every clickable row or card uses. */
+export function isOwnRowClick(event: React.MouseEvent<HTMLElement> | React.KeyboardEvent<HTMLElement>) {
   const target = event.target as Element;
   if (!event.currentTarget.contains(target)) return false;
   const control = target.closest(ROW_CONTROL);

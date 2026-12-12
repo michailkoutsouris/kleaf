@@ -32,6 +32,7 @@
  */
 import { useSyncExternalStore } from "react";
 
+import { frontPane, isDialogOpen } from "@/components/ui/dialog-keys";
 import { desktop } from "@/lib/desktop";
 import { DASHBOARD_PATH } from "@/lib/modules";
 import { getPreference, setPreference, subscribePreference, type MasterKey } from "@/lib/preferences";
@@ -199,14 +200,10 @@ const isTextEntryElement = (target: EventTarget | null): boolean =>
     (target instanceof HTMLTextAreaElement && !target.readOnly) ||
     target instanceof HTMLSelectElement);
 
-/** True when a Radix modal (dialog/alertdialog/sheet) is currently open. */
-const isModalOpen = (): boolean =>
-  typeof document !== "undefined" &&
-  Boolean(document.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]'));
 
-/** The front dialog pane (the last dialog surface in the DOM), or null on a page. */
-const frontDialog = (): HTMLElement | null =>
-  Array.from(document.querySelectorAll<HTMLElement>(".kleaf-dialog-surface")).pop() ?? null;
+/** A dialog is open, or a popover (Radix gives its content role="dialog"): page shortcuts stand down. */
+const isOverlayOpen = (): boolean =>
+  isDialogOpen() || Boolean(document.querySelector('[data-radix-popper-content-wrapper] [role="dialog"]'));
 
 /** Laid out and not hidden by a style: a control a shortcut may reach. */
 const isShown = (element: HTMLElement | null): element is HTMLElement => {
@@ -239,7 +236,7 @@ export const registerTabBar = (handle: TabBar) => register(tabBars, handle);
 
 /** "/": the search showing in the front dialog, else on the page. */
 const focusSearch = (): "focused" | "none" | "dialog" => {
-  const dialog = frontDialog();
+  const dialog = frontPane();
   const field = Array.from(searchFields).find((one) => {
     const input = one.element();
     return isShown(input) && !input.disabled && !input.readOnly && (dialog ? dialog.contains(input) : true);
@@ -291,7 +288,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
   const trackHold = (event: KeyboardEvent) => {
     if (isMasterKeyEvent(getMasterKey(), event)) {
       // Track the hold only where a mapped shortcut can act.
-      if (hasOnlyMasterModifier(getMasterKey(), event) && !isTextEntryElement(document.activeElement) && !isModalOpen()) {
+      if (hasOnlyMasterModifier(getMasterKey(), event) && !isTextEntryElement(document.activeElement) && !isOverlayOpen()) {
         holdUsed = false;
         setHeld(true);
       }
@@ -322,7 +319,7 @@ export function installKeyboardLayer(actions: KeyboardActions): () => void {
     }
 
     if (event.repeat || !hasOnlyMasterModifier(getMasterKey(), event)) return;
-    if (isTextEntryElement(event.target) || isModalOpen()) return;
+    if (isTextEntryElement(event.target) || isOverlayOpen()) return;
 
     const pageKey = pageKeyFromCode(event.code);
     if (pageKey !== null) {

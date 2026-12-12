@@ -2,6 +2,7 @@ import type { DragEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DataTableContactLink } from "@/components/ui/data-table-content";
+import { isOwnRowClick } from "@/components/ui/data-table/data-table";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { BuildingsIcon, CalendarBlankIcon, DotsSixVerticalIcon, EnvelopeIcon, NotePencilIcon, PencilIcon, PhoneIcon, TrashIcon, UserIcon, UserCheckIcon } from "@/components/ui/phosphor-icons";
 import type { LeadRecord } from "./crm-storage";
@@ -57,7 +58,7 @@ export function LeadCard({
       // The card's click opens its activity log; its buttons keep their own.
       tabIndex={0}
       onClick={(event) => {
-        if (!(event.target as Element).closest("button, a")) onOpen();
+        if (isOwnRowClick(event)) onOpen();
       }}
       onKeyDown={(event) => {
         if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
