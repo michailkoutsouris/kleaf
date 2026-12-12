@@ -45,6 +45,7 @@ import type { ProductSupplierLink } from "@/features/products-services/catalog-s
 import { api } from "@/lib/rpc-api";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { Figure } from "@/components/ui/figure";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
@@ -485,7 +486,11 @@ function SuppliedProductsTable({
     );
   }
 
-  return <DataTable table={table} loading={loading} />;
+  return (
+    <DataTable table={table} loading={loading}>
+      <DataTableToolbar table={table} exportName="supplier-products" />
+    </DataTable>
+  );
 }
 
 export default SupplierDetailPage;

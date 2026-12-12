@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { Button } from "@/components/ui/button";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
@@ -104,6 +105,8 @@ export function CountDueTable({ onCount }: { onCount: (itemId: string) => void }
       loading={isPending}
       error={error && data === undefined ? t("Unable to load data. Please try again.") : undefined}
       onRetry={() => void refetch()}
-    />
+    >
+      <DataTableToolbar table={table} exportName="count-due" />
+    </DataTable>
   );
 }

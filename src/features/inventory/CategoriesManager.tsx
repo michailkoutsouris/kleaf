@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -142,7 +143,9 @@ const CategoriesManager = ({
           table={table}
           onRowClick={(category) => setCategoryDialog({ open: true, category })}
           pendingRowIds={remove.pendingRowIds}
-        />
+        >
+          <DataTableToolbar table={table} exportName="categories" />
+        </DataTable>
       )}
 
       <CategoryDialog

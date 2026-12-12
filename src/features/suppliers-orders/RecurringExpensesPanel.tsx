@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DataTable } from "@/components/ui/data-table/data-table";
+import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -266,7 +267,9 @@ export default function RecurringExpensesPanel() {
               emptyContent={t("No recurring expenses yet.")}
               pendingRowIds={remove.pendingRowIds}
               onRowClick={(expense) => openEdit(expense)}
-            />
+            >
+              <DataTableToolbar table={table} exportName="recurring-expenses" />
+            </DataTable>
           </div>
         </CollapsibleRegion>
       </Card>
