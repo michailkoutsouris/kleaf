@@ -78,7 +78,7 @@ async function snapshot(reader: Connection) {
  * Writes a backup of the open database to `destination`, atomically: an
  * interrupted backup never leaves a partial file under the final name.
  */
-export async function writeBackup(reader: Connection, envelope: KeyEnvelope, destination: string, createdAt: Date) {
+async function writeBackup(reader: Connection, envelope: KeyEnvelope, destination: string, createdAt: Date) {
   const header = Buffer.from(JSON.stringify({ createdAt: createdAt.toISOString(), envelope: backupEnvelope(envelope) }));
   const prefix = Buffer.alloc(PREFIX_BYTES);
   MAGIC.copy(prefix);

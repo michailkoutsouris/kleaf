@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/lib/i18n";
 
-export interface SubListColumn<R> {
+interface SubListColumn<R> {
   header: ReactNode;
   align?: "right";
   /** The column head's width. */

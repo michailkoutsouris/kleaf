@@ -15,7 +15,7 @@ export type UnitCode = (typeof CATALOG_UNITS)[number];
 export const DEFAULT_UNIT = "pcs" satisfies UnitCode;
 
 /** The other spellings a code is read from: older files stored worded, often Greek, labels. */
-export const UNIT_ALIASES: Record<UnitCode, readonly string[]> = {
+const UNIT_ALIASES: Record<UnitCode, readonly string[]> = {
   pcs: ["piece", "pieces", "τεμ", "τεμάχιο", "τεμάχια"],
   kg: ["kgs", "kilogram", "kilograms", "κιλο", "κιλά"],
   g: ["gr", "gram", "grams", "γραμ", "γραμμάρια"],
