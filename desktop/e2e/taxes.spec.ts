@@ -50,7 +50,7 @@ test("the owner renames a seeded tax code in Settings, and a sale line shows its
   await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Book/);
   await dialog.getByRole("button", { name: "Tax group and note" }).click();
   await expect(dialog.getByRole("combobox", { name: "Tax group" })).toHaveText("Automatic: VAT 6%");
-  await expect(dialog.getByText("Tax", { exact: true }).locator("xpath=following-sibling::*[1]")).toHaveText(/0\.60/);
+  await expect(dialog.getByText("Tax", { exact: true }).locator("xpath=following-sibling::*[1]").first()).toHaveText(/0\.60/);
   await dialog.getByRole("button", { name: "Add Sale" }).click();
   await expect(dialog).toBeHidden();
 

@@ -65,7 +65,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await tableRow(page, "Bolt M8").getByRole("button", { name: "Edit item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit Inventory Item" });
   await edit.getByRole("textbox", { name: /Item Name/ }).fill("Bolt M8 zinc");
-  await expect(edit.getByRole("heading", { name: "Suppliers (1)" })).toBeVisible();
+  await expect(edit.getByRole("heading", { name: "Suppliers 1" })).toBeVisible();
   await expect(edit.getByRole("combobox", { name: "Supplier" })).toHaveText("Acme Parts");
   await edit.getByRole("button", { name: "Update Item" }).click();
   await expect(edit).toBeHidden();
