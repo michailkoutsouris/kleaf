@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { FieldSection } from "@/components/ui/field";
+import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -116,11 +116,7 @@ export function PurchaseOrderDetailDialog({
         />
       </FieldSection>
 
-      {note ? (
-        <FieldSection title={t("Notes")} stacked>
-          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{note}</p>
-        </FieldSection>
-      ) : null}
+      <NotesDisplay notes={note} />
 
       {/* From creation onward. */}
       <OrderHistory

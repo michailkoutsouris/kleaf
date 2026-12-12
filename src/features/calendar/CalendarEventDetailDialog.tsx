@@ -16,6 +16,7 @@ import { deleteCalendarEvent } from "./calendar-storage";
 import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
+import { NotesDisplay } from "@/components/ui/field";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -104,11 +105,7 @@ export function CalendarEventDetailDialog({
               {event.recurrence ? <Badge tone="neutral" icon={null}>{t("Repeating")}</Badge> : null}
             </div>
             <FactList items={facts} />
-            {event.description ? (
-              <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                {event.description}
-              </p>
-            ) : null}
+            <NotesDisplay title={t("Description")} notes={event.description} />
           </div>
         ) : null}
 

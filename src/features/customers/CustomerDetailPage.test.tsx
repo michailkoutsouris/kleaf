@@ -117,6 +117,9 @@ describe("CustomerDetailPage", () => {
       expect(screen.getByRole("heading", { name: card, level: 3 })).toBeInTheDocument();
     }
 
+    // Notes get their own section, line breaks and all, not a one-line fact in the head.
+    expect(screen.getByRole("heading", { name: "Notes" }).closest("section")).toHaveTextContent("Prefers invoice follow-up by email.");
+
     // The address card shows the address and the country as text: no map, no outside request.
     expect(screen.getByText("42 Ermou Street, 10563 Athens").closest("dl")).toHaveTextContent("Greece");
     expect(document.querySelector("iframe")).toBeNull();

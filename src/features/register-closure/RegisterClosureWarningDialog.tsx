@@ -3,7 +3,7 @@ import {
   FormDialogFooter,
 } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
-import { FieldSection } from "@/components/ui/field";
+import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import { ReconciliationTriple } from "@/components/ui/reconciliation-row";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { RECORD_DATE, formatDate } from "@/lib/formats";
@@ -130,11 +130,7 @@ const RegisterClosureWarningDialog = ({
           })
         )}
 
-        {closure.notes ? (
-          <FieldSection stacked title={t("Notes")}>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{closure.notes}</p>
-          </FieldSection>
-        ) : null}
+        <NotesDisplay notes={closure.notes} />
       </div>
 
       <FormDialogFooter cancel="Close">

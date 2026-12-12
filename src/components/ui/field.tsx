@@ -422,5 +422,19 @@ function NotesSection({
   );
 }
 
-export { NotesSection };
+/**
+ * A record's notes in a detail dialog, read-only: the display counterpart of
+ * NotesSection. Renders nothing when there are none. `title` names other
+ * free text shown the same way (a calendar event's description).
+ */
+function NotesDisplay({ notes, title = t("Notes") }: { notes: string | null | undefined; title?: string }) {
+  if (!notes) return null;
+  return (
+    <FieldSection title={title} stacked>
+      <p className="whitespace-pre-wrap text-sm text-muted-foreground">{notes}</p>
+    </FieldSection>
+  );
+}
+
+export { NotesDisplay, NotesSection };
 export { Field, FieldLabel, FieldError, FieldHint, FieldRow, FieldSection, FieldToggle, FieldWarning, PickerFrame, useFieldControl };

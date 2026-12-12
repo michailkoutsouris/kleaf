@@ -30,6 +30,7 @@ import { DataTableContactLink } from "@/components/ui/data-table-content";
 import { avatarFallback, NotRecorded, AddressFacts } from "@/components/ui/record";
 import { Figure } from "@/components/ui/figure";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+import { NotesPageSection } from "@/components/ui/section-header";
 
 const CustomerDetailPage = () => {
   const { formatAmount } = useBusinessCurrency();
@@ -146,7 +147,6 @@ const CustomerDetailPage = () => {
                 ...(customer.customerType === "business" && customerOtherName(customer)
                   ? [{ label: t("Contact name"), value: customerOtherName(customer) }]
                   : []),
-                ...(customer.notes ? [{ label: t("Notes"), value: customer.notes }] : []),
               ]}
             />
           ) : undefined
@@ -295,6 +295,8 @@ const CustomerDetailPage = () => {
                 </CardContent>
               </Card>
             </section>
+
+            <NotesPageSection notes={customer.notes} />
           </div>
         ) : hasResolvedCustomerDetail ? (
           notFound

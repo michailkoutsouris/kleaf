@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 
-import { Field, FieldLabel, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, NotesDisplay, useFormFill } from "@/components/ui/field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const CustomerType = ({ triggerLabel }: { triggerLabel?: string }) => (
@@ -79,5 +79,15 @@ describe("useFormFill", () => {
     rerender(<Form open={false} record={beta} />);
     rerender(<Form open record={beta} />);
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Gamma");
+  });
+});
+
+describe("NotesDisplay", () => {
+  it("shows a record's notes under their heading, and nothing without notes", () => {
+    const { container, rerender } = render(<NotesDisplay notes={"Call first.\nBack door."} />);
+    expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(screen.getByText(/Call first\./)).toHaveClass("whitespace-pre-wrap");
+    rerender(<NotesDisplay notes={null} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

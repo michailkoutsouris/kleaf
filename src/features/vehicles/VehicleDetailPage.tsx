@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DotGrid } from "@/components/ui/metric-charts";
 import { MetricTile } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
-import { PageSection } from "@/components/ui/section-header";
+import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE, weekStartsOn } from "@/lib/formats";
@@ -351,13 +351,7 @@ const VehicleDetailPage = () => {
             </Card>
           </section>
 
-          {vehicle.notes ? (
-            <PageSection title={t("Notes")}>
-              <Card>
-                <CardContent className="whitespace-pre-wrap pt-4 text-sm">{vehicle.notes}</CardContent>
-              </Card>
-            </PageSection>
-          ) : null}
+          <NotesPageSection notes={vehicle.notes} />
         </div>
       </ServicePageShell>
 

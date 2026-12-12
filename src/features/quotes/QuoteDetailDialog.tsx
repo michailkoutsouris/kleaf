@@ -9,7 +9,7 @@ import { noticeText } from "@/shared/business-documents";
 import { VocabularyBadge } from "@/components/ui/badge";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
-import { FieldSection } from "@/components/ui/field";
+import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import { DocumentTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -176,11 +176,7 @@ export function QuoteDetailDialog({
           <DocumentTotals net={quote.subtotal} discount={quote.discountAmount} tax={quote.vatAmount} total={quote.total} currency={quote.currency} />
         </FieldSection>
 
-        {quote.notes ? (
-          <FieldSection title={t("Notes")}>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{quote.notes}</p>
-          </FieldSection>
-        ) : null}
+        <NotesDisplay notes={quote.notes} />
 
         {full ? (
           <FieldSection title={t("For the customer")}>

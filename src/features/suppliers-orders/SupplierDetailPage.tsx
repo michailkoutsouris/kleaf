@@ -29,7 +29,7 @@ import {
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { Breadcrumbs, DetailFacts, FactList } from "@/components/ui/page-header";
-import { PageSection } from "@/components/ui/section-header";
+import { PageSection, NotesPageSection } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { EmptyState, ZeroState } from "@/components/ui/state";
 import { useBusiness } from "@/context/BusinessContext";
@@ -195,7 +195,6 @@ const SupplierDetailPage = () => {
               items={[
                 { label: t("Code"), value: <Figure>{supplier.id}</Figure> },
                 { label: t("Rating"), value: <SupplierRating rating={supplier.rating} /> },
-                ...(supplier.notes ? [{ label: t("Notes"), value: supplier.notes }] : []),
               ]}
             />
           ) : undefined
@@ -404,6 +403,8 @@ const SupplierDetailPage = () => {
                 loading={productsQueryData === undefined}
               />
             </PageSection>
+
+            <NotesPageSection notes={supplier.notes} />
           </div>
         ) : hasResolvedSupplierDetail ? (
           notFound

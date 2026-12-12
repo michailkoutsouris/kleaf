@@ -2,7 +2,7 @@ import { BillStatusBadge, paymentSidecarAction, usePaymentActions } from "./Orde
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { FieldSection } from "@/components/ui/field";
+import { FieldSection, NotesDisplay } from "@/components/ui/field";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -86,11 +86,8 @@ export function BillDetailDialog({
         </LineItemTotals>
       </FieldSection>
 
-      {full?.notes && full.notes !== view.name ? (
-        <FieldSection title={t("Notes")} stacked>
-          <p className="whitespace-pre-wrap text-sm text-muted-foreground">{full.notes}</p>
-        </FieldSection>
-      ) : null}
+      {/* An expense's notes are its title: shown there, not twice. */}
+      <NotesDisplay notes={full?.notes !== view.name ? full?.notes : null} />
 
       {/* From creation onward; each entry carries what had been paid by then. */}
       <OrderHistory

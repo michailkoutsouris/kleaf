@@ -1,6 +1,8 @@
 import * as React from "react";
 
+import { Card, CardContent } from "@/components/ui/card";
 import { Text } from "@/components/ui/typography";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // `title` is our slot (any node), not the HTML tooltip attribute. A page's tab is the
@@ -72,4 +74,16 @@ const PageSection = React.forwardRef<HTMLElement, PageSectionProps>(
 );
 PageSection.displayName = "PageSection";
 
-export { PageSection, SectionHeader };
+/** A record's notes on its detail page, read-only, in their own section. Renders nothing when there are none. */
+function NotesPageSection({ notes }: { notes: string | null | undefined }) {
+  if (!notes) return null;
+  return (
+    <PageSection title={t("Notes")}>
+      <Card>
+        <CardContent className="whitespace-pre-wrap pt-4 text-sm">{notes}</CardContent>
+      </Card>
+    </PageSection>
+  );
+}
+
+export { NotesPageSection, PageSection, SectionHeader };
