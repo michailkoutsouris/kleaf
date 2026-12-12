@@ -12,7 +12,7 @@ import { documentLanguage as resolveDocumentLanguage, documentWording, type Docu
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -23,7 +23,6 @@ import { runMutation } from "../local/mutations";
 import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
-import type { SaleSource } from "./customerSales";
 import { dayCount, returnRental } from "./rentalAgreements";
 import { consumePartStock, insertRepairOrderSale, listLineItems, type RepairOrder, type RepairOrderItem } from "./repairOrders";
 import { readSettings } from "../local/business-settings";
@@ -359,12 +358,12 @@ export function saleDocumentLines(items: CustomerSaleItem[], language: Language)
 /** Which document label names each record a sale can come from (customer_sales.source_type). */
 const SALE_SOURCE_LABEL = {
   quote: "quoteId", repair_order: "repairOrderId", rental_agreement: "rentalId", vehicle_sales_listing: "listingId",
-} as const satisfies Record<SaleSource["type"], keyof DocumentWording["source"]>;
+} as const satisfies Record<SaleSourceType, keyof DocumentWording["source"]>;
 
 /** A sale's source details on its document: its id, and the record that made it, if one did. */
-function saleSourceMetadata(sale: { publicId: string; sourceType: string | null; sourceId: string | null }, language: Language) {
+function saleSourceMetadata(sale: { publicId: string; sourceType: SaleSourceType | null; sourceId: string | null }, language: Language) {
   const words = documentWording(language).source;
-  const from = sale.sourceType && sale.sourceId ? SALE_SOURCE_LABEL[sale.sourceType as SaleSource["type"]] : undefined;
+  const from = sale.sourceType && sale.sourceId ? SALE_SOURCE_LABEL[sale.sourceType] : undefined;
   return [{ label: words.saleId, value: sale.publicId }, ...(from ? [{ label: words[from], value: sale.sourceId! }] : [])];
 }
 

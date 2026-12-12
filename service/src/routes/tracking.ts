@@ -30,7 +30,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { requireRecord, updateVersioned } from "../local/entity-store";
 
-import type { TrackingMode } from "../../../src/shared/vocabularies";
+import type { StockReferenceType, TrackingMode } from "../../../src/shared/vocabularies";
 
 export type { TrackingMode };
 
@@ -139,7 +139,7 @@ export function applyTrackedIncrease(
     item: TrackedItem;
     quantity: number;
     detail: TrackingDetail | undefined;
-    sourceType: string;
+    sourceType: StockReferenceType;
     sourceId?: string | null;
   },
 ): TrackingDetail {

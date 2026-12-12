@@ -87,7 +87,7 @@ describe("CustomerSalesReport", () => {
   });
 
   it("words a sale another record made, in the window's language, where its note would show", () => {
-    const fromQuote = { ...SALES_FIXTURES[0], notes: undefined, sourceType: "quote", sourceId: "QUO-AAAABBBB" };
+    const fromQuote = { ...SALES_FIXTURES[0], notes: undefined, sourceType: "quote" as const, sourceId: "QUO-AAAABBBB" };
     setLanguage("el");
     render(<CustomerSalesReport customers={CUSTOMERS_FIXTURES} sales={[fromQuote]} />);
 
@@ -185,7 +185,7 @@ describe("CustomerSalesReport", () => {
     const [sale] = SALES_FIXTURES;
     const fromRepair = {
       ...sale,
-      sourceType: "repair_order",
+      sourceType: "repair_order" as const,
       sourceId: "ROR-AAAABBBB",
       items: [{ ...sale.items![0], catalogItemId: "", name: null, notes: null }],
     };

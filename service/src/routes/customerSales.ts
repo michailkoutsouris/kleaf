@@ -29,7 +29,7 @@ import { readSettings, taxLine } from "../local/business-settings";
 import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } from "./tracking";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus } from "../../../src/shared/vocabularies";
+import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
@@ -69,7 +69,7 @@ export function applyCustomerDelta(db: Db, customer: Customer | null | undefined
 }
 
 /** The record that made a sale by itself: its entity type and publicId. */
-export interface SaleSource { type: "quote" | "repair_order" | "rental_agreement" | "vehicle_sales_listing"; id: string }
+export interface SaleSource { type: SaleSourceType; id: string }
 
 type SaleLine = Omit<typeof customerSaleItems.$inferInsert, "publicId" | "createdAt" | "customerSaleId" | "version" | "updatedAt" | "deletedAt">;
 

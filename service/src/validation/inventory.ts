@@ -2,7 +2,7 @@
 // counted quantity and the imports.
 import { amount, calendarDate, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { avatarUpload } from "./files";
-import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
+import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import {
   ADDRESS_MAX,
@@ -143,7 +143,7 @@ const createStockMovement = z
     movementType: z.enum(STOCK_MOVEMENT_TYPES.values),
     quantity: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
-    referenceType: z.string().max(100).optional().nullable(),
+    referenceType: z.enum(STOCK_REFERENCE_TYPES).optional().nullable(),
     referenceId: z.union([z.string().max(200), z.number()]).optional().nullable(),
     batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
     expiryDate: calendarDate.optional().nullable(),

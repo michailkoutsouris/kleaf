@@ -1,6 +1,6 @@
 // The stock rules every writer of an item's stock shares: which way a movement
 // moves stock, when stock may go below zero, and when an item counts as low.
-import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType } from "../../../src/shared/vocabularies";
+import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType, type StockReferenceType } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
 import type { TrackingDetail } from "../routes/tracking";
@@ -45,7 +45,7 @@ type Movement = {
   movementType: StockMovementType;
   movementId?: string;
   unitCost?: number | null;
-  referenceType: string;
+  referenceType: StockReferenceType;
   referenceId: string | null;
   notes?: string | null;
   trackingDetail?: TrackingDetail | null;

@@ -3,15 +3,17 @@
 // order took): only the source's kind and id. The window words it here, in
 // the window's language, wherever the record's note shows.
 import { t } from "@/lib/i18n";
+import type { RecordSourceType, StockReferenceType } from "@/shared/vocabularies";
 
 /** A record as the service sends it: the owner's note, and what made it (a stored type and, when it has one, its public id). */
 export interface SourcedRecord {
   notes?: string | null;
-  sourceType?: string | null;
+  sourceType?: RecordSourceType | null;
   sourceId?: string | null;
 }
 
-const WORDING: Readonly<Record<string, (id: string) => string>> = {
+// Null: a source with nothing worth saying (the owner's own entry, a count, a transfer).
+const WORDING: Readonly<Record<RecordSourceType, ((id: string) => string) | null>> = {
   // A sale's source (customer_sales.source_type).
   quote: (id) => t("From quote {{id}}", { id }),
   repair_order: (id) => t("Repair order {{id}}", { id }),
@@ -26,6 +28,9 @@ const WORDING: Readonly<Record<string, (id: string) => string>> = {
   import: () => t("Opening stock"),
   initial_stock: () => t("Initial Stock"),
   reversal: () => t("History reversal"),
+  manual: null,
+  stock_count: null,
+  transfer: null,
 };
 
 /** The record's source worded in the window's language, or undefined when it has none worth saying. */
@@ -42,7 +47,7 @@ export const recordNote = (record: SourcedRecord): string | undefined =>
  * an item (not imported) is its initial stock.
  */
 export const stockMovementSource = (movement: {
-  referenceType?: string | null;
+  referenceType?: StockReferenceType | null;
   referenceId?: string | null;
   movementType: string;
   direction: "in" | "out";

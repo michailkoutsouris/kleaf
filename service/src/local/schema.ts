@@ -24,6 +24,9 @@ import type {
   ContactMethod,
   FiscalDocumentChannel,
   InvoiceSourceType,
+  OrderSourceType,
+  SaleSourceType,
+  StockReferenceType,
   NotificationKind,
   NotificationSource,
   PaymentMethod,
@@ -204,7 +207,7 @@ export const customerSales = sqliteTable(
     // The record that made the sale by itself (quote, repair_order, rental_agreement,
     // vehicle_sales_listing) and its publicId; null for a sale entered by hand.
     // The window words it (src/lib/record-source.ts): the service stores no text for it.
-    sourceType: text(),
+    sourceType: text().$type<SaleSourceType>(),
     sourceId: text(),
     // The business currency when the record was made (ISO 4217): a later change never relabels it.
     currency: text(),
@@ -826,7 +829,7 @@ export const inventoryStockMovements = sqliteTable(
     stockBefore: quantity(),
     stockAfter: quantity(),
     unitCost: money(),
-    referenceType: text(),
+    referenceType: text().$type<StockReferenceType>(),
     referenceId: text(),
     batchNumber: text(),
     expiryDate: text(),
@@ -1225,7 +1228,7 @@ export const inventorySerials = sqliteTable(
     serialNumber: text().notNull(),
     status: text().$type<SerialStatus>().notNull(),
     receivedAt: integer().notNull(),
-    sourceType: text(), // purchase_order | manual | transfer | reversal
+    sourceType: text().$type<StockReferenceType>(),
     sourceId: text(),
     soldAt: integer(),
     soldRefType: text(), // customer_sale | repair_order | manual
@@ -1261,7 +1264,7 @@ export const inventoryLots = sqliteTable(
     quantityReceived: quantity().notNull(),
     quantityRemaining: quantity().notNull(),
     receivedAt: integer().notNull(),
-    sourceType: text(),
+    sourceType: text().$type<StockReferenceType>(),
     sourceId: text(),
     notes: text(),
   },
@@ -1353,7 +1356,7 @@ export const purchaseOrders = sqliteTable(
     paidAmount: money(),
     approvedAt: integer(),
     // "auto_replenishment" for a draft the low-stock run made; null for one entered by hand. The window words it.
-    sourceType: text(),
+    sourceType: text().$type<OrderSourceType>(),
   },
   (t) => [
     uniqueIndex("po_public").on(t.publicId),

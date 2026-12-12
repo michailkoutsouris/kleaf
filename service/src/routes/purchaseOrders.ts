@@ -15,6 +15,7 @@ import {
   type PaymentStatus,
   type PurchaseOrderKind,
   type PurchaseOrderStatus,
+  type OrderSourceType,
 } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { iso, toOptionalString } from "../lib/normalize";
@@ -344,7 +345,7 @@ export type NewPurchaseOrder = {
   notes?: string | null;
   internalNotes?: string | null;
   /** What made the order by itself; the window words it. */
-  sourceType?: "auto_replenishment";
+  sourceType?: OrderSourceType;
   paymentStatus?: unknown;
   paidAmount?: number | null;
   paymentMethod?: PaymentMethod | null;

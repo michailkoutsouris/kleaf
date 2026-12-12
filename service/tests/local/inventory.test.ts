@@ -106,6 +106,8 @@ describe("stock movements", () => {
     });
     // A movement without a type was once stored with an empty one.
     await expect(move({ quantity: 1 })).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
+    // A source a record note cannot word (shared STOCK_REFERENCE_TYPES) is refused.
+    await expect(move({ movementType: "in", quantity: 1, referenceType: "gift" })).rejects.toMatchObject({ status: 400, code: "VALIDATION_ERROR" });
 
     expect(await stockOf(service, item.id)).toBe(12);
     const db = await inspect(path);

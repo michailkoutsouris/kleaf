@@ -476,6 +476,25 @@ export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
 export const agingBucketOf = (days: number): AgingBucket =>
   [...AGING_BUCKETS].reverse().find((bucket) => days >= bucket.from)?.id ?? "current";
 
+/** The record a sale was made from (customer_sales.source_type); none for a sale entered by hand. */
+export const SALE_SOURCE_TYPES = ["quote", "repair_order", "rental_agreement", "vehicle_sales_listing"] as const;
+export type SaleSourceType = (typeof SALE_SOURCE_TYPES)[number];
+
+/** What drafted a purchase order (purchase_orders.source_type); none for one the owner entered. */
+export const ORDER_SOURCE_TYPES = ["auto_replenishment"] as const;
+export type OrderSourceType = (typeof ORDER_SOURCE_TYPES)[number];
+
+/** What a stock movement came from (its reference_type), and so a tracked unit (its source_type). */
+export const STOCK_REFERENCE_TYPES = ["manual", "purchase_order", "customer_sale", "repair_order", "stock_count", "import", "transfer", "reversal"] as const;
+export type StockReferenceType = (typeof STOCK_REFERENCE_TYPES)[number];
+
+/**
+ * Every stored source a record's note can word (lib/record-source.ts): the
+ * three above, and the two a movement's source is read as (a sale's stock
+ * coming back, an item's initial stock).
+ */
+export type RecordSourceType = SaleSourceType | OrderSourceType | StockReferenceType | "customer_sale_reversal" | "initial_stock";
+
 /** What an invoice record was issued from. */
 export type InvoiceSourceType =
   | "customer_sale"

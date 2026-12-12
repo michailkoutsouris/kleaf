@@ -1,6 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
-import type { INVENTORY_ITEM_STATUSES } from "@/shared/vocabularies";
+import type { INVENTORY_ITEM_STATUSES, StockReferenceType } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
@@ -143,7 +143,7 @@ export const createStockMovement = async (
     movementType: InventoryStockMovement["movementType"];
     quantity: number;
     unitCost?: number;
-    referenceType?: string;
+    referenceType?: StockReferenceType;
     referenceId?: string;
     batchNumber?: string;
     expiryDate?: string;

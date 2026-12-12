@@ -509,7 +509,7 @@ const createStockMovement = defineHandler("inventory.createStockMovement", async
       const stockChange = movementDelta(movementType, Number(args.quantity ?? 0));
       const stockAfter = sanitizeQuantity(stockBefore + stockChange);
       assertStockAvailable(item, stockAfter);
-      const referenceType = toOptionalString(args.referenceType) ?? "manual";
+      const referenceType = args.referenceType ?? "manual";
       const referenceId = toOptionalString(args.referenceId);
       const trackingDetail = !itemTrackingMode(item)
         ? undefined
@@ -628,7 +628,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
         detail: requestedDetail(args),
         refId: outMovementId,
       });
-      const transfer = { unitCost: source.costPrice, referenceType: "transfer", referenceId: outMovementId, trackingDetail, notes };
+      const transfer = { unitCost: source.costPrice, referenceType: "transfer" as const, referenceId: outMovementId, trackingDetail, notes };
       await moveStock(tx, source, { ...transfer, movementType: "transfer_out", delta: -quantity, expectedVersion, movementId: outMovementId });
       if (existingDestination) await moveStock(tx, destination, { ...transfer, movementType: "transfer_in", delta: quantity });
       else await recordOpeningStock(tx, destination, { ...transfer, movementType: "transfer_in" });
@@ -938,7 +938,7 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
       write: async (tx, { itemId, quantity, locationId, locationName: _shown, ...fields }) => {
         const now = Date.now();
         const existing = itemId ? await findLive(tx, inventoryItems, itemId) : null;
-        const opening = { movementType: "initial" as const, unitCost: fields.costPrice, referenceType: "import", referenceId: String(args.clientMutationId) };
+        const opening = { movementType: "initial" as const, unitCost: fields.costPrice, referenceType: "import" as const, referenceId: String(args.clientMutationId) };
         let publicId: string;
         if (existing) {
           publicId = existing.publicId;
