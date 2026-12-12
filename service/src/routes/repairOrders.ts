@@ -229,7 +229,7 @@ async function insertRepairOrderSale(ctx: HistoryCtx, a: {
       quantity: item.quantity ?? 0,
       unitPrice: item.unitPrice ?? 0,
       discountAmount: item.discountAmount ?? 0,
-      lineTotal: item.lineTotal ?? 0,
+      lineTotal: item.lineTotal,
       taxGroupId: item.taxGroupId,
       netAmount: item.netAmount,
       taxAmount: item.taxAmount,

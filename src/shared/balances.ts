@@ -4,7 +4,7 @@
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney } from "./rounding";
-import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS, OVERDUE_AGING_BUCKETS } from "./vocabularies";
+import { agingBucketOf, OVERDUE_AGING_BUCKETS, type PaymentStatus } from "./vocabularies";
 
 const amountOf = (value: unknown, fallback = 0) => {
   const number = Number(value);
@@ -32,17 +32,17 @@ export function owed(total: number | null, paidAmount: number | null, paymentSta
   return roundMoney(Math.max(0, (total ?? 0) - paid));
 }
 
-type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: string | null; deletedAt: number | null };
+type SaleBalance = { amount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; deletedAt: number | null };
 
-/** What a live customer sale still has open (a sale with no payment status was paid at the till). */
+/** What a live customer sale still has open. */
 export const saleBalance = (sale: SaleBalance) =>
-  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS);
+  sale.deletedAt != null ? 0 : owed(sale.amount, sale.paidAmount, sale.paymentStatus);
 
-type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: string | null; status?: string | null; deletedAt: number | null };
+type BillBalance = { totalAmount: number | null; paidAmount: number | null; paymentStatus: PaymentStatus; status?: string | null; deletedAt: number | null };
 
 /** What a live, not-cancelled purchase order or expense still owes its supplier. */
 export const billBalance = (order: BillBalance) =>
-  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
+  order.deletedAt != null || order.status === "cancelled" ? 0 : owed(order.totalAmount, order.paidAmount, order.paymentStatus);
 
 /** Days from a YYYY-MM-DD date to `today` (0 for a future, blank or unreadable date). */
 export function daysOpen(date: string | null, today: string): number {

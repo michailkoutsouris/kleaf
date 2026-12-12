@@ -85,10 +85,10 @@ async function mapQuote(
         quantity: i.quantity ?? 0,
         unitPrice: i.unitPrice ?? 0,
         discountAmount: i.discountAmount ?? 0,
-        lineTotal: i.lineTotal ?? 0,
+        lineTotal: i.lineTotal,
         taxGroupId: i.taxGroupId ?? null,
-        netAmount: i.netAmount ?? i.lineTotal ?? 0,
-        taxAmount: i.taxAmount ?? 0,
+        netAmount: i.netAmount,
+        taxAmount: i.taxAmount,
         taxes: (i.taxes as LineTax[] | null) ?? [],
         notes: i.notes ?? undefined,
       }))

@@ -44,7 +44,7 @@ import { isLiveExpense } from "../../../src/shared/vocabularies";
 
 
 interface LineItem {
-  netAmount?: number;
+  netAmount: number;
   /** The tax codes the line was taxed with. */
   taxes: LineTax[];
 }
@@ -67,9 +67,9 @@ function taxColumns(line: LineItem): Array<TaxColumn & { vat: number }> {
   }));
 }
 interface Totals {
-  netAmount?: number;
-  vatAmount?: number;
-  grossAmount?: number;
+  netAmount: number;
+  vatAmount: number;
+  grossAmount: number;
 }
 interface CustomerSnapshot {
   name?: string;
@@ -271,7 +271,7 @@ async function computeExport(db: Db, from: string, to: string) {
 
     const breakdown: Record<string, { net: number; vat: number }> = {};
     for (const line of lines) {
-      const net = sign * (line.netAmount ?? 0);
+      const net = sign * line.netAmount;
       for (const { vat, ...column } of taxColumns(line)) {
         const cell = breakdown[column.key] ?? { net: 0, vat: 0 };
         cell.net = roundMoney(cell.net + net);
@@ -284,9 +284,9 @@ async function computeExport(db: Db, from: string, to: string) {
       }
     }
 
-    const net = sign * (totals.netAmount ?? 0);
-    const vat = sign * (totals.vatAmount ?? 0);
-    const gross = sign * (totals.grossAmount ?? 0);
+    const net = sign * totals.netAmount;
+    const vat = sign * totals.vatAmount;
+    const gross = sign * totals.grossAmount;
     summary.salesTotals.net = roundMoney(summary.salesTotals.net + net);
     summary.salesTotals.vat = roundMoney(summary.salesTotals.vat + vat);
     summary.salesTotals.gross = roundMoney(summary.salesTotals.gross + gross);

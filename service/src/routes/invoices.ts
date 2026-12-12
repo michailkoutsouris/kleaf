@@ -42,7 +42,7 @@ import { formatAddress } from "../../../src/shared/address";
 type LineSnapshot = DocumentLine;
 
 /** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
-type StoredTaxes = { taxGroupId: string | null; netAmount: number | null; taxAmount: number | null; lineTotal: number | null; taxes: unknown };
+type StoredTaxes = { taxGroupId: string | null; netAmount: number; taxAmount: number; lineTotal: number; taxes: unknown };
 
 /** A document line carrying the taxes its source line was saved with. */
 function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount" | "grossAmount" | "taxGroupId" | "taxes">, stored: StoredTaxes): LineSnapshot {
@@ -51,7 +51,7 @@ function taxedLine(line: Omit<LineSnapshot, "vatRate" | "netAmount" | "vatAmount
   const vatRate = taxes.reduce((sum, tax) => sum + (tax.amount ? tax.rate : 0), 0);
   return {
     ...line, vatRate, taxGroupId: stored.taxGroupId, taxes,
-    netAmount: Number(stored.netAmount), vatAmount: stored.taxAmount ?? 0, grossAmount: stored.lineTotal ?? 0,
+    netAmount: stored.netAmount, vatAmount: stored.taxAmount, grossAmount: stored.lineTotal,
   };
 }
 

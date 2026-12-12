@@ -7,7 +7,6 @@ import { cashMismatch } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
 import {
   ACTIVE_PURCHASE_ORDER_STATUSES,
-  DEFAULT_PURCHASE_ORDER_STATUS,
   isLiveExpense,
   ON_RENT_STATUSES,
   OPEN_REPAIR_ORDER_STATUSES,
@@ -69,7 +68,7 @@ const listExpenses = async ({ db }: { db: LocalDb }) => {
           updatedAt: o.updatedAt,
           version: o.version ?? 1,
           kind: o.kind,
-          orderStatus: o.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
+          orderStatus: o.status,
         };
       });
 };

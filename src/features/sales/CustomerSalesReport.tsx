@@ -37,7 +37,6 @@ import { PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/payment-vocabularies";
 import { CUSTOMER_TYPE } from "@/features/customers/customer-ui";
 import { owed } from "@/shared/balances";
 import { customerDisplayName } from "@/shared/customer-name";
-import { DEFAULT_SALE_PAYMENT_STATUS } from "@/shared/vocabularies";
 import { customerOrWalkIn, walkInLabel } from "@/lib/walk-in";
 import { RECORD_WORDING } from "@/lib/record-wording";
 
@@ -222,7 +221,7 @@ const CustomerSalesReport = ({
       {
         // Filter-only (hidden through initialState.columnVisibility): what is still owed on the sale.
         id: "paymentStatus",
-        accessorFn: (sale) => sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS,
+        accessorFn: (sale) => sale.paymentStatus,
         filterFn: arrIncludesExact,
         meta: {
           label: t("Payment status"),
@@ -245,7 +244,7 @@ const CustomerSalesReport = ({
                 <Badge tone="warning">
                   {sale.paymentStatus === "unpaid"
                     ? t("Unpaid")
-                    : labelValue(t("Outstanding"), money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS)))}
+                    : labelValue(t("Outstanding"), money(sale, owed(sale.amount, sale.paidAmount ?? null, sale.paymentStatus)))}
                 </Badge>
               ) : null}
               <DataTableAmountText>{money(sale, sale.amount)}</DataTableAmountText>

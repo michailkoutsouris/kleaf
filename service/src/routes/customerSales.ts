@@ -32,7 +32,7 @@ import { cleanLots, cleanSerials, mergeTrackingDetails, type TrackingDetail } fr
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { paidAmountFor } from "../../../src/shared/balances";
-import { DEFAULT_SALE_PAYMENT_STATUS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
+import { PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned, recordNotFound, type HistoryCtx } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 
@@ -292,7 +292,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
     (existing.saleDate ?? "") !== a.saleDate ||
     (existing.amount ?? 0) !== a.amount ||
     existing.paymentMethod !== a.paymentMethod ||
-    (existing.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS) !== a.paymentStatus ||
+    existing.paymentStatus !== a.paymentStatus ||
     (existing.paidAmount ?? existing.amount ?? 0) !== a.paidAmount ||
     (existing.notes ?? undefined) !== a.notes
   )
@@ -307,7 +307,7 @@ function isEquivalent(existing: Sale, existingItems: SaleItem[], a: SaleFields) 
       (ex.quantity ?? 0) === item.quantity &&
       (ex.unitPrice ?? 0) === item.unitPrice &&
       (ex.discountAmount ?? 0) === item.discountAmount &&
-      (ex.lineTotal ?? 0) === item.lineTotal &&
+      ex.lineTotal === item.lineTotal &&
       (ex.taxGroupId ?? null) === item.taxGroupId &&
       (ex.notes ?? undefined) === item.notes
     );
@@ -539,10 +539,10 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
         // The currency the sale was made in: its amounts are never shown in another.
         currency: sale.currency,
         // A document's totals are the sums of its rounded lines.
-        netAmount: roundMoney(lines.reduce((sum, i) => sum + (i.netAmount ?? i.lineTotal ?? 0), 0)),
-        taxAmount: roundMoney(lines.reduce((sum, i) => sum + (i.taxAmount ?? 0), 0)),
+        netAmount: roundMoney(lines.reduce((sum, i) => sum + i.netAmount, 0)),
+        taxAmount: roundMoney(lines.reduce((sum, i) => sum + i.taxAmount, 0)),
         paymentMethod: sale.paymentMethod,
-        paymentStatus: sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS,
+        paymentStatus: sale.paymentStatus,
         paidAmount: sale.paidAmount ?? sale.amount ?? 0,
         notes: sale.notes ?? undefined,
         sourceType: sale.sourceType ?? undefined,
@@ -555,10 +555,10 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
             quantity: i.quantity ?? 0,
             unitPrice: i.unitPrice ?? 0,
             discountAmount: i.discountAmount ?? 0,
-            lineTotal: i.lineTotal ?? 0,
+            lineTotal: i.lineTotal,
             taxGroupId: i.taxGroupId ?? null,
-            netAmount: i.netAmount ?? i.lineTotal ?? 0,
-            taxAmount: i.taxAmount ?? 0,
+            netAmount: i.netAmount,
+            taxAmount: i.taxAmount,
             taxes: i.taxes ?? [],
             notes: i.notes ?? null,
             name: i.name ?? null,

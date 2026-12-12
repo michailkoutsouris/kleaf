@@ -31,7 +31,7 @@ export const saveBill = async (bill: BillHeader): Promise<void> => {
     ...(bill.id && bill.version != null ? { expectedVersion: bill.version } : {}),
     supplierId: bill.supplierId,
     orderDate: bill.date,
-    status: (bill.orderStatus as PurchaseOrderStatus | undefined) ?? DEFAULT_PURCHASE_ORDER_STATUS,
+    status: bill.orderStatus ?? DEFAULT_PURCHASE_ORDER_STATUS,
     shippingCost: 0,
     discountAmount: 0,
     ...(isExpense ? { subtotal: Number(bill.amount) || 0, notes: bill.name?.trim() || undefined } : {}),

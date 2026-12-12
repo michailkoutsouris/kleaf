@@ -22,16 +22,13 @@ import { toOptionalPhone, toOptionalString } from "../lib/normalize";
 const bookingResponse = (r: Booking) => ({
   ...r,
   id: r.publicId,
-  platform: r.platform ?? DEFAULT_BOOKING_PLATFORM,
   platformBookingId: r.platformBookingId ?? "",
   guestName: r.guestName ?? "",
   guestEmail: r.guestEmail ?? "",
   numNights: r.numNights ?? 0,
   numGuests: r.numGuests ?? 1,
   totalPrice: r.totalPrice ?? 0,
-  netAmount: r.netAmount ?? r.totalPrice ?? 0,
   touristTax: r.touristTax ?? 0,
-  bookingStatus: r.bookingStatus ?? DEFAULT_BOOKING_STATUS,
 });
 
 function toOptionalAlpha3Country(value: unknown) {

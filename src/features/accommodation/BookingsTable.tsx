@@ -16,7 +16,7 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { VocabularyBadge } from "@/components/ui/badge";
-import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
+import { BOOKING_PLATFORM, BOOKING_STATUS } from "./booking-ui";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import { dateValueOf, formatDate, formatMoney, parseDateValue, useDisplayMemo } from "@/lib/formats";
 import { deleteBooking, type Booking } from "./bookings-storage";
@@ -187,9 +187,9 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       })) as ColumnDef<Booking>[],
       {
         id: "platform",
-        accessorFn: (booking) => booking.platform || DEFAULT_BOOKING_PLATFORM,
+        accessorFn: (booking) => booking.platform,
         cell: ({ row }) => (
-          <VocabularyBadge vocabulary={BOOKING_PLATFORM} value={row.original.platform || DEFAULT_BOOKING_PLATFORM} />
+          <VocabularyBadge vocabulary={BOOKING_PLATFORM} value={row.original.platform} />
         ),
         filterFn: arrIncludesExact,
         meta: {

@@ -8,12 +8,11 @@ import { and, eq, isNull } from "drizzle-orm";
 import { percentLineAmount, type LineTax } from "../../../src/shared/tax-engine";
 import { paidAmountFor } from "../../../src/shared/balances";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { isEnumValue } from "../../../src/shared/vocabulary";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   CLOSED_PURCHASE_ORDER_STATUSES,
+  DEFAULT_BILL_PAYMENT_STATUS,
   DEFAULT_PURCHASE_ORDER_STATUS,
-  PAYMENT_STATUSES,
   PURCHASE_ORDER_MACHINE,
   type PaymentMethod,
   type PaymentStatus,
@@ -73,7 +72,7 @@ const businessDay = (ms: number, settings: Pick<BusinessSettings, "timeZone">) =
  */
 export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "timeZone" | "currency">) {
   const total = order.totalAmount ?? 0;
-  const paymentStatus = paymentStatusOf(order.paymentStatus);
+  const paymentStatus = order.paymentStatus;
   return {
     date: order.orderDate ?? businessDay(order.createdAt, settings),
     currency: normalizeCurrencyCode(order.currency) ?? settings.currency,
@@ -85,9 +84,6 @@ export function orderReadModel(order: Order, settings: Pick<BusinessSettings, "t
 const finite = (v: unknown, f: number) => (Number.isFinite(Number(v)) ? Number(v) : f);
 const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
 const qty = (v: unknown, f = 0) => roundQuantity(finite(v, f));
-
-/** A stored or sent payment status; none (or an unknown one) is unpaid. */
-const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
 
 async function mapOrderItem(db: Db, item: OrderItem) {
   const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
@@ -103,10 +99,10 @@ async function mapOrderItem(db: Db, item: OrderItem) {
     quantityReceived: item.quantityReceived ?? 0,
     unitPrice: item.unitPrice ?? 0,
     discountPercent: item.discountPercent ?? 0,
-    lineTotal: item.lineTotal ?? 0,
+    lineTotal: item.lineTotal,
     taxGroupId: item.taxGroupId ?? null,
-    netAmount: item.netAmount ?? item.lineTotal ?? 0,
-    taxAmount: item.taxAmount ?? 0,
+    netAmount: item.netAmount,
+    taxAmount: item.taxAmount,
     taxes: (item.taxes as LineTax[] | null) ?? [],
     notes: item.notes ?? undefined,
   };
@@ -171,7 +167,7 @@ async function mapPurchaseOrder(
     supplierName: supplier?.name ?? undefined,
     supplierEmail: supplier?.email ?? undefined,
     supplierPhone: supplier?.phone ?? undefined,
-    status: order.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
+    status: order.status,
     orderDate: read.date,
     expectedDate: order.expectedDeliveryDate ?? undefined,
     receivedDate: order.receivedDate ?? undefined,
@@ -344,7 +340,7 @@ export type NewPurchaseOrder = {
   internalNotes?: string | null;
   /** What made the order by itself; the window words it. */
   sourceType?: OrderSourceType;
-  paymentStatus?: unknown;
+  paymentStatus?: PaymentStatus | null;
   paidAmount?: number | null;
   paymentMethod?: PaymentMethod | null;
   paymentReference?: string | null;
@@ -374,7 +370,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
   }
   const publicId = input.publicId ? normalizePublicId(input.publicId) : allocatePublicId(tx, "purchaseOrders");
   if (input.publicId && (await findByPublicId(tx, purchaseOrders, publicId))) throw new HttpError(409, "Purchase order ID already exists");
-  const paymentStatus = paymentStatusOf(input.paymentStatus);
+  const paymentStatus = input.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS;
   const status = input.status ?? DEFAULT_PURCHASE_ORDER_STATUS;
   const shippingCost = input.shippingCost ?? 0;
   const discountAmount = input.discountAmount ?? 0;
@@ -490,7 +486,7 @@ const upsertPurchaseOrder = defineHandler("purchaseOrders.upsertPurchaseOrder", 
         if (!supplier) throw recordNotFound("inventory_supplier");
         set.supplierId = supplier.publicId;
       }
-      const nextPaymentStatus = paymentStatusOf(args.paymentStatus ?? existing.paymentStatus);
+      const nextPaymentStatus = args.paymentStatus ?? existing.paymentStatus;
       const shippingCost = args.shippingCost !== undefined
         ? money(args.shippingCost, 0)
         : money(existing.shippingCost, 0);
@@ -566,11 +562,11 @@ async function assertOrderStatusChange(
   next: string,
   totalAmount: number,
 ) {
-  assertStatusChange(PURCHASE_ORDER_MACHINE, order ? (order.status ?? DEFAULT_PURCHASE_ORDER_STATUS) : null, next, "purchase order");
+  assertStatusChange(PURCHASE_ORDER_MACHINE, order ? order.status : null, next, "purchase order");
   if (
     next !== order?.status &&
     APPROVAL_GATED_PURCHASE_ORDER_STATUSES.includes(next as PurchaseOrderStatus) &&
-    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null, status: order?.status ?? null }, (await readSettings(tx)).procurement.poApprovalThreshold)
+    orderNeedsApproval({ totalAmount, approvedAt: order?.approvedAt ?? null, status: order?.status ?? DEFAULT_PURCHASE_ORDER_STATUS }, (await readSettings(tx)).procurement.poApprovalThreshold)
   ) {
     throw new HttpError(409, APPROVAL_REQUIRED);
   }

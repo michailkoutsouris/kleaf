@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "4830fd50-a107-459b-8427-f31caadba7e6",
+  "id": "d2545b04-0337-4cab-9450-d6b5a9575b94",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -332,8 +332,9 @@
           "name": "platform",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'direct'"
         },
         "platform_booking_id": {
           "name": "platform_booking_id",
@@ -430,8 +431,9 @@
           "name": "net_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         },
         "tourist_tax": {
           "name": "tourist_tax",
@@ -465,8 +467,9 @@
           "name": "booking_status",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'confirmed'"
         },
         "booking_date": {
           "name": "booking_date",
@@ -1104,7 +1107,7 @@
           "name": "line_total",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_group_id": {
@@ -1118,14 +1121,14 @@
           "name": "net_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_amount": {
           "name": "tax_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "taxes": {
@@ -1304,8 +1307,9 @@
           "name": "payment_status",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'paid'"
         },
         "paid_amount": {
           "name": "paid_amount",
@@ -5528,7 +5532,7 @@
           "name": "line_total",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_group_id": {
@@ -5542,14 +5546,14 @@
           "name": "net_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_amount": {
           "name": "tax_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "taxes": {
@@ -5880,8 +5884,9 @@
           "name": "status",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'draft'"
         },
         "location_id": {
           "name": "location_id",
@@ -5929,8 +5934,9 @@
           "name": "payment_status",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unpaid'"
         },
         "payment_method": {
           "name": "payment_method",
@@ -6144,7 +6150,7 @@
           "name": "line_total",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_group_id": {
@@ -6158,14 +6164,14 @@
           "name": "net_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_amount": {
           "name": "tax_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "taxes": {
@@ -7067,7 +7073,7 @@
           "name": "line_total",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_group_id": {
@@ -7081,14 +7087,14 @@
           "name": "net_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "tax_amount": {
           "name": "tax_amount",
           "type": "real",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "autoincrement": false
         },
         "taxes": {

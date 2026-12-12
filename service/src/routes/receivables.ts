@@ -9,7 +9,7 @@ import { customers, customerSales } from "../local/schema";
 import { roundMoney } from "../../../src/shared/rounding";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { agingBucketOf } from "../../../src/shared/vocabularies";
+import { agingBucketOf, type PaymentStatus } from "../../../src/shared/vocabularies";
 import { daysOpen, saleBalance, totalsByCurrency } from "../../../src/shared/balances";
 import { readSettings } from "../local/business-settings";
 import { findLive, recordNotFound } from "../local/entity-store";
@@ -20,7 +20,7 @@ type SaleRow = {
   currency: string | null;
   saleDate: string | null;
   amount: number | null;
-  paymentStatus: string | null;
+  paymentStatus: PaymentStatus;
   paidAmount: number | null;
   deletedAt: number | null;
 };

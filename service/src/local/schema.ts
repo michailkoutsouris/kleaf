@@ -31,6 +31,13 @@ import type { SavedReportConfig } from "../../../src/shared/rpc-schemas/reports"
 import type { Link } from "../../../src/shared/links";
 import type { RecurrenceRule } from "../../../src/shared/recurrence";
 import type { WeekHours } from "../../../src/shared/schedule";
+import {
+  DEFAULT_BILL_PAYMENT_STATUS,
+  DEFAULT_BOOKING_PLATFORM,
+  DEFAULT_BOOKING_STATUS,
+  DEFAULT_PURCHASE_ORDER_STATUS,
+  DEFAULT_SALE_PAYMENT_STATUS,
+} from "../../../src/shared/vocabularies";
 import type {
   ActivityAction,
   AttentionFacts,
@@ -212,7 +219,7 @@ export const customerSales = sqliteTable(
     saleDate: text(),
     amount: money(),
     paymentMethod: text().$type<PaymentMethod>().notNull(),
-    paymentStatus: text().$type<PaymentStatus>(),
+    paymentStatus: text().$type<PaymentStatus>().notNull().default(DEFAULT_SALE_PAYMENT_STATUS),
     paidAmount: money(),
     notes: text(),
     // The record that made the sale by itself (quote, repair_order, rental_agreement,
@@ -364,10 +371,10 @@ export const repairOrderItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    lineTotal: money(), // the gross
+    lineTotal: money().notNull(), // the gross
     taxGroupId: text(), // the tax group the line used
-    netAmount: money(),
-    taxAmount: money(),
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
     taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     consumedFromStock: bool(),
     notes: text(),
@@ -864,10 +871,10 @@ export const customerSaleItems = sqliteTable(
     quantity: quantity(),
     unitPrice: money(),
     discountAmount: money(),
-    lineTotal: money(), // the gross: what the customer pays for the line
+    lineTotal: money().notNull(), // the gross: what the customer pays for the line
     taxGroupId: text(), // the tax group the line used
-    netAmount: money(),
-    taxAmount: money(),
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
     taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
     name: text(),
@@ -1003,10 +1010,10 @@ export const quoteItems = sqliteTable(
     quantity: quantity().notNull(),
     unitPrice: money().notNull(),
     discountAmount: money(),
-    lineTotal: money(), // the gross
+    lineTotal: money().notNull(), // the gross
     taxGroupId: text(), // the tax group the line used
-    netAmount: money(),
-    taxAmount: money(),
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
     taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
     notes: text(),
   },
@@ -1183,7 +1190,7 @@ export const bookings = sqliteTable(
     ...timestamps(),
     publicId: text().notNull(),
     ...rowState(),
-    platform: text().$type<BookingPlatform>(),
+    platform: text().$type<BookingPlatform>().notNull().default(DEFAULT_BOOKING_PLATFORM),
     platformBookingId: text(),
     propertyName: text(),
     guestName: text(),
@@ -1197,12 +1204,12 @@ export const bookings = sqliteTable(
     numNights: quantity(),
     totalPrice: money(),
     currency: text(),
-    netAmount: money(),
+    netAmount: money().notNull().default(0),
     touristTax: money(),
     guestServiceFee: money(),
     hostServiceFee: money(),
     grossRevenue: money(),
-    bookingStatus: text().$type<BookingStatus>(),
+    bookingStatus: text().$type<BookingStatus>().notNull().default(DEFAULT_BOOKING_STATUS),
     bookingDate: text(),
   },
   (t) => [
@@ -1330,14 +1337,14 @@ export const purchaseOrders = sqliteTable(
     supplierId: text().notNull(), // SUP- publicId
     // An order of item lines or an expense (PURCHASE_ORDER_KINDS), fixed on create.
     kind: text().$type<PurchaseOrderKind>().notNull().default("order"),
-    status: text().$type<V<typeof PURCHASE_ORDER_STATUSES>>(),
+    status: text().$type<V<typeof PURCHASE_ORDER_STATUSES>>().notNull().default(DEFAULT_PURCHASE_ORDER_STATUS),
     locationId: text(), // LOC- publicId (receiving location); mandatory on create
     orderDate: text(),
     expectedDeliveryDate: text(),
     receivedDate: text(),
     notes: text(),
     internalNotes: text(),
-    paymentStatus: text().$type<PaymentStatus>(),
+    paymentStatus: text().$type<PaymentStatus>().notNull().default(DEFAULT_BILL_PAYMENT_STATUS),
     paymentMethod: text().$type<PaymentMethod>(),
     paymentReference: text(),
     shippingAddress: text(),
@@ -1373,10 +1380,10 @@ export const purchaseOrderItems = sqliteTable(
     quantityReceived: quantity(),
     unitPrice: money(),
     discountPercent: rate(),
-    lineTotal: money(), // the gross
+    lineTotal: money().notNull(), // the gross
     taxGroupId: text(), // the tax group the line used
-    netAmount: money(),
-    taxAmount: money(),
+    netAmount: money().notNull(),
+    taxAmount: money().notNull(),
     taxes: text({ mode: "json" }).$type<LineTax[]>(), // LineTax[] (src/shared/tax-engine.ts): the codes as they were when saved
 
     status: text(),

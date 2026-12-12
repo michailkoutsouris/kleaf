@@ -14,8 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BOOKING_PLATFORM, BOOKING_STATUS, DEFAULT_BOOKING_PLATFORM } from "./booking-ui";
-import { DEFAULT_BOOKING_STATUS, type BookingPlatform, type BookingStatus } from "@/shared/vocabularies";
+import { BOOKING_PLATFORM, BOOKING_STATUS } from "./booking-ui";
+import { DEFAULT_BOOKING_PLATFORM, DEFAULT_BOOKING_STATUS, type BookingPlatform, type BookingStatus } from "@/shared/vocabularies";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, dateValueOf, NUMERIC_DATE, parseDateValue } from "@/lib/formats";
 import { stayNights } from "@/shared/business-dates";
@@ -78,7 +78,7 @@ const BookingDialog = ({
     if (booking) {
       setPropertyName(booking.propertyName || "");
       setPlatformBookingId(booking.platformBookingId || "");
-      setPlatform(booking.platform || DEFAULT_BOOKING_PLATFORM);
+      setPlatform(booking.platform);
       setBookingStatus(booking.bookingStatus);
       setGuestName(booking.guestName || "");
       setGuestEmail(booking.guestEmail || "");

@@ -61,6 +61,7 @@ import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
 import { Figure, Code } from "@/components/ui/figure";
 import {
+  DEFAULT_BILL_PAYMENT_STATUS,
   DEFAULT_PURCHASE_ORDER_STATUS,
   CLOSED_PURCHASE_ORDER_STATUSES,
   type PaymentStatus,
@@ -169,7 +170,7 @@ const PurchaseOrderDialog = ({
     setCurrency(fullOrder?.currency || businessCurrency);
     setShippingCost(String(fullOrder?.shippingCost || 0));
     setDiscountAmount(String(fullOrder?.discountAmount || 0));
-    setPaymentStatus(fullOrder?.paymentStatus || "unpaid");
+    setPaymentStatus(fullOrder?.paymentStatus ?? DEFAULT_BILL_PAYMENT_STATUS);
     setNotes(fullOrder?.notes || "");
     setInternalNotes(fullOrder?.internalNotes || "");
     setLocationId(fullOrder?.locationId ?? "");

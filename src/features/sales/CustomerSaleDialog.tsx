@@ -110,7 +110,7 @@ const CustomerSaleDialog = ({
   const [date, setDate] = useState("");
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("paid");
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(DEFAULT_SALE_PAYMENT_STATUS);
   const [paidAmountInput, setPaidAmountInput] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
@@ -165,7 +165,7 @@ const CustomerSaleDialog = ({
       setCustomerId(sale.customerId?.toString() ?? "");
       setDate(sale.date.slice(0, 10));
       setPaymentMethod(sale.paymentMethod);
-      setPaymentStatus(sale.paymentStatus ?? DEFAULT_SALE_PAYMENT_STATUS);
+      setPaymentStatus(sale.paymentStatus);
       setPaidAmountInput(
         sale.paymentStatus === "partial" ? String(sale.paidAmount ?? "") : "",
       );
