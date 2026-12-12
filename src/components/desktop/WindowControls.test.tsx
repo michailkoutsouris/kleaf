@@ -53,14 +53,14 @@ describe("WindowControls", () => {
     expect(vi.mocked(api.menuCommand).mock.calls.map(([id]) => id)).toEqual(["zoom-in", "zoom-out", "reset-zoom", "toggle-full-screen"]);
   });
 
-  it("lists the commands in the native menus' order: File, then View", async () => {
+  it("lists the commands in the native menus' order, File then View, with Quit last", async () => {
     const { api } = fakeDesktop("custom");
     render(<WindowControls api={api} />);
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Application menu" }));
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((item) => item.textContent?.replace(/\s+/g, " ").trim())).toEqual([
-      "New Window", "Open Business File…", "Lock", "Quit", "Actual Size", "Zoom In", "Zoom Out", "Toggle Full Screen",
+      "New Window", "Open Business File…", "Lock", "Actual Size", "Zoom In", "Zoom Out", "Toggle Full Screen", "Quit",
     ]);
   });
 

@@ -20,6 +20,9 @@ import { t } from "@/lib/i18n";
 
 const RESTING: WindowState = { maximized: false, fullScreen: false };
 
+// One menu button holds both native menus, so Quit, last in File, goes to the very end, as an app menu ends.
+const BUTTON_COMMANDS = [...MENU_COMMANDS.filter(({ id }) => id !== "quit"), ...MENU_COMMANDS.filter(({ id }) => id === "quit")];
+
 /** This window's state, kept current by the shell. */
 export function useWindowState(api: KleafDesktop | undefined = desktop): WindowState {
   const [state, setState] = useState(RESTING);
@@ -68,10 +71,10 @@ export const WindowControls = desktopOnly(function WindowControls({ api }: Deskt
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={4} className="min-w-[11rem]">
-          {MENU_COMMANDS.map(({ id, label, ...command }, index) => {
+          {BUTTON_COMMANDS.map(({ id, label, ...command }, index) => {
             const Icon = ICONS[id];
             // The native menus' order and separators, with one more where the View menu starts.
-            const separated = "separated" in command || (index > 0 && MENU_COMMANDS[index - 1].menu !== command.menu);
+            const separated = "separated" in command || (index > 0 && BUTTON_COMMANDS[index - 1].menu !== command.menu);
             return (
               <Fragment key={id}>
                 {separated ? <DropdownMenuSeparator /> : null}
