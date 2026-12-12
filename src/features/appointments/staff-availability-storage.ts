@@ -1,7 +1,4 @@
-// Time off and one-off working hours for some staff or everyone:
-// server-authoritative writes (rpcMutation, a fresh client mutation id per
-// submit). The schedule and the Appointments settings read them with
-// useRpcQuery(api.staffAvailability.listStaffAvailability, {}).
+// Time off and one-off working hours for some staff or everyone.
 import { rpcMutation, rpcQuery } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import type { StaffAvailability } from "@/shared/schedule";

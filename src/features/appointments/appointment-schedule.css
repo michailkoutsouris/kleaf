@@ -1,10 +1,9 @@
 /* The appointments schedule (AppointmentSchedule.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
-/* ── Appointments schedule: a column per staff member against a time axis ─ *
- * A staff member's colour is the owner's own choice (--staff-color): it
- * marks their chip, column and appointments as a dot or an edge, never a
- * fill.                                                                   */
+/* A staff member's colour is the owner's own choice (--staff-color): it
+   marks their chip, column and appointments as a dot or an edge, never a
+   fill. */
 .kleaf-schedule-staff {
   display: flex;
   flex-wrap: wrap;

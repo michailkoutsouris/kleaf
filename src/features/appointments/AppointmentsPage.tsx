@@ -198,7 +198,6 @@ const AppointmentsPage = () => {
             </TabsContent>
 
             <TabsContent value="topics">
-              {/* Each section renders its own header: which items are topics, then who performs them. */}
               <SettingsStack className="pt-1">
                 <AppointmentTopicsManager items={catalog} />
                 <StaffAppointmentTopicsSection personnel={personnel} topics={catalog} />
@@ -206,7 +205,6 @@ const AppointmentsPage = () => {
             </TabsContent>
 
             <TabsContent value="schedule-settings">
-              {/* Each section below renders its own header. */}
               <SettingsStack className="pt-1">
                 <ScheduleSettingsCard />
                 <StaffWorkingHoursSection personnel={personnel} />

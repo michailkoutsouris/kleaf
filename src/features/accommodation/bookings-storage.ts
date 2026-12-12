@@ -3,7 +3,6 @@ import { normalizeCurrencyCode } from "@/shared/currency";
 import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
-/** A booking as the service returns it (bookings.ts bookingResponse). */
 export type Booking = RpcResult<"bookings.listBookings">[number];
 
 export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {

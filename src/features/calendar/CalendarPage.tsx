@@ -107,7 +107,6 @@ const CalendarPage = () => {
   if (calendarData !== undefined && calendarData !== lastData) setLastData(calendarData);
   const data = calendarData ?? lastData;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
-  // `language`: the titles are worded in the window's language.
   const events = useDisplayMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events]);
   const hasResolved = data !== undefined;
   const allCalendarIds = useMemo(

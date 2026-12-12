@@ -88,7 +88,6 @@ function getFormValues(
   };
 }
 
-/** A moment the form holds as an ISO string, for the date-and-time picker. */
 // Timed events store a UTC instant; the picker works in local wall time.
 function localValueOf(instant: string | undefined) {
   const date = instant ? new Date(instant) : undefined;

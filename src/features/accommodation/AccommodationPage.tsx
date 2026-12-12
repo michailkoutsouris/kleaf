@@ -32,7 +32,6 @@ const AccommodationPage = () => {
     undefined
   );
 
-  // ── Server data (stale-while-revalidate) ────────────────────────────
   const { data, isPending: isLoading, isError, refetch } = useRpcQuery(
     api.pageData.getAccommodationPageData,
     {},

@@ -66,7 +66,7 @@ describe("AppointmentDialog", () => {
 
   afterEach(() => vi.useRealTimers());
 
-  // The Vehicles workshop books a new visit for tomorrow at 09:00 with no end, as it did before the merge.
+  // The Vehicles workshop books a new visit for tomorrow at 09:00 with no end.
   it("starts a new workshop visit tomorrow at 09:00 with the end left open", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2030, 6, 21, 14, 7));

@@ -9,10 +9,7 @@ import type { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "@/shared/vocabular
 export type ServiceAppointmentStatus = EnumValue<typeof APPOINTMENT_STATUSES>;
 export type ServiceAppointmentType = EnumValue<typeof APPOINTMENT_TYPES>;
 
-/** An appointment as serviceAppointments.listServiceAppointments returns it. */
 export type ServiceAppointmentRecord = RpcResult<"serviceAppointments.listServiceAppointments">[number];
-
-// ── Service Appointments ────────────────────────────────────────────
 
 export type ServiceAppointmentSavePayload = {
   vehicleId?: string | null;

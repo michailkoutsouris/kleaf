@@ -1,6 +1,5 @@
-// Client data layer for CRM-lite. Reads via useRpcQuery(api.crm.*); writes
-// are awaited RPC mutations with a fresh clientMutationId; the one refresh
-// rule (query-client.ts) refreshes the reads.
+// CRM leads and their activity. A committed write refreshes every read
+// (query-client.ts).
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { LEAD_ACTIVITY_KINDS, LEAD_STAGES } from "@/shared/vocabularies";

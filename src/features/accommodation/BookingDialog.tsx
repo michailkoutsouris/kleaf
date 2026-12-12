@@ -74,8 +74,6 @@ const BookingDialog = ({
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const touristTaxLabel = useTouristTaxLabel();
 
-  // Shown under a field once a save is refused for it, and cleared as it is corrected.
-
   useFormFill(open, [booking?.id, organizationCurrency], () => {
     form.reset();
     if (booking) {
@@ -85,8 +83,6 @@ const BookingDialog = ({
       setGuestName(booking.guestName || "");
       setGuestEmail(booking.guestEmail || "");
       setGuestPhone(booking.guestPhone || "");
-      // Handle guestCountry explicitly - it can be null, undefined, or empty string
-      // Use nullish coalescing to handle null/undefined, then fallback to empty string
       const countryValue = booking.guestCountry ?? "";
       setGuestCountry(countryValue);
       setGuestTaxId(booking.guestTaxId ?? "");
@@ -104,7 +100,6 @@ const BookingDialog = ({
       setGrossRevenue(booking.grossRevenue?.toString() || "");
       setNetAmount(booking.netAmount?.toString() || "");
     } else {
-      // Reset for new booking
       setPropertyName("");
       setPlatformBookingId("");
       setPlatform(DEFAULT_BOOKING_PLATFORM);

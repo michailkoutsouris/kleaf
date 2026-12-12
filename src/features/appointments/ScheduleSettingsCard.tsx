@@ -1,8 +1,6 @@
 // The internal schedule's rules: how start times are generated inside each
-// staff member's working hours (slot length, anchoring, buffer, back-to-back
-// rule, duration rounding). Saved in one dispatch call
-// (settings.updateScheduleSettings). The time zone they are in is set in
-// Settings (BusinessTimeZoneSettingsCard), its one home.
+// staff member's working hours. The time zone they are in is set in Settings
+// (BusinessTimeZoneSettingsCard), its one home.
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";

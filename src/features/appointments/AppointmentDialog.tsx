@@ -106,8 +106,6 @@ export default function AppointmentDialog({ open, onClose, appointment, workshop
   const [status, setStatus] = useState<ServiceAppointmentStatus>("scheduled");
   const [appointmentType, setAppointmentType] = useState<ServiceAppointmentType>("service");
   const [notes, setNotes] = useState("");
-  // Shown under a field once a save is refused for it, and cleared as it is corrected.
-
   const customer = useCustomerPicker({ value: customerId, onChange: setCustomerId });
   const vehicle = useVehiclePicker({ value: vehicleId, onChange: setVehicleId });
   const staff = useStaffPicker({
