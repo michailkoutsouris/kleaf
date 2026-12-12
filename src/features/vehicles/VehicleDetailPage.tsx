@@ -308,7 +308,7 @@ const VehicleDetailPage = () => {
                 <FactList
                   items={[
                     { label: t("First Registration"), value: date(vehicle.firstRegistrationDate) },
-                    { label: t("MOT / KTEO Due"), value: date(vehicle.motDueDate) },
+                    { label: t("Inspection due"), value: date(vehicle.inspectionDueDate) },
                     { label: t("Insurance Expiry"), value: date(vehicle.insuranceExpiryDate) },
                   ]}
                 />

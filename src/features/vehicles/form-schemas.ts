@@ -27,7 +27,7 @@ export const vehicleSchema = vehicleArgs
     firstRegistrationDate: true,
     nextServiceDueDate: true,
     nextServiceDueMileage: true,
-    motDueDate: true,
+    inspectionDueDate: true,
     insuranceExpiryDate: true,
     notes: true,
   })

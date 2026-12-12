@@ -141,7 +141,7 @@ test("first run with Other completes with the currency the owner picked, kept ac
     currency: "CHF",
     taxCodes: [],
     taxId: null,
-    documentValidity: { requiresCertifiedChannel: null, notice: { canTurnOff: true, on: true } },
+    documentValidity: { requiresCertifiedChannel: null, notice: { on: true } },
   });
 
   // The owner changes the prices-include-tax default the preset filled in.

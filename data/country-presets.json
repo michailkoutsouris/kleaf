@@ -405,8 +405,7 @@
             "nl": "GEEN FISCAAL DOCUMENT",
             "fr": "DOCUMENT SANS VALEUR FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B e-invoices exchanged over Peppol are mandatory between VAT-liable businesses since 1 January 2026; B2C invoices are not covered. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -1850,8 +1849,7 @@
           "text": {
             "es": "DOCUMENTO SIN VALIDEZ FISCAL",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Billing software must meet the SIF / VERI*FACTU requirements (Real Decreto 1007/2023) from 1 January 2027 for corporate-tax payers and from 1 July 2027 for everyone else (Real Decreto-ley 15/2025). On 5 October 2026 the Ministry of Finance announced a further extension; that note could not be fetched, so check the dates. The flag is set because the app does not meet those requirements. TicketBAI (Basque Country) was not researched.",
         "sources": [
@@ -2338,8 +2336,7 @@
           "text": {
             "fr": "DOCUMENT SANS VALEUR FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "All businesses must receive B2B e-invoices from 1 September 2026; large and mid-sized businesses issue them through an approved platform from 1 September 2026 and all others from 1 September 2027 (art. 91, loi 2023-1322). Separately, VAT-liable businesses that record non-invoiced sales to consumers in software must use certified or attested cash software (art. 286 I 3° bis CGI).",
         "sources": [
@@ -2860,8 +2857,7 @@
           "text": {
             "el": "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Every sales document must reach myDATA through an AADE channel (provider, timologio, ERP API, fiscal device or special form); B2B invoices are e-invoices through a provider or timologio only, for all businesses from 1.2.2027 at the latest; delivery notes and the vehicle client registry are real-time. A document with all invoice or receipt data can count as one, so non-fiscal output carries the banner. Not legal advice; see docs/offline-research/greek-fiscal-offline.md.",
         "sources": [
@@ -3116,8 +3112,7 @@
           "text": {
             "hr": "OVO NIJE POREZNI DOKUMENT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B e-invoices (Fiscalisation 2.0) are mandatory for VAT-registered businesses from 1 January 2026, extending to small VAT-exempt businesses from 1 January 2027. Invoices paid in cash or by card are fiscalised online. The cash-payment fiscalisation was not read from a primary source for this file.",
         "sources": [
@@ -3335,8 +3330,7 @@
           "text": {
             "hu": "NEM ADÓÜGYI BIZONYLAT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Since 2018 every invoice's data must be reported to NAV (Online Számla) electronically and without human intervention; since 2021 this covers B2B, B2C, intra-Community and export invoices. The tax-ID format is the 8-digit EU VAT number, not the 11-digit domestic adószám. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -3814,8 +3808,7 @@
           "text": {
             "it": "DOCUMENTO PRIVO DI VALORE FISCALE",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "All VAT-registered businesses issue B2B and B2C invoices as FatturaPA e-invoices through the Sistema di Interscambio (SdI) since 1 January 2019. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -4517,8 +4510,7 @@
           "text": {
             "lv": "NAV NODOKĻU DOKUMENTS",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Amendments to the Accounting Law require structured B2B e-invoices with their data submitted to the State Revenue Service from 1 January 2028; until then self-issued invoices remain valid, so the flag is set ahead of that date. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5163,8 +5155,7 @@
           "text": {
             "pl": "TO NIE JEST DOKUMENT PODATKOWY",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Structured B2B invoices through KSeF are mandatory from 1 February 2026 (largest businesses) and 1 April 2026 (most others), and for all remaining businesses from 1 January 2027. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5388,8 +5379,7 @@
           "text": {
             "pt": "ESTE DOCUMENTO NÃO SERVE DE FATURA",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Invoices issued by software must come from a program certified by the tax authority (AT), which signs each document and adds the ATCUD and QR code; the turnover threshold below which paper invoice books may be used was not verified for this file. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -5589,8 +5579,7 @@
           "text": {
             "ro": "DOCUMENT FĂRĂ VALOARE FISCALĂ",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "B2B invoices go through RO e-Factura since 1 January 2024 (Law 296/2023), and B2C invoices since January 2025. Rules for cash registers and retail receipts were not researched for this preset.",
         "sources": [
@@ -6021,8 +6010,7 @@
           "text": {
             "sl": "TO NI DAVČNI DOKUMENT",
             "en": "NOT A TAX DOCUMENT"
-          },
-          "canTurnOff": false
+          }
         },
         "note": "Invoices paid in cash must be issued through an electronic device that has each invoice verified by FURS in real time (or from a bound invoice book). Structured B2B e-invoices are mandatory from 1 January 2028.",
         "sources": [
@@ -6321,8 +6309,7 @@
         "notice": {
           "text": {
             "en": "This document has not been registered with or checked by any tax authority."
-          },
-          "canTurnOff": true
+          }
         },
         "note": "No preset covers this country. Check locally whether self-issued documents are valid for tax purposes.",
         "sources": [

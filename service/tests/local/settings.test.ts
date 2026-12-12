@@ -38,8 +38,9 @@ describe("business file settings", () => {
       version: 4,
     });
     const db = await inspect(path);
-    expect(db.all("SELECT base_register_amount FROM settings")).toEqual([
-      { base_register_amount: 150.56 },
+    // Kept in data like every other section.
+    expect(db.all("SELECT json_extract(data, '$.general') AS general FROM settings")).toEqual([
+      { general: JSON.stringify({ baseRegisterAmount: 150.56, currency: "GBP" }) },
     ]);
     // No stored label: History names the kind in the window's language.
     expect(db.all("SELECT action, entity_type, entity_label, change_source FROM activity_log ORDER BY rowid")).toEqual([
@@ -185,7 +186,7 @@ describe("undoing a settings change from History", () => {
       payment: { beneficiary: "Example Workshop Ltd" },
     });
     const db = await inspect(path);
-    expect(db.all("SELECT base_register_amount FROM settings")).toEqual([{ base_register_amount: 100 }]);
+    expect(db.all("SELECT json_extract(data, '$.general.baseRegisterAmount') AS amount FROM settings")).toEqual([{ amount: 100 }]);
     expect(db.all("SELECT change_source FROM activity_log WHERE action = 'reverse' ORDER BY rowid")).toEqual([
       { change_source: "mcp:Test agent" },
       { change_source: "desktop" },

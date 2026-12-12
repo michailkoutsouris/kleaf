@@ -503,8 +503,8 @@ describe("prices and costs", () => {
     const db = await inspect(path);
     expect(db.all("SELECT default_price, vat_rate FROM products_services")).toEqual([{ default_price: 10.01, vat_rate: 13 }]);
     expect(db.all("SELECT cost_price FROM product_service_suppliers")).toEqual([{ cost_price: 1.01 }]);
-    expect(db.all("SELECT unit_cost, quantity_required, wastage_percent FROM product_inventory_components")).toEqual([
-      { unit_cost: 2.68, quantity_required: 1.235, wastage_percent: 1.2346 },
+    expect(db.all("SELECT unit_cost, quantity_required, waste_percent FROM product_inventory_components")).toEqual([
+      { unit_cost: 2.68, quantity_required: 1.235, waste_percent: 1.2346 },
     ]);
   });
 });

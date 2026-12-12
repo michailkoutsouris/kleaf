@@ -89,7 +89,7 @@ function assertComponentsEditable(p: Product) {
 function mapComponent(c: Component, inv: InvItem) {
   const quantityRequired = c.quantityRequired ?? 0;
   const unitCost = c.unitCost ?? inv.costPrice ?? 0;
-  const wastePercent = c.wastagePercent ?? 0;
+  const wastePercent = c.wastePercent ?? 0;
   return {
     id: c.publicId,
     inventoryItemId: inv.publicId,
@@ -136,7 +136,7 @@ const upsertProductComponent = defineHandler("productComponents.upsertProductCom
       const inv = await findLive(tx, inventoryItems, args.inventoryItemId);
       if (!inv) throw recordNotFound("inventory_item");
       const target = await findLink(tx, COMPONENT, product, args.id, (row) => row.inventoryItemId === inv.publicId);
-      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? (inv.costPrice ?? 0), wastagePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
+      const payload = { inventoryItemId: inv.publicId, quantityRequired: args.quantityRequired ?? 0, unitCost: args.unitCost ?? (inv.costPrice ?? 0), wastePercent: args.wastePercent ?? 0, notes: toOptionalString(args.notes) };
       const saved = await saveLink({ db: tx, session, args }, COMPONENT, product, target, expectedVersion, { ...payload, productServiceId: product.publicId });
       const result = mapComponent(saved, inv);
       return { result};

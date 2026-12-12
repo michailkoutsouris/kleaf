@@ -34,7 +34,6 @@ function personnelArgs(id: string | undefined, person: Partial<Personnel>) {
     employmentStatus: person.employmentStatus ?? DEFAULT_PERSONNEL_STATUS,
     startDate: person.startDate || undefined,
     endDate: person.endDate || undefined,
-    weeklyHours: person.weeklyHours ?? undefined,
     workingHours: person.workingHours,
     bookableServiceIds: person.bookableServiceIds ?? [],
     bookableServiceOverrides: person.bookableServiceOverrides ?? {},

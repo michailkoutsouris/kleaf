@@ -8,6 +8,7 @@ import {
   mutationBase,
   notesText,
   optionalIdArg,
+  percent,
   quantity,
   supplierLinkFields,
   z,
@@ -24,7 +25,7 @@ const upsertProductComponent = z
     inventoryItemId: idArg,
     quantityRequired: quantity.optional().nullable(),
     unitCost: money.optional().nullable(),
-    wastePercent: quantity.optional().nullable(),
+    wastePercent: percent.optional().nullable(),
     notes: mediumText.optional().nullable(),
   });
 

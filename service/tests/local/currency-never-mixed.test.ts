@@ -17,7 +17,7 @@ describe("the business currency", () => {
     await changeSettings(service, "settings.updateProcurementSettings", { poApprovalThreshold: 500 });
 
     expect(await currencyOf(service)).toBe("NOK");
-    expect((await inspect(path)).all("SELECT currency FROM settings")).toEqual([{ currency: "NOK" }]);
+    expect((await inspect(path)).all("SELECT json_extract(data, '$.general.currency') AS currency FROM settings")).toEqual([{ currency: "NOK" }]);
   });
 
   it("is one ISO 4217 code, changed through dispatch and kept across lock and unlock", async () => {

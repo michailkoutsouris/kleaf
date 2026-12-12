@@ -101,7 +101,7 @@ const VehicleDialog = ({
   const [firstRegistrationDate, setFirstRegistrationDate] = useState("");
   const [nextServiceDueDate, setNextServiceDueDate] = useState("");
   const [nextServiceDueMileage, setNextServiceDueMileage] = useState("");
-  const [motDueDate, setMotDueDate] = useState("");
+  const [inspectionDueDate, setInspectionDueDate] = useState("");
   const [insuranceExpiryDate, setInsuranceExpiryDate] = useState("");
   const [notes, setNotes] = useState("");
   const [locationId, setLocationId] = useState("");
@@ -180,7 +180,7 @@ const VehicleDialog = ({
       setFirstRegistrationDate(vehicle.firstRegistrationDate ?? "");
       setNextServiceDueDate(vehicle.nextServiceDueDate ?? "");
       setNextServiceDueMileage(toStringOrEmpty(vehicle.nextServiceDueMileage));
-      setMotDueDate(vehicle.motDueDate ?? "");
+      setInspectionDueDate(vehicle.inspectionDueDate ?? "");
       setInsuranceExpiryDate(vehicle.insuranceExpiryDate ?? "");
       setNotes(vehicle.notes ?? "");
       setLocationId(vehicle.locationId ?? "");
@@ -204,7 +204,7 @@ const VehicleDialog = ({
       setFirstRegistrationDate("");
       setNextServiceDueDate("");
       setNextServiceDueMileage("");
-      setMotDueDate("");
+      setInspectionDueDate("");
       setInsuranceExpiryDate("");
       setNotes("");
       setLocationId("");
@@ -232,7 +232,7 @@ const VehicleDialog = ({
       firstRegistrationDate: firstRegistrationDate || undefined,
       nextServiceDueDate: nextServiceDueDate || undefined,
       nextServiceDueMileage: numberOrUndefined(nextServiceDueMileage),
-      motDueDate: motDueDate || undefined,
+      inspectionDueDate: inspectionDueDate || undefined,
       insuranceExpiryDate: insuranceExpiryDate || undefined,
       notes: notes.trim() || undefined,
     });
@@ -510,9 +510,9 @@ const VehicleDialog = ({
               />
             </Field>
             <DatePickerField
-              label={t("MOT / KTEO Due")}
-              value={motDueDate}
-              onChange={setMotDueDate}
+              label={t("Inspection due")}
+              value={inspectionDueDate}
+              onChange={setInspectionDueDate}
               placeholder={t("Pick a date")}
             />
             <DatePickerField

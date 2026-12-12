@@ -655,8 +655,6 @@ async function mapStockCount(db: Db, count: Count) {
   return {
     id: count.publicId,
     countNumber: count.countNumber ?? undefined,
-    countType: count.countType ?? undefined,
-    status: count.status ?? undefined,
     locationId: count.locationId ?? undefined,
     completedAt: count.completedAt ? iso(count.completedAt) : undefined,
     notes: count.notes ?? undefined,
@@ -767,8 +765,6 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       await tx.insert(inventoryStockCounts).values({
         publicId: countPublicId,
         countNumber: toOptionalString(args.countNumber) ?? countPublicId,
-        countType: toOptionalString(args.countType) ?? "single_item",
-        status: toOptionalString(args.status) ?? "reconciled",
         locationId,
         completedAt: now,
         notes: toOptionalString(args.notes),

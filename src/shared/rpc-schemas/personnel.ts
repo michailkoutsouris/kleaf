@@ -1,4 +1,4 @@
-import { amount, calendarDate, clockTime, deleteArgs, emailArg, idArg, inOrder, money, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, quantity, z } from "./common";
+import { amount, calendarDate, clockTime, deleteArgs, emailArg, idArg, inOrder, money, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -23,7 +23,6 @@ const upsertPersonnel = z
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
     startDate: calendarDate.optional().nullable(),
     endDate: calendarDate.optional().nullable(),
-    weeklyHours: quantity.optional().nullable(),
     workingHours: z
       .record(
         z.string(),

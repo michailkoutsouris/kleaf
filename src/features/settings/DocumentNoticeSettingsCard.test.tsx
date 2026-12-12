@@ -20,7 +20,7 @@ const NEUTRAL = { en: "This document has not been registered with or checked by 
 
 describe("Notice on documents", () => {
   it("under Other, shows the neutral notice with a switch that turns it off", async () => {
-    const validity = { requiresCertifiedChannel: null, notice: { text: NEUTRAL, canTurnOff: true, on: true } };
+    const validity = { requiresCertifiedChannel: null, notice: { text: NEUTRAL, on: true } };
     settings = { documentValidity: validity, version: 1 };
     renderCard();
 
@@ -40,7 +40,7 @@ describe("Notice on documents", () => {
       version: 1,
       documentValidity: {
         requiresCertifiedChannel: true,
-        notice: { text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" }, canTurnOff: false, on: true },
+        notice: { text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" }, on: true },
       },
     };
     renderCard();

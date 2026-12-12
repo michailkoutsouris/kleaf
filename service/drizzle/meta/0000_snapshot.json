@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "38c6faa2-94ba-4b87-8bf7-3837a17a5afb",
+  "id": "5409fb03-88a9-4cda-83c5-a4c6651b4f3b",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -2757,22 +2757,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "count_type": {
-          "name": "count_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "location_id": {
           "name": "location_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2800,13 +2786,6 @@
             "public_id"
           ],
           "isUnique": true
-        },
-        "inv_count_status": {
-          "name": "inv_count_status",
-          "columns": [
-            "status"
-          ],
-          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -3881,13 +3860,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "quote_id": {
-          "name": "quote_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "next_follow_up_at": {
           "name": "next_follow_up_at",
           "type": "text",
@@ -4404,13 +4376,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "weekly_hours": {
-          "name": "weekly_hours",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "working_hours": {
           "name": "working_hours",
           "type": "text",
@@ -4854,8 +4819,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "wastage_percent": {
-          "name": "wastage_percent",
+        "waste_percent": {
+          "name": "waste_percent",
           "type": "real",
           "primaryKey": false,
           "notNull": false,
@@ -7775,20 +7740,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "base_register_amount": {
-          "name": "base_register_amount",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "data": {
           "name": "data",
           "type": "text",
@@ -8447,8 +8398,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "mot_due_date": {
-          "name": "mot_due_date",
+        "inspection_due_date": {
+          "name": "inspection_due_date",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

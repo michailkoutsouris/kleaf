@@ -85,7 +85,6 @@ describe("staff members", () => {
         "PSV-AAAABBBB": { durationMinutes: 45, price: 32.5 },
         "PSV-CCCCDDDD": { durationMinutes: null, price: null },
       },
-      weeklyHours: 37.5,
       hourlyRate: 12.75,
       calendarColor: "#7c3aed",
     };

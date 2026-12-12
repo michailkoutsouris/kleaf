@@ -406,16 +406,13 @@ CREATE TABLE `inventory_stock_counts` (
 	`deleted_at` integer,
 	`public_id` text NOT NULL,
 	`count_number` text,
-	`count_type` text,
 	`location_id` text,
-	`status` text,
 	`completed_at` integer,
 	`notes` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `inv_count_public` ON `inventory_stock_counts` (`public_id`);--> statement-breakpoint
-CREATE INDEX `inv_count_status` ON `inventory_stock_counts` (`status`);--> statement-breakpoint
 CREATE TABLE `inventory_stock_movements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
@@ -572,7 +569,6 @@ CREATE TABLE `leads` (
 	`stage` text NOT NULL,
 	`value_estimate` real,
 	`customer_id` text,
-	`quote_id` text,
 	`next_follow_up_at` text,
 	`won_at` integer,
 	`lost_at` integer,
@@ -651,7 +647,6 @@ CREATE TABLE `personnel` (
 	`employment_status` text NOT NULL,
 	`start_date` text,
 	`end_date` text,
-	`weekly_hours` real,
 	`working_hours` text,
 	`bookable_service_ids` text,
 	`bookable_service_overrides` text,
@@ -716,7 +711,7 @@ CREATE TABLE `product_inventory_components` (
 	`inventory_item_id` text NOT NULL,
 	`quantity_required` real NOT NULL,
 	`unit_cost` real,
-	`wastage_percent` real,
+	`waste_percent` real,
 	`notes` text
 );
 --> statement-breakpoint
@@ -1147,8 +1142,6 @@ CREATE TABLE `settings` (
 	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
-	`base_register_amount` real,
-	`currency` text,
 	`data` text
 );
 --> statement-breakpoint
@@ -1248,7 +1241,7 @@ CREATE TABLE `vehicles` (
 	`first_registration_date` text,
 	`next_service_due_date` text,
 	`next_service_due_mileage` real,
-	`mot_due_date` text,
+	`inspection_due_date` text,
 	`insurance_expiry_date` text,
 	`notes` text,
 	FOREIGN KEY (`location_id`) REFERENCES `locations`(`public_id`) ON UPDATE no action ON DELETE no action

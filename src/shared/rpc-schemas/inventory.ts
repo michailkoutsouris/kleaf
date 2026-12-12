@@ -1,6 +1,6 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, keyText, referenceText } from "./common";
+import { supplierLinkFields, amount, calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z, referenceText } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../field-limits";
@@ -100,8 +100,6 @@ const reconcileStockCount = z
     // The service allocates the count's id when none is given.
     id: optionalIdArg,
     countNumber: shortText.optional().nullable(),
-    countType: keyText.optional().nullable(),
-    status: keyText.optional().nullable(),
     notes: notesText.optional().nullable(),
     // Optional so an idempotent replay (existing count) validates without items.
     items: z.array(stockCountItem).max(1000).optional().nullable(),

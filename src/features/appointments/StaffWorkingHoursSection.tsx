@@ -13,7 +13,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   normalizeStaffWorkingHours,
-  weeklyWorkingMinutes,
   type StaffWorkingHours,
 } from "./appointment-scheduling";
 import { weekdayName, weekdaysInOrder } from "@/lib/formats";
@@ -71,7 +70,6 @@ export function StaffWorkingHoursSection({
     try {
       await updatePersonnel(editing, {
         workingHours: hours,
-        weeklyHours: weeklyWorkingMinutes(hours) / 60,
         calendarColor: color,
       });
       toast({

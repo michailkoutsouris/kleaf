@@ -35,11 +35,11 @@ describe("argument bounds", () => {
 
   it("refuse a date or a date-time that is not one, as an agent with no form could send", async () => {
     const { service } = await freshBusinessFile();
-    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", motDueDate: "banana" })).rejects.toMatchObject({
+    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", inspectionDueDate: "banana" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
-      message: expect.stringContaining("motDueDate"),
+      message: expect.stringContaining("inspectionDueDate"),
     });
-    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", motDueDate: "2026-02-30" })).rejects.toMatchObject({
+    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", inspectionDueDate: "2026-02-30" })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
     await expect(call(service, "calendar.listCalendarPageData", { from: "next week" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });

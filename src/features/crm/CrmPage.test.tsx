@@ -26,7 +26,6 @@ const lead: LeadRecord = {
   stage: "new",
   valueEstimate: 2500,
   customerId: null,
-  quoteId: null,
   nextFollowUpAt: "2026-07-20",
   wonAt: null,
   lostAt: null,

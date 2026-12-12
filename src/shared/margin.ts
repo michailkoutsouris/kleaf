@@ -13,6 +13,9 @@ export function profitMargin(price: number, cost: number): number | null {
 /** A margin under LOW_MARGIN_PERCENT that is still a profit. */
 export const isLowMargin = (margin: number | null): boolean => margin !== null && margin >= 0 && margin < LOW_MARGIN_PERCENT;
 
-/** A product component's cost: its quantity at its unit cost, plus its waste. */
+/** A component quantity with its waste added: what making one actually uses. */
+export const withWaste = (quantity: number, wastePercent?: number | null) => quantity * (1 + (wastePercent || 0) / 100);
+
+/** A product component's cost: its quantity, waste included, at its unit cost. */
 export const componentCost = ({ quantityRequired, unitCost, wastePercent }: { quantityRequired: number; unitCost: number; wastePercent?: number | null }) =>
-  quantityRequired * unitCost * (1 + (wastePercent || 0) / 100);
+  withWaste(quantityRequired, wastePercent) * unitCost;

@@ -101,7 +101,7 @@ const saveSchedule = (service: LocalService, args: Record<string, unknown>) =>
 
 describe("an edit that leaves the type out", () => {
   // Regression: the schedule's drag and its dialog always sent "service",
-  // turning a workshop diagnosis or MOT into a service visit.
+  // turning a workshop diagnosis or inspection into a service visit.
   it("keeps the workshop type the appointment had", async () => {
     const { service, staffId, serviceId, locationId } = await scheduleFile();
     const saved = await mutate(service, "serviceAppointments.upsertServiceAppointment", {

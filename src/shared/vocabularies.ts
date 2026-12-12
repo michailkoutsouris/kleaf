@@ -90,7 +90,7 @@ export const APPOINTMENT_MACHINE: StatusMachine<AppointmentStatus> = {
 export const APPOINTMENT_TYPES = defineEnum({
   service: { label: "Service" },
   diagnosis: { label: "Diagnosis" },
-  mot: { label: "MOT / KTEO" },
+  inspection: { label: "Inspection" },
   tire_swap: { label: "Tire Swap" },
   bodywork: { label: "Bodywork" },
   other: { label: "Other" },

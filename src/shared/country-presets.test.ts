@@ -23,7 +23,6 @@ describe("country presets", () => {
     expect(documentValidity.requiresCertifiedChannel).toBe(true);
     expect(documentValidity.notice).toEqual({
       text: { el: "ΔΕΝ ΑΠΟΤΕΛΕΙ ΦΟΡΟΛΟΓΙΚΟ ΣΤΟΙΧΕΙΟ", en: "NOT A TAX DOCUMENT" },
-      canTurnOff: false,
     });
   });
 
@@ -35,8 +34,9 @@ describe("country presets", () => {
   it("give Other no tax codes and a neutral notice that can be turned off", () => {
     const other = presets.OTHER;
     expect(other.taxCodes).toEqual([]);
+    // No known rule (null): its notice is the neutral one the owner may turn off.
     expect(other.documentValidity.requiresCertifiedChannel).toBeNull();
-    expect(other.documentValidity.notice?.canTurnOff).toBe(true);
+    expect(other.documentValidity.notice).not.toBeNull();
   });
 });
 

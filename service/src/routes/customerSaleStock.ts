@@ -6,6 +6,7 @@
 // line chose (`serials` / `lots`), else the oldest serials and the
 // earliest-expiring lots; the impact and the movement keep which.
 import { roundQuantity } from "../../../src/shared/rounding";
+import { withWaste } from "../../../src/shared/margin";
 import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
@@ -117,7 +118,7 @@ async function resolveProductImpacts(
     return components
       .map((c) => ({
         inventoryItemId: c.inventoryItemId,
-        quantityConsumed: qty(quantity * (c.quantityRequired ?? 0) * (1 + (c.wastagePercent ?? 0) / 100)),
+        quantityConsumed: qty(quantity * withWaste(c.quantityRequired ?? 0, c.wastePercent)),
         impactSource: "made_in_house_component" as const,
         sourceProductServiceId: product.publicId,
         notes: toOptionalString(c.notes) ?? `${trail.join(" -> ")} (${product.customName})`,

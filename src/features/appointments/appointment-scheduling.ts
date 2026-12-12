@@ -3,7 +3,6 @@ import {
   TIME_RE,
   normalizeSlotMinutes,
   roundedServiceDuration,
-  toMin,
   type ScheduleSettings as SharedScheduleSettings,
 } from "@/shared/schedule";
 
@@ -38,12 +37,6 @@ const DEFAULT_STAFF_WORKING_HOURS: StaffWorkingHours = Object.fromEntries(
   Object.entries(DEFAULT_OPENING_HOURS).map(([day, hours]) => [day, { enabled: hours.open, start: hours.from, end: hours.to }]),
 );
 
-
-/** Minutes since midnight of an HH:MM time; 0 for a time that isn't one. */
-function timeToMinutes(value: string): number {
-  return TIME_RE.test(value) ? toMin(value) : 0;
-}
-
 export function normalizeStaffWorkingHours(
   value?: Partial<StaffWorkingHours> | null,
 ): StaffWorkingHours {
@@ -76,24 +69,6 @@ export function normalizeStaffWorkingHours(
     }),
   );
   return weekly;
-}
-
-export function weeklyWorkingMinutes(hours: StaffWorkingHours): number {
-  return Object.entries(normalizeStaffWorkingHours(hours)).reduce(
-    (total, [, day]) => {
-      if (!day.enabled) return total;
-      const work = Math.max(0, timeToMinutes(day.end) - timeToMinutes(day.start));
-      const breakMinutes =
-        day.breakStart && day.breakEnd
-          ? Math.max(
-              0,
-              timeToMinutes(day.breakEnd) - timeToMinutes(day.breakStart),
-            )
-          : 0;
-      return total + Math.max(0, work - breakMinutes);
-    },
-    0,
-  );
 }
 
 export function roundedDurationMinutes(

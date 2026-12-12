@@ -61,7 +61,7 @@ describe("creating a business file with a business country", () => {
     expect(settings).toMatchObject({ country: "GR", currency: "EUR", pricesIncludeTax: true, defaultTaxGroup: "vat-24" });
     expect(settings.taxCodes[0]).toMatchObject({ id: "vat-24", rate: 24, kind: "standard" });
     expect(settings.taxId).toMatchObject({ label: { el: "ΑΦΜ" }, prefix: "EL", format: "^\\d{9}$" });
-    expect(settings.documentValidity).toMatchObject({ requiresCertifiedChannel: true, notice: { canTurnOff: false, on: true } });
+    expect(settings.documentValidity).toMatchObject({ requiresCertifiedChannel: true, notice: { on: true } });
     expect(settings.documentTitles.el.invoice).toBe("Σημείωμα χρέωσης");
     // The per-stay tourist tax is the climate resilience fee, in Greek and English.
     expect(settings.touristTax).toEqual({
@@ -80,7 +80,7 @@ describe("creating a business file with a business country", () => {
       taxId: null,
       documentValidity: {
         requiresCertifiedChannel: null,
-        notice: { text: { en: "This document has not been registered with or checked by any tax authority." }, canTurnOff: true, on: true },
+        notice: { text: { en: "This document has not been registered with or checked by any tax authority." }, on: true },
       },
     });
   });

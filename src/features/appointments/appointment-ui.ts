@@ -9,7 +9,7 @@ import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES } from "@/shared/sched
 export const APPOINTMENT_STATUS = defineVocabulary(APPOINTMENT_STATUSES.entries);
 
 /** What kind of workshop visit an appointment is. */
-export const APPOINTMENT_TYPE = defineVocabulary(APPOINTMENT_TYPES.entries, { service: WrenchIcon, diagnosis: MagnifyingGlassIcon, mot: ShieldCheckIcon, tire_swap: CircleIcon, bodywork: CarIcon, other: DotsThreeIcon });
+export const APPOINTMENT_TYPE = defineVocabulary(APPOINTMENT_TYPES.entries, { service: WrenchIcon, diagnosis: MagnifyingGlassIcon, inspection: ShieldCheckIcon, tire_swap: CircleIcon, bodywork: CarIcon, other: DotsThreeIcon });
 
 /**
  * A workshop visit is about a vehicle: it has one, or a workshop type other

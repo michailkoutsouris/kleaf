@@ -49,13 +49,20 @@ export const readSeries = (row: Row) =>
   readDocumentSeries((row.data as { documentSeries?: unknown } | null)?.documentSeries);
 
 /**
- * Settings sections: each is a key of `data`, or "general" for the base
- * register amount and the currency (columns). Sections are independent, so
- * the row keeps the version each one was last written at under
+ * Settings sections: each is a key of `data` ("general" holds the base
+ * register amount and the currency). Sections are independent, so the row
+ * keeps the version each one was last written at under
  * `data.sectionVersions`; a section never written counts as 0.
  */
-const GENERAL_SECTION = "general";
+export type SettingsSection = "general" | "payment" | "procurement" | "timeZone" | "schedule" | "documentSeries" | (typeof COUNTRY_SETTINGS)[number];
 const SECTION_VERSIONS = "sectionVersions";
+
+/** The general section: the cash a register closure starts from, and the business currency (chosen at setup). */
+type GeneralSettings = { baseRegisterAmount: number; currency: string };
+export const readGeneralSettings = (row: Row): GeneralSettings => {
+  const general = (dataOf(row).general ?? {}) as Partial<GeneralSettings>;
+  return { baseRegisterAmount: general.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT, currency: normalizeCurrencyCode(general.currency) as string };
+};
 
 type SettingsData = Record<string, unknown>;
 const dataOf = (row: Row): SettingsData =>
@@ -72,16 +79,11 @@ export const stampSections = (data: unknown, sections: readonly string[], versio
   return { ...current, [SECTION_VERSIONS]: { ...stamps, ...Object.fromEntries(sections.map((section) => [section, version])) } };
 };
 
-/** A settings row as History keeps it: snake_case columns, `data` as stored. */
-type SettingsSnapshot = Row & { base_register_amount?: unknown; currency?: unknown };
-
-/** The sections a History entry changed, between its two snapshots. */
-export function changedSections(before: SettingsSnapshot, after: SettingsSnapshot | null): string[] {
+/** The sections a History entry changed, between its two snapshots of the row. */
+export function changedSections(before: Row, after: Row | null): string[] {
   const [b, a] = [dataOf(before), dataOf(after ?? {})];
   const keys = [...new Set([...Object.keys(b), ...Object.keys(a)])].filter((key) => key !== SECTION_VERSIONS);
-  const general =
-    Number(before.base_register_amount) !== Number(after?.base_register_amount) || (before.currency ?? null) !== (after?.currency ?? null);
-  return [...(general ? [GENERAL_SECTION] : []), ...keys.filter((key) => JSON.stringify(b[key]) !== JSON.stringify(a[key]))];
+  return keys.filter((key) => JSON.stringify(b[key]) !== JSON.stringify(a[key]));
 }
 
 /**
@@ -89,26 +91,20 @@ export function changedSections(before: SettingsSnapshot, after: SettingsSnapsho
  * sections the change touched go back to `before`, stamped at `version`, so
  * later changes to other sections stay.
  */
-export function restoredSections(current: SettingsSnapshot, before: SettingsSnapshot, sections: readonly string[], version: number) {
+export function restoredSections(current: Row, before: Row, sections: readonly string[], version: number) {
   const [now, old] = [dataOf(current), dataOf(before)];
   const data: SettingsData = { ...now };
   for (const key of sections) {
-    if (key === GENERAL_SECTION) continue;
     if (Object.hasOwn(old, key)) data[key] = old[key];
     else delete data[key];
   }
-  return {
-    data: stampSections(data, sections, version),
-    ...(sections.includes(GENERAL_SECTION) ? { base_register_amount: before.base_register_amount, currency: before.currency } : {}),
-  };
+  return { data: stampSections(data, sections, version) };
 }
 
 /** The settings as `settings.getSettings` returns them: the defaults for anything not saved. */
 export function settingsView(row: Settings) {
   return {
-    baseRegisterAmount: row.baseRegisterAmount ?? DEFAULT_BASE_REGISTER_AMOUNT,
-    // Chosen at setup; a change can only replace it.
-    currency: normalizeCurrencyCode(row.currency) as string,
+    ...readGeneralSettings(row),
     payment: readPaymentSettings(row),
     procurement: readProcurementSettings(row),
     schedule: readScheduleSettings(row),
@@ -204,9 +200,7 @@ export function countrySettings({ country, currency }: CountrySetup) {
 export async function createSettings(db: Db, seeded: ReturnType<typeof countrySettings>) {
   const now = Date.now();
   await db.insert(settings).values({
-    baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
-    currency: seeded.currency,
-    data: { timeZone: computerTimeZone(), ...seeded.data },
+    data: { timeZone: computerTimeZone(), general: { baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT, currency: seeded.currency }, ...seeded.data },
     ...createStamp(now),
   });
 }

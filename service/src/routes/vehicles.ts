@@ -46,7 +46,7 @@ function buildPayload(args: RpcParsedArgs<"vehicles.upsertVehicle">, customerId:
     firstRegistrationDate: toOptionalString(args.firstRegistrationDate),
     nextServiceDueDate: toOptionalString(args.nextServiceDueDate),
     nextServiceDueMileage: args.nextServiceDueMileage ?? null,
-    motDueDate: toOptionalString(args.motDueDate),
+    inspectionDueDate: toOptionalString(args.inspectionDueDate),
     insuranceExpiryDate: toOptionalString(args.insuranceExpiryDate),
     notes: toOptionalString(args.notes),
   };

@@ -37,7 +37,6 @@ function leadResponse(row: Lead) {
     stage: row.stage as LeadStage,
     valueEstimate: row.valueEstimate,
     customerId: row.customerId,
-    quoteId: row.quoteId,
     nextFollowUpAt: row.nextFollowUpAt,
     wonAt: row.wonAt,
     lostAt: row.lostAt,

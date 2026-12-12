@@ -5,12 +5,14 @@
 
 import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings } from "../../../src/shared/schedule";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { roundMoney } from "../../../src/shared/rounding";
 import { publicIdWith } from "../../../src/shared/public-ids";
 import { logEntityActivity } from "../local/activity";
 import { COUNTRY_SETTINGS } from "../../../src/shared/country-presets";
 import {
   findSettingsRow,
   readCountrySettings,
+  readGeneralSettings,
   sectionVersion,
   stampSections,
   readPaymentSettings,
@@ -18,6 +20,7 @@ import {
   readSeries,
   readTimeZone,
   settingsView,
+  type SettingsSection,
   type PaymentSettings,
 } from "../local/business-settings";
 import { runMutation, type LocalMutationExecutionContext } from "../local/mutations";
@@ -35,15 +38,14 @@ const getSettings = defineHandler("settings.getSettings", async ({ db }) => sett
  * are independent: a caller that read an older version (expectedVersion) is
  * refused as a conflict only when one of its own `sections` was written since
  * (the row's section versions), so two windows saving different sections both
- * apply. A section is the data key the write sets ("general" for the base
- * register amount and the currency). `change` gives the columns to set from
- * the current row; `result` shapes the reply.
+ * apply. A section is the data key the write sets. `change` gives the data
+ * to store from the current row; `result` shapes the reply.
  */
 const writeSettings =
   (
     { session, args }: LocalRpcCtx,
-    sections: readonly string[],
-    change: (existing: Settings) => Partial<Pick<Settings, "baseRegisterAmount" | "currency" | "data">>,
+    sections: readonly SettingsSection[],
+    change: (existing: Settings) => Pick<Settings, "data">,
     result: (after: Settings) => Record<string, unknown>,
   ) =>
   async ({ tx, expectedVersion }: LocalMutationExecutionContext) => {
@@ -57,8 +59,7 @@ const writeSettings =
     }
     const set = change(existing);
     await updateSingleton(tx, settings, existing, existing.version, {
-      ...set,
-      data: stampSections(set.data ?? existing.data, sections, existing.version + 1),
+      data: stampSections(set.data, sections, existing.version + 1),
     });
     const after = await findSettingsRow(tx);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "settings", before: existing, after });
@@ -67,7 +68,7 @@ const writeSettings =
     };
   };
 
-const withData = (existing: Settings, key: string, value: unknown) => ({
+const withData = (existing: Settings, key: SettingsSection, value: unknown) => ({
   data: { ...((existing.data as Record<string, unknown>) ?? {}), [key]: value },
 });
 
@@ -82,8 +83,8 @@ const updateSettings = defineHandler("settings.updateSettings", async (ctx) => {
     writeSettings(
       ctx,
       ["general"],
-      () => ({ baseRegisterAmount, ...(currency ? { currency } : {}) }),
-      (row) => ({ baseRegisterAmount: Number(row.baseRegisterAmount), currency: normalizeCurrencyCode(row.currency) }),
+      (existing) => withData(existing, "general", { baseRegisterAmount: roundMoney(baseRegisterAmount), currency: currency ?? readGeneralSettings(existing).currency }),
+      readGeneralSettings,
     ),
   );
 });
@@ -191,15 +192,14 @@ const updateScheduleSettings = defineHandler("settings.updateScheduleSettings", 
  * replaces it whole). The business country itself stays as chosen at setup.
  */
 const updateCountrySettings = defineHandler("settings.updateCountrySettings", async (ctx) => {
-  const change = Object.fromEntries(
-    COUNTRY_SETTINGS.filter((key) => key !== "country")
-      .filter((key) => ctx.args[key] !== undefined)
-      .map((key) => [key, ctx.args[key]]),
+  const sections = COUNTRY_SETTINGS.filter(
+    (key): key is Exclude<typeof key, "country"> => key !== "country" && ctx.args[key as Exclude<typeof key, "country">] !== undefined,
   );
+  const change = Object.fromEntries(sections.map((key) => [key, ctx.args[key]]));
   return runMutation(ctx,
     writeSettings(
       ctx,
-      Object.keys(change),
+      sections,
       (existing) => {
         const data = { ...((existing.data as Record<string, unknown>) ?? {}), ...change };
         requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);

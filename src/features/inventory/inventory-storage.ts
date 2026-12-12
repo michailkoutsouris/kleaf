@@ -101,8 +101,6 @@ export const reconcileInventoryStockCount = async (
     throw new Error("Counted quantity must be zero or greater");
   }
   const result = await rpcMutation(api.inventory.reconcileStockCount, {
-    countType: "single_item",
-    status: "reconciled",
     notes: options.notes,
     items: [{ itemId: item.id, expectedVersion: item.version, countedQuantity, notes: options.notes }],
   });

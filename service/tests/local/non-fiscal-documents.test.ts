@@ -110,7 +110,7 @@ describe("the business file's document-validity setting alone", () => {
 
   it("prints no notice where self-issued documents are valid, even with notice wording left in the setting", async () => {
     const { service, business, sale } = await documentsFile({ setup: { country: "DE" } });
-    const notice = { text: NEUTRAL_NOTICE.text, canTurnOff: true, on: true };
+    const notice = { text: NEUTRAL_NOTICE.text, on: true };
     await changeSettings(service, "settings.updateCountrySettings", { documentValidity: { requiresCertifiedChannel: false, notice } });
 
     expect((await mutate(service, "invoices.createCustomerSaleInvoice", { id: (await sale(business)).id })).notice).toBeNull();

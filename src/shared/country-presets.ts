@@ -80,7 +80,7 @@ const presetSchema = z.object({
   taxId: taxIdRule.extend({ sources }).nullable(),
   documentValidity: z.object({
     requiresCertifiedChannel: z.boolean().nullable(),
-    notice: z.object({ text, canTurnOff: z.boolean() }).nullable(),
+    notice: z.object({ text }).nullable(),
     note: z.string(),
     sources,
   }),
@@ -109,7 +109,7 @@ export const countrySettingsSchema = z.object({
   documentValidity: z
     .object({
       requiresCertifiedChannel: z.boolean().nullable(),
-      notice: z.object({ text, canTurnOff: z.boolean(), on: z.boolean() }).nullable(),
+      notice: z.object({ text, on: z.boolean() }).nullable(),
     })
     // Documents carry the notice unless self-issued ones are valid, so it needs wording.
     .refine((v) => v.requiresCertifiedChannel === false || v.notice !== null, { message: "needs notice wording", path: ["notice"] }),
@@ -174,13 +174,8 @@ function crossCheck(preset: CountryPreset): string[] {
   const { requiresCertifiedChannel, notice } = preset.documentValidity;
   if (requiresCertifiedChannel === false && notice) problems.push("self-issued documents are valid, so no notice");
   if (requiresCertifiedChannel !== false && !notice) problems.push("needs notice wording");
-  if (notice) {
-    // A non-fiscal notice is bilingual (local + English) and stays on; the neutral one can be turned off.
-    covers("notice", notice.text);
-    if (notice.canTurnOff !== (requiresCertifiedChannel === null)) {
-      problems.push("only the neutral notice (no known rule) can be turned off");
-    }
-  }
+  // A non-fiscal notice is bilingual (local + English) and stays on; the neutral one (no known rule) can be turned off.
+  if (notice) covers("notice", notice.text);
 
   for (const language of languages) {
     if (!preset.documentTitles[language]) problems.push(`document titles missing for ${language}`);

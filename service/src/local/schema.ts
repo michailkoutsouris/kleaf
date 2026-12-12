@@ -294,7 +294,7 @@ export const vehicles = sqliteTable(
     firstRegistrationDate: text(),
     nextServiceDueDate: text(),
     nextServiceDueMileage: real(),
-    motDueDate: text(),
+    inspectionDueDate: text(),
     insuranceExpiryDate: text(),
     notes: text(),
   },
@@ -682,7 +682,7 @@ export const productInventoryComponents = sqliteTable(
     inventoryItemId: text().notNull(),
     quantityRequired: quantity().notNull(),
     unitCost: money(),
-    wastagePercent: rate(),
+    wastePercent: rate(),
     notes: text(),
   },
   (t) => [
@@ -1287,15 +1287,12 @@ export const inventoryStockCounts = sqliteTable(
     ...rowState(),
     publicId: text().notNull(),
     countNumber: text(),
-    countType: text(),
     locationId: text(), // LOC- publicId; mandatory on create
-    status: text(),
     completedAt: integer(),
     notes: text(),
   },
   (t) => [
     uniqueIndex("inv_count_public").on(t.publicId),
-    index("inv_count_status").on(t.status),
     locationReference("inv_count_location_fk", t),
   ],
 );
@@ -1480,7 +1477,6 @@ export const personnel = sqliteTable(
     employmentStatus: text().$type<V<typeof PERSONNEL_STATUSES>>().notNull(),
     startDate: text(),
     endDate: text(),
-    weeklyHours: quantity(),
     workingHours: text({ mode: "json" }).$type<
       Record<string, { enabled: boolean; start: string; end: string; breakStart?: string | null; breakEnd?: string | null }>
     >(),
@@ -1621,7 +1617,6 @@ export const leads = sqliteTable(
     stage: text().$type<V<typeof LEAD_STAGES>>().notNull(),
     valueEstimate: money(),
     customerId: text(), // CUS- once converted or linked
-    quoteId: text(), // QUO- when an offer went out
     nextFollowUpAt: text(), // YYYY-MM-DD
     wonAt: integer(),
     lostAt: integer(),
@@ -1677,8 +1672,6 @@ export const settings = sqliteTable(
     id: pk(),
     ...timestamps(),
     ...rowState(),
-    baseRegisterAmount: money(),
-    currency: text(),
     data: text({ mode: "json" }),
   },
 );

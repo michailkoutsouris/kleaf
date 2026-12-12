@@ -43,7 +43,7 @@ const upsertVehicle = z
     firstRegistrationDate: calendarDate.optional().nullable(),
     nextServiceDueDate: calendarDate.optional().nullable(),
     nextServiceDueMileage: mileage.optional().nullable(),
-    motDueDate: calendarDate.optional().nullable(),
+    inspectionDueDate: calendarDate.optional().nullable(),
     insuranceExpiryDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
   });

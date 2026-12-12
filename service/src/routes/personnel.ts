@@ -69,7 +69,6 @@ function buildPayload(args: RpcParsedArgs<"personnel.upsertPersonnel">, business
     employmentStatus: args.employmentStatus,
     startDate: toOptionalString(args.startDate),
     endDate: toOptionalString(args.endDate),
-    weeklyHours: args.weeklyHours ?? null,
     workingHours: args.workingHours ?? null,
     bookableServiceIds: args.bookableServiceIds ?? [],
     bookableServiceOverrides: args.bookableServiceOverrides ?? {},
