@@ -90,7 +90,7 @@ const supplier: InventorySupplier = {
 } as unknown as InventorySupplier;
 
 const renderDialog = (items: InventoryItem[] = greekItems) =>
-  // Every section is on the page now, the currency picker (which reads the route) included.
+  // The currency picker reads the route.
   render(
     <MemoryRouter>
       <PurchaseOrderDialog

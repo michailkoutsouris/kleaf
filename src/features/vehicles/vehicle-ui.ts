@@ -1,7 +1,3 @@
-// Shared formatting helpers and translated label maps for the Vehicles
-// operation page. Kept tiny and pure so tables/dialogs/detail pages can
-// reuse the same labels without duplicating switch statements.
-
 import { defineVocabulary } from "@/lib/vocabulary";
 import { ACQUISITION_SOURCES, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
 

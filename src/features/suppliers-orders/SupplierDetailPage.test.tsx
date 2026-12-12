@@ -112,8 +112,7 @@ describe("SupplierDetailPage", () => {
     expect(screen.getAllByRole("link").some((link) => link.getAttribute("href") === "tel:+302310000000")).toBe(true);
   });
 
-  // Regression (the ticket/18 merge onto ticket/17's catalog port): once the supplier's
-  // products ran on the business file, a deleted supplier's page asked for them and got a 404.
+  // Regression: a deleted supplier's page asked for its products and got a 404.
   it("shows a supplier that isn't there as not found, without asking for its products", async () => {
     found.supplier = null;
     found.enabledReads.clear();

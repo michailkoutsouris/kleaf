@@ -251,7 +251,6 @@ const SupplierDetailPage = () => {
       >
         {supplier ? (
           <div className="flex flex-col gap-[var(--section-gap)]">
-            {/* ── Purchases over time ──────────────────────────── */}
             {chartData.length > 0 ? (
               <section>
                 <Card className="min-w-0">
@@ -267,7 +266,7 @@ const SupplierDetailPage = () => {
               </section>
             ) : null}
 
-            {/* ── Its orders, on the page: no dialog between the supplier and them ── */}
+            {/* Its orders on the page: no dialog between the supplier and them. */}
             <PageSection title={t("Purchase orders")}>
               <SupplierOrdersTable
                 orders={orders}
@@ -276,7 +275,6 @@ const SupplierDetailPage = () => {
               />
             </PageSection>
 
-            {/* ── The record's facts ───────────────────────────── */}
             <section className="kleaf-detail-grid">
               <Card>
                 <CardHeader>

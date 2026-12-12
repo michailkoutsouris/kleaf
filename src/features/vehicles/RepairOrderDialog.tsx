@@ -304,7 +304,6 @@ const RepairOrderDialog = ({
     }
   });
 
-  // Auto-populate customer + mileage from selected vehicle
   useEffect(() => {
     if (!vehicleId || repairOrder) return;
     const vehicle = allVehicles.find((v) => v.publicId === vehicleId);

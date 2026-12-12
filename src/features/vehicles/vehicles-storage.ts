@@ -1,11 +1,3 @@
-// Vehicles operation client-side storage helpers.
-//
-// Every mutation is a direct, awaited RPC with a fresh `clientMutationId`
-// (receipt dedupe); the committed change refreshes every read
-// (query-client.ts). Repair orders, sales listings and rentals
-// all live in the single `pageData.getVehiclesPageData` payload; the vehicle
-// check-in log has its own `checkInLog.listEntries`.
-
 import { publicIdWith } from "@/shared/public-ids";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
@@ -24,17 +16,14 @@ export type VehicleAcquisitionSource = EnumValue<typeof ACQUISITION_SOURCES>;
 export type RentalAgreementStatus = EnumValue<typeof RENTAL_STATUSES>;
 export type RentalPaymentStatus = EnumValue<typeof RENTAL_PAYMENT_STATUSES>;
 
-/** A vehicle as vehicles.listVehicles returns it. */
 export type VehicleRecord = RpcResult<"vehicles.listVehicles">[number];
 
 
 /** A repair order with its lines, as repairOrders.listRepairOrders returns it. */
 export type RepairOrderRecord = RpcResult<"repairOrders.listRepairOrders">[number];
 
-/** A sales listing as vehicleSalesListings.listVehicleSalesListings returns it. */
 export type VehicleSalesListingRecord = RpcResult<"vehicleSalesListings.listVehicleSalesListings">[number];
 
-/** A rental agreement as rentalAgreements.listRentalAgreements returns it. */
 export type RentalAgreementRecord = RpcResult<"rentalAgreements.listRentalAgreements">[number];
 
 function stripUndefined<T extends Record<string, unknown>>(value: T): T {
@@ -45,8 +34,6 @@ function stripUndefined<T extends Record<string, unknown>>(value: T): T {
   }
   return result as T;
 }
-
-// ── Vehicles ────────────────────────────────────────────────────────
 
 type VehicleSavePayload = {
   ownership: VehicleOwnership;
@@ -124,8 +111,6 @@ export async function deleteVehicle(id: string, cascade = false) {
   );
   return saved;
 }
-
-// ── Repair Orders ───────────────────────────────────────────────────
 
 type RepairOrderSavePayload = {
   vehicleId: string;
@@ -259,8 +244,6 @@ export async function completeRepairOrder(id: string, version: number) {
   return saved;
 }
 
-// ── Vehicle check-in log ────────────────────────────────────────────
-
 export type CheckInEntryType = EnumValue<typeof CHECK_IN_ENTRY_TYPES>;
 
 /** A vehicle in or out of the yard (VCI-), as checkInLog.listEntries returns it. */
@@ -285,8 +268,6 @@ export async function deleteCheckInEntry(id: string) {
   return saved;
 }
 
-
-// ── Vehicle Sales Listings ──────────────────────────────────────────
 
 type VehicleSalesListingSavePayload = {
   vehicleId: string;
@@ -347,8 +328,6 @@ export async function updateVehicleSalesListingStatus(
   );
   return saved;
 }
-
-// ── Rental Agreements ───────────────────────────────────────────────
 
 type RentalAgreementSavePayload = {
   vehicleId: string;

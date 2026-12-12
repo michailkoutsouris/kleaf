@@ -139,7 +139,6 @@ export function ReceivablesSection({
     columns,
     getRowId: (row) => `${row.customerPublicId ?? row.customerName}:${row.currency}`,
     initialState: {
-      // Server order preserved (the table was never client-sorted).
       sorting: [],
     },
   });

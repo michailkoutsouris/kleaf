@@ -336,7 +336,6 @@ const CustomerSaleDialog = ({
     creditStatus?.creditLimit != null &&
     creditStatus.outstanding + Math.max(0, saleTotal - paidNow) > creditStatus.creditLimit;
 
-  // ── Sidecar quick-add: create a related entity and flow it into this sale ──
   const handleCatalogItemCreated = (created: StoreCatalogItem) => {
     setAddedItems((prev) => [...prev, created]);
     // It fills the first unpicked line, so the new sale's empty line is not left behind.

@@ -1,15 +1,6 @@
-/**
- * UI regression test for the 2026-05-15 "Add Bill" hardening.
- *
- * Coverage:
- *  - Amount typed into MoneyInput transfers correctly into the controlled
- *    React state and ends up in the `saveBill` payload at save time.
- *  - Repeated create/edit flows do not accumulate stale form state — the
- *    second open re-resets to the bill being edited (or to defaults when
- *    creating a new bill).
- *  - The submitted Bill payload omits `id` for new bills and preserves the
- *    canonical string supplier id.
- */
+// Regression tests for the bill form: a typed amount reaches the saved payload,
+// a reopened dialog does not keep the previous bill's values, and a new bill
+// sends no id while an edit keeps its id and string supplier id.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -84,12 +75,9 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
       />,
     );
 
-    // Select supplier "mike" — the Select uses Radix so the trigger label
-    // is the visible "Supplier" combobox.
     await user.click(screen.getByRole("combobox", { name: /supplier/i }));
     await user.click(await screen.findByRole("option", { name: /^mike/i }));
 
-    // Type the amount.
     const amountInput = screen.getByLabelText(/^amount/i);
     await user.clear(amountInput);
     await user.type(amountInput, "75");
@@ -100,8 +88,7 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
     const payload = saveBill.mock.calls[0][0];
     expect(payload.amount).toBe(75);
     expect(payload.supplierId).toBe("SUP-MIKE12345");
-    // Regression: a new bill must NOT carry id: 0. The 2026-05-15 BillDialog
-    // fix omits `id` entirely for create.
+    // A new bill carries no id at all: 0 is never a saved id.
     expect("id" in payload).toBe(false);
     // This dialog never writes payment: a new bill is unpaid and payment is
     // changed only under "Manage payment".
@@ -122,7 +109,6 @@ describe("BillDialog amount-input state transfer (2026-05-15 hardening)", () => 
       />,
     );
 
-    // Change the amount.
     const amountInput = screen.getByLabelText(/^amount/i);
     await user.clear(amountInput);
     await user.type(amountInput, "100");

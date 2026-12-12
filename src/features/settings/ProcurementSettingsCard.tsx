@@ -13,7 +13,7 @@ import { useSave } from "@/hooks/use-save";
 const FORM_ID = "po-approval-form";
 
 /**
- * Organization Settings → Procurement card. Purchase orders at or over the
+ * Settings → Procurement. Purchase orders at or over the
  * approval threshold need approving before they can advance status or receive
  * stock. Empty = approvals off.
  */
@@ -41,8 +41,7 @@ export function ProcurementSettingsCard() {
         "Purchase orders at or over this amount need approval before they can advance or receive stock. Leave empty to disable.",
       )}
       actions={
-        // The button sits in the section header, outside the <form>; `form`
-        // still submits it, so the existing onSubmit handler is untouched.
+        // Outside the <form>; `form` still submits it.
         <Button
           type="submit"
           form={FORM_ID} loading={saving} loadingLabel={t("Saving…")}

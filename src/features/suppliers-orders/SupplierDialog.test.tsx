@@ -88,8 +88,8 @@ describe("SupplierDialog", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  // Regression (ticket/40's business currency, null until chosen): the form fell back
-  // to that null currency, refused to save and stayed open.
+  // Regression: with no business currency chosen yet, the form fell back to that
+  // null currency, refused to save and stayed open.
   it("saves and closes on a business file with no currency yet, naming none for the supplier", async () => {
     businessCurrency.code = null;
     const user = userEvent.setup();

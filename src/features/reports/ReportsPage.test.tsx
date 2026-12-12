@@ -149,7 +149,6 @@ describe("/operations/reports", () => {
     // The chart-type switch offers every chart option.
     expect(screen.getByRole("radio", { name: "Pie" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Table" })).toBeInTheDocument();
-    // Saved-reports list (now inside the collapsible filters card) empty state.
     expect(screen.getByText("No saved reports yet")).toBeInTheDocument();
   });
 

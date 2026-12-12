@@ -41,56 +41,42 @@ const SettingsPage = () => {
           ))}
         </TabsList>
         <TabsContent value="business" keepMounted>
-          {/* ── Business profile ───────────────────────────────────── */}
           <BusinessProfileSettingsCard />
 
-          {/* ── Business country, currency and base register amount ── */}
           <FinancialSettingsCard />
 
-          {/* ── Business time zone (the business file's) ─ */}
           <BusinessTimeZoneSettingsCard />
         </TabsContent>
 
         <TabsContent value="documents" keepMounted>
-          {/* ── Tax codes and tax groups (seeded from the country preset) ── */}
           <TaxSettingsCard />
 
-          {/* ── Document series: each kind's prefix and yearly restart ── */}
           <DocumentSeriesSettingsCard />
 
-          {/* ── The validity notice documents carry (Other's can be turned off) ── */}
           <DocumentNoticeSettingsCard />
 
-          {/* ── Payments (IRIS/SEPA document QR) ─────── */}
           <PaymentSettingsCard />
 
-          {/* ── Procurement approvals ───────────────── */}
           <ProcurementSettingsCard />
         </TabsContent>
 
 
         <TabsContent value="computer" keepMounted>
-          {/* ── Formats (this computer) ───────────────── */}
           <FormatsSettingsCard />
 
-          {/* ── Updates (desktop app only) ─────────────── */}
           <UpdateSettingsCard />
         </TabsContent>
 
         <TabsContent value="security" keepMounted>
-          {/* ── Passphrase and keyring (desktop app) ─ */}
           <BusinessFileSecurity />
 
-          {/* ── Lock (desktop app only) ───────────────── */}
           <IdlePeriodSettingsCard />
 
-          {/* ── Backups (desktop app only) ────────────────────────── */}
           <BackupSettingsCard />
 
-          {/* ── Recovery key and database key: the dangerous settings, last on the page ── */}
+          {/* The dangerous settings, last on the page. */}
           <BusinessFileKeys />
         </TabsContent>
-        {/* ── Agents: the local connector and each agent's grant (desktop app only) ── */}
         {desktop ? (
           <TabsContent value="agents" keepMounted>
             <AgentAccessSettingsCard />

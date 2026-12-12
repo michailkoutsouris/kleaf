@@ -67,7 +67,6 @@ const SalesPage = () => {
   // The sale whose recorded fiscal documents are open.
   const [fiscalFor, setFiscalFor] = useState<CustomerSaleRecord | null>(null);
 
-  // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
     data: pageData,
     isPending: isLoading,
@@ -84,7 +83,6 @@ const SalesPage = () => {
   // A customer who owes in two currencies has a row for each.
   const owingCustomers = new Set(aging?.rows?.map((row) => row.customerPublicId)).size;
 
-  // The client record types are narrower (enum fields) than the service's mapped rows.
   const customers = pageData?.customers ?? [];
   const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
@@ -97,7 +95,7 @@ const SalesPage = () => {
   });
   const askDelete = remove.ask;
 
-  // ── Tax by quarter: the server adds it up over the business year ──
+  // Tax by quarter: the server adds it up over the business year.
   const vatYear = pageData?.vat.year ?? Number(businessToday(timeZone).slice(0, 4));
   const [vatQuarter, setVatQuarter] = useState<number>(
     () => Math.floor((Number(businessToday(timeZone).slice(5, 7)) - 1) / 3) + 1,
@@ -205,7 +203,7 @@ const SalesPage = () => {
     </Select>
   );
 
-  // The list recipe (DESIGN.md) on a tabbed page: the ledger is what the page
+  // DESIGN.md, "List page", on a tabbed page: the ledger is what the page
   // opens on; what is owed and the quarter's tax are a tab away.
   return (
     <>

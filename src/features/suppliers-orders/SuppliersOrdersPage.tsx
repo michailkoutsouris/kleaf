@@ -93,7 +93,6 @@ const SuppliersOrdersPage = () => {
     },
   });
 
-  // ── Server data (stale-while-revalidate) ───────────────────────────
   const {
     data: procurementData,
     isPending: procurementInitialLoading,

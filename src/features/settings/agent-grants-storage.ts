@@ -1,6 +1,3 @@
-// Agent grants (Settings > Agent access): server-authoritative writes via
-// rpcMutation with a fresh clientMutationId; the list is read with
-// useRpcQuery(api.agentGrants.listGrants).
 import { rpcMutation } from "@/lib/rpc-client";
 import { api } from "@/lib/rpc-api";
 import type { AgentArea, AgentIconKey } from "@/shared/agent-access";

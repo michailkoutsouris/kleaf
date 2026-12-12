@@ -98,9 +98,8 @@ const CHART_ICONS: Record<ReportChartType, PhosphorIcon> = {
 const sliceOpacity = (index: number, count: number) =>
   count <= 1 ? 1 : 1 - (0.75 * index) / (count - 1);
 
-// ── date-range presets ───────────────────────────────────────────────────────
-// Counted from the business day, so "Today" is the business's today whatever the computer's zone.
 const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
+// Counted from the business day, so "Today" is the business's today whatever the computer's zone.
 const DATE_PRESETS: Array<{ key: string; label: string; range: (today: string) => DateRangeValue }> = [
   { key: "today", label: "Today", range: (today) => ({ from: today, to: today }) },
   {
@@ -146,7 +145,6 @@ const startState = (source: ReportSourceDef): BuilderState => ({
   ...defaultsForSource(source),
 });
 
-// ── filter row (each fetches its own option list; full width) ────────────────
 function FilterRow({
   source,
   filter,
@@ -199,7 +197,6 @@ function FilterRow({
   );
 }
 
-// ── chart ────────────────────────────────────────────────────────────────────
 function ReportChart({
   chartType,
   result,
@@ -304,7 +301,6 @@ function ReportChart({
   );
 }
 
-// ── page ─────────────────────────────────────────────────────────────────────
 export default function ReportsPage() {
   const { currencyCode } = useOrganizationCurrency();
   const { timeZone } = useBusiness();
@@ -391,7 +387,6 @@ export default function ReportsPage() {
     };
   }, [result, isMoney, currencyCode]);
 
-  // Config summary lines (save dialog + shared shape).
   const configSummary = useDisplayMemo(() => {
     if (!labels || !state) return [] as Array<{ label: string; value: string }>;
     const [sourceLine, measureLine, groupLine, ...rest] = labels.meta;
@@ -495,7 +490,6 @@ export default function ReportsPage() {
       onRetry={() => void reloadCatalog()}
     >
       <div className="space-y-4">
-        {/* ── saved reports: one click opens one ───────────────────────── */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-[var(--radius-lg)]">
           <h2 className="text-control font-medium">{t("Saved reports")}</h2>
           {saved.length === 0 ? (
@@ -522,7 +516,6 @@ export default function ReportsPage() {
           )}
         </div>
 
-        {/* ── what the report measures ─────────────────────────────────── */}
         <Card>
           <CardContent className="space-y-4 p-4">
             <div className="kleaf-report-grid">
@@ -620,7 +613,6 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        {/* ── the result: its figures, then the chart or the rows ──────── */}
         <section className="space-y-3">
           <SectionHeader
             className="pt-1"

@@ -154,9 +154,6 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
     if (!data) return;
     setSubmitting(true);
     try {
-      // zod can't infer required fields under this project's non-strict TS
-      // (strictNullChecks off makes every schema field look optional); the
-      // schema itself guarantees the required shape at runtime.
       const saved = await saveRentalAgreement(data, rental);
       toast({
         title: t("Changes saved"),

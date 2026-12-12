@@ -247,7 +247,6 @@ const VehicleDialog = ({
     if (!data) return;
     setSubmitting(true);
     try {
-      // Schema-guaranteed shape; zod infers all-optional under non-strict TS.
       const saved = await saveVehicle(
         {
           ...data,

@@ -1,7 +1,3 @@
-// Client data layer for the report builder. Reads (catalog, aggregation,
-// filter options, saved list) go through useRpcQuery in the page; writes (save/
-// delete a saved report) are the awaited RPC mutations below, with a fresh
-// clientMutationId per submit; the one refresh rule (query-client.ts) refreshes the reads.
 import { formatMoney, formatNumber } from "@/lib/formats";
 import { labelValue, t } from "@/lib/i18n";
 import { rpcMutation } from "@/lib/rpc-client";

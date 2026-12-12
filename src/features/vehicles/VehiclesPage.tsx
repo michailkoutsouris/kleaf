@@ -55,7 +55,6 @@ const VehiclesPage = () => {
   // The address keeps the tab, so a reload or a link lands on it.
   const [activeTab, handleTabChange] = useModuleTab("vehicles");
 
-  // ── Server data (stale-while-revalidate) ──────────────────────────
   const {
     data: pageData,
     isPending: isInitialLoading,
@@ -86,7 +85,6 @@ const VehiclesPage = () => {
   };
   const requested = (tab: string) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
 
-  // ── Dialog state ──────────────────────────────────────────────────
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<VehicleRecord>();
 
@@ -111,7 +109,6 @@ const VehiclesPage = () => {
   const [closingRental, setClosingRental] =
     useState<RentalAgreementRecord | null>(null);
 
-  // ── Handlers ──────────────────────────────────────────────────────
   const openAddVehicle = () => {
     setEditingVehicle(undefined);
     setVehicleDialogOpen(true);
@@ -177,7 +174,6 @@ const VehiclesPage = () => {
     setEditingRental(undefined);
   };
 
-  // ── The tab's one primary action, in the page head ─────────────────
   const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { label: string; onClick: () => void }> = {
     vehicles: { label: t("Add Vehicle"), onClick: openAddVehicle },
     "repair-orders": { label: t("Add Repair Order"), onClick: openAddRepairOrder },

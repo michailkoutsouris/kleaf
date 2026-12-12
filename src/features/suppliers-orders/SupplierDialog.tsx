@@ -59,7 +59,6 @@ const SupplierDialog = ({
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Form state - Basic Info
   const [name, setName] = useState("");
   const [legalName, setLegalName] = useState("");
   const [taxId, setTaxId] = useState("");
@@ -69,7 +68,6 @@ const SupplierDialog = ({
   const [notes, setNotes] = useState("");
   const [rating, setRating] = useState<number>(0);
 
-  // Form state - Contact
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [mobile, setMobile] = useState("");
@@ -80,7 +78,6 @@ const SupplierDialog = ({
   const business = useBusiness();
   const [country, setCountry] = useState(business.countryAlpha3);
 
-  // Form state - Financial
   const [paymentTerms, setPaymentTerms] =
     useState<InventorySupplierPaymentTerms>(SUPPLIER_DEFAULTS.paymentTerms);
   const [paymentMethod, setPaymentMethod] =
@@ -90,7 +87,6 @@ const SupplierDialog = ({
   const [bankName, setBankName] = useState("");
   const [bankIban, setBankIban] = useState("");
 
-  // Form state - Contacts
   const [contacts, setContacts] = useState<InventorySupplierContact[]>([]);
 
   useFormFill(open, [supplier?.id], () => {

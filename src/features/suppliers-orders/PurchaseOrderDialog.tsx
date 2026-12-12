@@ -85,6 +85,7 @@ const PurchaseOrderDialog = ({
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
+  // Shown under the field once a save is refused for it, and cleared as it is corrected.
   const form = useFormErrors<"supplierId" | "items">();
   const { fields, errors } = form;
   const { currencyCode: organizationCurrency } = useOrganizationCurrency();
@@ -100,7 +101,6 @@ const PurchaseOrderDialog = ({
   const fullOrder = order ? orderQuery.data : undefined;
   const loadFailed = Boolean(order) && (orderQuery.isError || orderQuery.data === null);
   const isFetchingOrder = Boolean(order) && !fullOrder && !loadFailed;
-  // Shown under the field once a save is refused for it, and cleared as it is corrected.
   // Lines whose tax group is open.
   const [openLines, setOpenLines] = useState<ReadonlySet<string>>(new Set());
   const toggleLine = (lineId: string) =>
@@ -110,7 +110,6 @@ const PurchaseOrderDialog = ({
       return next;
     });
 
-  // Form state
   const [supplierId, setSupplierId] = useState<string>("");
   const supplier = useSupplierPicker({
     value: supplierId,
@@ -149,8 +148,6 @@ const PurchaseOrderDialog = ({
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
   const [items, setItems] = useState<OrderLineItem[]>([]);
 
-  // Item search
-
   const isEditing = !!order;
   const isReadOnly =
     order && CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
@@ -179,7 +176,6 @@ const PurchaseOrderDialog = ({
   // An order is in its supplier's currency, else the business currency.
   const formatCurrency = (amount: number) => formatMoney(amount, currency || organizationCurrency);
 
-  // Filter items by search and not already added
   const availableItems = useMemo(() => {
     const addedItemIds = new Set(items.map((i) => i.itemId));
     return allInventoryItems.filter((item) => !addedItemIds.has(item.id));

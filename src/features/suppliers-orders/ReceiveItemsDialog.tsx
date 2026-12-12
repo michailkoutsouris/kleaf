@@ -106,7 +106,6 @@ const ReceiveItemsDialog = ({
       items.map((item) => {
         if (item.itemId !== itemId) return item;
 
-        // Ensure value doesn't exceed remaining
         const maxAllowed = item.remaining;
         const safeValue = Math.min(Math.max(0, value), maxAllowed);
 

@@ -128,9 +128,7 @@ const VehiclesTable = ({
         },
       },
       {
-        // Filter-only column: fuel type isn't a displayed column, so it stays
-        // hidden (initialState) and out of the Columns menu (enableHiding),
-        // but keeps its faceted filter in the toolbar.
+        // Filter-only: the fuel filter needs a column to read.
         id: "fuel",
         accessorFn: (row) => row.fuelType ?? "",
         filterFn: arrIncludesExact,

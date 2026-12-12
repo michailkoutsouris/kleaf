@@ -48,7 +48,6 @@ interface CustomerSalesReportProps {
   pendingRowIds?: ReadonlySet<string>;
   onEditSale?: (sale: CustomerSaleRecord) => void;
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
-  /** The sale's rarer actions (delivery note, fiscal documents, delete), in an actions dialog. */
   /** The row's menu of rarer actions (SaleActionsMenu). */
   moreActions?: (sale: CustomerSaleRecord) => ReactNode;
   /** The table, for the page's CSV export (DataTable `instanceRef`). */
