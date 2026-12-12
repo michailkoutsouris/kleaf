@@ -1,70 +1,22 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { holdToConfirm } from "@/test/hold-to-confirm";
 
-import { quickCreate } from "@/lib/modules";
+import SalesPage from "./SalesPage";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "./sales-storage";
-
-const useRpcQueryMock = vi.fn();
-const deleteCustomerSaleMock = vi.fn();
-const toastSpy = vi.fn();
-
-vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (...args: unknown[]) => useRpcQueryMock(...args),
-}));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
-
-vi.mock("./sales-storage", async () => {
-  const actual = await vi.importActual<typeof import("./sales-storage")>(
-    "./sales-storage",
-  );
-
-  return {
-    ...actual,
-    deleteCustomerSale: (...args: unknown[]) => deleteCustomerSaleMock(...args),
-  };
-});
-
-vi.mock("./CustomerSaleDialog", () => ({
-  default: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Sale form" /> : null),
-}));
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: ReactNode;
-    title?: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-    metrics?: ReactNode;
-    children?: ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
-
-import SalesPage from "./SalesPage";
+import { PageActionsProvider } from "@/context/PageActionsContext";
+import { quickCreate } from "@/lib/modules";
+import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
+
+const toastSpy = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
 
 /** A line of label and value, as one element's whole text (the label is bold, the value beside it). */
 const line = (text: string) => (_: string, element: Element | null) => element?.tagName === "DIV" && element.textContent === text;
@@ -141,35 +93,49 @@ const SERVER_FIGURES = {
   vat: { year: 2026, quarters: [quarter(1), quarter(2), quarter(3), quarter(4)] },
 };
 
+/**
+ * The local service: the sales page data is `page` (a promise that never
+ * settles: still loading); nobody owes anything. Every write is kept in `writes`.
+ */
+let page: object | Promise<never> = {};
+let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  page = { customers: CUSTOMERS_FIXTURES, sales: SALES_FIXTURES, ...SERVER_FIGURES };
+  writes = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc === "pageData.getReportsPageData") return Response.json(await page);
+      if (rpc === "receivables.getAging") return Response.json({ rows: [] });
+      if (rpc.includes(".list") || rpc.includes(".get")) return Response.json(rpc.includes(".list") ? [] : null);
+      writes.push({ rpc, args: JSON.parse(String(init.body)) });
+      return Response.json(null);
+    }),
+  );
+});
+afterEach(() => queryClient.clear());
+
+const renderPage = (entry: NonNullable<ComponentProps<typeof MemoryRouter>["initialEntries"]>[number] = "/operations/sales") =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter initialEntries={[entry]}>
+          <SalesPage />
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
+  );
+
 describe("/operations/sales", () => {
-  beforeEach(() => {
-    useRpcQueryMock.mockReset();
-    deleteCustomerSaleMock.mockReset();
-    toastSpy.mockReset();
-
-    deleteCustomerSaleMock.mockResolvedValue(undefined);
-
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        customers: CUSTOMERS_FIXTURES,
-        sales: SALES_FIXTURES,
-        ...SERVER_FIGURES,
-      },
-    });
-  });
-
   it("opens a new sale's form when reached through Record a sale (the palette, the dashboard)", async () => {
     const { to, state } = quickCreate("sale");
-    render(
-      <MemoryRouter initialEntries={[{ pathname: to, state }]}>
-        <SalesPage />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByRole("dialog", { name: "Sale form" })).toBeInTheDocument();
+    renderPage({ pathname: to, state });
+    expect(await screen.findByRole("dialog", { name: "Record Customer Sale" })).toBeInTheDocument();
   });
 
   it("shows key report metrics from sales data", async () => {
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     expect(await screen.findByText("Customers with Sales")).toBeInTheDocument();
     expect(screen.getByText("£450.00")).toBeInTheDocument();
@@ -190,63 +156,55 @@ describe("/operations/sales", () => {
       netAmount,
       taxAmount,
     });
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        customers: CUSTOMERS_FIXTURES,
-        sales: [
-          // GST + PST backed out of 11.20, and an exempt line.
-          { ...SALES_FIXTURES[0], amount: 61.2, items: [line(11.2, 10, 1.2), line(50, 50, 0)] },
-        ],
-        ...SERVER_FIGURES,
-        // The server's sums of the lines as saved (service/tests/local/reports-page.test.ts checks them).
-        vat: { year: 2026, quarters: [{ ...quarter(1), lines: 2, net: 60, vat: 1.2, gross: 61.2, days: [{ date: "2026-03-01", total: 61.2 }] }, quarter(2), quarter(3), quarter(4)] },
-      },
-    });
+    page = {
+      customers: CUSTOMERS_FIXTURES,
+      sales: [
+        // GST + PST backed out of 11.20, and an exempt line.
+        { ...SALES_FIXTURES[0], amount: 61.2, items: [line(11.2, 10, 1.2), line(50, 50, 0)] },
+      ],
+      ...SERVER_FIGURES,
+      // The server's sums of the lines as saved (service/tests/local/reports-page.test.ts checks them).
+      vat: { year: 2026, quarters: [{ ...quarter(1), lines: 2, net: 60, vat: 1.2, gross: 61.2, days: [{ date: "2026-03-01", total: 61.2 }] }, quarter(2), quarter(3), quarter(4)] },
+    };
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     // The quarter's tax is a tab away from the ledger.
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Tax summary" }));
+    await userEvent.setup().click(await screen.findByRole("tab", { name: "Tax summary" }));
+    await screen.findByText("VAT collected");
     expect(screen.getByText("VAT collected").closest(".kleaf-metric-tile")).toHaveTextContent("£1.20");
     expect(screen.getByText("Net sales").closest(".kleaf-metric-tile")).toHaveTextContent("£60.00");
     expect(screen.getByText("Gross").closest(".kleaf-metric-tile")).toHaveTextContent("£61.20");
     vi.useRealTimers();
   });
 
-  it("keeps cached report rows visible while a background sync is in flight", () => {
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        customers: CUSTOMERS_FIXTURES,
-        sales: SALES_FIXTURES,
-        ...SERVER_FIGURES,
-      },
-      isSyncing: true,
-    });
+  it("keeps the rows it has on screen while it reads them again", async () => {
+    renderPage();
+    expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    page = new Promise<never>(() => {});
+    void queryClient.invalidateQueries();
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
 
-    expect(screen.queryByTestId("service-page-skeleton")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading…" })).not.toBeInTheDocument();
     expect(screen.getByText("Customers with Sales")).toBeInTheDocument();
     expect(screen.getByText("SAL-AAAABBBB")).toBeInTheDocument();
   });
 
-  it("shows the route skeleton instead of the zero-record state before the first result resolves", () => {
-    useRpcQueryMock.mockReturnValue({
-      data: undefined,
-      isPending: true,
-      hasResolvedOnce: false,
-    });
+  it("shows the route skeleton instead of the zero-record state before the first result resolves", async () => {
+    page = new Promise<never>(() => {});
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
-    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
     expect(screen.queryByText("No customer sales yet")).not.toBeInTheDocument();
   });
 
   it("filters/searches sales and shows zero-record state when filters remove all results", async () => {
     const user = userEvent.setup();
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -292,7 +250,7 @@ describe("/operations/sales", () => {
   it("sorts sales by amount and confirms delete dialog workflow", async () => {
     const user = userEvent.setup();
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 
@@ -323,21 +281,16 @@ describe("/operations/sales", () => {
 
     await holdToConfirm(within(deleteDialog).getByRole("button", { name: "Hold to delete" }));
 
-    await waitFor(() => {
-      expect(deleteCustomerSaleMock).toHaveBeenCalledWith("SAL-AAAABBBD");
-      expect(toastSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: "Deleted",
-          description: "SAL-AAAABBBD",
-        }),
-      );
-    });
+    await waitFor(() => expect(toastSpy).toHaveBeenCalledWith(expect.objectContaining({ title: "Deleted", description: "SAL-AAAABBBD" })));
+    expect(writes).toEqual([
+      { rpc: "customerSales.deleteCustomerSale", args: { id: "SAL-AAAABBBD", clientMutationId: expect.any(String) } },
+    ]);
   });
 
   it("asks about a business's sale by its company name, as its row reads", async () => {
     const user = userEvent.setup();
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
     // Newest first: the first row is Acme SA's sale (contact Alice Doe).
@@ -353,7 +306,7 @@ describe("/operations/sales", () => {
   it("labels a transfer sale \"Bank transfer\" and filters by it", async () => {
     const user = userEvent.setup();
 
-    render(<SalesPage />, { wrapper: MemoryRouter });
+    renderPage();
 
     expect(await screen.findByText("Showing 3 of 3")).toBeInTheDocument();
 

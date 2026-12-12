@@ -1,94 +1,75 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render as renderUi, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
+import { queryClient } from "@/lib/query-client";
 import { saleFixture } from "@/test/sale-fixture";
 
-const {
-  toast,
-  customerRows,
-  catalogRows,
-  saveCustomerSale,
-  updateCustomerSale,
-} = vi.hoisted(() => ({
-  toast: vi.fn(),
-  // The customer picker's list, as customers.listCustomers returns it.
-  customerRows: { list: [] as Array<Record<string, unknown>> },
-  // The catalog to sell from, as catalog.listCatalogItems returns it.
-  catalogRows: { list: [] as Array<Record<string, unknown>> },
-  saveCustomerSale: vi.fn(),
-  updateCustomerSale: vi.fn(),
-}));
-
-// The price oracle: the trade buyer's list prices exclude tax; every other price includes it.
-vi.mock("@/lib/rpc-hooks", () => ({
-  useRpcQuery: (fnRef: unknown, args: { customerId?: string; lines?: Array<{ catalogItemId?: string; quantity: number }> }) => ({
-    data:
-      String(fnRef) === "customers.listCustomers"
-        ? customerRows.list
-        : String(fnRef) === "catalog.listCatalogItems"
-        ? catalogRows.list
-        : String(fnRef) === "priceLists.getResolvedPrices"
-        ? {
-            prices: (args.lines ?? []).map((line) => ({
-              ...line,
-              unitPrice: null,
-              source: args.customerId === "CUS-TRADE001" ? "tier" : "default",
-              pricesIncludeTax: args.customerId !== "CUS-TRADE001",
-            })),
-          }
-        : undefined,
-  }),
-}));
-
-vi.mock("@/hooks/use-organization-currency", () => ({
-  useOrganizationCurrency: () => ({
-    currencyCode: "EUR",
-  }),
-}));
-
-// A business file taxed with GST and PST, plus an exempt group.
-vi.mock("@/hooks/use-tax-settings", async () => {
-  const engine = await vi.importActual<typeof import("@/shared/tax-engine")>("@/shared/tax-engine");
-  const code = (id: string, rate: number, kind: import("@/shared/tax-engine").TaxKind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
-  const settings: import("@/shared/tax-engine").TaxSettings = {
-    taxCodes: [code("gst", 5), code("pst", 7), code("exempt", 0, "exempt")],
-    taxGroups: [
-      { id: "gst-pst", label: { en: "GST + PST" }, codes: ["gst", "pst"] },
-      { id: "gst", label: { en: "GST" }, codes: ["gst"] },
-      { id: "exempt", label: { en: "Exempt" }, codes: ["exempt"] },
-    ],
-    defaultTaxGroup: "gst",
-  };
-  return {
-    useTaxSettings: () => ({
-      settings,
-      pricesIncludeTax: true,
-      loaded: true,
-      language: "en",
-      wording: (w: Record<string, string>) => w?.en ?? "",
-      groupLabel: (id: string | null) => settings.taxGroups!.find((group) => group.id === id)?.label.en ?? "No tax",
-      lineTaxes: (amount: number, pricesIncludeTax: boolean, ...groups: Array<string | null | undefined>) =>
-        engine.computeLineTaxes(settings, { amount: engine.roundMoney(amount), pricesIncludeTax, taxGroupId: engine.lineTaxGroupId(settings, ...groups) }),
-    }),
-  };
-});
-
+const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
-vi.mock("./sales-storage", async () => {
-  const actual = await vi.importActual<typeof import("./sales-storage")>("./sales-storage");
-  return {
-    ...actual,
-    saveCustomerSale,
-    updateCustomerSale,
-  };
+const code = (id: string, rate: number, kind = "standard") => ({ id, label: { en: id.toUpperCase() }, rate, kind, note: {}, applyOnTop: false });
+/** A business file in euros, taxed with GST and PST, plus an exempt group. */
+const SETTINGS = {
+  version: 1,
+  currency: "EUR",
+  pricesIncludeTax: true,
+  taxCodes: [code("gst", 5), code("pst", 7), code("exempt", 0, "exempt")],
+  taxGroups: [
+    { id: "gst-pst", label: { en: "GST + PST" }, codes: ["gst", "pst"] },
+    { id: "gst", label: { en: "GST" }, codes: ["gst"] },
+    { id: "exempt", label: { en: "Exempt" }, codes: ["exempt"] },
+  ],
+  defaultTaxGroup: "gst",
+};
+
+/**
+ * The local service: the customers and the catalog to sell from, and the
+ * price oracle (the trade buyer's list prices exclude tax; every other price
+ * includes it). A sale write answers `saleReply`; every write is kept in `writes`.
+ */
+let customers: Array<Record<string, unknown>> = [];
+let catalog: Array<Record<string, unknown>> = [];
+let saleReply: Response | null = null;
+let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+beforeEach(() => {
+  customers = [];
+  catalog = [];
+  saleReply = null;
+  writes = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      const args = JSON.parse(String(init.body));
+      if (rpc === "settings.getSettings") return Response.json(SETTINGS);
+      if (rpc === "customers.listCustomers") return Response.json(customers);
+      if (rpc === "catalog.listCatalogItems") return Response.json(catalog);
+      if (rpc === "priceLists.getResolvedPrices")
+        return Response.json({
+          prices: (args.lines ?? []).map((line: object) => ({
+            ...line,
+            unitPrice: null,
+            source: args.customerId === "CUS-TRADE001" ? "tier" : "default",
+            pricesIncludeTax: args.customerId !== "CUS-TRADE001",
+          })),
+        });
+      if (rpc.includes(".list") || rpc.includes(".get")) return Response.json(rpc.includes(".list") ? [] : null);
+      writes.push({ rpc, args });
+      return saleReply ?? Response.json(null);
+    }),
+  );
 });
+afterEach(() => queryClient.clear());
+
+const render = (ui: ReactElement) => renderUi(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
 
 /** The customers the picker lists. */
 const setCustomers = (list: Array<{ id: string; fullName: string; taxGroupId?: string }>) => {
-  customerRows.list = list.map((customer) => ({
+  customers = list.map((customer) => ({
     id: customer.id,
     publicId: customer.id,
     fullName: customer.fullName,
@@ -101,7 +82,7 @@ describe("CustomerSaleDialog", () => {
   it("surfaces backend stock shortage messages on save", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    catalogRows.list = ([
+    catalog = ([
       {
         id: "PSV-AAAA1111",
         templateId: "TPL-AAAA1111",
@@ -120,17 +101,12 @@ describe("CustomerSaleDialog", () => {
         componentCount: 0,
       },
     ]);
-    saveCustomerSale.mockRejectedValue(
-      new Error("Insufficient stock for sale: Olive Oil: 0.000 available, 1.000 required"),
+    saleReply = Response.json(
+      { code: "HTTP_ERROR", message: "Insufficient stock for sale: Olive Oil: 0.000 available, 1.000 required" },
+      { status: 409 },
     );
 
-    render(
-      <CustomerSaleDialog
-        open
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-      />,
-    );
+    render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /add sale/i })).toBeInTheDocument();
@@ -172,7 +148,7 @@ describe("CustomerSaleDialog editing", () => {
   // native mirror of a Select resets a value whose option is not there yet.
   it("shows the saved customer and item once their lists have loaded", async () => {
     setCustomers([{ id: "CUS-AAAA1111", fullName: "Maria Buyer" }]);
-    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(
       <CustomerSaleDialog
         open
@@ -205,8 +181,7 @@ describe("CustomerSaleDialog validation", () => {
   it("says what is wrong under the line's field, focuses it and saves nothing", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
-    saveCustomerSale.mockClear();
+    catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Olive Oil");
 
@@ -217,7 +192,7 @@ describe("CustomerSaleDialog validation", () => {
     expect(await screen.findByText("Quantity must be greater than zero")).toBeInTheDocument();
     expect(quantity).toHaveAttribute("aria-invalid", "true");
     expect(quantity).toHaveFocus();
-    expect(saveCustomerSale).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
 
     // Corrected, the reason goes.
     await user.type(quantity, "2");
@@ -227,8 +202,7 @@ describe("CustomerSaleDialog validation", () => {
   it("opens a new sale on an empty line and refuses to save it unpicked", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
-    saveCustomerSale.mockClear();
+    catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
 
     const picker = await screen.findByRole("combobox", { name: /Catalog item/ });
@@ -236,13 +210,13 @@ describe("CustomerSaleDialog validation", () => {
     await user.click(screen.getByRole("button", { name: /add sale/i }));
 
     expect(await screen.findByText("Select a catalog item")).toBeInTheDocument();
-    expect(saveCustomerSale).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 
   it("keeps the other lines' errors when a line is removed", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    catalogRows.list = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
+    catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Olive Oil");
     await user.click(screen.getByRole("button", { name: "Add item" }));
@@ -279,8 +253,7 @@ describe("CustomerSaleDialog taxes", () => {
   it("offers the business file's tax groups on a line, shows its tax and saves the group picked", async () => {
     const user = userEvent.setup();
     setCustomers([]);
-    catalogRows.list = ([widget]);
-    saveCustomerSale.mockResolvedValue(undefined);
+    catalog = ([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
     const taxGroup = await openTaxGroup(user);
@@ -302,16 +275,19 @@ describe("CustomerSaleDialog taxes", () => {
 
     await user.click(screen.getByRole("button", { name: /add sale/i }));
     await waitFor(() =>
-      expect(saveCustomerSale).toHaveBeenCalledWith(
-        expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),
-      ),
+      expect(writes).toEqual([
+        {
+          rpc: "customerSales.upsertCustomerSale",
+          args: expect.objectContaining({ items: [expect.objectContaining({ catalogItemId: "PSV-WIDGET01", taxGroupId: "exempt" })] }),
+        },
+      ]),
     );
   });
 
   it("takes the customer's tax group over the item's", async () => {
     const user = userEvent.setup();
     setCustomers([{ id: "CUS-EXPORT01", fullName: "Exporter", taxGroupId: "exempt" }]);
-    catalogRows.list = ([widget]);
+    catalog = ([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
     await openTaxGroup(user);
@@ -325,7 +301,7 @@ describe("CustomerSaleDialog taxes", () => {
   it("adds the tax to a price from a tax-excluded list, as the price oracle says", async () => {
     const user = userEvent.setup();
     setCustomers([{ id: "CUS-TRADE001", fullName: "Trade buyer" }]);
-    catalogRows.list = ([widget]);
+    catalog = ([widget]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Widget");
     await openTaxGroup(user);

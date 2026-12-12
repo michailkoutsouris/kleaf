@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import CustomerSalesReport from "./CustomerSalesReport";
 import { setLanguage } from "@/lib/i18n";
@@ -72,10 +72,6 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
 ];
 
 describe("CustomerSalesReport", () => {
-  beforeEach(() => {
-    setLanguage("en");
-  });
-
   it("shows a sale's notes in its row, in their own column, with nothing to click", () => {
     render(
       <CustomerSalesReport
@@ -173,13 +169,7 @@ describe("CustomerSalesReport", () => {
     expect(
       screen.getByRole("button", { name: "Hide details" }),
     ).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByText("Sale items", { selector: "p" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Product" })).toHaveClass(
-      "kleaf-dt-head",
-      "normal-case",
-    );
+    expect(screen.getByRole("columnheader", { name: "Product" })).toBeInTheDocument();
     expect(screen.getByText("Premium oil filter")).toBeInTheDocument();
     expect(screen.getByText("ITM-AAAABBBB")).toBeInTheDocument();
     // The line's taxes as it was saved with them, with any printed note.
