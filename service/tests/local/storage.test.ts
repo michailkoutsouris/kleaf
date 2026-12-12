@@ -17,7 +17,7 @@ const amounts = sqliteTable("amounts", {
 
 async function scratchDatabase() {
   const conn = openConnection(join(await tempFolder(), "scratch.db"), crypto.getRandomValues(new Uint8Array(32)));
-  onTestFinished(() => conn.raw.close());
+  onTestFinished(() => void conn.raw.close());
   conn.raw.exec("CREATE TABLE amounts (id INTEGER PRIMARY KEY, money REAL, rate REAL, quantity REAL)");
   return conn;
 }

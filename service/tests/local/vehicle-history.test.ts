@@ -15,7 +15,7 @@ async function garage() {
   const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country: "GR" });
-  onTestFinished(() => service.lock());
+  onTestFinished(async () => void (await service.lock()));
   const call = (name: string, args: Record<string, unknown> = {}) => service.dispatch(name, args, "desktop") as Promise<any>;
   const mutate = (name: string, args: Record<string, unknown>) => call(name, { clientMutationId: crypto.randomUUID(), ...args });
   await mutate("locations.upsertLocation", { name: "Garage", type: "garage" });

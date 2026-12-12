@@ -20,7 +20,6 @@ async function saveFails(ddl: string[], sqliteCode: string) {
   expect(error).toMatchObject(UNEXPECTED);
   expect(error.cause.code).toBe(sqliteCode);
   expect(logged).toHaveBeenCalled();
-  logged.mockRestore();
   // The whole save rolled back, receipt included, so the same id can retry.
   const db = await inspect(path);
   expect(db.all("SELECT * FROM customers")).toEqual([]);

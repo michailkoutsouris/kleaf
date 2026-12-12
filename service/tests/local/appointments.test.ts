@@ -228,7 +228,7 @@ describe("a staff member's availability on the internal schedule", () => {
       personnelIds: [personnelId], kind: "off", startDate: "2030-07-01", endDate: "2030-07-01", allDay: true, ...extra,
     });
 
-  it("refuses a closed day or special hours on a date that doesn't exist (STA-8), and time off that ends before it starts", async () => {
+  it("refuses a closed day or special hours on a date that doesn't exist, and time off that ends before it starts", async () => {
     const { service, staffId } = await scheduleFile();
     for (const args of [{ closures: ["2030-02-30"] }, { specialHours: { "2030-02-30": { open: true, from: "09:00", to: "12:00" } } }]) {
       await expect(saveSchedule(service, args)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });

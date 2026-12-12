@@ -35,7 +35,7 @@ export async function freshBusinessFile(options: ServiceOptions = {}, setup: Cou
   const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR, ...options });
   const { recoveryKey } = await service.create(path, PASSPHRASE, setup);
-  onTestFinished(() => service.lock());
+  onTestFinished(async () => void (await service.lock()));
   return { service, path, recoveryKey };
 }
 
@@ -48,7 +48,7 @@ export async function inspect(path: string, { writable = false } = {}) {
   const envelope = parseEnvelope(await readFile(join(path, BUSINESS_FILE.envelope), "utf8"));
   const dataKey = await unwrapWithPassphrase(envelope, PASSPHRASE);
   const conn = openConnection(join(path, BUSINESS_FILE.database), dataKey, { readOnly: !writable });
-  onTestFinished(() => conn.raw.close());
+  onTestFinished(() => void conn.raw.close());
   return {
     /** Drizzle on the same connection, for calling exported helpers that take a database. */
     db: conn.db,

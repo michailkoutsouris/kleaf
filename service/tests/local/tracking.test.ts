@@ -212,7 +212,7 @@ describe("a serial's warranty and notes", () => {
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements")).toEqual([{ n: 1 }]);
   });
 
-  it("are recorded in History and undone from it (STA-25)", async () => {
+  it("are recorded in History and undone from it", async () => {
     const { service, item } = await serialFile();
     const [a1] = (await call(service, "tracking.listSerials", { itemId: item.id })).filter((s: any) => s.serialNumber === "A1");
     await mutate(service, "tracking.updateSerial", { id: a1.id, expectedVersion: a1.version, warrantyUntil: "2027-01-31", notes: "Scratched lid" });

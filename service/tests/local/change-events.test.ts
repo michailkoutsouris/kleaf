@@ -1,6 +1,6 @@
 // The local service tells every surface when records changed, so each open
 // window can refresh what it shows.
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { localRpcHandlers } from "../../src/routes/registry";
 import type { LocalRpcCtx } from "../../src/routes/types";
@@ -46,7 +46,7 @@ describe("change events", () => {
     const { service } = await freshBusinessFile();
     const upsert = localRpcHandlers["customers.upsertCustomer"];
     // A write that commits one transaction, then writes again and fails inside the second, after its History entry.
-    const spy = vi.spyOn(localRpcHandlers, "customers.upsertCustomer").mockImplementation(async (ctx: LocalRpcCtx) => {
+    vi.spyOn(localRpcHandlers, "customers.upsertCustomer").mockImplementation(async (ctx: Parameters<typeof upsert>[0]) => {
       await upsert(ctx);
       const failing = {
         ...ctx.pool,
@@ -59,7 +59,6 @@ describe("change events", () => {
       await upsert({ ...ctx, pool: failing, args: saveCustomer("Rolled Back") });
       return null as never;
     });
-    onTestFinished(() => spy.mockRestore());
     const seen: unknown[] = [];
     service.onChange((change) => seen.push(change));
 

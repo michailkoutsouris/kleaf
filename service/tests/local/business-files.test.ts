@@ -23,7 +23,7 @@ describe("several business files", () => {
     const first = join(folder, "First business.kleaf");
     const second = join(folder, "Second business.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR });
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
 
     await service.create(first, PASSPHRASE, SETUP);
     await saveCustomer(service, "Only In First");

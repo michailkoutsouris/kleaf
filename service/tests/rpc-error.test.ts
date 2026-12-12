@@ -1,4 +1,4 @@
-// STA-15: one fallback for a failure that is not an RpcError, so the service
+// One fallback for a failure that is not an RpcError, so the service
 // and both adapters answer with the same code and wording.
 import { describe, expect, it, vi } from "vitest";
 

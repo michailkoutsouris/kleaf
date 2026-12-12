@@ -123,7 +123,7 @@ describe("dev HTTP adapter's limits (SPE-28)", () => {
       await maker.create(path, passphrase, SETUP);
       await maker.lock();
       const service = createLocalService({ argon2: ARGON2_FLOOR });
-      onTestFinished(() => service.lock());
+      onTestFinished(async () => void (await service.lock()));
       await service.open(path);
       return service;
     };

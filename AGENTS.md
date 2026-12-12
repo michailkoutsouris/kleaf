@@ -2162,7 +2162,7 @@ bun run desktop        # the Electron app from source
 bun run typecheck:desktop
 bun run test:desktop   # Playwright drives the unpackaged Electron app
 
-cd service && bun install && bun run typecheck
+cd service && bun install && bun run typecheck   # src and tests
 bun run test           # unit tests of the shared handler code
 bun run test:local     # local service on encrypted business files (runs on Node)
 

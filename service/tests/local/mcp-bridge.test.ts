@@ -93,15 +93,14 @@ async function agent(dir: string, token: string | undefined, era: Era = "legacy"
   );
   await client.connect(transport);
   onTestFinished(() => client.close());
-  const run = async (name: string, args: Record<string, unknown> = {}) => {
+  type Reply = { items?: Array<{ id: string; name: string } & Record<string, unknown>>; truncated?: boolean; error?: string };
+  const run = async (name: string, args: Record<string, unknown> = {}): Promise<Reply> => {
     const result = (await client.callTool({ name, arguments: args })) as {
       isError?: boolean;
       content: Array<{ type: string; text: string }>;
     };
     const text = result.content.map((block) => block.text).join("");
-    return result.isError
-      ? { error: text }
-      : (JSON.parse(text) as { items: Array<{ id: string; name: string } & Record<string, unknown>>; truncated: boolean });
+    return result.isError ? { error: text } : (JSON.parse(text) as Reply);
   };
   const search = (args: Record<string, unknown> = {}) => run("search_catalog", args);
   const stock = (args: Record<string, unknown> = {}) => run("stock_summary", args);

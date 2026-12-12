@@ -21,7 +21,7 @@ async function garage(country: string) {
   const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, { country, currency: "EUR" });
-  onTestFinished(() => service.lock());
+  onTestFinished(async () => void (await service.lock()));
   await mutate(service, "locations.upsertLocation", { name: "Garage", type: "garage" });
   const customer = await mutate(service, "customers.upsertCustomer", {
     customerType: "individual",
@@ -48,7 +48,7 @@ describe("the automatic-entries setting", () => {
     const path = join(await tempFolder(), "Test business.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR });
     await service.create(path, PASSPHRASE, { country, currency: "EUR" });
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
 
     expect((await call(service, "settings.getSettings")).vehicleCheckInLog).toEqual({ autoEntries: country === "GR" });
   });

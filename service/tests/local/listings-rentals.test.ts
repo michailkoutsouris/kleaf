@@ -180,7 +180,7 @@ describe("a rental's day count", () => {
   });
 });
 
-describe("the buyer's purchases (STA-20)", () => {
+describe("the buyer's purchases", () => {
   it("count a vehicle sale and a closed rental, as any other sale does", async () => {
     const { service, customerId, dealerId, fleetId } = await dealership(SELLS);
     const buyer = async () => {
@@ -333,7 +333,7 @@ describe("vehicle sale and rental invoices", () => {
     expect(numbers()).toEqual(["INV-00001"]);
   });
 
-  it("writes a rental invoice's wording in the document language, its unit as a code and its period as dates (STA-18, STA-21)", async () => {
+  it("writes a rental invoice's wording in the document language, its unit as a code and its period as dates", async () => {
     const { service, acmeId, fleetId } = await invoicing();
     const rent = () =>
       mutate(service, "rentalAgreements.upsertRentalAgreement", {

@@ -67,7 +67,7 @@ describe("the dashboard's page data", () => {
     ]);
   });
 
-  it("never adds up unpaid expenses in two currencies (STA-16)", async () => {
+  it("never adds up unpaid expenses in two currencies", async () => {
     const { service } = await freshBusinessFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
     await mutate(service, "locations.upsertLocation", { name: "HQ", type: "office" });

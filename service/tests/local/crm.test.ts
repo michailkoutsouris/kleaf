@@ -101,7 +101,7 @@ describe("converting a lead", () => {
     ]);
   });
 
-  it("gives the new customer the business country, not a fixed one (STA-17)", async () => {
+  it("gives the new customer the business country, not a fixed one", async () => {
     const { service } = await freshBusinessFile({}, { country: "DE" });
     const lead = await write(service, "crm.upsertLead", FLEET);
 

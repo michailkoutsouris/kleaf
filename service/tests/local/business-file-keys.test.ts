@@ -177,7 +177,7 @@ describe("backups around a key change", () => {
     const after = (await service.backUp()).path!;
 
     const restorer = createLocalService({ argon2: ARGON2_FLOOR });
-    onTestFinished(() => restorer.lock());
+    onTestFinished(async () => void (await restorer.lock()));
     const target = async () => join(await tempFolder(), "Restored.kleaf");
     await restorer.restore(before, { passphrase: PASSPHRASE }, await target());
     await expect(restorer.restore(after, { passphrase: PASSPHRASE }, await target())).rejects.toMatchObject({
@@ -277,7 +277,6 @@ describe("revealing the database key", () => {
     const { databaseKey } = await service.revealKey(PASSPHRASE);
     await service.changePassphrase({ passphrase: PASSPHRASE }, NEW_PASSPHRASE);
     await service.lock();
-    vi.restoreAllMocks();
 
     expect(JSON.stringify(logged)).not.toContain(databaseKey);
     for (const name of await readdir(path)) {

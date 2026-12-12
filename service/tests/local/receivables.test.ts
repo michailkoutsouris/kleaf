@@ -164,7 +164,7 @@ describe("the payment reminder", () => {
     expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο 550,00 £");
   });
 
-  it("writes each currency's amount with its own decimals and never adds currencies up (STA-19)", async () => {
+  it("writes each currency's amount with its own decimals and never adds currencies up", async () => {
     const { service, acme, sale } = await receivablesFile();
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
     await sale("SAL-RCV00006", acme.publicId, daysAgo(3), 1200, "unpaid", 0);

@@ -9,5 +9,6 @@ export default defineConfig({
     include: ["tests/local/**/*.test.ts"],
     globalSetup: ["tests/local/native-setup.ts"],
     testTimeout: 30_000,
+    restoreMocks: true,
   },
 });

@@ -85,7 +85,7 @@ describe("recurring expenses", () => {
       expect(saved.nextDueDate).toBe(next);
     }
 
-    // Rent due on the 31st falls due at the end of February, not in March (STA-2).
+    // Rent due on the 31st falls due at the end of February, not in March.
     const monthEnd = await mutate(service, "recurringExpenses.upsertRecurringExpense", { ...rent, nextDueDate: "2027-01-31" });
     await mutate(service, "recurringExpenses.generateRecurringExpenseBill", { id: monthEnd.id, expectedVersion: await versionOf(service, "recurringExpenses.listRecurringExpenses", monthEnd.id) });
     const [advanced] = (await call(service, "recurringExpenses.listRecurringExpenses")).filter((e: any) => e.id === monthEnd.id);

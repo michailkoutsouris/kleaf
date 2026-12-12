@@ -17,7 +17,7 @@ async function createWith(setup: { country: string; currency?: string }) {
   const path = join(await tempFolder(), "Test business.kleaf");
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   await service.create(path, PASSPHRASE, setup);
-  onTestFinished(() => service.lock());
+  onTestFinished(async () => void (await service.lock()));
   return { service, path };
 }
 
@@ -128,7 +128,7 @@ describe("a business file's seeded settings", () => {
     const restarted = createLocalService({ argon2: ARGON2_FLOOR });
     await restarted.open(path);
     await restarted.unlock({ passphrase: PASSPHRASE });
-    onTestFinished(() => restarted.lock());
+    onTestFinished(async () => void (await restarted.lock()));
 
     expect(await call(restarted, "settings.getSettings")).toMatchObject({
       country: "GR",

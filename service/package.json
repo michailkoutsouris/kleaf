@@ -11,7 +11,7 @@
     "dev:local": "tsx scripts/dev-local.ts",
     "sample": "tsx scripts/sample-business.ts",
     "test": "vitest run --config vitest.config.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tests --noEmit",
     "db:generate": "drizzle-kit generate",
     "test:local": "vitest run --config vitest.local.config.ts"
   },

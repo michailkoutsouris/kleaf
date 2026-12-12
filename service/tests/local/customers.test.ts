@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalService } from "../../src/local/service";
 import { freshBusinessFile, inspect, versionOf } from "./helpers";
 
-type SavedCustomer = { publicId: string; version: number; fullName: string; creditLimit: number | null };
+type SavedCustomer = { publicId: string; version: number; fullName: string; creditLimit: number | null; createdAt: number };
 
 const upsert = (service: LocalService, args: Record<string, unknown>, source: "desktop" | `mcp:${string}` = "desktop") =>
   service.dispatch(

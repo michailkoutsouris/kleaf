@@ -56,7 +56,7 @@ const nextVersion = () => migrationChain(LATEST, [{ tag: "0100_next", sql: "CREA
 /** A service as `migrationsFolder`'s version of kleaf runs it (the shipped chain by default). */
 function service(migrationsFolder?: string) {
   const created = createLocalService({ argon2: ARGON2_FLOOR, migrationsFolder });
-  onTestFinished(() => created.lock());
+  onTestFinished(async () => void (await created.lock()));
   return created;
 }
 

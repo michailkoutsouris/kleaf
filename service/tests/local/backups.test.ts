@@ -349,7 +349,7 @@ describe("automatic backups", () => {
     const path = join(await tempFolder(), "Daily.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
     const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
 
     // Without a backup folder, closing writes nothing.
     expect(await service.lock()).toBeNull();
@@ -386,7 +386,7 @@ describe("automatic backups", () => {
     const path = join(await tempFolder(), "Stuck.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
     const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
     const folder = await tempFolder();
     await service.setBackupFolder(folder);
     const automatic = async () => (await readdir(folder)).filter((name) => name.includes("automatic")).sort();
@@ -421,7 +421,7 @@ describe("automatic backups", () => {
     const path = join(await tempFolder(), "Workday.kleaf");
     const service = createLocalService({ argon2: ARGON2_FLOOR, now: () => today });
     const { recoveryKey } = await service.create(path, PASSPHRASE, SETUP);
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
     const folder = await tempFolder();
     await service.setBackupFolder(folder);
     const automatic = async () => (await readdir(folder)).filter((name) => name.includes("automatic"));

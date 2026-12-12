@@ -15,7 +15,7 @@ async function adapter({ testBuild = false } = {}) {
   const service = createLocalService({ argon2: ARGON2_FLOOR });
   const path = join(await tempFolder(), "Desktop business.kleaf");
   // After the folder is made: the last registered runs first, and Windows deletes no folder whose file is open.
-  onTestFinished(() => service.lock());
+  onTestFinished(async () => void (await service.lock()));
   const handle = createProcessAdapter(service, undefined, { testBuild });
   const api = (name: string, args: unknown, method = "POST") =>
     handle({ op: "api", method, path: `/api/rpc/${name}`, body: JSON.stringify(args) });
@@ -204,7 +204,7 @@ describe("desktop process adapter", () => {
 
   it("keeps the local connector off until it is turned on, and off again on request", async () => {
     const service = createLocalService({ argon2: ARGON2_FLOOR });
-    onTestFinished(() => service.lock());
+    onTestFinished(async () => void (await service.lock()));
     const dir = join(await mkdtemp(join(tmpdir(), "kleaf-")), "connector");
     onTestFinished(() => rm(join(dir, ".."), { recursive: true, force: true }));
     const connector = createConnector(service, { dir, ...nativeParts(nativeTarget()) });

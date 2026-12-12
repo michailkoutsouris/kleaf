@@ -95,7 +95,7 @@ describe("saving a sale", () => {
     expect(sale.items.map((line: any) => line.id)).toEqual(["SLI-ZZZZ0001", "SLI-AAAA0002"]);
   });
 
-  it("makes a big spender a VIP, and undoing the sale takes the segment back by the same rule (STA-5)", async () => {
+  it("makes a big spender a VIP, and undoing the sale takes the segment back by the same rule", async () => {
     const { service, customer, widget, consulting } = await salesFile();
     const segment = async () => (await call(service, "customers.getCustomer", { id: customer.publicId })).customerSegment;
     await mutate(service, "customerSales.upsertCustomerSale", {

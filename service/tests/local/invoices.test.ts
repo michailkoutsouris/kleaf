@@ -133,10 +133,9 @@ describe("invoicing a customer sale", () => {
     seed.run("UPDATE customer_sales SET customer_id = ? WHERE public_id = 'SAL-INV00002'",
       ...Object.values(seed.all("SELECT customer_id FROM customer_sales WHERE public_id = 'SAL-INV00001'")[0]));
     seed.run("UPDATE invoice_sequences SET last_number = 0 WHERE series = 'invoice'");
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" })).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
-    logged.mockRestore();
     expect(seed.all("SELECT document_number FROM invoices")).toEqual([{ document_number: "INV-00001" }]);
     expect(seed.all("SELECT last_number FROM invoice_sequences")).toEqual([{ last_number: 0 }]);
   });

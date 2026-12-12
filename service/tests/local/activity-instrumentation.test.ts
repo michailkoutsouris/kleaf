@@ -88,7 +88,7 @@ describe("customer handlers write History", () => {
 });
 
 describe("a change History can't record", () => {
-  it("is not saved: a History write that fails rolls the change back (STA-4)", async () => {
+  it("is not saved: a History write that fails rolls the change back", async () => {
     const { service, path } = await freshBusinessFile();
     const db = await inspect(path, { writable: true });
     db.run("CREATE TRIGGER refuse_history BEFORE INSERT ON activity_log BEGIN SELECT RAISE(ABORT, 'no history'); END");
