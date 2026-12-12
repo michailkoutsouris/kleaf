@@ -12,7 +12,7 @@ import {
   FormDialogShell,
 } from "@/components/ui/form-dialog-shell";
 import { FactList } from "@/components/ui/page-header";
-import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { DocumentTotals } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { FlowArrowIcon, PackageIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { formatDate, formatMoney } from "@/lib/formats";
@@ -106,15 +106,14 @@ export function PurchaseOrderDetailDialog({
         ) : (
           <OrderLines items={items} money={money} received />
         )}
-        <LineItemTotals>
-          <LineItemTotalRow label={t("Subtotal")} value={money(view.subtotal)} />
-          <LineItemTotalRow label={t("Tax")} value={money(view.taxAmount)} />
-          {view.shippingCost ? <LineItemTotalRow label={t("Shipping")} value={money(view.shippingCost)} /> : null}
-          {view.discountAmount ? (
-            <LineItemTotalRow label={t("Discount")} value={`-${money(view.discountAmount)}`} />
-          ) : null}
-          <LineItemTotalRow total label={t("Total")} value={money(view.total)} />
-        </LineItemTotals>
+        <DocumentTotals
+          net={view.subtotal}
+          discount={view.discountAmount}
+          shipping={view.shippingCost}
+          tax={view.taxAmount}
+          total={view.total}
+          currency={view.currency}
+        />
       </FieldSection>
 
       {note ? (

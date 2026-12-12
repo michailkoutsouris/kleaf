@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { FieldSection } from "@/components/ui/field";
-import { LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { DocumentTotals } from "@/components/ui/line-items";
 import { FactList } from "@/components/ui/page-header";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -179,12 +179,7 @@ export function QuoteDetailDialog({
             <EmptyLine>{t("No items on this quote.")}</EmptyLine>
           )}
 
-          <LineItemTotals>
-            <LineItemTotalRow label={t("Subtotal")} value={money(quote.subtotal)} />
-            {quote.discountAmount ? <LineItemTotalRow label={t("Discount")} value={`−${money(quote.discountAmount)}`} /> : null}
-            <LineItemTotalRow label={t("VAT")} value={money(quote.vatAmount)} />
-            <LineItemTotalRow total label={t("Total")} value={money(quote.total)} />
-          </LineItemTotals>
+          <DocumentTotals net={quote.subtotal} discount={quote.discountAmount} tax={quote.vatAmount} total={quote.total} currency={quote.currency} />
         </FieldSection>
 
         {quote.notes ? (

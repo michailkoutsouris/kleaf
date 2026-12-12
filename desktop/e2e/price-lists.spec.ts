@@ -88,14 +88,14 @@ test("the owner creates, edits and deletes a price list with tiers and assigns i
   // A list a customer uses is not deleted; once unassigned it is.
   await page.getByRole("button", { name: "Price lists" }).click();
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Delete price list" }).click();
+  // The delete's dry run names what still uses the list, and offers no delete.
   const confirm = page.getByRole("alertdialog", { name: "Delete price list" });
-  await holdToConfirm(confirm.getByRole("button", { name: "Hold to delete" }));
-  await expect(page.getByText("Still used by 1 × customer. Remove or reassign those first.")).toBeVisible();
-  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm.getByRole("listitem")).toHaveText("1 × Customer");
+  await expect(confirm.getByRole("button", { name: "Hold to delete" })).toHaveCount(0);
+  await confirm.getByRole("button", { name: "Close" }).click();
   await expect(confirm).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Price lists" }).getByText("Trade")).toBeVisible();
   await page.getByRole("dialog", { name: "Price lists" }).getByRole("button", { name: "Close", exact: true }).click();
-  failures.length = 0; // the refused delete answered 409 on purpose
 
   await assignPriceList("Default prices");
   await page.getByRole("button", { name: "Price lists" }).click();
@@ -139,7 +139,7 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
   // Each buyer's Widget is priced 10.00 from their list.
   await goTo(page, "/operations/sales");
   const amountBeside = (dialog: ReturnType<Page["getByRole"]>, label: string) =>
-    dialog.getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
+    dialog.locator("dt, label", { hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::*[1]");
   for (const [buyer, net, tax, total] of [
     ["Retail buyer", /8[.,]06/, /1[.,]94/, /10[.,]00/],
     ["Wholesale buyer", /10[.,]00/, /2[.,]40/, /12[.,]40/],
@@ -149,8 +149,8 @@ test("a sale from a tax-included list and one from a tax-excluded list show thei
     await choose(dialog.getByRole("combobox", { name: "Customer" }), buyer);
     await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Gadget/);
     await choose(dialog.getByRole("combobox", { name: "Catalog item *" }), /^Widget/);
-    await expect(amountBeside(dialog, "Net")).toHaveText(net);
-    await expect(amountBeside(dialog, "Total tax")).toHaveText(tax);
+    await expect(amountBeside(dialog, "Subtotal")).toHaveText(net);
+    await expect(amountBeside(dialog, "Tax")).toHaveText(tax);
     await expect(amountBeside(dialog, "Line total")).toHaveText(total);
     await dialog.getByRole("button", { name: "Add Sale" }).click();
     await expect(dialog).toBeHidden();

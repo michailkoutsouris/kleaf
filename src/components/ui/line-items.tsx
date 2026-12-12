@@ -1,7 +1,10 @@
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Figure } from "@/components/ui/figure";
+import { PlusIcon } from "@/components/ui/phosphor-icons";
+import { formatMoney } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -85,4 +88,76 @@ const LineItemTotalRow = ({
   </div>
 );
 
-export { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals };
+/**
+ * A document's totals, in one order and wording everywhere: the subtotal,
+ * the discount and shipping when there are any, the tax and the total, each
+ * in `currency`. Dialogs pass figures only.
+ */
+function DocumentTotals({
+  net,
+  discount,
+  shipping,
+  tax,
+  total,
+  currency,
+}: {
+  net: number;
+  discount?: number | null;
+  shipping?: number | null;
+  tax: number;
+  total: number;
+  currency: string | null | undefined;
+}) {
+  const money = (value: number) => formatMoney(value, currency);
+  return (
+    <LineItemTotals>
+      <LineItemTotalRow label={t("Subtotal")} value={money(net)} />
+      {discount ? <LineItemTotalRow label={t("Discount")} value={`−${money(discount)}`} /> : null}
+      {shipping ? <LineItemTotalRow label={t("Shipping")} value={money(shipping)} /> : null}
+      <LineItemTotalRow label={t("Tax")} value={money(tax)} />
+      <LineItemTotalRow total label={t("Total")} value={money(total)} />
+    </LineItemTotals>
+  );
+}
+
+/**
+ * What closes a document's line list in a dialog: the Add line button (with
+ * any field beside it, `extra`) at the start and the totals (`children`) at
+ * the end.
+ */
+function LineItemsFooter({
+  onAdd,
+  addDisabled,
+  extra,
+  children,
+}: {
+  onAdd: () => void;
+  addDisabled?: boolean;
+  extra?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <Button type="button" variant="outline" onClick={onAdd} disabled={addDisabled}>
+          <PlusIcon />
+          {t("Add line")}
+        </Button>
+        {extra}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export {
+  DocumentTotals,
+  LineItemActions,
+  LineItemFields,
+  LineItemList,
+  LineItemRow,
+  LineItemsFooter,
+  LineItemTotal,
+  LineItemTotalRow,
+  LineItemTotals,
+};

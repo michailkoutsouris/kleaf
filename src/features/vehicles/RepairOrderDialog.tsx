@@ -16,13 +16,13 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
 import {
+  DocumentTotals,
   LineItemActions,
   LineItemFields,
   LineItemList,
   LineItemRow,
+  LineItemsFooter,
   LineItemTotal,
-  LineItemTotalRow,
-  LineItemTotals,
 } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -755,12 +755,9 @@ const RepairOrderDialog = ({
             })}
           </LineItemList>
 
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex flex-wrap items-end gap-3">
-              <Button type="button" variant="outline" onClick={() => setLines((prev) => [...prev, { ...emptyLine }])}>
-                <PlusIcon />
-                {t("Add line")}
-              </Button>
+          <LineItemsFooter
+            onAdd={() => setLines((prev) => [...prev, { ...emptyLine }])}
+            extra={
               <Field className="w-36">
                 <FieldLabel htmlFor={`${uid}-repair-order-discount`}>{t("Order discount")}</FieldLabel>
                 <MoneyInput
@@ -769,23 +766,16 @@ const RepairOrderDialog = ({
                   onChange={(event) => setDiscountAmount(event.target.value)}
                 />
               </Field>
-            </div>
-            <LineItemTotals>
-              {toNumber(discountAmount) ? (
-                <LineItemTotalRow
-                  label={t("Discount")}
-                  value={`-${formatMoney(toNumber(discountAmount), currencyCode)}`}
-                />
-              ) : null}
-              <LineItemTotalRow label={t("Subtotal")} value={formatMoney(totals.subtotal, currencyCode)} />
-              <LineItemTotalRow label={t("Tax")} value={formatMoney(totals.vat, currencyCode)} />
-              <LineItemTotalRow
-                total
-                label={t("Total Amount")}
-                value={formatMoney(totals.total, currencyCode)}
-              />
-            </LineItemTotals>
-          </div>
+            }
+          >
+            <DocumentTotals
+              net={totals.subtotal}
+              discount={toNumber(discountAmount)}
+              tax={totals.vat}
+              total={totals.total}
+              currency={currencyCode}
+            />
+          </LineItemsFooter>
         </FieldSection>
 
         <FieldSection title={t("Warranty")}>

@@ -2287,7 +2287,6 @@ export const fr: Record<string, string> = {
   "New tax group": "Nouveau groupe de taxes",
   "Tax group": "Groupe de taxes",
   "Each item's own tax group": "Groupe de taxes propre à chaque article",
-  "Total tax": "Total des taxes",
   "Reduced": "Réduit",
   "Zero-rated": "Taux zéro",
   "Exempt": "Exonéré",

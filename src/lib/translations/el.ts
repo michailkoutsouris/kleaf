@@ -2286,7 +2286,6 @@ export const el: Record<string, string> = {
   "New tax group": "Νέα ομάδα φόρων",
   "Tax group": "Ομάδα φόρων",
   "Each item's own tax group": "Η ομάδα φόρων κάθε είδους",
-  "Total tax": "Σύνολο φόρου",
   "Reduced": "Μειωμένος",
   "Zero-rated": "Μηδενικός συντελεστής",
   "Exempt": "Απαλλαγή",

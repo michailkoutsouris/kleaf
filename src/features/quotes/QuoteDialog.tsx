@@ -11,7 +11,7 @@ import {
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
 import {
   FormDialogFooter,
   FormDialogShell,
@@ -444,24 +444,17 @@ export function QuoteDialog({ open, onClose, quote }: QuoteDialogProps) {
             </LineItemList>
           )}
 
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!hasCatalog}
-              onClick={() => setRows((cur) => [...cur, { ...emptyLine }])}
-            >
-              <PlusIcon />
-              {t("Add line")}
-            </Button>
+          <LineItemsFooter addDisabled={!hasCatalog} onAdd={() => setRows((cur) => [...cur, { ...emptyLine }])}>
             {hasCatalog ? (
-              <LineItemTotals>
-                <LineItemTotalRow label={t("Subtotal")} value={money(pricing.net)} />
-                <LineItemTotalRow label={t("Tax")} value={money(pricing.tax)} />
-                <LineItemTotalRow total label={t("Total")} value={money(pricing.gross)} />
-              </LineItemTotals>
+              <DocumentTotals
+                net={pricing.net}
+                discount={rows.reduce((sum, row) => sum + (Number(row.discountAmount) || 0), 0)}
+                tax={pricing.tax}
+                total={pricing.gross}
+                currency={currencyCode}
+              />
             ) : null}
-          </div>
+          </LineItemsFooter>
         </FieldSection>
 
         <NotesSection value={notes} onChange={setNotes} />

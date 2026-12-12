@@ -23,13 +23,12 @@ import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFo
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
+  DocumentTotals,
   LineItemActions,
   LineItemFields,
   LineItemList,
   LineItemRow,
   LineItemTotal,
-  LineItemTotalRow,
-  LineItemTotals,
 } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -579,17 +578,14 @@ const PurchaseOrderDialog = ({
               <EmptyLine>{t("No items on this order.")}</EmptyLine>
             ) : null}
 
-            <LineItemTotals>
-              <LineItemTotalRow label={t("Subtotal")} value={formatCurrency(subtotal)} />
-              <LineItemTotalRow label={t("Tax")} value={formatCurrency(taxAmount)} />
-              {Number(shippingCost) ? (
-                <LineItemTotalRow label={t("Shipping")} value={formatCurrency(Number(shippingCost))} />
-              ) : null}
-              {Number(discountAmount) ? (
-                <LineItemTotalRow label={t("Discount")} value={`-${formatCurrency(Number(discountAmount))}`} />
-              ) : null}
-              <LineItemTotalRow total label={t("Total")} value={formatCurrency(total)} />
-            </LineItemTotals>
+            <DocumentTotals
+              net={subtotal}
+              discount={Number(discountAmount)}
+              shipping={Number(shippingCost)}
+              tax={taxAmount}
+              total={total}
+              currency={currency || organizationCurrency}
+            />
           </FieldSection>
 
           <FieldSection title={t("Costs")}>

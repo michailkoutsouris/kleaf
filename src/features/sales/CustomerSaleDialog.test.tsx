@@ -147,8 +147,8 @@ const pickItem = async (user: ReturnType<typeof userEvent.setup>, name: string) 
   await user.click(await screen.findByRole("option", { name: new RegExp(name) }));
 };
 
-/** The amount shown beside a summary label. */
-const amountBeside = (label: string) => screen.getByText(label).nextElementSibling;
+/** The amount shown beside a total's label: a line's, or one in the totals under the lines. */
+const amountBeside = (label: string) => screen.getByText(label, { selector: "dt, label" }).nextElementSibling;
 
 describe("CustomerSaleDialog editing", () => {
   // The lists arrive after the dialog has the sale: inside a <form>, Radix's
@@ -226,7 +226,7 @@ describe("CustomerSaleDialog validation", () => {
     catalog = ([{ id: "PSV-AAAA1111", customName: "Olive Oil", defaultPrice: 16, isActive: true, categoryCode: "", categoryLabel: "", unitLabel: "pcs" }]);
     render(<CustomerSaleDialog open onClose={vi.fn()} onSaved={vi.fn()} />);
     await pickItem(user, "Olive Oil");
-    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.click(screen.getByRole("button", { name: "Add line" }));
 
     // The second line has no item; the first one's quantity is cleared.
     await user.clear(screen.getAllByRole("spinbutton", { name: /Quantity/ })[0]);
@@ -267,8 +267,8 @@ describe("CustomerSaleDialog taxes", () => {
     // 11.20 with GST 5% + PST 7% included: 1.20 of tax.
     expect(taxGroup).toHaveTextContent("Automatic: GST + PST");
     expect(amountBeside("Tax")).toHaveTextContent("€1.20");
-    expect(amountBeside("Total tax")).toHaveTextContent("€1.20");
-    expect(amountBeside("Net")).toHaveTextContent("€10.00");
+    expect(amountBeside("Tax")).toHaveTextContent("€1.20");
+    expect(amountBeside("Subtotal")).toHaveTextContent("€10.00");
 
     await user.click(taxGroup);
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
@@ -317,8 +317,8 @@ describe("CustomerSaleDialog taxes", () => {
     await user.click(await screen.findByRole("option", { name: "Trade buyer" }));
 
     // 11.20 before tax, with GST 5% (0.56) and PST 7% (0.78) added.
-    expect(amountBeside("Net")).toHaveTextContent("€11.20");
-    expect(amountBeside("Total tax")).toHaveTextContent("€1.34");
+    expect(amountBeside("Subtotal")).toHaveTextContent("€11.20");
+    expect(amountBeside("Tax")).toHaveTextContent("€1.34");
     expect(amountBeside("Line total")).toHaveTextContent("€12.54");
   });
 });

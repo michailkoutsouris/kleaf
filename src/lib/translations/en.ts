@@ -2287,7 +2287,6 @@ export const en: Record<string, string> = {
   "New tax group": "New tax group",
   "Tax group": "Tax group",
   "Each item's own tax group": "Each item's own tax group",
-  "Total tax": "Total tax",
   "Reduced": "Reduced",
   "Zero-rated": "Zero-rated",
   "Exempt": "Exempt",

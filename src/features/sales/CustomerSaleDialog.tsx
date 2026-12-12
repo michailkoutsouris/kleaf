@@ -14,7 +14,7 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldWarning, useFormFill, NotesSection } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemTotal, LineItemTotalRow, LineItemTotals } from "@/components/ui/line-items";
+import { DocumentTotals, LineItemActions, LineItemFields, LineItemList, LineItemRow, LineItemsFooter, LineItemTotal } from "@/components/ui/line-items";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -580,24 +580,11 @@ const CustomerSaleDialog = ({
           ) : null}
           {reason("items")}
 
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleAddItem}
-              disabled={!hasCatalogItems || catalogLoading}
-            >
-              <PlusIcon />
-              {t("Add item")}
-            </Button>
+          <LineItemsFooter onAdd={handleAddItem} addDisabled={!hasCatalogItems || catalogLoading}>
             {itemRows.length > 0 ? (
-              <LineItemTotals>
-                <LineItemTotalRow label={t("Net")} value={formatMoney(pricing.net, organizationCurrency)} />
-                <LineItemTotalRow label={t("Total tax")} value={formatMoney(pricing.tax, organizationCurrency)} />
-                <LineItemTotalRow total label={t("Total")} value={formatMoney(saleTotal, organizationCurrency)} />
-              </LineItemTotals>
+              <DocumentTotals net={pricing.net} tax={pricing.tax} total={saleTotal} currency={organizationCurrency} />
             ) : null}
-          </div>
+          </LineItemsFooter>
         </FieldSection>
 
         <FieldSection title={t("Payment")}>
