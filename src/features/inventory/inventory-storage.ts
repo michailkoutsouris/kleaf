@@ -94,7 +94,7 @@ export const reconcileInventoryStockCount = async (
   item: { id: string; version: number },
   countedQuantity: number,
   options: { notes?: string } = {},
-): Promise<InventoryStockCount> => {
+): Promise<{ stockCount: InventoryStockCount; currentStock: number }> => {
   if (!Number.isFinite(countedQuantity) || countedQuantity < 0) {
     throw new Error("Counted quantity must be zero or greater");
   }
@@ -105,7 +105,8 @@ export const reconcileInventoryStockCount = async (
   if (!result?.stockCount) {
     throw new Error("Stock count could not be saved");
   }
-  return result.stockCount;
+  // The stock the service left, not the count: a replayed count returns no items, and then they are the same.
+  return { stockCount: result.stockCount, currentStock: result.inventoryItems?.[0]?.currentStock ?? countedQuantity };
 };
 
 export const createStockMovement = async (

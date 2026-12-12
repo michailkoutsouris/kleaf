@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { STOCK_MOVEMENT_TYPE, itemTitle } from "./inventory-ui";
-import { createStockMovement, type InventoryItem } from "./inventory-storage";
+import { createStockMovement, reconcileInventoryStockCount, type InventoryItem } from "./inventory-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { t } from "@/lib/i18n";
@@ -99,17 +99,8 @@ const StockAdjustmentDialog = ({
     if (!data) return;
 
     const qty = data.quantity;
-
-    let actualQuantity = qty;
-    let finalMovementType = data.movementType;
-
-    if (data.adjustmentType === "remove") {
-      actualQuantity = -qty;
-      if (data.movementType === "in") finalMovementType = "out";
-    } else if (data.adjustmentType === "set") {
-      actualQuantity = qty - item.currentStock;
-      finalMovementType = "adjustment";
-    }
+    const delta = data.adjustmentType === "remove" ? -qty : qty;
+    const finalMovementType = data.adjustmentType === "remove" && data.movementType === "in" ? "out" : data.movementType;
 
     setIsSubmitting(true);
 
@@ -117,20 +108,21 @@ const StockAdjustmentDialog = ({
     const lots = lotsFromRows(lotRows);
 
     try {
-      await createStockMovement(item.id, {
-        movementType: finalMovementType,
-        quantity:
-          finalMovementType === "adjustment"
-            ? actualQuantity
-            : Math.abs(actualQuantity),
-        notes: data.notes ?? undefined,
-        batchNumber: data.batchNumber ?? undefined,
-        serials: trackingMode === "serial" && serials.length ? serials : undefined,
-        lots: trackingMode === "lot" && lots.length ? lots : undefined,
-      });
-
+      // "Set to" is a count: the service works out the difference from the stock it holds, on the version this
+      // dialog opened at, so a move saved meanwhile refuses it instead of being undone.
       const newStock =
-        data.adjustmentType === "set" ? qty : item.currentStock + actualQuantity;
+        data.adjustmentType === "set"
+          ? (await reconcileInventoryStockCount(item, qty, { notes: data.notes ?? undefined })).currentStock
+          : (
+              await createStockMovement(item.id, {
+                movementType: finalMovementType,
+                quantity: finalMovementType === "adjustment" ? delta : Math.abs(delta),
+                notes: data.notes ?? undefined,
+                batchNumber: data.batchNumber ?? undefined,
+                serials: trackingMode === "serial" && serials.length ? serials : undefined,
+                lots: trackingMode === "lot" && lots.length ? lots : undefined,
+              })
+            ).stockAfter ?? item.currentStock + delta;
 
       toast({
         title: t("Changes saved"),
@@ -212,7 +204,10 @@ const StockAdjustmentDialog = ({
                 items={[
                   { value: "add", label: t("Add"), content: <><PlusIcon />{t("Add")}</> },
                   { value: "remove", label: t("Remove"), content: <><MinusIcon />{t("Remove")}</> },
-                  { value: "set", label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> },
+                  // A count has no serials or lots to name, so a tracked item is only added to or taken from.
+                  ...(trackingMode
+                    ? []
+                    : [{ value: "set" as const, label: t("Set To"), content: <><ArrowCounterClockwiseIcon />{t("Set To")}</> }]),
                 ]}
               />
             </Field>

@@ -66,12 +66,12 @@ const StockCountDialog = ({
 
     setIsSubmitting(true);
     try {
-      await reconcileInventoryStockCount(item, countedValue, {
+      const { currentStock } = await reconcileInventoryStockCount(item, countedValue, {
         notes: notes.trim() || undefined,
       });
       toast({
         title: t("Changes saved"),
-        description: t("Stock count reconciled. New stock: {{stock}}", { stock: formatQuantity(countedValue, item.unit) }),
+        description: t("Stock count reconciled. New stock: {{stock}}", { stock: formatQuantity(currentStock, item.unit) }),
         actions: [toastLinks.inventory()],
       });
       onSaved?.();

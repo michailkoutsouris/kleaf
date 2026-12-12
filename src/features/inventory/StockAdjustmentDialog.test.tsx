@@ -7,6 +7,7 @@ import StockAdjustmentDialog from "./StockAdjustmentDialog";
 import type { InventoryItem } from "./inventory-storage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
+const { toast } = await import("@/lib/toast");
 
 const item = {
   id: "ITM-1",
@@ -14,6 +15,7 @@ const item = {
   sku: "BP-1",
   unit: "pcs",
   currentStock: 3,
+  version: 4,
   allowNegativeStock: false,
 } as InventoryItem;
 
@@ -22,7 +24,11 @@ let service: ReturnType<typeof serveRpc>;
 const sent = () => service.sent("inventory.createStockMovement");
 
 beforeEach(() => {
-  service = serveRpc({ "inventory.createStockMovement": (args) => args as never });
+  vi.mocked(toast).mockClear();
+  service = serveRpc({
+    "inventory.createStockMovement": (args) => args as never,
+    "inventory.reconcileStockCount": () => ({ stockCount: { id: "STC-1" }, inventoryItems: [{ currentStock: 8 }] }) as never,
+  });
 });
 
 const open = () => render(<StockAdjustmentDialog open onClose={vi.fn()} item={item} />);
@@ -53,5 +59,20 @@ describe("StockAdjustmentDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
 
     await waitFor(() => expect(sent()).toEqual([expect.objectContaining({ itemId: "ITM-1", movementType: "adjustment", quantity: -2 })]));
+  });
+
+  it("sends 'Set to' as a count on the opened version and says the stock the service returns", async () => {
+    open();
+    fireEvent.click(screen.getByRole("radio", { name: "Set To" }));
+    fireEvent.change(screen.getByLabelText(/^New Stock Level/), { target: { value: "8" } });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Stock" }));
+
+    await waitFor(() =>
+      expect(service.sent("inventory.reconcileStockCount")).toEqual([
+        expect.objectContaining({ items: [expect.objectContaining({ itemId: "ITM-1", expectedVersion: 4, countedQuantity: 8 })] }),
+      ]),
+    );
+    expect(sent()).toEqual([]);
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Stock adjusted. New stock: 8 Pieces" }));
   });
 });
