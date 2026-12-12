@@ -57,10 +57,6 @@ export const quantity = z.number().finite().min(-1_000_000_000_000).max(1_000_00
 /** A percentage: a tax rate or a discount, 0 to 100. */
 export const percent = z.number().finite().min(0).max(100);
 
-/** ISO-ish date string ("2026-03-15" or full ISO). Format is validated by the
- *  client; here we only bound it. */
-export const dateString = z.string().max(64);
-
 /** A calendar date, YYYY-MM-DD, that exists (no 30 February). */
 export const calendarDate = z
   .string()
@@ -69,6 +65,16 @@ export const calendarDate = z
     const at = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value);
   }, "Expected a date that exists");
+
+/**
+ * A moment: an ISO date-time ("2026-03-15T09:30", seconds and a zone
+ * optional) or a date alone (an all-day calendar event). Agents call the
+ * same RPCs with no window form in front, so the format is checked here.
+ */
+export const dateTime = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?)?$/, "Expected an ISO date-time")
+  .refine((value) => !Number.isNaN(new Date(value).getTime()) && calendarDate.safeParse(value.slice(0, 10)).success, "Expected a date-time that exists");
 
 /** A tax group from the settings (its id); none follows the defaults. */
 export const taxGroupId = z.string().max(64).optional().nullable();

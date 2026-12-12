@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import { dateString, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
@@ -35,7 +35,7 @@ const upsertCustomerSale = z
     customerId: optionalIdArg,
     // Handler does String(args.date) with no missing-value guard — a missing
     // date would persist the literal "undefined", so require it here.
-    date: dateString.min(1),
+    date: calendarDate,
     paymentMethod: z.enum(PAYMENT_METHODS.values),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional(),
     paidAmount: money.optional(),

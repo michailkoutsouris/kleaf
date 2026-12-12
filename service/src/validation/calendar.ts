@@ -1,7 +1,7 @@
 // Argument schemas for service/src/routes/calendar.ts. Titles are required and
 // bounded here; the handler keeps its own format checks (start date, color
 // hex, calendar lookup, recurrence normalization).
-import { dateString, deleteArgs, longText, mutationBase, optionalIdArg, recurrenceArg, shortText, z } from "./common";
+import { dateTime, deleteArgs, longText, mutationBase, optionalIdArg, recurrenceArg, shortText, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { CALENDAR_MAX } from "../../../src/shared/field-limits";
 
@@ -13,8 +13,8 @@ const upsertCalendarEvent = z
     title: z.string().trim().min(1, "Title is required.").max(CALENDAR_MAX.eventTitle),
     description: z.string().max(CALENDAR_MAX.eventDescription).optional().nullable(),
     location: shortText.optional().nullable(),
-    startAt: dateString,
-    endAt: dateString.optional().nullable(),
+    startAt: dateTime,
+    endAt: dateTime.optional().nullable(),
     allDay: z.boolean().optional(),
     color: z.string().max(32).optional().nullable(),
     notes: longText.optional().nullable(),
@@ -27,8 +27,8 @@ const upsertCalendarEvent = z
 export const calendarSchemas = {
   "calendar.listCalendarPageData": z
     .object({
-      from: dateString.optional().nullable(),
-      to: dateString.optional().nullable(),
+      from: dateTime.optional().nullable(),
+      to: dateTime.optional().nullable(),
     })
     .passthrough(),
   "calendar.upsertCalendarEvent": upsertCalendarEvent,

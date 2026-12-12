@@ -1,7 +1,7 @@
 // The scheduled start is required here; the handler keeps its own errors
 // (vehicle/customer lookup, RO conversion linking) and status/appointment-type
 // semantics.
-import { calendarDate, dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
+import { calendarDate, dateTime, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../../../src/shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
@@ -22,8 +22,8 @@ const upsertServiceAppointment = z
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
     source: z.string().max(50).optional().nullable(),
-    scheduledStart: dateString.trim().min(1, "Scheduled start is required"),
-    scheduledEnd: dateString.optional().nullable(),
+    scheduledStart: dateTime,
+    scheduledEnd: dateTime.optional().nullable(),
     bayLabel: z.string().max(APPOINTMENT_MAX.bayLabel).optional().nullable(),
     status: z.enum(APPOINTMENT_STATUSES.values).optional().nullable(),
     appointmentType: z.enum(APPOINTMENT_TYPES.values).optional().nullable(),

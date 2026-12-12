@@ -33,6 +33,19 @@ describe("argument bounds", () => {
     }
   });
 
+  it("refuse a date or a date-time that is not one, as an agent with no form could send", async () => {
+    const { service } = await freshBusinessFile();
+    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", motDueDate: "banana" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+      message: expect.stringContaining("motDueDate"),
+    });
+    await expect(write(service, "vehicles.upsertVehicle", { make: "Fiat", model: "Panda", motDueDate: "2026-02-30" })).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+    await expect(call(service, "calendar.listCalendarPageData", { from: "next week" })).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(call(service, "calendar.listCalendarPageData", { from: "2026-03-01T00:00:00.000Z", to: "2026-04-01" })).resolves.toBeDefined();
+  });
+
   it("refuse a mileage out of range on every vehicle write", async () => {
     const { service } = await freshBusinessFile();
     await expect(

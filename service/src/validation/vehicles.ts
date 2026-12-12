@@ -1,6 +1,6 @@
 // The handler keeps customer resolution and status-value semantics; it takes
 // the fields that pass as given.
-import { dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, quantity, z } from "./common";
+import { calendarDate, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, quantity, z } from "./common";
 import { MILEAGE_MAX, VEHICLE_MAX } from "../../../src/shared/field-limits";
 import { VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -28,11 +28,11 @@ const upsertVehicle = z
     enginePowerKw: quantity.optional().nullable(),
     driveType: z.string().max(VEHICLE_MAX.driveType).optional().nullable(),
     mileage: mileage.optional().nullable(),
-    firstRegistrationDate: dateString.optional().nullable(),
-    nextServiceDueDate: dateString.optional().nullable(),
+    firstRegistrationDate: calendarDate.optional().nullable(),
+    nextServiceDueDate: calendarDate.optional().nullable(),
     nextServiceDueMileage: quantity.optional().nullable(),
-    motDueDate: dateString.optional().nullable(),
-    insuranceExpiryDate: dateString.optional().nullable(),
+    motDueDate: calendarDate.optional().nullable(),
+    insuranceExpiryDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
   })
   .passthrough();

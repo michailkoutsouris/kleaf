@@ -1,5 +1,5 @@
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
-import { dateString, deleteArgs, idArg, mediumText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, mediumText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { QUOTE_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 
@@ -24,8 +24,8 @@ export const quotesSchemas = {
       ...mutationBase,
       id: optionalIdArg,
       customerId: optionalIdArg,
-      issueDate: dateString.optional().nullable(),
-      validUntil: dateString.optional().nullable(),
+      issueDate: calendarDate.optional().nullable(),
+      validUntil: calendarDate.optional().nullable(),
       currency: z.string().max(16).optional().nullable(),
       // The language the quote is written in; left out keeps it (the business document language for a new one).
       language: z.enum(LANGUAGE_CODES).optional().nullable(),
@@ -41,7 +41,7 @@ export const quotesSchemas = {
     .object({
       ...mutationBase,
       id: idArg,
-      saleDate: dateString.optional().nullable(),
+      saleDate: calendarDate.optional().nullable(),
       paymentMethod: z.enum(PAYMENT_METHODS.values).optional().nullable(),
     })
     .passthrough(),

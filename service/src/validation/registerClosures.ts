@@ -1,6 +1,6 @@
 // Types and bounds only; the handler keeps its own duplicate-date guard and
 // money rounding (missing amounts default 0).
-import { dateString, deleteArgs, money, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
+import { calendarDate, deleteArgs, money, mutationBase, noArgs, notesText, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 const upsertRegisterClosure = z
@@ -10,7 +10,7 @@ const upsertRegisterClosure = z
     locationId: optionalIdArg,
     // Handler's own `!date` check runs after String(args.date), which would
     // let undefined slip through as the literal "undefined" — require here.
-    date: dateString.min(1),
+    date: calendarDate,
     cashSales: money.optional().nullable(),
     cardSales: money.optional().nullable(),
     totalSales: money.optional().nullable(),

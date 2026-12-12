@@ -1,4 +1,4 @@
-import { clockTime, dateString, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
+import { calendarDate, clockTime, deleteArgs, idArg, mutationBase, notesText, optionalIdArg, z } from "./common";
 import { SHIFT_BREAK_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
 
@@ -6,14 +6,14 @@ const hhmm = clockTime;
 
 export const shiftsSchemas = {
   "shifts.listShifts": z
-    .object({ from: dateString, to: dateString, personnelId: optionalIdArg })
+    .object({ from: calendarDate, to: calendarDate, personnelId: optionalIdArg })
     .passthrough(),
   "shifts.upsertShift": z
     .object({
       ...mutationBase,
       id: optionalIdArg,
       personnelId: idArg,
-      date: dateString,
+      date: calendarDate,
       startTime: hhmm,
       endTime: hhmm,
       breakMinutes: z.number().int().min(0).max(SHIFT_BREAK_MINUTES.max).optional().nullable(),

@@ -1,4 +1,4 @@
-import { dateString, mediumText, mutationBase, optionalIdArg, z } from "./common";
+import { calendarDate, mediumText, mutationBase, optionalIdArg, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
 export const trackingSchemas = {
@@ -16,7 +16,7 @@ export const trackingSchemas = {
       ...mutationBase,
       id: optionalIdArg,
       warrantyMonths: z.number().int().min(0).max(240).optional().nullable(),
-      warrantyUntil: dateString.optional().nullable(),
+      warrantyUntil: calendarDate.optional().nullable(),
       notes: mediumText.optional().nullable(),
     })
     .passthrough(),

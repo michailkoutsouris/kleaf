@@ -2,7 +2,7 @@
 // (sale/RO/listing/rental) and payment-method defaults. A document sent with no
 // language takes the business country's (documentLanguage, routes/invoices.ts).
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
-import { dateString, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, dateTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { DELIVERY_ADDRESS_MAX, MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
@@ -19,8 +19,8 @@ const createBase = {
   id: idArg,
   draft,
   language,
-  issueDate: dateString.optional().nullable(),
-  dueDate: dateString.optional().nullable(),
+  issueDate: calendarDate.optional().nullable(),
+  dueDate: calendarDate.optional().nullable(),
   notes: notesText.optional().nullable(),
 };
 
@@ -52,7 +52,7 @@ const createVehicleSaleInvoice = z
     soldToCustomerId: optionalIdArg,
     soldPrice: money.optional().nullable(),
     taxGroupId,
-    soldAt: dateString.optional().nullable(),
+    soldAt: calendarDate.optional().nullable(),
     customerSaleId: optionalIdArg,
     customerSaleItemId: optionalIdArg,
     invoiceId: optionalIdArg,
@@ -63,7 +63,7 @@ const createVehicleRentalInvoice = z
   .object({
     ...createBase,
     paymentMethod,
-    actualReturnAt: dateString.optional().nullable(),
+    actualReturnAt: dateTime.optional().nullable(),
     returnMileage: quantity.optional().nullable(),
     finalAmount: money.optional().nullable(),
     damageNotes: notesText.optional().nullable(),
@@ -92,12 +92,12 @@ export const invoicesSchemas = {
       id: idArg,
       draft,
       language,
-      issueDate: dateString.optional().nullable(),
+      issueDate: calendarDate.optional().nullable(),
       vehiclePlate: z.string().max(MOVEMENT_PLATE_MAX).optional().nullable(),
       loadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
       unloadingAddress: z.string().max(DELIVERY_ADDRESS_MAX).optional().nullable(),
       purpose: z.enum(DELIVERY_PURPOSES.values).optional().nullable(),
-      dispatchDate: dateString.optional().nullable(),
+      dispatchDate: calendarDate.optional().nullable(),
       dispatchTime: z.string().max(8).optional().nullable(),
       notes: notesText.optional().nullable(),
     })
@@ -117,7 +117,7 @@ export const invoicesSchemas = {
       id: idArg,
       draft,
       language,
-      issueDate: dateString.optional().nullable(),
+      issueDate: calendarDate.optional().nullable(),
       notes: notesText.optional().nullable(),
     })
     .passthrough(),

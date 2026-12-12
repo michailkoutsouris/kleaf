@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors (vehicle/customer
 // lookup, dealer-stock guard, sold state transitions) and status-value
 // semantics.
-import { dateString, deleteArgs, idArg, money, mutationBase, optionalIdArg, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, money, mutationBase, optionalIdArg, taxGroupId, z } from "./common";
 import { ACQUISITION_SOURCES, LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { LISTING_MAX } from "../../../src/shared/field-limits";
@@ -12,7 +12,7 @@ const upsertVehicleSalesListing = z
     id: optionalIdArg,
     vehicleId: idArg,
     acquisitionCost: money.optional().nullable(),
-    acquisitionDate: dateString.optional().nullable(),
+    acquisitionDate: calendarDate.optional().nullable(),
     acquisitionSource: z.enum(ACQUISITION_SOURCES.values).optional().nullable(),
     askingPrice: money.optional().nullable(),
     taxGroupId,

@@ -1,4 +1,4 @@
-import { clockTime, dateString, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z } from "./common";
+import { calendarDate, clockTime, deleteArgs, idArg, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, z } from "./common";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -22,8 +22,8 @@ const upsertPersonnel = z
     department: z.string().max(PERSONNEL_MAX.department).optional().nullable(),
     employmentType: z.enum(PERSONNEL_EMPLOYMENT_TYPES.values),
     employmentStatus: z.enum(PERSONNEL_STATUSES.values),
-    startDate: dateString.optional().nullable(),
-    endDate: dateString.optional().nullable(),
+    startDate: calendarDate.optional().nullable(),
+    endDate: calendarDate.optional().nullable(),
     weeklyHours: quantity.optional().nullable(),
     workingHours: z
       .record(

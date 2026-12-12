@@ -1,6 +1,6 @@
 // Types and bounds only; the handlers keep their own required-field errors
 // (supplier, items/subtotal, order lookup).
-import { dateString, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { CURRENCY_MAX, PURCHASE_ORDER_MAX } from "../../../src/shared/field-limits";
@@ -13,8 +13,8 @@ const listPurchaseOrders = z
     limit: pageSize(500),
     supplierId: optionalIdArg,
     status,
-    from: dateString.optional().nullable(),
-    to: dateString.optional().nullable(),
+    from: calendarDate.optional().nullable(),
+    to: calendarDate.optional().nullable(),
   })
   .passthrough();
 
@@ -43,8 +43,8 @@ const upsertPurchaseOrder = z
     items: z.array(orderLineItem).max(1000).optional().nullable(),
     subtotal: money.optional().nullable(),
     status,
-    orderDate: dateString.optional().nullable(),
-    expectedDate: dateString.optional().nullable(),
+    orderDate: calendarDate.optional().nullable(),
+    expectedDate: calendarDate.optional().nullable(),
     notes: notesText.optional().nullable(),
     internalNotes: notesText.optional().nullable(),
     paymentStatus: z.enum(PAYMENT_STATUSES.values).optional().nullable(),
@@ -70,7 +70,7 @@ const receiveItem = z
         z.object({
           lotNumber: z.string().min(1).max(120),
           quantity: z.number(),
-          expiryDate: dateString.optional().nullable(),
+          expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),
       )
       .max(500)

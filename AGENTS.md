@@ -68,7 +68,7 @@ Read before you change anything:
   `RpcName`, so a missing or extra one does not compile). A field's bounds,
   enum, trimming and "is required" live in that schema alone (`.trim().min(1,
   "X is required")`, `z.enum(X.values)`, `pageSize(max)` for a list's
-  `limit`); the handler takes the parsed `args` as given and never clamps,
+  `limit`, `calendarDate` for a date, `dateTime` for a moment); the handler takes the parsed `args` as given and never clamps,
   re-checks or re-trims them. It fills in defaults for a field left out
   (`args.limit ?? 100`), since other handlers call it without dispatch. Only
   rules across fields or records stay in the handler, and so do the checks

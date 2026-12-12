@@ -1,6 +1,6 @@
 // The guest name is required here; the handler keeps its own errors for the
 // check-in/out dates, country and phone.
-import { dateString, deleteArgs, money, mutationBase, noArgs, optionalIdArg, quantity, shortText, z } from "./common";
+import { calendarDate, deleteArgs, money, mutationBase, noArgs, optionalIdArg, quantity, shortText, z } from "./common";
 import type { RpcTable } from "../routes/types";
 import { BOOKING_PLATFORMS } from "../../../src/shared/vocabularies";
 import { BOOKING_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
@@ -20,9 +20,9 @@ const upsertBooking = z
     guestTaxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
     // Presence required (handler 400s without them); emptiness/format stays a
     // handler-level domain error.
-    checkInDate: dateString,
-    checkOutDate: dateString,
-    bookingDate: dateString.optional().nullable(),
+    checkInDate: calendarDate,
+    checkOutDate: calendarDate,
+    bookingDate: calendarDate.optional().nullable(),
     numNights: quantity.optional().nullable(),
     numGuests: quantity.optional().nullable(),
     totalPrice: money.optional().nullable(),

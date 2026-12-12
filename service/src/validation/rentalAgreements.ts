@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors (vehicle/customer
 // lookup, rental-fleet guard, completed-state guards) and status-value
 // semantics.
-import { dateString, deleteArgs, idArg, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { dateTime, deleteArgs, idArg, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { RENTAL_MAX } from "../../../src/shared/field-limits";
@@ -12,8 +12,8 @@ const upsertRentalAgreement = z
     id: optionalIdArg,
     vehicleId: idArg,
     customerId: idArg,
-    pickupAt: dateString.optional().nullable(),
-    expectedReturnAt: dateString.optional().nullable(),
+    pickupAt: dateTime.optional().nullable(),
+    expectedReturnAt: dateTime.optional().nullable(),
     pickupMileage: quantity.optional().nullable(),
     dailyRate: money.optional().nullable(),
     taxGroupId,

@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors
 // (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
 // checks) and status-value semantics.
-import { dateString, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { REPAIR_ORDER_MAX } from "../../../src/shared/field-limits";
@@ -29,7 +29,7 @@ const upsertRepairOrder = z
     vehicleId: idArg,
     customerId: optionalIdArg,
     status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable(),
-    openedAt: dateString.optional().nullable(),
+    openedAt: calendarDate.optional().nullable(),
     mileageAtService: quantity.optional().nullable(),
     complaint: z.string().max(REPAIR_ORDER_MAX.complaint).optional().nullable(),
     diagnosis: z.string().max(REPAIR_ORDER_MAX.diagnosis).optional().nullable(),

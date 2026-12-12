@@ -1,6 +1,6 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { amount, dateString, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
+import { amount, calendarDate, deleteArgs, idArg, importColumn, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { avatarUpload } from "./files";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
@@ -146,14 +146,14 @@ const createStockMovement = z
     referenceType: z.string().max(100).optional().nullable(),
     referenceId: z.union([z.string().max(200), z.number()]).optional().nullable(),
     batchNumber: z.string().max(BATCH_NUMBER_MAX).optional().nullable(),
-    expiryDate: dateString.optional().nullable(),
+    expiryDate: calendarDate.optional().nullable(),
     serials: z.array(z.string().max(120)).max(2000).optional().nullable(),
     lots: z
       .array(
         z.object({
           lotNumber: z.string().min(1).max(120),
           quantity: z.number(),
-          expiryDate: dateString.optional().nullable(),
+          expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),
       )
       .max(500)
@@ -258,7 +258,7 @@ export const inventorySchemas = {
         z.object({
           lotNumber: z.string().min(1).max(120),
           quantity: z.number(),
-          expiryDate: dateString.optional().nullable(),
+          expiryDate: calendarDate.optional().nullable(),
         }).passthrough(),
       )
       .max(500)

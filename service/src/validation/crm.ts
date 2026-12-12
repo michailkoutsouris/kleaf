@@ -1,4 +1,4 @@
-import { calendarDate, dateString, deleteArgs, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
+import { calendarDate, deleteArgs, idArg, money, mutationBase, optionalIdArg, shortText, z } from "./common";
 import { LEAD_STAGES, LOGGED_LEAD_ACTIVITY_KINDS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { LEAD_MAX } from "../../../src/shared/field-limits";
@@ -21,7 +21,7 @@ export const crmSchemas = {
       email: z.string().max(LEAD_MAX.email).optional().nullable(),
       source: z.string().max(50).optional().nullable(),
       valueEstimate: money.optional().nullable(),
-      nextFollowUpAt: dateString.optional().nullable(),
+      nextFollowUpAt: calendarDate.optional().nullable(),
       notes: z.string().max(LEAD_MAX.notes).optional().nullable(),
     })
     .passthrough(),
