@@ -54,7 +54,6 @@ const CustomerDialog = ({
   const { fields, errors } = form;
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Form state
   const [customerType, setCustomerType] = useState<"individual" | "business">(
     CUSTOMER_DEFAULTS.customerType
   );
@@ -76,8 +75,6 @@ const CustomerDialog = ({
   const [creditLimit, setCreditLimit] = useState("");
   // "" leaves each catalog item's own tax group; a group (an exempt one, say) overrides it.
   const [taxGroupId, setTaxGroupId] = useState("");
-  // Shown under the field once a save is refused for it, and cleared as it is corrected.
-  
   // Price lists are an optional assignment, read while the dialog is open.
   const { data: priceListRows } = useRpcQuery(api.priceLists.listPriceLists, {}, { enabled: open });
   const priceLists = priceListRows ?? [];
@@ -85,7 +82,6 @@ const CustomerDialog = ({
   useFormFill(open, [customer], () => {
     form.reset();
     if (customer) {
-      // Editing existing customer
       setCustomerType(customer.customerType);
       setFullName(customer.fullName);
       setCompanyName(customer.companyName || "");
@@ -104,7 +100,6 @@ const CustomerDialog = ({
       setCreditLimit(customer.creditLimit == null ? "" : String(customer.creditLimit));
       setTaxGroupId(customer.taxGroupId || "");
     } else {
-      // Adding new customer - reset form
       setCustomerType(CUSTOMER_DEFAULTS.customerType);
       setFullName("");
       setCompanyName("");

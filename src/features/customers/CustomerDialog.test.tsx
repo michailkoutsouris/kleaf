@@ -36,7 +36,7 @@ vi.mock("@/hooks/use-tax-settings", () => {
   return { useTaxSettings: () => ({ settings, loaded: true, language: "en", wording: (w: Record<string, string>) => w?.en ?? "" }) };
 });
 
-describe("CustomerDialog local-first submit", () => {
+describe("CustomerDialog submit", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     business.country = "GR";

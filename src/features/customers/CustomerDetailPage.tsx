@@ -94,7 +94,6 @@ const CustomerDetailPage = () => {
     setDialogOpen(false);
   };
 
-  // The page-level action sits in the page head.
   useSetPageActions(
     customer ? (
       <>
@@ -208,7 +207,6 @@ const CustomerDetailPage = () => {
       >
         {customer ? (
           <div className="flex flex-col gap-[var(--section-gap)]">
-            {/* ── Sales over time ──────────────────────────────── */}
             <section>
               <Card className="min-w-0">
                 {chartData.length > 0 ? (
@@ -253,7 +251,6 @@ const CustomerDetailPage = () => {
               </Card>
             </section>
 
-            {/* ── The record's facts ───────────────────────────── */}
             <section className="kleaf-detail-grid">
               <Card>
                 <CardHeader>
@@ -302,7 +299,7 @@ const CustomerDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* C. Address details, as text */}
+              {/* The address as text: no map, no outside request. */}
               <Card className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{t("Address details")}</CardTitle>

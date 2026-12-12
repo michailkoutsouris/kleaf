@@ -3,7 +3,6 @@ import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
-/** A customer as the service returns it (customers.ts customerResponse). */
 export type Customer = RpcResult<"customers.listCustomers">[number];
 
 /**

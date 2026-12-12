@@ -35,7 +35,6 @@ import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import type { ActivityAction } from "@/shared/vocabularies";
 
-/** A History entry as activity.list returns it. */
 type ActivityEntry = RpcResult<"activity.list">["entries"][number];
 
 type ReverseAnalysis = RpcResult<"activity.reverseAnalyze">;
@@ -120,7 +119,6 @@ interface FieldDiff {
   after: string;
 }
 
-// Changed business fields between two snapshots (skips meta + uuid refs).
 const diffFields = (
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
@@ -168,7 +166,6 @@ const REASON_TEXT: Record<ReverseReason, string> = {
   blocked: "This action couldn't be reversed.",
 };
 
-/** History shows the change source where it used to show a person. */
 const changeSourceLabel = (source: string | null) => {
   if (source === "desktop") return t("Desktop app");
   const agent = changeSourceAgent(source);

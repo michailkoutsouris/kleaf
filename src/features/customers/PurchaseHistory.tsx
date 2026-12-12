@@ -60,7 +60,6 @@ export const PurchaseHistory = ({ customerId }: { customerId: string }) => {
 
   return (
     <div className="space-y-4">
-      {/* Tables are open ledger sheets now — no surface chrome left to strip. */}
       <div>
         <Table>
           <TableBody>

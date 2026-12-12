@@ -193,7 +193,6 @@ const DashboardSkeleton = () => (
 const DashboardPage = () => {
   const navigate = useNavigate();
   const { timeZone } = useBusiness();
-  // ── Server data (stale-while-revalidate) ────────────────────────────
   const {
     data: dashboardData,
     isPending: loading,

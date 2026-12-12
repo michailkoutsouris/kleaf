@@ -42,7 +42,6 @@ const CustomersPage = () => {
     undefined
   );
 
-  // ── Server data (stale-while-revalidate) ───────────────────────────
   const {
     data: customerRows,
     isPending: isLoading,
@@ -73,8 +72,6 @@ const CustomersPage = () => {
         customers.length > 0 ? totalPurchaseValue / customers.length : 0,
     };
   }, [customers, timeZone]);
-
-  // ── Handlers ───────────────────────────────────────────────────────
 
   const { formatAmount: formatCurrency } = useOrganizationCurrency();
   // A tile's click filters the table below (each request is a new array).

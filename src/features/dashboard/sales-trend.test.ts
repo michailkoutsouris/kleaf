@@ -47,10 +47,7 @@ describe("buildSeasonalWeekdaySeries (Dashboard sparkline aggregator)", () => {
     expect(series.reduce((sum, b) => sum + b.revenue, 0)).toBe(130);
   });
 
-  it("is a pure function of its inputs (no network, no IndexedDB)", () => {
-    // Same input twice -> identical output. The Dashboard sparkline therefore
-    // updates synchronously when `dashboardData.sales` changes locally;
-    // there is no server roundtrip in the aggregator step.
+  it("is a pure function of its inputs", () => {
     const inputs = [sale("2026-10-05", 100), sale("2026-10-12", 200)];
     const a = buildSeasonalWeekdaySeries(inputs, "fall", DAY_LABELS);
     const b = buildSeasonalWeekdaySeries(inputs, "fall", DAY_LABELS);
@@ -65,10 +62,6 @@ describe("buildSeasonalWeekdaySeries (Dashboard sparkline aggregator)", () => {
     const afterLocalSale = [...baseline, sale("2026-10-12", 200)];
     const after = buildSeasonalWeekdaySeries(afterLocalSale, "fall", DAY_LABELS);
     expect(after[1].revenue).toBe(150); // Monday avg of 100 + 200
-
-    // The aggregator never reads from a server source — the new sale is
-    // reflected the moment the local `sales` array contains it. This is the
-    // "local-first sparkline" invariant.
   });
 
   it("ignores non-finite totals so a stale/bad source does not poison the average", () => {
