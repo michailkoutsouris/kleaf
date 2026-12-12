@@ -1198,8 +1198,9 @@ time zone. The rules (`settings.data.schedule`: slot length, buffer,
 back-to-back off/on/only, anchoring on the clock or the shift start, duration
 rounding, opening hours and closures) are saved by
 `settings.updateScheduleSettings`, whose `timeZone` sets the one business time
-zone. Double-booking is refused by
-`assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
+zone. Double-booking (an overlap, or two appointments closer than the
+business buffer, by the shared `clashes` rule the slot finder and the grid
+use) is refused by `assertStaffSlotFree` (`src/local/staffSlots.ts`), run inside the write
 transaction by every write that leaves an appointment active, History undo
 included (`SLOT_TAKEN`); cancelled, no-show and deleted appointments free their
 time. Staff availability is ONE model, `staffAvailability.*` (SAV-,

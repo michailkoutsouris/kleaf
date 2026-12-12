@@ -141,9 +141,8 @@ export const toHHMM = (min: number): string =>
 /**
  * Whether a booking from `start` to `end` runs into `other`, kept `buffer`
  * apart (any one unit: minutes or epoch ms). One may start as the other ends.
- * A cancelled or no-show appointment frees its time. The slot finder and the
- * grid pass the business's buffer; the service's double-booking check passes
- * none.
+ * A cancelled or no-show appointment frees its time. The slot finder, the
+ * grid and the service's double-booking check all pass the business's buffer.
  */
 export function clashes(start: number, end: number, other: { start: number; end: number; status?: string | null }, buffer = 0): boolean {
   if (other.status && FREEING_APPOINTMENT_STATUSES.includes(other.status)) return false;

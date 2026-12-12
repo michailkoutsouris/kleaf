@@ -376,6 +376,15 @@ describe("double booking a staff member", () => {
     expect(db.all("SELECT action FROM activity_log WHERE entity_type = 'service_appointment'")).toEqual([{ action: "create" }]);
   });
 
+  it("keeps the business's buffer between two appointments, as the slot finder does", async () => {
+    const { service, staffId } = await scheduleFile();
+    await saveSchedule(service, { slotMinutes: 30, bufferMinutes: 15 });
+    await book(service, staffId, "10:00", "11:00");
+
+    await expect(book(service, staffId, "11:00", "11:30")).rejects.toMatchObject({ code: "SLOT_TAKEN" });
+    await book(service, staffId, "11:15", "11:45");
+  });
+
   it("returns the same appointment for a repeated client mutation id, without a second row", async () => {
     const { service, path, staffId } = await scheduleFile();
     const args = {
