@@ -2286,6 +2286,7 @@ export const de: Record<string, string> = {
   "Couldn't save the fiscal document": "Der Steuerbeleg konnte nicht gespeichert werden",
   "Couldn't delete the fiscal document": "Der Steuerbeleg konnte nicht gelöscht werden",
   "Expiring lot": "Ablaufende Charge",
+  "Expired lot": "Abgelaufene Charge",
   "Follow-up due": "Wiedervorlage fällig",
   "Catalog prices": "Katalogpreise",
   "Catalog prices include tax": "Katalogpreise enthalten Steuern",

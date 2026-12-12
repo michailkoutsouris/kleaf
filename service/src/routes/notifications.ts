@@ -151,18 +151,32 @@ const hideTx = (id?: string) => async ({ tx }: LocalMutationExecutionContext) =>
 };
 
 // What makes a Needs attention item new: the same record in a new condition (low, then out of stock) or on a new date.
-const CONDITION: Record<Reminder["category"], (r: Reminder) => string> = {
-  low_stock: (r) => (Number(r.meta?.stock ?? 0) <= 0 ? "out" : "low"),
-  receivable: () => "overdue",
-  bill_due: () => "unpaid",
-  appointment: (r) => String(r.date),
-  recurring_due: (r) => `${r.date}:${r.meta?.overdue ? "overdue" : "due"}`,
-  expiring_lot: (r) => (r.meta?.expired ? "expired" : "expiring"),
-  follow_up: (r) => String(r.date),
-};
+function condition(r: Reminder): string {
+  switch (r.category) {
+    case "low_stock":
+      return r.meta.stock <= 0 ? "out" : "low";
+    case "receivable":
+      return "overdue";
+    case "bill_due":
+      return "unpaid";
+    case "recurring_due":
+      return `${r.date}:${r.meta.overdue ? "overdue" : "due"}`;
+    case "expiring_lot":
+      return r.meta.expired ? "expired" : "expiring";
+    case "appointment":
+    case "follow_up":
+      return String(r.date);
+  }
+}
+
+/** What a notification keeps of a reminder: its facts, not its id, wording or link. */
+function attentionFacts(r: Reminder): AttentionFacts {
+  const { id, severity, title, link, ...facts } = r;
+  return facts as AttentionFacts;
+}
 
 /** The stable key a Needs attention item is recorded once under, e.g. `attention:receivable:SAL-…:overdue`. */
-const attentionKey = (r: Reminder) => `attention:${r.id}:${CONDITION[r.category](r)}`;
+const attentionKey = (r: Reminder) => `attention:${r.id}:${condition(r)}`;
 
 /**
  * Records each Needs attention item (reminders.listReminders) not recorded
@@ -196,7 +210,7 @@ const syncAttention = defineHandler("notifications.syncAttention", async (ctx) =
           title: r.title,
           body: null,
           actions: [r.link],
-          attention: { category: r.category, entityId: r.entityId, amount: r.amount, date: r.date, meta: r.meta },
+          attention: attentionFacts(r),
           dedupeKey: keys[i],
         },
         now,

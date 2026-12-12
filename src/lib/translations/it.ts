@@ -2286,6 +2286,7 @@ export const it: Record<string, string> = {
   "Couldn't save the fiscal document": "Impossibile salvare il documento fiscale",
   "Couldn't delete the fiscal document": "Impossibile eliminare il documento fiscale",
   "Expiring lot": "Lotto in scadenza",
+  "Expired lot": "Lotto scaduto",
   "Follow-up due": "Follow-up in scadenza",
   "Catalog prices": "Prezzi del catalogo",
   "Catalog prices include tax": "I prezzi del catalogo includono le imposte",

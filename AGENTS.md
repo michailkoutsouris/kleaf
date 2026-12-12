@@ -1100,6 +1100,9 @@ reminder is data only: its category, the record's own name or id as `title`,
 `amount`, `date`, `meta`, and its `link` (where it is resolved, see "Links"
 below), which the card opens and the notification center keeps. It carries no
 text: the window words the detail line (`src/lib/attention-detail.ts`).
+`AttentionFacts` (`src/shared/vocabularies.ts`) is a union by category, so
+each category's `meta` is typed (a lot's `expired`, stock's `stock` and
+`min`); the detail line and the notification keys narrow on the category.
 
 **Links** (`src/shared/links.ts`): where a toast, a notification, a Needs
 attention item or a calendar event leads is a `Link`, `{ to, id? }`: a target

@@ -9,8 +9,7 @@ import type { AttentionFacts } from "@/shared/vocabularies";
 export function formatAttentionDetail(r: AttentionFacts, money: (amount: number | undefined) => string): string {
   switch (r.category) {
     case "low_stock": {
-      const stock = Number(r.meta?.stock ?? 0);
-      const min = Number(r.meta?.min ?? 0);
+      const { stock, min } = r.meta;
       return stock <= 0 ? t("Out of stock") : labelValue(t("Low stock"), t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(min) }));
     }
     case "receivable":
@@ -20,9 +19,9 @@ export function formatAttentionDetail(r: AttentionFacts, money: (amount: number 
     case "appointment":
       return t("Upcoming appointment");
     case "recurring_due":
-      return `${labelValue(r.meta?.overdue ? t("Overdue") : t("Due"), money(r.amount))}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
+      return `${labelValue(r.meta.overdue ? t("Overdue") : t("Due"), money(r.amount))}${r.date ? ` · ${formatDate(r.date)}` : ""}`;
     case "expiring_lot":
-      return `${t("Expiring lot")} · ${r.meta?.lotNumber} (${formatNumber(Number(r.meta?.quantity ?? 0))}) · ${formatDate(r.date)}`;
+      return `${r.meta.expired ? t("Expired lot") : t("Expiring lot")} · ${r.meta.lotNumber} (${formatNumber(r.meta.quantity)}) · ${formatDate(r.date)}`;
     case "follow_up":
       return `${t("Follow-up due")} · ${formatDate(r.date)}`;
     default:

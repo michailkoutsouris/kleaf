@@ -686,17 +686,23 @@ export type SerialStatus = EnumValue<typeof SERIAL_STATUSES>;
 /** What a History entry did. */
 export type ActivityAction = "create" | "update" | "delete" | "reverse";
 
-/** A Needs attention item's category (reminders.listReminders). */
-export type ReminderCategory = "low_stock" | "receivable" | "bill_due" | "appointment" | "recurring_due" | "expiring_lot" | "follow_up";
-
-/** What a Needs attention item says, for the window to word in its language: no text of its own. */
-export interface AttentionFacts {
-  category: ReminderCategory;
-  entityId?: string;
-  amount?: number;
-  date?: string;
-  meta?: Record<string, number | string | boolean>;
-}
+/**
+ * What a Needs attention item says, for the window to word in its language:
+ * no text of its own. Each category carries its own facts in `meta`; the
+ * service builds them (reminders.listReminders), the window and the
+ * notification keys narrow on the category.
+ */
+export type AttentionFacts = { entityId?: string; amount?: number; date?: string } & (
+  | { category: "low_stock"; meta: { stock: number; min: number } }
+  | { category: "receivable"; meta: { customerId: string } }
+  | { category: "bill_due" }
+  | { category: "appointment" }
+  | { category: "recurring_due"; meta: { overdue: boolean } }
+  | { category: "expiring_lot"; meta: { lotNumber: string; quantity: number; expired: boolean } }
+  | { category: "follow_up" }
+);
+/** A Needs attention item's category. */
+export type ReminderCategory = AttentionFacts["category"];
 
 /** What wrote a notification: the window records toasts and updates; Needs attention is the service's own. */
 export type NotificationSource = "toast" | "update" | "attention";

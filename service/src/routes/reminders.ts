@@ -25,14 +25,14 @@ import { isLowStock } from "../local/stock";
 import { billBalance, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
-export interface Reminder extends AttentionFacts {
+export type Reminder = AttentionFacts & {
   id: string;
   severity: Severity;
   /** The record's own name or id: the window words the rest from the category, amount, date and meta. */
   title: string;
   /** Where it is resolved. */
   link: Link;
-}
+};
 
 const num = (v: unknown) => {
   const n = Number(v ?? 0);

@@ -2285,6 +2285,7 @@ export const el: Record<string, string> = {
   "Couldn't save the fiscal document": "Δεν ήταν δυνατή η αποθήκευση του φορολογικού παραστατικού",
   "Couldn't delete the fiscal document": "Δεν ήταν δυνατή η διαγραφή του φορολογικού παραστατικού",
   "Expiring lot": "Παρτίδα που λήγει",
+  "Expired lot": "Παρτίδα που έληξε",
   "Follow-up due": "Εκκρεμές follow-up",
   "Catalog prices": "Τιμές καταλόγου",
   "Catalog prices include tax": "Οι τιμές καταλόγου περιλαμβάνουν φόρο",
