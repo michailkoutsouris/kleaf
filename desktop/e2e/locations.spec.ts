@@ -115,6 +115,7 @@ test("with the business profile left empty, every page on the business file work
   ]) {
     await goTo(page, path);
     await expect(page.getByRole("heading", { name: heading, exact: true }).first()).toBeVisible();
+    // The page's reads must finish before the next page, or a failing one is never seen.
     await page.waitForLoadState("networkidle");
   }
   await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("");

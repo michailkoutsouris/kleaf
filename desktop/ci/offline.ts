@@ -38,6 +38,7 @@ function offlineLinux(command: string[], dir: string): Monitored {
     set +e
     sudo --preserve-env -u "$SUDO_USER" env "PATH=$KLEAF_PATH" "$@"
     STATUS=$?
+    # A drain for packets sent as the command exits; nothing reports when the last one is captured.
     sleep 1
     kill $DUMP
     wait $DUMP
@@ -81,6 +82,7 @@ async function offlineMac(command: string[], dir: string, app?: string): Promise
   await waitFor(() => ready() || dtrace.exitCode !== null, { tries: 241, every: 500 });
   if (!ready()) throw new Error("DTrace did not start");
   const result = spawnSync(command[0], command.slice(1), { stdio: "inherit" });
+  // A drain for connections made as the command exits; DTrace does not report when its buffer is flushed.
   await sleep(1_000);
   spawnSync("sudo", ["pkill", "-INT", "-x", "dtrace"]);
   await new Promise((resolve) => dtrace.once("exit", resolve));
