@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, useQuickCreate, useRequestedFilters, type ModuleTabId } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -48,23 +49,11 @@ const SuppliersOrdersPage = () => {
   });
   const bills = useMemo(() => expensesData?.bills ?? [], [expensesData?.bills]);
 
-  const [isBillDialogOpen, setIsBillDialogOpen] = useState(false);
-  const [editingBill, setEditingBill] = useState<BillTarget | undefined>(undefined);
-
-  const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
+  const billDialog = useDialogTarget<BillTarget>();
+  const supplierDialog = useDialogTarget<InventorySupplier>();
   const [importOpen, setImportOpen] = useState(false);
-  const [editingSupplier, setEditingSupplier] = useState<
-    InventorySupplier | undefined
-  >(undefined);
-
-  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
-  const [editingOrder, setEditingOrder] = useState<PurchaseOrder | undefined>(
-    undefined,
-  );
-  const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
-  const [receivingOrder, setReceivingOrder] = useState<PurchaseOrder | null>(
-    null,
-  );
+  const orderDialog = useDialogTarget<PurchaseOrder>();
+  const receiveDialog = useDialogTarget<PurchaseOrder>();
 
   const supplierNameSort = useMemo(
     () => (left: InventorySupplier, right: InventorySupplier) =>
@@ -73,20 +62,7 @@ const SuppliersOrdersPage = () => {
   );
 
   // The dashboard's and the palette's quick actions open these forms on arrival.
-  useQuickCreate({
-    supplier: () => {
-      setEditingSupplier(undefined);
-      setSupplierDialogOpen(true);
-    },
-    order: () => {
-      setEditingOrder(undefined);
-      setOrderDialogOpen(true);
-    },
-    bill: () => {
-      setEditingBill(undefined);
-      setIsBillDialogOpen(true);
-    },
-  });
+  useQuickCreate({ supplier: supplierDialog.openNew, order: orderDialog.openNew, bill: billDialog.openNew });
 
   const {
     data: procurementData,
@@ -105,50 +81,10 @@ const SuppliersOrdersPage = () => {
   );
   const hasResolvedProcurementPage = procurementData !== undefined;
 
-  const handleAddSupplier = () => {
-    setEditingSupplier(undefined);
-    setSupplierDialogOpen(true);
-  };
-
-  const handleEditSupplier = (supplier: InventorySupplier) => {
-    setEditingSupplier(supplier);
-    setSupplierDialogOpen(true);
-  };
-
-  const handleCloseSupplierDialog = () => {
-    setSupplierDialogOpen(false);
-    setEditingSupplier(undefined);
-  };
-
-  const handleAddOrder = () => {
-    setEditingOrder(undefined);
-    setOrderDialogOpen(true);
-  };
-
   // The Orders tab lists expenses too; an expense always opens the bill form, from either tab.
   const handleEditOrder = (order: PurchaseOrder) => {
-    if (order.kind === "expense") {
-      setEditingBill(billFromOrder(order));
-      setIsBillDialogOpen(true);
-      return;
-    }
-    setEditingOrder(order);
-    setOrderDialogOpen(true);
-  };
-
-  const handleCloseOrderDialog = () => {
-    setOrderDialogOpen(false);
-    setEditingOrder(undefined);
-  };
-
-  const handleReceiveOrder = (order: PurchaseOrder) => {
-    setReceivingOrder(order);
-    setReceiveDialogOpen(true);
-  };
-
-  const handleCloseReceiveDialog = () => {
-    setReceiveDialogOpen(false);
-    setReceivingOrder(null);
+    if (order.kind === "expense") billDialog.openEdit(billFromOrder(order));
+    else orderDialog.openEdit(order);
   };
 
   const { currencyCode } = useBusinessCurrency();
@@ -180,11 +116,6 @@ const SuppliersOrdersPage = () => {
   // the orders and their counts. The expenses load inside their own table.
   const showInitialSkeleton = procurementInitialLoading;
 
-  const handleAddBill = () => {
-    setEditingBill(undefined);
-    setIsBillDialogOpen(true);
-  };
-
   useSetPageActions(
     <>
       {activeTab === "suppliers" ? (
@@ -193,18 +124,18 @@ const SuppliersOrdersPage = () => {
             <UploadIcon />
             {t("Import")}
           </Button>
-          <Button onClick={handleAddSupplier}>
+          <Button onClick={supplierDialog.openNew}>
             <AnimatedAddIcon />
             {t("Add Supplier")}
           </Button>
         </>
       ) : activeTab === "orders" ? (
-        <Button onClick={handleAddOrder}>
+        <Button onClick={orderDialog.openNew}>
           <AnimatedAddIcon />
           {t("New Order")}
         </Button>
       ) : (
-        <Button onClick={handleAddBill}>
+        <Button onClick={billDialog.openNew}>
           <AnimatedAddIcon />
           {t("Add Bill")}
         </Button>
@@ -279,7 +210,7 @@ const SuppliersOrdersPage = () => {
                       <UploadIcon />
                       {t("Import")}
                     </Button>
-                    <Button onClick={handleAddSupplier}>
+                    <Button onClick={supplierDialog.openNew}>
                       <PlusIcon />
                       {t("Add Supplier")}
                     </Button>
@@ -290,7 +221,7 @@ const SuppliersOrdersPage = () => {
               <SuppliersTable
                 suppliers={suppliers}
                 orders={orders}
-                onEdit={handleEditSupplier}
+                onEdit={supplierDialog.openEdit}
                 filterRequest={filterRequest?.tab === "suppliers" ? filterRequest.filters : undefined}
               />
             )}
@@ -303,7 +234,7 @@ const SuppliersOrdersPage = () => {
                 title={t("No purchase orders yet")}
                 description={t("Create a purchase order once suppliers and items are ready.")}
                 action={
-                  <Button onClick={handleAddOrder}>
+                  <Button onClick={orderDialog.openNew}>
                     <PlusIcon />
                     {t("New Order")}
                   </Button>
@@ -314,7 +245,7 @@ const SuppliersOrdersPage = () => {
                 orders={orders}
                 suppliers={suppliers}
                 onEdit={handleEditOrder}
-                onReceive={handleReceiveOrder}
+                onReceive={receiveDialog.openEdit}
                 loading={procurementInitialLoading}
                 error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadProcurement()}
@@ -332,7 +263,7 @@ const SuppliersOrdersPage = () => {
                 title={t("No expenses yet")}
                 description={t("Record a bill when it arrives and mark it paid when you pay it.")}
                 action={
-                  <Button onClick={handleAddBill}>
+                  <Button onClick={billDialog.openNew}>
                     <PlusIcon />
                     {t("Add Bill")}
                   </Button>
@@ -345,10 +276,7 @@ const SuppliersOrdersPage = () => {
                 isLoading={expensesPending}
                 error={expensesError && expensesData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadExpenses()}
-                onEdit={(bill) => {
-                  setEditingBill(bill);
-                  setIsBillDialogOpen(true);
-                }}
+                onEdit={billDialog.openEdit}
                 filterRequest={filterRequest?.tab === "expenses" ? filterRequest.filters : undefined}
               />
             )}
@@ -357,28 +285,28 @@ const SuppliersOrdersPage = () => {
       </ServicePageShell>
 
       <BillDialog
-        open={isBillDialogOpen}
-        onClose={() => setIsBillDialogOpen(false)}
-        bill={editingBill}
+        open={billDialog.open}
+        onClose={billDialog.close}
+        bill={billDialog.record}
       />
 
       <ImportDialog definition={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <SupplierDialog
-        open={supplierDialogOpen}
-        onClose={handleCloseSupplierDialog}
-        supplier={editingSupplier}
+        open={supplierDialog.open}
+        onClose={supplierDialog.close}
+        supplier={supplierDialog.record}
       />
 
       <PurchaseOrderDialog
-        open={orderDialogOpen}
-        onClose={handleCloseOrderDialog}
-        order={editingOrder}
+        open={orderDialog.open}
+        onClose={orderDialog.close}
+        order={orderDialog.record}
       />
 
       <ReceiveItemsDialog
-        open={receiveDialogOpen}
-        onClose={handleCloseReceiveDialog}
-        order={receivingOrder}
+        open={receiveDialog.open}
+        onClose={receiveDialog.close}
+        order={receiveDialog.record ?? null}
       />
     </>
   );

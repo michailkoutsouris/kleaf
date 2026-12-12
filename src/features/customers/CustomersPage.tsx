@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import type { ColumnFiltersState } from "@tanstack/react-table";
@@ -36,10 +37,7 @@ type CustomerMetrics = {
 const CustomersPage = () => {
   const [priceListsOpen, setPriceListsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCustomer, setEditingCustomer] = useState<Customer | undefined>(
-    undefined
-  );
+  const customerDialog = useDialogTarget<Customer>();
 
   const {
     data: customerRows,
@@ -76,21 +74,6 @@ const CustomersPage = () => {
   // A tile's click filters the table below (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
 
-  const handleAddCustomer = () => {
-    setEditingCustomer(undefined);
-    setDialogOpen(true);
-  };
-
-  const handleEditCustomer = (customer: Customer) => {
-    setEditingCustomer(customer);
-    setDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-    setEditingCustomer(undefined);
-  };
-
   useSetPageActions(
     <div className="flex items-center gap-2">
       <Button variant="ghost" onClick={() => setPriceListsOpen(true)}>
@@ -101,7 +84,7 @@ const CustomersPage = () => {
         <UploadIcon />
         {t("Import")}
       </Button>
-      <Button onClick={handleAddCustomer}>
+      <Button onClick={customerDialog.openNew}>
         <AnimatedAddIcon />
         {t("Add Customer")}
       </Button>
@@ -165,7 +148,7 @@ const CustomersPage = () => {
                   <UploadIcon />
                   {t("Import")}
                 </Button>
-                <Button onClick={handleAddCustomer}>
+                <Button onClick={customerDialog.openNew}>
                   <PlusIcon />
                   {t("Add Customer")}
                 </Button>
@@ -173,16 +156,16 @@ const CustomersPage = () => {
             }
           />
         ) : (
-          <CustomersTable customers={customers} onEdit={handleEditCustomer} filterRequest={filterRequest} />
+          <CustomersTable customers={customers} onEdit={customerDialog.openEdit} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 
       <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
       <ImportDialog definition={CUSTOMER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <CustomerDialog
-        open={dialogOpen}
-        onClose={handleCloseDialog}
-        customer={editingCustomer}
+        open={customerDialog.open}
+        onClose={customerDialog.close}
+        customer={customerDialog.record}
       />
     </>
   );

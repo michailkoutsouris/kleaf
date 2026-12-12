@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, type ModuleTabId } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
@@ -82,101 +83,28 @@ const VehiclesPage = () => {
   };
   const requested = (tab: ModuleTabId<"vehicles">) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
 
-  const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
-  const [editingVehicle, setEditingVehicle] = useState<VehicleRecord>();
+  const vehicleDialog = useDialogTarget<VehicleRecord>();
 
-  const [repairDialogOpen, setRepairDialogOpen] = useState(false);
-  const [editingRepairOrder, setEditingRepairOrder] =
-    useState<RepairOrderRecord>();
+  const repairDialog = useDialogTarget<RepairOrderRecord>();
   const [invoicingRepairOrder, setInvoicingRepairOrder] =
     useState<RepairOrderRecord | null>(null);
 
-  const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] =
-    useState<ServiceAppointmentRecord>();
+  const appointmentDialog = useDialogTarget<ServiceAppointmentRecord>();
 
-  const [listingDialogOpen, setListingDialogOpen] = useState(false);
-  const [editingListing, setEditingListing] =
-    useState<VehicleSalesListingRecord>();
+  const listingDialog = useDialogTarget<VehicleSalesListingRecord>();
   const [markSoldListing, setMarkSoldListing] =
     useState<VehicleSalesListingRecord | null>(null);
 
-  const [rentalDialogOpen, setRentalDialogOpen] = useState(false);
-  const [editingRental, setEditingRental] = useState<RentalAgreementRecord>();
+  const rentalDialog = useDialogTarget<RentalAgreementRecord>();
   const [closingRental, setClosingRental] =
     useState<RentalAgreementRecord | null>(null);
 
-  const openAddVehicle = () => {
-    setEditingVehicle(undefined);
-    setVehicleDialogOpen(true);
-  };
-  const openEditVehicle = (vehicle: VehicleRecord) => {
-    setEditingVehicle(vehicle);
-    setVehicleDialogOpen(true);
-  };
-  const closeVehicleDialog = () => {
-    setVehicleDialogOpen(false);
-    setEditingVehicle(undefined);
-  };
-
-  const openAddRepairOrder = () => {
-    setEditingRepairOrder(undefined);
-    setRepairDialogOpen(true);
-  };
-  const openEditRepairOrder = (order: RepairOrderRecord) => {
-    setEditingRepairOrder(order);
-    setRepairDialogOpen(true);
-  };
-  const closeRepairDialog = () => {
-    setRepairDialogOpen(false);
-    setEditingRepairOrder(undefined);
-  };
-
-  const openAddAppointment = () => {
-    setEditingAppointment(undefined);
-    setAppointmentDialogOpen(true);
-  };
-  const openEditAppointment = (appointment: ServiceAppointmentRecord) => {
-    setEditingAppointment(appointment);
-    setAppointmentDialogOpen(true);
-  };
-  const closeAppointmentDialog = () => {
-    setAppointmentDialogOpen(false);
-    setEditingAppointment(undefined);
-  };
-
-  const openAddListing = () => {
-    setEditingListing(undefined);
-    setListingDialogOpen(true);
-  };
-  const openEditListing = (listing: VehicleSalesListingRecord) => {
-    setEditingListing(listing);
-    setListingDialogOpen(true);
-  };
-  const closeListingDialog = () => {
-    setListingDialogOpen(false);
-    setEditingListing(undefined);
-  };
-
-  const openAddRental = () => {
-    setEditingRental(undefined);
-    setRentalDialogOpen(true);
-  };
-  const openEditRental = (rental: RentalAgreementRecord) => {
-    setEditingRental(rental);
-    setRentalDialogOpen(true);
-  };
-  const closeRentalDialog = () => {
-    setRentalDialogOpen(false);
-    setEditingRental(undefined);
-  };
-
   const ADD_ACTIONS: Record<ModuleTabId<"vehicles">, { label: string; onClick: () => void }> = {
-    vehicles: { label: t("Add Vehicle"), onClick: openAddVehicle },
-    "repair-orders": { label: t("Add Repair Order"), onClick: openAddRepairOrder },
-    appointments: { label: t("Add Appointment"), onClick: openAddAppointment },
-    rentals: { label: t("Add Rental"), onClick: openAddRental },
-    listings: { label: t("Add Listing"), onClick: openAddListing },
+    vehicles: { label: t("Add Vehicle"), onClick: vehicleDialog.openNew },
+    "repair-orders": { label: t("Add Repair Order"), onClick: repairDialog.openNew },
+    appointments: { label: t("Add Appointment"), onClick: appointmentDialog.openNew },
+    rentals: { label: t("Add Rental"), onClick: rentalDialog.openNew },
+    listings: { label: t("Add Listing"), onClick: listingDialog.openNew },
     "check-in-log": { label: t("Check in a vehicle"), onClick: () => setCheckInOpen(true) },
   };
   const addAction = ADD_ACTIONS[activeTab];
@@ -268,7 +196,7 @@ const VehiclesPage = () => {
             {hasResolved && vehicles.length === 0 ? (
               zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
             ) : (
-              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={openEditVehicle} filterRequest={requested("vehicles")} />
+              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={vehicleDialog.openEdit} filterRequest={requested("vehicles")} />
             )}
           </TabsContent>
           <TabsContent value="repair-orders">
@@ -282,7 +210,7 @@ const VehiclesPage = () => {
               <RepairOrdersTable
                 repairOrders={repairOrders}
                 vehicles={vehicles}
-                onEdit={openEditRepairOrder}
+                onEdit={repairDialog.openEdit}
                 onSendForInvoicing={(order) => setInvoicingRepairOrder(order)}
                 filterRequest={requested("repair-orders")}
               />
@@ -296,7 +224,7 @@ const VehiclesPage = () => {
                 "appointments",
               )
             ) : (
-              <AppointmentsTable view="workshop" appointments={appointments} vehicles={vehicles} onEdit={openEditAppointment} />
+              <AppointmentsTable view="workshop" appointments={appointments} vehicles={vehicles} onEdit={appointmentDialog.openEdit} />
             )}
           </TabsContent>
           <TabsContent value="rentals">
@@ -311,7 +239,7 @@ const VehiclesPage = () => {
                 rentals={rentals}
                 vehicles={vehicles}
                 customers={customers}
-                onEdit={openEditRental}
+                onEdit={rentalDialog.openEdit}
                 onClose={(rental) => setClosingRental(rental)}
               />
             )}
@@ -327,7 +255,7 @@ const VehiclesPage = () => {
               <VehicleSalesListingsTable
                 listings={listings}
                 vehicles={vehicles}
-                onEdit={openEditListing}
+                onEdit={listingDialog.openEdit}
                 onMarkSold={(listing) => setMarkSoldListing(listing)}
                 filterRequest={requested("listings")}
               />
@@ -341,25 +269,25 @@ const VehiclesPage = () => {
 
       <>
         <VehicleDialog
-          open={vehicleDialogOpen}
-          onClose={closeVehicleDialog}
-          vehicle={editingVehicle}
+          open={vehicleDialog.open}
+          onClose={vehicleDialog.close}
+          vehicle={vehicleDialog.record}
         />
         <RepairOrderDialog
-          open={repairDialogOpen}
-          onClose={closeRepairDialog}
-          repairOrder={editingRepairOrder}
+          open={repairDialog.open}
+          onClose={repairDialog.close}
+          repairOrder={repairDialog.record}
         />
         <AppointmentDialog
-          open={appointmentDialogOpen}
-          onClose={closeAppointmentDialog}
-          appointment={editingAppointment}
+          open={appointmentDialog.open}
+          onClose={appointmentDialog.close}
+          appointment={appointmentDialog.record}
           initial={NEW_WORKSHOP_VISIT}
         />
         <VehicleSalesListingDialog
-          open={listingDialogOpen}
-          onClose={closeListingDialog}
-          listing={editingListing}
+          open={listingDialog.open}
+          onClose={listingDialog.close}
+          listing={listingDialog.record}
         />
         <MarkSoldDialog
           open={Boolean(markSoldListing)}
@@ -367,9 +295,9 @@ const VehiclesPage = () => {
           listing={markSoldListing}
         />
         <RentalAgreementDialog
-          open={rentalDialogOpen}
-          onClose={closeRentalDialog}
-          rental={editingRental}
+          open={rentalDialog.open}
+          onClose={rentalDialog.close}
+          rental={rentalDialog.record}
         />
         <CloseRentalDialog
           open={Boolean(closingRental)}

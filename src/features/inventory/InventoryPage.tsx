@@ -1,4 +1,5 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { modulePath, useLinkedRecord, useQuickCreate, useModuleTab } from "@/lib/modules";
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -50,26 +51,14 @@ type InventoryPageMetrics = {
 const InventoryPage = () => {
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
-  const [itemDialogOpen, setItemDialogOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<InventoryItem | undefined>(
-    undefined,
-  );
-  const [adjustStockDialogOpen, setAdjustStockDialogOpen] = useState(false);
-  const [adjustingItem, setAdjustingItem] = useState<InventoryItem | null>(
-    null,
-  );
-  const [countStockDialogOpen, setCountStockDialogOpen] = useState(false);
-  const [countingItem, setCountingItem] = useState<InventoryItem | null>(null);
-  const [transferDialogOpen, setTransferDialogOpen] = useState(false);
-  const [transferringItem, setTransferringItem] = useState<InventoryItem | null>(null);
+  const itemDialog = useDialogTarget<InventoryItem>();
+  const adjustDialog = useDialogTarget<InventoryItem>();
+  const countDialog = useDialogTarget<InventoryItem>();
+  const transferDialog = useDialogTarget<InventoryItem>();
+  const trackingDialog = useDialogTarget<InventoryItem>();
 
-  useQuickCreate({
-    item: () => {
-      setEditingItem(undefined);
-      setItemDialogOpen(true);
-    },
-  });
+  useQuickCreate({ item: itemDialog.openNew });
 
   const inventorySupplierSort = useMemo(
     () => (left: InventorySupplier, right: InventorySupplier) =>
@@ -134,62 +123,13 @@ const InventoryPage = () => {
   // The movement log names the item each movement moved.
   const itemNames = useMemo(() => new Map(items.map((item) => [item.id, item.name])), [items]);
 
-  const handleAddItem = () => {
-    setEditingItem(undefined);
-    setItemDialogOpen(true);
-  };
-
-  const handleEditItem = (item: InventoryItem) => {
-    setEditingItem(item);
-    setItemDialogOpen(true);
-  };
-
-  const handleCloseItemDialog = () => {
-    setItemDialogOpen(false);
-    setEditingItem(undefined);
-  };
-
-  const handleAdjustStock = (item: InventoryItem) => {
-    setAdjustingItem(item);
-    setAdjustStockDialogOpen(true);
-  };
-
-  const handleCountStock = (item: InventoryItem) => {
-    setCountingItem(item);
-    setCountStockDialogOpen(true);
-  };
-
   const handleCountDueItem = (itemId: string) => {
     const item = items.find((candidate) => candidate.id === itemId);
-    if (item) handleCountStock(item);
+    if (item) countDialog.openEdit(item);
   };
-
-  const handleCloseAdjustStock = () => {
-    setAdjustStockDialogOpen(false);
-    setAdjustingItem(null);
-  };
-
-  const handleCloseCountStock = () => {
-    setCountStockDialogOpen(false);
-    setCountingItem(null);
-  };
-
-  const handleTransferStock = (item: InventoryItem) => {
-    setTransferringItem(item);
-    setTransferDialogOpen(true);
-  };
-
-  const [trackingItem, setTrackingItem] = useState<InventoryItem | null>(null);
-  const handleViewTracking = (item: InventoryItem) => setTrackingItem(item);
 
   // A link to one item's lots (Needs attention's expiring lots) opens them.
-  useLinkedRecord("inventory", items, (item) => item.id, (item) => setTrackingItem(item));
-
-  const handleCloseTransfer = () => {
-    setTransferDialogOpen(false);
-    setTransferringItem(null);
-  };
-
+  useLinkedRecord("inventory", items, (item) => item.id, trackingDialog.openEdit);
 
   // Low stock is the server's rule (service/src/local/stock.ts isLowStock), sent on each item.
   const lowStockCount = useMemo(() => items.filter((item) => item.lowStock).length, [items]);
@@ -242,7 +182,7 @@ const InventoryPage = () => {
         <UploadIcon />
         {t("Import opening stock")}
       </Button>
-      <Button onClick={handleAddItem}>
+      <Button onClick={itemDialog.openNew}>
         <AnimatedAddIcon />
         {t("Add item")}
       </Button>
@@ -354,7 +294,7 @@ const InventoryPage = () => {
                       <UploadIcon />
                       {t("Import opening stock")}
                     </Button>
-                    <Button onClick={handleAddItem}>
+                    <Button onClick={itemDialog.openNew}>
                       <PlusIcon />
                       {t("Add item")}
                     </Button>
@@ -365,11 +305,11 @@ const InventoryPage = () => {
               <InventoryItemsTable
                 items={items}
                 categories={categories}
-                onEdit={handleEditItem}
-                onAdjustStock={handleAdjustStock}
-                onCountStock={handleCountStock}
-                onTransferStock={handleTransferStock}
-                onViewTracking={handleViewTracking}
+                onEdit={itemDialog.openEdit}
+                onAdjustStock={adjustDialog.openEdit}
+                onCountStock={countDialog.openEdit}
+                onTransferStock={transferDialog.openEdit}
+                onViewTracking={trackingDialog.openEdit}
                 filterRequest={filterRequest}
                
               />
@@ -393,34 +333,34 @@ const InventoryPage = () => {
 
       <ImportDialog definition={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
       <InventoryItemDialog
-        open={itemDialogOpen}
-        onClose={handleCloseItemDialog}
-        item={editingItem}
+        open={itemDialog.open}
+        onClose={itemDialog.close}
+        item={itemDialog.record}
         availableSuppliers={suppliers}
       />
 
       <StockAdjustmentDialog
-        open={adjustStockDialogOpen}
-        onClose={handleCloseAdjustStock}
-        item={adjustingItem}
+        open={adjustDialog.open}
+        onClose={adjustDialog.close}
+        item={adjustDialog.record ?? null}
       />
 
       <StockCountDialog
-        open={countStockDialogOpen}
-        onClose={handleCloseCountStock}
-        item={countingItem}
+        open={countDialog.open}
+        onClose={countDialog.close}
+        item={countDialog.record ?? null}
       />
 
       <TrackingDialog
-        open={trackingItem !== null}
-        onClose={() => setTrackingItem(null)}
-        item={trackingItem}
+        open={trackingDialog.open}
+        onClose={trackingDialog.close}
+        item={trackingDialog.record ?? null}
       />
 
       <StockTransferDialog
-        open={transferDialogOpen}
-        onClose={handleCloseTransfer}
-        item={transferringItem}
+        open={transferDialog.open}
+        onClose={transferDialog.close}
+        item={transferDialog.record ?? null}
       />
     </>
   );

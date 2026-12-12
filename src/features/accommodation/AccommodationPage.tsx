@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useQuickCreate } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useBusiness } from "@/context/BusinessContext";
@@ -27,10 +28,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 const AccommodationPage = () => {
   // A tile opens the list below it unfiltered (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
-  const [bookingDialogOpen, setBookingDialogOpen] = useState(false);
-  const [editingBooking, setEditingBooking] = useState<Booking | undefined>(
-    undefined
-  );
+  const bookingDialog = useDialogTarget<Booking>();
 
   const { data, isPending: isLoading, isError, refetch } = useRpcQuery(
     api.pageData.getAccommodationPageData,
@@ -48,24 +46,10 @@ const AccommodationPage = () => {
     [bookings, timeZone],
   );
 
-  const handleAddBooking = () => {
-    setEditingBooking(undefined);
-    setBookingDialogOpen(true);
-  };
-  useQuickCreate({ booking: handleAddBooking });
-
-  const handleEditBooking = (booking: Booking) => {
-    setEditingBooking(booking);
-    setBookingDialogOpen(true);
-  };
-
-  const handleCloseBookingDialog = () => {
-    setBookingDialogOpen(false);
-    setEditingBooking(undefined);
-  };
+  useQuickCreate({ booking: bookingDialog.openNew });
 
   useSetPageActions(
-    <Button onClick={handleAddBooking}>
+    <Button onClick={bookingDialog.openNew}>
       <AnimatedAddIcon />
       {t("Add Booking")}
     </Button>,
@@ -115,21 +99,21 @@ const AccommodationPage = () => {
             title={t("No bookings available")}
             description={t("Add your first booking to start tracking guest stays and revenue.")}
             action={
-              <Button onClick={handleAddBooking}>
+              <Button onClick={bookingDialog.openNew}>
                 <PlusIcon />
                 {t("Add Booking")}
               </Button>
             }
           />
         ) : (
-          <BookingsTable bookings={bookings} onEdit={handleEditBooking} filterRequest={filterRequest} />
+          <BookingsTable bookings={bookings} onEdit={bookingDialog.openEdit} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 
       <BookingDialog
-        open={bookingDialogOpen}
-        onClose={handleCloseBookingDialog}
-        booking={editingBooking}
+        open={bookingDialog.open}
+        onClose={bookingDialog.close}
+        booking={bookingDialog.record}
       />
     </>
   );

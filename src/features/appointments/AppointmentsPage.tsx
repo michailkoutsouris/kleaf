@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab } from "@/lib/modules";
 import { CalendarIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 
@@ -81,44 +82,20 @@ const AppointmentsPage = () => {
     (item) => item.isAppointmentTopic !== false,
   ).length;
 
-  const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] =
-    useState<ServiceAppointmentRecord>();
-  const [initial, setInitial] = useState<{ start?: Date; end?: Date; personnelId?: string; locationId?: string }>();
-  // The closure dialog: an entry to edit, or where a new one starts.
-  const [closureDialog, setClosureDialog] = useState<{
+  // Each dialog: an entry to edit, or where a new one starts (a slot drawn on the schedule).
+  const appointmentDialog = useDialogTarget<{
+    appointment?: ServiceAppointmentRecord;
+    initial?: { start?: Date; end?: Date; personnelId?: string; locationId?: string };
+  }>();
+  const closureDialog = useDialogTarget<{
     closure?: StaffAvailabilityRecord;
     initial?: { start?: Date; end?: Date; personnelId?: string };
-  } | null>(null);
+  }>();
 
-  const openAddAppointment = () => {
-    setEditingAppointment(undefined);
-    setInitial(undefined);
-    setAppointmentDialogOpen(true);
-  };
+  const openAppointmentAt = (start: Date, end?: Date, personnelId?: string, locationId?: string) =>
+    appointmentDialog.openEdit({ initial: { start, end, personnelId, locationId } });
 
-  const openAppointmentAt = (
-    start: Date,
-    end?: Date,
-    personnelId?: string,
-    locationId?: string,
-  ) => {
-    setEditingAppointment(undefined);
-    setInitial({ start, end, personnelId, locationId });
-    setAppointmentDialogOpen(true);
-  };
-
-  const openEditAppointment = (appointment: ServiceAppointmentRecord) => {
-    setEditingAppointment(appointment);
-    setAppointmentDialogOpen(true);
-  };
-
-  const closeAppointmentDialog = () => {
-    setAppointmentDialogOpen(false);
-    setEditingAppointment(undefined);
-    setInitial(undefined);
-  };
-
+  const { openNew: openAddAppointment } = appointmentDialog;
   const addAction = useDisplayMemo(() => {
     return activeTab === "appointments" ? (
       <Button onClick={openAddAppointment}>
@@ -126,7 +103,7 @@ const AppointmentsPage = () => {
         {t("Add Appointment")}
       </Button>
     ) : null;
-  }, [activeTab]);
+  }, [activeTab, openAddAppointment]);
 
   useSetPageActions(addAction);
 
@@ -175,10 +152,10 @@ const AppointmentsPage = () => {
                 locations={locations}
                 availability={availability}
                 schedule={schedule}
-                onEdit={openEditAppointment}
-                onEditClosure={(closure) => setClosureDialog({ closure })}
+                onEdit={(appointment) => appointmentDialog.openEdit({ appointment })}
+                onEditClosure={(closure) => closureDialog.openEdit({ closure })}
                 onCreate={openAppointmentAt}
-                onCreateClosure={(start, end, personnelId) => setClosureDialog({ initial: { start, end, personnelId } })}
+                onCreateClosure={(start, end, personnelId) => closureDialog.openEdit({ initial: { start, end, personnelId } })}
               />
             </TabsContent>
 
@@ -196,8 +173,8 @@ const AppointmentsPage = () => {
                 <StaffClosuresSettings
                   personnel={personnel}
                   availability={availability}
-                  onAdd={() => setClosureDialog({})}
-                  onEdit={(closure) => setClosureDialog({ closure })}
+                  onAdd={closureDialog.openNew}
+                  onEdit={(closure) => closureDialog.openEdit({ closure })}
                 />
                 <AppointmentDurationsSettings services={catalog} />
               </SettingsStack>
@@ -207,17 +184,17 @@ const AppointmentsPage = () => {
       </ServicePageShell>
 
       <AppointmentDialog
-        open={appointmentDialogOpen}
-        onClose={closeAppointmentDialog}
-        appointment={editingAppointment}
-        initial={initial}
+        open={appointmentDialog.open}
+        onClose={appointmentDialog.close}
+        appointment={appointmentDialog.record?.appointment}
+        initial={appointmentDialog.record?.initial}
       />
 
       <ClosureDialog
-        open={closureDialog !== null}
-        onClose={() => setClosureDialog(null)}
-        closure={closureDialog?.closure}
-        initial={closureDialog?.initial}
+        open={closureDialog.open}
+        onClose={closureDialog.close}
+        closure={closureDialog.record?.closure}
+        initial={closureDialog.record?.initial}
       />
 
     </>

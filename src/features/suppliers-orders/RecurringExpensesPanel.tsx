@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import type { ColumnDef } from "@tanstack/react-table";
 import { PlusIcon, ArrowClockwiseIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -51,8 +52,8 @@ export default function RecurringExpensesPanel() {
   const uid = useId();
   const form = useFormErrors<"name" | "nextDueDate">();
   const { fields, errors } = form;
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<RecurringExpenseRecord | null>(null);
+  const dialog = useDialogTarget<RecurringExpenseRecord>();
+  const editing = dialog.record;
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const { data, error, refetch } = useRpcQuery(
@@ -83,24 +84,22 @@ export default function RecurringExpensesPanel() {
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
-    setEditing(null);
+    dialog.openNew();
     form.reset();
     setName("");
     setAmount("");
     setCadence("monthly");
     setNextDueDate(businessToday(timeZone));
     setSupplierId("");
-    setDialogOpen(true);
   };
   const openEdit = (e: RecurringExpenseRecord) => {
-    setEditing(e);
+    dialog.openEdit(e);
     form.reset();
     setName(e.name);
     setAmount(String(e.amount));
     setCadence(e.cadence);
     setNextDueDate(e.nextDueDate);
     setSupplierId(e.supplierId ?? "");
-    setDialogOpen(true);
   };
 
   const handleSave = async () => {
@@ -122,7 +121,7 @@ export default function RecurringExpensesPanel() {
         description: t("The recurring expense was saved."),
         actions: [toastLinks.expenses()],
       });
-      setDialogOpen(false);
+      dialog.close();
     } catch (error) {
       errorToast(t("Couldn't save"), error);
     } finally {
@@ -283,8 +282,8 @@ export default function RecurringExpensesPanel() {
       <FormDialogShell showsMoney
         fields={fields}
         quickAdd={[supplier.quickAdd]}
-        open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
+        open={dialog.open}
+        onClose={dialog.close}
         size="xl"
         title={editing ? t("Edit recurring expense") : t("Add recurring expense")}
       >

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { getPreference, setPreference } from "@/lib/preferences";
 import FullCalendar from "@fullcalendar/react";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -85,9 +86,8 @@ const CalendarPage = () => {
   const [showAllCalendars, setShowAllCalendars] = useState(false);
   const seenCalendarIds = useRef(new Set<CalendarSourceId>());
   const [searchQuery, setSearchQuery] = useState("");
-  const [eventDialogOpen, setEventDialogOpen] = useState(false);
-  const [editingEvent, setEditingEvent] = useState<CalendarEventRecord>();
-  const [dialogPreset, setDialogPreset] = useState<EventDialogPreset>();
+  // An event to edit, or a new one, maybe preset by the slot it was drawn on.
+  const eventDialog = useDialogTarget<{ event?: CalendarEventRecord; preset?: EventDialogPreset }>();
   const [selectedEvent, setSelectedEvent] =
     useState<CalendarEventRecord | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -196,11 +196,8 @@ const CalendarPage = () => {
     [calendars],
   );
 
-  const openAddEvent = useCallback((preset?: EventDialogPreset) => {
-    setEditingEvent(undefined);
-    setDialogPreset(preset);
-    setEventDialogOpen(true);
-  }, []);
+  const { openEdit: openEventDialog } = eventDialog;
+  const openAddEvent = useCallback((preset?: EventDialogPreset) => openEventDialog({ preset }), [openEventDialog]);
 
   const handleDatesSet = useCallback(
     (arg: DatesSetArg) => {
@@ -432,20 +429,12 @@ const CalendarPage = () => {
       </ServicePageShell>
 
       <CalendarEventDialog
-        open={eventDialogOpen}
-        event={editingEvent}
-        preset={dialogPreset}
+        open={eventDialog.open}
+        event={eventDialog.record?.event}
+        preset={eventDialog.record?.preset}
         calendars={calendars}
         defaultCalendarId={activeCalendarIds[0] ?? "custom"}
-        onClose={() => {
-          setEventDialogOpen(false);
-          setEditingEvent(undefined);
-          setDialogPreset(undefined);
-        }}
-        onSaved={() => {
-          setEditingEvent(undefined);
-          setDialogPreset(undefined);
-        }}
+        onClose={eventDialog.close}
       />
 
       <CalendarEventDetailDialog
@@ -454,9 +443,7 @@ const CalendarPage = () => {
         onClose={() => setSelectedEvent(null)}
         onEdit={(event) => {
           setSelectedEvent(null);
-          setEditingEvent(event);
-          setDialogPreset(undefined);
-          setEventDialogOpen(true);
+          eventDialog.openEdit({ event });
         }}
         onDeleted={() => setSelectedEvent(null)}
       />

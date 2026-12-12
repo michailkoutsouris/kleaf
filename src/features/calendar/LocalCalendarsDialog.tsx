@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, useId } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ColorDot } from "@/components/ui/color-dot";
@@ -41,7 +42,7 @@ export function LocalCalendarsDialog({
   calendars: CalendarSourceRecord[];
   onClose: () => void;
 }) {
-  const [editing, setEditing] = useState<CalendarSourceRecord | "new" | null>(null);
+  const calendarForm = useDialogTarget<CalendarSourceRecord>();
   const local = useMemo(() => calendars.filter((calendar) => !BUILT_IN.has(calendar.id)), [calendars]);
   const remove = useRowDelete(local, (calendar, options) => deleteCalendar(calendar.id, options), {
     rowId: (calendar) => calendar.id,
@@ -51,7 +52,7 @@ export function LocalCalendarsDialog({
   return (
     <>
       <FormDialogShell
-        open={open && !editing && !remove.pending}
+        open={open && !calendarForm.open && !remove.pending}
         onClose={onClose}
         title={t("Local calendars")}
         size="xl"
@@ -73,7 +74,7 @@ export function LocalCalendarsDialog({
                 title={calendar.title}
                 trailing={
                   <>
-                    <IconActionButton aria-label={t("Edit calendar")} onClick={() => setEditing(calendar)}>
+                    <IconActionButton aria-label={t("Edit calendar")} onClick={() => calendarForm.openEdit(calendar)}>
                       <PencilSimpleLineIcon />
                     </IconActionButton>
                     <IconActionButton tone="danger" aria-label={t("Delete calendar")} onClick={() => remove.ask(calendar)}>
@@ -86,7 +87,7 @@ export function LocalCalendarsDialog({
           </InsetList>
         )}
         <FormDialogFooter cancel="Close">
-          <Button type="submit" onClick={() => setEditing("new")}>
+          <Button type="submit" onClick={calendarForm.openNew}>
             <PlusIcon />
             {t("Add calendar")}
           </Button>
@@ -94,9 +95,9 @@ export function LocalCalendarsDialog({
       </FormDialogShell>
 
       <CalendarFormDialog
-        calendar={editing === "new" ? null : editing}
-        open={editing !== null}
-        onClose={() => setEditing(null)}
+        calendar={calendarForm.record ?? null}
+        open={calendarForm.open}
+        onClose={calendarForm.close}
       />
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete calendar")} />

@@ -18,6 +18,7 @@ import { useModuleTab } from "@/lib/modules";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { DAY_MONTH, formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "./official-job-titles";
 import type { Personnel } from "./personnel-storage";
@@ -26,9 +27,8 @@ import { api } from "@/lib/rpc-api";
 const TabsContent = moduleTabPanel("personnel");
 
 const PersonnelPage = () => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingPersonnel, setEditingPersonnel] = useState<Personnel | undefined>();
-  const [initialTitle, setInitialTitle] = useState<OfficialJobTitle | null>(null);
+  // A staff member to edit, or a new one, maybe started from an official title.
+  const staffDialog = useDialogTarget<{ person?: Personnel; title?: OfficialJobTitle }>();
   const {
     data: pageData,
     isPending: isInitialLoading,
@@ -59,23 +59,8 @@ const PersonnelPage = () => {
     setFilterRequest(filters);
   };
 
-  const handleAddPersonnel = (title?: OfficialJobTitle) => {
-    setEditingPersonnel(undefined);
-    setInitialTitle(title ?? null);
-    setDialogOpen(true);
-  };
-
-  const handleEditPersonnel = (person: Personnel) => {
-    setEditingPersonnel(person);
-    setInitialTitle(null);
-    setDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setDialogOpen(false);
-    setEditingPersonnel(undefined);
-    setInitialTitle(null);
-  };
+  const handleAddPersonnel = (title?: OfficialJobTitle) => staffDialog.openEdit({ title });
+  const handleEditPersonnel = (person: Personnel) => staffDialog.openEdit({ person });
 
   useSetPageActions(
     <Button onClick={() => handleAddPersonnel()}>
@@ -166,10 +151,10 @@ const PersonnelPage = () => {
       </ServicePageShell>
 
       <PersonnelDialog
-        open={dialogOpen}
-        onClose={handleCloseDialog}
-        personnel={editingPersonnel}
-        initialTitle={initialTitle}
+        open={staffDialog.open}
+        onClose={staffDialog.close}
+        personnel={staffDialog.record?.person}
+        initialTitle={staffDialog.record?.title ?? null}
       />
     </>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { MODULES, recordPath } from "@/lib/modules";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeftIcon, CalendarIcon, CarIcon, GaugeIcon, PencilIcon, ShieldCheckIcon, WrenchIcon, FileMagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
@@ -70,15 +71,11 @@ const VehicleDetailPage = () => {
   const owner = vehicle?.customerId ? data?.customers.find((customer) => customer.id === vehicle.customerId) : undefined;
 
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
-  const [repairDialogOpen, setRepairDialogOpen] = useState(false);
-  const [editingRepairOrder, setEditingRepairOrder] = useState<RepairOrderRecord>();
-  const [appointmentDialogOpen, setAppointmentDialogOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] = useState<ServiceAppointmentRecord>();
-  const [listingDialogOpen, setListingDialogOpen] = useState(false);
-  const [editingListing, setEditingListing] = useState<VehicleSalesListingRecord>();
+  const repairDialog = useDialogTarget<RepairOrderRecord>();
+  const appointmentDialog = useDialogTarget<ServiceAppointmentRecord>();
+  const listingDialog = useDialogTarget<VehicleSalesListingRecord>();
   const [markSoldListing, setMarkSoldListing] = useState<VehicleSalesListingRecord | null>(null);
-  const [rentalDialogOpen, setRentalDialogOpen] = useState(false);
-  const [editingRental, setEditingRental] = useState<RentalAgreementRecord>();
+  const rentalDialog = useDialogTarget<RentalAgreementRecord>();
   const [closingRental, setClosingRental] = useState<RentalAgreementRecord | null>(null);
 
   const headline = vehicle ? vehicleHeadline(vehicle) || vehicle.publicId : "";
@@ -210,10 +207,7 @@ const VehicleDetailPage = () => {
               emptyLabel={t("No repair orders for this vehicle yet.")}
               repairOrders={linkedRepairOrders}
               vehicles={[vehicle]}
-              onEdit={(order) => {
-                setEditingRepairOrder(order);
-                setRepairDialogOpen(true);
-              }}
+              onEdit={repairDialog.openEdit}
             />
           </PageSection>
 
@@ -224,10 +218,7 @@ const VehicleDetailPage = () => {
               emptyLabel={t("No appointments for this vehicle yet.")}
               appointments={linkedAppointments}
               vehicles={[vehicle]}
-              onEdit={(appointment) => {
-                setEditingAppointment(appointment);
-                setAppointmentDialogOpen(true);
-              }}
+              onEdit={appointmentDialog.openEdit}
             />
           </PageSection>
 
@@ -238,10 +229,7 @@ const VehicleDetailPage = () => {
                 emptyLabel={t("This vehicle has not been listed for sale.")}
                 listings={linkedListings}
                 vehicles={[vehicle]}
-                onEdit={(listing) => {
-                  setEditingListing(listing);
-                  setListingDialogOpen(true);
-                }}
+                onEdit={listingDialog.openEdit}
                 onMarkSold={(listing) => setMarkSoldListing(listing)}
               />
             </PageSection>
@@ -255,10 +243,7 @@ const VehicleDetailPage = () => {
                 rentals={linkedRentals}
                 vehicles={[vehicle]}
                 customers={data?.customers ?? []}
-                onEdit={(rental) => {
-                  setEditingRental(rental);
-                  setRentalDialogOpen(true);
-                }}
+                onEdit={rentalDialog.openEdit}
                 onClose={(rental) => setClosingRental(rental)}
               />
             </PageSection>
@@ -343,28 +328,19 @@ const VehicleDetailPage = () => {
       {data ? (
         <>
           <RepairOrderDialog
-            open={repairDialogOpen}
-            onClose={() => {
-              setRepairDialogOpen(false);
-              setEditingRepairOrder(undefined);
-            }}
-            repairOrder={editingRepairOrder}
+            open={repairDialog.open}
+            onClose={repairDialog.close}
+            repairOrder={repairDialog.record}
           />
           <AppointmentDialog
-            open={appointmentDialogOpen}
-            onClose={() => {
-              setAppointmentDialogOpen(false);
-              setEditingAppointment(undefined);
-            }}
-            appointment={editingAppointment}
+            open={appointmentDialog.open}
+            onClose={appointmentDialog.close}
+            appointment={appointmentDialog.record}
           />
           <VehicleSalesListingDialog
-            open={listingDialogOpen}
-            onClose={() => {
-              setListingDialogOpen(false);
-              setEditingListing(undefined);
-            }}
-            listing={editingListing}
+            open={listingDialog.open}
+            onClose={listingDialog.close}
+            listing={listingDialog.record}
           />
           <MarkSoldDialog
             open={Boolean(markSoldListing)}
@@ -372,12 +348,9 @@ const VehicleDetailPage = () => {
             listing={markSoldListing}
           />
           <RentalAgreementDialog
-            open={rentalDialogOpen}
-            onClose={() => {
-              setRentalDialogOpen(false);
-              setEditingRental(undefined);
-            }}
-            rental={editingRental}
+            open={rentalDialog.open}
+            onClose={rentalDialog.close}
+            rental={rentalDialog.record}
           />
           <CloseRentalDialog open={Boolean(closingRental)} onClose={() => setClosingRental(null)} rental={closingRental} />
         </>
