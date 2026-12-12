@@ -30,7 +30,7 @@ const ENGLISH = documentWording("en");
 /** What the Invoicing page saves and prints: the PDF and the print sheet of one view model. */
 const pdfOf = async (document: PrintedDocument) => Buffer.from(await (await renderDocumentPdf(document)).arrayBuffer());
 const sheetOf = (document: PrintedDocument) => renderToStaticMarkup(<DocumentSheet document={document} />);
-const printed = (record: InvoiceRecord, payment: PaymentSettings | null = null) => invoiceDocument(record, payment);
+const printed = (record: InvoiceRecord, payment: PaymentSettings | null = null) => invoiceDocument(record, payment, "el-GR");
 
 // The tax document the owner issued through the tax authority's app and recorded against the sale.
 const recorded: FiscalDocumentRecord = {
@@ -162,8 +162,8 @@ describe.each(NOTICES)("under a %s preset", (_preset, notice) => {
       subtotal: 4.84, vatAmount: 1.16, discountAmount: 0, total: 6, notice,
       items: [{ id: "QUI-1", name: "Espresso", quantity: 2, unitPrice: 2.42, discountAmount: 0, vatRate: 24, lineTotal: 6 }],
     } as unknown as QuoteRecord;
-    const pdf = await pdfOf(quoteDocument(quote));
-    const sheet = sheetOf(quoteDocument(quote));
+    const pdf = await pdfOf(quoteDocument(quote, null, null, "el-GR"));
+    const sheet = sheetOf(quoteDocument(quote, null, null, "el-GR"));
 
     expect(pdfText(pdf).text).toContain("Espresso");
     expectUnmarked(pdfText(pdf).text);

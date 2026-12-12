@@ -62,10 +62,10 @@ const quote = (notice: DocumentNotice) =>
     items: [{ id: "QUI-1", name: "Consulting", quantity: 1, unitPrice: 100, discountAmount: 0, vatRate: 24, lineTotal: 124 }],
   }) as unknown as QuoteRecord;
 
-const invoicePdf = async (doc: InvoiceRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(invoiceDocument(doc))).arrayBuffer()));
-const quotePdf = async (doc: QuoteRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(quoteDocument(doc))).arrayBuffer()));
+const invoicePdf = async (doc: InvoiceRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(invoiceDocument(doc, null, "el-GR"))).arrayBuffer()));
+const quotePdf = async (doc: QuoteRecord) => pdfText(Buffer.from(await (await renderDocumentPdf(quoteDocument(doc, null, null, "el-GR"))).arrayBuffer()));
 const sheet = (doc: InvoiceRecord | QuoteRecord) =>
-  renderToStaticMarkup(<DocumentSheet document={"publicId" in doc ? invoiceDocument(doc) : quoteDocument(doc)} />);
+  renderToStaticMarkup(<DocumentSheet document={"publicId" in doc ? invoiceDocument(doc, null, "el-GR") : quoteDocument(doc, null, null, "el-GR")} />);
 const pages = (pdf: Blob) => pdf.arrayBuffer().then((bytes) => Buffer.from(bytes).toString("latin1").match(/\/Type \/Page\b/g)?.length);
 
 describe("a Greek-preset document", () => {
@@ -75,10 +75,10 @@ describe("a Greek-preset document", () => {
   });
 
   it("tops every page of the invoice PDF with the notice and adds no page", async () => {
-    const pdf = await renderDocumentPdf(invoiceDocument(invoice(GREEK)));
+    const pdf = await renderDocumentPdf(invoiceDocument(invoice(GREEK), null, "el-GR"));
     const count = await pages(pdf);
 
-    expect(count).toBe(await pages(await renderDocumentPdf(invoiceDocument(invoice(null)))));
+    expect(count).toBe(await pages(await renderDocumentPdf(invoiceDocument(invoice(null), null, "el-GR"))));
     expect(pdfText(Buffer.from(await pdf.arrayBuffer())).text.split(BILINGUAL)).toHaveLength(count! + 1);
   });
 

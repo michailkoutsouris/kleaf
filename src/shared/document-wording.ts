@@ -8,6 +8,11 @@
 
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
 import type { PaymentMethod } from "./vocabularies";
+import { getCurrencyData } from "./currency";
+import { numberWords } from "./number-words";
+
+/** The minor unit's name by currency code; `default` for the rest (shortcut: one generic name per language, add a currency when its minor unit reads wrong). */
+type MinorUnits = { default: string } & Record<string, string>;
 
 /**
  * A document's language: `value` when it is a document language, else
@@ -90,6 +95,8 @@ const en = {
     unloadingAddress: "Unloading address",
     purposes: { sale: "Sale", return: "Return", storage: "Storage", internal_transfer: "Internal transfer" },
   },
+  // The total-in-words line: "<whole> <currency> <and> <minor> <minor unit>".
+  amountWords: { and: "and", minorUnits: { default: "cents", GBP: "pence" } as MinorUnits },
   email: {
     greeting: (name: string) => `Hello ${name},`,
     body: (customer: string | undefined, document: string, issuer: string) =>
@@ -187,6 +194,7 @@ const el: DocumentWording = {
     unloadingAddress: "Τόπος παράδοσης",
     purposes: { sale: "Πώληση", return: "Επιστροφή", storage: "Φύλαξη", internal_transfer: "Ενδοδιακίνηση" },
   },
+  amountWords: { and: "και", minorUnits: { default: "λεπτά" } },
   email: {
     greeting: (name) => `Αγαπητέ/ή ${name},`,
     body: (customer, document, issuer) => `Αγαπητέ/ή ${customer || "πελάτη"},\n\nΕπισυνάπτεται ${document}.\n\n${issuer}`,
@@ -281,6 +289,7 @@ const de: DocumentWording = {
     unloadingAddress: "Entladeort",
     purposes: { sale: "Verkauf", return: "Rücksendung", storage: "Lagerung", internal_transfer: "Interne Umlagerung" },
   },
+  amountWords: { and: "und", minorUnits: { default: "Cent" } },
   email: {
     greeting: (name) => `Guten Tag ${name},`,
     body: (customer, document, issuer) =>
@@ -376,6 +385,7 @@ const fr: DocumentWording = {
     unloadingAddress: "Lieu de livraison",
     purposes: { sale: "Vente", return: "Retour", storage: "Stockage", internal_transfer: "Transfert interne" },
   },
+  amountWords: { and: "et", minorUnits: { default: "centimes" } },
   email: {
     greeting: (name) => `Bonjour ${name},`,
     body: (customer, document, issuer) =>
@@ -471,6 +481,7 @@ const es: DocumentWording = {
     unloadingAddress: "Lugar de entrega",
     purposes: { sale: "Venta", return: "Devolución", storage: "Almacenamiento", internal_transfer: "Traslado interno" },
   },
+  amountWords: { and: "con", minorUnits: { default: "céntimos" } },
   email: {
     greeting: (name) => `Estimado/a ${name}:`,
     body: (customer, document, issuer) => `Estimado/a ${customer || "cliente"}:\n\nAdjuntamos ${document}.\n\n${issuer}`,
@@ -565,6 +576,7 @@ const it: DocumentWording = {
     unloadingAddress: "Luogo di consegna",
     purposes: { sale: "Vendita", return: "Reso", storage: "Deposito", internal_transfer: "Trasferimento interno" },
   },
+  amountWords: { and: "e", minorUnits: { default: "centesimi" } },
   email: {
     greeting: (name) => `Gentile ${name},`,
     body: (customer, document, issuer) => `Gentile ${customer || "cliente"},\n\nin allegato trova ${document}.\n\n${issuer}`,
@@ -594,3 +606,25 @@ const WORDING: Record<Language, DocumentWording> = { el, en, de, fr, es, it };
 
 /** A document's wording in `language`; an unknown one reads as English (documentLanguage). */
 export const documentWording = (language: unknown): DocumentWording => WORDING[documentLanguage(language)];
+
+/** The currency's own name for `amount` in `language` ("British pounds", "λίρες Αγγλίας"); a code Intl does not know prints as itself. */
+function currencyName(currency: string, language: Language, amount: number): string {
+  try {
+    const parts = new Intl.NumberFormat(language, { style: "currency", currency, currencyDisplay: "name" }).formatToParts(amount);
+    return parts.find((part) => part.type === "currency")?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
+
+/** The amount in words in a document's language, for its total-in-words line: the currency's minor part in its minor unit. */
+export function amountInWords(amount: number | undefined, currency: string, language: Language): string {
+  const decimals = getCurrencyData(currency)?.decimals ?? 2;
+  const scale = 10 ** decimals;
+  const total = Math.round(Math.max(0, amount ?? 0) * scale);
+  const whole = Math.floor(total / scale);
+  const minor = total % scale;
+  const { and, minorUnits } = WORDING[language].amountWords;
+  const main = `${numberWords(whole, language)} ${currencyName(currency, language, whole)}`;
+  return minor ? `${main} ${and} ${numberWords(minor, language)} ${minorUnits[currency] ?? minorUnits.default}` : main;
+}

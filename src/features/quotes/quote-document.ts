@@ -20,12 +20,13 @@ export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "
  * was complete; otherwise the quote prints the issuer it froze then.
  * `titles` are the business file's document titles (settings `documentTitles`,
  * from its country preset): the quote's title is the one in the quote's language.
+ * `locale` is the business's format (Business.documentLocale): dates and figures print in it.
  */
-export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null, titles?: DocumentTitles | null): SheetDocument {
+export function quoteDocument(quote: QuoteRecord, profile: IssuerProfile | null | undefined, titles: DocumentTitles | null | undefined, locale: string): SheetDocument {
   const number = quoteDisplayNumber(quote);
-  // The quote is written in its own language, whatever the interface's, and prints its figures in it.
+  // The quote is written in its own language, whatever the interface's.
   const language = documentLanguage(quote.language, currentLanguage());
-  const money = (value: number) => formatDocumentMoney(value, quote.currency, language);
+  const money = (value: number) => formatDocumentMoney(value, quote.currency, locale);
   const wording = documentWording(language);
   const { labels, template } = wording;
   const title = joined([documentTitle(titles, "quote", language), number]);
@@ -33,7 +34,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
   const name = issuer.name.trim();
   const customerName = quote.customerName?.trim() ?? "";
   const to = quote.customerEmail?.trim() ?? "";
-  const validUntil = quote.validUntil ? formatDocumentDate(quote.validUntil, language) : null;
+  const validUntil = quote.validUntil ? formatDocumentDate(quote.validUntil, locale) : null;
   const total = money(quote.total);
   const message = wording.email.quote(number, total, validUntil);
 
@@ -43,7 +44,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
     author: name,
     notice: noticeText(quote.notice, language),
     facts: presentRows([
-      [labels.issueDate, quote.issueDate && formatDocumentDate(quote.issueDate, language)],
+      [labels.issueDate, quote.issueDate && formatDocumentDate(quote.issueDate, locale)],
       [template.validUntil, validUntil],
     ]),
     parties: [
@@ -71,7 +72,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       return {
         name: item.name,
         notes: note ? [note] : [],
-        quantity: formatDocumentNumber(item.quantity, language),
+        quantity: formatDocumentNumber(item.quantity, locale),
         unitPrice: money(item.unitPrice),
         total: money(item.lineTotal),
       };

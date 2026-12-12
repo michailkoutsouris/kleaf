@@ -107,7 +107,7 @@ const InvoicingPage = () => {
   );
   const hasResolved = invoicesData !== undefined;
 
-  const { timeZone, countryAlpha2 } = useBusiness();
+  const { timeZone, countryAlpha2, documentLocale } = useBusiness();
   const metrics = useMemo(() => {
     // One total per currency: invoices in different currencies are never added together.
     const totalAmount = formatTotalsByCurrency(
@@ -151,7 +151,7 @@ const InvoicingPage = () => {
   // Save PDF, Email draft and Print, from the row, its menu and the preview.
   const documents = useDocumentActions();
   /** The document as it prints. */
-  const printed = useCallback((invoice: InvoiceRecord) => invoiceDocument(invoice, paymentSettings), [paymentSettings]);
+  const printed = useCallback((invoice: InvoiceRecord) => invoiceDocument(invoice, paymentSettings, documentLocale), [paymentSettings, documentLocale]);
   const preparing = useCallback((invoice: InvoiceRecord) => documents.busy?.fileName === invoiceFileName(invoice), [documents.busy]);
 
   const handleAdvanceDelivery = async (invoice: InvoiceRecord) => {

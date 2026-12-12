@@ -56,9 +56,9 @@ const PROFILE = {
 };
 
 describe("a quote as a document for the customer", () => {
-  it("carries the business profile, the customer, the lines, the totals and the validity, in the quote's language's formats", () => {
+  it("carries the business profile, the customer, the lines, the totals and the validity, in the business's formats", () => {
     setFormatOverride("en-GB");
-    const document = quoteDocument(QUOTE, PROFILE, TITLES);
+    const document = quoteDocument(QUOTE, PROFILE, TITLES, "en-GB");
 
     expect(document).toMatchObject({
       title: "Quote / Pro-forma invoice QUO-00007",
@@ -76,8 +76,8 @@ describe("a quote as a document for the customer", () => {
         { title: "Customer", name: "Acme Ltd", lines: ["buy@acme.example"], details: [] },
       ],
       facts: [
-        ["Issue date", "11/25/2026"],
-        ["Valid until", "12/24/2026"],
+        ["Issue date", "25/11/2026"],
+        ["Valid until", "24/12/2026"],
       ],
       lines: [
         { name: "Consulting", notes: ["VAT 20%"], quantity: "2", unitPrice: "£100.00", total: "£240.00" },
@@ -97,7 +97,7 @@ describe("a quote as a document for the customer", () => {
       [
         "Hello Acme Ltd,",
         "",
-        "Please find attached our quote QUO-00007 for £288.00, valid until 12/24/2026.",
+        "Please find attached our quote QUO-00007 for £288.00, valid until 24/12/2026.",
         "",
         "Kleaf Workshop",
       ].join("\n"),
@@ -109,7 +109,7 @@ describe("a quote as a document for the customer", () => {
       { companyName: "Old Name Ltd", taxId: "GB000000001", businessProfession: "Repairs", street: "Low Road", streetNumber: "9", postalCode: "E1 6AN", city: "London" },
       "GB",
     );
-    const sent = quoteDocument({ ...QUOTE, issuerSnapshot: frozen }, PROFILE, TITLES);
+    const sent = quoteDocument({ ...QUOTE, issuerSnapshot: frozen }, PROFILE, TITLES, "en-GB");
     expect(sent.parties[0]).toMatchObject({
       name: "Old Name Ltd",
       lines: ["Low Road 9, E1 6AN London"],
@@ -119,7 +119,7 @@ describe("a quote as a document for the customer", () => {
       ],
     });
 
-    const draft = quoteDocument({ ...QUOTE, status: "draft", issuerSnapshot: null }, PROFILE, TITLES);
+    const draft = quoteDocument({ ...QUOTE, status: "draft", issuerSnapshot: null }, PROFILE, TITLES, "en-GB");
     expect(draft.parties[0]).toMatchObject({ name: "Kleaf Workshop", lines: ["High Street 1, SW1A 1AA London"] });
   });
 
@@ -128,14 +128,14 @@ describe("a quote as a document for the customer", () => {
     const document = quoteDocument(
       { ...QUOTE, customerName: undefined, customerEmail: undefined, validUntil: undefined, discountAmount: 0, notes: undefined },
       { companyName: "", taxId: "" },
-      TITLES,
+      TITLES, "en-GB"
     );
 
     expect(document.parties.map(({ name, lines, details }) => ({ name, lines, details }))).toEqual([
       { name: "—", lines: [], details: [] },
       { name: "—", lines: [], details: [] },
     ]);
-    expect(document.facts).toEqual([["Issue date", "11/25/2026"]]);
+    expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
     expect(document.totals.map(([label]) => label)).toEqual(["Net subtotal", "VAT total"]);
     expect(document.to).toBe("");
     expect(document.subject).toBe("Quote / Pro-forma invoice QUO-00007");
@@ -143,9 +143,9 @@ describe("a quote as a document for the customer", () => {
   });
 
   it("takes its title from the business file's document titles in the document's language", () => {
-    expect(quoteDocument({ ...QUOTE, language: "el" }, PROFILE, TITLES).title).toBe("Προσφορά / Προτιμολόγιο QUO-00007");
+    expect(quoteDocument({ ...QUOTE, language: "el" }, PROFILE, TITLES, "en-GB").title).toBe("Προσφορά / Προτιμολόγιο QUO-00007");
     // A language the titles lack falls back to English; a quote from before numbering shows its id.
-    expect(quoteDocument({ ...QUOTE, language: "de", documentNumber: undefined }, PROFILE, TITLES).title).toBe(
+    expect(quoteDocument({ ...QUOTE, language: "de", documentNumber: undefined }, PROFILE, TITLES, "en-GB").title).toBe(
       "Quote / Pro-forma invoice QUO-AAAA1111",
     );
   });
@@ -153,18 +153,18 @@ describe("a quote as a document for the customer", () => {
   it("is written in the interface language when the quote has none", () => {
     setLanguage("de");
     // The service always sends one now; the fallback stays for a quote read from elsewhere.
-    expect(quoteDocument({ ...QUOTE, language: undefined } as unknown as QuoteRecord, PROFILE, TITLES).total?.[0]).toBe("Zu zahlen");
+    expect(quoteDocument({ ...QUOTE, language: undefined } as unknown as QuoteRecord, PROFILE, TITLES, "en-GB").total?.[0]).toBe("Zu zahlen");
   });
 
-  it("is written in the quote's own language, whatever the interface's (SPE-9)", () => {
+  it("is written in the quote's own language, whatever the interface's (SPE-9); dates and figures follow the business", () => {
     setFormatOverride("en-GB");
-    const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES);
+    const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES, "en-GB");
 
     expect(document.facts).toEqual([
-      ["Ausstellungsdatum", "25.11.2026"],
-      ["Gültig bis", "24.12.2026"],
+      ["Ausstellungsdatum", "25/11/2026"],
+      ["Gültig bis", "24/12/2026"],
     ]);
-    expect(document.total?.[1]).toBe("288,00\u00a0£");
+    expect(document.total?.[1]).toBe("£288.00");
     expect(document.columns).toMatchObject({ item: "Position", unitPrice: "Einzelpreis" });
     expect(document.total?.[0]).toBe("Zu zahlen");
     expect(document.body.split("\n")[0]).toBe("Guten Tag Acme Ltd,");
@@ -190,7 +190,7 @@ describe("a quote as a document for the customer", () => {
         ],
       },
       PROFILE,
-      TITLES,
+      TITLES, "en-GB"
     );
 
     expect(document.lines.map((line) => line.notes)).toEqual([

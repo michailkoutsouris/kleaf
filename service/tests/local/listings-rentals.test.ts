@@ -332,7 +332,7 @@ describe("vehicle sale and rental invoices", () => {
     expect(numbers()).toEqual(["INV-00001"]);
   });
 
-  it("writes a rental invoice's wording in the document language, its unit as a code and its period as dates", async () => {
+  it("writes a rental invoice's wording in the document language, its unit as a code and its period as dates in the business format", async () => {
     const { service, acmeId, fleetId } = await invoicing();
     const rent = () =>
       mutate(service, "rentalAgreements.upsertRentalAgreement", {
@@ -348,7 +348,7 @@ describe("vehicle sale and rental invoices", () => {
     const english = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05", language: "en" });
     expect(english.language).toBe("en");
     expect(english.lineItems).toMatchObject([{ unit: "day", description: expect.stringMatching(/^Rental · /) }]);
-    expect(metadata(english)).toMatchObject({ "Rental period": "06/01/2026 – 06/05/2026", Vehicle: expect.any(String) });
+    expect(metadata(english)).toMatchObject({ "Rental period": "01/06/2026 – 05/06/2026", Vehicle: expect.any(String) });
 
     const greek = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05" });
     expect(greek.language).toBe("el");

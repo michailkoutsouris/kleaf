@@ -101,7 +101,7 @@ describe("an invoice's sheet", () => {
             { ...GREEK_INVOICE.lineItems[0], id: "SLI-1", vatRate: 13, vatAmount: 13, grossAmount: 113, taxGroupId: "vat-13", taxes: [vat13] },
             { ...GREEK_INVOICE.lineItems[0], id: "SLI-2", description: "Εξαγωγή", vatRate: 0, vatAmount: 0, grossAmount: 100, taxGroupId: "exempt-intra-eu", taxes: [exempt] },
           ],
-        })} />,
+        }, null, "el-GR")} />,
     );
 
     expect(screen.getByText("ΦΠΑ 13%")).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe("an invoice's sheet", () => {
   });
 
   it("renders saved Greek invoice labels independent of app UI language", () => {
-    render(<DocumentSheet document={invoiceDocument(GREEK_INVOICE)} />);
+    render(<DocumentSheet document={invoiceDocument(GREEK_INVOICE, null, "el-GR")} />);
 
     expect(
       screen.getByText("Τιμολόγιο Πώλησης INV-AAAABBBB"),
@@ -122,7 +122,7 @@ describe("an invoice's sheet", () => {
 
   it("prints a German document's template wording in German, with no Greek or English left in it (SPE-9)", () => {
     render(
-      <DocumentSheet document={invoiceDocument({ ...GREEK_INVOICE, language: "de", cancelledAt: Date.UTC(2026, 4, 1) })} />,
+      <DocumentSheet document={invoiceDocument({ ...GREEK_INVOICE, language: "de", cancelledAt: Date.UTC(2026, 4, 1) }, null, "el-GR")} />,
     );
 
     expect(screen.getByText("STORNIERT")).toBeInTheDocument();

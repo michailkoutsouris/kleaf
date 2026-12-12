@@ -25,13 +25,13 @@ const invoice = (numbering: { documentNumber: string | null; sequenceNumber: num
 
 describe("an invoice's serial number", () => {
   it("is the number its series allocated, never digits cut from the random public id", () => {
-    const facts = invoiceDocument(invoice({ documentNumber: "INV-2026-00042", sequenceNumber: 42 })).facts;
+    const facts = invoiceDocument(invoice({ documentNumber: "INV-2026-00042", sequenceNumber: 42 }), null, "el-GR").facts;
     expect(facts).toContainEqual([ENGLISH.template.serialNumber, "42"]);
     expect(facts.flat()).not.toContain("2");
   });
 
   it("is not printed on a draft, which has no number yet", () => {
-    const facts = invoiceDocument(invoice({ documentNumber: null, sequenceNumber: null })).facts;
+    const facts = invoiceDocument(invoice({ documentNumber: null, sequenceNumber: null }), null, "el-GR").facts;
     expect(facts.map(([label]) => label)).not.toContain(ENGLISH.template.serialNumber);
   });
 });

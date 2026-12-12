@@ -148,7 +148,7 @@ describe("the payment reminder", () => {
     });
   });
 
-  it("is prepared in the chosen document language, naming the customer and the outstanding amount", async () => {
+  it("is prepared in the chosen document language, naming the customer and the outstanding amount in the business format", async () => {
     const { service, acme } = await receivablesFile();
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
     expect(english).toMatchObject({ customerId: acme.publicId, customerName: "Acme", to: "ar@acme.example", owed: [{ currency: "GBP", amount: 550 }], language: "en" });
@@ -159,9 +159,9 @@ describe("the payment reminder", () => {
     const greek = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "el" });
     expect(greek).toMatchObject({ customerName: "Acme", owed: [{ currency: "GBP", amount: 550 }], language: "el" });
     const spaced = (text: string) => text.replace(/\s/g, " "); // the amount's space is a no-break one
-    expect(spaced(greek.subject)).toBe("Υπενθύμιση πληρωμής: υπόλοιπο 550,00 £");
+    expect(spaced(greek.subject)).toBe("Υπενθύμιση πληρωμής: υπόλοιπο £550.00");
     expect(greek.body).toContain("Αγαπητέ/ή Acme,");
-    expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο 550,00 £");
+    expect(spaced(greek.body)).toContain("ανεξόφλητο υπόλοιπο £550.00");
   });
 
   it("writes each currency's amount with its own decimals and never adds currencies up", async () => {
@@ -169,7 +169,7 @@ describe("the payment reminder", () => {
     await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "JPY" });
     await sale("SAL-RCV00006", acme.publicId, daysAgo(3), 1200, "unpaid", 0);
     const english = await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
-    expect(english.subject).toBe("Payment reminder: £550.00 + ¥1,200 outstanding");
+    expect(english.subject).toBe("Payment reminder: £550.00 + JP¥1,200 outstanding");
 
     const aging = await call(service, "receivables.getAging");
     expect(aging.rows.filter((row: { customerId: string }) => row.customerId === acme.publicId)).toMatchObject([

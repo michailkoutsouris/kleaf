@@ -564,6 +564,7 @@ const createVehicleRentalInvoice = sourceInvoice(
     const rented = await recordedSaleLine(tx, rental.customerSaleId, language);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
+    const locale = (await readSettings(tx)).documentLocale;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     return {
       sourceId: rental.publicId, salePublicId: rental.customerSaleId,
@@ -578,7 +579,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       sourceMetadata: [
         { label: w.rentalId, value: rental.publicId },
         ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
-        { label: w.rentalPeriod, value: `${formatDocumentDate(rental.pickupAt, language, timeZone)} – ${formatDocumentDate(returnedAt, language, timeZone)}` },
+        { label: w.rentalPeriod, value: `${formatDocumentDate(rental.pickupAt, locale, timeZone)} – ${formatDocumentDate(returnedAt, locale, timeZone)}` },
         ...(typeof rental.pickupMileage === "number" ? [{ label: w.pickupMileage, value: String(rental.pickupMileage) }] : []),
         ...(typeof rental.returnMileage === "number" ? [{ label: w.returnMileage, value: String(rental.returnMileage) }] : []),
       ],

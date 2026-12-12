@@ -11,7 +11,7 @@ import type { InvoiceRecord } from "./invoices-storage";
 import { pdfText } from "@/test/pdf-text";
 import { documentWording } from "@/shared/document-wording";
 
-const renderInvoicePdf = (invoice: InvoiceRecord) => renderDocumentPdf(invoiceDocument(invoice));
+const renderInvoicePdf = (invoice: InvoiceRecord) => renderDocumentPdf(invoiceDocument(invoice, null, "el-GR"));
 
 const line = (id: string, description: string, grossAmount: number) => ({
   id,

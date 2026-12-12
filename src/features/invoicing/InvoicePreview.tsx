@@ -10,7 +10,7 @@ import { DocumentSheet } from "@/components/documents/DocumentSheet";
 import { Button } from "@/components/ui/button";
 import { FormDialogFooter } from "@/components/ui/form-dialog-shell";
 import { DownloadIcon } from "@/components/ui/phosphor-icons";
-import { useSettings } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
 import { toast } from "@/lib/toast";
@@ -34,7 +34,8 @@ export function InvoicePreview({
   const { data: settings } = useSettings();
   const documents = useDocumentActions();
   const [savingLanguage, setSavingLanguage] = useState(false);
-  const printed = invoiceDocument(invoice, settings?.payment ?? null);
+  const { documentLocale } = useBusiness();
+  const printed = invoiceDocument(invoice, settings?.payment ?? null, documentLocale);
 
   const changeLanguage = async (language: Language) => {
     if (invoice.language === language) return;

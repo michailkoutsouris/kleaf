@@ -48,19 +48,19 @@ const POUNDS_INVOICE = {
 // Rendering with embedded fonts has passed 5 s when the full suite shares the CPU.
 describe("a business document in pounds sterling", { timeout: 20_000 }, () => {
   it("shows every amount in pounds on screen", () => {
-    const sheet = renderToStaticMarkup(<DocumentSheet document={invoiceDocument(POUNDS_INVOICE)} />);
+    const sheet = renderToStaticMarkup(<DocumentSheet document={invoiceDocument(POUNDS_INVOICE, null, "en-GB")} />);
 
     expect(sheet).toContain("£1,240.50");
     expect(sheet).not.toMatch(/€|EUR|euro/i);
   });
 
   it("writes every amount, and the total in words, in pounds into the PDF", async () => {
-    const pdf = await renderDocumentPdf(invoiceDocument(POUNDS_INVOICE));
+    const pdf = await renderDocumentPdf(invoiceDocument(POUNDS_INVOICE, null, "en-GB"));
     const { text } = pdfText(Buffer.from(await pdf.arrayBuffer()));
 
     expect(text).toContain("£1,240.50");
     // The font draws "fi" as one ligature glyph, which reads back as nothing.
-    expect(text).toMatch(/one thousand two hundred forty British pounds and (fi)?fty cents/);
+    expect(text).toMatch(/one thousand two hundred forty British pounds and (fi)?fty pence/);
     expect(text).not.toMatch(/€|EUR|euro/i);
   });
 });

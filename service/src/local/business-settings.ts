@@ -5,7 +5,7 @@
 import { readDocumentSeries } from "../../../src/shared/business-documents";
 import { computerTimeZone } from "../../../src/shared/business-dates";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
-import { COUNTRY_PRESETS, COUNTRY_SETTINGS, type CountrySettings } from "../../../src/shared/country-presets";
+import { businessFormatLocale, COUNTRY_PRESETS, COUNTRY_SETTINGS, type CountrySettings } from "../../../src/shared/country-presets";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closure";
 import { readScheduleSettings } from "../../../src/shared/schedule";
@@ -77,6 +77,8 @@ export async function readSettings(db: Db) {
     tax: { taxCodes: view.taxCodes, taxGroups: view.taxGroups, defaultTaxGroup: view.defaultTaxGroup } as TaxSettings,
     /** The language documents take when none is asked for: the business country preset's first. */
     documentLanguage: COUNTRY_PRESETS[view.country].locale.languages[0],
+    /** The format documents print dates and numbers in, whatever their language. */
+    documentLocale: businessFormatLocale(view.country),
   };
 }
 

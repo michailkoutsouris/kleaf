@@ -229,3 +229,12 @@ export function presetDocumentLanguage(country: string | null | undefined): Lang
   const first = country ? COUNTRY_PRESETS[country]?.locale.languages[0] : undefined;
   return isLanguage(first) ? first : undefined;
 }
+
+/**
+ * The format a business's documents print dates and numbers in, whatever their language: its country
+ * preset's locale ("de-AT"). A preset with no region (Other) prints British English, never US dates.
+ */
+export function businessFormatLocale(country: string | null | undefined): string {
+  const locale = country ? COUNTRY_PRESETS[country]?.locale.locale : undefined;
+  return locale?.includes("-") ? locale : "en-GB";
+}

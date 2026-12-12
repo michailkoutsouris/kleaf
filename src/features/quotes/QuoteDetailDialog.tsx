@@ -22,7 +22,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { quoteDisplayNumber, quoteDocument } from "./quote-document";
 import { type QuoteRecord } from "./quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
-import { useSettings } from "@/context/BusinessContext";
+import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { Figure } from "@/components/ui/figure";
 
 
@@ -67,6 +67,7 @@ export function QuoteDetailDialog({
 
   // The document titles (the country preset's) the quote's title comes from.
   const { data: settings } = useSettings();
+  const { documentLocale } = useBusiness();
 
   const language = useLanguage();
 
@@ -181,7 +182,7 @@ export function QuoteDetailDialog({
 
         {full ? (
           <FieldSection title={t("For the customer")}>
-            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...quote, items, customerEmail }, profile, settings?.documentTitles)} />
+            <DocumentActions label={t("For the customer")} document={quoteDocument({ ...quote, items, customerEmail }, profile, settings?.documentTitles, documentLocale)} />
           </FieldSection>
         ) : null}
       </div>

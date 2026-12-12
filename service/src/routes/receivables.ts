@@ -116,16 +116,17 @@ const getReminder = defineHandler("receivables.getReminder", async ({ db, args }
     .select()
     .from(customerSales)
     .where(and(eq(customerSales.customerId, customer.publicId)));
+  const settings = await readSettings(db);
   const owed = totalsByCurrency(
     sales.map((sale) => ({ currency: sale.currency, amount: saleBalance(sale) })),
-    (await readSettings(db)).currency,
+    settings.currency,
   );
   if (owed.length === 0) throw new HttpError(409, "This customer has no outstanding balance");
 
   const language = args.language as Language;
   const wording = documentWording(language).reminder;
   // One amount per currency: what is owed in two currencies is never added up.
-  const amount = owed.map((total) => formatDocumentMoney(total.amount, total.currency, language)).join(" + ");
+  const amount = owed.map((total) => formatDocumentMoney(total.amount, total.currency, settings.documentLocale)).join(" + ");
   const name = customerDisplayName(customer);
   return {
     customerId: customer.publicId,
