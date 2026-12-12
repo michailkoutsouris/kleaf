@@ -1,55 +1,10 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import type { LineTax } from "@/shared/tax-engine";
 import type { PaymentMethod } from "@/shared/vocabularies";
 import { publicIdWith } from "@/shared/public-ids";
-import { api } from "@/lib/rpc-api";
-import type { PurchaseOrderPaymentStatus } from "@/features/suppliers-orders/purchase-orders-storage";
+import { api, type RpcResult } from "@/lib/rpc-api";
 
-export interface CustomerSaleRecord {
-  id: string;
-  /** The version this row was loaded at: an edit sends it back so a stale save is refused. */
-  version?: number;
-  customerId: string | null;
-  customerName: string;
-  companyName?: string;
-  date: string;
-  /** The gross: what the customer pays. */
-  amount: number;
-  /** Sums of the lines' rounded net and tax. */
-  netAmount?: number;
-  taxAmount?: number;
-  paymentMethod: PaymentMethod;
-  paymentStatus?: PurchaseOrderPaymentStatus;
-  paidAmount?: number;
-  notes?: string;
-  /** The record that made the sale by itself (quote, repair_order, rental_agreement, vehicle_sales_listing) and its id; recordNote words it. */
-  sourceType?: string;
-  sourceId?: string;
-  items: CustomerSaleItemRecord[];
-}
-
-interface CustomerSaleItemRecord {
-  id?: string;
-  catalogItemId: string;
-  templateId?: string;
-  quantity: number;
-  unitPrice: number;
-  discountAmount: number;
-  lineTotal: number;
-  /** The tax group the line used, its net and tax, and the codes as they were when saved. */
-  taxGroupId?: string | null;
-  netAmount?: number;
-  taxAmount?: number;
-  taxes?: LineTax[];
-  notes?: string | null;
-  name?: string | null;
-  unitLabel?: string | null;
-  categoryCode?: string | null;
-  categoryLabel?: string | null;
-  /** The serials or lots the line took of a tracked item. */
-  serials?: string[];
-  lots?: Array<{ lotNumber: string; quantity: number; expiryDate?: string | null }>;
-}
+/** A sale with its lines, as customerSales.listCustomerSales returns it. */
+export type CustomerSaleRecord = RpcResult<"customerSales.listCustomerSales">[number];
 
 type CustomerSaleMutationPayload = {
   customerId: string | null;

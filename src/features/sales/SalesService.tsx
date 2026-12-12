@@ -33,7 +33,6 @@ import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { deleteCustomerSale, type CustomerSaleRecord } from "./sales-storage";
-import type { Customer } from "@/features/customers/customers-storage";
 import { createCustomerSaleInvoice } from "@/features/invoicing/invoices-storage";
 import { saleDocumentKind } from "@/shared/business-documents";
 import { DeliveryNoteDialog } from "@/features/invoicing/DeliveryNoteDialog";
@@ -86,8 +85,8 @@ const SalesService = () => {
   const owingCustomers = new Set(aging?.rows?.map((row) => row.customerPublicId)).size;
 
   // The client record types are narrower (enum fields) than the service's mapped rows.
-  const customers = (pageData?.customers ?? []) as Customer[];
-  const sales = useMemo(() => (pageData?.sales ?? []) as CustomerSaleRecord[], [pageData?.sales]);
+  const customers = pageData?.customers ?? [];
+  const sales = useMemo(() => pageData?.sales ?? [], [pageData?.sales]);
   const hasResolvedReportsPage = pageData !== undefined;
   /** A sale's buyer as its table row names it ("" when unknown). */
   const buyerName = (sale: CustomerSaleRecord) =>

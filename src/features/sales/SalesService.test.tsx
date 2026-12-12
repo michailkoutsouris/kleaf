@@ -64,6 +64,7 @@ vi.mock("@/components/ServicePageShell", () => ({
 }));
 
 import SalesService from "./SalesService";
+import { saleFixture } from "@/test/sale-fixture";
 
 /** A line of label and value, as one element's whole text (the label is bold, the value beside it). */
 const line = (text: string) => (_: string, element: Element | null) => element?.tagName === "DIV" && element.textContent === text;
@@ -98,7 +99,7 @@ const CUSTOMERS_FIXTURES = [
 ] as Customer[];
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
-  {
+  saleFixture({
     id: "SAL-AAAABBBB",
     customerId: "CUS-AAAABBBB",
     customerName: "Alice Doe",
@@ -108,8 +109,8 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "cash",
     notes: "Morning sale",
     items: [],
-  },
-  {
+  }),
+  saleFixture({
     id: "SAL-AAAABBBC",
     customerId: "CUS-AAAABBBB",
     customerName: "Alice Doe",
@@ -119,8 +120,8 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "transfer",
     notes: "Second sale",
     items: [],
-  },
-  {
+  }),
+  saleFixture({
     id: "SAL-AAAABBBD",
     customerId: null,
     customerName: "",
@@ -130,7 +131,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "card",
     notes: "Walk-in",
     items: [],
-  },
+  }),
 ];
 
 // The server's figures for SALES_FIXTURES (service/src/routes/pageData.ts): the page shows them as sent.

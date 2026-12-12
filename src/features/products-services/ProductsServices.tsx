@@ -144,9 +144,7 @@ const ProductsServices = () => {
   // Stable reference per query result — the table's data identity drives
   // TanStack Table's auto-reset behavior.
   const templates = useMemo(
-    () =>
-      ((productsData as { templates?: ProductServiceTemplate[] } | undefined)
-        ?.templates ?? []) as ProductServiceTemplate[],
+    () => productsData?.templates ?? [],
     [productsData],
   );
 

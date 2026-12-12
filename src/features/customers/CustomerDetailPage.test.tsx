@@ -71,6 +71,7 @@ vi.mock("./CustomerDialog", () => ({
 }));
 
 import CustomerDetailPage from "./CustomerDetailPage";
+import { saleFixture } from "@/test/sale-fixture";
 
 const CUSTOMER_FIXTURE = {
   id: "CUS-AAAABBBB",
@@ -101,7 +102,7 @@ const CUSTOMER_FIXTURE = {
 };
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
-  {
+  saleFixture({
     id: "SAL-AAAABBBB",
     customerId: "CUS-AAAABBBB",
     customerName: "Alice Doe",
@@ -111,8 +112,8 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "card",
     notes: "Priority delivery",
     items: [{ catalogItemId: "PSV-AAAABBBB", quantity: 2, unitPrice: 350, discountAmount: 0, lineTotal: 700 }],
-  },
-  {
+  }),
+  saleFixture({
     id: "SAL-AAAABBBC",
     customerId: "CUS-AAAABBBB",
     customerName: "Alice Doe",
@@ -122,7 +123,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "transfer",
     notes: "Quarterly replenishment",
     items: [{ catalogItemId: "PSV-AAAABBBC", quantity: 1, unitPrice: 500, discountAmount: 0, lineTotal: 500 }],
-  },
+  }),
 ];
 
 describe("CustomerDetailPage", () => {

@@ -51,7 +51,6 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import {
   CalendarEventRecord,
-  CalendarPageData,
   CalendarSourceId,
   CUSTOM_CALENDAR_COLOR,
   filterCalendarEvents,
@@ -106,7 +105,7 @@ const CalendarService = () => {
   // the last range it loaded, under the stale-data notice, as a failed refresh does.
   const [lastData, setLastData] = useState(calendarData);
   if (calendarData !== undefined && calendarData !== lastData) setLastData(calendarData);
-  const data = (calendarData ?? lastData) as CalendarPageData | undefined;
+  const data = calendarData ?? lastData;
   const calendars = useMemo(() => (data?.calendars ?? []).map(withCalendarLook), [data?.calendars]);
   // `language`: the titles are worded in the window's language.
   const events = useDisplayMemo(() => (data?.events ?? []).map(withEventTitle), [data?.events]);

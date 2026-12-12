@@ -530,7 +530,7 @@ export const listCustomerSales = defineHandler("customerSales.listCustomerSales"
             taxGroupId: i.taxGroupId ?? null,
             netAmount: Number(i.netAmount ?? i.lineTotal ?? 0),
             taxAmount: Number(i.taxAmount ?? 0),
-            taxes: (i.taxes as LineTax[] | null) ?? [],
+            taxes: i.taxes ?? [],
             notes: i.notes ?? null,
             name: i.name ?? null,
             unitLabel: i.unitLabel ?? null,

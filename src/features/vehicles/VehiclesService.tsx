@@ -24,7 +24,6 @@ import { useBusiness } from "@/context/BusinessContext";
 import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/features/customers/customers-storage";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
@@ -50,40 +49,6 @@ import { api } from "@/lib/rpc-api";
 import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
-type VehiclesPageData = {
-  vehicles: VehicleRecord[];
-  repairOrders: RepairOrderRecord[];
-  appointments: ServiceAppointmentRecord[];
-  listings: VehicleSalesListingRecord[];
-  rentals: RentalAgreementRecord[];
-  customers: Customer[];
-  productsServices: Array<{
-    id: string;
-    customName: string;
-    defaultPrice?: number;
-    taxGroupId?: string | null;
-  }>;
-  inventoryItems: Array<{
-    id: string;
-    itemName?: string;
-    name?: string;
-    retailPrice?: number;
-    sellingPrice?: number;
-    costPrice?: number;
-    currentStock?: number;
-  }>;
-  metrics: {
-    totalVehicles: number;
-    customerVehicles: number;
-    dealerStock: number;
-    rentalFleet: number;
-    openRepairOrders: number;
-    upcomingThisWeek: number;
-    listingsAvailable: number;
-    activeRentals: number;
-  };
-};
-
 const VehiclesService = () => {
   const { formatAmount } = useOrganizationCurrency();
 
@@ -98,7 +63,7 @@ const VehiclesService = () => {
     refetch,
   } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
 
-  const data = pageData as VehiclesPageData | undefined;
+  const data = pageData;
   const hasResolved = pageData !== undefined;
   const [checkInOpen, setCheckInOpen] = useState(false);
   const vehicles = data?.vehicles ?? [];

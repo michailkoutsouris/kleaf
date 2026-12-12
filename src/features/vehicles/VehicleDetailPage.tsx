@@ -16,11 +16,9 @@ import { useBusiness } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatDate, formatNumber, formatTimeAgo, RECORD_DATE, weekStartsOn } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { t } from "@/lib/i18n";
-import type { Customer } from "@/features/customers/customers-storage";
 import type {
   RentalAgreementRecord,
   RepairOrderRecord,
-  VehicleRecord,
   VehicleSalesListingRecord,
 } from "./vehicles-storage";
 import type { ServiceAppointmentRecord } from "@/features/appointments/appointments-storage";
@@ -50,28 +48,6 @@ import { Figure } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
 import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
-type VehiclesPageData = {
-  vehicles: VehicleRecord[];
-  repairOrders: RepairOrderRecord[];
-  appointments: ServiceAppointmentRecord[];
-  listings: VehicleSalesListingRecord[];
-  rentals: RentalAgreementRecord[];
-  customers: Customer[];
-  productsServices: Array<{
-    id: string;
-    customName: string;
-    defaultPrice?: number;
-    taxGroupId?: string | null;
-  }>;
-  inventoryItems: Array<{
-    id: string;
-    itemName: string;
-    retailPrice?: number;
-    costPrice?: number;
-    currentStock?: number;
-  }>;
-};
-
 const VehicleDetailPage = () => {
   const { timeZone } = useBusiness();
   const { id: vehicleId } = useParams();
@@ -79,7 +55,7 @@ const VehicleDetailPage = () => {
 
   const { data: pageData, isPending, refetch } = useRpcQuery(api.pageData.getVehiclesPageData, { weekStartsOn: weekStartsOn() });
   // shortcut: the server's read is now typed and this page's hand-written shape differs from it; replace with the server type in the client-data fixes.
-  const data = pageData as unknown as VehiclesPageData | undefined;
+  const data = pageData;
 
   const vehicle = useMemo(() => data?.vehicles.find((candidate) => candidate.publicId === vehicleId), [data, vehicleId]);
   const linkedRepairOrders = useMemo(

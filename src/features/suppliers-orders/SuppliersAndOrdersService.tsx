@@ -12,7 +12,7 @@ import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import type { Bill, PurchaseOrder } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
+import type { InventoryCategory } from "@/features/inventory/inventory-storage";
 import SuppliersTable from "./SuppliersTable";
 import SupplierDialog from "./SupplierDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
@@ -110,17 +110,17 @@ const SuppliersAndOrdersService = () => {
     enabled: orderDialogOpen,
   });
   const suppliers = useMemo(
-    () => [...((procurementData?.suppliers ?? []) as InventorySupplier[])].sort(supplierNameSort),
+    () => [...(procurementData?.suppliers ?? [])].sort(supplierNameSort),
     [procurementData?.suppliers, supplierNameSort],
   );
 
   const orders = useMemo(
-    () => (procurementData?.orders ?? []) as PurchaseOrder[],
+    () => procurementData?.orders ?? [],
     [procurementData?.orders],
   );
   const inventoryItems = useMemo(
     () =>
-      (inventoryItemsForOrderDialog ?? []) as InventoryItem[],
+      inventoryItemsForOrderDialog ?? [],
     [inventoryItemsForOrderDialog],
   );
   const inventoryCategories = useMemo(

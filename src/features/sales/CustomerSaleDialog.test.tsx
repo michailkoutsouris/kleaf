@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import CustomerSaleDialog from "./CustomerSaleDialog";
+import { saleFixture } from "@/test/sale-fixture";
 
 const {
   toast,
@@ -177,7 +178,7 @@ describe("CustomerSaleDialog editing", () => {
         open
         onClose={vi.fn()}
         onSaved={vi.fn()}
-        sale={{
+        sale={saleFixture({
           id: "SAL-AAAA1111",
           customerId: "CUS-AAAA1111",
           customerName: "Maria Buyer",
@@ -186,7 +187,7 @@ describe("CustomerSaleDialog editing", () => {
           paymentMethod: "card",
           notes: "Paid at the counter",
           items: [{ id: "SLI-AAAA1111", catalogItemId: "PSV-AAAA1111", quantity: 2, unitPrice: 16, discountAmount: 0, lineTotal: 32, notes: "Gift wrap" }],
-        }}
+        })}
       />,
     );
 

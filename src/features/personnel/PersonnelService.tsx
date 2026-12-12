@@ -32,7 +32,7 @@ const PersonnelService = () => {
     error: personnelServerError,
     refetch: reloadPersonnel,
   } = useRpcQuery(api.pageData.getPersonnelPageData, {});
-  const personnelRows = pageData?.personnel as Personnel[] | undefined;
+  const personnelRows = pageData?.personnel;
   // The service's order (active first, then by name); the table sorts on its own.
   const personnel = useMemo(() => personnelRows ?? [], [personnelRows]);
 

@@ -65,10 +65,10 @@ const AppointmentsService = () => {
   const { data: availabilityRows } = useRpcQuery(api.staffAvailability.listStaffAvailability, {});
   const { data: settings } = useSettings();
   const schedule = useMemo(() => readScheduleSettings({ data: settings }), [settings]);
-  const availability = useMemo(() => (availabilityRows ?? []) as StaffAvailabilityRecord[], [availabilityRows]);
+  const availability = useMemo(() => availabilityRows ?? [], [availabilityRows]);
 
   const appointments = useMemo(
-    () => (appointmentsPageData?.appointments ?? []) as ServiceAppointmentRecord[],
+    () => appointmentsPageData?.appointments ?? [],
     [appointmentsPageData],
   );
   // The counts are the server's: it decides which appointments are open and upcoming.

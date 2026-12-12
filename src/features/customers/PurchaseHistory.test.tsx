@@ -13,9 +13,10 @@ vi.mock("@/lib/rpc-hooks", () => ({
 }));
 
 import { PurchaseHistory } from "./PurchaseHistory";
+import { saleFixture } from "@/test/sale-fixture";
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
-  {
+  saleFixture({
     id: "SAL-AAAABBBB",
     customerId: "CUS-AAAABBBB",
     customerName: "Alice Doe",
@@ -25,7 +26,7 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
     paymentMethod: "card",
     notes: "Priority delivery",
     items: [],
-  },
+  }),
 ];
 
 describe("PurchaseHistory", () => {
