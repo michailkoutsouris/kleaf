@@ -378,7 +378,12 @@ later browser view are thin adapters over it. Its interface is
   `createLocalService({ migrationsFolder })` runs another chain (tests make
   older and newer ones). Tests: `service/tests/local/upgrades.test.ts`.
 - Backups (`src/local/backup.ts`): `setBackupFolder(folder)`, `backUp()` (on
-  demand, never pruned) and `restore(backupFile, secret, path)`. A backup is
+  demand, never pruned) and `restore(backupFile, secret, path)`. `backup.ts`
+  owns the whole concern: the file format and, in `createBackups(path, { now,
+  existing })`, the policy (the folder, naming, the day's automatic backup,
+  pruning, the backup before an upgrade, `backups.json`); `service.ts` only
+  says when (`onDemand`, `atClose`, `beforeUpgrade`). Its rules are tested
+  apart in `service/tests/local/backup-policy.test.ts`. A backup is
   one `.kleaf-backup` file: magic, format version, the passphrase and
   recovery slots (never a device slot), a `VACUUM INTO` snapshot taken on the
   read connection (still encrypted with the data key, integrity-checked,

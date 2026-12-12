@@ -4,13 +4,13 @@
 // lifecycle operations and its one dispatch operation. See AGENTS.md, "Local
 // service", for how to port a module onto it.
 import { existsSync } from "node:fs";
-import { mkdir, readdir, rename, rm, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { drawPublicIdsFrom, type RandomBytes } from "../lib/publicIds";
 import { isRpcError, RpcError, toRpcError } from "../lib/rpc-error";
-import { createJsonFile, readFileIfExists, writeFileAtomic } from "../lib/state-file";
+import { readFileIfExists, writeFileAtomic } from "../lib/state-file";
 import { isChangeSource } from "../../../src/shared/agent-access";
 import { dateInTimeZone } from "../../../src/shared/business-dates";
 import { changeKindOf, isRpcName, isWriteRpc, type ChangeKind } from "../../../src/shared/rpc-catalogue";
@@ -19,8 +19,8 @@ import { type CountrySetup, countrySettings, createSettings, readSettings } from
 import type { ChangeSource, LocalRpcHandler, LocalSession, LoggedChange } from "../routes/types";
 import { formatArgsError, rpcSchemas } from "../../../src/shared/rpc-schemas";
 import { isLongEnough, TOO_SHORT } from "../../../src/shared/passphrase";
-import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
-import { checkRestoredDatabase, readBackup, writeBackup } from "./backup";
+import { BUSINESS_FILE } from "../../../src/shared/business-file";
+import { checkRestoredDatabase, createBackups, readBackup, type BackupRecord, type Backups } from "./backup";
 import {
   connectionSettings,
   exclusive,
@@ -63,54 +63,7 @@ export type LocalChange = {
 };
 export type LocalService = ReturnType<typeof createLocalService>;
 
-/** One backup attempt: where it went, or why it failed. */
-export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
-
-/**
- * A business file's backup settings and history, kept beside its database
- * (no records, so not encrypted). `automatic` lists the automatic backups this
- * business file wrote, oldest first: the only files pruning ever deletes.
- */
-type BackupState = {
-  folder: string | null;
-  last: BackupRecord | null;
-  automatic: Array<{ path: string; at: string }>;
-};
-
-const noBackups = (): BackupState => ({ folder: null, last: null, automatic: [] });
-
-const pad = (n: number) => String(n).padStart(2, "0");
-const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const localTime = (d: Date) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-
-const backupStateFile = (path: string) => createJsonFile<Partial<BackupState>>(join(path, BUSINESS_FILE.backups));
-
-/** The backup settings beside the business file; none until a backup folder is chosen. */
-async function readBackupState(path: string): Promise<BackupState> {
-  try {
-    return { ...noBackups(), ...(await backupStateFile(path).read()) };
-  } catch (cause) {
-    // Read as none, the backup folder and the automatic backups to prune would be forgotten without a word.
-    throw new RpcError({
-      status: 422,
-      code: "BACKUP_SETTINGS_DAMAGED",
-      message: "This business file's backup settings (backups.json) can't be read.",
-      cause,
-    });
-  }
-}
-
-/** Removes an automatic backup the folder no longer keeps; whether it is gone. */
-const pruned = (path: string) =>
-  rm(path, { force: true }).then(
-    () => true,
-    (error) => {
-      console.error("[local service] an old automatic backup could not be removed:", error);
-      return false;
-    },
-  );
-
-const saveBackupState = (path: string, state: BackupState) => backupStateFile(path).write(state);
+export type { BackupRecord } from "./backup";
 
 /** The file manager's icon and type name for a new business file; only cosmetic, so a failure is logged, never thrown. */
 const markFolder = (path: string) =>
@@ -139,15 +92,6 @@ function unwrapDataKey(envelope: KeyEnvelope, secret: UnlockSecret) {
     : unwrapWithRecoveryKey(envelope, secret.recoveryKey);
 }
 
-function backupFailure(error: unknown) {
-  if (isRpcError(error)) return error.message;
-  const code = (error as { code?: string })?.code;
-  if (code === "ENOENT") return "The backup folder can't be found. Connect its drive or choose another folder.";
-  if (code === "ENOSPC") return "The backup folder's drive is full.";
-  if (code === "EACCES" || code === "EPERM") return "kleaf may not write to the backup folder.";
-  return `The backup could not be written: ${(error as Error)?.message ?? String(error)}`;
-}
-
 const requirePassphrase = (passphrase: string) => {
   if (!passphrase) {
     throw new RpcError({ status: 400, code: "PASSPHRASE_REQUIRED", message: "Choose a passphrase." });
@@ -173,7 +117,7 @@ export function createLocalService(
 ) {
   const now = options.now ?? (() => new Date());
   const migrations = readMigrations(options.migrationsFolder ?? MIGRATIONS_FOLDER);
-  let file: { path: string; envelope: KeyEnvelope; backups: BackupState } | null = null;
+  let file: { path: string; envelope: KeyEnvelope; backups: Backups } | null = null;
   /** The open database; `changed` once a call committed a change since this unlock's last automatic backup. */
   let open: { writer: Connection; reader: Connection; changed?: boolean } | null = null;
   const changeListeners = new Set<(change: LocalChange) => void>();
@@ -189,8 +133,6 @@ export function createLocalService(
 
   const lockedError = () =>
     new RpcError({ status: 423, code: "LOCKED", message: "kleaf is locked." });
-  const noBackupFolder = () =>
-    new RpcError({ status: 409, code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." });
 
   function selectedFile() {
     if (!file) {
@@ -247,7 +189,8 @@ export function createLocalService(
     try {
       const version = checkBusinessFile(writer.raw, migrations);
       // A new business file (version 0) has nothing to back up before its first migrations.
-      const backup = version > 0 && version < migrations.length ? await backUpBeforeUpgrade({ reader }, selected) : null;
+      // Before an upgrade, a backup of the file as it was ("before upgrade", never pruned).
+      const backup = version > 0 && version < migrations.length ? await selected.backups.beforeUpgrade(reader, selected.envelope) : null;
       // A lock while the backup was written wins over this open.
       if (locks !== locksBefore) throw lockedError();
       if (open || file !== selected) {
@@ -261,69 +204,6 @@ export function createLocalService(
       close();
       throw error;
     }
-  }
-
-  /**
-   * The backup a business file gets before this version upgrades it: into the
-   * backup folder, or beside the business file when none is chosen or it
-   * can't be reached. When neither can be written the upgrade is refused, so
-   * no version ever migrates a business file without a backup first.
-   */
-  async function backUpBeforeUpgrade(connections: { reader: Connection }, selected: NonNullable<typeof file>) {
-    const chosen = selected.backups.folder ? await backUp(connections, selected, "before upgrade") : null;
-    const record = chosen?.ok ? chosen : await backUp(connections, selected, "before upgrade", dirname(selected.path));
-    if (!record.ok) {
-      throw new RpcError({
-        status: 500,
-        code: "BUSINESS_FILE_UPGRADE_FAILED",
-        message: "This version of kleaf upgrades the business file only after backing it up, and could not back it up, so nothing was changed. {{reason}}",
-        params: { reason: record.message ?? "" },
-      });
-    }
-    return record;
-  }
-
-  /**
-   * Writes a backup of the open database into `folder` (the backup folder
-   * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
-   * the newest AUTOMATIC_BACKUPS_KEPT; manual backups and other files are never touched.
-   */
-  async function backUp(
-    connections: { reader: Connection },
-    selected: NonNullable<typeof file>,
-    kind: "on demand" | "automatic" | "before upgrade",
-    folder = selected.backups.folder,
-  ): Promise<BackupRecord> {
-    const automatic = kind === "automatic";
-    const at = now();
-    const state = selected.backups;
-    let record: BackupRecord;
-    try {
-      if (!folder) throw noBackupFolder();
-      const name = `${businessFileName(selected.path)} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
-      let target = join(folder, name + BACKUP_EXTENSION);
-      for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
-      await writeBackup(connections.reader, selected.envelope, target, at);
-      record = { at: at.toISOString(), ok: true, automatic, path: target };
-      if (automatic) {
-        // One automatic backup a day: a later one that day replaces it, once it is written.
-        const earlier = state.automatic.at(-1);
-        if (earlier && localDay(new Date(earlier.at)) === localDay(at) && (await pruned(earlier.path))) state.automatic.pop();
-        state.automatic.push({ path: target, at: record.at });
-        // A backup that could not be removed stays listed, so the next backup tries again;
-        // it never blocks pruning the ones after it.
-        const stuck = [];
-        for (const old of state.automatic.slice(0, -AUTOMATIC_BACKUPS_KEPT)) if (!(await pruned(old.path))) stuck.push(old);
-        state.automatic = [...stuck, ...state.automatic.slice(-AUTOMATIC_BACKUPS_KEPT)];
-      }
-    } catch (error) {
-      record = { at: at.toISOString(), ok: false, automatic, message: backupFailure(error) };
-    }
-    state.last = record;
-    await saveBackupState(selected.path, state).catch((error) =>
-      console.error("[local service] the backup record could not be saved:", error),
-    );
-    return record;
   }
 
   /**
@@ -344,15 +224,7 @@ export function createLocalService(
     if (!closing) return null;
     return exclusive(async () => {
       try {
-        if (!selected?.backups.folder) return null;
-        const { automatic, last } = selected.backups;
-        const latest = automatic.at(-1);
-        const due =
-          closing.changed ||
-          !latest ||
-          localDay(new Date(latest.at)) !== localDay(now()) ||
-          (last?.automatic && !last.ok);
-        return due ? await backUp(closing, selected, "automatic") : null;
+        return selected ? await selected.backups.atClose(closing.reader, selected.envelope, Boolean(closing.changed)) : null;
       } finally {
         closing.reader.raw.close();
         closing.writer.raw.close();
@@ -389,7 +261,7 @@ export function createLocalService(
         sample?.recoverySecret,
       );
       await writeEnvelope(path, envelope);
-      file = { path, envelope, backups: noBackups() };
+      file = { path, envelope, backups: await createBackups(path, { now, existing: false }) };
       await openDatabase(path, dataKey);
       if (sample) drawPublicIdsFrom(open!.writer.db, sample.publicIdBytes);
       await createSettings(open!.writer.db, seeded);
@@ -405,7 +277,7 @@ export function createLocalService(
       if (text === null && !existsSync(join(path, BUSINESS_FILE.database))) {
         throw new RpcError({ status: 404, code: "NOT_A_BUSINESS_FILE", message: "This folder is not a kleaf business file." });
       }
-      file = { path, envelope: parseEnvelope(text ?? ""), backups: await readBackupState(path) };
+      file = { path, envelope: parseEnvelope(text ?? ""), backups: await createBackups(path, { now, existing: true }) };
     },
 
     /**
@@ -437,12 +309,7 @@ export function createLocalService(
     async setBackupFolder(folder: string) {
       const selected = file;
       if (!open || !selected) throw lockedError();
-      const isFolder = await stat(folder).then((s) => s.isDirectory(), () => false);
-      if (!isFolder) {
-        throw new RpcError({ status: 400, code: "BACKUP_FOLDER_UNAVAILABLE", message: "Choose an existing folder." });
-      }
-      selected.backups.folder = folder;
-      await saveBackupState(selected.path, selected.backups);
+      await selected.backups.setFolder(folder);
     },
 
     /** Backs up the open business file into the backup folder now. Never pruned. */
@@ -450,10 +317,7 @@ export function createLocalService(
       const current = open;
       const selected = file;
       if (!current || !selected) throw lockedError();
-      if (!selected.backups.folder) throw noBackupFolder();
-      const record = await backUp(current, selected, "on demand");
-      if (!record.ok) throw new RpcError({ status: 500, code: "BACKUP_FAILED", message: record.message! });
-      return record;
+      return selected.backups.onDemand(current.reader, selected.envelope);
     },
 
     /**
@@ -485,7 +349,7 @@ export function createLocalService(
         throw error;
       }
       const closed = await lock();
-      file = { path, envelope, backups: noBackups() };
+      file = { path, envelope, backups: await createBackups(path, { now, existing: false }) };
       await openDatabase(path, dataKey);
       await markFolder(path);
       return closed;
@@ -625,7 +489,7 @@ export function createLocalService(
         locked: open === null,
         keyringSlot: Boolean(file?.envelope.slots.keyring),
         schemaVersion: open ? schemaVersion(open.reader.raw) : null,
-        backup: file ? { folder: file.backups.folder, last: file.backups.last } : null,
+        backup: file ? file.backups.status() : null,
         connections: open
           ? { writer: connectionSettings(open.writer), reader: connectionSettings(open.reader) }
           : null,

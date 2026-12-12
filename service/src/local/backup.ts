@@ -1,5 +1,7 @@
 // Backups (ADR-0002): one file that restores a business file on any computer
-// with its passphrase or recovery key. It never holds a device slot, so a
+// with its passphrase or recovery key, and the backup policy of a business
+// file (createBackups: its folder, naming, one automatic backup a day and
+// pruning). The local service only says when to back up. It never holds a device slot, so a
 // fingerprint, face or PIN can't open it. Layout:
 //
 //   "KLEAF-BACKUP\n"     13-byte magic
@@ -9,12 +11,14 @@
 //   snapshot             a VACUUM INTO copy of the database, still encrypted with the data key
 //   32 bytes             SHA-256 of everything before it
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
-import { RpcError } from "../lib/rpc-error";
-import { writeFileAtomic } from "../lib/state-file";
+import { isRpcError, RpcError } from "../lib/rpc-error";
+import { createJsonFile, writeFileAtomic } from "../lib/state-file";
+import { AUTOMATIC_BACKUPS_KEPT, BACKUP_EXTENSION, BUSINESS_FILE, businessFileName } from "../../../src/shared/business-file";
 import { openConnection, type Connection } from "./database";
 import { parseEnvelope, type KeyEnvelope } from "./envelope";
 import { upgrade, type Migrations } from "./upgrade";
@@ -140,3 +144,167 @@ export function checkRestoredDatabase(file: string, dataKey: Uint8Array, migrati
     conn.raw.close();
   }
 }
+
+/** One backup attempt: where it went, or why it failed. */
+export type BackupRecord = { at: string; ok: boolean; automatic: boolean; path?: string; message?: string };
+
+/** Why a backup is written: on request, at the day's close, or before this version upgrades the file. */
+export type BackupKind = "on demand" | "automatic" | "before upgrade";
+
+/**
+ * A business file's backup settings and history, kept beside its database
+ * (no records, so not encrypted). `automatic` lists the automatic backups this
+ * business file wrote, oldest first: the only files pruning ever deletes.
+ */
+type BackupState = {
+  folder: string | null;
+  last: BackupRecord | null;
+  automatic: Array<{ path: string; at: string }>;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d: Date) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+const noBackupFolder = () =>
+  new RpcError({ status: 409, code: "NO_BACKUP_FOLDER", message: "Choose a backup folder first." });
+
+/** Removes an automatic backup the folder no longer keeps; whether it is gone. */
+const pruned = (path: string) =>
+  rm(path, { force: true }).then(
+    () => true,
+    (error) => {
+      console.error("[local service] an old automatic backup could not be removed:", error);
+      return false;
+    },
+  );
+
+function backupFailure(error: unknown) {
+  if (isRpcError(error)) return error.message;
+  const code = (error as { code?: string })?.code;
+  if (code === "ENOENT") return "The backup folder can't be found. Connect its drive or choose another folder.";
+  if (code === "ENOSPC") return "The backup folder's drive is full.";
+  if (code === "EACCES" || code === "EPERM") return "kleaf may not write to the backup folder.";
+  return `The backup could not be written: ${(error as Error)?.message ?? String(error)}`;
+}
+
+/**
+ * The backups of the business file at `path`. `existing` reads its saved
+ * settings (refused when they can't be read: read as none, the backup folder
+ * and the automatic backups to prune would be forgotten without a word); a new
+ * or restored business file starts with none. `now` decides the day of an
+ * automatic backup.
+ */
+export async function createBackups(path: string, { now, existing }: { now: () => Date; existing: boolean }) {
+  const stateFile = createJsonFile<Partial<BackupState>>(join(path, BUSINESS_FILE.backups));
+  let state: BackupState = { folder: null, last: null, automatic: [] };
+  if (existing) {
+    try {
+      state = { ...state, ...(await stateFile.read()) };
+    } catch (cause) {
+      throw new RpcError({
+        status: 422,
+        code: "BACKUP_SETTINGS_DAMAGED",
+        message: "This business file's backup settings (backups.json) can't be read.",
+        cause,
+      });
+    }
+  }
+
+  /**
+   * Writes a backup of the open database into `folder` (the backup folder
+   * unless given) and records the attempt. An automatic one also prunes the automatic backups beyond
+   * the newest AUTOMATIC_BACKUPS_KEPT; manual backups and other files are never touched.
+   */
+  async function write(reader: Connection, envelope: KeyEnvelope, kind: BackupKind, folder = state.folder): Promise<BackupRecord> {
+    const automatic = kind === "automatic";
+    const at = now();
+    let record: BackupRecord;
+    try {
+      if (!folder) throw noBackupFolder();
+      const name = `${businessFileName(path)} ${localDay(at)} ${localTime(at)}${kind === "on demand" ? "" : ` ${kind}`}`;
+      let target = join(folder, name + BACKUP_EXTENSION);
+      for (let n = 2; existsSync(target); n++) target = join(folder, `${name} (${n})${BACKUP_EXTENSION}`);
+      await writeBackup(reader, envelope, target, at);
+      record = { at: at.toISOString(), ok: true, automatic, path: target };
+      if (automatic) {
+        // One automatic backup a day: a later one that day replaces it, once it is written.
+        const earlier = state.automatic.at(-1);
+        if (earlier && localDay(new Date(earlier.at)) === localDay(at) && (await pruned(earlier.path))) state.automatic.pop();
+        state.automatic.push({ path: target, at: record.at });
+        // A backup that could not be removed stays listed, so the next backup tries again;
+        // it never blocks pruning the ones after it.
+        const stuck = [];
+        for (const old of state.automatic.slice(0, -AUTOMATIC_BACKUPS_KEPT)) if (!(await pruned(old.path))) stuck.push(old);
+        state.automatic = [...stuck, ...state.automatic.slice(-AUTOMATIC_BACKUPS_KEPT)];
+      }
+    } catch (error) {
+      record = { at: at.toISOString(), ok: false, automatic, message: backupFailure(error) };
+    }
+    state.last = record;
+    await stateFile.write(state).catch((error) =>
+      console.error("[local service] the backup record could not be saved:", error),
+    );
+    return record;
+  }
+
+  return {
+    status: () => ({ folder: state.folder, last: state.last }),
+
+    /** Where backups go from now on: an existing folder (an external drive, a NAS, a synced folder). */
+    async setFolder(folder: string) {
+      const isFolder = await stat(folder).then((s) => s.isDirectory(), () => false);
+      if (!isFolder) {
+        throw new RpcError({ status: 400, code: "BACKUP_FOLDER_UNAVAILABLE", message: "Choose an existing folder." });
+      }
+      state.folder = folder;
+      await stateFile.write(state);
+    },
+
+    /** A backup into the backup folder now. Never pruned. */
+    async onDemand(reader: Connection, envelope: KeyEnvelope) {
+      if (!state.folder) throw noBackupFolder();
+      const record = await write(reader, envelope, "on demand");
+      if (!record.ok) throw new RpcError({ status: 500, code: "BACKUP_FAILED", message: record.message! });
+      return record;
+    },
+
+    /**
+     * The day's automatic backup, written as the business file closes: when a
+     * backup folder is chosen and the day has none yet, the last attempt
+     * failed, or something `changed` since this unlock's last one (which then
+     * replaces the day's backup, so the folder keeps one a day and it holds
+     * everything entered before the close). Null when none was due.
+     */
+    async atClose(reader: Connection, envelope: KeyEnvelope, changed: boolean) {
+      if (!state.folder) return null;
+      const latest = state.automatic.at(-1);
+      const due =
+        changed || !latest || localDay(new Date(latest.at)) !== localDay(now()) || (state.last?.automatic && !state.last.ok);
+      return due ? write(reader, envelope, "automatic") : null;
+    },
+
+    /**
+     * The backup a business file gets before this version upgrades it: into the
+     * backup folder, or beside the business file when none is chosen or it
+     * can't be reached. When neither can be written the upgrade is refused, so
+     * no version ever migrates a business file without a backup first.
+     */
+    async beforeUpgrade(reader: Connection, envelope: KeyEnvelope) {
+      const chosen = state.folder ? await write(reader, envelope, "before upgrade") : null;
+      const record = chosen?.ok ? chosen : await write(reader, envelope, "before upgrade", dirname(path));
+      if (!record.ok) {
+        throw new RpcError({
+          status: 500,
+          code: "BUSINESS_FILE_UPGRADE_FAILED",
+          message: "This version of kleaf upgrades the business file only after backing it up, and could not back it up, so nothing was changed. {{reason}}",
+          params: { reason: record.message ?? "" },
+        });
+      }
+      return record;
+    },
+  };
+}
+
+export type Backups = Awaited<ReturnType<typeof createBackups>>;
+
