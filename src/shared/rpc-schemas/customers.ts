@@ -2,7 +2,7 @@
 // (country), which the import shares.
 import { addressArgs, amount, deleteArgs, emailArg, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, phoneArg, taxGroupId, taxIdentityArgs, z, keyText } from "./common";
 import { avatarUpload } from "./files";
-import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../vocabularies";
+import { CONTACT_METHODS, CUSTOMER_TYPES } from "../vocabularies";
 import { COUNTRY_MAX, CUSTOMER_MAX, NAME_MIN } from "../field-limits";
 import type { RpcTable } from "../rpc-catalogue";
 import { CUSTOMER_IMPORT_FIELDS } from "../import-fields";
@@ -20,7 +20,6 @@ const upsertCustomer = z
     countryCode: keyText.optional().nullable(),
     ...addressArgs,
     country: z.string().trim().max(COUNTRY_MAX).optional().nullable(),
-    customerSegment: z.enum(CUSTOMER_SEGMENTS.values).optional(),
     preferredContactMethod: z.enum(CONTACT_METHODS.values).optional(),
     marketingConsent: z.boolean().optional(),
     notes: notesText.optional().nullable(),

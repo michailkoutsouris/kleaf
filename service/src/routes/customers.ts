@@ -70,7 +70,6 @@ export function customerFields(
     postalCode: args.postalCode?.trim() || null,
     // A converted lead takes the business country, which a business may not have.
     country: countryRequired ? toRequiredAlpha3Country(args.country) : normalizeCountryToAlpha3(args.country ?? "") ?? null,
-    customerSegment: args.customerSegment ?? CUSTOMER_DEFAULTS.customerSegment,
     preferredContactMethod: args.preferredContactMethod ?? CUSTOMER_DEFAULTS.preferredContactMethod,
     marketingConsent: Boolean(args.marketingConsent),
     notes: args.notes?.trim() || null,
@@ -92,6 +91,8 @@ export async function insertCustomer(ctx: HistoryCtx, fields: CustomerFields, pu
     totalPurchases: 0,
     totalVisits: 0,
     averagePurchaseValue: 0,
+    // The segment follows the customer's sales (applyCustomerDelta); a save never sets it.
+    customerSegment: CUSTOMER_DEFAULTS.customerSegment,
     ...createStamp(now),
     ...fields,
   }).returning();

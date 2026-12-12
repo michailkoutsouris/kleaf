@@ -27,7 +27,6 @@ async function garage(country: string) {
     customerType: "individual",
     fullName: "Nikos",
     country: "GRC",
-    customerSegment: "new",
     preferredContactMethod: "email",
     marketingConsent: false,
   });

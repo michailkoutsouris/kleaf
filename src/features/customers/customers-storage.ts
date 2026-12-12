@@ -27,7 +27,6 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
     city: pick("city") || undefined,
     postalCode: pick("postalCode") || undefined,
     country: pick("country"),
-    customerSegment: pick("customerSegment"),
     preferredContactMethod: pick("preferredContactMethod"),
     marketingConsent: Boolean(pick("marketingConsent")),
     notes: pick("notes") || undefined,

@@ -153,7 +153,6 @@ export async function generateSampleBusiness(service: LocalService, path: string
         phone: phone(),
         ...address(),
         country: "GR",
-        customerSegment: rng.pick(["new", "regular", "vip"] as const),
         priceListId: business && i === 0 ? priceList.id : undefined,
       }),
     );

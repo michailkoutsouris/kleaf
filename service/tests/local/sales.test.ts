@@ -104,6 +104,17 @@ describe("saving a sale", () => {
     });
     expect(await segment()).toBe("vip");
 
+    // A save does not set it: the segment is the sales' alone.
+    const saved = await call(service, "customers.getCustomer", { id: customer.publicId });
+    await mutate(service, "customers.upsertCustomer", {
+      id: customer.publicId,
+      expectedVersion: saved.version,
+      fullName: saved.fullName,
+      country: saved.country,
+      customerSegment: "new",
+    });
+    expect(await segment()).toBe("vip");
+
     const created = (await call(service, "activity.list")).entries.find((e: any) => e.entityType === "customer_sale" && e.action === "create");
     await mutate(service, "activity.reverse", { id: created.id });
     expect(await segment()).toBe("new");

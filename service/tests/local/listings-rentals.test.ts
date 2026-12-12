@@ -28,7 +28,6 @@ async function dealership(setup?: CountrySetup) {
     customerType: "individual",
     fullName: "Buyer",
     country: "GRC",
-    customerSegment: "new",
     preferredContactMethod: "email",
     marketingConsent: false,
   });

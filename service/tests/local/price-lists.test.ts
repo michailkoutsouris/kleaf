@@ -20,7 +20,6 @@ const saveCustomer = (service: LocalService, args: Record<string, unknown>) =>
     companyName: "Buyer SA",
     email: "b@x.example",
     country: "GRC",
-    customerSegment: "new",
     preferredContactMethod: "email",
     marketingConsent: false,
     ...args,

@@ -31,7 +31,6 @@ async function workshop() {
     companyName: "Acme Ltd",
     taxId: "123456789",
     country: "GRC",
-    customerSegment: "new",
     preferredContactMethod: "email",
     marketingConsent: false,
   });
