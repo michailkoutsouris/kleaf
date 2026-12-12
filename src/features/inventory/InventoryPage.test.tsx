@@ -1,13 +1,13 @@
 // The Inventory page's low-stock figures follow the service's rule: the
 // lowStock flag it sends on each item, never a client re-count.
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import InventoryPage from "./InventoryPage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
@@ -38,30 +38,20 @@ const ITEMS = [
   item("ITM-NAIL0001", "Nail", 50, 10, false),
 ];
 
-const serve = () =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) =>
-      Response.json(url.endsWith("inventory.listInventoryItems") ? ITEMS : url.endsWith("settings.getSettings") ? { currency: "EUR" } : []),
-    ),
-  );
+const serve = () => serveRpc({ "inventory.listInventoryItems": ITEMS as never, "settings.getSettings": { currency: "EUR" } });
 
 /** The page head's actions, where the app shell shows them. */
 const PageHead = () => <header aria-label="Page head">{usePageActions()}</header>;
 
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter>
-          <PageHead />
-          <InventoryPage />
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter>
+        <PageHead />
+        <InventoryPage />
+      </MemoryRouter>
+    </PageActionsProvider>,
   );
-
-afterEach(() => queryClient.clear());
 
 describe("the Inventory page's low stock", () => {
   it("counts and lists the items the service marks low, the emptiest first, and offers to replenish them", async () => {

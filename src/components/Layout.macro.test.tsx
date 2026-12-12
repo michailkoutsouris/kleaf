@@ -1,4 +1,3 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen } from "@testing-library/react";
 import { setPreference } from "@/lib/preferences";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -6,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import Layout from "@/components/Layout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { queryClient } from "@/lib/query-client";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 // The local service, with nothing in it.
-beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({}))));
-afterEach(() => queryClient.clear());
+beforeEach(() => void serveRpc());
 
 const LocationProbe = () => {
   const location = useLocation();
@@ -26,30 +25,25 @@ const holdAlt = () => fire("keydown", { key: "Alt", code: "AltLeft", altKey: tru
 
 const renderLayout = (path = "/operations/history", children?: React.ReactNode) =>
   render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route
-              path="*"
-              element={
-                <>
-                  {children ?? <div>Page</div>}
-                  <LocationProbe />
-                </>
-              }
-            />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route
+            path="*"
+            element={
+              <>
+                {children ?? <div>Page</div>}
+                <LocationProbe />
+              </>
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+    { wrapper: appWrapper() },
   );
 
 describe("Layout keyboard macro (master modifier)", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
   afterEach(() => {
     vi.useRealTimers();
   });

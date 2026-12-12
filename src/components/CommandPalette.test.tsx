@@ -1,11 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import CommandPalette from "@/components/CommandPalette";
-import { queryClient } from "@/lib/query-client";
+import { appWrapper } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 const FOUND = {
   customers: [{ id: "CUS-1", publicId: "CUS-1", fullName: "Anna Konstantinou" }],
@@ -16,17 +16,14 @@ const FOUND = {
 };
 
 const palette = (open: boolean) => (
-  <QueryClientProvider client={queryClient}>
-    <MemoryRouter>
-      <CommandPalette open={open} onOpenChange={() => {}} anchorRef={{ current: null }} />
-    </MemoryRouter>
-  </QueryClientProvider>
+  <MemoryRouter>
+    <CommandPalette open={open} onOpenChange={() => {}} anchorRef={{ current: null }} />
+  </MemoryRouter>
 );
 
-beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json(FOUND))));
-afterEach(() => {
-  queryClient.clear();
-  localStorage.clear();
+let service: ReturnType<typeof serveRpc>;
+beforeEach(() => {
+  service = serveRpc({ "pageData.searchRecords": FOUND as never });
 });
 
 // Record text typed here (a customer's name) must stay out of browser storage,
@@ -34,12 +31,10 @@ afterEach(() => {
 describe("the command palette's recent searches", () => {
   it("are kept for this session only, never in browser storage", async () => {
     const user = userEvent.setup();
-    const { rerender } = render(palette(true));
+    const { rerender } = render(palette(true), { wrapper: appWrapper() });
 
     await user.type(screen.getByRole("searchbox"), "Anna");
-    await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith("/api/rpc/pageData.searchRecords", expect.objectContaining({ body: JSON.stringify({ query: "Anna" }) })),
-    );
+    await waitFor(() => expect(service.sent("pageData.searchRecords")).toContainEqual({ query: "Anna" }));
     await user.keyboard("{Enter}");
     expect(localStorage.length).toBe(0);
 
@@ -49,7 +44,7 @@ describe("the command palette's recent searches", () => {
   });
 
   it("starts with no recent searches", () => {
-    render(palette(true));
+    render(palette(true), { wrapper: appWrapper() });
     expect(screen.queryByText("Recent Searches")).not.toBeInTheDocument();
   });
 });
