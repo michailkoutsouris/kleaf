@@ -15,6 +15,7 @@ import { billFromOrder, type BillTarget } from "./OrderPayment";
 import type { InventorySupplier } from "./suppliers-storage";
 import SuppliersTable from "./SuppliersTable";
 import SupplierDialog from "./SupplierDialog";
+import SupplierOrderHistoryDialog from "./SupplierOrderHistoryDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { SUPPLIER_IMPORT } from "./supplier-import";
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
@@ -52,6 +53,7 @@ const SuppliersOrdersPage = () => {
   const billDialog = useDialogTarget<BillTarget>();
   const supplierDialog = useDialogTarget<InventorySupplier>();
   const [importOpen, setImportOpen] = useState(false);
+  const [historyFor, setHistoryFor] = useState<InventorySupplier | null>(null);
   const orderDialog = useDialogTarget<PurchaseOrder>();
   const receiveDialog = useDialogTarget<PurchaseOrder>();
 
@@ -216,8 +218,8 @@ const SuppliersOrdersPage = () => {
             ) : (
               <SuppliersTable
                 suppliers={suppliers}
-                orders={orders}
                 onEdit={supplierDialog.openEdit}
+                onShowHistory={setHistoryFor}
                 filterRequest={tiles.requested("suppliers")}
               />
             )}
@@ -287,6 +289,7 @@ const SuppliersOrdersPage = () => {
       />
 
       <ImportDialog definition={SUPPLIER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />
+      <SupplierOrderHistoryDialog supplier={historyFor} suppliers={suppliers} onClose={() => setHistoryFor(null)} />
       <SupplierDialog
         open={supplierDialog.open}
         onClose={supplierDialog.close}

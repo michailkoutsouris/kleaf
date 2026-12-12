@@ -1,13 +1,9 @@
-import { useMemo, useState } from "react";
 import { recordPath } from "@/lib/modules";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { useNavigate } from "react-router-dom";
 import { ClipboardTextIcon, PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import PurchaseOrdersTable from "./PurchaseOrdersTable";
-import { purchaseFacts } from "./purchase-order-ui";
-import { HistoryDialog } from "@/components/ui/history-dialog";
 import {
   SupplierRating,
   getSupplierLocation,
@@ -17,7 +13,6 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import { t } from "@/lib/i18n";
 import { useDisplayMemo } from "@/lib/formats";
 import { deleteInventorySupplier, type InventorySupplier } from "./suppliers-storage";
-import type { PurchaseOrder } from "./purchase-orders-storage";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -30,8 +25,9 @@ import { RecordAvatar } from "@/components/ui/record";
 
 interface SuppliersTableProps {
   suppliers: InventorySupplier[];
-  orders?: PurchaseOrder[];
   onEdit: (supplier: InventorySupplier) => void;
+  /** Opens the supplier's purchase orders (the page owns the dialog). */
+  onShowHistory: (supplier: InventorySupplier) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -41,8 +37,8 @@ interface SuppliersTableProps {
 // page owns the zero state (no suppliers at all) and the Add Supplier action.
 const SuppliersTable = ({
   suppliers,
-  orders = [],
   onEdit,
+  onShowHistory,
   filterRequest,
 }: SuppliersTableProps) => {
   const navigate = useNavigate();
@@ -52,8 +48,6 @@ const SuppliersTable = ({
     { kind: "inventory_supplier", rowId: (supplier) => supplier.id, name: (supplier) => supplier.name },
   );
   const askDelete = remove.ask;
-  const [historySupplier, setHistorySupplier] =
-    useState<InventorySupplier | null>(null);
 
   const ratingFilterOptions = useDisplayMemo<DataTableOption[]>(
     () => [
@@ -162,7 +156,7 @@ const SuppliersTable = ({
       rowActionsColumn<InventorySupplier>(
         (supplier) => (
           <>
-            <IconActionButton onClick={() => setHistorySupplier(supplier)} aria-label={t("Orders")}>
+            <IconActionButton onClick={() => onShowHistory(supplier)} aria-label={t("Orders")}>
               <ClipboardTextIcon />
             </IconActionButton>
             <IconActionButton onClick={() => onEdit(supplier)} aria-label={t("Edit supplier")}>
@@ -176,7 +170,7 @@ const SuppliersTable = ({
         { buttons: 3 },
       ),
     ],
-    [onEdit, ratingFilterOptions, askDelete],
+    [onEdit, onShowHistory, ratingFilterOptions, askDelete],
   );
 
   const supplierTable = useDataTable({
@@ -190,16 +184,6 @@ const SuppliersTable = ({
     },
   });
 
-  const historyOrders = useMemo(() => {
-    if (!historySupplier) {
-      return [];
-    }
-
-    return orders.filter(
-      (order) => order.supplierId === historySupplier.id,
-    );
-  }, [historySupplier, orders]);
-
   return (
     <>
       <DataTable
@@ -211,16 +195,6 @@ const SuppliersTable = ({
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete supplier")} />
-
-      <HistoryDialog
-        open={Boolean(historySupplier)}
-        onClose={() => setHistorySupplier(null)}
-        title={t("Purchase orders")}
-        description={historySupplier?.name}
-        facts={historyOrders.length > 0 ? purchaseFacts(historyOrders, historySupplier?.currency ?? null) : undefined}
-      >
-        <PurchaseOrdersTable related orders={historyOrders} suppliers={suppliers} emptyLabel={t("No purchase orders yet")} />
-      </HistoryDialog>
     </>
   );
 };
