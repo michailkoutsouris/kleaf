@@ -9,7 +9,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { runMutation } from "../local/mutations";
-import { agentGrants } from "../local/schema";
+import { agentGrants, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { agentTokenHash } from "../local/agents";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
@@ -75,7 +75,7 @@ const createGrant = defineHandler("agentGrants.createGrant", async ({ pool, sess
           agentName,
           icon: (args.icon as string | null | undefined) ?? null,
           tokenHash: agentTokenHash(token),
-          createdAt: Date.now(),
+          ...createStamp(Date.now()),
           ...permissionsIn(args),
         })
         .returning();

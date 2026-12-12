@@ -8,7 +8,7 @@ import { PriceListsDialog } from "./PriceListsDialog";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
-const RETAIL = { id: "PLS-RETAIL01", name: "Retail", adjustmentPercent: 0, pricesIncludeTax: true, notes: null, items: [] as unknown[], createdAt: 0, updatedAt: null };
+const RETAIL = { id: "PLS-RETAIL01", name: "Retail", adjustmentPercent: 0, pricesIncludeTax: true, notes: null, items: [] as unknown[], createdAt: 0, updatedAt: 0 };
 
 /**
  * The local service: a business whose prices exclude tax (unless

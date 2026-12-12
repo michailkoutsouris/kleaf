@@ -64,7 +64,7 @@ describe("LocationDialog", () => {
       notes: null,
       isDefault: false,
       createdAt: 1,
-      updatedAt: null,
+      updatedAt: 0,
     } as LocationRecord;
 
     const { rerender } = render(<LocationDialog open onClose={vi.fn()} location={location} />);

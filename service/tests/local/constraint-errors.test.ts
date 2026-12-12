@@ -35,8 +35,8 @@ describe("constraint violations raised by SQLite", () => {
     await saveFails(
       [
         `CREATE TRIGGER force_violation AFTER INSERT ON customers WHEN NEW.full_name = 'Forced' BEGIN
-           INSERT INTO customers (id, created_at, public_id, full_name)
-           VALUES ('copy-' || NEW.id, NEW.created_at, NEW.public_id, 'Copy');
+           INSERT INTO customers (id, created_at, updated_at, public_id, full_name)
+           VALUES ('copy-' || NEW.id, NEW.created_at, NEW.created_at, NEW.public_id, 'Copy');
          END`,
       ],
       "SQLITE_CONSTRAINT_UNIQUE",

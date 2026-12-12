@@ -21,19 +21,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import {
-  inventoryItems,
-  inventoryLots,
-  inventorySerials,
-  roundTo,
-  type InventoryLot,
-  type InventorySerial,
-} from "../local/schema";
+import { inventoryItems, inventoryLots, inventorySerials, roundTo, type InventoryLot, type InventorySerial, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { requireRecord, updateVersioned } from "../local/entity-store";
@@ -197,8 +189,7 @@ export function applyTrackedIncrease(
             sourceType: args.sourceType,
             sourceId: args.sourceId ?? null,
             warrantyMonths: args.item.warrantyMonths ?? null,
-            createdAt: now,
-            ...buildCreateSyncFields({ now }),
+            ...createStamp(now),
           })
           .run();
       }
@@ -239,8 +230,7 @@ export function applyTrackedIncrease(
           receivedAt: now,
           sourceType: args.sourceType,
           sourceId: args.sourceId ?? null,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         })
         .run();
     }

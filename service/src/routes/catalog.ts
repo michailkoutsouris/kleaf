@@ -8,19 +8,11 @@ import starterCatalog from "../../../data/greek-starter-catalog.json";
 import { naceSectionOf, normalizeNaceSection } from "../../../src/shared/nace";
 import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { runMutation } from "../local/mutations";
-import {
-  inventoryItems,
-  productInventoryComponents,
-  productsServices,
-  productServiceBundleComponents,
-  productServiceSuppliers,
-  productServiceTemplates,
-} from "../local/schema";
+import { inventoryItems, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, productServiceTemplates, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { catalogImportCells } from "../validation/catalog";
 import { importLocationMatcher, optionalLocation, resolveLocation } from "./locations";
@@ -138,7 +130,7 @@ function productResponse(item: Product, links: ProductLinks) {
     notes: item.notes ?? null,
     version: item.version,
     createdAt: iso(item.createdAt),
-    updatedAt: iso(item.updatedAt ?? item.createdAt),
+    updatedAt: iso(item.updatedAt),
     categoryCode: item.categoryCode ?? "",
     categoryLabel: item.categoryLabel ?? "",
     templateName: item.templateName ?? "",
@@ -228,8 +220,7 @@ async function createManualTemplate(db: Db, mt: Record<string, any>): Promise<Te
     unitLabel: toOptionalString(mt.unitLabel) ?? DEFAULT_UNIT,
     description: toOptionalString(mt.description),
     isCustom: true,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
   }).returning();
   return saved!;
 }
@@ -382,9 +373,8 @@ const upsertCatalogItem = defineHandler("catalog.upsertCatalogItem", async ({ po
         : allocatePublicId(tx, "productsServices");
       const inserted = await tx.insert(productsServices).values({
         publicId,
-        createdAt: now,
         locationId: providedLocationId ?? (await resolveLocation(tx, undefined)),
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         ...payload,
       }).returning();
       saved = inserted[0]!;
@@ -475,9 +465,8 @@ const importCatalogItems = defineHandler("catalog.importCatalogItems", async ({ 
         const now = Date.now();
         const [saved] = await tx.insert(productsServices).values({
           publicId,
-          createdAt: now,
           locationId,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...catalogFields({ customName: name, ...rest }, template, itemType),
         }).returning();
         await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "product_service", after: saved });

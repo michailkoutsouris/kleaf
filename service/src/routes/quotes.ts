@@ -12,12 +12,11 @@ import type { LineTax } from "../../../src/shared/tax-engine";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, PUBLIC_ID_PREFIXES, rePrefixPublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem } from "../local/schema";
+import { customers, productsServices, quoteItems, quotes, roundTo, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertStatusChange } from "../lib/status-change";
 import { QUOTE_MACHINE } from "../../../src/shared/vocabularies";
@@ -152,8 +151,7 @@ async function replaceItems(db: Db, quotePublicId: string, rawItems: any[], cust
     const publicId = allocatePublicId(db, "quoteItems");
     await db.insert(quoteItems).values({
       publicId,
-      createdAt: now,
-      ...buildCreateSyncFields({ now }),
+      ...createStamp(now),
       quotePublicId,
       catalogItemPublicId: cat?.publicId ?? null,
       name: toOptionalString(raw.name) ?? cat?.customName ?? "Item",
@@ -225,7 +223,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
         // Issued when first saved: numbered, with the validity notice it keeps from then on.
         const numbering = await allocateDocumentNumber(tx, "quote", header.issueDate);
         const { notice } = await readDocumentSettings(tx);
-        await tx.insert(quotes).values({ publicId, createdAt: now, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...buildCreateSyncFields({ now }), ...header, ...numbering, notice });
+        await tx.insert(quotes).values({ publicId, subtotal: 0, vatAmount: 0, discountAmount: 0, total: 0, ...createStamp(now), ...header, ...numbering, notice });
         base = (await findByPublicId(tx, quotes, publicId))!;
       }
       const totals = await replaceItems(tx, publicId, args.items as unknown[], customer);

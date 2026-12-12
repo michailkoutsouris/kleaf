@@ -63,9 +63,9 @@ describe("totals never mix currencies", () => {
     const db = await inspect(path, { writable: true });
     const doc = (id: string, currency: string, gross: number) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
-         VALUES (?, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', ?, '{}', '{}', '[]', ?, '{}')`,
+         VALUES (?, 0, 0, ?, 'manual', ?, ?, 'invoice', 'en', '2026-06-10', ?, '{}', '{}', '[]', ?, '{}')`,
         crypto.randomUUID(), id, id, id, currency, JSON.stringify({ netAmount: gross, vatAmount: 0, grossAmount: gross }),
       );
     doc("INV-CUR00001", "EUR", 100);
@@ -73,8 +73,8 @@ describe("totals never mix currencies", () => {
     doc("INV-CUR00003", "USD", 60.1);
     const order = (id: string, currency: string | null, total: number) =>
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, total_amount, currency)
-         VALUES (?, 0, ?, 'SUP-CUR00001', 'received', '2026-06-12', ?, ?)`,
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, status, order_date, total_amount, currency)
+         VALUES (?, 0, 0, ?, 'SUP-CUR00001', 'received', '2026-06-12', ?, ?)`,
         crypto.randomUUID(), id, total, currency,
       );
     order("POR-CUR00001", "EUR", 48);
@@ -124,8 +124,8 @@ describe("totals never mix currencies", () => {
     const db = await inspect(path, { writable: true });
     const order = (id: string, status: string, currency: string | null, total: number) =>
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, total_amount, currency)
-         VALUES (?, 0, ?, 'SUP-CUR00001', ?, '2026-06-12', ?, ?)`,
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, status, order_date, total_amount, currency)
+         VALUES (?, 0, 0, ?, 'SUP-CUR00001', ?, '2026-06-12', ?, ?)`,
         crypto.randomUUID(), id, status, total, currency,
       );
     order("POR-CUR00011", "ordered", "EUR", 48);
@@ -150,9 +150,9 @@ describe("totals never mix currencies", () => {
     const db = await inspect(path, { writable: true });
     const doc = (id: string, kind: string, currency: string, net: number, vat: number) =>
       db.run(
-        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, document_number,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, document_number,
            document_kind, language, issue_date, currency, issuer_snapshot, customer_snapshot, line_items, totals, labels)
-         VALUES (?, 0, ?, 'manual', ?, ?, ?, 'en', '2026-06-10', ?, '{}', '{}', ?, ?, '{}')`,
+         VALUES (?, 0, 0, ?, 'manual', ?, ?, ?, 'en', '2026-06-10', ?, '{}', '{}', ?, ?, '{}')`,
         crypto.randomUUID(), id, id, id, kind, currency,
         JSON.stringify([{
           vatRate: 20, netAmount: net, vatAmount: vat, grossAmount: net + vat, taxGroupId: "vat-20",
@@ -165,9 +165,9 @@ describe("totals never mix currencies", () => {
     doc("INV-CUR00003", "credit_note", "USD", 50, 10);
     const order = (id: string, currency: string | null, subtotal: number, tax: number) =>
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, subtotal,
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, status, order_date, subtotal,
            tax_amount, total_amount, currency)
-         VALUES (?, 0, ?, 'SUP-CUR00001', 'received', '2026-06-12', ?, ?, ?, ?)`,
+         VALUES (?, 0, 0, ?, 'SUP-CUR00001', 'received', '2026-06-12', ?, ?, ?, ?)`,
         crypto.randomUUID(), id, subtotal, tax, subtotal + tax, currency,
       );
     order("POR-CUR00001", "EUR", 40, 8);

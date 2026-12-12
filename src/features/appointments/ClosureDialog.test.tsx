@@ -48,7 +48,7 @@ const closure: StaffAvailabilityRecord = {
   recurrence: null,
   notes: null,
   createdAt: 0,
-  updatedAt: null,
+  updatedAt: 0,
 };
 
 const pickStaff = async (user: ReturnType<typeof userEvent.setup>, ...names: string[]) => {

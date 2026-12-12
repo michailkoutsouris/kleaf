@@ -342,8 +342,8 @@ function upsertChildRows(
     const columns = Object.keys(fields);
     tx.run(sql`
       INSERT INTO ${identifier(table)}
-        (id, public_id, created_at, ${list(columns.map(identifier))})
-      VALUES (${crypto.randomUUID()}, ${row.publicId}, ${now},
+        (id, public_id, created_at, updated_at, ${list(columns.map(identifier))})
+      VALUES (${crypto.randomUUID()}, ${row.publicId}, ${now}, ${now},
         ${list(Object.values(fields).map((value) => sql`${bindable(value)}`))})
       ON CONFLICT (public_id) DO UPDATE SET
         ${list(columns.map((column) => sql`${identifier(column)} = excluded.${identifier(column)}`))},
@@ -455,9 +455,9 @@ function adjustStock(
   const publicId = allocatePublicId(tx, "inventoryStockMovements");
   tx.run(sql`
     INSERT INTO inventory_stock_movements
-      (id, public_id, created_at, inventory_item_id, movement_type, quantity,
+      (id, public_id, created_at, updated_at, inventory_item_id, movement_type, quantity,
        stock_before, stock_after, unit_cost, reference_type, reference_id, tracking_detail)
-    VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${item.public_id}, 'adjustment',
+    VALUES (${crypto.randomUUID()}, ${publicId}, ${now}, ${now}, ${item.public_id}, 'adjustment',
       ${roundTo(delta, 3)}, ${stockBefore}, ${stockAfter}, ${item.cost_price ?? null}, 'reversal', ${entryId},
       ${detail ? JSON.stringify(detail) : null})`);
 }

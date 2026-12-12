@@ -6,10 +6,9 @@ import { isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { personnel, type Person } from "../local/schema";
+import { personnel, type Person, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
@@ -100,9 +99,8 @@ const upsertPersonnel = defineHandler("personnel.upsertPersonnel", async ({ pool
         : allocatePublicId(tx, "personnel");
       const rows = await tx.insert(personnel).values({
         publicId,
-        createdAt: now,
         locationId: providedLocationId ?? await resolveLocation(tx, undefined),
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         ...payload,
       }).returning();
       saved = rows[0]!;

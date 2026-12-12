@@ -7,12 +7,11 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
-import { customerSales, fiscalDocuments, invoices, type FiscalDocument } from "../local/schema";
+import { customerSales, fiscalDocuments, invoices, type FiscalDocument, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 
@@ -25,7 +24,7 @@ const mapFiscalDocument = (row: FiscalDocument) => ({
   invoiceId: row.invoicePublicId ?? null,
   version: row.version,
   createdAt: row.createdAt,
-  updatedAt: row.updatedAt ?? row.createdAt,
+  updatedAt: row.updatedAt,
 });
 
 /** What a new record covers: a live sale or a live business document, by public id. */
@@ -74,8 +73,7 @@ const upsertFiscalDocument = defineHandler("fiscalDocuments.upsertFiscalDocument
       const now = Date.now();
       [saved] = await tx.insert(fiscalDocuments).values({
         publicId: safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "fiscalDocuments"),
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         ...fields,
         ...covered,
       }).returning();

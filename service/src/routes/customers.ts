@@ -1,12 +1,9 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
-import { customerSales, customers, priceLists, type Customer } from "../local/schema";
+import { customerSales, customers, priceLists, type Customer, createStamp } from "../local/schema";
 import {
   allocatePublicId,
   normalizePublicId,
 } from "../lib/publicIds";
-import {
-  buildCreateSyncFields,
-} from "../lib/sync";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { logEntityActivity } from "../local/activity";
 import { fileUrl, replaceFile } from "../local/files";
@@ -99,8 +96,7 @@ export async function insertCustomer(ctx: HistoryCtx, fields: CustomerFields, pu
     totalPurchases: 0,
     totalVisits: 0,
     averagePurchaseValue: 0,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
     ...fields,
   }).returning();
   await logEntityActivity(ctx, { action: "create", entityType: "customer", before: null, after: saved! });

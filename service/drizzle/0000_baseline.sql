@@ -19,7 +19,7 @@ CREATE UNIQUE INDEX `activity_log_cmid` ON `activity_log` (`client_mutation_id`,
 CREATE TABLE `agent_grants` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`agent_name` text NOT NULL,
 	`token_hash` text NOT NULL,
@@ -41,7 +41,7 @@ CREATE UNIQUE INDEX `agent_grants_token` ON `agent_grants` (`token_hash`);--> st
 CREATE TABLE `bookings` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -76,7 +76,7 @@ CREATE INDEX `bookings_checkin` ON `bookings` (`check_in_date`);--> statement-br
 CREATE TABLE `business_profile` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`company_name` text,
 	`tax_id` text,
@@ -94,7 +94,7 @@ CREATE TABLE `business_profile` (
 CREATE TABLE `calendar_events` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -115,7 +115,7 @@ CREATE INDEX `cal_events_start` ON `calendar_events` (`start_at`);--> statement-
 CREATE TABLE `calendar_sources` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -128,7 +128,7 @@ CREATE UNIQUE INDEX `cal_sources_public` ON `calendar_sources` (`public_id`);-->
 CREATE TABLE `customer_sale_item_stock_impacts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -153,7 +153,7 @@ CREATE INDEX `csisi_item` ON `customer_sale_item_stock_impacts` (`inventory_item
 CREATE TABLE `customer_sale_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -183,7 +183,7 @@ CREATE INDEX `csi_ps` ON `customer_sale_items` (`product_service_id`);--> statem
 CREATE TABLE `customer_sales` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -204,7 +204,7 @@ CREATE INDEX `cust_sales_customer` ON `customer_sales` (`customer_id`);--> state
 CREATE TABLE `customers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -249,7 +249,7 @@ CREATE TABLE `files` (
 CREATE TABLE `fiscal_documents` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -268,7 +268,7 @@ CREATE INDEX `fiscal_documents_invoice` ON `fiscal_documents` (`invoice_public_i
 CREATE TABLE `inventory_categories` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -284,7 +284,7 @@ CREATE INDEX `inv_cat_name` ON `inventory_categories` (`name`);--> statement-bre
 CREATE TABLE `inventory_item_suppliers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`public_id` text NOT NULL,
@@ -303,7 +303,7 @@ CREATE INDEX `inv_item_sup_supplier` ON `inventory_item_suppliers` (`supplier_id
 CREATE TABLE `inventory_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -342,7 +342,7 @@ CREATE INDEX `inv_items_category` ON `inventory_items` (`category_id`);--> state
 CREATE TABLE `inventory_lots` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -364,7 +364,7 @@ CREATE INDEX `inv_lots_expiry` ON `inventory_lots` (`expiry_date`);--> statement
 CREATE TABLE `inventory_serials` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -389,7 +389,7 @@ CREATE INDEX `inv_serials_status` ON `inventory_serials` (`status`);--> statemen
 CREATE TABLE `inventory_stock_count_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`public_id` text NOT NULL,
@@ -408,7 +408,7 @@ CREATE INDEX `inv_count_item_item` ON `inventory_stock_count_items` (`inventory_
 CREATE TABLE `inventory_stock_counts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`public_id` text NOT NULL,
@@ -427,7 +427,7 @@ CREATE INDEX `inv_count_status` ON `inventory_stock_counts` (`status`);--> state
 CREATE TABLE `inventory_stock_movements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -451,7 +451,7 @@ CREATE INDEX `inv_mov_type` ON `inventory_stock_movements` (`movement_type`);-->
 CREATE TABLE `inventory_supplier_contacts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -470,7 +470,7 @@ CREATE INDEX `inv_sup_contact_supplier` ON `inventory_supplier_contacts` (`suppl
 CREATE TABLE `inventory_suppliers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -506,14 +506,14 @@ CREATE TABLE `invoice_sequences` (
 	`series` text NOT NULL,
 	`last_number` integer NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer
+	`updated_at` integer NOT NULL
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `invoice_sequences_org_series` ON `invoice_sequences` (`series`);--> statement-breakpoint
 CREATE TABLE `invoices` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -552,7 +552,7 @@ CREATE UNIQUE INDEX `invoices_series_number` ON `invoices` (`series`,`sequence_n
 CREATE TABLE `lead_activities` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -568,7 +568,7 @@ CREATE INDEX `lead_act_lead` ON `lead_activities` (`lead_public_id`);--> stateme
 CREATE TABLE `leads` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -596,7 +596,7 @@ CREATE INDEX `leads_followup` ON `leads` (`next_follow_up_at`);--> statement-bre
 CREATE TABLE `locations` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -645,7 +645,7 @@ CREATE UNIQUE INDEX `notifications_dedupe` ON `notifications` (`dedupe_key`);-->
 CREATE TABLE `personnel` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -690,7 +690,7 @@ CREATE INDEX `personnel_title` ON `personnel` (`official_title_code`);--> statem
 CREATE TABLE `price_list_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -708,7 +708,7 @@ CREATE INDEX `pli_list_item` ON `price_list_items` (`price_list_public_id`,`cata
 CREATE TABLE `price_lists` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -722,7 +722,7 @@ CREATE UNIQUE INDEX `price_lists_public` ON `price_lists` (`public_id`);--> stat
 CREATE TABLE `product_inventory_components` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -741,7 +741,7 @@ CREATE INDEX `pic_item` ON `product_inventory_components` (`inventory_item_id`);
 CREATE TABLE `product_service_bundle_components` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -757,7 +757,7 @@ CREATE INDEX `psbc_child` ON `product_service_bundle_components` (`child_product
 CREATE TABLE `product_service_suppliers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -789,7 +789,7 @@ CREATE TABLE `product_service_templates` (
 	`is_custom` integer,
 	`description` text,
 	`created_at` integer NOT NULL,
-	`updated_at` integer
+	`updated_at` integer NOT NULL
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `pst_public` ON `product_service_templates` (`public_id`);--> statement-breakpoint
@@ -798,7 +798,7 @@ CREATE INDEX `pst_name` ON `product_service_templates` (`template_name`);--> sta
 CREATE TABLE `products_services` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -827,7 +827,7 @@ CREATE INDEX `ps_template` ON `products_services` (`template_public_id`);--> sta
 CREATE TABLE `purchase_order_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -853,7 +853,7 @@ CREATE INDEX `poi_item` ON `purchase_order_items` (`inventory_item_id`);--> stat
 CREATE TABLE `purchase_order_receipt_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -871,7 +871,7 @@ CREATE INDEX `pori_po_item` ON `purchase_order_receipt_items` (`purchase_order_i
 CREATE TABLE `purchase_order_receipts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -887,7 +887,7 @@ CREATE INDEX `por_po` ON `purchase_order_receipts` (`purchase_order_id`);--> sta
 CREATE TABLE `purchase_orders` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -921,7 +921,7 @@ CREATE INDEX `po_supplier` ON `purchase_orders` (`supplier_id`);--> statement-br
 CREATE TABLE `quote_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -946,7 +946,7 @@ CREATE INDEX `quote_items_quote` ON `quote_items` (`quote_public_id`);--> statem
 CREATE TABLE `quotes` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -977,7 +977,7 @@ CREATE INDEX `quotes_customer` ON `quotes` (`customer_public_id`);--> statement-
 CREATE TABLE `recurring_expenses` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -995,7 +995,7 @@ CREATE INDEX `recurring_expenses_next_due` ON `recurring_expenses` (`next_due_da
 CREATE TABLE `register_closures` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`public_id` text NOT NULL,
@@ -1017,7 +1017,7 @@ CREATE UNIQUE INDEX `reg_closures_date_loc_live` ON `register_closures` (`date`,
 CREATE TABLE `rental_agreements` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1052,7 +1052,7 @@ CREATE INDEX `rental_status` ON `rental_agreements` (`agreement_status`);--> sta
 CREATE TABLE `repair_order_items` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1080,7 +1080,7 @@ CREATE INDEX `roi_ps` ON `repair_order_items` (`product_service_id`);--> stateme
 CREATE TABLE `repair_orders` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1114,7 +1114,7 @@ CREATE INDEX `ro_status` ON `repair_orders` (`status`);--> statement-breakpoint
 CREATE TABLE `saved_reports` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1126,7 +1126,7 @@ CREATE UNIQUE INDEX `saved_reports_public` ON `saved_reports` (`public_id`);--> 
 CREATE TABLE `service_appointments` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1162,7 +1162,7 @@ CREATE INDEX `appt_status` ON `service_appointments` (`status`);--> statement-br
 CREATE TABLE `settings` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
 	`base_register_amount` real,
@@ -1173,7 +1173,7 @@ CREATE TABLE `settings` (
 CREATE TABLE `staff_availability` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1193,7 +1193,7 @@ CREATE UNIQUE INDEX `staff_availability_public` ON `staff_availability` (`public
 CREATE TABLE `vehicle_check_ins` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1214,7 +1214,7 @@ CREATE INDEX `vehicle_check_ins_related` ON `vehicle_check_ins` (`related_entity
 CREATE TABLE `vehicle_sales_listings` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1242,7 +1242,7 @@ CREATE INDEX `vsl_status` ON `vehicle_sales_listings` (`listing_status`);--> sta
 CREATE TABLE `vehicles` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,
@@ -1282,7 +1282,7 @@ CREATE INDEX `vehicles_ownership` ON `vehicles` (`ownership`);--> statement-brea
 CREATE TABLE `work_shifts` (
 	`id` text PRIMARY KEY NOT NULL,
 	`created_at` integer NOT NULL,
-	`updated_at` integer,
+	`updated_at` integer NOT NULL,
 	`public_id` text NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
 	`deleted_at` integer,

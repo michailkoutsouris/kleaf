@@ -102,10 +102,14 @@ const pk = () =>
 
 const timestamps = () => ({
   createdAt: integer().notNull(),
-  updatedAt: integer(),
+  updatedAt: integer().notNull(),
 });
 
-const syncState = () => ({
+/** A new row's timestamps: created and last changed now. Every insert into a table with timestamps spreads it. */
+export const createStamp = (now: number) => ({ createdAt: now, updatedAt: now });
+
+/** A row's version (the column default starts it at 1) and its soft delete. */
+const rowState = () => ({
   version: integer().notNull().default(1),
   deletedAt: integer(),
 });
@@ -123,7 +127,7 @@ export const priceLists = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // PLS-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     name: text().notNull(),
     adjustmentPercent: rate(),
     // Whether the list's prices include tax.
@@ -141,7 +145,7 @@ export const customers = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     customerType: text().$type<V<typeof CUSTOMER_TYPES>>(),
     fullName: text().notNull(),
     companyName: text(),
@@ -189,7 +193,7 @@ export const customerSales = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     customerId: text(),
     saleDate: text(),
     amount: money(),
@@ -222,7 +226,7 @@ export const locations = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // LOC-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     name: text().notNull(),
     code: text(), // short internal code, e.g. "WHS-01"
     type: text().$type<V<typeof LOCATION_TYPES>>().notNull(),
@@ -261,7 +265,7 @@ export const vehicles = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     ownership: text().$type<V<typeof VEHICLE_OWNERSHIPS>>().notNull(),
     customerId: text(),
     vin: text(),
@@ -304,7 +308,7 @@ export const repairOrders = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     vehicleId: text().notNull(),
     customerId: text(),
     status: text().$type<V<typeof REPAIR_ORDER_STATUSES>>().notNull(),
@@ -342,7 +346,7 @@ export const repairOrderItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // ROI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     repairOrderId: text().notNull(), // ROR- publicId
     lineType: text().$type<RepairOrderLineType>().notNull(),
     productServiceId: text(),
@@ -380,7 +384,7 @@ export const vehicleCheckIns = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // VCI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     vehiclePlate: text().notNull(),
     vehiclePublicId: text(),
     customerPublicId: text(),
@@ -405,7 +409,7 @@ export const serviceAppointments = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     vehicleId: text(),
     customerId: text(),
     customerName: text(),
@@ -444,7 +448,7 @@ export const rentalAgreements = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     vehicleId: text().notNull(),
     customerId: text(),
     pickupAt: text().notNull(),
@@ -483,7 +487,7 @@ export const vehicleSalesListings = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     vehicleId: text().notNull(),
     acquisitionCost: money(),
     acquisitionDate: text(),
@@ -514,7 +518,7 @@ export const inventorySuppliers = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     companyName: text().notNull(),
     tradeName: text(),
     taxId: text(),
@@ -553,7 +557,7 @@ export const inventorySupplierContacts = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     supplierId: text().notNull(), // SUP- publicId (FK-by-publicId)
     fullName: text().notNull(),
     role: text(),
@@ -579,7 +583,7 @@ export const productServiceTemplates = sqliteTable(
   {
     id: pk(),
     publicId: text().notNull(), // TPL-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     categoryCode: text(), // optional classification code; never decides the item type
     categoryLabel: text(),
     templateName: text().notNull(),
@@ -605,7 +609,7 @@ export const productsServices = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // PSV-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     templatePublicId: text().notNull(),
     customName: text().notNull(),
     defaultPrice: money(),
@@ -638,7 +642,7 @@ export const priceListItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // PLI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     priceListPublicId: text().notNull(), // PLS-
     catalogItemPublicId: text().notNull(), // PSV- (products_services)
     minQuantity: quantity().notNull(),
@@ -670,7 +674,7 @@ export const productInventoryComponents = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     productServiceId: text().notNull(),
     inventoryItemId: text().notNull(),
     componentType: text(),
@@ -692,7 +696,7 @@ export const productServiceSuppliers = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     productServiceId: text().notNull(),
     supplierId: text().notNull(),
     supplierSku: text(),
@@ -715,7 +719,7 @@ export const productServiceBundleComponents = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     parentProductServiceId: text().notNull(),
     childProductServiceId: text().notNull(),
     quantityRequired: quantity().notNull(),
@@ -734,7 +738,7 @@ export const inventoryCategories = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // CTG-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     name: text().notNull(),
     slug: text(),
     description: text(),
@@ -753,7 +757,7 @@ export const inventoryItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     sku: text().notNull(),
     barcode: text(),
     barcodeType: text(),
@@ -797,7 +801,7 @@ export const inventoryItemSuppliers = sqliteTable(
   {
     id: pk(),
     ...timestamps(),
-    ...syncState(),
+    ...rowState(),
     publicId: text().notNull(), // IAS-XXXXXXXX
     inventoryItemId: text().notNull(), // ITM- publicId
     supplierId: text().notNull(), // SUP- publicId
@@ -820,7 +824,7 @@ export const inventoryStockMovements = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // MOV-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     inventoryItemId: text().notNull(), // ITM- publicId
     movementType: text().$type<V<typeof STOCK_MOVEMENT_TYPES>>().notNull(),
     quantity: quantity().notNull(),
@@ -855,7 +859,7 @@ export const customerSaleItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // SLI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     customerSaleId: text().notNull(), // SAL- publicId
     productServiceId: text(),
     templatePublicId: text(),
@@ -897,7 +901,7 @@ export const customerSaleItemStockImpacts = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // SSI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     customerSaleId: text().notNull(), // SAL- publicId
     customerSaleItemId: text().notNull(), // SLI- publicId
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -947,7 +951,7 @@ export const quotes = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     customerPublicId: text(),
     status: text().$type<V<typeof QUOTE_STATUSES>>().notNull(),
     issueDate: text(),
@@ -994,7 +998,7 @@ export const quoteItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // QUI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     quotePublicId: text().notNull(),
     catalogItemPublicId: text(),
     name: text().notNull(),
@@ -1040,7 +1044,7 @@ export const invoices = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // INV-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     sourceType: text().$type<InvoiceSourceType>().notNull(),
     sourcePublicId: text().notNull(),
     sourceSalePublicId: text(),
@@ -1094,8 +1098,7 @@ export const invoiceSequences = sqliteTable(
     id: pk(),
     series: text().notNull(),
     lastNumber: integer().notNull(),
-    createdAt: integer().notNull(),
-    updatedAt: integer(),
+    ...timestamps(),
   },
   (t) => [uniqueIndex("invoice_sequences_org_series").on(t.series)],
 );
@@ -1115,7 +1118,7 @@ export const fiscalDocuments = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // FDC-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     channel: text().$type<FiscalDocumentChannel>().notNull(),
     documentNumber: text().notNull(),
     authorityMark: text().notNull(),
@@ -1147,7 +1150,7 @@ export const registerClosures = sqliteTable(
   {
     id: pk(),
     ...timestamps(),
-    ...syncState(),
+    ...rowState(),
     publicId: text().notNull(),
     date: text().notNull(),
     locationId: text(), // LOC- publicId; mandatory on create
@@ -1183,7 +1186,7 @@ export const bookings = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     platform: text().$type<BookingPlatform>(),
     platformBookingId: text(),
     platformConfirmationCode: text(),
@@ -1224,7 +1227,7 @@ export const inventorySerials = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // SER-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     inventoryItemId: text().notNull(), // ITM- publicId
     serialNumber: text().notNull(),
     status: text().$type<SerialStatus>().notNull(),
@@ -1258,7 +1261,7 @@ export const inventoryLots = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // LTN-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     inventoryItemId: text().notNull(), // ITM- publicId
     lotNumber: text().notNull(),
     expiryDate: text(), // YYYY-MM-DD; null for a batch that does not expire
@@ -1287,7 +1290,7 @@ export const inventoryStockCounts = sqliteTable(
   {
     id: pk(),
     ...timestamps(),
-    ...syncState(),
+    ...rowState(),
     publicId: text().notNull(),
     countNumber: text(),
     countType: text(),
@@ -1309,7 +1312,7 @@ export const inventoryStockCountItems = sqliteTable(
   {
     id: pk(),
     ...timestamps(),
-    ...syncState(),
+    ...rowState(),
     publicId: text().notNull(),
     stockCountId: text().notNull(), // the count's public id
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -1333,7 +1336,7 @@ export const purchaseOrders = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // POR-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     supplierId: text().notNull(), // SUP- publicId
     // An order of item lines or an expense (PURCHASE_ORDER_KINDS), fixed on create.
     kind: text().$type<PurchaseOrderKind>().notNull().default("order"),
@@ -1372,7 +1375,7 @@ export const purchaseOrderItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // POI-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     purchaseOrderId: text().notNull(), // POR- publicId
     inventoryItemId: text().notNull(), // ITM- publicId
     description: text(),
@@ -1402,7 +1405,7 @@ export const purchaseOrderReceipts = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     purchaseOrderId: text().notNull(), // POR- publicId
     status: text(),
     receivedAt: integer(),
@@ -1421,7 +1424,7 @@ export const purchaseOrderReceiptItems = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(),
-    ...syncState(),
+    ...rowState(),
     receiptId: text().notNull(), // receipt publicId
     purchaseOrderItemId: text().notNull(), // POI- publicId
     inventoryItemId: text().notNull(), // ITM- publicId
@@ -1447,7 +1450,7 @@ export const recurringExpenses = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // REX-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     name: text().notNull(),
     supplierId: text(), // SUP- publicId, optional
     amount: money().notNull(),
@@ -1473,7 +1476,7 @@ export const personnel = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // PER-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     firstName: text().notNull(),
     lastName: text().notNull(),
     fullName: text().notNull(),
@@ -1528,7 +1531,7 @@ export const workShifts = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // WSH-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     personnelPublicId: text().notNull(), // PER-
     date: text().notNull(), // YYYY-MM-DD
     startTime: text().notNull(), // HH:MM
@@ -1553,7 +1556,7 @@ export const staffAvailability = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // SAV-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     // The staff members it is for (PER-), empty when it is for everyone.
     personnelPublicIds: text({ mode: "json" }).$type<string[]>().notNull(),
     everyone: bool().notNull().default(false),
@@ -1580,7 +1583,7 @@ export const calendarEvents = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // CAL-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     calendarId: text(),
     title: text().notNull(),
     description: text(),
@@ -1605,7 +1608,7 @@ export const calendarSources = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // CLS-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     title: text().notNull(),
     color: text().notNull(),
     defaultVisible: bool(),
@@ -1621,7 +1624,7 @@ export const leads = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // LED-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     title: text().notNull(),
     contactName: text(),
     companyName: text(),
@@ -1656,7 +1659,7 @@ export const leadActivities = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // LDA-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     leadPublicId: text().notNull(),
     kind: text().$type<V<typeof LEAD_ACTIVITY_KINDS>>().notNull(),
     body: text(),
@@ -1686,7 +1689,7 @@ export const settings = sqliteTable(
   {
     id: pk(),
     ...timestamps(),
-    ...syncState(),
+    ...rowState(),
     baseRegisterAmount: money(),
     currency: text(),
     data: text({ mode: "json" }),
@@ -1810,7 +1813,7 @@ export const savedReports = sqliteTable(
     id: pk(),
     ...timestamps(),
     publicId: text().notNull(), // RPT-XXXXXXXX
-    ...syncState(),
+    ...rowState(),
     name: text().notNull(),
     // { source, metric: { field, agg }, groupBy, filters: [{ field, value }], dateRange: { from, to }, chartType, sort }
     config: text({ mode: "json" }).$type<SavedReportConfig>().notNull(),

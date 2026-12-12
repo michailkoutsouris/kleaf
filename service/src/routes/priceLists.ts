@@ -10,18 +10,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import {
-  customers,
-  priceListItems,
-  priceLists,
-  productsServices,
-  type PriceList,
-  type PriceListItem,
-} from "../local/schema";
+import { customers, priceListItems, priceLists, productsServices, type PriceList, type PriceListItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
@@ -144,11 +136,11 @@ const upsertPriceList = defineHandler("priceLists.upsertPriceList", async ({ poo
         await updateVersioned(tx, priceLists, existing, expectedVersion, { ...fields, pricesIncludeTax });
         await tx.update(priceListItems).set({ deletedAt: now, updatedAt: now, version: NEXT_VERSION }).where(and(eq(priceListItems.priceListPublicId, publicId), isNull(priceListItems.deletedAt)));
       } else {
-        await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, createdAt: now, ...buildCreateSyncFields({ now }) });
+        await tx.insert(priceLists).values({ publicId, ...fields, pricesIncludeTax, ...createStamp(now) });
       }
       for (const tier of tiers) {
         const tierPublicId = allocatePublicId(tx, "priceListItems");
-        await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, createdAt: now, ...buildCreateSyncFields({ now }) });
+        await tx.insert(priceListItems).values({ publicId: tierPublicId, priceListPublicId: publicId, catalogItemPublicId: tier.catalogItemId, minQuantity: tier.minQuantity, unitPrice: tier.unitPrice, ...createStamp(now) });
       }
       const saved = (await findByPublicId(tx, priceLists, publicId))!;
       const result = listResponse(saved, await listTiers(tx, [publicId]));

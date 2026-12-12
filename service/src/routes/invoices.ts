@@ -16,24 +16,11 @@ import { DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod } from ".
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import {
-  customers,
-  customerSaleItems,
-  customerSales,
-  invoices,
-  repairOrders,
-  vehicles,
-  type Customer,
-  type CustomerSaleItem,
-  type Invoice,
-  rentalAgreements,
-  vehicleSalesListings,
-} from "../local/schema";
+import { customers, customerSaleItems, customerSales, invoices, repairOrders, vehicles, type Customer, type CustomerSaleItem, type Invoice, rentalAgreements, vehicleSalesListings, createStamp } from "../local/schema";
 import { findProfile } from "./businessProfile";
 import { allocateDocumentNumber, readDocumentSettings } from "./documentSeries";
 import type { SaleSource } from "./customerSales";
@@ -284,8 +271,7 @@ async function insertInvoiceSnapshot(db: Db, args: BuildArgs) {
   await db.insert(invoices).values({
     publicId,
     ...issue,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
     sourceType: args.sourceType,
     sourcePublicId: args.sourcePublicId,
     sourceSalePublicId: args.sourceSalePublicId,

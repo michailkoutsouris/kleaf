@@ -120,7 +120,7 @@ const RegisterClosuresTable = ({
         notes: undefined,
         version: 0,
         createdAt: 0,
-        updatedAt: null,
+        updatedAt: 0,
         deletedAt: null,
         suggestion,
       }));

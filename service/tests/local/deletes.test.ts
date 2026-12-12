@@ -21,7 +21,7 @@ const deleteCustomer = (service: LocalService, id: string, extra: Record<string,
 async function seedDependents(path: string, customerId: string, which: { cascade?: boolean; manual?: boolean }) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), updated_at: Date.now(), public_id: publicId, ...values };
     const columns = Object.keys(all);
     db.run(
       `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
@@ -196,7 +196,7 @@ const deleteSupplier = (service: LocalService, id: string, extra: Record<string,
 async function seedSupplierDependents(path: string, supplierId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), updated_at: Date.now(), public_id: publicId, ...values };
     const columns = Object.keys(all);
     db.run(
       `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,

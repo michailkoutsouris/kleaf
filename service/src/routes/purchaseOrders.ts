@@ -19,21 +19,12 @@ import {
 import { assertStatusChange } from "../lib/status-change";
 import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { isLowStock, moveStock } from "../local/stock";
-import {
-  inventoryItems,
-  inventorySuppliers,
-  purchaseOrderItems,
-  purchaseOrderReceiptItems,
-  purchaseOrderReceipts,
-  purchaseOrders,
-  roundTo,
-} from "../local/schema";
+import { inventoryItems, inventorySuppliers, purchaseOrderItems, purchaseOrderReceiptItems, purchaseOrderReceipts, purchaseOrders, roundTo, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -167,7 +158,7 @@ async function mapPurchaseOrder(
     approvedAt: order.approvedAt ? iso(order.approvedAt) : undefined,
     version: order.version,
     createdAt: iso(order.createdAt),
-    updatedAt: iso(order.updatedAt ?? order.createdAt),
+    updatedAt: iso(order.updatedAt),
     itemCount: allItems.length,
     items,
     receipts,
@@ -248,8 +239,7 @@ async function replaceOrderItems(
         publicId,
         purchaseOrderId: order.publicId,
         inventoryItemId: inv.publicId,
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         ...payload,
         quantityReceived: 0,
         status: "pending",
@@ -283,7 +273,7 @@ export const listPurchaseOrders = defineHandler("purchaseOrders.listPurchaseOrde
     orders
       .sort((l, r) =>
         (r.orderDate ?? "").localeCompare(l.orderDate ?? "") ||
-        Number(r.updatedAt ?? r.createdAt) - Number(l.updatedAt ?? l.createdAt) ||
+        r.updatedAt - l.updatedAt ||
         r.publicId.localeCompare(l.publicId),
       )
       .slice(0, limit)
@@ -312,7 +302,7 @@ export const listExpenses = async ({ db }: { db: Db }) => {
   return visible
       .sort((l, r) =>
         (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||
-        Number(r.updatedAt ?? r.createdAt) - Number(l.updatedAt ?? l.createdAt) ||
+        r.updatedAt - l.updatedAt ||
         r.publicId.localeCompare(l.publicId),
       )
       .map((o) => {
@@ -330,7 +320,7 @@ export const listExpenses = async ({ db }: { db: Db }) => {
           status: ps,
           date: o.orderDate ?? isoDate(o.createdAt),
           createdAt: o.createdAt,
-          updatedAt: o.updatedAt ?? o.createdAt,
+          updatedAt: o.updatedAt,
           version: o.version ?? 1,
           kind: o.kind,
           orderStatus: o.status ?? "draft",
@@ -412,8 +402,7 @@ export async function createPurchaseOrder(ctx: HistoryCtx, input: NewPurchaseOrd
     subtotal: 0,
     taxAmount: 0,
     totalAmount: 0,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
   });
   const order = (await findLive(tx, purchaseOrders, publicId))!;
   const totals = input.kind === "expense"
@@ -750,8 +739,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
         receivedAt: now,
         receiptDate: session.today,
         notes: toOptionalString(args.notes),
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
       });
       for (const input of inputItems) {
         const oi = byPublic.get(safeNormalizePublicId(input.orderItemId) ?? "");
@@ -766,8 +754,7 @@ const receivePurchaseOrder = defineHandler("purchaseOrders.receivePurchaseOrder"
           inventoryItemId: oi.inventoryItemId,
           quantityReceived: qty(input.quantityReceived, 0),
           notes: toOptionalString(input.notes),
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         });
       }
       await logEntityActivity(

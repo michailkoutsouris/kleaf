@@ -6,11 +6,10 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { vehicleCheckIns } from "../local/schema";
+import { vehicleCheckIns, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
@@ -33,14 +32,13 @@ async function autoEntriesOn(db: Db) {
   return (await readSettings(db)).vehicleCheckInLog.autoEntries === true;
 }
 
-async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferInsert, "publicId" | "createdAt"> & { publicId?: string }) {
+async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferInsert, "publicId" | "createdAt" | "updatedAt"> & { publicId?: string }) {
   const now = Date.now();
   const publicId = values.publicId ?? allocatePublicId(db, "vehicleCheckIns");
   await db.insert(vehicleCheckIns).values({
     ...values,
     publicId,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
     vehiclePlate: values.vehiclePlate.trim().toUpperCase(),
   });
   return (await findByPublicId(db, vehicleCheckIns, publicId))!;

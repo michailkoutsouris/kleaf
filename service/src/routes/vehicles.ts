@@ -5,13 +5,12 @@
 import type { RpcParsedArgs } from "../validation";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { dueThisWeek } from "../../../src/shared/schedule";
 import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, vehicles } from "../local/schema";
+import { customers, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -93,9 +92,8 @@ const upsertVehicle = defineHandler("vehicles.upsertVehicle", async ({ pool, ses
     } else {
       const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "vehicles");
       saved = (await tx.insert(vehicles).values({
-publicId, createdAt: now,
-        locationId: providedLocationId ?? await resolveLocation(tx, undefined),
-        ...buildCreateSyncFields({ now }), ...payload,
+publicId, locationId: providedLocationId ?? await resolveLocation(tx, undefined),
+        ...createStamp(now), ...payload,
       }).returning())[0]!;
     }
     await logEntityActivity({ db: tx, session, args }, existing

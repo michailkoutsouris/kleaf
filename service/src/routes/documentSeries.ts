@@ -15,7 +15,7 @@ import {
 } from "../../../src/shared/business-documents";
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import type { LocalDb as Db } from "../local/database";
-import { invoiceSequences } from "../local/schema";
+import { invoiceSequences, createStamp } from "../local/schema";
 import { readSettings } from "../local/business-settings";
 
 /**
@@ -43,7 +43,7 @@ export async function allocateDocumentNumber(db: Db, kind: BusinessDocumentKind,
   const now = Date.now();
   const [row] = await db
     .insert(invoiceSequences)
-    .values({ series: key, lastNumber: 1, createdAt: now })
+    .values({ series: key, lastNumber: 1, ...createStamp(now) })
     .onConflictDoUpdate({
       target: [invoiceSequences.series],
       set: { lastNumber: sql`${invoiceSequences.lastNumber} + 1`, updatedAt: now },

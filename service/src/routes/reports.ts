@@ -20,11 +20,10 @@ import { and, desc, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, startOfDayInTimeZone } from "../../../src/shared/business-dates";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, inventorySuppliers, personnel, roundTo, savedReports, type SavedReport } from "../local/schema";
+import { customers, inventorySuppliers, personnel, roundTo, savedReports, type SavedReport, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -500,8 +499,7 @@ const saveReport = defineHandler("reports.saveReport", async ({ pool, args }) =>
           publicId,
           name,
           config,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         });
       }
       const saved = (await findByPublicId(tx, savedReports, publicId))!;

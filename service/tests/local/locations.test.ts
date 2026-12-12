@@ -157,7 +157,7 @@ describe("the location of a new record", () => {
 async function seedReferences(path: string, locationId: string) {
   const db = await inspect(path, { writable: true });
   const row = (table: string, publicId: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), created_at: Date.now(), public_id: publicId, location_id: locationId, ...values };
+    const all = { id: crypto.randomUUID(), created_at: Date.now(), updated_at: Date.now(), public_id: publicId, location_id: locationId, ...values };
     const columns = Object.keys(all);
     db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
   };
@@ -242,15 +242,15 @@ describe("location references", () => {
     ]);
 
     for (const [table, values] of [
-      ["vehicles", "ownership, make, model) VALUES (?, 1, 'VEH-NOWHERE1', 'LOC-NOPE0000', 'business', 'Fiat', 'Panda')"],
-      ["repair_orders", "vehicle_id, status) VALUES (?, 1, 'ROR-NOWHERE1', 'LOC-NOPE0000', 'VEH-LOCATED1', 'open')"],
+      ["vehicles", "ownership, make, model) VALUES (?, 1, 1, 'VEH-NOWHERE1', 'LOC-NOPE0000', 'business', 'Fiat', 'Panda')"],
+      ["repair_orders", "vehicle_id, status) VALUES (?, 1, 1, 'ROR-NOWHERE1', 'LOC-NOPE0000', 'VEH-LOCATED1', 'open')"],
       [
         "service_appointments",
-        "status, appointment_type, scheduled_start) VALUES (?, 1, 'APT-NOWHERE1', 'LOC-NOPE0000', 'scheduled', 'service', '2026-12-02T09:00')",
+        "status, appointment_type, scheduled_start) VALUES (?, 1, 1, 'APT-NOWHERE1', 'LOC-NOPE0000', 'scheduled', 'service', '2026-12-02T09:00')",
       ],
     ]) {
       expect(() =>
-        db.run(`INSERT INTO ${table} (id, created_at, public_id, location_id, ${values}`, crypto.randomUUID()),
+        db.run(`INSERT INTO ${table} (id, created_at, updated_at, public_id, location_id, ${values}`, crypto.randomUUID()),
       ).toThrow(expect.objectContaining({ code: "SQLITE_CONSTRAINT_FOREIGNKEY" }));
     }
   });

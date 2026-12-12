@@ -4,10 +4,9 @@
 import { normalizeRecurrence, nthRecurrenceDate, RECURRENCE_LIMITS, type RecurrenceRule } from "../../../src/shared/recurrence";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings } from "../local/schema";
+import { bookings, calendarEvents, calendarSources, customers, customerSales, registerClosures, rentalAgreements, serviceAppointments, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
@@ -252,8 +251,7 @@ const upsertCalendarEvent = defineHandler("calendar.upsertCalendarEvent", async 
       createdCalendar = (await tx.insert(calendarSources).values({
 publicId, title: newCalendarTitle,
         color: normalizeColor(args.newCalendarColor) ?? normalizeColor(args.color) ?? DEFAULT_CALENDAR_COLOR,
-        defaultVisible: true, createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        defaultVisible: true, ...createStamp(now),
       }).returning())[0]!;
       await logEntityActivity({ db: tx, session, args }, { action: "create", entityType: "calendar_source", before: null, after: createdCalendar });
       calendarId = publicId;
@@ -272,8 +270,7 @@ publicId, title: newCalendarTitle,
     } else {
       const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "calendarEvents");
       saved = (await tx.insert(calendarEvents).values({
-publicId, createdAt: now,
-        ...buildCreateSyncFields({ now }), ...payload,
+publicId, ...createStamp(now), ...payload,
       }).returning())[0]!;
     }
     await logEntityActivity({ db: tx, session, args }, existing
@@ -311,8 +308,7 @@ const upsertCalendar = defineHandler("calendar.upsertCalendar", async ({ pool, s
     } else {
       const publicId = allocatePublicId(tx, "calendarSources");
       saved = (await tx.insert(calendarSources).values({
-publicId, createdAt: now,
-        ...buildCreateSyncFields({ now }), ...payload,
+publicId, ...createStamp(now), ...payload,
       }).returning())[0]!;
     }
     await logEntityActivity({ db: tx, session, args }, existing

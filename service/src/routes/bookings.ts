@@ -8,11 +8,10 @@ import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { DEFAULT_BOOKING_PLATFORM } from "../../../src/shared/vocabularies";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import { findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
 import { runMutation } from "../local/mutations";
-import { bookings, type Booking } from "../local/schema";
+import { bookings, type Booking, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -111,7 +110,7 @@ const upsertBooking = defineHandler("bookings.upsertBooking", async ({ pool, ses
     } else {
       const now = Date.now();
       const publicId = safeNormalizePublicId(args.id) ?? allocatePublicId(tx, "bookings");
-      [after] = await tx.insert(bookings).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload, currency, platform, bookingStatus, bookingDate }).returning();
+      [after] = await tx.insert(bookings).values({ publicId, ...createStamp(now), ...payload, currency, platform, bookingStatus, bookingDate }).returning();
     }
     await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "booking", before: existing, after } : { action: "create", entityType: "booking", before: null, after });
     return { result: bookingResponse(after) };

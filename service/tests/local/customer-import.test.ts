@@ -177,8 +177,9 @@ describe("undoing an import from History", () => {
     const { publicIds } = await importRows({ rows: ROWS, mapping: MAPPING });
     const [importEntry] = (await call("activity.list", {})).entries;
     (await inspect(path, { writable: true })).run(
-      "INSERT INTO customer_sales (id, created_at, public_id, customer_id, payment_method) VALUES (?, ?, 'SAL-AAAA0001', ?, 'cash')",
+      "INSERT INTO customer_sales (id, created_at, updated_at, public_id, customer_id, payment_method) VALUES (?, ?, ?, 'SAL-AAAA0001', ?, 'cash')",
       crypto.randomUUID(),
+      Date.now(),
       Date.now(),
       publicIds[1],
     );

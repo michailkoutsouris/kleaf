@@ -5,7 +5,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { updateSingleton } from "../local/entity-store";
-import { businessProfile, type BusinessProfile } from "../local/schema";
+import { businessProfile, type BusinessProfile, createStamp } from "../local/schema";
 import { defineHandler, type LocalRpcHandler, type RpcTable } from "./types";
 import { ISSUER_FIELDS, type IssuerField } from "../../../src/shared/business-documents";
 
@@ -39,7 +39,7 @@ const saveBusinessProfile = defineHandler("businessProfile.saveBusinessProfile",
       if (before) {
         await updateSingleton(tx, businessProfile, before, expectedVersion, values);
       } else {
-        await tx.insert(businessProfile).values({ createdAt: now, ...values });
+        await tx.insert(businessProfile).values({ ...createStamp(now), ...values });
       }
       const saved = await findProfile(tx);
       await logEntityActivity(

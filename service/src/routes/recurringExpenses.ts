@@ -6,11 +6,10 @@ import { asc } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { toOptionalString } from "../lib/normalize";
-import { buildCreateSyncFields } from "../lib/sync";
 import { addDays, addMonths } from "../../../src/shared/business-dates";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { inventorySuppliers, recurringExpenses, roundTo } from "../local/schema";
+import { inventorySuppliers, recurringExpenses, roundTo, createStamp } from "../local/schema";
 import type { RecurringExpenseCadence } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
@@ -37,7 +36,7 @@ function mapRecurring(row: Recurring) {
     notes: row.notes ?? undefined,
     version: row.version,
     createdAt: row.createdAt,
-    updatedAt: row.updatedAt ?? row.createdAt,
+    updatedAt: row.updatedAt,
   };
 }
 
@@ -71,7 +70,7 @@ const upsertRecurringExpense = defineHandler("recurringExpenses.upsertRecurringE
       if (existing) {
         saved = await updateVersioned(tx, recurringExpenses, existing, expectedVersion, payload);
       } else {
-        await tx.insert(recurringExpenses).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
+        await tx.insert(recurringExpenses).values({ publicId, ...createStamp(now), ...payload });
         saved = (await findByPublicId(tx, recurringExpenses, publicId))!;
       }
       await logEntityActivity({ db: tx, session, args }, existing ? { action: "update", entityType: "recurring_expense", before: existing, after: saved } : { action: "create", entityType: "recurring_expense", before: null, after: saved });

@@ -10,7 +10,6 @@ import { deriveCustomerSegment } from "../../../src/shared/customer-segments";
 import { roundMoney, type LineTax } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import {
   applyCustomerSaleStockImpacts,
@@ -23,18 +22,7 @@ import {
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 
-import {
-  customers,
-  customerSaleItems,
-  customerSaleItemStockImpacts,
-  customerSales,
-  productsServices,
-  roundTo,
-  type Customer,
-  type CustomerSale as Sale,
-  type CustomerSaleItem as SaleItem,
-  type CustomerSaleItemStockImpact,
-} from "../local/schema";
+import { customers, customerSaleItems, customerSaleItemStockImpacts, customerSales, productsServices, roundTo, type Customer, type CustomerSale as Sale, type CustomerSaleItem as SaleItem, type CustomerSaleItemStockImpact, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { resolveCustomerPrices } from "./priceLists";
 import { readSettings, taxLine } from "../local/business-settings";
@@ -101,14 +89,14 @@ export async function recordSale(db: Db, sale: {
   const now = Date.now();
   const salePublicId = allocatePublicId(db, "customerSales");
   await db.insert(customerSales).values({
-    publicId: salePublicId, createdAt: now, ...buildCreateSyncFields({ now }),
+    publicId: salePublicId, ...createStamp(now),
     customerId: sale.customerId, saleDate: sale.saleDate, amount: sale.amount,
     currency: sale.currency ?? (await readSettings(db)).currency,
     paymentMethod: sale.paymentMethod, sourceType: sale.source.type, sourceId: sale.source.id,
   });
   for (const line of sale.lines) {
     await db.insert(customerSaleItems).values({
-      ...line, publicId: allocatePublicId(db, "customerSaleItems"), createdAt: now, ...buildCreateSyncFields({ now }), customerSaleId: salePublicId,
+      ...line, publicId: allocatePublicId(db, "customerSaleItems"), ...createStamp(now), customerSaleId: salePublicId,
     });
   }
   applyCustomerDelta(db, await findLive(db, customers, sale.customerId), sale.amount, 1, sale.saleDate);
@@ -224,7 +212,7 @@ async function createSaleItems(db: Db, salePublicId: string, items: PreparedItem
           .returning()
       : await db
           .insert(customerSaleItems)
-          .values({ publicId, ...values, createdAt: now, ...buildCreateSyncFields({ now }) })
+          .values({ publicId, ...values, ...createStamp(now) })
           .returning();
     created.push({ ...row, prepared: item });
   }
@@ -423,8 +411,7 @@ export async function createSale(tx: Db, session: LocalSession, args: Record<str
       notes: fields.notes,
       sourceType: source?.type ?? null,
       sourceId: source?.id ?? null,
-      createdAt: now,
-      ...buildCreateSyncFields({ now }),
+      ...createStamp(now),
     })
     .returning();
   await takeStock(tx, publicId, await createSaleItems(tx, publicId, fields.items), session.today);

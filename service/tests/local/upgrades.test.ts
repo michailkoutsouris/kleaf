@@ -72,7 +72,8 @@ async function olderBusinessFile() {
 
   const db = await inspect(path, { writable: true });
   const row = (table: string, values: Record<string, unknown>) => {
-    const all = { id: crypto.randomUUID(), created_at: 1_790_000_000_000, ...values };
+    const stamp = table === "activity_log" ? {} : { updated_at: 1_790_000_000_000 };
+    const all = { id: crypto.randomUUID(), created_at: 1_790_000_000_000, ...stamp, ...values };
     const columns = Object.keys(all);
     db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, ...Object.values(all));
   };

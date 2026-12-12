@@ -42,7 +42,7 @@ const location = {
   notes: null,
   isDefault: true,
   createdAt: Date.now(),
-  updatedAt: null,
+  updatedAt: Date.now(),
 } as LocationRecord;
 
 const secondPersonnel: Personnel = {
@@ -185,7 +185,7 @@ describe("AppointmentSchedule platform toggles", () => {
       recurrence: { frequency: "daily", interval: 1 },
       notes: "Dentist",
       createdAt: 0,
-      updatedAt: null,
+      updatedAt: 0,
       version: 1,
     };
     const opened: StaffAvailabilityRecord[] = [];
@@ -213,7 +213,7 @@ describe("AppointmentSchedule platform toggles", () => {
       recurrence: null,
       notes: "Team meeting",
       createdAt: 0,
-      updatedAt: null,
+      updatedAt: 0,
       version: 1,
     };
     renderSchedule({ availability: [entry] });

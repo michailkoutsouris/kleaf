@@ -4,12 +4,11 @@
 import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { FieldError } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { locations, type Location } from "../local/schema";
+import { locations, type Location, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import type { LocationType } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -167,8 +166,7 @@ const upsertLocation = defineHandler("locations.upsertLocation", async ({ pool, 
             .insert(locations)
             .values({
               publicId,
-              createdAt: now,
-              ...buildCreateSyncFields({ now }),
+              ...createStamp(now),
               ...payload,
             })
             .returning()

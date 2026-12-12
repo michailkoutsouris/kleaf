@@ -8,7 +8,6 @@ import { and, eq } from "drizzle-orm";
 import { roundMoney, spreadDiscount } from "../../../src/shared/tax-engine";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
@@ -16,16 +15,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
-import {
-  customers,
-  inventoryItems,
-  inventoryStockMovements,
-  personnel,
-  productsServices,
-  repairOrderItems,
-  repairOrders,
-  vehicles,
-} from "../local/schema";
+import { customers, inventoryItems, inventoryStockMovements, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
@@ -125,8 +115,7 @@ async function replaceLineItems(db: Db, args: {
       const claimed = await findByPublicId(db, repairOrderItems, publicId);
       if (claimed && claimed.repairOrderId !== args.roPublicId) throw new HttpError(409, "Repair order item ID collision");
       await db.insert(repairOrderItems).values({
-publicId, repairOrderId: args.roPublicId, createdAt: args.now,
-        ...buildCreateSyncFields({ now: args.now }), ...payload,
+publicId, repairOrderId: args.roPublicId, ...createStamp(args.now), ...payload,
       });
     }
   }
@@ -273,8 +262,8 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   const { db } = ctx;
   const now = Date.now();
   const [ro] = await db.insert(repairOrders).values({
-    publicId: a.publicId, createdAt: now, currency: (await readSettings(db)).currency,
-    locationId: a.locationId, ...buildCreateSyncFields({ now }), ...a.header,
+    publicId: a.publicId, currency: (await readSettings(db)).currency,
+    locationId: a.locationId, ...createStamp(now), ...a.header,
   }).returning();
   await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0 });
   const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0);

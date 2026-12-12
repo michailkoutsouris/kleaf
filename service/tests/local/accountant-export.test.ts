@@ -19,11 +19,11 @@ async function seeder(path: string) {
     invoice(publicId: string, kind: string, date: string, lines: Line[], extras: { currency?: string; cancelledAt?: number; draft?: boolean; saleId?: string } = {}) {
       const sum = (pick: (l: Line) => number) => Math.round(lines.reduce((s, l) => s + pick(l), 0) * 100) / 100;
       db.run(
-        `INSERT INTO invoices (id, created_at, public_id, source_type, source_public_id, source_sale_public_id,
+        `INSERT INTO invoices (id, created_at, updated_at, public_id, source_type, source_public_id, source_sale_public_id,
            document_number, cancelled_at, document_kind, mydata_doc_type, language, issue_date, currency,
            issuer_snapshot, customer_snapshot, line_items, totals, labels)
-         VALUES (?, ?, ?, 'manual', ?, ?, ?, ?, ?, '1.1', 'el', ?, ?, '{}', ?, ?, ?, '{}')`,
-        crypto.randomUUID(), now, publicId, publicId, extras.saleId ?? null,
+         VALUES (?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?, '1.1', 'el', ?, ?, '{}', ?, ?, ?, '{}')`,
+        crypto.randomUUID(), now, now, publicId, publicId, extras.saleId ?? null,
         extras.draft ? null : publicId.replace("INV-", "A-"), extras.cancelledAt ?? null, kind, date, extras.currency ?? "EUR",
         JSON.stringify({ name: "Πελάτης ΑΕ", taxId: "123456789" }),
         JSON.stringify(lines.map((l) => ({
@@ -35,16 +35,16 @@ async function seeder(path: string) {
     },
     supplier(publicId: string, companyName: string, taxId: string) {
       db.run(
-        "INSERT INTO inventory_suppliers (id, created_at, public_id, company_name, tax_id) VALUES (?, ?, ?, ?, ?)",
-        crypto.randomUUID(), now, publicId, companyName, taxId,
+        "INSERT INTO inventory_suppliers (id, created_at, updated_at, public_id, company_name, tax_id) VALUES (?, ?, ?, ?, ?, ?)",
+        crypto.randomUUID(), now, now, publicId, companyName, taxId,
       );
     },
     purchaseOrder(publicId: string, date: string, subtotal: number, tax: number, extras: { status?: string; currency?: string | null } = {}) {
       db.run(
-        `INSERT INTO purchase_orders (id, created_at, public_id, supplier_id, status, order_date, subtotal, tax_amount,
+        `INSERT INTO purchase_orders (id, created_at, updated_at, public_id, supplier_id, status, order_date, subtotal, tax_amount,
            total_amount, payment_status, currency)
-         VALUES (?, ?, ?, 'SUP-ACT00001', ?, ?, ?, ?, ?, 'paid', ?)`,
-        crypto.randomUUID(), now, publicId, extras.status ?? "received", date, subtotal, tax, subtotal + tax,
+         VALUES (?, ?, ?, ?, 'SUP-ACT00001', ?, ?, ?, ?, ?, 'paid', ?)`,
+        crypto.randomUUID(), now, now, publicId, extras.status ?? "received", date, subtotal, tax, subtotal + tax,
         extras.currency === undefined ? "EUR" : extras.currency,
       );
     },

@@ -6,7 +6,6 @@
 import { and, inArray, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { toOptionalString } from "../lib/normalize";
 import { normalizeRecurrence } from "../../../src/shared/recurrence";
 import { availabilityFor, availabilityOn, DATE_RE, DEFAULT_APPOINTMENT_MINUTES, TIME_RE, toMin, type StaffAvailability } from "../../../src/shared/schedule";
@@ -14,7 +13,7 @@ import { UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies"
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { personnel, serviceAppointments, staffAvailability, type StaffAvailabilityRow } from "../local/schema";
+import { personnel, serviceAppointments, staffAvailability, type StaffAvailabilityRow, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, softDelete, updateVersioned } from "../local/entity-store";
@@ -112,7 +111,7 @@ const upsertStaffAvailability = defineHandler("staffAvailability.upsertStaffAvai
     } else {
       const now = Date.now();
       const publicId = args.id ? normalizePublicId(String(args.id)) : allocatePublicId(tx, "staffAvailability");
-      await tx.insert(staffAvailability).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload });
+      await tx.insert(staffAvailability).values({ publicId, ...createStamp(now), ...payload });
       saved = (await findByPublicId(tx, staffAvailability, publicId))!;
     }
     await logEntityActivity(

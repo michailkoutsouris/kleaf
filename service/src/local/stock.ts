@@ -3,12 +3,11 @@
 import { STOCK_MOVEMENT_DIRECTION, STOCK_MOVEMENT_TYPES, type StockMovementType } from "../../../src/shared/vocabularies";
 import { isEnumValue } from "../../../src/shared/vocabulary";
 import { allocatePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import type { TrackingDetail } from "../routes/tracking";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb } from "./database";
 import { updateVersioned } from "./entity-store";
-import { inventoryItems, inventoryStockMovements, roundTo } from "./schema";
+import { inventoryItems, inventoryStockMovements, roundTo, createStamp } from "./schema";
 
 type StockItem = {
   itemName?: string | null;
@@ -70,8 +69,7 @@ async function insertMovement(tx: LocalDb, itemPublicId: string, stockBefore: nu
     expiryDate: m.expiryDate ?? null,
     trackingDetail: m.trackingDetail?.serials || m.trackingDetail?.lots ? m.trackingDetail : null,
     notes: m.notes ?? null,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
   }).returning();
   return movement!;
 }

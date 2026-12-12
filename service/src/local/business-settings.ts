@@ -12,9 +12,8 @@ import { DEFAULT_BASE_REGISTER_AMOUNT } from "../../../src/shared/register-closu
 import { readScheduleSettings } from "../../../src/shared/schedule";
 import { computeLineTaxes, findTaxGroup, lineTaxGroupId, type TaxSettings } from "../../../src/shared/tax-engine";
 import { HttpError, RpcError } from "../lib/rpc-error";
-import { buildCreateSyncFields } from "../lib/sync";
 import type { LocalDb as Db } from "./database";
-import { settings, type Settings } from "./schema";
+import { settings, type Settings, createStamp } from "./schema";
 
 type Row = { data?: unknown };
 
@@ -191,7 +190,6 @@ export async function createSettings(db: Db, seeded: ReturnType<typeof countrySe
     baseRegisterAmount: DEFAULT_BASE_REGISTER_AMOUNT,
     currency: seeded.currency,
     data: { timeZone: computerTimeZone(), ...seeded.data },
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
   });
 }

@@ -10,11 +10,10 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, leadActivities, leads, type Lead, type LeadActivity } from "../local/schema";
+import { customers, leadActivities, leads, type Lead, type LeadActivity, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
@@ -75,8 +74,7 @@ async function insertActivity(
     kind,
     body,
     happenedAt,
-    createdAt: now,
-    ...buildCreateSyncFields({ now }),
+    ...createStamp(now),
   }).returning();
   return row!;
 }
@@ -106,7 +104,7 @@ const listLeads = defineHandler("crm.listLeads", async ({ db, args }) => {
   const stage = isEnumValue(LEAD_STAGES, args.stage) ? args.stage : null;
   return rows
     .filter((l) => !stage || l.stage === stage)
-    .sort((a, b) => Number(b.updatedAt ?? b.createdAt) - Number(a.updatedAt ?? a.createdAt))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
     .map(leadResponse);
 });
 
@@ -171,8 +169,7 @@ const upsertLead = defineHandler("crm.upsertLead", async ({ pool, session, args 
           publicId,
           ...fields,
           stage: "new",
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         });
       }
       const saved = (await findByPublicId(tx, leads, publicId))!;

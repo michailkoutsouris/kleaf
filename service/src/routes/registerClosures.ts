@@ -4,10 +4,9 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
-import { customerSales, registerClosures, type RegisterClosure as Closure } from "../local/schema";
+import { customerSales, registerClosures, type RegisterClosure as Closure, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings } from "../local/business-settings";
@@ -170,10 +169,9 @@ const upsertRegisterClosure = defineHandler("registerClosures.upsertRegisterClos
         const currency = (await readSettings(tx)).currency;
         await tx.insert(registerClosures).values({
           publicId,
-          createdAt: now,
           currency,
           locationId: targetLocationId,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...payload,
         });
         const created = await findByPublicId(tx, registerClosures, publicId);

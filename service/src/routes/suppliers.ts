@@ -9,13 +9,12 @@ import { isEnumValue } from "../../../src/shared/vocabulary";
 import { descriptorFor } from "../lib/activity";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb } from "../local/database";
 import { fileUrl, replaceFile } from "../local/files";
 import { checkImportRows as checkRows, FieldError, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier } from "../local/schema";
+import { inventorySupplierContacts, inventorySuppliers, type InventorySupplier as Supplier, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { inventorySchemas } from "../validation/inventory";
 import { readSettings } from "../local/business-settings";
@@ -66,7 +65,7 @@ function supplierBase(s: Supplier) {
     notes: s.notes ?? undefined,
     avatarUrl: fileUrl(s.avatarKey),
     createdAt: iso(s.createdAt),
-    updatedAt: iso(s.updatedAt ?? s.createdAt),
+    updatedAt: iso(s.updatedAt),
     version: s.version,
   };
 }
@@ -190,8 +189,7 @@ const upsertInventorySupplier = defineHandler("inventory.upsertInventorySupplier
       } else {
         await tx.insert(inventorySuppliers).values({
           publicId,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...payload,
           currency,
         });
@@ -223,8 +221,7 @@ const upsertInventorySupplier = defineHandler("inventory.upsertInventorySupplier
             mobile: toOptionalPhone(contact.mobile, { country: args.country, businessCountry: session.businessCountry }),
             isPrimary: Boolean(contact.isPrimary),
             notes: toOptionalString(contact.notes),
-            createdAt: now,
-            ...buildCreateSyncFields({ now }),
+            ...createStamp(now),
           });
         }
       }
@@ -316,8 +313,7 @@ const importSuppliers = defineHandler("inventory.importSuppliers", async ({ pool
         const fields = supplierFields(record, session.businessCountry);
         await tx.insert(inventorySuppliers).values({
           publicId,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...fields,
           currency: fields.currency ?? ((await readSettings(tx)).currency),
         });

@@ -5,18 +5,10 @@ import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId, type PublicIdTable } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
-import {
-  inventoryItems,
-  inventorySuppliers,
-  productInventoryComponents,
-  productsServices,
-  productServiceBundleComponents,
-  productServiceSuppliers,
-} from "../local/schema";
+import { inventoryItems, inventorySuppliers, productInventoryComponents, productsServices, productServiceBundleComponents, productServiceSuppliers, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findLive, softDelete, updateVersioned, type EntityTable, type HistoryCtx } from "../local/entity-store";
@@ -74,7 +66,7 @@ async function saveLink<T extends EntityTable>(
   } else {
     const now = Date.now();
     const publicId = safeNormalizePublicId(ctx.args.id) ?? allocatePublicId(ctx.db, kind.idTable);
-    await ctx.db.insert(kind.table).values({ publicId, createdAt: now, ...buildCreateSyncFields({ now }), ...payload } as never);
+    await ctx.db.insert(kind.table).values({ publicId, ...createStamp(now), ...payload } as never);
     saved = (await findLive(ctx.db, kind.table, publicId))!;
   }
   await bumpProductParent(ctx.db, product);

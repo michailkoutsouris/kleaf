@@ -5,11 +5,10 @@ import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { DATE_RE, toMin } from "../../../src/shared/schedule";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { personnel, workShifts, type WorkShift } from "../local/schema";
+import { personnel, workShifts, type WorkShift, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, findForUpsert, findLive, softDelete, updateVersioned } from "../local/entity-store";
@@ -111,8 +110,7 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
         await tx.insert(workShifts).values({
           publicId,
           ...fields,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         });
       }
       const saved = (await findByPublicId(tx, workShifts, publicId))!;

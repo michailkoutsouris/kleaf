@@ -10,11 +10,10 @@ import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { RENTAL_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, rentalAgreements, vehicles } from "../local/schema";
+import { customers, rentalAgreements, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { closeCheckInFor, openCheckInFor } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
@@ -151,8 +150,7 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
       await tx.insert(rentalAgreements).values({
         publicId,
         currency: (await readSettings(tx)).currency,
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         ...payload,
       });
       after = (await findByPublicId(tx, rentalAgreements, publicId))!;

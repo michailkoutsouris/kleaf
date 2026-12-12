@@ -9,7 +9,6 @@ import { and, eq } from "drizzle-orm";
 
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 import { NEXT_VERSION } from "./mutations";
 import {
   applyTrackedDecrease,
@@ -20,16 +19,7 @@ import {
 } from "../routes/tracking";
 import { HttpError } from "../lib/rpc-error";
 import type { LocalDb as Db } from "./database";
-import {
-  customerSaleItemStockImpacts,
-  inventoryItems,
-  inventoryStockMovements,
-  productInventoryComponents,
-  productServiceBundleComponents,
-  productsServices,
-  roundTo,
-  type CustomerSaleItemStockImpact,
-} from "./schema";
+import { customerSaleItemStockImpacts, inventoryItems, inventoryStockMovements, productInventoryComponents, productServiceBundleComponents, productsServices, roundTo, type CustomerSaleItemStockImpact, createStamp } from "./schema";
 import { findLive } from "./entity-store";
 import { assertStockAvailable, mayGoNegative, moveStock } from "./stock";
 
@@ -315,8 +305,7 @@ export async function persistCustomerSaleStockImpacts(
       await db.insert(customerSaleItemStockImpacts).values({
         publicId,
         ...values,
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
       });
     }
   }

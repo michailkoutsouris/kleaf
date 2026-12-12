@@ -1845,7 +1845,10 @@ The client trusts the server. A correct flow:
 ## Server idempotency standards
 
 Every mutation is idempotent via `clientMutationId` receipts
-(`service/src/lib/sync.ts`) and stable public IDs.
+(`runMutation` in `service/src/local/mutations.ts`) and stable public IDs.
+A new row's timestamps come from `createStamp(now)` (`service/src/local/schema.ts`):
+`createdAt` and `updatedAt` are both set, and `updatedAt` is NOT NULL, so readers
+never fall back to `createdAt`.
 A repeat with the same clientMutationId replays its receipt. A repeat with the
 same publicId and a fresh clientMutationId is a `VERSION_CONFLICT` (no duplicate
 row), which the caller retries at `currentVersion`. Also handle retries after

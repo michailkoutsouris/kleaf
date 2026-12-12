@@ -6,26 +6,13 @@ import { and, eq, isNull } from "drizzle-orm";
 
 import { iso, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { checkImportRows as checkRows, FieldError, importAmount, runImport, type ImportRequest } from "../local/imports";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, isLowStock, movementDelta, moveStock, recordOpeningStock } from "../local/stock";
-import {
-  inventoryCategories,
-  inventoryItems,
-  inventoryItemSuppliers,
-  inventoryStockCountItems,
-  inventoryStockCounts,
-  inventoryStockMovements,
-  inventorySuppliers,
-  locations,
-  roundTo,
-  type InventoryItem as Item,
-  type InventoryStockMovement as Movement,
-} from "../local/schema";
+import { inventoryCategories, inventoryItems, inventoryItemSuppliers, inventoryStockCountItems, inventoryStockCounts, inventoryStockMovements, inventorySuppliers, locations, roundTo, type InventoryItem as Item, type InventoryStockMovement as Movement, createStamp } from "../local/schema";
 import { COUNT_DUE_DAYS, isActiveStatus } from "../../../src/shared/vocabularies";
 import { HttpError } from "../lib/rpc-error";
 import { openingStockCells } from "../validation/inventory";
@@ -113,8 +100,7 @@ const upsertInventoryCategory = defineHandler("inventory.upsertInventoryCategory
         const now = Date.now();
         await tx.insert(inventoryCategories).values({
           publicId,
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...payload,
         });
       }
@@ -205,7 +191,7 @@ function itemBase(
     taxGroupId: item.taxGroupId ?? null,
     notes: item.storageNotes ?? undefined,
     createdAt: iso(item.createdAt),
-    updatedAt: iso(item.updatedAt ?? item.createdAt),
+    updatedAt: iso(item.updatedAt),
     version: item.version,
     lowStock: isLowStock(item),
   };
@@ -418,9 +404,8 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
       } else {
         await tx.insert(inventoryItems).values({
           publicId,
-          createdAt: now,
           locationId: locationId ?? (await resolveLocation(tx, undefined)),
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
           ...payload,
         });
       }
@@ -451,8 +436,7 @@ const upsertInventoryItem = defineHandler("inventory.upsertInventoryItem", async
             minimumOrderQty:
               supplierInput.minimumOrderQty !== undefined ? sanitizeQuantity(supplierInput.minimumOrderQty, 1) : null,
             isPrimary: Boolean(supplierInput.isPreferred),
-            createdAt: now,
-            ...buildCreateSyncFields({ now }),
+            ...createStamp(now),
           });
         }
       }
@@ -628,8 +612,7 @@ const transferStock = defineHandler("inventory.transferStock", async ({ session,
       const destination = existingDestination ?? (await tx.insert(inventoryItems).values({
         ...copy,
         publicId: allocatePublicId(tx, "inventoryItems"),
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
         locationId: toLocationId,
         currentStock: quantity,
         isActive: true,
@@ -705,7 +688,7 @@ async function mapStockCount(db: Db, count: Count) {
     completedAt: count.completedAt ? iso(count.completedAt) : undefined,
     notes: count.notes ?? undefined,
     createdAt: iso(count.createdAt),
-    updatedAt: iso(count.updatedAt ?? count.createdAt),
+    updatedAt: iso(count.updatedAt),
     items: items.map((i) => mapStockCountItem(i, count.publicId)),
   };
 }
@@ -718,7 +701,7 @@ const listStockCounts = defineHandler("inventory.listStockCounts", async ({ db, 
     .where(and(isNull(inventoryStockCounts.deletedAt)));
   const recent = counts
     .sort(
-      (l, r) => Number(r.completedAt ?? r.updatedAt ?? r.createdAt) - Number(l.completedAt ?? l.updatedAt ?? l.createdAt),
+      (l, r) => Number(r.completedAt ?? r.updatedAt) - Number(l.completedAt ?? l.updatedAt),
     )
     .slice(0, limit);
   return Promise.all(recent.map((c) => mapStockCount(db, c)));
@@ -819,8 +802,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         locationId,
         completedAt: now,
         notes: toOptionalString(args.notes),
-        createdAt: now,
-        ...buildCreateSyncFields({ now }),
+        ...createStamp(now),
       });
       const count = (await findLive(tx, inventoryStockCounts, countPublicId))!;
       const mappedMovements: ReturnType<typeof mapMovement>[] = [];
@@ -840,8 +822,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
           varianceQuantity,
           status: "reconciled",
           notes: toOptionalString(input.notes),
-          createdAt: now,
-          ...buildCreateSyncFields({ now }),
+          ...createStamp(now),
         });
         if (varianceQuantity !== 0) {
           const { movement } = await moveStock(tx, item, {
@@ -965,9 +946,8 @@ const importOpeningStock = defineHandler("inventory.importOpeningStock", async (
         } else {
           const [created] = await tx.insert(inventoryItems).values({
             publicId: allocatePublicId(tx, "inventoryItems"),
-            createdAt: now,
             locationId,
-            ...buildCreateSyncFields({ now }),
+            ...createStamp(now),
             ...itemFields({ ...fields, currentStock: quantity }, null),
           }).returning();
           publicId = created!.publicId;

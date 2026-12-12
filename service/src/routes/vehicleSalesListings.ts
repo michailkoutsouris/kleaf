@@ -8,12 +8,11 @@ import { toOptionalString } from "../lib/normalize";
 import { assertStatusChange } from "../lib/status-change";
 import { LISTING_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { buildCreateSyncFields } from "../lib/sync";
 
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
-import { customers, vehicles, vehicleSalesListings } from "../local/schema";
+import { customers, vehicles, vehicleSalesListings, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
 import { readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
@@ -102,8 +101,7 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
       saved = await updateVersioned(tx, vehicleSalesListings, existing, expectedVersion, payload);
     } else {
       await tx.insert(vehicleSalesListings).values({
-publicId, createdAt: now,
-        ...buildCreateSyncFields({ now }), ...payload,
+publicId, ...createStamp(now), ...payload,
       });
       saved = (await findByPublicId(tx, vehicleSalesListings, publicId))!;
     }

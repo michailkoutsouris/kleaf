@@ -8,7 +8,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { toOptionalPhone, toOptionalString } from "../lib/normalize";
-import { buildCreateSyncFields } from "../lib/sync";
 import { HttpError, RpcError } from "../lib/rpc-error";
 import {
   DATE_RE,
@@ -32,7 +31,7 @@ import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
 import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
-import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles } from "../local/schema";
+import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
 import { listAvailability } from "./staffAvailability";
@@ -265,10 +264,9 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         });
       } else {
         await db.insert(serviceAppointments).values({
-publicId, createdAt: now,
-          // New appointments follow the assigned staff member's schedule and use their location.
+publicId, // New appointments follow the assigned staff member's schedule and use their location.
           locationId: providedLocationId ?? (await resolveLocation(db, undefined, assignedPerson?.locationId, vehicle?.locationId)),
-          ...buildCreateSyncFields({ now }), ...payload,
+          ...createStamp(now), ...payload,
         });
       }
       const saved = (await findByPublicId(db, serviceAppointments, publicId))!;
