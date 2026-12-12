@@ -414,7 +414,6 @@ const QuotesPage = () => {
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t("Delete quote?")}
-        description={t("This permanently removes the quote and its lines.")}
       />
     </>
   );

@@ -143,7 +143,6 @@ export function CalendarEventDetailDialog({
       <DeleteConfirmDialog
         open={confirming}
         title={t("Delete event")}
-        description={t("You can undo this from History.")}
         itemName={event?.title}
         isLoading={isDeleting}
         onConfirm={() => void handleDelete()}

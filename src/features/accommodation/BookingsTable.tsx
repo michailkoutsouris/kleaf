@@ -250,7 +250,6 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t("Delete Booking")}
-        description={t("This booking will be permanently deleted.")}
       />
 
     </>

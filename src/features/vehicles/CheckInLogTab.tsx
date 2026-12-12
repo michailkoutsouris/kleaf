@@ -323,7 +323,7 @@ export function CheckInLogTab({
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t("Delete entry?")}
-        description={t("The entry leaves the check-in log. You can undo this from History.")}
+        detail={t("The entry leaves the check-in log.")}
       />
     </>
   );

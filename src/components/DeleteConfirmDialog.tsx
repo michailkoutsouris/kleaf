@@ -14,7 +14,9 @@ type DeleteAnalysis = RpcResult<"entities.deleteAnalyze">;
 interface DeleteConfirmDialogProps {
   open: boolean;
   title: string;
-  /** Deletes are reversible from History, which is what it says unless told otherwise. */
+  /** What the History sentence cannot say (what stays behind); it reads before that sentence. */
+  detail?: string;
+  /** The whole text, for a delete History cannot undo; by default a delete says it can be undone from History. */
   description?: string;
   itemName?: ReactNode;
   /** `cascade` is true only when the user confirms removing operational
@@ -34,7 +36,8 @@ const sumCount = (rows: DeleteAnalysis["cascadeable"]) =>
 const DeleteConfirmDialog = ({
   open,
   title,
-  description = t("You can undo this from History."),
+  detail,
+  description = [detail, t("You can undo this from History.")].filter(Boolean).join(" "),
   itemName,
   onConfirm,
   onCancel,

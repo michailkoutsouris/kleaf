@@ -64,9 +64,14 @@ afterEach(() => queryClient.clear());
 const openReservation = () => render(<BookingDialog open onClose={() => {}} />, { wrapper });
 
 describe("the booking dialog's tourist tax field", () => {
+  // de/fr/es/it: the Greek wording has no text in them, so it reads in English (the pickWording rule).
   it.each([
     ["el", "Τέλος ανθεκτικότητας στην κλιματική κρίση"],
     ["en", "Climate resilience fee"],
+    ["de", "Climate resilience fee"],
+    ["fr", "Climate resilience fee"],
+    ["es", "Climate resilience fee"],
+    ["it", "Climate resilience fee"],
   ] as const)("in %s, a Greek business file's field is its climate resilience fee", async (language, label) => {
     setLanguage(language);
     serve(GREECE);
@@ -74,20 +79,6 @@ describe("the booking dialog's tourist tax field", () => {
 
     expect(await screen.findByLabelText(label)).toBeInTheDocument();
   });
-
-  it.each(["de", "fr", "es", "it"] as const)(
-    "in %s, which the Greek wording does not cover, the field takes the neutral label",
-    async (language) => {
-      setLanguage(language);
-      serve(GREECE);
-      openReservation();
-
-      // Once the settings are in, the label is the neutral one still.
-      await waitFor(() => expect(screen.getByRole("combobox", { name: t("Currency") })).toHaveTextContent("EUR"));
-      expect(screen.getByLabelText(neutral())).toBeInTheDocument();
-      expect(screen.queryByText(/climate|κλιματική/i)).not.toBeInTheDocument();
-    },
-  );
 
   it.each(Object.keys(LANGUAGES) as Language[])(
     "in %s, a business file without local wording gets the neutral tourist or city tax label",

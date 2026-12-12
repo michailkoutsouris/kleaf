@@ -237,7 +237,6 @@ const PersonnelTable = ({
       <DeleteConfirmDialog
         {...remove.dialogProps}
         title={t("Delete Personnel")}
-        description={t("Are you sure you want to delete this personnel record?")}
       />
     </>
   );

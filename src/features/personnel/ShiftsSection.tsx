@@ -317,7 +317,6 @@ export function ShiftsSection({
       <DeleteConfirmDialog
         open={deleting !== null}
         title={t("Delete shift")}
-        description={t("You can undo this from History.")}
         itemName={deleting ? `${deleting.personName ?? deleting.personnelId} · ${day(deleting.date)}` : undefined}
         isLoading={deleteBusy}
         onConfirm={() => void onDelete()}
