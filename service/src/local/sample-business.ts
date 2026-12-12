@@ -351,7 +351,6 @@ export async function generateSampleBusiness(service: LocalService, path: string
   await write("calendar.upsertCalendarEvent", { title: "Απογραφή αποθήκης", startAt: day(9), allDay: true, calendarId: meeting.calendarId });
   await write("calendar.upsertCalendarEvent", { title: "Έλεγχος πυροσβεστήρων", startAt: `${day(-4)}T10:00:00.000Z`, endAt: `${day(-4)}T11:00:00.000Z`, calendarId: "custom" });
 
-  const leads: any[] = [];
   for (const [title, stage, followUp] of [
     ["Συμβόλαιο συντήρησης στόλου", "offer", 0],
     ["Ενοικίαση για συνέδριο", "contacted", 3],
@@ -363,12 +362,14 @@ export async function generateSampleBusiness(service: LocalService, path: string
       title, contactName: `${contact.first} ${contact.last}`, email: email(contact.last), phone: phone(),
       source: rng.pick(["referral", "website", "phone"]), valueEstimate: rng.int(5, 60) * 100, nextFollowUpAt: day(followUp),
     });
-    const staged = stage === "new" ? lead : await write("crm.updateLeadStage", { id: lead.id, stage, expectedVersion: lead.version });
+    // Only converting wins a lead (LEAD_MACHINE): it makes the lead's customer.
+    const staged = stage === "new"
+      ? lead
+      : stage === "won"
+        ? await write("crm.convertLead", { id: lead.id, expectedVersion: lead.version })
+        : await write("crm.updateLeadStage", { id: lead.id, stage, expectedVersion: lead.version });
     await write("crm.addActivity", { leadId: lead.id, kind: "call", body: "Πρώτη επικοινωνία (δείγμα)", expectedVersion: staged.version });
-    leads.push(lead);
   }
-  const toConvert = (await read("crm.listLeads")).find((lead: any) => lead.id === leads[3].id);
-  await write("crm.convertLead", { id: toConvert.id, expectedVersion: toConvert.version });
 
   const plate = () => `${rng.pick(["ΙΚΧ", "ΝΑΡ", "ΖΚΤ"])}-${rng.int(1000, 9999)}`;
   const vehicle = (ownership: string, extra: Record<string, unknown> = {}) =>

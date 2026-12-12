@@ -43,7 +43,7 @@ import { t } from "@/lib/i18n";
 import type { InvoiceSourceType } from "@/shared/vocabularies";
 import type { InvoiceRecord } from "./invoices-storage";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus } from "./invoices-storage";
-import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
+import { nextDeliveryStatus } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -155,7 +155,7 @@ const InvoicingPage = () => {
 
   const handleAdvanceDelivery = async (invoice: InvoiceRecord) => {
     const current = invoice.deliveryDetails?.status ?? "issued";
-    const next = NEXT_DELIVERY_STATUS[current];
+    const next = nextDeliveryStatus(current);
     if (!next) return;
     try {
       await updateDeliveryStatus(invoice.publicId, invoice.version, next);

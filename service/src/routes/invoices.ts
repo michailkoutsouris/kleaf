@@ -5,6 +5,7 @@
 // (invoice_sequences) in the same write transaction as its History entry; the
 // series number is unique, and a source has one live document. Nothing is
 // emailed: the window saves the PDF and opens a mailto draft.
+import { assertStatusChange } from "../lib/status-change";
 import { and, eq } from "drizzle-orm";
 
 import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
@@ -12,7 +13,7 @@ import { documentLanguage as resolveDocumentLanguage, documentWording, type Docu
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import { isEnumValue } from "../../../src/shared/vocabulary";
-import { DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
+import { DELIVERY_MACHINE, DELIVERY_PURPOSES, type InvoiceSourceType, type PaymentMethod, type SaleSourceType } from "../../../src/shared/vocabularies";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -719,6 +720,7 @@ const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", asyn
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
     const current = inv.deliveryDetails ?? {};
     if (current.status === args.status) return issued(withId(inv));
+    assertStatusChange(DELIVERY_MACHINE, current.status ?? "issued", args.status, "delivery note");
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       deliveryDetails: { ...current, status: args.status, deliveredAt: args.status === "delivered" ? Date.now() : null },
     });

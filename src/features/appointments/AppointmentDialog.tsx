@@ -27,6 +27,8 @@ import {
   type ServiceAppointmentType,
 } from "./appointments-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit } from "./appointment-ui";
+import { APPOINTMENT_MACHINE, APPOINTMENT_STATUSES } from "@/shared/vocabularies";
+import { statusesOutOfReach } from "@/shared/vocabulary";
 import { DocumentActions } from "@/components/documents/DocumentActions";
 import { appointmentConfirmation } from "./appointment-confirmation";
 import { api } from "@/lib/rpc-api";
@@ -292,7 +294,11 @@ export default function AppointmentDialog({ open, onClose, appointment, initial,
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectOptions options={APPOINTMENT_STATUS.options()} />
+          <SelectOptions
+            options={APPOINTMENT_STATUS.options(
+              statusesOutOfReach(APPOINTMENT_MACHINE, APPOINTMENT_STATUSES.values, appointment?.status ?? null),
+            )}
+          />
         </SelectContent>
       </Select>
     </Field>

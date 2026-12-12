@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { LEAD_MACHINE } from "@/shared/vocabularies";
+import { statusMove } from "@/shared/vocabulary";
 import { LeadActivityDialog, LeadTimelineDialog } from "./LeadActivityDialog";
 import { LeadBoard } from "./LeadBoard";
 import { LeadDialog } from "./LeadDialog";
@@ -119,7 +121,7 @@ export default function CrmPage() {
   const onStage = async (lead: LeadRecord, stage: LeadStage) => {
     setMovingLeadId(lead.id);
     try {
-      if (stage === "won") {
+      if (statusMove(LEAD_MACHINE, lead.stage, stage) === "action") {
         const result = await convertLead(lead.id, lead.version);
         toast({
           title: t("Lead won!"),

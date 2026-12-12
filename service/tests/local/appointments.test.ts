@@ -419,6 +419,21 @@ describe("double booking a staff member", () => {
   });
 });
 
+describe("an appointment's status (APPOINTMENT_MACHINE)", () => {
+  it("reopens a closed appointment to scheduled but refuses a nonsense move", async () => {
+    const { service, staffId } = await scheduleFile();
+    const saved = await book(service, staffId, "10:00", "11:00");
+    const move = async (status: string) =>
+      mutate(service, "serviceAppointments.updateServiceAppointmentStatus", { id: saved.publicId, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", saved.publicId), status });
+
+    await move("no_show");
+    await expect(move("in_progress")).rejects.toThrow("cannot move from no_show to in_progress");
+    await move("scheduled");
+    await move("completed");
+    await move("scheduled");
+  });
+});
+
 describe("appointment side effects", () => {
   it("creating, editing, moving, cancelling or deleting an appointment creates no repair order, stock movement, sale or invoice", async () => {
     const { service, path, staffId, serviceId } = await scheduleFile();

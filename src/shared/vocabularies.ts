@@ -67,6 +67,25 @@ export const UPCOMING_APPOINTMENT_STATUSES: readonly AppointmentStatus[] = ["sch
 /** An appointment that gives its staff member's slot back. */
 export const FREEING_APPOINTMENT_STATUSES: readonly string[] = ["cancelled", "no_show"] satisfies AppointmentStatus[];
 
+const APPOINTMENT_OPEN = ["scheduled", "confirmed", "in_progress", "completed", "no_show", "cancelled"] as const;
+/**
+ * Any status may be recorded on a new appointment (a past visit is saved as
+ * completed). A started visit can no longer be a no-show, and a closed one
+ * (completed, cancelled, no-show) only reopens to scheduled.
+ */
+export const APPOINTMENT_MACHINE: StatusMachine<AppointmentStatus> = {
+  starts: APPOINTMENT_OPEN,
+  moves: {
+    scheduled: APPOINTMENT_OPEN,
+    confirmed: APPOINTMENT_OPEN,
+    in_progress: ["scheduled", "confirmed", "in_progress", "completed", "cancelled"],
+    completed: ["scheduled"],
+    no_show: ["scheduled"],
+    cancelled: ["scheduled"],
+  },
+  actions: {},
+};
+
 export const APPOINTMENT_TYPES = defineEnum({
   service: { label: "Service" },
   diagnosis: { label: "Diagnosis" },
@@ -347,12 +366,14 @@ export const DELIVERY_STATUSES = defineEnum({
 });
 export type DeliveryPurpose = EnumValue<typeof DELIVERY_PURPOSES>;
 export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;
-/** The step after each delivery status; delivered is the last. */
-export const NEXT_DELIVERY_STATUS: Readonly<Record<DeliveryStatus, DeliveryStatus | null>> = {
-  issued: "in_transit",
-  in_transit: "delivered",
-  delivered: null,
+/** A delivery note moves one step forward at a time; delivered is final. */
+export const DELIVERY_MACHINE: StatusMachine<DeliveryStatus> = {
+  starts: ["issued"],
+  moves: { issued: ["in_transit"], in_transit: ["delivered"], delivered: [] },
+  actions: {},
 };
+/** The one step after a delivery status, or null once delivered. */
+export const nextDeliveryStatus = (status: DeliveryStatus): DeliveryStatus | null => DELIVERY_MACHINE.moves[status][0] ?? null;
 
 /** Only VIP takes the accent; the other segments stay neutral. */
 export const CUSTOMER_SEGMENTS = defineEnum({
@@ -391,6 +412,13 @@ export const LEAD_STAGES = defineEnum({
   lost: { label: "Lost", tone: "danger" },
 });
 export type LeadStage = EnumValue<typeof LEAD_STAGES>;
+const LEAD_PLAIN = ["new", "contacted", "offer", "lost"] as const;
+/** Winning a lead makes (or links) its customer: only converting reaches "won". A won lead may still be moved back. */
+export const LEAD_MACHINE: StatusMachine<LeadStage> = {
+  starts: ["new"],
+  moves: { new: LEAD_PLAIN, contacted: LEAD_PLAIN, offer: LEAD_PLAIN, lost: LEAD_PLAIN, won: LEAD_PLAIN },
+  actions: { won: "convert" },
+};
 /** A lead that is decided: no follow-up is due on it. */
 export const CLOSED_LEAD_STAGES: readonly LeadStage[] = ["won", "lost"];
 

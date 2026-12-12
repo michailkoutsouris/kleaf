@@ -123,6 +123,18 @@ describe("converting a lead", () => {
   });
 });
 
+describe("winning a lead", () => {
+  it("happens only by converting it, so a won lead always has its customer", async () => {
+    const { service } = await freshBusinessFile();
+    const lead = await write(service, "crm.upsertLead", FLEET);
+
+    await expect(
+      write(service, "crm.updateLeadStage", { id: lead.id, expectedVersion: await versionOf(service, "crm.listLeads", lead.id), stage: "won" }),
+    ).rejects.toThrow("A lead becomes won only through its convert action");
+    expect((await read(service, "crm.listLeads"))[0].stage).toBe("new");
+  });
+});
+
 describe("a customer converted from a lead", () => {
   it.each([
     ["DE", "DEU"],

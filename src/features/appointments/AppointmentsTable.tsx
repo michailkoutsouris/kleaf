@@ -34,7 +34,7 @@ import {
 } from "./appointments-storage";
 import type { VehicleRecord } from "@/features/vehicles/vehicles-storage";
 import { APPOINTMENT_STATUS, APPOINTMENT_TYPE, isWorkshopVisit, startsInDateRange } from "./appointment-ui";
-import { UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
+import { APPOINTMENT_MACHINE, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 import { useVehicleLookup, vehicleColumns, vehicleListPreset } from "@/features/vehicles/vehicle-columns";
 import { useStatusChange } from "@/hooks/use-status-change";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -91,8 +91,8 @@ export default function AppointmentsTable({
   const servicesById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
   const workshop = view === "workshop";
 
-  // Any status is a plain change: appointments have no dedicated status actions.
   const { actingId, options: statusOptions, change: changeStatus, act } = useStatusChange({
+    machine: APPOINTMENT_MACHINE,
     rowId: appointmentId,
     status: appointmentStatus,
     vocabulary: APPOINTMENT_STATUS,

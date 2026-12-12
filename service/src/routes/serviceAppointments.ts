@@ -3,6 +3,7 @@
 // member cannot be double-booked: a check inside the write transaction here
 // refuses it, and their time off (staffAvailability.*) blocks the schedule
 // too. An appointment becomes a repair order only through its explicit conversion.
+import { assertStatusChange } from "../lib/status-change";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -29,7 +30,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
-import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
+import { APPOINTMENT_MACHINE, FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles, createStamp } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
@@ -213,7 +214,8 @@ const upsertServiceAppointment = defineHandler("serviceAppointments.upsertServic
         : args.id
           ? normalizePublicId(String(args.id))
           : allocatePublicId(db, "serviceAppointments");
-      const status = args.status ?? "scheduled";
+      const status = args.status ?? existing?.status ?? "scheduled";
+      assertStatusChange(APPOINTMENT_MACHINE, existing?.status ?? null, status, "appointment");
       const source = toOptionalString(args.source) ?? "internal";
       await assertStaffNotClosed(db, await readSchedule(db), {
         person: assignedPerson,
@@ -294,6 +296,7 @@ const updateServiceAppointmentStatus = defineHandler("serviceAppointments.update
           result: buildResponse(existing),
         };
       }
+      assertStatusChange(APPOINTMENT_MACHINE, existing.status, status, "appointment");
       // Reopening a cancelled or no-show appointment takes its slot back, if it is still free.
       if (existing.scheduledStartUtc && existing.scheduledEndUtc) {
         assertStaffSlotFree(tx, {

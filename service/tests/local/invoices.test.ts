@@ -246,6 +246,18 @@ describe("a delivery note", () => {
     expect(done.deliveryDetails).toMatchObject({ status: "delivered", deliveredAt: expect.any(Number) });
   });
 
+  it("moves one step forward at a time and stays delivered (DELIVERY_MACHINE)", async () => {
+    const { service } = await invoicingFile();
+    const delivery = await mutate(service, "invoices.createDeliveryNote", { id: "SAL-INV00001" });
+    const move = async (status: string) =>
+      mutate(service, "invoices.updateDeliveryStatus", { id: delivery.id, expectedVersion: await versionOf(service, "invoices.getInvoice", delivery.id), status });
+
+    await expect(move("delivered")).rejects.toThrow("cannot move from issued to delivered");
+    await move("in_transit");
+    await move("delivered");
+    await expect(move("issued")).rejects.toThrow("cannot move from delivered to issued");
+  });
+
   it("is the only document with a delivery status", async () => {
     const { service } = await invoicingFile();
     const receipt = await mutate(service, "invoices.createCustomerSaleInvoice", { id: "SAL-INV00002" });

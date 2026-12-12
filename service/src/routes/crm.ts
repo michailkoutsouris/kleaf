@@ -7,6 +7,7 @@
 //    a customer save) and links it; an already-linked lead keeps its customer.
 //  - `nextFollowUpAt` drives the due follow-ups (`crm.listDueFollowUps`):
 //    open leads whose follow-up date is on or before a given day.
+import { assertStatusChange } from "../lib/status-change";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
@@ -18,7 +19,7 @@ import { HttpError } from "../lib/rpc-error";
 import { readSettings } from "../local/business-settings";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { isEnumValue, type EnumValue } from "../../../src/shared/vocabulary";
-import { followUpState, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
+import { followUpState, LEAD_MACHINE, LEAD_STAGES, type LEAD_ACTIVITY_KINDS, type LeadStage } from "../../../src/shared/vocabularies";
 import { assertVersion, findByPublicId, findLive, findForUpsert, requireRecord, softDelete, updateVersioned, recordNotFound } from "../local/entity-store";
 import { toOptionalPhone } from "../lib/normalize";
 import { customerFields, insertCustomer } from "./customers";
@@ -188,11 +189,12 @@ const updateLeadStage = defineHandler("crm.updateLeadStage", async ({ pool, sess
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
       const existing = await requireRecord(tx, leads, id, "lead", expectedVersion);
+      assertStatusChange(LEAD_MACHINE, existing.stage, stage, "lead");
       if (stage !== existing.stage) {
         const now = Date.now();
         await updateVersioned(tx, leads, existing, expectedVersion, {
           stage,
-          wonAt: stage === "won" ? now : null,
+          wonAt: null,
           lostAt: stage === "lost" ? now : null,
           lostReason: stage === "lost" ? String(args.lostReason ?? "").trim() || null : null,
         });
