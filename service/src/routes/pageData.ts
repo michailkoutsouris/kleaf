@@ -5,8 +5,18 @@ import { addDays, addMonths, dateInTimeZone, DATE_RE } from "../../../src/shared
 import { dueThisWeek } from "../../../src/shared/schedule";
 import type { ClosureWarning } from "../../../src/shared/register-closure";
 import { roundMoney } from "../../../src/shared/rounding";
-import { ACTIVE_PURCHASE_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
-import { owed, totalsByCurrency } from "../../../src/shared/balances";
+import {
+  ACTIVE_PURCHASE_ORDER_STATUSES,
+  DEFAULT_PURCHASE_ORDER_STATUS,
+  ON_RENT_STATUSES,
+  OPEN_REPAIR_ORDER_STATUSES,
+  UPCOMING_APPOINTMENT_STATUSES,
+} from "../../../src/shared/vocabularies";
+import { owed, paidAmountFor, totalsByCurrency } from "../../../src/shared/balances";
+import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { iso } from "../lib/normalize";
+import type { LocalDb } from "../local/database";
+import { inventorySuppliers, purchaseOrders } from "../local/schema";
 import { readSettings } from "../local/business-settings";
 import { listBookings } from "./bookings";
 import { listCatalogItems } from "./catalog";
@@ -14,19 +24,59 @@ import { listCustomers } from "./customers";
 import { listCustomerSales } from "./customerSales";
 import { listInventoryItems } from "./inventory";
 import { listPersonnel } from "./personnel";
-import { listExpenses, listPurchaseOrders } from "./purchaseOrders";
+import { listPurchaseOrders, paymentStatusOf } from "./purchaseOrders";
 import { listRegisterClosures } from "./registerClosures";
 import { listRentalAgreements } from "./rentalAgreements";
 import { listRepairOrders } from "./repairOrders";
 import { listServiceAppointments } from "./serviceAppointments";
 import { listSuppliers } from "./suppliers";
 import { defineHandler, type LocalRpcCtx, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { calculateVehiclesMetrics, listVehicles } from "./vehicles";
+import { listVehicles } from "./vehicles";
 import { listVehicleSalesListings } from "./vehicleSalesListings";
 import { searchKey } from "../../../src/shared/search";
 
 /** A module's list read with no arguments (every list read takes its arguments as optional filters). */
 const all = <Args, T>(read: (ctx: LocalRpcCtx<Args>) => Promise<T>, ctx: LocalRpcCtx<object>) => read({ ...ctx, args: {} as Args });
+
+const isoDate = (ms?: number | null) => iso(ms).slice(0, 10);
+
+/** Every live expense and order as the Expenses tab and the dashboard list them (not an RPC of its own). */
+const listExpenses = async ({ db }: { db: LocalDb }) => {
+  const [orders, suppliers, defaultCurrency] = await Promise.all([
+    db.select().from(purchaseOrders),
+    db.select().from(inventorySuppliers),
+    readSettings(db).then((s) => s.currency),
+  ]);
+  const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
+  const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
+  return visible
+      .sort((l, r) =>
+        (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||
+        r.updatedAt - l.updatedAt ||
+        r.publicId.localeCompare(l.publicId),
+      )
+      .map((o) => {
+        const amount = Number(o.totalAmount ?? 0);
+        const ps = paymentStatusOf(o.paymentStatus);
+        return {
+          id: o.publicId,
+          supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
+          // An expense's title is its notes; an order has none.
+          name: o.kind === "expense" ? o.notes || null : null,
+          amount,
+          // An expense that names no currency is in the business currency (as in the accountant export).
+          currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
+          paidAmount: paidAmountFor(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
+          status: ps,
+          date: o.orderDate ?? isoDate(o.createdAt),
+          createdAt: o.createdAt,
+          updatedAt: o.updatedAt,
+          version: o.version ?? 1,
+          kind: o.kind,
+          orderStatus: o.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
+        };
+      });
+};
 
 // The dashboard (spec story 110): the Expenses tab's expenses, the register
 // closures (as registerClosures.list returns them) as the days' takings, and
@@ -193,7 +243,16 @@ const getVehiclesPageData = defineHandler("pageData.getVehiclesPageData", async 
   ]);
   return {
     vehicles, repairOrders, appointments, listings, rentals, customers,
-    metrics: calculateVehiclesMetrics({ vehicles, repairOrders, appointments, listings, rentals }, ctx.session.today, ctx.args.weekStartsOn),
+    metrics: {
+      totalVehicles: vehicles.length,
+      customerVehicles: vehicles.filter((v) => v.ownership === "customer").length,
+      dealerStock: vehicles.filter((v) => v.ownership === "dealer_stock").length,
+      rentalFleet: vehicles.filter((v) => v.ownership === "rental_fleet").length,
+      openRepairOrders: repairOrders.filter((o) => OPEN_REPAIR_ORDER_STATUSES.includes(o.status)).length,
+      upcomingThisWeek: dueThisWeek(appointments, ctx.session.today, ctx.args.weekStartsOn).length,
+      listingsAvailable: listings.filter((l) => l.listingStatus === "available").length,
+      activeRentals: rentals.filter((r) => ON_RENT_STATUSES.includes(r.agreementStatus)).length,
+    },
   };
 });
 

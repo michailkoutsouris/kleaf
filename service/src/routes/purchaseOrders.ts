@@ -49,7 +49,7 @@ const money = (v: unknown, f = 0) => roundMoney(finite(v, f));
 const qty = (v: unknown, f = 0) => roundQuantity(finite(v, f));
 
 /** A stored or sent payment status; none (or an unknown one) is unpaid. */
-const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
+export const paymentStatusOf = (s: unknown): PaymentStatus => (isEnumValue(PAYMENT_STATUSES, s) ? s : "unpaid");
 
 async function mapOrderItem(db: Db, item: OrderItem) {
   const inv = item.inventoryItemId ? await findLive(db, inventoryItems, item.inventoryItemId) : null;
@@ -283,44 +283,6 @@ const getPurchaseOrder = defineHandler("purchaseOrders.getPurchaseOrder", async 
     includeReceipts: true,
   });
 });
-
-/** Every live expense and order as the Expenses tab and the dashboard list them (not an RPC of its own). */
-export const listExpenses = async ({ db }: { db: Db }) => {
-  const [orders, suppliers, defaultCurrency] = await Promise.all([
-    db.select().from(purchaseOrders),
-    db.select().from(inventorySuppliers),
-    readSettings(db).then((s) => s.currency),
-  ]);
-  const supById = new Map(suppliers.filter((s) => s.deletedAt == null).map((s) => [s.publicId, s]));
-  const visible = orders.filter((o) => o.deletedAt == null && o.status !== "cancelled");
-  return visible
-      .sort((l, r) =>
-        (r.orderDate ?? isoDate(r.createdAt)).localeCompare(l.orderDate ?? isoDate(l.createdAt)) ||
-        r.updatedAt - l.updatedAt ||
-        r.publicId.localeCompare(l.publicId),
-      )
-      .map((o) => {
-        const amount = Number(o.totalAmount ?? 0);
-        const ps = paymentStatusOf(o.paymentStatus);
-        return {
-          id: o.publicId,
-          supplierId: supById.get(o.supplierId ?? "")?.publicId ?? "",
-          // An expense's title is its notes; an order has none.
-          name: o.kind === "expense" ? o.notes || null : null,
-          amount,
-          // An expense that names no currency is in the business currency (as in the accountant export).
-          currency: normalizeCurrencyCode(o.currency) ?? defaultCurrency,
-          paidAmount: paidAmountFor(ps, amount, o.paidAmount ?? undefined, ps === "paid" ? amount : 0),
-          status: ps,
-          date: o.orderDate ?? isoDate(o.createdAt),
-          createdAt: o.createdAt,
-          updatedAt: o.updatedAt,
-          version: o.version ?? 1,
-          kind: o.kind,
-          orderStatus: o.status ?? DEFAULT_PURCHASE_ORDER_STATUS,
-        };
-      });
-};
 
 /** A new purchase order (kind `order`, made of its lines) or expense (kind `expense`, made of its amount). */
 export type NewPurchaseOrder = {

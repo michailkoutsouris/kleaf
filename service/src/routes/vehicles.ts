@@ -5,8 +5,6 @@
 import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
-import { dueThisWeek } from "../../../src/shared/schedule";
-import { ON_RENT_STATUSES, OPEN_REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
@@ -112,19 +110,6 @@ const updateVehicleMileage = defineHandler("vehicles.updateVehicleMileage", asyn
     return { result: withId(updated)};
   });
 });
-
-export function calculateVehiclesMetrics(a: { vehicles: any[]; repairOrders: any[]; appointments: any[]; listings: any[]; rentals: any[] }, today: string, weekStartsOn: number) {
-  return {
-    totalVehicles: a.vehicles.length,
-    customerVehicles: a.vehicles.filter((v) => v.ownership === "customer").length,
-    dealerStock: a.vehicles.filter((v) => v.ownership === "dealer_stock").length,
-    rentalFleet: a.vehicles.filter((v) => v.ownership === "rental_fleet").length,
-    openRepairOrders: a.repairOrders.filter((o) => OPEN_REPAIR_ORDER_STATUSES.includes(o.status)).length,
-    upcomingThisWeek: dueThisWeek(a.appointments, today, weekStartsOn).length,
-    listingsAvailable: a.listings.filter((l) => l.listingStatus === "available").length,
-    activeRentals: a.rentals.filter((r) => ON_RENT_STATUSES.includes(r.agreementStatus)).length,
-  };
-}
 
 export const vehicleHandlers = {
   "vehicles.listVehicles": listVehicles,
