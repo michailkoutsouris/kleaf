@@ -11,7 +11,6 @@ import { t } from "@/lib/i18n";
 import { PlusIcon, ClockIcon, CoinsIcon, FactoryIcon, MailboxIcon, UploadIcon } from "@/components/ui/phosphor-icons";
 import type { Bill, PurchaseOrder } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import type { InventoryCategory } from "@/features/inventory/inventory-storage";
 import SuppliersTable from "./SuppliersTable";
 import SupplierDialog from "./SupplierDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
@@ -103,10 +102,6 @@ const SuppliersOrdersPage = () => {
     {},
     { enabled: orderDialogOpen },
   );
-  // Categories power the "New inventory item" sidecar quick-add in the order dialog.
-  const { data: inventoryCategoriesForOrderDialog } = useRpcQuery(api.inventory.listInventoryCategories, {}, {
-    enabled: orderDialogOpen,
-  });
   const suppliers = useMemo(
     () => [...(procurementData?.suppliers ?? [])].sort(supplierNameSort),
     [procurementData?.suppliers, supplierNameSort],
@@ -120,11 +115,6 @@ const SuppliersOrdersPage = () => {
     () =>
       inventoryItemsForOrderDialog ?? [],
     [inventoryItemsForOrderDialog],
-  );
-  const inventoryCategories = useMemo(
-    () =>
-      (inventoryCategoriesForOrderDialog ?? []) as InventoryCategory[],
-    [inventoryCategoriesForOrderDialog],
   );
   const hasResolvedProcurementPage = procurementData !== undefined;
 
@@ -393,7 +383,6 @@ const SuppliersOrdersPage = () => {
         order={editingOrder}
         suppliers={suppliers}
         inventoryItems={inventoryItems}
-        categories={inventoryCategories}
       />
 
       <ReceiveItemsDialog

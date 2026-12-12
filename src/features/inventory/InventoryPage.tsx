@@ -8,7 +8,7 @@ import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
-import type { InventoryItem, InventoryCategory } from "./inventory-storage";
+import type { InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import InventoryItemsTable from "./InventoryItemsTable";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
@@ -22,7 +22,7 @@ import StockCountDialog from "./StockCountDialog";
 import { CountDueTable } from "./CountDueTable";
 import StockTransferDialog from "./StockTransferDialog";
 import { TrackingDialog } from "./TrackingDialog";
-import { stockLevel } from "./inventory-ui";
+import { compareCategories, stockLevel } from "./inventory-ui";
 import { createReplenishmentDraft } from "@/features/suppliers-orders/purchase-orders-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -77,13 +77,6 @@ const InventoryPage = () => {
       left.name.localeCompare(right.name),
     [],
   );
-  const inventoryCategorySort = useMemo(
-    () => (left: InventoryCategory, right: InventoryCategory) => {
-      const sortDelta = Number(left.sortOrder ?? 0) - Number(right.sortOrder ?? 0);
-      return sortDelta !== 0 ? sortDelta : left.name.localeCompare(right.name);
-    },
-    [],
-  );
   const inventoryItemSort = useMemo(
     () => (left: InventoryItem, right: InventoryItem) =>
       left.name.localeCompare(right.name),
@@ -122,8 +115,8 @@ const InventoryPage = () => {
     [suppliersData, inventorySupplierSort],
   );
   const categories = useMemo(
-    () => [...(categoriesData ?? [])].sort(inventoryCategorySort),
-    [categoriesData, inventoryCategorySort],
+    () => [...(categoriesData ?? [])].sort(compareCategories),
+    [categoriesData],
   );
   const items = useMemo(
     () => [...(itemsData ?? [])].sort(inventoryItemSort),
@@ -413,7 +406,6 @@ const InventoryPage = () => {
         open={itemDialogOpen}
         onClose={handleCloseItemDialog}
         item={editingItem}
-        categories={categories}
         availableSuppliers={suppliers}
       />
 

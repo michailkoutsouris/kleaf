@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { INVENTORY_ITEM_STATUS, TRACKING_MODE } from "./inventory-ui";
+import { INVENTORY_ITEM_STATUS, TRACKING_MODE, compareCategories } from "./inventory-ui";
 import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
@@ -65,7 +65,6 @@ interface InventoryItemDialogProps {
   open: boolean;
   onClose: () => void;
   item?: InventoryItem;
-  categories: InventoryCategory[];
   availableSuppliers?: InventorySupplier[];
   /** Receives the created/updated item so callers (sidecar quick-add) can flow
    *  it back into a host form. */
@@ -76,7 +75,6 @@ const InventoryItemDialog = ({
   open,
   onClose,
   item,
-  categories,
   availableSuppliers: providedSuppliers,
   onSaved,
 }: InventoryItemDialogProps) => {
@@ -112,6 +110,8 @@ const InventoryItemDialog = ({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
+  const { data: listedCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, { enabled: open });
+  const categories = useMemo(() => [...(listedCategories ?? [])].sort(compareCategories), [listedCategories]);
   // Categories created via the sidecar quick-add, merged into the dropdown.
   const [extraCategories, setExtraCategories] = useState<InventoryCategory[]>(
     [],

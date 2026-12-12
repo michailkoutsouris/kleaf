@@ -38,8 +38,6 @@ import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import InventoryItemDialog from "@/features/inventory/InventoryItemDialog";
 import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { api } from "@/lib/rpc-api";
 import { MODULES } from "@/lib/modules";
 import {
   catalogItemSchema,
@@ -279,9 +277,6 @@ const CatalogItemDialog = ({
   const isManualCreate = manualMode && mode === "create";
 
   const showComponents = Boolean(showProduction && isMadeInHouse && mode !== "create" && item);
-  const { data: inventoryCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, {
-    enabled: open && showComponents,
-  });
 
   const sidecarActions: SidecarAction[] = [
     ...(showComponents
@@ -290,7 +285,7 @@ const CatalogItemDialog = ({
           label: t("New inventory item"),
           icon: MODULES.inventory.icon,
           render: ({ close }) => (
-            <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} />
+            <InventoryItemDialog open onClose={close} />
           ),
         } satisfies SidecarAction]
       : []),

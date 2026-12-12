@@ -35,8 +35,6 @@ import { labelValue, t } from "@/lib/i18n";
 import { MODULES } from "@/lib/modules";
 import type { Customer } from "@/features/customers/customers-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
-import { useRpcQuery } from "@/lib/rpc-hooks";
-import { api } from "@/lib/rpc-api";
 import { maxLengths, repairOrderSchema } from "@/lib/validation";
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { REPAIR_ORDER_MACHINE, REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
@@ -174,8 +172,6 @@ const RepairOrderDialog = ({
     () => [...inventoryItems, ...extraInventory.filter((extra) => !inventoryItems.some((item) => item.id === extra.id))],
     [inventoryItems, extraInventory],
   );
-  // Categories for the "New inventory item" quick-add.
-  const { data: inventoryCategories } = useRpcQuery(api.inventory.listInventoryCategories, {}, { enabled: open });
 
   // Serial-register warranty check: prefills the warranty flag when the unit
   // is known and its warranty is still active.
@@ -503,7 +499,7 @@ const RepairOrderDialog = ({
       label: t("New inventory item"),
       icon: MODULES.inventory.icon,
       render: ({ close }) => (
-        <InventoryItemDialog open onClose={close} categories={inventoryCategories ?? []} onSaved={handlePartCreated} />
+        <InventoryItemDialog open onClose={close} onSaved={handlePartCreated} />
       ),
     },
     technician.quickAdd,

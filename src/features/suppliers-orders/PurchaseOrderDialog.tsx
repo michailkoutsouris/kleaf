@@ -39,7 +39,7 @@ import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { savePurchaseOrder, type PurchaseOrder, type PurchaseOrderItem, type PurchaseOrderLineDraft, type PurchaseOrderPaymentStatus, type PurchaseOrderStatus } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
-import type { InventoryItem, InventoryCategory } from "@/features/inventory/inventory-storage";
+import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { TaxGroupSelect } from "@/features/settings/TaxGroupSelect";
@@ -62,7 +62,6 @@ interface PurchaseOrderDialogProps {
   order?: PurchaseOrder;
   suppliers: InventorySupplier[];
   inventoryItems: InventoryItem[];
-  categories?: InventoryCategory[];
   onSaved?: () => void;
 }
 
@@ -77,7 +76,6 @@ const PurchaseOrderDialog = ({
   order,
   suppliers,
   inventoryItems,
-  categories = [],
   onSaved,
 }: PurchaseOrderDialogProps) => {
   const { timeZone } = useBusiness();
@@ -373,7 +371,6 @@ const PurchaseOrderDialog = ({
         <InventoryItemDialog
           open
           onClose={close}
-          categories={categories}
           onSaved={handleInventoryItemCreated}
         />
       ),

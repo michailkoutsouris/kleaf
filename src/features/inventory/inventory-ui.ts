@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/phosphor-icons";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, TRACKING_MODES } from "@/shared/vocabularies";
+import type { InventoryCategory } from "./inventory-storage";
 
 // The common status is neutral: the accent is not spent on every row.
 export const INVENTORY_ITEM_STATUS = defineVocabulary(INVENTORY_ITEM_STATUSES.entries);
@@ -38,3 +39,7 @@ export const stockLevel = (item: { currentStock: number; lowStock?: boolean | nu
 
 /** How a dialog names the item it acts on: "Brake pads (BP-1)". */
 export const itemTitle = (item: { name: string; sku: string }) => `${item.name} (${item.sku})`;
+
+/** The order categories list in, on the page and in every picker: their sort order, then by name. */
+export const compareCategories = (left: InventoryCategory, right: InventoryCategory): number =>
+  Number(left.sortOrder ?? 0) - Number(right.sortOrder ?? 0) || left.name.localeCompare(right.name);

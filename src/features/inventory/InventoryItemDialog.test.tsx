@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { queryClient } from "@/lib/query-client";
 import InventoryItemDialog from "./InventoryItemDialog";
-import type { InventoryCategory, InventoryItemDetail } from "./inventory-storage";
+import type { InventoryItemDetail } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 
 const toast = vi.hoisted(() => vi.fn());
@@ -68,6 +68,7 @@ function serve(item: InventoryItemDetail | null, suppliers: InventorySupplier[] 
       });
     }
     if (name === "suppliers.listSuppliers") return Response.json(suppliers);
+    if (name === "inventory.listInventoryCategories") return Response.json([{ id: "CTG-AAAA1111", name: "Pantry", sortOrder: 0 }]);
     if (name === "inventory.getInventoryItem") return Response.json(item);
     if (name === "inventory.upsertInventoryItem") return Response.json({ ...item, ...args });
     return Response.json([]);
@@ -89,13 +90,6 @@ describe("InventoryItemDialog", () => {
         open
         onClose={vi.fn()}
         item={itemFixture}
-        categories={[
-          {
-            id: "CTG-AAAA1111",
-            name: "Pantry",
-            sortOrder: 0,
-          } as InventoryCategory,
-        ]}
         onSaved={vi.fn()}
       />,
       { wrapper },
@@ -124,7 +118,7 @@ describe("InventoryItemDialog", () => {
     const tracked: InventoryItemDetail = { ...itemFixture, trackingMode: "serial", warrantyMonths: 24, taxGroupId: "vat-13" };
     const saved = serve(tracked);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} categories={[]} onSaved={vi.fn()} />, { wrapper });
+    render(<InventoryItemDialog open onClose={vi.fn()} item={tracked} onSaved={vi.fn()} />, { wrapper });
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Supplier" })).toHaveTextContent("Acme Supplies"));
     fireEvent.click(screen.getByRole("button", { name: /update item/i }));
 
@@ -134,7 +128,7 @@ describe("InventoryItemDialog", () => {
   it("opens an item with the saved values of every section on one page", async () => {
     serve(itemFixture);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} categories={[]} onSaved={vi.fn()} />, { wrapper });
+    render(<InventoryItemDialog open onClose={vi.fn()} item={itemFixture} onSaved={vi.fn()} />, { wrapper });
 
     // No tabs: pricing, stock and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
@@ -150,7 +144,7 @@ describe("InventoryItemDialog", () => {
   it("says under each field what a new item still needs, and saves nothing", async () => {
     const saved = serve(null, []);
 
-    render(<InventoryItemDialog open onClose={vi.fn()} categories={[]} onSaved={vi.fn()} />, { wrapper });
+    render(<InventoryItemDialog open onClose={vi.fn()} onSaved={vi.fn()} />, { wrapper });
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
 
     expect(await screen.findByText("SKU is required")).toBeInTheDocument();
