@@ -6,8 +6,8 @@ import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { DataTableToolbar } from "@/components/ui/data-table/data-table-toolbar";
 import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Badge } from "@/components/ui/badge";
-import { INVENTORY_ITEM_STATUS } from "./inventory-ui";
-import { PencilIcon, WarningIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
+import { INVENTORY_ITEM_STATUS, STOCK_LEVEL, stockLevel, type StockLevel } from "./inventory-ui";
+import { PencilIcon, ArrowsDownUpIcon } from "@/components/ui/phosphor-icons";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { deleteInventoryItem, type InventoryItem, type InventoryCategory } from "./inventory-storage";
 import { useRowDelete } from "@/hooks/use-row-delete";
@@ -39,21 +39,6 @@ interface InventoryItemsTableProps {
   /** The table, for the page's CSV export (DataTable `instanceRef`). */
   instanceRef?: Ref<Table<InventoryItem>>;
 }
-
-// Colour is the stock's status: red when there is none, amber when it is low.
-const getStockBadge = (item: InventoryItem) => {
-  if (item.currentStock <= 0) {
-    return (
-      <Badge tone="danger" icon={WarningIcon}>
-        {t("Out of stock")}
-      </Badge>
-    );
-  }
-  if (item.lowStock) {
-    return <Badge tone="warning">{t("Low stock")}</Badge>;
-  }
-  return <Badge tone="neutral">{t("In stock")}</Badge>;
-};
 
 const InventoryItemsTable = ({
   items,
@@ -159,26 +144,13 @@ const InventoryItemsTable = ({
             </div>
           );
         },
-        // Low is the server's rule (its lowStock flag); in and out read the stock level.
-        filterFn: (row, _columnId, value) => {
-          const selected = Array.isArray(value) ? (value as string[]) : [];
-          if (selected.length === 0) return true;
-          const item = row.original;
-          return selected.some((s) => {
-            if (s === "low") return !!item.lowStock;
-            if (s === "out") return item.currentStock <= 0;
-            if (s === "in") return item.currentStock > 0;
-            return false;
-          });
-        },
+        // The filter is on the stock level, the number column's natural grouping.
+        filterFn: (row, _columnId, value) =>
+          !Array.isArray(value) || value.length === 0 || value.includes(stockLevel(row.original)),
         meta: {
           label: t("Stock"), align: "right",
           variant: "multiSelect",
-          options: [
-            { value: "in", label: t("In stock") },
-            { value: "low", label: t("Low stock") },
-            { value: "out", label: t("Out of stock") },
-          ],
+          options: STOCK_LEVEL.options(),
         },
       },
       {
@@ -191,14 +163,15 @@ const InventoryItemsTable = ({
       },
       {
         id: "stockStatus",
-        accessorFn: (item) =>
-          item.currentStock <= 0 ? "out" : item.lowStock ? "low" : "in",
-        cell: ({ row }) => getStockBadge(row.original),
+        accessorFn: stockLevel,
+        cell: ({ getValue }) => {
+          const level = getValue<StockLevel>();
+          return <Badge tone={STOCK_LEVEL.tone(level)} icon={STOCK_LEVEL.icon(level)}>{STOCK_LEVEL.label(level)}</Badge>;
+        },
         enableSorting: false,
         meta: {
           label: t("Stock Status"),
-          exportValue: (item) =>
-            item.currentStock <= 0 ? t("Out of stock") : item.lowStock ? t("Low stock") : t("In stock"),
+          exportValue: (item) => STOCK_LEVEL.label(stockLevel(item)),
         },
       },
       {

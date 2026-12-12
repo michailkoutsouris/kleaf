@@ -22,6 +22,7 @@ import StockCountDialog from "./StockCountDialog";
 import { CountDueTable } from "./CountDueTable";
 import StockTransferDialog from "./StockTransferDialog";
 import { TrackingDialog } from "./TrackingDialog";
+import { stockLevel } from "./inventory-ui";
 import { createReplenishmentDraft } from "@/features/suppliers-orders/purchase-orders-storage";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -268,10 +269,10 @@ const InventoryPage = () => {
     return {
       totalItems: items.length,
       activeItems: items.filter((item) => item.status === "active").length,
-      // The items to reorder, the emptiest first.
+      // The items running low, the emptiest first (empty ones are the next tile).
       lowStockItems: items
         .flatMap((item) =>
-          item.lowStock
+          stockLevel(item) === "low"
             ? [{ item, stock: Number(item.currentStock ?? 0), minimum: Number(item.minimumStock ?? 0) }]
             : [],
         )
@@ -281,7 +282,7 @@ const InventoryPage = () => {
           label: item.name,
           detail: t("{{stock}} (min {{min}})", { stock: formatNumber(stock), min: formatNumber(minimum) }),
         })),
-      outOfStockItems: items.filter((item) => item.currentStock <= 0).length,
+      outOfStockItems: items.filter((item) => stockLevel(item) === "out").length,
       inventoryValue: items.reduce((sum, item) => {
         return sum + item.currentStock * item.costPrice;
       }, 0),
