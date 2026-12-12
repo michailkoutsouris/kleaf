@@ -1,6 +1,5 @@
 // The tax engine: one module that the local service and the window both use,
-// so a line's taxes come out the same on screen and in the business file. It
-// imports nothing, so the worker can import it too.
+// so a line's taxes come out the same on screen and in the business file.
 //
 // Tax codes and groups are business-file settings (seeded from the country
 // preset). A line's group is the first of: the line's own, the customer's, the

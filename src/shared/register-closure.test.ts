@@ -50,7 +50,7 @@ describe("computeClosureWarnings — single closure on the date", () => {
 
   it("checks the drawer against opening + EXPECTED cash sales", () => {
     // Declared cash matches the drawer, but the day's recorded cash differs:
-    // the server compares closing vs opening + expectedCashSales in single
+    // the service compares closing vs opening + expectedCashSales in single
     // mode, so the drawer flags even though opening + declared cash matches.
     const warnings = computeClosureWarnings(
       { ...balanced, cashSales: 70, totalSales: 110, closingCash: 120 },
@@ -120,7 +120,7 @@ describe("computeClosureWarnings — multiple closures on the date", () => {
   });
 
   it("checks each drawer against its OWN declared cash, not org-wide", () => {
-    // Mirrors the worker test: register B declares 50 expected drawer math
+    // As in the service's test: register B declares 50 expected drawer math
     // but counted 60 — flagged with expected 50, declared 60.
     const warnings = computeClosureWarnings(
       {

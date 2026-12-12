@@ -475,7 +475,6 @@ export const isWriteRpc = (name: string): boolean => rpcEntry(name)?.entry.kind 
 /** What a committed write of `name` changed. */
 export const changeKindOf = (name: string): ChangeKind => rpcEntry(name)?.module.change ?? "records";
 
-/** Every RPC name. */
 export const RPC_NAMES = Object.entries(MODULES).flatMap(([module, { rpcs }]) =>
   Object.keys(rpcs).map((fn) => `${module}.${fn}` as RpcName),
 );

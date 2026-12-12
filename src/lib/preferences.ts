@@ -2,8 +2,7 @@
 // holds the keys and their parsing). Synchronous: a write is in localStorage
 // and on screen when the call returns. It is also the one writer of the
 // preference marks on <html> (the theme, the corners, the language, discreet
-// mode), following
-// the computer's dark mode while the theme is "system".
+// mode), following the computer's dark mode while the theme is "system".
 import { useSyncExternalStore } from "react";
 
 import {
@@ -62,8 +61,6 @@ export const usePreference = <Name extends PreferenceName>(name: Name): Preferen
     () => getPreference(name),
   );
 
-// ── The language ───────────────────────────────────────────────────────────
-
 const NO_LANGUAGES: readonly string[] = [];
 let language: { chosen: Language | null; computer: readonly string[]; value: Language } | undefined;
 
@@ -78,8 +75,6 @@ export function currentLanguage(): Language {
   }
   return language.value;
 }
-
-// ── The theme ──────────────────────────────────────────────────────────────
 
 const darkScheme = typeof window === "undefined" || !window.matchMedia ? undefined : window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -103,8 +98,6 @@ export function setTheme(theme: ThemePreference, origin?: { x: number; y: number
     setPreference("theme", theme);
   }
 }
-
-// ── <html> ─────────────────────────────────────────────────────────────────
 
 const applyDocument = () => {
   if (typeof document === "undefined") return;

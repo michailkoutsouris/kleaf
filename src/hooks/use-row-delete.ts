@@ -10,7 +10,7 @@ interface RowDeleteOptions<T> {
   rowId?: (row: T) => string;
   /** What the dialog and the toast call the row. */
   name?: (row: T) => string;
-  /** A guarded entity: the dialog asks the server what depends on the row first. */
+  /** A guarded entity: the dialog asks the service what depends on the row first. */
   entityType?: string;
 }
 
@@ -20,7 +20,7 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
  * A list row's delete, as the list recipe wants it: ask, then on confirm the
  * row steps back at once (`pendingRowIds`) and leaves when the list is read
  * again (`rows`, the list the table shows); a refusal brings it back and
- * says the server's reason. Spread `dialogProps` into DeleteConfirmDialog
+ * says the service's reason. Spread `dialogProps` into DeleteConfirmDialog
  * beside its title.
  */
 export function useRowDelete<T>(

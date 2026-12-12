@@ -1,7 +1,4 @@
-// Client data layer for the notification center (service/src/routes/notifications.ts).
-// Reads go through useRpcQuery in the window: `useRpcQuery(api.notifications.list, {})`
-// and `useRpcQuery(api.notifications.unreadCount, {})`. Writes are
-// the awaited RPC mutations below, with a fresh clientMutationId per call. The
+// The notification center's writes (service/src/routes/notifications.ts). The
 // history lives only in the encrypted business file.
 import { rpcMutation } from "@/lib/rpc-client";
 import { api, type RpcResult } from "@/lib/rpc-api";

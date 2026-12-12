@@ -6,7 +6,7 @@
 // - a date with MULTIPLE closures reconciles the DAY (aggregate declared
 //   totals vs the day's expected sales) while each drawer is checked against
 //   its OWN arithmetic (closing vs opening + its DECLARED cash), as sales
-//   carry no location and org-wide expected cash would flag every register.
+//   carry no location and the whole business's expected cash would flag every register.
 import { roundMoney as r2 } from "./tax-engine";
 
 export const RECONCILIATION_EPSILON = 0.01;
@@ -26,7 +26,7 @@ export interface ClosureWarning {
   variance: number;
 }
 
-/** The day's org-wide recorded sales (what the server calls expected). */
+/** The day's recorded sales for the whole business (what the service calls expected). */
 export interface ExpectedDaySales {
   totalSales: number;
   cashSales: number;

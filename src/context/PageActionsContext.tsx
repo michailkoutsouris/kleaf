@@ -55,7 +55,6 @@ const noValue = () => null;
 /** Register page-level actions to display in the page head. Actions are cleared when the page unmounts. */
 export const useSetPageActions = (actions: ReactNode) => usePublish(useContext(PageSlots)?.actions, actions);
 
-/** Read current page actions (used by Layout). */
 export const usePageActions = (): ReactNode => useSlot(useContext(PageSlots)?.actions);
 
 /**
@@ -70,5 +69,4 @@ export const useSetPageHeading = (title: ReactNode, breadcrumbs?: ReactNode): bo
   return slots !== null;
 };
 
-/** Read the current page heading (used by Layout). */
 export const usePageHeading = (): PageHeading | null => useSlot(useContext(PageSlots)?.heading);

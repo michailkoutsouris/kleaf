@@ -97,7 +97,6 @@ export function writePreference<Name extends PreferenceName>(storage: Storage, n
   else storage.setItem(preferenceKey(name), JSON.stringify(value));
 }
 
-// ── Versions ───────────────────────────────────────────────────────────────
 // Version 1 put every key under one scheme. A window from before it kept them
 // under four naming styles, each with its own encoding; they move over once.
 
@@ -151,8 +150,6 @@ export function migratePreferences(storage: Storage) {
   }
   storage.setItem(VERSION_KEY, String(PREFERENCES_VERSION));
 }
-
-// ── The document ───────────────────────────────────────────────────────────
 
 /** The theme as the window paints it: "system" follows the computer. */
 export const isDarkTheme = (theme: ThemePreference, computerIsDark: boolean) =>
