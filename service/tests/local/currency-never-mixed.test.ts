@@ -268,4 +268,21 @@ describe("a record of a sale, repair, rental or register closure", () => {
     const invoice = await mutate(service, "invoices.createCustomerSaleInvoice", { id: pounds, draft: true });
     expect(invoice.currency).toBe("GBP");
   });
+
+  it("invoices a sold listing in its sale's currency, even after the business currency changed", async () => {
+    const { service } = await freshBusinessFile({}, { country: "GB" });
+    await mutate(service, "locations.upsertLocation", { name: "HQ", type: "store" });
+    const customer = await mutate(service, "customers.upsertCustomer", { customerType: "individual", fullName: "Jane", country: "GBR" });
+    const car = await mutate(service, "vehicles.upsertVehicle", { ownership: "dealer_stock", make: "VW", model: "Golf" });
+    const listing = await mutate(service, "vehicleSalesListings.upsertVehicleSalesListing", { vehicleId: car.id, listingStatus: "available" });
+    const draft = await mutate(service, "invoices.createVehicleSaleInvoice", {
+      id: listing.id, soldToCustomerId: customer.publicId, soldPrice: 9000, soldAt: "2026-06-10", draft: true,
+    });
+    expect(draft.currency).toBe("GBP");
+    await mutate(service, "invoices.deleteInvoice", { id: draft.id });
+    await changeSettings(service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
+
+    const again = await mutate(service, "invoices.createVehicleSaleInvoice", { id: listing.id, draft: true, expectedVersion: (await call(service, "vehicleSalesListings.getVehicleSalesListing", { id: listing.id })).version });
+    expect(again.currency).toBe("GBP");
+  });
 });

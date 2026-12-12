@@ -200,7 +200,7 @@ async function loadSale(db: Db, salePublicId: string, expectedVersion: number | 
 async function recordedSaleLine(db: Db, salePublicId: string | null, language: Language) {
   const { sale, items } = await loadSale(db, String(salePublicId), undefined);
   const [line] = saleDocumentLines(items, language);
-  return { line, amount: Number(sale.amount ?? line.grossAmount) };
+  return { line, amount: Number(sale.amount ?? line.grossAmount), currency: sale.currency };
 }
 
 interface BuildArgs {
@@ -514,10 +514,11 @@ const createVehicleSaleInvoice = defineHandler("invoices.createVehicleSaleInvoic
       });
     }
     const customer = listing.soldToCustomerId ? await findLive(tx, customers, listing.soldToCustomerId) : null;
-    const currency = await loadCurrency(tx);
     const soldPrice = Number(listing.soldPrice ?? 0);
     const language = await documentLanguage(tx, args.language);
     const sold = await recordedSaleLine(tx, listing.customerSaleId, language);
+    // The listing keeps no currency: its sale recorded the one it was sold in.
+    const currency = await loadCurrency(tx, sold.currency);
     const w = documentWording(language).source;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
