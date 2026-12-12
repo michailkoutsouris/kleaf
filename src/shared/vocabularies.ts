@@ -45,10 +45,11 @@ export const REPAIR_ORDER_MACHINE: StatusMachine<RepairOrderStatus> = {
     invoiced: [],
   },
   actions: { completed: "complete", invoiced: "invoice" },
+  closed: ["invoiced", "cancelled"],
 };
-/** A repair order the tables no longer edit or delete: invoiced (final) or cancelled. */
-export const CLOSED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["invoiced", "cancelled"];
-/** A repair order the service refuses to edit or delete: invoiced. Cancelled ones can be reopened. */
+/** A repair order no longer edited or deleted: invoiced (final) or cancelled (reopened by a status change). */
+export const CLOSED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = REPAIR_ORDER_MACHINE.closed!;
+/** A repair order the service refuses to delete: invoiced. */
 export const LOCKED_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["invoiced"];
 /** A repair order still being worked on. */
 export const OPEN_REPAIR_ORDER_STATUSES: readonly RepairOrderStatus[] = ["draft", "estimate", "approved", "in_progress", "awaiting_parts"];
@@ -112,9 +113,10 @@ export const LISTING_MACHINE: StatusMachine<ListingStatus> = {
   starts: LISTING_PLAIN,
   moves: { draft: LISTING_PLAIN, available: LISTING_PLAIN, reserved: LISTING_PLAIN, withdrawn: LISTING_PLAIN, sold: [] },
   actions: { sold: "sell" },
+  closed: ["sold", "withdrawn"],
 };
-/** A listing the tables no longer edit or delete: sold (final) or withdrawn. */
-export const CLOSED_LISTING_STATUSES: readonly ListingStatus[] = ["sold", "withdrawn"];
+/** A listing no longer edited or deleted: sold (final) or withdrawn (reopened by a status change). */
+export const CLOSED_LISTING_STATUSES: readonly ListingStatus[] = LISTING_MACHINE.closed!;
 /** A listing the service refuses to delete: sold. */
 export const LOCKED_LISTING_STATUSES: readonly ListingStatus[] = ["sold"];
 
@@ -135,10 +137,11 @@ export const RENTAL_MACHINE: StatusMachine<RentalStatus> = {
   starts: RENTAL_PLAIN,
   moves: { reserved: RENTAL_PLAIN, active: RENTAL_PLAIN, cancelled: RENTAL_PLAIN, overdue: RENTAL_PLAIN, completed: [] },
   actions: { completed: "return" },
+  closed: ["completed", "cancelled"],
 };
-/** A rental the tables no longer edit or delete: completed (final) or cancelled. */
-export const CLOSED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed", "cancelled"];
-/** A rental the service refuses to edit or delete: completed. */
+/** A rental no longer edited or deleted: completed (final) or cancelled (reopened by a status change). */
+export const CLOSED_RENTAL_STATUSES: readonly RentalStatus[] = RENTAL_MACHINE.closed!;
+/** A rental the service refuses to delete: completed. */
 export const LOCKED_RENTAL_STATUSES: readonly RentalStatus[] = ["completed"];
 /** A rental that holds its vehicle: it blocks deleting the vehicle or the customer. */
 export const OPEN_RENTAL_STATUSES: readonly RentalStatus[] = ["reserved", "active", "overdue"];
@@ -345,10 +348,11 @@ export const QUOTE_MACHINE: StatusMachine<QuoteStatus> = {
   starts: ["draft", "sent"],
   moves: { draft: QUOTE_PLAIN, sent: QUOTE_PLAIN, declined: QUOTE_PLAIN, accepted: [] },
   actions: { accepted: "accept" },
+  closed: ["accepted", "declined"],
 };
 /** A quote that can still be edited and sent. */
 export const EDITABLE_QUOTE_STATUSES: readonly QuoteStatus[] = ["draft", "sent"];
-/** A quote the service refuses to edit or delete: accepted (its sale exists). */
+/** A quote the service refuses to delete: accepted (its sale exists). */
 export const LOCKED_QUOTE_STATUSES: readonly QuoteStatus[] = ["accepted"];
 
 export const DELIVERY_PURPOSES = defineEnum({

@@ -52,6 +52,8 @@ export interface StatusMachine<S extends string> {
   moves: Readonly<Record<S, readonly S[]>>;
   /** Statuses only a dedicated action reaches, by that action's name. */
   actions: Readonly<Partial<Record<S, string>>>;
+  /** Statuses whose record is no longer edited, by the window or the service; a plain status change may still reopen it. */
+  closed?: readonly S[];
 }
 
 /** The statuses only a dedicated action reaches: the ones that did more than set the status (stock taken, a sale made). */

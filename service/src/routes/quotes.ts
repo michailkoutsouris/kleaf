@@ -19,7 +19,7 @@ import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { customers, productsServices, quoteItems, quotes, type Customer, type Quote, type QuoteItem, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { assertStatusChange } from "../lib/status-change";
+import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { hasStatus } from "../../../src/shared/vocabulary";
 import { QUOTE_MACHINE, LOCKED_QUOTE_STATUSES } from "../../../src/shared/vocabularies";
 import { createSale } from "./customerSales";
@@ -208,7 +208,7 @@ const upsertQuote = defineHandler("quotes.upsertQuote", async ({ pool, session, 
       }
       const customerId = customer?.publicId ?? null;
       const existing = requestedId ? await findForUpsert(tx, quotes, requestedId, expectedVersion) : null;
-      if (hasStatus(LOCKED_QUOTE_STATUSES, existing?.status)) throw new HttpError(409, "Accepted quotes cannot be edited");
+      assertEditable(QUOTE_MACHINE, existing?.status);
       const now = Date.now();
       const publicId = existing?.publicId ?? requestedId ?? allocatePublicId(tx, "quotes");
       const header = {

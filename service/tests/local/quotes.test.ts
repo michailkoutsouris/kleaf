@@ -90,7 +90,7 @@ describe("a quote from draft to sale", () => {
     // An accepted quote is locked.
     await expect(
       mutate(service, "quotes.upsertQuote", { id: quote.id, expectedVersion: await versionOf(service, "quotes.getQuote", quote.id), customerId: customer.publicId, items: [{ catalogItemId: consulting.id, quantity: 1, unitPrice: 1 }] }),
-    ).rejects.toMatchObject({ status: 409, message: "Accepted quotes cannot be edited" });
+    ).rejects.toMatchObject({ status: 409, message: "This record is closed and cannot be edited" });
     await expect(mutate(service, "quotes.deleteQuote", { id: quote.id })).rejects.toMatchObject({
       status: 409,
       message: "Accepted quotes cannot be deleted",

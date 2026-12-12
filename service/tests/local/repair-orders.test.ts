@@ -123,6 +123,18 @@ describe("repair orders on the business file", () => {
     expect((await refused(mutate(service, "repairOrders.deleteRepairOrder", { id: order.id }))).message).toMatch(/cannot be deleted/);
   });
 
+  it("refuses an edit of a cancelled order until a status change reopens it", async () => {
+    const { service, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "draft", items: lines(laborId, partId) });
+    const version = () => versionOf(service, "repairOrders.getRepairOrder", order.id);
+    await mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(), status: "cancelled" });
+
+    const edit = async () => mutate(service, "repairOrders.upsertRepairOrder", { id: order.id, expectedVersion: await version(), vehicleId, customerId, items: lines(laborId, partId) });
+    expect((await refused(edit())).message).toBe("This record is closed and cannot be edited");
+    await mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, expectedVersion: await version(), status: "draft" });
+    await edit();
+  });
+
   // Regression: a plain status change once completed or invoiced an order without taking its parts or making its sale.
   it("completes and invoices only through their own actions, never a plain status change", async () => {
     const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();

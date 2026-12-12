@@ -25,3 +25,8 @@ export function assertStatusChange<S extends string>(
     { record, to, from: from ?? "", action: (move === "action" && machine.actions[to as S]) || "" },
   );
 }
+
+/** Refuses an edit of a record its machine counts as closed (an invoiced or cancelled repair order, say). */
+export function assertEditable<S extends string>(machine: StatusMachine<S>, status: string | null | undefined): void {
+  if (status != null && machine.closed?.includes(status as S)) throw new HttpError(409, "This record is closed and cannot be edited");
+}

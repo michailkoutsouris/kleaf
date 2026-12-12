@@ -150,7 +150,7 @@ describe("rental agreements on the business file", () => {
     expect(
       (await refused(mutate(service, "rentalAgreements.upsertRentalAgreement", { ...rentalArgs, id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), paymentStatus: "paid", agreementStatus: "active" })))
         .message,
-    ).toMatch(/Completed rentals cannot be edited/);
+    ).toMatch(/This record is closed and cannot be edited/);
     expect((await refused(mutate(service, "rentalAgreements.deleteRentalAgreement", { id: rental.id }))).message).toMatch(
       /Completed rentals cannot be deleted/,
     );

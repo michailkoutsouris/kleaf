@@ -5,7 +5,7 @@
 // listing alone: never a repair order, appointment or stock movement.
 
 import { toOptionalString } from "../lib/normalize";
-import { assertStatusChange } from "../lib/status-change";
+import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { hasStatus } from "../../../src/shared/vocabulary";
 import { DEFAULT_LISTING_STATUS, LISTING_MACHINE, type PaymentMethod, LOCKED_LISTING_STATUSES } from "../../../src/shared/vocabularies";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
@@ -79,6 +79,7 @@ const upsertVehicleSalesListing = defineHandler("vehicleSalesListings.upsertVehi
 
     const now = Date.now();
     const existing = requestedPublicId ? await findForUpsert(tx, vehicleSalesListings, requestedPublicId, expectedVersion) : null;
+    assertEditable(LISTING_MACHINE, existing?.listingStatus);
     // Selling is its own action: an edit only makes a plain status change.
     if (args.listingStatus != null) assertStatusChange(LISTING_MACHINE, existing?.listingStatus ?? null, String(args.listingStatus), "listing");
     const listingStatus = args.listingStatus ?? existing?.listingStatus ?? DEFAULT_LISTING_STATUS;

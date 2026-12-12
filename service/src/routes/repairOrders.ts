@@ -12,7 +12,7 @@ import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 
 import { hasStatus } from "../../../src/shared/vocabulary";
 import { DEFAULT_REPAIR_ORDER_STATUS, OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus, LOCKED_REPAIR_ORDER_STATUSES } from "../../../src/shared/vocabularies";
-import { assertStatusChange } from "../lib/status-change";
+import { assertEditable, assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { NEXT_VERSION, runMutation } from "../local/mutations";
@@ -300,7 +300,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
     customer ??= customerId ? await findLive(tx, customers, customerId) : null;
 
     const existing = requestedPublicId ? await findForUpsert(tx, repairOrders, requestedPublicId, expectedVersion) : null;
-    if (hasStatus(LOCKED_REPAIR_ORDER_STATUSES, existing?.status)) throw new HttpError(409, "Invoiced repair orders cannot be edited");
+    assertEditable(REPAIR_ORDER_MACHINE, existing?.status);
     // Completing and invoicing are their own actions: an edit only makes a plain status change.
     if (args.status != null) assertStatusChange(REPAIR_ORDER_MACHINE, existing?.status ?? null, String(args.status), "repair order");
     const now = Date.now();
