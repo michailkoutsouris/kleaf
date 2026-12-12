@@ -574,18 +574,18 @@ export const DEFAULT_BOOKING_PLATFORM: BookingPlatform = "direct";
 /**
  * How long an open sale has been due, by days since its sale date: each bucket
  * holds the ages from its `from` up to the next bucket's. The last one is
- * everything over 90 days.
+ * everything over 90 days. Every bucket past the first is overdue: the
+ * Receivables page highlights them and Needs attention counts them.
  */
 export const AGING_BUCKETS = [
-  { id: "current", from: 0, label: "Current" },
-  { id: "d30", from: 31, label: "31–60 days" },
-  { id: "d60", from: 61, label: "61–90 days" },
-  // highlight: the bucket the Receivables page calls out in red (open question: every bucket from 31 days?).
-  { id: "d90", from: 91, label: "90+ days", highlight: true },
+  { id: "current", from: 0, label: "Current", overdue: false },
+  { id: "d30", from: 31, label: "31–60 days", overdue: true },
+  { id: "d60", from: 61, label: "61–90 days", overdue: true },
+  { id: "d90", from: 91, label: "90+ days", overdue: true },
 ] as const;
 export type AgingBucket = (typeof AGING_BUCKETS)[number]["id"];
-/** The age bucket the Receivables page highlights as overdue. */
-export const OVERDUE_AGING_BUCKET = AGING_BUCKETS.find((bucket) => "highlight" in bucket)!;
+/** The overdue buckets: 31 days and more. */
+export const OVERDUE_AGING_BUCKETS: readonly AgingBucket[] = AGING_BUCKETS.filter((bucket) => bucket.overdue).map((bucket) => bucket.id);
 
 /** The bucket a sale `days` past its date falls in. */
 export const agingBucketOf = (days: number): AgingBucket =>

@@ -19,7 +19,7 @@ import { t } from "@/lib/i18n";
 import { formatMoney, useDisplayMemo } from "@/lib/formats";
 import { ZeroState } from "@/components/ui/state";
 import { Figure } from "@/components/ui/figure";
-import { AGING_BUCKETS, OVERDUE_AGING_BUCKET } from "@/shared/vocabularies";
+import { AGING_BUCKETS, OVERDUE_AGING_BUCKETS } from "@/shared/vocabularies";
 import type { RpcResult } from "@/lib/rpc-api";
 
 /** receivables.getAging's answer: open sales bucketed by age, per customer. */
@@ -59,7 +59,10 @@ export function ReceivablesSection({
     [aging],
   );
   const totals = aging?.totals ?? [];
-  const overdue = totals.filter((total) => total[OVERDUE_AGING_BUCKET.id] > 0);
+  // What is owed past the current bucket, per currency.
+  const overdue = totals
+    .map((total) => ({ currency: total.currency, amount: OVERDUE_AGING_BUCKETS.reduce((sum, id) => sum + total[id], 0) }))
+    .filter((total) => total.amount > 0);
 
   /** An age bucket: its amount, or a dash when nothing is owed in it. */
   const bucket = (id: string, label: string, amount: (row: AgingRow) => number, overdue = false): ColumnDef<AgingRow> => ({
@@ -104,7 +107,7 @@ export function ReceivablesSection({
       enableSorting: false,
       meta: { label: t("Oldest (days)"), align: "right" },
     },
-    ...AGING_BUCKETS.map(({ id, label }) => bucket(id, t(label), (row) => row[id], id === OVERDUE_AGING_BUCKET.id)),
+    ...AGING_BUCKETS.map(({ id, label, overdue: late }) => bucket(id, t(label), (row) => row[id], late)),
     {
       id: "outstanding",
       accessorKey: "outstanding",
@@ -161,8 +164,8 @@ export function ReceivablesSection({
                 <>
                   {" · "}
                   <span className="text-destructive">
-                    <LabelValue label={t(OVERDUE_AGING_BUCKET.label)}>
-                      <Figure>{overdue.map((total) => money(total[OVERDUE_AGING_BUCKET.id], total.currency)).join(" + ")}</Figure>
+                    <LabelValue label={t("Overdue")}>
+                      <Figure>{overdue.map((total) => money(total.amount, total.currency)).join(" + ")}</Figure>
                     </LabelValue>
                   </span>
                 </>

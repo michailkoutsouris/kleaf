@@ -4,7 +4,7 @@
 // reminders, credit check and dashboard, and the window's tables, use these.
 import { daysBetween, isCalendarDate } from "./business-dates";
 import { roundMoney } from "./rounding";
-import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS } from "./vocabularies";
+import { agingBucketOf, DEFAULT_BILL_PAYMENT_STATUS, DEFAULT_SALE_PAYMENT_STATUS, OVERDUE_AGING_BUCKETS } from "./vocabularies";
 
 const amountOf = (value: unknown, fallback = 0) => {
   const number = Number(value);
@@ -51,7 +51,7 @@ export function daysOpen(date: string | null, today: string): number {
 }
 
 /** An open sale is overdue once it leaves the current aging bucket (over 30 days). */
-export const isOverdue = (saleDate: string | null, today: string) => agingBucketOf(daysOpen(saleDate, today)) !== "current";
+export const isOverdue = (saleDate: string | null, today: string) => OVERDUE_AGING_BUCKETS.includes(agingBucketOf(daysOpen(saleDate, today)));
 
 /** Amounts summed per currency (a row with none is in the business currency), never added across currencies. */
 export function totalsByCurrency(rows: Array<{ currency: string | null; amount: number }>, businessCurrency: string | null) {
