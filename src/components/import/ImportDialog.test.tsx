@@ -177,7 +177,7 @@ describe("supplier import wizard", () => {
     replies["suppliers.getImportPreview"] = {
       records: [
         { row: 2, name: "Acme Parts", email: "orders@acme.example", country: "GRC" },
-        { row: 3, name: "A", email: "not-an-email" },
+        { row: 3, name: " ", email: "not-an-email" },
       ],
       errors: [{ row: 4, field: "country", message: "Supplier country is invalid" }],
     };
@@ -192,7 +192,7 @@ describe("supplier import wizard", () => {
 
     await waitFor(() =>
       expect(problemRows()).toEqual([
-        ["3", "Name", "Supplier name must be at least 2 characters"],
+        ["3", "Name", "Supplier name is required"],
         ["3", "Email", "Invalid email format"],
         ["4", "Country", "Supplier country is invalid"],
       ]),

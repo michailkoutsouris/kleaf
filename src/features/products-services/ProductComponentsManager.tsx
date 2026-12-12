@@ -1,3 +1,4 @@
+import { LIST_MAX } from "@/shared/field-limits";
 import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { LabelValue } from "@/components/ui/label-value";
@@ -38,7 +39,7 @@ interface ProductComponentsManagerProps {
 
 const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) => {
   const componentsQuery = useRpcQuery(api.productComponents.listProductComponents, { productId: product.id });
-  const itemsQuery = useRpcQuery(api.inventory.listInventoryItems, { status: "active", limit: 500 });
+  const itemsQuery = useRpcQuery(api.inventory.listInventoryItems, { status: "active", limit: LIST_MAX.inventoryItems });
   const inventoryItems = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const isLoading = componentsQuery.isPending || itemsQuery.isPending;
   const loadFailed = componentsQuery.isError || itemsQuery.isError;

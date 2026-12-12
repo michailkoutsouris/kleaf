@@ -2,7 +2,7 @@ import { calendarDate, clockTime, deleteArgs, idArg, money, mutationBase, noArgs
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { PERSONNEL_MAX } from "../../../src/shared/field-limits";
+import { PERSONNEL_MAX, CONTACT_MAX } from "../../../src/shared/field-limits";
 
 const upsertPersonnel = z
   .object({
@@ -61,12 +61,12 @@ const upsertPersonnel = z
     payType: z.enum(PERSONNEL_PAY_TYPES.values).optional().nullable(),
     salaryAmount: money.optional().nullable(),
     hourlyRate: money.optional().nullable(),
-    email: z.string().max(PERSONNEL_MAX.email).optional().nullable(),
-    phone: z.string().max(PERSONNEL_MAX.phone).optional().nullable(),
+    email: z.string().max(CONTACT_MAX.email).optional().nullable(),
+    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
     taxId: z.string().max(PERSONNEL_MAX.taxId).optional().nullable(),
     socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).optional().nullable(),
     emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).optional().nullable(),
-    emergencyContactPhone: z.string().max(PERSONNEL_MAX.phone).optional().nullable(),
+    emergencyContactPhone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
     notes: notesText.optional().nullable(),
   })
   .passthrough();

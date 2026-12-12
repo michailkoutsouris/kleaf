@@ -1,5 +1,5 @@
 import { LANGUAGE_CODES } from "../../../src/shared/i18n-core";
-import { calendarDate, deleteArgs, idArg, mediumText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
 import { QUOTE_STATUSES, PAYMENT_METHODS } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
 import { CURRENCY_MAX } from "../../../src/shared/field-limits";
@@ -8,12 +8,12 @@ const quoteLine = z
   .object({
     id: optionalIdArg,
     catalogItemId: idArg, // conversion needs a catalog link
-    name: z.string().max(300).optional().nullable(),
+    name: lineText.description.optional().nullable(),
     quantity,
     unitPrice: money.optional().nullable(),
     discountAmount: money.optional().nullable(),
     taxGroupId,
-    notes: mediumText.optional().nullable(),
+    notes: lineText.notes.optional().nullable(),
   })
   .passthrough();
 

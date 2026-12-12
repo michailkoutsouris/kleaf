@@ -1,3 +1,4 @@
+import { LIST_MAX } from "@/shared/field-limits";
 import { useMemo, useRef, type ReactNode } from "react";
 
 import { FieldSection } from "@/components/ui/field";
@@ -31,7 +32,7 @@ export function useOrderDetail<T extends { id: string }>(row: T | null, open: bo
   const { data: full } = useRpcQuery(api.purchaseOrders.getPurchaseOrder, { id: view?.id }, { enabled });
   const { data: activity } = useRpcQuery(
     api.activity.list,
-    { entityPublicId: view ? String(view.id) : "", limit: 300 },
+    { entityPublicId: view ? String(view.id) : "", limit: LIST_MAX.activity },
     { enabled },
   );
   const changes = useMemo(() => {

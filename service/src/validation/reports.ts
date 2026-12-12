@@ -3,7 +3,7 @@
 // real) since zod can't know the server-side whitelist.
 import { deleteArgs, mutationBase, noArgs, optionalIdArg, pageSize, z } from "./common";
 import type { RpcTable } from "../routes/types";
-import { REPORT_NAME_MAX } from "../../../src/shared/field-limits";
+import { REPORT_NAME_MAX, LIST_MAX } from "../../../src/shared/field-limits";
 import { REPORT_AGGREGATIONS, REPORT_CHART_TYPES } from "../../../src/shared/vocabularies";
 
 const metricSelector = z.object({
@@ -32,7 +32,7 @@ const reportQuery = z
       })
       .optional(),
     sort: z.string().max(32).optional(),
-    limit: pageSize(1000),
+    limit: pageSize(LIST_MAX.reportRows),
   })
   .passthrough();
 

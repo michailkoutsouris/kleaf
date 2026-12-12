@@ -3,14 +3,14 @@
 import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, notesText, optionalIdArg, pageSize, percent, quantity, shortText, taxGroupId, z } from "./common";
 import { PAYMENT_METHODS, PAYMENT_STATUSES, PURCHASE_ORDER_KINDS, PURCHASE_ORDER_STATUSES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX } from "../../../src/shared/field-limits";
+import { CURRENCY_MAX, PURCHASE_ORDER_MAX, TRACKING_CODE_MAX, LIST_MAX } from "../../../src/shared/field-limits";
 
 const status = z.enum(PURCHASE_ORDER_STATUSES.values).optional().nullable();
 
 const listPurchaseOrders = z
   .object({
     q: shortText.optional().nullable(),
-    limit: pageSize(500),
+    limit: pageSize(LIST_MAX.purchaseOrders),
     supplierId: optionalIdArg,
     status,
     from: calendarDate.optional().nullable(),

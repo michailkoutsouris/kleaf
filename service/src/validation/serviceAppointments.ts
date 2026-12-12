@@ -5,7 +5,7 @@ import { calendarDate, dateTime, deleteArgs, idArg, mutationBase, notesText, opt
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from "../../../src/shared/vocabularies";
 import { APPOINTMENT_MINUTES } from "../../../src/shared/schedule";
 import type { RpcTable } from "../routes/types";
-import { APPOINTMENT_MAX } from "../../../src/shared/field-limits";
+import { APPOINTMENT_MAX, CONTACT_MAX } from "../../../src/shared/field-limits";
 
 const upsertServiceAppointment = z
   .object({
@@ -17,8 +17,8 @@ const upsertServiceAppointment = z
     personnelId: optionalIdArg,
     serviceId: optionalIdArg,
     customerName: z.string().max(APPOINTMENT_MAX.customerName).optional().nullable(),
-    customerPhone: z.string().max(APPOINTMENT_MAX.customerPhone).optional().nullable(),
-    customerEmail: z.string().max(APPOINTMENT_MAX.customerEmail).optional().nullable(),
+    customerPhone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
+    customerEmail: z.string().max(CONTACT_MAX.email).optional().nullable(),
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional().nullable(),
     totalPrice: z.number().finite().min(0).max(1_000_000_000).optional().nullable(),
     source: z.string().max(50).optional().nullable(),

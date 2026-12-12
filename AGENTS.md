@@ -83,7 +83,11 @@ Read before you change anything:
   (`CUSTOMER_MAX.fullName`, `NOTES_MAX`, `LINE_MAX`, …), read by the form
   schema and by the service's argument schema alike (the service's
   `notesText` / `lineText` in `validation/common.ts` wrap the shared
-  ones); never a number on one side only. `service/tests/field-limits.test.ts`
+  ones); never a number on one side only. A phone, an email or notes on any
+  record use `CONTACT_MAX` and `NOTES_MAX`, a document line `LINE_MAX`; the
+  other shared bounds live there too (`NAME_MIN`, `SEARCH_QUERY_LIMITS`,
+  `LIST_MAX` for list reads' page caps, `PRICE_LIST_MAX.adjustment`).
+  `service/tests/field-limits.test.ts`
   compares every form schema with the RPC it saves through. A settings
   field with no form schema whose bound the service schema holds too reads
   one constant in `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,

@@ -3,7 +3,7 @@
 import { amount, deleteArgs, idArg, importSchemas, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
 import { avatarUpload } from "./files";
 import { CONTACT_METHODS, CUSTOMER_SEGMENTS, CUSTOMER_TYPES } from "../../../src/shared/vocabularies";
-import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
+import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CUSTOMER_MAX, TAX_IDENTITY_MAX, NAME_MIN } from "../../../src/shared/field-limits";
 import type { RpcTable } from "../routes/types";
 import { CUSTOMER_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
@@ -12,7 +12,7 @@ const upsertCustomer = z
     ...mutationBase,
     id: optionalIdArg,
     customerType: z.enum(CUSTOMER_TYPES.values).optional(),
-    fullName: z.string().max(CUSTOMER_MAX.fullName).trim().min(1, "Customer name is required"),
+    fullName: z.string().max(CUSTOMER_MAX.fullName).trim().min(NAME_MIN, "Customer name is required"),
     companyName: z.string().max(CUSTOMER_MAX.companyName).optional().nullable(),
     taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
     taxOffice: z.string().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),

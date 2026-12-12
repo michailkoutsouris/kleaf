@@ -295,15 +295,15 @@ describe("customerSaleSchema", () => {
 
 describe("validationIssues", () => {
   it("returns validation error messages in Greek for a Greek UI and in English otherwise", () => {
-    const input = { name: "A", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
+    const input = { name: " ", supplierType: "wholesaler", paymentTerms: "net_30", paymentMethod: "bank_transfer", contacts: [] };
 
     setLanguage("el");
     expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
-      { field: "name", message: "Το όνομα προμηθευτή πρέπει να είναι τουλάχιστον 2 χαρακτήρες" },
+      { field: "name", message: "Το όνομα προμηθευτή είναι υποχρεωτικό" },
     ]);
     setLanguage("en");
     expect(validationIssues(inventorySupplierProfileSchema, input)).toEqual([
-      { field: "name", message: "Supplier name must be at least 2 characters" },
+      { field: "name", message: "Supplier name is required" },
     ]);
   });
 

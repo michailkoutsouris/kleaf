@@ -17,7 +17,7 @@ const upsertLocation = z
     postalCode: z.string().max(ADDRESS_MAX.postalCode).optional().nullable(),
     region: z.string().max(ADDRESS_MAX.region).optional().nullable(),
     country: z.string().max(COUNTRY_MAX).optional().nullable(),
-    phone: z.string().max(LOCATION_MAX.phone).optional().nullable(),
+    phone: z.string().max(CONTACT_MAX.phone).optional().nullable(),
     email: z.string().max(CONTACT_MAX.email).optional().nullable(),
     notes: notesText.optional().nullable(),
     // true makes this the default location; the default is never unset directly.

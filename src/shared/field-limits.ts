@@ -12,6 +12,24 @@ export const PAYMENT_ACCOUNT_MAX = { iban: 40, beneficiary: 70, bic: 11 } as con
 /** A record's notes (NotesSection). */
 export const NOTES_MAX = 2000;
 
+/** The shortest name a customer or supplier takes, on both sides: one character keeps every stored record valid. */
+export const NAME_MIN = 1;
+
+/** What the record search takes: shorter finds too much, longer is no name anyone types. */
+export const SEARCH_QUERY_LIMITS = { min: 2, max: 200 } as const;
+
+/** The most rows a list read returns at once (its pageSize cap); a window that wants them all asks for this many. */
+export const LIST_MAX = {
+  activity: 300,
+  inventoryItems: 500,
+  suppliers: 500,
+  purchaseOrders: 500,
+  stockMovements: 200,
+  stockCounts: 200,
+  checkInLog: 1000,
+  reportRows: 1000,
+} as const;
+
 /** A country as typed or picked, before it becomes its code. */
 export const COUNTRY_MAX = 100;
 
@@ -78,7 +96,8 @@ export const TRACKING_CODE_MAX = 120;
 /** The longest warranty a serial or an item takes, in months. */
 export const WARRANTY_MONTHS_MAX = 240;
 
-export const PRICE_LIST_MAX = { name: 200 } as const;
+/** A price list's name, and its adjustment in percent (-100 is free, 1000 is eleven times the price). */
+export const PRICE_LIST_MAX = { name: 200, adjustment: { min: -100, max: 1000 } } as const;
 
 /** The most starter templates one search lists: more than the starter catalog holds, so a page can ask for them all. */
 export const TEMPLATE_LIST_MAX = 2000;
@@ -110,7 +129,7 @@ export const VEHICLE_MAX = {
 export const REPAIR_ORDER_MAX = { complaint: 2000, diagnosis: 2000, recommendation: 2000 } as const;
 
 /** A walk-in's name, phone and email, and the bay or chair it is booked into. */
-export const APPOINTMENT_MAX = { customerName: 200, customerPhone: 64, customerEmail: 320, bayLabel: 60 } as const;
+export const APPOINTMENT_MAX = { customerName: 200, bayLabel: 60 } as const;
 
 export const LISTING_MAX = { description: 4000, featurePoint: 200 } as const;
 
@@ -125,8 +144,6 @@ export const PERSONNEL_MAX = {
   officialTitleLabelEl: 260,
   iscoCode: 16,
   iscoGroup: 240,
-  email: 255,
-  phone: 40,
   taxId: 32,
   socialInsuranceNumber: 64,
   emergencyContactName: 160,
@@ -135,9 +152,9 @@ export const PERSONNEL_MAX = {
 /** A tax code's or tax group's name and a tax code's note, in each language. */
 export const TAX_WORDING_MAX = { name: 200, note: 2000 } as const;
 
-export const LEAD_MAX = { title: 300, contactName: 200, companyName: 200, email: 320, notes: 4000 } as const;
+export const LEAD_MAX = { title: 300, contactName: 200, companyName: 200 } as const;
 
-export const LOCATION_MAX = { name: 200, code: 40, phone: 40 } as const;
+export const LOCATION_MAX = { name: 200, code: 40 } as const;
 
 /** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
 export const MOVEMENT_PLATE_MAX = 20;

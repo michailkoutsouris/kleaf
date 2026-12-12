@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_LIMITS } from "@/shared/field-limits";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, type CSSProperties, type RefObject } from "react";
 import {
   Dialog,
@@ -70,7 +71,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
 
   // The service matches the records, one read per search term.
   const trimmedSearch = search.trim();
-  const entitySearchEnabled = open && trimmedSearch.length >= 2;
+  const entitySearchEnabled = open && trimmedSearch.length >= SEARCH_QUERY_LIMITS.min;
   const { data: found } = useRpcQuery(
     api.pageData.searchRecords,
     { query: trimmedSearch },

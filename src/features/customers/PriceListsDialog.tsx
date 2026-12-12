@@ -180,8 +180,8 @@ export function PriceListsDialog({
                 <FieldLabel htmlFor={`${uid}-pls-adjust`}>{t("Adjustment %")}</FieldLabel>
                 <NumberInput
                   id={`${uid}-pls-adjust`}
-                  min={-100}
-                  max={1000}
+                  min={PRICE_LIST_MAX.adjustment.min}
+                  max={PRICE_LIST_MAX.adjustment.max}
                   step="0.1"
                   value={editor.adjustmentPercent}
                   onChange={(e) => patch({ adjustmentPercent: e.target.value })}

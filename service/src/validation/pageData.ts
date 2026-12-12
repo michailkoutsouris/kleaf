@@ -2,6 +2,7 @@
 // the Appointments and Vehicles pages take the first weekday of their
 // 'This week' tile (weekStartsOn), the procurement page takes an include
 // flag, and the palette's record search its query.
+import { SEARCH_QUERY_LIMITS } from "../../../src/shared/field-limits";
 import { DEFAULT_WEEK_STARTS_ON } from "../../../src/shared/schedule";
 import { noArgs, z } from "./common";
 import type { RpcTable } from "../routes/types";
@@ -23,5 +24,5 @@ export const pageDataSchemas = {
   "pageData.getVehiclesPageData": weekArgs,
   "pageData.getPersonnelPageData": noArgs,
   "pageData.getAccommodationPageData": noArgs,
-  "pageData.searchRecords": z.object({ query: z.string().trim().min(2).max(200) }),
+  "pageData.searchRecords": z.object({ query: z.string().trim().min(SEARCH_QUERY_LIMITS.min).max(SEARCH_QUERY_LIMITS.max) }),
 } satisfies RpcTable<z.ZodTypeAny>;

@@ -5,7 +5,7 @@ import { avatarUpload } from "./files";
 import { activeStatus } from "./inventory";
 import { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, TAX_IDENTITY_MAX } from "../../../src/shared/field-limits";
+import { ADDRESS_MAX, CONTACT_MAX, COUNTRY_MAX, CURRENCY_MAX, LINE_MAX, SUPPLIER_MAX, TAX_IDENTITY_MAX, LIST_MAX, NAME_MIN } from "../../../src/shared/field-limits";
 import { SUPPLIER_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 const supplierContact = z
@@ -25,7 +25,7 @@ export const upsertSupplier = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    name: z.string().trim().min(1, "Supplier name is required").max(SUPPLIER_MAX.name),
+    name: z.string().trim().min(NAME_MIN, "Supplier name is required").max(SUPPLIER_MAX.name),
     legalName: z.string().max(SUPPLIER_MAX.legalName).optional().nullable(),
     taxId: z.string().max(TAX_IDENTITY_MAX.taxId).optional().nullable(),
     taxOffice: z.string().max(TAX_IDENTITY_MAX.taxOffice).optional().nullable(),
@@ -56,7 +56,7 @@ const supplierImport = importSchemas(SUPPLIER_IMPORT_FIELDS);
 const listSuppliers = z
   .object({
     q: shortText.optional().nullable(),
-    limit: pageSize(500),
+    limit: pageSize(LIST_MAX.suppliers),
     status: activeStatus,
   })
   .passthrough();

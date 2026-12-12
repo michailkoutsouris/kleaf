@@ -51,14 +51,14 @@ describe("SupplierDialog", () => {
     expect(await savedSupplier()).toMatchObject({ country: "DEU" });
   });
 
-  it("refuses a too-short name under the field with the schema's message, and saves nothing", async () => {
+  it("refuses a blank name under the field with the schema's message, and saves nothing", async () => {
     const user = userEvent.setup();
     await renderDialog("GR");
 
-    await user.type(screen.getByLabelText(/supplier name/i), " A ");
+    await user.type(screen.getByLabelText(/supplier name/i), "   ");
     await user.click(screen.getByRole("button", { name: /add supplier/i }));
 
-    expect(await screen.findByText("Supplier name must be at least 2 characters")).toBeInTheDocument();
+    expect(await screen.findByText("Supplier name is required")).toBeInTheDocument();
     expect(screen.getByLabelText(/supplier name/i)).toHaveAttribute("aria-invalid", "true");
     expect(sent.map(({ url }) => url)).not.toContain("/api/rpc/suppliers.upsertSupplier");
   });

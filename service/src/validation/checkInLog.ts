@@ -1,11 +1,11 @@
 import { deleteArgs, idArg, mutationBase, notesText, optionalIdArg, pageSize, z } from "./common";
 import { CHECK_IN_ENTRY_TYPES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { MOVEMENT_PLATE_MAX } from "../../../src/shared/field-limits";
+import { MOVEMENT_PLATE_MAX, LIST_MAX } from "../../../src/shared/field-limits";
 
 export const checkInLogSchemas = {
   "checkInLog.listEntries": z
-    .object({ limit: pageSize(1000) })
+    .object({ limit: pageSize(LIST_MAX.checkInLog) })
     .passthrough(),
   "checkInLog.addEntry": z
     .object({

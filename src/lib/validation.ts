@@ -27,6 +27,7 @@ import {
   LOCATION_MAX,
   MILEAGE_MAX,
   MOVEMENT_PLATE_MAX,
+  NAME_MIN,
   NOTES_MAX,
   PERSONNEL_MAX,
   PURCHASE_ORDER_MAX,
@@ -238,8 +239,7 @@ export const customerSchema = z.object({
   fullName: z
     .string()
     .trim()
-    .min(1, "Customer name is required")
-    .min(2, "Customer name must be at least 2 characters")
+    .min(NAME_MIN, "Customer name is required")
     .max(CUSTOMER_MAX.fullName),
   companyName: z
     .string()
@@ -488,8 +488,7 @@ export const inventorySupplierProfileSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Supplier name is required")
-    .min(2, "Supplier name must be at least 2 characters")
+    .min(NAME_MIN, "Supplier name is required")
     .max(SUPPLIER_MAX.name),
   legalName: z.string().trim().max(SUPPLIER_MAX.legalName).optional(),
   ...taxIdentityFields,
@@ -990,8 +989,8 @@ export const serviceAppointmentSchema = z
     vehicleId: z.string().min(1).optional().nullable(),
     customerId: z.string().min(1).optional().nullable(),
     customerName: z.string().max(APPOINTMENT_MAX.customerName).trim().optional(),
-    customerPhone: z.string().max(APPOINTMENT_MAX.customerPhone).trim().optional(),
-    customerEmail: z.string().email().max(APPOINTMENT_MAX.customerEmail).trim().optional().or(z.literal("")),
+    customerPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
+    customerEmail: z.string().email().max(CONTACT_MAX.email).trim().optional().or(z.literal("")),
     personnelId: z.string().min(1).optional().nullable(),
     serviceId: z.string().min(1).optional().nullable(),
     durationMinutes: z.number().int().min(APPOINTMENT_MINUTES.min).max(APPOINTMENT_MINUTES.max).optional(),
@@ -1197,12 +1196,12 @@ export const personnelSchema = z
     salaryAmount: z.number().min(0).max(MONEY_MAX).optional(),
     hourlyRate: z.number().min(0).max(999999.99).optional(),
     email: emailField,
-    phone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
+    phone: z.string().max(CONTACT_MAX.phone).trim().optional(),
     // Stored compact: separators dropped, letters upper case.
     taxId: z.string().max(PERSONNEL_MAX.taxId).transform((value) => value.replace(/[\s./-]/g, "").toUpperCase()).optional(),
     socialInsuranceNumber: z.string().max(PERSONNEL_MAX.socialInsuranceNumber).trim().optional(),
     emergencyContactName: z.string().max(PERSONNEL_MAX.emergencyContactName).trim().optional(),
-    emergencyContactPhone: z.string().max(PERSONNEL_MAX.phone).trim().optional(),
+    emergencyContactPhone: z.string().max(CONTACT_MAX.phone).trim().optional(),
     notes: notesField,
   })
   .refine(
@@ -1245,18 +1244,18 @@ export const leadSchema = z.object({
   title: z.string().trim().min(1, "Title is required.").max(LEAD_MAX.title),
   contactName: z.string().trim().max(LEAD_MAX.contactName),
   companyName: z.string().trim().max(LEAD_MAX.companyName),
-  email: z.string().trim().max(LEAD_MAX.email),
-  notes: z.string().trim().max(LEAD_MAX.notes),
+  email: z.string().trim().max(CONTACT_MAX.email),
+  notes: z.string().trim().max(NOTES_MAX),
 });
 export const leadActivitySchema = z.object({
-  body: z.string().trim().min(1, "Say what happened.").max(LEAD_MAX.notes),
+  body: z.string().trim().min(1, "Say what happened.").max(NOTES_MAX),
 });
 
 /** Operations → Locations: the address goes through AddressFields. */
 export const locationSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(LOCATION_MAX.name),
   code: z.string().trim().max(LOCATION_MAX.code),
-  phone: z.string().trim().max(LOCATION_MAX.phone),
+  phone: z.string().trim().max(CONTACT_MAX.phone),
 });
 
 /** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */

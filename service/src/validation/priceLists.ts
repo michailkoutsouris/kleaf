@@ -28,7 +28,7 @@ export const priceListsSchemas = {
       ...mutationBase,
       id: optionalIdArg,
       name: z.string().max(PRICE_LIST_MAX.name).trim().min(1, "Price list name is required"),
-      adjustmentPercent: z.number().min(-100).max(1000).optional().nullable(),
+      adjustmentPercent: z.number().min(PRICE_LIST_MAX.adjustment.min).max(PRICE_LIST_MAX.adjustment.max).optional().nullable(),
       // Left out, a new list takes the business default and an edit keeps the list's.
       pricesIncludeTax: z.boolean().optional(),
       notes: notesText.optional().nullable(),

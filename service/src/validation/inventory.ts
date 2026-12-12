@@ -1,9 +1,9 @@
 // Names and SKUs are required here; the handlers keep their own errors for the
 // counted quantity and the imports.
-import { calendarDate, deleteArgs, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
+import { calendarDate, deleteArgs, taxGroupId, idArg, importSchemas, money, mutationBase, noArgs, notesText, optionalIdArg, pageSize, quantity, shortText, z } from "./common";
 import { INVENTORY_ITEM_STATUSES, STOCK_MOVEMENT_TYPES, STOCK_REFERENCE_TYPES, TRACKING_MODES } from "../../../src/shared/vocabularies";
 import type { RpcTable } from "../routes/types";
-import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX } from "../../../src/shared/field-limits";
+import { BATCH_NUMBER_MAX, INVENTORY_CATEGORY_MAX, INVENTORY_ITEM_MAX, TRACKING_CODE_MAX, WARRANTY_MONTHS_MAX, LIST_MAX } from "../../../src/shared/field-limits";
 import { OPENING_STOCK_IMPORT_FIELDS } from "../../../src/shared/import-fields";
 
 // Items and suppliers are active or inactive (their isActive column).
@@ -44,7 +44,7 @@ const upsertInventoryItem = z
     allowNegativeStock: z.boolean().optional(),
     trackingMode: z.enum(TRACKING_MODES.values).optional().nullable(),
     warrantyMonths: z.number().int().min(0).max(WARRANTY_MONTHS_MAX).optional().nullable(),
-    taxGroupId: z.string().max(64).optional().nullable(), // the item's default tax group; left out keeps it
+    taxGroupId, // the item's default tax group; left out keeps it
     notes: notesText.optional().nullable(),
     status: activeStatus,
     suppliers: z.array(itemSupplierLink).max(1000).optional().nullable(),
@@ -116,7 +116,7 @@ const reconcileStockCount = z
 const listItems = z
   .object({
     q: shortText.optional().nullable(),
-    limit: pageSize(500),
+    limit: pageSize(LIST_MAX.inventoryItems),
     categoryId: optionalIdArg,
     supplierId: optionalIdArg,
     status: activeStatus,
@@ -144,7 +144,7 @@ export const inventorySchemas = {
   "inventory.importOpeningStock": openingStockImport.import,
   "inventory.deleteInventoryItem": deleteArgs,
   "inventory.listStockMovements": z
-    .object({ itemId: optionalIdArg, limit: pageSize(200) })
+    .object({ itemId: optionalIdArg, limit: pageSize(LIST_MAX.stockMovements) })
     .passthrough(),
   "inventory.createStockMovement": createStockMovement,
   // Inter-location transfer: source item + destination location + quantity.
@@ -169,7 +169,7 @@ export const inventorySchemas = {
       notes: notesText.optional().nullable(),
     })
     .passthrough(),
-  "inventory.listStockCounts": z.object({ limit: pageSize(200) }).passthrough(),
+  "inventory.listStockCounts": z.object({ limit: pageSize(LIST_MAX.stockCounts) }).passthrough(),
   "inventory.listCountDueItems": z
     .object({ days: z.number().int().min(1).max(365).optional() })
     .passthrough(),
