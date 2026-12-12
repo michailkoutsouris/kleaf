@@ -32,7 +32,8 @@ export function serveRpc(answers: RpcAnswers = {}) {
     const args = JSON.parse(String(init?.body ?? "{}")) as SentArgs<typeof name>;
     const answer = answers[name] as RpcAnswer<typeof name> | undefined;
     const value = typeof answer === "function" ? await answer(args) : (answer ?? []);
-    return value instanceof Response ? value : Response.json(value ?? null);
+    // A fixed Response answers every call: each gets a copy, since a body reads once.
+    return value instanceof Response ? value.clone() : Response.json(value ?? null);
   });
   vi.stubGlobal("fetch", fetchMock);
 

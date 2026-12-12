@@ -1,9 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 import HistoryPage from "./HistoryPage";
 
 const entry = (id: string, changeSource: string, entityLabel: string) => ({
@@ -24,23 +24,18 @@ const entry = (id: string, changeSource: string, entityLabel: string) => ({
 const ENTRIES = [entry("a", "desktop", "Maria Example"), entry("b", "mcp:Claude Desktop", "Nikos Example"), entry("c", "mcp:Bookkeeper", "Eleni Example")];
 
 /** The local service: the activity log holds `entries`. */
-const serve = (entries: unknown[] = ENTRIES) =>
-  vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("activity.list") ? { entries } : [])));
+const serve = (entries: unknown[] = ENTRIES) => serveRpc({ "activity.list": { entries } as never });
 
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/operations/history"]}>
-        <Routes>
-          <Route path="/operations/history" element={<HistoryPage />} />
-          <Route path="/operations/customers/customer/:id" element={<p>Customer page</p>} />
-          <Route path="/settings/organization" element={<p>Settings page</p>} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+  renderInApp(
+    <MemoryRouter initialEntries={["/operations/history"]}>
+      <Routes>
+        <Route path="/operations/history" element={<HistoryPage />} />
+        <Route path="/operations/customers/customer/:id" element={<p>Customer page</p>} />
+        <Route path="/settings/organization" element={<p>Settings page</p>} />
+      </Routes>
+    </MemoryRouter>,
   );
-
-afterEach(() => queryClient.clear());
 
 describe("HistoryPage", () => {
   it("shows where each change came from in place of a person", async () => {

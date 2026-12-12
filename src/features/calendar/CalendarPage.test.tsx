@@ -1,11 +1,13 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PageActionsProvider, usePageActions } from "@/context/PageActionsContext";
 import { setFormatOverride } from "@/lib/formats";
-import { queryClient, refreshAfterChange } from "@/lib/query-client";
+import { refreshAfterChange } from "@/lib/query-client";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 import type { CalendarPageData } from "./calendar-events";
 import { preferenceKey } from "@/shared/preferences";
 
@@ -123,40 +125,29 @@ const CALENDAR_DATA: CalendarPageData = {
  * Response is a refusal). Returns what the page sent to an RPC.
  */
 function serve(answer: (range: { from: string; to: string }) => CalendarPageData | Response = () => CALENDAR_DATA) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (url.endsWith("calendar.listCalendarPageData")) {
-      const data = answer(args);
-      return data instanceof Response ? data : Response.json(data);
-    }
-    if (url.endsWith("calendar.upsertCalendar")) return Response.json({ id: args.id, title: args.title });
-    return Response.json(url.endsWith("settings.getSettings") ? { currency: "EUR" } : []);
+  const service = serveRpc({
+    "calendar.listCalendarPageData": (args) => answer(args as { from: string; to: string }) as never,
+    "calendar.upsertCalendar": (args) => ({ id: args.id, title: args.title }) as never,
+    "settings.getSettings": { currency: "EUR" },
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
+  return (rpc: RpcName) => service.sent(rpc);
 }
 
-const offline = () => Response.json({ code: "INTERNAL_ERROR", message: "offline" }, { status: 500 });
+const offline = () => refusal("INTERNAL_ERROR", "offline", 500);
 
 /** The page head's actions, where the app shell shows them. */
 const PageHead = () => <header aria-label="Page head">{usePageActions()}</header>;
 
 const renderPage = () =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <PageHead />
-        <CalendarPage />
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <PageHead />
+      <CalendarPage />
+    </PageActionsProvider>,
   );
 
 describe("/operations/calendar", () => {
-  beforeEach(() => window.localStorage.removeItem(preferenceKey("calendarView")));
-  afterEach(() => {
-    queryClient.clear();
-    setFormatOverride(null);
-  });
+  afterEach(() => setFormatOverride(null));
 
   it("counts the events shown and shows only default-visible calendars initially", async () => {
     serve();

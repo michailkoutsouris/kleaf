@@ -1,14 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PageActionsProvider, usePageActions, usePageHeading } from "@/context/PageActionsContext";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
 import { recordRoute } from "@/lib/modules";
-import { queryClient } from "@/lib/query-client";
+import { renderInApp } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
+import { refusal, serveRpc } from "@/test/service";
 import CustomerDetailPage from "./CustomerDetailPage";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
@@ -67,21 +67,16 @@ const SALES_FIXTURES: CustomerSaleRecord[] = [
 ];
 
 /** The local service: the one customer it holds (null: none), its sales, and what the page sent. */
+const getCustomer = (customer: Record<string, unknown> | null) => (args: { id?: string | null }) =>
+  (customer && args.id === customer.id ? customer : null) as never;
+
 function serve(customer: Record<string, unknown> | null, sales: CustomerSaleRecord[] = SALES_FIXTURES) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const name = url.replace("/api/rpc/", "");
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (name === "customers.getCustomer") return Response.json(customer && args.id === customer.id ? customer : null);
-    if (name === "customerSales.listCustomerSales") return Response.json(sales);
-    if (name === "customers.upsertCustomer") return Response.json({ ...customer, ...args });
-    if (name === "settings.getSettings") return Response.json({ currency: "EUR", country: "GR", taxCodes: [], taxGroups: [], defaultTaxGroup: null });
-    return Response.json([]);
+  return serveRpc({
+    "customers.getCustomer": getCustomer(customer),
+    "customerSales.listCustomerSales": sales,
+    "customers.upsertCustomer": (args) => ({ ...customer, ...args }) as never,
+    "settings.getSettings": { currency: "EUR", country: "GR", taxCodes: [], taxGroups: [] },
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return {
-    fetchMock,
-    sent: (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body))),
-  };
 }
 
 /** The page head: a detail page's trail and its actions, where the app shell shows them. */
@@ -96,26 +91,22 @@ function PageHead() {
 }
 
 const renderPage = (id = "CUS-AAAABBBB") =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <PageActionsProvider>
-        <MemoryRouter initialEntries={[`/operations/customers/customer/${id}`]}>
-          <PageHead />
-          <Routes>
-            <Route path="/operations/customers" element={<div>Customers List</div>} />
-            <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
-          </Routes>
-        </MemoryRouter>
-      </PageActionsProvider>
-    </QueryClientProvider>,
+  renderInApp(
+    <PageActionsProvider>
+      <MemoryRouter initialEntries={[`/operations/customers/customer/${id}`]}>
+        <PageHead />
+        <Routes>
+          <Route path="/operations/customers" element={<div>Customers List</div>} />
+          <Route path={recordRoute("customers")} element={<CustomerDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </PageActionsProvider>,
   );
-
-afterEach(() => queryClient.clear());
 
 describe("CustomerDetailPage", () => {
   it("opens directly on a customer route and navigates back to customers", async () => {
     const user = userEvent.setup();
-    const { fetchMock } = serve(CUSTOMER_FIXTURE);
+    const { fetch: fetchMock } = serve(CUSTOMER_FIXTURE);
     renderPage();
 
     // A business is titled by its company; the person behind it is a fact.
@@ -145,16 +136,13 @@ describe("CustomerDetailPage", () => {
 
   it("shows a failed read as an error with a retry, not as a missing customer", async () => {
     const user = userEvent.setup();
-    const { fetchMock } = serve(CUSTOMER_FIXTURE);
-    const working = fetchMock.getMockImplementation()!;
-    fetchMock.mockImplementation(async (url, init) =>
-      url.endsWith("customers.getCustomer") ? Response.json({ code: "INTERNAL", message: "Disk error" }, { status: 500 }) : working(url, init),
-    );
+    const service = serve(CUSTOMER_FIXTURE);
+    service.answer({ "customers.getCustomer": refusal("INTERNAL_ERROR", "Disk error", 500) });
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(screen.queryByText("No customer found")).not.toBeInTheDocument();
-    fetchMock.mockImplementation(working);
+    service.answer({ "customers.getCustomer": getCustomer(CUSTOMER_FIXTURE) });
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: /Acme SA/, level: 1 })).toBeInTheDocument();
   });
