@@ -19,11 +19,13 @@ function lifecycleOperations(service: LocalService, connector?: Connector) {
     return connector;
   };
   return {
-    // The database settings (no records, no key) let the packaged app's tests read back what ships.
     status: async () => {
-      const { path, locked, connections, keyringSlot } = service.status();
-      return { path, locked, connections, keyringSlot };
+      const { path, locked, keyringSlot } = service.status();
+      return { path, locked, keyringSlot };
     },
+    // Test builds only (the main process asks for it there): the database settings, no records and no key,
+    // so the packaged app's tests read back what ships.
+    connectionSettings: async () => service.status().connections,
     create: (r: { path: string; passphrase: string; setup: CountrySetup }) => service.create(r.path, r.passphrase, r.setup),
     open: (r: { path: string }) => service.open(r.path),
     unlock: (r: { secret: UnlockSecret | KeyringSecret }) => service.unlock(r.secret),

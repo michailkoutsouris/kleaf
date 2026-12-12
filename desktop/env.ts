@@ -19,6 +19,8 @@ export const SHELL_ENV = {
 } as const;
 
 export type ShellEnv = {
+  /** A test build (unpackaged, or with the inspector on): the test knobs below are honoured. */
+  testBuild: boolean;
   userDataDir?: string;
   connectorDir?: string;
   updateFeed?: string;
@@ -30,6 +32,7 @@ export type ShellEnv = {
 export function readShellEnv(env: NodeJS.ProcessEnv, testBuild: boolean): ShellEnv {
   const test = (name: keyof typeof SHELL_ENV) => (testBuild ? env[SHELL_ENV[name]] : undefined);
   return {
+    testBuild,
     userDataDir: env[SHELL_ENV.userDataDir] || undefined,
     connectorDir: env[SHELL_ENV.connectorDir] || undefined,
     updateFeed: test("updateFeed") || undefined,

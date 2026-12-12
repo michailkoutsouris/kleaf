@@ -26,7 +26,7 @@ describe("desktop process adapter", () => {
   it("creates a business file, serves the RPC client's /api/rpc shape and reports lock state", async () => {
     const { handle, api, path } = await adapter();
 
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true, connections: null, keyringSlot: false } });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: null, locked: true, keyringSlot: false } });
     const created = await handle({ op: "create", path, passphrase: PASSPHRASE, setup: { country: "OTHER", currency: "NOK" } });
     expect(created).toMatchObject({ status: 200, body: { recoveryKey: expect.stringMatching(/^[A-Z2-7-]+$/) } });
     expect(await api("settings.getSettings", {})).toMatchObject({ status: 200, body: { country: "OTHER", currency: "NOK" } });
@@ -55,15 +55,15 @@ describe("desktop process adapter", () => {
     const { handle, path } = await adapter();
     await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
-    const { body } = (await handle({ op: "status" })) as { body: { connections: Record<string, unknown> } };
+    const { body } = (await handle({ op: "connectionSettings" })) as { body: Record<string, unknown> };
     const shipped = { journalMode: "wal", synchronous: 2, tempStore: 2, foreignKeys: 1, cipher: "sqlcipher", legacy: "4" };
-    expect(body.connections).toEqual({
+    expect(body).toEqual({
       writer: expect.objectContaining({ ...shipped, queryOnly: 0 }),
       reader: expect.objectContaining({ ...shipped, queryOnly: 1 }),
     });
 
     await handle({ op: "lock" });
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: true, connections: null, keyringSlot: false } });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path, locked: true, keyringSlot: false } });
   });
 
   it("refuses API calls while locked and says when the passphrase is wrong", async () => {
@@ -92,7 +92,7 @@ describe("desktop process adapter", () => {
     await handle({ op: "create", path, passphrase: PASSPHRASE, setup: SETUP });
 
     expect(await handle({ op: "open", path: other })).toEqual({ status: 200, body: null });
-    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true, connections: null, keyringSlot: false } });
+    expect(await handle({ op: "status" })).toEqual({ status: 200, body: { path: other, locked: true, keyringSlot: false } });
   });
 
   it("adds and removes the keyring slot, and unlocks with its secret", async () => {

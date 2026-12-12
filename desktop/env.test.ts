@@ -12,6 +12,7 @@ describe("the shell's environment", () => {
 
   it("honours the test knobs only in a test build", () => {
     expect(readShellEnv(env, true)).toEqual({
+      testBuild: true,
       userDataDir: "/tmp/data",
       connectorDir: undefined,
       updateFeed: "http://127.0.0.1:9/",
@@ -19,6 +20,7 @@ describe("the shell's environment", () => {
       backgroundWindows: true,
     });
     expect(readShellEnv(env, false)).toEqual({
+      testBuild: false,
       userDataDir: "/tmp/data",
       connectorDir: undefined,
       updateFeed: undefined,

@@ -109,6 +109,7 @@ const agentNotice = createAgentNotice({
 
 const businessFile = createSession({
   call,
+  testBuild: ENV.testBuild,
   settings,
   remember,
   idleLock,

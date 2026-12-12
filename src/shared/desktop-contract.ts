@@ -37,7 +37,12 @@ export const succeeded = <T>(reply: DesktopReply<T | DesktopError>): reply is De
  * `problem`: why the last business file could not be opened at start (it is `path`, and stays unchanged).
  */
 export type BusinessFileStatus = Pick<ServiceResult<"status">, "path" | "locked"> &
-  Partial<ServiceResult<"status">> & { keyringUnlock?: boolean; problem?: DesktopError };
+  Partial<ServiceResult<"status">> & {
+    keyringUnlock?: boolean;
+    problem?: DesktopError;
+    /** Test builds only: the database connection settings (desktop/e2e/packaged.spec.ts). */
+    connections?: ServiceResult<"connectionSettings">;
+  };
 /** "Remember on this computer" (Linux): offered only with a real desktop keyring. */
 export type KeyringSettings = { offered: boolean; on: boolean };
 export type BackupStatus = { folder: string | null; last: BackupRecord | null };

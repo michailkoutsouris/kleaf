@@ -21,6 +21,7 @@ import type { Translate } from "../src/shared/i18n-core";
 
 export function createSession({
   call,
+  testBuild = false,
   settings,
   remember,
   idleLock,
@@ -28,6 +29,8 @@ export function createSession({
   afterFirstUnlock,
 }: {
   call: ServiceCall;
+  /** A test build: status() also carries the database connection settings (packaged.spec.ts). */
+  testBuild?: boolean;
   settings: { read(): Promise<DesktopSettings>; update(change: Partial<DesktopSettings>): Promise<void> };
   remember: ReturnType<typeof createRemember>;
   idleLock: ReturnType<typeof createIdleLock>;
@@ -132,7 +135,13 @@ export function createSession({
         current = await read();
         if (problem) current = { ...current, path: last };
       }
-      return { ...current, keyringUnlock: remember.offersUnlock(current.keyringSlot), ...(problem && { problem }) };
+      const connections = testBuild ? await call({ op: "connectionSettings" }) : null;
+      return {
+        ...current,
+        keyringUnlock: remember.offersUnlock(current.keyringSlot),
+        ...(problem && { problem }),
+        ...(connections && served(connections) && { connections: connections.body }),
+      };
     },
 
     /** After an unlock attempt: a successful one arms the idle lock and tells every window. */
