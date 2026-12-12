@@ -56,7 +56,7 @@ const PROFILE = {
 };
 
 describe("a quote as a document for the customer", () => {
-  it("carries the business profile, the customer, the lines, the totals and the validity, in the computer's formats", () => {
+  it("carries the business profile, the customer, the lines, the totals and the validity, in the quote's language's formats", () => {
     setFormatOverride("en-GB");
     const document = quoteDocument(QUOTE, PROFILE, TITLES);
 
@@ -76,8 +76,8 @@ describe("a quote as a document for the customer", () => {
         { title: "Customer", name: "Acme Ltd", lines: ["buy@acme.example"], details: [] },
       ],
       facts: [
-        ["Issue date", "25/11/2026"],
-        ["Valid until", "24/12/2026"],
+        ["Issue date", "11/25/2026"],
+        ["Valid until", "12/24/2026"],
       ],
       lines: [
         { name: "Consulting", notes: ["VAT 20%"], quantity: "2", unitPrice: "£100.00", total: "£240.00" },
@@ -97,7 +97,7 @@ describe("a quote as a document for the customer", () => {
       [
         "Hello Acme Ltd,",
         "",
-        "Please find attached our quote QUO-00007 for £288.00, valid until 24/12/2026.",
+        "Please find attached our quote QUO-00007 for £288.00, valid until 12/24/2026.",
         "",
         "Kleaf Workshop",
       ].join("\n"),
@@ -135,7 +135,7 @@ describe("a quote as a document for the customer", () => {
       { name: "—", lines: [], details: [] },
       { name: "—", lines: [], details: [] },
     ]);
-    expect(document.facts).toEqual([["Issue date", "25/11/2026"]]);
+    expect(document.facts).toEqual([["Issue date", "11/25/2026"]]);
     expect(document.totals.map(([label]) => label)).toEqual(["Net subtotal", "VAT total"]);
     expect(document.to).toBe("");
     expect(document.subject).toBe("Quote / Pro-forma invoice QUO-00007");
@@ -160,7 +160,11 @@ describe("a quote as a document for the customer", () => {
     setFormatOverride("en-GB");
     const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES);
 
-    expect(document.facts.map(([label]) => label)).toEqual(["Ausstellungsdatum", "Gültig bis"]);
+    expect(document.facts).toEqual([
+      ["Ausstellungsdatum", "25.11.2026"],
+      ["Gültig bis", "24.12.2026"],
+    ]);
+    expect(document.total?.[1]).toBe("288,00\u00a0£");
     expect(document.columns).toMatchObject({ item: "Position", unitPrice: "Einzelpreis" });
     expect(document.total?.[0]).toBe("Zu zahlen");
     expect(document.body.split("\n")[0]).toBe("Guten Tag Acme Ltd,");

@@ -1,63 +1,13 @@
-import { formatDate, formatMoney, formatNumber, numberFormat, NUMERIC_DATE } from "@/lib/formats";
-import type { InvoiceDocumentKind } from "@/shared/business-documents";
+import { formatNumber, numberFormat } from "@/lib/formats";
 import type { Language } from "@/shared/i18n-core";
-import { LANGUAGES } from "@/lib/i18n";
-import type { BusinessDocumentKind } from "@/shared/business-documents";
-import { LANGUAGE_CODES } from "@/shared/i18n-core";
 import { defineVocabulary } from "@/lib/vocabulary";
-import type { EnumEntry } from "@/shared/vocabulary";
 import { DELIVERY_PURPOSES, DELIVERY_STATUSES } from "@/shared/vocabularies";
-
-/** The languages a document can be issued in, each by its own name, for a language picker. */
-export const DOCUMENT_LANGUAGE_OPTIONS = LANGUAGE_CODES.map((value) => ({ value, label: LANGUAGES[value].name }));
-
-const INVOICE_KIND_ENTRIES = {
-  invoice: { label: "Invoice" },
-  receipt: { label: "Receipt" },
-  credit_note: { label: "Credit note" },
-  delivery_note: { label: "Delivery note" },
-} satisfies Record<InvoiceDocumentKind, EnumEntry>;
-
-/** The kinds of document the invoicing page lists, by their names in the interface. */
-export const INVOICE_DOCUMENT_KIND = defineVocabulary<InvoiceDocumentKind>(INVOICE_KIND_ENTRIES);
-
-/** Every kind of business document with a numbered series: the invoicing ones and the quote. */
-export const DOCUMENT_KIND = defineVocabulary<BusinessDocumentKind>({
-  ...INVOICE_KIND_ENTRIES,
-  quote: { label: "Quote / pro-forma" },
-});
 
 /** Why goods move under a delivery note. */
 export const DELIVERY_PURPOSE = defineVocabulary(DELIVERY_PURPOSES.entries);
 
 /** Where a delivery note's goods are on their way to the customer. */
 export const DELIVERY_STATUS = defineVocabulary(DELIVERY_STATUSES.entries);
-
-// A business document formats in its own language, whatever the computer's locale.
-
-/** An amount in the document's own currency (the business currency it was issued in). */
-export function formatInvoiceMoney(
-  value: number | undefined,
-  currency: string | undefined,
-  language: Language,
-) {
-  return formatMoney(value, currency, { minimumFractionDigits: 2, maximumFractionDigits: 2, locale: language });
-}
-
-/** A tax rate (24 for 24%) in the document's language. */
-export function formatInvoicePercent(rate: number, language: Language) {
-  return formatNumber(rate / 100, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }, language);
-}
-
-export function formatInvoiceDate(
-  value: string | undefined,
-  language: Language,
-) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return formatDate(date, NUMERIC_DATE, language);
-}
 
 const EN_UNDER_TWENTY = [
   "zero",
@@ -206,7 +156,7 @@ function currencyWord(currency: string, language: Language, amount: number) {
  * The payable amount in words, for a Greek or English document (a Greek
  * invoice's ολογράφως line); null in a language with no number words here.
  */
-export function formatInvoiceTotalInWords(payable: number | undefined, currency: string, language: Language): string | null {
+export function totalInWords(payable: number | undefined, currency: string, language: Language): string | null {
   if (language !== "el" && language !== "en") return null;
   const amount = Math.max(0, Number(payable ?? 0));
   const whole = Math.floor(amount);

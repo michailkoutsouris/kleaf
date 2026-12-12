@@ -1,19 +1,16 @@
 // A quote as the document the owner hands the customer (see
 // printed-document.ts): the business profile, customer, lines, totals and
 // validity, in the quote's language and currency.
-import { formatDate, formatMoney, formatNumber } from "@/lib/formats";
 import { getLanguage } from "@/lib/i18n";
 import { joined, pdfFileName, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "./quotes-storage";
 import { buildIssuerSnapshot, documentTitle, noticeText, type DocumentTitles, type IssuerProfile } from "@/shared/business-documents";
 import { documentLanguage, documentWording } from "@/shared/document-wording";
 import { printedTaxes } from "@/shared/tax-engine";
+import { formatDocumentDate, formatDocumentMoney, formatDocumentNumber } from "@/shared/document-format";
 
 /** Its number in the quote series, or its id while it has none. */
 export const quoteDisplayNumber = (quote: Pick<QuoteRecord, "documentNumber" | "id">) => quote.documentNumber ?? quote.id;
-
-/** "2026-12-24" → the computer's date format, for a business date with no time. */
-const businessDay = (day: string) => formatDate(new Date(`${day}T00:00:00`));
 
 /**
  * `profile` is the live business profile (businessProfile.getBusinessProfile):
@@ -23,10 +20,10 @@ const businessDay = (day: string) => formatDate(new Date(`${day}T00:00:00`));
  * from its country preset): the quote's title is the one in the quote's language.
  */
 export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null, titles?: DocumentTitles | null): SheetDocument {
-  const money = (value: number) => formatMoney(value, quote.currency);
   const number = quoteDisplayNumber(quote);
-  // The quote is written in its own language, whatever the interface's.
+  // The quote is written in its own language, whatever the interface's, and prints its figures in it.
   const language = documentLanguage(quote.language, getLanguage());
+  const money = (value: number) => formatDocumentMoney(value, quote.currency, language);
   const wording = documentWording(language);
   const { labels, template } = wording;
   const title = joined([documentTitle(titles, "quote", language), number]);
@@ -34,7 +31,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
   const name = issuer.name.trim();
   const customerName = quote.customerName?.trim() ?? "";
   const to = quote.customerEmail?.trim() ?? "";
-  const validUntil = quote.validUntil ? businessDay(quote.validUntil) : null;
+  const validUntil = quote.validUntil ? formatDocumentDate(quote.validUntil, language) : null;
   const total = money(quote.total);
   const message = wording.email.quote(number, total, validUntil);
 
@@ -44,7 +41,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
     author: name,
     notice: noticeText(quote.notice, language),
     facts: presentRows([
-      [labels.issueDate, quote.issueDate && businessDay(quote.issueDate)],
+      [labels.issueDate, quote.issueDate && formatDocumentDate(quote.issueDate, language)],
       [template.validUntil, validUntil],
     ]),
     parties: [
@@ -72,7 +69,7 @@ export function quoteDocument(quote: QuoteRecord, profile?: IssuerProfile | null
       return {
         name: item.name,
         notes: note ? [note] : [],
-        quantity: formatNumber(item.quantity),
+        quantity: formatDocumentNumber(item.quantity, language),
         unitPrice: money(item.unitPrice),
         total: money(item.lineTotal),
       };

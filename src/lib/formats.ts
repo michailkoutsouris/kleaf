@@ -160,8 +160,8 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(
 
 /**
  * A number, percentage (`style: "percent"`) or amount (`style: "currency"`; see
- * formatMoney below) in the format locale. `locale` is only for a
- * business document, which formats in the document's language.
+ * formatMoney below) in the format locale. `locale` is for words that follow
+ * the interface language (a unit's name) or a document's (its total in words).
  */
 export function formatNumber(
   value: number | null | undefined,
@@ -219,17 +219,11 @@ export const DAY_MONTH: Intl.DateTimeFormatOptions = { day: "numeric", month: "s
 /** A day in a column or row header: "Wed 25 Nov". */
 export const WEEKDAY_DAY: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" };
 
-/**
- * A date, time or both (by `options`) in the format locale; "—" when there is
- * none. `locale` is only for a business document, as for formatNumber.
- */
-export function formatDate(
-  value: Date | string | number | null | undefined,
-  options: Intl.DateTimeFormatOptions = NUMERIC_DATE,
-  locale = formatLocale(),
-): string {
+/** A date, time or both (by `options`, a preset above) in the format locale; "—" when there is none. */
+export function formatDate(value: Date | string | number | null | undefined, options: Intl.DateTimeFormatOptions = NUMERIC_DATE): string {
   const date = toDate(value);
   if (!date || Number.isNaN(date.getTime())) return "—";
+  const locale = formatLocale();
   return cached("date", locale, options, () => new Intl.DateTimeFormat(locale, options)).format(date);
 }
 
@@ -339,31 +333,17 @@ export const afterBusinessToday = (timeZone: string) => (day: Date) => day > bus
  * the business currency (useBusinessCurrency) or its record's own; with
  * none, the amount shows without a currency, never in a made-up one.
  */
-export function formatMoney(
-  amount: number | string | null | undefined,
-  currencyCode: string | null | undefined,
-  options: {
-    minimumFractionDigits?: number;
-    maximumFractionDigits?: number;
-    /** Only for a business document, which formats in the document's language. */
-    locale?: string;
-  } = {},
-) {
+export function formatMoney(amount: number | string | null | undefined, currencyCode: string | null | undefined) {
   const currency = getCurrencyData(currencyCode);
-  const value = Number(amount ?? 0);
-  const fallbackDigits = currency?.decimals ?? 2;
+  const digits = currency?.decimals ?? 2;
   // With a currency, the number formatter hides the amount itself (hiddenFormat).
   if (!currency && isDiscreet()) return hiddenAmount();
 
-  return formatNumber(
-    value,
-    {
-      ...(currency ? { style: "currency", currency: currency.code } : {}),
-      minimumFractionDigits: options.minimumFractionDigits ?? fallbackDigits,
-      maximumFractionDigits: options.maximumFractionDigits ?? fallbackDigits,
-    },
-    options.locale,
-  );
+  return formatNumber(Number(amount ?? 0), {
+    ...(currency ? { style: "currency", currency: currency.code } : {}),
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
 /** What a screen needs for amounts in one currency (useBusinessCurrency): its code, the amount fields' suffix and the formatter. */

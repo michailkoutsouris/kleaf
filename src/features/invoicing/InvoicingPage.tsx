@@ -29,13 +29,14 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import { useBusiness, useBusinessCurrency, useSettings } from "@/context/BusinessContext";
-import { DAY_MONTH, businessToday, formatDate, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
+import { DAY_MONTH, NUMERIC_DATE, businessToday, formatDate, formatMoney, formatNumber, formatTotalsByCurrency, useDisplayMemo } from "@/lib/formats";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
-import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, formatInvoiceDate, formatInvoiceMoney } from "./invoice-format";
+import { DELIVERY_STATUS } from "./invoice-format";
+import { DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND } from "@/components/documents/document-kinds";
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "./invoice-document";
 import { issueFailureToast } from "./issue-failure";
 import { t } from "@/lib/i18n";
@@ -45,7 +46,7 @@ import type { Language } from "@/shared/i18n-core";
 import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage } from "./invoices-storage";
 import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
-import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
+import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
 
@@ -370,9 +371,7 @@ const InvoicingPage = () => {
         accessorKey: "issueDate",
         sortingFn: (a, b) => byIssueDate(a.original, b.original),
         cell: ({ row }) => (
-          <DataTableDateText>
-            {formatInvoiceDate(row.original.issueDate, getDisplayInvoice(row.original).language)}
-          </DataTableDateText>
+          <DataTableDateText>{formatDate(row.original.issueDate, NUMERIC_DATE)}</DataTableDateText>
         ),
         meta: { label: t("Issue date") },
       },
@@ -400,7 +399,7 @@ const InvoicingPage = () => {
           const invoice = row.original;
           return (
             <DataTableAmountText>
-              {formatInvoiceMoney(invoice.totals.payableAmount, invoiceCurrency(invoice), getDisplayInvoice(invoice).language)}
+              {formatMoney(invoice.totals.payableAmount, invoiceCurrency(invoice))}
             </DataTableAmountText>
           );
         },

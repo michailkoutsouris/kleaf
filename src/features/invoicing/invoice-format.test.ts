@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { invoiceEmailDraft } from "./invoice-document";
-import { formatInvoicePercent } from "./invoice-format";
+import { formatDocumentPercent } from "@/shared/document-format";
 import type { InvoiceRecord } from "./invoices-storage";
 
 const invoice = (language: InvoiceRecord["language"], title: string) =>
@@ -43,7 +43,7 @@ describe("an invoice's email draft", () => {
 
 describe("a tax rate on a document", () => {
   it("formats in the document's language, never the code's", () => {
-    expect(formatInvoicePercent(24, "el")).toBe("24,00%");
-    expect(formatInvoicePercent(13.5, "en")).toBe("13.50%");
+    expect(formatDocumentPercent(24, "el")).toBe("24,00%");
+    expect(formatDocumentPercent(13.5, "en")).toBe("13.50%");
   });
 });

@@ -31,6 +31,7 @@ import type { RpcParsedArgs } from "../validation";
 import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
+import { formatDocumentDate } from "../../../src/shared/document-format";
 import { assertVersion, findByPublicId, findLive, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
@@ -121,14 +122,6 @@ function translateSourceMetadataLabels(metadata: Array<{ label: string; value: s
     const key = keyOf.get(i.label);
     return { ...i, label: key ? target[key] : i.label };
   });
-}
-
-/** A date as a document prints it, in its language (as formatInvoiceDate does on screen); a date-only value is that calendar day. */
-function documentDate(value: string, language: Language, timeZone: string) {
-  const at = new Date(value);
-  if (Number.isNaN(at.getTime())) return value;
-  const zone = /^\d{4}-\d{2}-\d{2}$/.test(value) ? "UTC" : timeZone;
-  return new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: zone }).format(at);
 }
 
 /**
@@ -603,7 +596,7 @@ const createVehicleRentalInvoice = sourceInvoice(
       sourceMetadata: [
         { label: w.rentalId, value: rental.publicId },
         ...(vehicleHeadline(vehicle) ? [{ label: w.vehicle, value: vehicleHeadline(vehicle) }] : []),
-        { label: w.rentalPeriod, value: `${documentDate(rental.pickupAt, language, timeZone)} – ${documentDate(returnedAt, language, timeZone)}` },
+        { label: w.rentalPeriod, value: `${formatDocumentDate(rental.pickupAt, language, timeZone)} – ${formatDocumentDate(returnedAt, language, timeZone)}` },
         ...(typeof rental.pickupMileage === "number" ? [{ label: w.pickupMileage, value: String(rental.pickupMileage) }] : []),
         ...(typeof rental.returnMileage === "number" ? [{ label: w.returnMileage, value: String(rental.returnMileage) }] : []),
       ],

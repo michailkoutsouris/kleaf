@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DOCUMENT_LANGUAGE_OPTIONS } from "./invoice-format";
+import { DOCUMENT_LANGUAGE_OPTIONS } from "./document-kinds";
 import type { Language } from "@/shared/i18n-core";
 
 /** The language a document (invoice, quote, reminder) is written in. The caller gives the label. */

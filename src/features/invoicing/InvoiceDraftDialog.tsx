@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { DocumentSheet } from "@/components/documents/DocumentSheet";
-import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
+import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { issueFailureToast } from "./issue-failure";
 import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { Button } from "@/components/ui/button";

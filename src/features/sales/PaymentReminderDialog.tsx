@@ -5,7 +5,7 @@
 import { useState } from "react";
 
 import { DocumentActions } from "@/components/documents/DocumentActions";
-import { DocumentLanguageSelect } from "@/features/invoicing/DocumentLanguageSelect";
+import { DocumentLanguageSelect } from "@/components/documents/DocumentLanguageSelect";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";

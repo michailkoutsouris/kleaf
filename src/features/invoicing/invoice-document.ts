@@ -2,7 +2,8 @@
 // owner hands the customer (see printed-document.ts), and the facts the
 // Invoicing page's list, menu and tiles read from the same record. Everything
 // is in the document's own language and currency, whatever the computer's.
-import { formatInvoiceDate, formatInvoiceMoney, formatInvoicePercent, formatInvoiceTotalInWords } from "./invoice-format";
+import { totalInWords } from "./invoice-format";
+import { formatDocumentDate, formatDocumentMoney, formatDocumentPercent } from "@/shared/document-format";
 import type { PartySnapshot } from "@/shared/business-documents";
 import type { InvoiceRecord } from "./invoices-storage";
 import { documentPayment, type PaymentSettings } from "./payment-details";
@@ -75,7 +76,7 @@ function deliveryRows(invoice: InvoiceRecord): DocumentRow[] {
   return presentRows([
     [wording.vehiclePlate, details.vehiclePlate],
     [wording.movementPurpose, wording.purposes[purpose] ?? wording.purposes.sale],
-    [wording.dispatchDate, details.dispatchDate && formatInvoiceDate(details.dispatchDate, invoice.language)],
+    [wording.dispatchDate, details.dispatchDate && formatDocumentDate(details.dispatchDate, invoice.language)],
     [wording.loadingAddress, details.loadingAddress],
     [wording.unloadingAddress, details.unloadingAddress],
   ]);
@@ -87,12 +88,12 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
   const wording = documentWording(language);
   const { template } = wording;
   const currency = invoiceCurrency(invoice);
-  const money = (value: number | undefined) => formatInvoiceMoney(value, currency, language);
+  const money = (value: number | undefined) => formatDocumentMoney(value ?? 0, currency, language);
   // A delivery note moves goods: it prints no prices, payment or totals.
   const priced = invoice.documentKind !== "delivery_note";
   const title = `${labels.title} ${invoiceDisplayNumber(invoice)}`;
   const payment = documentPayment(invoice, paymentSettings);
-  const words = priced ? formatInvoiceTotalInWords(invoice.totals.payableAmount, currency, language) : null;
+  const words = priced ? totalInWords(invoice.totals.payableAmount, currency, language) : null;
 
   return {
     layout: "sheet",
@@ -102,7 +103,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
     stamp: isCancelledInvoice(invoice) ? template.cancelled : undefined,
     facts: [
       [template.serialNumber, invoice.publicId.match(/(\d+)$/)?.[1] || invoice.publicId],
-      [labels.issueDate, formatInvoiceDate(invoice.issueDate, language)],
+      [labels.issueDate, formatDocumentDate(invoice.issueDate, language)],
       [labels.currency, currency],
     ],
     badge: invoice.sourceSalePublicId || invoice.sourcePublicId || invoice.issuerSnapshot.taxId || undefined,
@@ -116,7 +117,7 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings?: Paymen
           ...(item.notes ? [item.notes] : []),
           ...(priced
             ? // A line with no taxes prints its 0% rate.
-              [taxes.label || `${labels.vatRate} ${formatInvoicePercent(item.vatRate, language)}`, ...taxes.notes]
+              [taxes.label || `${labels.vatRate} ${formatDocumentPercent(item.vatRate, language)}`, ...taxes.notes]
             : []),
         ],
         quantity: joined([String(item.quantity), item.unit]),

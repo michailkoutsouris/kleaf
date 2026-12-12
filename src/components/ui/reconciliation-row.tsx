@@ -12,8 +12,7 @@ import { RECONCILIATION_EPSILON } from "@/shared/register-closure";
    place. Consumers: RegisterClosureDialog (inline hints under inputs)
    and RegisterClosureWarningDialog (read-only triples). */
 
-const formatAmount = (value: number, currencyCode?: string | null) =>
-  formatMoney(value, currencyCode, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatAmount = (value: number, currencyCode?: string | null) => formatMoney(value, currencyCode);
 
 function VarianceText({
   variance,

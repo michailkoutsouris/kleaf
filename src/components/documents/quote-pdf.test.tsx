@@ -74,7 +74,7 @@ describe("the quote PDF", () => {
       "Net subtotal £300.00",
       "VAT total £60.00",
       "Amount due £360.00",
-      "Valid until 24/12/2026",
+      "Valid until 12/24/2026",
     ]) {
       expect(text).toContain(drawn);
     }

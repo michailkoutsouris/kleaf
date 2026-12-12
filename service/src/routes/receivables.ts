@@ -4,7 +4,7 @@
 // email draft in their own mail app or prints it as a letter. Nothing is sent.
 import { and, eq } from "drizzle-orm";
 
-import { formatDocumentMoney } from "../../../src/shared/currency";
+import { formatDocumentMoney } from "../../../src/shared/document-format";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentWording } from "../../../src/shared/document-wording";
 import type { Language } from "../../../src/shared/i18n-core";
