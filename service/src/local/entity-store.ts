@@ -14,6 +14,7 @@
 //   change"); only History undo brings one back.
 // - Deleting a deleted record changes nothing and succeeds, so a repeated
 //   delete answers like the first.
+import type { EntityType } from "../../../src/shared/entity-types";
 import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 
@@ -179,7 +180,7 @@ export async function softDelete<T extends EntityTable>(
     /** What History keeps of the record when its row is not all of it (a sale with its lines); the row otherwise. */
     before?: unknown;
     /** Its History type; null for a record outside History (a saved report), which has no guard or children either. */
-    entityType: string | null;
+    entityType: EntityType | null;
   },
 ): Promise<{ row: Row<T>; deleted: boolean }> {
   const row = await findByPublicId(ctx.db, table, id);

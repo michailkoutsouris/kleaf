@@ -29,6 +29,7 @@ import { APPOINTMENT_UPCOMING, LISTING_UNSOLD, PO_OPEN, RENTAL_OPEN, RO_OPEN, ty
 
 import { LISTING_MACHINE, PURCHASE_ORDER_MACHINE, RENTAL_MACHINE, REPAIR_ORDER_MACHINE, type ActivityAction } from "../../../src/shared/vocabularies";
 import { actionStatuses } from "../../../src/shared/vocabulary";
+import { isEntityType, type EntityType } from "../../../src/shared/entity-types";
 
 export type { ActivityAction };
 
@@ -53,7 +54,7 @@ export interface EntityRef {
 }
 
 export interface EntityDescriptor {
-  type: string; // canonical entity type stored in activity_log.entity_type
+  type: EntityType; // stored in activity_log.entity_type
   table: string; // SQL table the entity row lives in
   reversible: boolean;
   label: (row: Record<string, any>) => string;
@@ -116,7 +117,7 @@ export const toSnakeRow = (
   return out;
 };
 
-export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
+export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
   customer: {
     type: "customer",
     table: "customers",
@@ -783,9 +784,9 @@ export const ENTITY_REGISTRY: Record<string, EntityDescriptor> = {
 };
 
 export const descriptorFor = (entityType: string): EntityDescriptor | undefined =>
-  ENTITY_REGISTRY[entityType];
+  isEntityType(entityType) ? ENTITY_REGISTRY[entityType] : undefined;
 
-export const activityLabel = (entityType: string, row: Record<string, any> | null | undefined): string => {
+export const activityLabel = (entityType: EntityType, row: Record<string, any> | null | undefined): string => {
   if (!row) return "";
   const d = ENTITY_REGISTRY[entityType];
   return (d ? d.label(row) : firstOf(row.publicId)) || str(row.publicId);

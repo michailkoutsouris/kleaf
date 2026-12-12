@@ -3,7 +3,8 @@
 // below the header with the column each field takes; the kind checks each row
 // as its own save does. The import is one write transaction with an
 // idempotency receipt, every row or none, and one more History entry stands
-// for the whole import (undone as one: IMPORTS in ./reverse.ts).
+// for the whole import (undone as one: the import types in src/shared/entity-types.ts).
+import type { ImportEntityType } from "../../../src/shared/entity-types";
 import type { z } from "zod";
 
 import { HttpError, RpcError } from "../lib/rpc-error";
@@ -95,7 +96,7 @@ export async function runImport<T>(
     write,
   }: {
     /** The History entry type that stands for the whole import, e.g. "supplier_import". */
-    entityType: string;
+    entityType: ImportEntityType;
     check: (tx: LocalDb) => Promise<CheckedRows<T>>;
     write: (tx: LocalDb, record: T) => Promise<string>;
   },

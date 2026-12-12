@@ -3,49 +3,11 @@
 // its own `t`: the window's, or the main process's in the same language.
 import type { AgentActivity } from "../shared/desktop-contract";
 import type { Translate } from "../shared/i18n-core";
-
-const ENTITY_TYPE_LABELS: Record<string, string> = {
-  customer: "Customer",
-  customer_import: "Customer import",
-  supplier_import: "Supplier import",
-  catalog_import: "Catalog import",
-  opening_stock_import: "Opening stock import",
-  vehicle: "Vehicle",
-  inventory_item: "Inventory item",
-  inventory_supplier: "Supplier",
-  inventory_category: "Category",
-  product_service: "Product / service",
-  customer_sale: "Sale",
-  invoice: "Invoice",
-  fiscal_document: "Recorded fiscal document",
-  purchase_order: "Purchase order",
-  service_appointment: "Appointment",
-  repair_order: "Repair order",
-  booking: "Booking",
-  rental_agreement: "Rental",
-  vehicle_sales_listing: "Vehicle listing",
-  register_closure: "Register closure",
-  settings: "Settings",
-  personnel: "Personnel",
-  work_shift: "Shift",
-  staff_availability: "Closure",
-  location: "Location",
-  quote: "Quote",
-  lead: "Lead",
-  lead_activity: "Lead activity",
-  price_list: "Price list",
-  recurring_expense: "Recurring expense",
-  calendar_event: "Calendar event",
-  calendar_source: "Calendar",
-  vehicle_check_in: "Check-in entry",
-  inventory_serial: "Serial number",
-  product_component: "Product component",
-  bundle_component: "Bundle component",
-  product_supplier: "Supplier link",
-};
+import { ENTITY_TYPES, isEntityType } from "../shared/entity-types";
 
 /** A record type's name, such as "Customer", for `entity_type` (stored snake_case). */
-export const activityEntityLabel = (type: string, t: Translate) => t(ENTITY_TYPE_LABELS[type] ?? type.replace(/_/g, " "));
+// A type no build declares (a newer file) shows as stored.
+export const activityEntityLabel = (type: string, t: Translate) => (isEntityType(type) ? t(ENTITY_TYPES[type].label) : type);
 
 export const ACTION_LABELS = { create: "Created", update: "Updated", delete: "Deleted", reverse: "Reversed" } as const;
 

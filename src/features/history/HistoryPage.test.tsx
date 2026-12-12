@@ -34,6 +34,7 @@ const renderPage = () =>
         <Routes>
           <Route path="/operations/history" element={<HistoryPage />} />
           <Route path="/operations/customers/customer/:id" element={<p>Customer page</p>} />
+          <Route path="/settings/organization" element={<p>Settings page</p>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -76,5 +77,13 @@ describe("HistoryPage", () => {
 
     fireEvent.click(screen.getByText("Created · Customer"));
     expect(screen.getByText("Customer page")).toBeInTheDocument();
+  });
+
+  it("names a business profile change and opens Settings from it, though the profile has no id", async () => {
+    serve([{ ...entry("a", "desktop", "Acme Ltd"), entityType: "business_profile", entityPublicId: null, after: {} }]);
+    renderPage();
+
+    fireEvent.click(await screen.findByText("Created · Business profile"));
+    expect(screen.getByText("Settings page")).toBeInTheDocument();
   });
 });

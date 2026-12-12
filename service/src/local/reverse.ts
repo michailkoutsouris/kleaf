@@ -9,6 +9,7 @@
 // bookkeeping commit or roll back together.
 import { eq, sql, type SQL } from "drizzle-orm";
 
+import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS, type EntityType } from "../../../src/shared/entity-types";
 import { descriptorFor, ownedBy, refersTo, type EntityDescriptor, type EntityRef } from "../lib/activity";
 import { allocatePublicId } from "../lib/publicIds";
 import { applyCustomerDelta } from "../routes/customerSales";
@@ -24,14 +25,7 @@ import { assertStockAvailable } from "./stock";
 type Row = Record<string, any>;
 
 // Snapshot/meta columns never restored field-by-field on an update reversal.
-const META_COLS = new Set([
-  "id",
-  "public_id",
-  "created_at",
-  "updated_at",
-  "version",
-  "deleted_at",
-]);
+const META_COLS = new Set<string>(SNAPSHOT_META_FIELDS);
 
 interface ActivityEntryRow {
   id: string;
@@ -65,7 +59,7 @@ type ReverseEffect =
   | "remove_catalog_import"
   | "undo_opening_stock_import";
 
-const CREATE_EFFECTS: Partial<Record<string, ReverseEffect>> = {
+const CREATE_EFFECTS: Partial<Record<EntityType, ReverseEffect>> = {
   // An invoice carries a legal sequential number: reversing its create cancels it, the document stays.
   invoice: "cancel_invoice",
   customer_import: "remove_customer_import",
@@ -75,7 +69,7 @@ const CREATE_EFFECTS: Partial<Record<string, ReverseEffect>> = {
 };
 
 function effectOf(action: string, entityType: string): ReverseEffect | null {
-  if (action === "create") return CREATE_EFFECTS[entityType] ?? "remove_created";
+  if (action === "create") return (isEntityType(entityType) && CREATE_EFFECTS[entityType]) || "remove_created";
   if (action === "update") return "restore_values";
   if (action === "delete") return "restore_deleted";
   return null;
@@ -132,13 +126,11 @@ export interface ReverseResult {
  * movements (reference "import", that id) are removed rather than compensated,
  * so it is refused while any other live movement touches one of its items.
  */
-const IMPORTS: Record<string, string> = {
-  customer_import: "customer",
-  supplier_import: "inventory_supplier",
-  catalog_import: "product_service",
-  opening_stock_import: "inventory_item",
+const importedType = (entityType: string): EntityType | undefined => {
+  const entry = isEntityType(entityType) ? ENTITY_TYPES[entityType] : undefined;
+  return entry && "imports" in entry ? (entry.imports as EntityType) : undefined;
 };
-const isImport = (entityType: string) => Object.hasOwn(IMPORTS, entityType);
+const isImport = (entityType: string) => importedType(entityType) !== undefined;
 
 /** Whether History offers an undo for this entity type on a business file. */
 export const isReversible = (entityType: string) =>
@@ -215,7 +207,7 @@ function blockersFor(db: LocalDb, desc: EntityDescriptor, entry: ActivityEntryRo
 
 /** An import's not-yet-undone entries, and what blocks undoing any of them (counts added up by label). */
 function importMembers(db: LocalDb, entry: ActivityEntryRow) {
-  const type = IMPORTS[entry.entity_type];
+  const type = importedType(entry.entity_type)!;
   const desc = descriptorFor(type)!;
   const members = db
     .all<{ id: string }>(sql`
@@ -604,7 +596,7 @@ export function applyReverse(
   if (isImport(entry.entity_type)) {
     const { members, blockers } = importMembers(tx, entry);
     if (blockers.length > 0) return { reversed: false, blockers, reason: "blocked" };
-    if (IMPORTS[entry.entity_type] === "inventory_item") {
+    if (importedType(entry.entity_type) === "inventory_item") {
       tx.run(sql`
         UPDATE inventory_stock_movements SET deleted_at = ${now}
         WHERE reference_type = 'import'

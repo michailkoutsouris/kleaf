@@ -508,7 +508,12 @@ later browser view are thin adapters over it. Its interface is
   settings handlers in `routes/settings.ts` are the only writers. A document
   line's tax goes through `taxLine` and a record's tax group through
   `requireTaxGroup`, both in the same module.
-- Deletes and History undo run on the business file. Each entity is declared
+- Deletes and History undo run on the business file. The kinds of record
+  History logs are one vocabulary, `ENTITY_TYPES` in `src/shared/entity-types.ts`
+  (name, where History opens it, and for an import entry the kind it wrote):
+  `logEntityActivity`, `ENTITY_REGISTRY`, the undo maps and the window's
+  History words are all keyed by its `EntityType`, so a new kind that is not
+  declared there does not compile. Each entity with rows of its own is declared
   once, in `ENTITY_REGISTRY` (`lib/activity.ts`): its History label, what
   blocks undoing its creation (`blockRefs`, `selfBlock`), the owned rows that
   go and come back with it (`cascadeRefs`, `replacedChildren`,
@@ -579,7 +584,7 @@ any write (`IMPORT_ROWS_INVALID`), a row failing while written rolls it all back
 record gets its own History entry, plus one `customer_import`,
 `supplier_import`, `catalog_import` or `opening_stock_import` entry that lists
 first; undoing it undoes every entry written under its client mutation id, or
-none while a live record uses one (`IMPORTS` in `src/local/reverse.ts`). Undoing
+none while a live record uses one (the `imports` kinds in `src/shared/entity-types.ts`). Undoing
 opening stock removes its movements (never a compensating adjustment), deletes
 the items it created and puts existing items' stock back, refused while another
 live movement touches one of its items. Tests: `service/tests/local/*-import.test.ts`,

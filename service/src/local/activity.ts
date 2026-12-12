@@ -2,6 +2,7 @@
 // change source (the desktop app, the browser view or a named agent) instead.
 import { activityLabel, toSnakeRow, type ActivityAction } from "../lib/activity";
 import type { LocalSession } from "../routes/types";
+import type { EntityType } from "../../../src/shared/entity-types";
 import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
 
@@ -15,7 +16,7 @@ export async function logEntityActivity(
   ctx: { db: LocalDb; session: LocalSession; args: Record<string, any> },
   input: {
     action: Exclude<ActivityAction, "reverse">;
-    entityType: string;
+    entityType: EntityType;
     before?: Record<string, any> | null;
     after?: Record<string, any> | null;
   },

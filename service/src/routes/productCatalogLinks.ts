@@ -1,6 +1,7 @@
 // Catalog links on the business file: an item's inventory components, a
 // bundle's items and an item's suppliers.
 import { and, eq, isNull, sql } from "drizzle-orm";
+import type { EntityType } from "../../../src/shared/entity-types";
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 
 import { toOptionalString } from "../lib/normalize";
@@ -28,7 +29,7 @@ const bumpProductParent = (db: Db, product: Product) => updateVersioned(db, prod
 type LinkKind<T extends EntityTable> = {
   table: T;
   what: string;
-  entityType: string;
+  entityType: EntityType;
   idTable: PublicIdTable;
   owner: (row: T["$inferSelect"]) => string;
 };

@@ -30,7 +30,8 @@ import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";
-import type { LinkTarget } from "@/shared/links";
+import { RECORD_LINK_TARGETS, type LinkTarget } from "@/shared/links";
+import { ENTITY_TYPES, isEntityType, SNAPSHOT_META_FIELDS } from "@/shared/entity-types";
 import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import { DependentsList } from "@/components/DependentsList";
@@ -45,36 +46,7 @@ type ReverseReason = NonNullable<ReverseAnalysis["reason"]>;
 const entityTypeLabel = (type: string) => activityEntityLabel(type, t);
 
 // Where a row with nothing to unfold leads: the record's own page, else its list.
-const ENTITY_LINKS: Record<string, LinkTarget> = {
-  customer: "customer",
-  inventory_supplier: "supplier",
-  vehicle: "vehicle",
-  invoice: "invoice",
-  lead: "lead",
-  inventory_item: "inventory",
-  inventory_category: "inventory",
-  inventory_serial: "inventory",
-  product_service: "catalog",
-  product_component: "catalog",
-  bundle_component: "catalog",
-  product_supplier: "catalog",
-  customer_sale: "sales",
-  purchase_order: "orders",
-  recurring_expense: "expenses",
-  service_appointment: "appointments",
-  booking: "bookings",
-  register_closure: "registerClosures",
-  personnel: "personnel",
-  work_shift: "personnel",
-  location: "locations",
-  quote: "quotes",
-  calendar_event: "calendar",
-  calendar_source: "calendar",
-  repair_order: "repairOrders",
-  rental_agreement: "rentals",
-  vehicle_sales_listing: "listings",
-  vehicle_check_in: "checkInLog",
-};
+const isRecordTarget = (target: LinkTarget) => (RECORD_LINK_TARGETS as readonly string[]).includes(target);
 
 // The glyph tells the actions apart; only a deletion takes a colour, so a log
 // of mostly "created" rows stays quiet.
@@ -88,13 +60,8 @@ const ACTION_META: Record<
   reverse: { label: ACTION_LABELS.reverse, Icon: ArrowCounterClockwiseIcon, tone: "neutral" },
 };
 
-const META_FIELDS = new Set([
-  "id",
-  "public_id",
-  "created_at",
-  "updated_at",
-  "version",
-  "deleted_at",
+const META_FIELDS = new Set<string>([
+  ...SNAPSHOT_META_FIELDS,
   "avatar_key",
   "movement_id", // a manual movement's id, for its undo
   "issuer_snapshot", // a frozen copy of the business profile, not a field the owner edits
@@ -203,7 +170,7 @@ const HistoryPage = () => {
     const actionsSeen = new Set(entries.map((e) => e.action));
     const typesSeen = new Set(entries.map((e) => e.entityType));
     const sections: FilterSection[] = [];
-    const actionOptions = (["create", "update", "delete", "reverse"] as const)
+    const actionOptions = (Object.keys(ACTION_META) as ActivityAction[])
       .filter((a) => actionsSeen.has(a))
       .map((a) => ({ value: a, label: t(ACTION_META[a].label) }));
     if (actionOptions.length) {
@@ -323,8 +290,12 @@ const HistoryPage = () => {
         if (!next.delete(entry.id)) next.add(entry.id);
         return next;
       });
-    const linkTarget = ENTITY_LINKS[entry.entityType];
-    const recordPath = entry.entityPublicId && linkTarget ? resolveLink({ to: linkTarget, id: entry.entityPublicId }).to : undefined;
+    const linkTarget: LinkTarget | undefined = isEntityType(entry.entityType) ? (ENTITY_TYPES[entry.entityType] as { link?: LinkTarget }).link : undefined;
+    // A record target needs the record's id; a page (the business profile) needs none.
+    const recordPath =
+      linkTarget && (entry.entityPublicId || !isRecordTarget(linkTarget))
+        ? resolveLink({ to: linkTarget, id: entry.entityPublicId ?? undefined }).to
+        : undefined;
     // A click on the row: an edit unfolds its changes, a deletion offers its reversal, the rest open the record.
     const rowAction =
       diffs.length > 0

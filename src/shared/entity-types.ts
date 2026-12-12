@@ -1,0 +1,66 @@
+// Every kind of record History logs (activity_log.entity_type), declared once:
+// its name in History, where History opens it (src/shared/links.ts), and, for
+// the entries that stand for a whole import, the kind of record the import
+// wrote. The service's logEntityActivity, its ENTITY_REGISTRY and undo maps, and
+// the window's History page and agent notices are all keyed by EntityType.
+import type { LinkTarget } from "./links";
+
+interface EntityTypeEntry {
+  /** English key of the record kind's name, such as "Customer". */
+  label: string;
+  /** Where History opens a record of this kind; none: History shows it without a link. */
+  link?: LinkTarget;
+  /** An import entry: the kind of record each of its rows became. */
+  imports?: string;
+}
+
+export const ENTITY_TYPES = {
+  customer: { label: "Customer", link: "customer" },
+  customer_import: { label: "Customer import", imports: "customer" },
+  supplier_import: { label: "Supplier import", imports: "inventory_supplier" },
+  catalog_import: { label: "Catalog import", imports: "product_service" },
+  opening_stock_import: { label: "Opening stock import", imports: "inventory_item" },
+  vehicle: { label: "Vehicle", link: "vehicle" },
+  inventory_item: { label: "Inventory item", link: "inventory" },
+  inventory_supplier: { label: "Supplier", link: "supplier" },
+  inventory_category: { label: "Category", link: "inventory" },
+  inventory_serial: { label: "Serial number", link: "inventory" },
+  product_service: { label: "Product / service", link: "catalog" },
+  product_component: { label: "Product component", link: "catalog" },
+  bundle_component: { label: "Bundle component", link: "catalog" },
+  product_supplier: { label: "Supplier link", link: "catalog" },
+  customer_sale: { label: "Sale", link: "sales" },
+  invoice: { label: "Invoice", link: "invoice" },
+  fiscal_document: { label: "Recorded fiscal document" },
+  purchase_order: { label: "Purchase order", link: "orders" },
+  recurring_expense: { label: "Recurring expense", link: "expenses" },
+  service_appointment: { label: "Appointment", link: "appointments" },
+  repair_order: { label: "Repair order", link: "repairOrders" },
+  booking: { label: "Booking", link: "bookings" },
+  rental_agreement: { label: "Rental", link: "rentals" },
+  vehicle_sales_listing: { label: "Vehicle listing", link: "listings" },
+  vehicle_check_in: { label: "Check-in entry", link: "checkInLog" },
+  register_closure: { label: "Register closure", link: "registerClosures" },
+  settings: { label: "Settings" },
+  business_profile: { label: "Business profile", link: "businessProfile" },
+  personnel: { label: "Personnel", link: "personnel" },
+  work_shift: { label: "Shift", link: "personnel" },
+  staff_availability: { label: "Closure" },
+  location: { label: "Location", link: "locations" },
+  quote: { label: "Quote", link: "quotes" },
+  lead: { label: "Lead", link: "lead" },
+  lead_activity: { label: "Lead activity" },
+  price_list: { label: "Price list" },
+  calendar_event: { label: "Calendar event", link: "calendar" },
+  calendar_source: { label: "Calendar", link: "calendar" },
+} as const satisfies Record<string, EntityTypeEntry>;
+
+export type EntityType = keyof typeof ENTITY_TYPES;
+
+/** An entry that stands for a whole import. */
+export type ImportEntityType = { [T in EntityType]: (typeof ENTITY_TYPES)[T] extends { imports: string } ? T : never }[EntityType];
+
+export const isEntityType = (type: string): type is EntityType => Object.hasOwn(ENTITY_TYPES, type);
+
+/** Snapshot columns that are the row's bookkeeping, not its fields: History neither shows nor restores them. */
+export const SNAPSHOT_META_FIELDS = ["id", "public_id", "created_at", "updated_at", "version", "deleted_at"] as const;
