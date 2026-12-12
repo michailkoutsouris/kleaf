@@ -177,6 +177,21 @@ describe("lots", () => {
     ]);
     expect(await call(service, "inventory.getInventoryItem", { id: item.id })).toMatchObject({ currentStock: 17 });
   });
+
+  it("say which lots expired with stock left, by the rule reminders use", async () => {
+    const { service, item } = await lotFile();
+    for (const [lotNumber, expiryDate] of [["L-OLD", "2000-01-01"], ["L-NEW", "2999-12-31"]])
+      await mutate(service, "inventory.createStockMovement", {
+        itemId: item.id,
+        movementType: "in",
+        quantity: 1,
+        lots: [{ lotNumber, quantity: 1, expiryDate }],
+      });
+    expect(await call(service, "tracking.listLots", { itemId: item.id })).toEqual([
+      expect.objectContaining({ lotNumber: "L-OLD", expired: true }),
+      expect.objectContaining({ lotNumber: "L-NEW", expired: false }),
+    ]);
+  });
 });
 
 describe("serial lookup", () => {

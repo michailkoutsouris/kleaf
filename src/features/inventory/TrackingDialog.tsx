@@ -9,8 +9,7 @@ import { MagnifyingGlassIcon } from "@/components/ui/phosphor-icons";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyLine, EmptyState, ErrorState } from "@/components/ui/state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatDate } from "@/lib/formats";
+import { formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -37,7 +36,6 @@ export function TrackingDialog({
   onClose: () => void;
   item: InventoryItem | null;
 }) {
-  const { timeZone } = useBusiness();
   const uid = useId();
   const mode = item?.trackingMode === "serial" || item?.trackingMode === "lot" ? item.trackingMode : null;
   const { data: serialData, error: serialError, refetch: refetchSerials } = useRpcQuery(
@@ -76,7 +74,6 @@ export function TrackingDialog({
   // The register's rows keep their place while they load.
   const loading = mode === "serial" ? serialData === undefined : lotData === undefined;
   const loadFailed = loading && Boolean(mode === "serial" ? serialError : lotError);
-  const today = businessToday(timeZone);
 
   return (
     <FormDialogShell
@@ -200,7 +197,7 @@ export function TrackingDialog({
                     <TableCell>
                       <span className="inline-flex items-center gap-2">
                         {l.expiryDate ?? t("No expiry")}
-                        {l.expiryDate && l.expiryDate < today && l.quantityRemaining > 0 ? (
+                        {l.expired ? (
                           <Badge tone="danger">{t("Expired")}</Badge>
                         ) : null}
                       </span>

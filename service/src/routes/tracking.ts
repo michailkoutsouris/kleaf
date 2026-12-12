@@ -7,7 +7,7 @@ import { safeNormalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
 import { runMutation } from "../local/mutations";
 import { inventoryItems, inventorySerials, type InventoryLot, type InventorySerial } from "../local/schema";
-import { activeLots, activeSerials, fefoSort } from "../local/stock";
+import { activeLots, activeSerials, fefoSort, isLotExpired } from "../local/stock";
 import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { requireRecord, updateVersioned } from "../local/entity-store";
@@ -32,12 +32,13 @@ function serialResponse(row: InventorySerial, today: string) {
   };
 }
 
-function lotResponse(row: InventoryLot) {
+function lotResponse(row: InventoryLot, today: string) {
   return {
     id: row.publicId,
     itemId: row.inventoryItemId,
     lotNumber: row.lotNumber,
     expiryDate: row.expiryDate,
+    expired: isLotExpired(row, today),
     quantityReceived: row.quantityReceived,
     quantityRemaining: row.quantityRemaining,
     receivedAt: row.receivedAt,
@@ -58,11 +59,11 @@ const listSerials = defineHandler("tracking.listSerials", async ({ db, session, 
     .map((row) => serialResponse(row, today));
 });
 
-const listLots = defineHandler("tracking.listLots", async ({ db, args }) => {
+const listLots = defineHandler("tracking.listLots", async ({ db, session, args }) => {
   const itemId = safeNormalizePublicId(args.itemId);
   if (!itemId) throw new HttpError(400, "An item is required");
   const rows = activeLots(db, itemId);
-  return fefoSort(rows.filter((r) => args.includeEmpty === true || r.quantityRemaining > 0)).map(lotResponse);
+  return fefoSort(rows.filter((r) => args.includeEmpty === true || r.quantityRemaining > 0)).map((row) => lotResponse(row, session.today));
 });
 
 /** Serial search across every item — the warranty lookup ("customer walks in

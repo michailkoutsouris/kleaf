@@ -42,6 +42,8 @@ export type { RpcTable } from "../../../src/shared/rpc-catalogue";
 /**
  * Declares the handler of the RPC `name`: its args are what that RPC's schema
  * parsed, and its return type is inferred, so the window reads each RPC's
- * response type.
+ * response type. The handler carries its name so a test can check each
+ * handler table files it under that same name.
  */
-export const defineHandler = <Name extends RpcName, T>(_name: Name, run: (ctx: LocalRpcCtx<RpcParsedArgs<Name>>) => Promise<T>) => run;
+export const defineHandler = <Name extends RpcName, T>(name: Name, run: (ctx: LocalRpcCtx<RpcParsedArgs<Name>>) => Promise<T>) =>
+  Object.assign(run, { rpcName: name });

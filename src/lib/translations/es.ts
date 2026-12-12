@@ -2662,6 +2662,7 @@ export const es: Record<string, string> = {
   "This mutation ID was already used with different arguments.": "Este identificador de cambio ya se usó con otros datos.",
   "The local connector is not available here.": "El conector local no está disponible aquí.",
   "An inventory item this undo needs is missing": "Falta un artículo de inventario que esta reversión necesita",
+  "The record this undo needs is missing": "Falta el registro que necesita esta reversión",
   "\"{{item}}\" is serial/lot-tracked: correct its stock with a movement instead": "«{{item}}» se controla por serie o lote: corrija su existencia con un movimiento",
   "Invalid arguments: {{problems}}": "Datos no válidos: {{problems}}",
   "Duplicate serial numbers in the request": "La solicitud tiene números de serie repetidos",

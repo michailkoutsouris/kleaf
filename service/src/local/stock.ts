@@ -71,6 +71,10 @@ export const isLowStock = (item: StockItem) => {
   return item.isActive !== false && item.trackStock !== false && minimum > 0 && (item.currentStock ?? 0) <= minimum;
 };
 
+/** A lot is expired once its expiry date has passed while stock of it is left; reminders and the lot register share this. */
+export const isLotExpired = (lot: { expiryDate: string | null; quantityRemaining: number | null }, today: string) =>
+  !!lot.expiryDate && lot.expiryDate < today && (lot.quantityRemaining ?? 0) > 0;
+
 type InventoryItem = typeof inventoryItems.$inferSelect;
 
 /** What a stock movement records besides the stock it moved. */

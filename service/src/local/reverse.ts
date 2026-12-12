@@ -345,28 +345,17 @@ function restoreSnapshotLines(db: LocalDb, entityType: string, entity: Row, befo
   upsertChildRows(db, lines.table, { [lines.parentColumn]: entity.public_id }, before.items, lines.values, now);
 }
 
-function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, before: Row, now: number) {
-  const table = desc.table;
-  const columns = columnsOf(db, table);
-  if (entity) {
-    // Owned children deleted with it (same timestamp) come back with it.
-    for (const ref of entity.deleted_at == null ? [] : desc.cascadeRefs) {
-      const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
-      db.run(sql`
-        UPDATE ${sql.identifier(ref.table)} SET ${list(sets)}
-        WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
-    }
-    db.run(sql`UPDATE ${sql.identifier(table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columns, now)])} WHERE "id" = ${entity.id}`);
-    return;
+// Every entity delete is soft, so the row is still there to bring back.
+function undelete(db: LocalDb, desc: EntityDescriptor, entity: Row | null, now: number) {
+  if (!entity) throw new HttpError(409, "The record this undo needs is missing");
+  // Owned children deleted with it (same timestamp) come back with it.
+  for (const ref of entity.deleted_at == null ? [] : desc.cascadeRefs) {
+    const sets = [sql`"deleted_at" = NULL`, ...touched(columnsOf(db, ref.table), now)];
+    db.run(sql`
+      UPDATE ${sql.identifier(ref.table)} SET ${list(sets)}
+      WHERE ${ownedBy(ref, entity.public_id)} AND "deleted_at" = ${entity.deleted_at}`);
   }
-  // The row was hard-removed: insert it again from the pre-delete snapshot.
-  const kept = Object.entries(before).filter(([column]) => columns.has(column));
-  const values = kept.map(([column, value]) =>
-    column === "deleted_at" ? sql`NULL` : sql`${bindable(value)}`,
-  );
-  db.run(sql`
-    INSERT INTO ${sql.identifier(table)} (${list(kept.map(([column]) => sql.identifier(column)))})
-    VALUES (${list(values)}) ON CONFLICT DO NOTHING`);
+  db.run(sql`UPDATE ${sql.identifier(desc.table)} SET ${list([sql`"deleted_at" = NULL`, ...touched(columnsOf(db, desc.table), now)])} WHERE "id" = ${entity.id}`);
 }
 
 /**
@@ -527,7 +516,7 @@ function reverseSale(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescripto
     softDelete(tx, desc, sale, now);
     addToCustomer(sale.customer_id, -amount(sale), -1);
   } else if (entry.action === "delete" && entry.before) {
-    undelete(tx, desc, sale, entry.before, now);
+    undelete(tx, desc, sale, now);
     restoreSaleLines(tx, entry.id, desc, salePublicId, entry.before, now);
     addToCustomer(entry.before.customer_id ?? sale?.customer_id, amount(entry.before), 1, entry.before.sale_date);
   } else if (entry.action === "update" && sale && entry.before) {
@@ -624,7 +613,7 @@ function applyInverse(tx: LocalDb, entry: ActivityEntryRow, desc: EntityDescript
       restoreSnapshotLines(tx, entry.entity_type, entityBefore, before, now);
     }
   } else if (entry.action === "delete") {
-    if (entry.before) undelete(tx, desc, entityBefore, entry.before, now);
+    undelete(tx, desc, entityBefore, now);
   }
 }
 

@@ -37,12 +37,14 @@ describe("shifts", () => {
     expect(s1.id).toMatch(/^WSH-/);
     expect(s1).toMatchObject({ personnelId: personId, personName: "Nikos Mastoras", hours: 7.5, breakMinutes: 30 });
     expect(await call(service, "shifts.upsertShift", args)).toEqual(s1);
-    await call(service, "shifts.upsertShift", { personnelId: personId, date: "2026-07-07", startTime: "22:00", endTime: "06:00", clientMutationId: "s2" });
+    // An omitted break is the default half hour.
+    const s2 = await call(service, "shifts.upsertShift", { personnelId: personId, date: "2026-07-07", startTime: "22:00", endTime: "06:00", clientMutationId: "s2" });
+    expect(s2).toMatchObject({ breakMinutes: 30, hours: 7.5 });
 
     const list = await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31" });
     expect(list.map((s: any) => [s.date, s.hours])).toEqual([
       ["2026-07-06", 7.5],
-      ["2026-07-07", 8],
+      ["2026-07-07", 7.5],
     ]);
     expect(await call(service, "shifts.listShifts", { from: "2026-07-07", to: "2026-07-07" })).toHaveLength(1);
     expect(await call(service, "shifts.listShifts", { from: "2026-07-01", to: "2026-07-31", personnelId: "PER-OTHER000" })).toEqual([]);
@@ -51,6 +53,12 @@ describe("shifts", () => {
       id: s1.id, expectedVersion: s1.version, personnelId: personId, date: "2026-07-06", startTime: "08:00", endTime: "16:00", breakMinutes: 0, clientMutationId: "s1-edit",
     });
     expect(edited).toMatchObject({ id: s1.id, hours: 8 });
+    // An edit that leaves the break out keeps the shift's own.
+    expect(
+      await call(service, "shifts.upsertShift", {
+        id: s2.id, expectedVersion: s2.version, personnelId: personId, date: "2026-07-07", startTime: "21:00", endTime: "06:00", clientMutationId: "s2-edit",
+      }),
+    ).toMatchObject({ breakMinutes: 30, hours: 8.5 });
 
     expect(await call(service, "shifts.deleteShift", { id: s1.id, clientMutationId: "d1" })).toEqual({ success: true });
     expect(await call(service, "shifts.deleteShift", { id: s1.id, clientMutationId: "d1" })).toEqual({ success: true });
@@ -59,7 +67,7 @@ describe("shifts", () => {
     const db = await inspect(path);
     expect(db.all("SELECT public_id, hours, version, deleted_at IS NOT NULL AS deleted FROM work_shifts ORDER BY date")).toEqual([
       { public_id: s1.id, hours: 8, version: 3, deleted: 1 },
-      { public_id: expect.stringMatching(/^WSH-/), hours: 8, version: 1, deleted: 0 },
+      { public_id: s2.id, hours: 8.5, version: 2, deleted: 0 },
     ]);
   });
 
@@ -82,7 +90,7 @@ describe("shifts", () => {
     await expect(
       call(service, "shifts.deleteShift", { id: created.id, expectedVersion: 1, clientMutationId: "s3-del" }),
     ).rejects.toMatchObject({ code: "VERSION_CONFLICT" });
-    expect((await call(service, "shifts.listShifts", { from: "2026-07-08", to: "2026-07-08" }))[0]).toMatchObject({ endTime: "18:00", hours: 9 });
+    expect((await call(service, "shifts.listShifts", { from: "2026-07-08", to: "2026-07-08" }))[0]).toMatchObject({ endTime: "18:00", breakMinutes: 30, hours: 8.5 });
   });
 
   it("show in History with the desktop app as change source, and undo from there", async () => {

@@ -6,7 +6,7 @@ import { and, gte, isNull, lte } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId, safeNormalizePublicId } from "../lib/publicIds";
 import { DATE_RE } from "../../../src/shared/business-dates";
-import { toMin } from "../../../src/shared/schedule";
+import { SHIFT_BREAK_MINUTES, toMin } from "../../../src/shared/schedule";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
@@ -78,25 +78,13 @@ const listShifts = defineHandler("shifts.listShifts", async ({ db, args }) => {
 });
 
 const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, args }) => {
-
   const personnelId = safeNormalizePublicId(args.personnelId);
   if (!personnelId) throw new HttpError(400, "A person is required");
   const date = (args.date ?? "").slice(0, 10);
   if (!DATE_RE.test(date)) throw new HttpError(400, "A valid date is required");
   const startTime: string = args.startTime;
   const endTime: string = args.endTime;
-  const breakMinutes: number = args.breakMinutes ?? 0;
-  const hours = computeShiftHours(startTime, endTime, breakMinutes);
-
-  const fields = {
-    personnelId: personnelId,
-    date,
-    startTime,
-    endTime,
-    breakMinutes,
-    hours,
-    notes: (args.notes ?? "").trim() || null,
-  };
+  const notes = (args.notes ?? "").trim() || null;
 
   return await runMutation({ pool, args },
     async ({ tx, expectedVersion }) => {
@@ -105,6 +93,10 @@ const upsertShift = defineHandler("shifts.upsertShift", async ({ pool, session, 
 
       const now = Date.now();
       const existing = args.id ? await findForUpsert(tx, workShifts, args.id, expectedVersion) : null;
+      // An omitted break keeps the shift's own, so an edit that leaves it out does not reset it.
+      const breakMinutes = args.breakMinutes ?? existing?.breakMinutes ?? SHIFT_BREAK_MINUTES.default;
+      const hours = computeShiftHours(startTime, endTime, breakMinutes);
+      const fields = { personnelId, date, startTime, endTime, breakMinutes, hours, notes };
       const publicId = existing?.publicId ?? (args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "workShifts"));
       if (existing) {
         await updateVersioned(tx, workShifts, existing, expectedVersion, fields);

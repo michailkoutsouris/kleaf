@@ -2661,6 +2661,7 @@ export const el: Record<string, string> = {
   "This mutation ID was already used with different arguments.": "Αυτό το αναγνωριστικό αλλαγής χρησιμοποιήθηκε ήδη με άλλα στοιχεία.",
   "The local connector is not available here.": "Ο τοπικός σύνδεσμος δεν είναι διαθέσιμος εδώ.",
   "An inventory item this undo needs is missing": "Λείπει ένα είδος αποθήκης που χρειάζεται αυτή η αναίρεση",
+  "The record this undo needs is missing": "Λείπει η εγγραφή που χρειάζεται αυτή η αναίρεση",
   "\"{{item}}\" is serial/lot-tracked: correct its stock with a movement instead": "Το «{{item}}» παρακολουθείται με σειριακό/παρτίδα: διορθώστε το απόθεμά του με μια κίνηση",
   "Invalid arguments: {{problems}}": "Μη έγκυρα στοιχεία: {{problems}}",
   "Duplicate serial numbers in the request": "Το αίτημα έχει διπλούς σειριακούς αριθμούς",

@@ -4,6 +4,13 @@ import { localRpcHandlers } from "../../src/routes/registry";
 import { freshBusinessFile, inspect } from "./helpers";
 
 describe("dispatch", () => {
+  it("files every handler under the RPC name it was declared for", () => {
+    const misfiled = Object.entries(localRpcHandlers as Record<string, { rpcName?: string }>)
+      .filter(([name, handler]) => handler.rpcName !== name)
+      .map(([name, handler]) => `${name} -> ${handler.rpcName}`);
+    expect(misfiled).toEqual([]);
+  });
+
   it("refuses an RPC name missing from the registry", async () => {
     const { service } = await freshBusinessFile();
     await expect(service.dispatch("customers.dropEverything", {}, "desktop")).rejects.toMatchObject({

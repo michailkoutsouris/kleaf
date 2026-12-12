@@ -22,7 +22,7 @@ import type { LocalDb } from "../local/database";
 import type { Link } from "../../../src/shared/links";
 import type { AttentionFacts } from "../../../src/shared/vocabularies";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
-import { isLowStock } from "../local/stock";
+import { isLotExpired, isLowStock } from "../local/stock";
 import { billBalance, currencyOf, isOverdue, saleBalance } from "../../../src/shared/balances";
 
 type Severity = "info" | "warning";
@@ -158,7 +158,7 @@ export async function remindersOn(db: LocalDb, today: string) {
   const lotHorizon = daysFromNow(LOT_EXPIRY_HORIZON_DAYS);
   for (const lot of lots) {
     if (!lot.expiryDate || num(lot.quantityRemaining) <= 0 || lot.expiryDate > lotHorizon) continue;
-    const expired = lot.expiryDate < today;
+    const expired = isLotExpired(lot, today);
     reminders.push({
       id: `expiring_lot:${lot.publicId}`,
       category: "expiring_lot",
