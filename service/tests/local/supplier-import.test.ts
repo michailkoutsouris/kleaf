@@ -119,7 +119,7 @@ describe("supplier import", () => {
     const rows = Array.from({ length: 40 }, (_, i) => [`Supplier ${i + 1}`, "", ""]);
     // Injected at the database: the 39th supplier's insert fails after 38 were written.
     (await inspect(path, { writable: true })).run(
-      `CREATE TRIGGER fail_late_row BEFORE INSERT ON inventory_suppliers WHEN NEW.company_name = 'Supplier 39'
+      `CREATE TRIGGER fail_late_row BEFORE INSERT ON inventory_suppliers WHEN NEW.name = 'Supplier 39'
        BEGIN SELECT RAISE(ABORT, 'injected failure'); END`,
     );
 
