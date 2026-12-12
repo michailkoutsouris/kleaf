@@ -1,46 +1,42 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import RepairOrdersTable from "./RepairOrdersTable";
-import { setLanguage } from "@/lib/i18n";
+import { queryClient } from "@/lib/query-client";
 import type {
   RepairOrderRecord,
   VehicleRecord,
 } from "./vehicles-storage";
 
-const {
-  completeRepairOrder,
-  deleteRepairOrder,
-  toast,
-  updateRepairOrderStatus,
-} = vi.hoisted(() => ({
-  completeRepairOrder: vi.fn(),
-  deleteRepairOrder: vi.fn(),
-  toast: vi.fn(),
-  updateRepairOrderStatus: vi.fn(),
-}));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
 
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));
-
-// The technician column names staff from the personnel list.
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: [] }) }));
-
-vi.mock("./vehicles-storage", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./vehicles-storage")>();
-  return {
-    ...actual,
-    completeRepairOrder,
-    deleteRepairOrder,
-    updateRepairOrderStatus,
-  };
+/**
+ * The local service: no staff (the technician column names staff from the
+ * personnel list). A completion waits until the test answers it through
+ * `answerCompletion`; every write is kept in `writes`.
+ */
+let writes: Array<{ rpc: string; args: Record<string, unknown> }> = [];
+let answerCompletion!: (reply: Response) => void;
+beforeEach(() => {
+  writes = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const rpc = url.replace("/api/rpc/", "");
+      if (rpc.includes(".list")) return Response.json([]);
+      writes.push({ rpc, args: JSON.parse(String(init.body)) });
+      return new Promise<Response>((resolve) => {
+        answerCompletion = resolve;
+      });
+    }),
+  );
 });
-
-vi.mock("@/components/DeleteConfirmDialog", () => ({
-  default: () => null,
-}));
+afterEach(() => queryClient.clear());
 
 const vehicle = {
   id: "veh-uuid-1",
@@ -79,42 +75,34 @@ const repairOrder = {
 } as RepairOrderRecord;
 
 describe("RepairOrdersTable", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    toast.mockReset();
-    completeRepairOrder.mockReset();
-    updateRepairOrderStatus.mockReset();
-    deleteRepairOrder.mockReset();
-  });
-
   it("shows a destructive toast and clears acting state when completion fails", async () => {
     const user = userEvent.setup();
-    let rejectCompletion!: (error: Error) => void;
-    completeRepairOrder.mockImplementation(
-      () =>
-        new Promise((_resolve, reject) => {
-          rejectCompletion = reject;
-        }),
-    );
 
     render(
-      <RepairOrdersTable
-        repairOrders={[repairOrder]}
-        vehicles={[vehicle]}
-        onEdit={vi.fn()}
-      />,
+      <QueryClientProvider client={queryClient}>
+        <RepairOrdersTable repairOrders={[repairOrder]} vehicles={[vehicle]} onEdit={vi.fn()} />
+      </QueryClientProvider>,
     );
 
+    // Let the staff list land first: it rebuilds the columns, which closes an open status list.
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     // The row's status reads as its badge and opens the statuses to move to.
     const status = screen.getByRole("combobox", { name: "Status" });
     expect(status).toHaveTextContent("In Progress");
     await user.click(status);
     await user.click(screen.getByRole("option", { name: "Completed" }));
 
-    await waitFor(() => expect(completeRepairOrder).toHaveBeenCalledWith("ROR-STK00001", 4));
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          rpc: "repairOrders.completeRepairOrder",
+          args: expect.objectContaining({ id: "ROR-STK00001", expectedVersion: 4 }),
+        },
+      ]),
+    );
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Status" })).toBeDisabled());
 
-    rejectCompletion(new Error("Insufficient stock"));
+    answerCompletion(Response.json({ code: "HTTP_ERROR", message: "Insufficient stock" }, { status: 409 }));
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({

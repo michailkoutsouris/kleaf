@@ -7,10 +7,8 @@ import { quoteDocument } from "./quote-document";
 import type { QuoteRecord } from "./quotes-storage";
 import { buildIssuerSnapshot } from "@/shared/business-documents";
 
-afterEach(() => {
-  setFormatOverride(null);
-  setLanguage("en");
-});
+// The test setup resets the language; the format override is this file's own.
+afterEach(() => setFormatOverride(null));
 
 /** The document titles a Greek-preset business file keeps. */
 const TITLES = presetFile.presets.GR.documentTitles;
@@ -159,7 +157,6 @@ describe("a quote as a document for the customer", () => {
   });
 
   it("is written in the quote's own language, whatever the interface's (SPE-9)", () => {
-    setLanguage("en");
     setFormatOverride("en-GB");
     const document = quoteDocument({ ...QUOTE, language: "de" }, PROFILE, TITLES);
 
