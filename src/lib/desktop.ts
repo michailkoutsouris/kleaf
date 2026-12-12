@@ -2,9 +2,8 @@
 // runs in the Electron window; the dev web build has none. Its calls, events
 // and types are declared once in src/shared/desktop-contract.ts.
 import { downloadBlob } from "@/lib/download";
-import { errorText } from "@/lib/errors";
 import { getLanguage, subscribeLanguage } from "@/lib/i18n";
-import { DESKTOP_GLOBAL, succeeded, type EmailDraft, type KleafDesktop } from "@/shared/desktop-contract";
+import { DESKTOP_GLOBAL, succeeded, type DesktopError, type EmailDraft, type KleafDesktop } from "@/shared/desktop-contract";
 import { mailtoUrl } from "@/shared/mailto";
 
 // The preload builds this object from the same contract (desktop/preload.ts).
@@ -41,6 +40,10 @@ export async function openEmailDraft(draft: Omit<EmailDraft, "data"> & { fileNam
     return { saved: false };
   }
   const reply = await desktop.emailDraft({ ...draft, data: new Uint8Array(await pdf.arrayBuffer()) });
-  if (!succeeded(reply)) throw new Error(errorText(reply.body));
+  // The refusal's code and message travel on the Error, so errorText words it like any coded failure.
+  if (!succeeded(reply)) {
+    const refusal = reply.body as DesktopError;
+    throw Object.assign(new Error(refusal.message), refusal);
+  }
   return reply.body;
 }
