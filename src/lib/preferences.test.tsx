@@ -7,7 +7,6 @@ import { migratePreferences, preferenceKey, PREFERENCES_VERSION } from "@/shared
 
 afterEach(() => {
   localStorage.clear();
-  setLanguage("en");
   setPreference("theme", "light");
   setPreference("corners", "rounded");
   setPreference("discreet", false);
