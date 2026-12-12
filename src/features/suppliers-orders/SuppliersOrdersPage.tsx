@@ -230,7 +230,7 @@ const SuppliersOrdersPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Suppliers & Orders")}
+        module="suppliers-orders"
         state={showInitialSkeleton ? "loading" : Boolean(procurementError) && procurementData === undefined ? "error" : "ready"}
         onRetry={() => void reloadProcurement()}
         metrics={

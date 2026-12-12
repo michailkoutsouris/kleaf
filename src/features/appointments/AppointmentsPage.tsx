@@ -134,7 +134,7 @@ const AppointmentsPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Appointments")}
+        module="appointments"
         state={(appointmentsInitialLoading ||
             productsInitialLoading ||
             personnelInitialLoading ||

@@ -303,7 +303,7 @@ const InventoryPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Inventory")}
+        module="inventory"
         state={inventoryInitialLoading ? "loading" : Boolean(inventoryServerError) && !hasResolvedInventoryPage ? "error" : "ready"}
         onRetry={() => {
           void reloadSuppliers();

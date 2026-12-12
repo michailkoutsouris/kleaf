@@ -207,7 +207,7 @@ const SalesPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Sales")}
+        module="sales"
         state={isLoading ? "loading" : Boolean(pageError) && !hasResolvedReportsPage ? "error" : "ready"}
         onRetry={() => void reloadPage()}
         metrics={

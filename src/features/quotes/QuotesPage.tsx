@@ -315,7 +315,7 @@ const QuotesPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Quotes")}
+        module="quotes"
         state={isPending ? "loading" : Boolean(error) && !hasResolved ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={

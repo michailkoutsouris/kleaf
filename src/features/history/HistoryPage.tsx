@@ -422,7 +422,7 @@ const HistoryPage = () => {
 
   return (
     <ServicePageShell
-      title={t("History")}
+      module="history"
       state={isPending ? "loading" : Boolean(error) && !hasResolvedOnce ? "error" : "ready"}
       skeleton={<PageSkeleton metrics={0} />}
       onRetry={() => void refetch()}

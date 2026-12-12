@@ -118,7 +118,7 @@ const CustomerDetailPage = () => {
   if (!hasValidCustomerId) {
     return (
       <ServicePageShell
-        title={t("Customers")}
+        module="customers"
         breadcrumbs={breadcrumb}
       >
         {notFound}

@@ -454,7 +454,7 @@ const InvoicingPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Invoicing")}
+        module="invoicing"
         state={isInitialLoading ? "loading" : Boolean(invoicesError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void reloadInvoices()}
         metrics={

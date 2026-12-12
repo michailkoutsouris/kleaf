@@ -90,7 +90,7 @@ const LocationsPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Locations")}
+        module="locations"
         state={isLoading ? "loading" : Boolean(error) && !hasResolvedLocations ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={

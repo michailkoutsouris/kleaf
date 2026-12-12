@@ -174,7 +174,7 @@ const SupplierDetailPage = () => {
   if (!hasValidSupplierId) {
     return (
       <ServicePageShell
-        title={t("Suppliers & Orders")}
+        module="suppliers-orders"
         breadcrumbs={breadcrumb}
       >
         {notFound}

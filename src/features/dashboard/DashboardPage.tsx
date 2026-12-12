@@ -280,7 +280,7 @@ const DashboardPage = () => {
 
   return (
     <ServicePageShell
-      title={t("Dashboard")}
+      module="dashboard"
       state={loading ? "loading" : Boolean(error) && !loaded ? "error" : "ready"}
       skeleton={<DashboardSkeleton />}
       onRetry={() => void refetch()}

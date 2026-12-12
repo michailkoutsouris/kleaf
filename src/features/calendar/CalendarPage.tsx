@@ -311,7 +311,7 @@ const CalendarPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Calendar")}
+        module="calendar"
         state={isInitialLoading && !hasResolved ? "loading" : Boolean(calendarError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void reloadCalendar?.()}
       >

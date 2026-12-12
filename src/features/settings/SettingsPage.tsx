@@ -29,7 +29,7 @@ const SettingsPage = () => {
   const selectedTab = groups.some(({ id }) => id === tab) ? tab : groups[0].id;
 
   return (
-    <ServicePageShell title={t("Settings")} className="kleaf-settings-page">
+    <ServicePageShell module="settings" className="kleaf-settings-page">
       <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
         onValueChange={setTab}
       >

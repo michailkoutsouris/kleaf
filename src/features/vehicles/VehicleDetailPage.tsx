@@ -129,7 +129,7 @@ const VehicleDetailPage = () => {
   if (!vehicle) {
     return (
       <ServicePageShell
-        title={t("Vehicles")}
+        module="vehicles"
         breadcrumbs={breadcrumbs}
         state={pageState(pageRead)}
         onRetry={() => void pageRead.refetch()}

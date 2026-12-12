@@ -76,7 +76,7 @@ const AccommodationPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Accommodation")}
+        module="accommodation"
         onRetry={() => void refetch()}
         state={isLoading ? "loading" : isError && data === undefined ? "error" : "ready"}
         skeleton={<PageSkeleton metrics={2} />}

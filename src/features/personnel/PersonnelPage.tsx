@@ -87,7 +87,7 @@ const PersonnelPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Working Personnel")}
+        module="personnel"
         state={isInitialLoading ? "loading" : Boolean(personnelServerError) && !hasResolvedPersonnelPage ? "error" : "ready"}
         onRetry={() => void reloadPersonnel()}
         metrics={

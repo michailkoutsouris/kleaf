@@ -494,7 +494,7 @@ const ProductsServicesPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Products & Services")}
+        module="products-services"
         state={showInitialSkeleton ? "loading" : Boolean(catalogServerError) && !hasResolvedCatalog ? "error" : "ready"}
         onRetry={() => void reloadCatalog()}
         metrics={

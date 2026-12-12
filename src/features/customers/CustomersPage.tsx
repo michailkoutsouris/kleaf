@@ -115,7 +115,7 @@ const CustomersPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Customers")}
+        module="customers"
         state={isLoading ? "loading" : Boolean(customerServerError) && !hasResolvedCustomerPage ? "error" : "ready"}
         onRetry={() => void reloadCustomers()}
         metrics={

@@ -471,7 +471,7 @@ export default function ReportsPage() {
   // narrow it, then read the result.
   return (
     <ServicePageShell
-      title={t("Reports")}
+      module="reports"
       state={catalogLoading && !catalog ? "loading" : Boolean(catalogError) && !catalog ? "error" : "ready"}
       onRetry={() => void reloadCatalog()}
     >

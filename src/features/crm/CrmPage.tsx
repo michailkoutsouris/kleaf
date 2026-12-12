@@ -196,7 +196,7 @@ export default function CrmPage() {
   return (
     <>
       <ServicePageShell
-        title={t("CRM")}
+        module="crm"
         state={isPending ? "loading" : Boolean(error) && data === undefined ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={

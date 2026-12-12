@@ -178,7 +178,7 @@ const RegisterClosurePage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Register closure")}
+        module="register-closure"
         state={registerClosureInitialLoading ? "loading" : Boolean(pageError) && !hasResolvedRegisterClosurePage ? "error" : "ready"}
         onRetry={() => void reloadPage()}
         metrics={

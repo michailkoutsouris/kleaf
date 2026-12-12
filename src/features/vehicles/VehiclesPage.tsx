@@ -212,7 +212,7 @@ const VehiclesPage = () => {
   return (
     <>
       <ServicePageShell
-        title={t("Vehicles")}
+        module="vehicles"
         state={isInitialLoading ? "loading" : Boolean(pageError) && !hasResolved ? "error" : "ready"}
         onRetry={() => void refetch()}
         metrics={
