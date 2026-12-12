@@ -34,7 +34,7 @@ import { useRpcQuery } from "@/lib/rpc-hooks";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { errorToast } from "@/lib/errors";
-import { recordDeletedToast } from "@/lib/record-toasts";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 const EMPTY_FILTERS: FilterValues = {
   source: [],
@@ -50,12 +50,19 @@ export default function CrmPage() {
 
   // The lead dialog: open with a lead to edit it, without one for a new lead.
   const [editing, setEditing] = useState<{ lead?: LeadRecord } | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<LeadRecord | null>(null);
+  const leadDelete = useRowDelete(
+    serverLeads,
+    async (lead: LeadRecord, options) => {
+      await deleteLead(lead.id, options);
+      // It was deleted from its own dialog: that closes with it.
+      setEditing((current) => (current?.lead?.id === lead.id ? null : current));
+    },
+    { kind: "lead", rowId: (lead) => lead.id, name: (lead) => lead.title },
+  );
   const [timelineLead, setTimelineLead] = useState<LeadRecord | null>(null);
   const [activityLead, setActivityLead] = useState<LeadRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [filters, setFilters] = useState<FilterValues>(EMPTY_FILTERS);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [movingLeadId, setMovingLeadId] = useState<string | null>(null);
 
   // A link to one lead (Needs attention's due follow-ups) opens it to edit.
@@ -155,21 +162,6 @@ export default function CrmPage() {
     const before = queryClient.getQueryData<LeadRecord[]>(key);
     queryClient.setQueryData<LeadRecord[]>(key, (rows) => rows?.map((row) => (row.id === lead.id ? { ...row, stage } : row)));
     if (!(await onStage(lead, stage))) queryClient.setQueryData(key, before);
-  };
-
-  const onDelete = async (lead: LeadRecord) => {
-    setIsDeleting(true);
-    try {
-      await deleteLead(lead.id);
-      recordDeletedToast("lead", lead.title);
-      setPendingDelete(null);
-      // It was deleted from its own dialog: that closes with it.
-      setEditing((current) => (current?.lead?.id === lead.id ? null : current));
-    } catch (err) {
-      errorToast(t("Couldn't delete the lead"), err, "We couldn't delete this lead. Reload the pipeline and try again.");
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   const filterSections = [
@@ -300,7 +292,7 @@ export default function CrmPage() {
                 onOpen={setTimelineLead}
                 onActivity={setActivityLead}
                 onEdit={(lead) => setEditing({ lead })}
-                onDelete={setPendingDelete}
+                onDelete={leadDelete.ask}
               />
             )}
           </div>
@@ -308,19 +300,10 @@ export default function CrmPage() {
       </ServicePageShell>
 
       {editing ? (
-        <LeadDialog lead={editing.lead} onClose={() => setEditing(null)} onDelete={setPendingDelete} />
+        <LeadDialog lead={editing.lead} onClose={() => setEditing(null)} onDelete={leadDelete.ask} />
       ) : null}
 
-      <DeleteConfirmDialog
-        open={pendingDelete !== null}
-        title={t("Delete lead")}
-        itemName={pendingDelete?.title}
-        onConfirm={() => {
-          if (pendingDelete) void onDelete(pendingDelete);
-        }}
-        onCancel={() => setPendingDelete(null)}
-        isLoading={isDeleting}
-      />
+      <DeleteConfirmDialog title={t("Delete lead")} {...leadDelete.dialogProps} />
 
       {activityLead ? <LeadActivityDialog lead={activityLead} onClose={() => setActivityLead(null)} /> : null}
 

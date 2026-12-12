@@ -23,10 +23,11 @@ const publicIdOf = (row: unknown) => String((row as { publicId?: string }).publi
  * says the service's reason. The dialog first asks the service what depends
  * on the row, so `remove` gets `cascade` when the user agreed to take the
  * dependents too. Spread `dialogProps` into DeleteConfirmDialog beside its
- * title.
+ * title. A record deleted from its own dialog passes `null` for `rows`: there
+ * is no list row to step back.
  */
 export function useRowDelete<T>(
-  rows: readonly T[],
+  rows: readonly T[] | null,
   remove: (row: T, options: { cascade: boolean }) => Promise<unknown>,
   { kind, rowId = publicIdOf, name }: RowDeleteOptions<T>,
 ) {

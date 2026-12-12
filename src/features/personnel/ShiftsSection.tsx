@@ -30,7 +30,8 @@ import { Figure } from "@/components/ui/figure";
 import { errorToast } from "@/lib/errors";
 import { NOTES_MAX } from "@/shared/field-limits";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
+import { recordSavedToast } from "@/lib/record-toasts";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 
 /** The week containing `anchor`, starting on the format locale's first day. */
@@ -51,6 +52,8 @@ interface DialogState {
 }
 
 /** Worked shifts per week with per-person totals; the accountant export's hours CSV reads them. */
+const day = (value: string) => formatDate(new Date(`${value}T12:00:00`), WEEKDAY_DAY);
+
 export function ShiftsSection({
   personnel,
 }: {
@@ -76,8 +79,11 @@ export function ShiftsSection({
 
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [busy, setBusy] = useState(false);
-  const [deleting, setDeleting] = useState<ShiftRecord | null>(null);
-  const [deleteBusy, setDeleteBusy] = useState(false);
+  const shiftDelete = useRowDelete(shifts, (shift: ShiftRecord, options) => deleteShift(shift.id, options), {
+    kind: "work_shift",
+    rowId: (shift) => shift.id,
+    name: (shift) => `${shift.personName ?? shift.personnelId} · ${day(shift.date)}`,
+  });
   // Shown under a field once a save is refused for it, and cleared as it is corrected.
   const form = useFormErrors<"person" | "date">();
   const { errors } = form;
@@ -138,21 +144,6 @@ export function ShiftsSection({
     }
   };
 
-  const onDelete = async () => {
-    if (!deleting) return;
-    setDeleteBusy(true);
-    try {
-      await deleteShift(deleting.id);
-      recordDeletedToast("work_shift");
-      setDeleting(null);
-    } catch (err) {
-      errorToast(t("Couldn't delete the shift"), err);
-    } finally {
-      setDeleteBusy(false);
-    }
-  };
-
-  const day = (value: string) => formatDate(new Date(`${value}T12:00:00`), WEEKDAY_DAY);
 
   return (
     <section className="space-y-4">
@@ -218,7 +209,7 @@ export function ShiftsSection({
                     <IconActionButton
                       type="button"
                       tone="danger"
-                      onClick={() => setDeleting(shift)}
+                      onClick={() => shiftDelete.ask(shift)}
                       aria-label={t("Delete shift")}
                     >
                       <TrashIcon />
@@ -313,14 +304,7 @@ export function ShiftsSection({
           </FormDialogShell>
         ) : null}
 
-      <DeleteConfirmDialog
-        open={deleting !== null}
-        title={t("Delete shift")}
-        itemName={deleting ? `${deleting.personName ?? deleting.personnelId} · ${day(deleting.date)}` : undefined}
-        isLoading={deleteBusy}
-        onConfirm={() => void onDelete()}
-        onCancel={() => setDeleting(null)}
-      />
+      <DeleteConfirmDialog title={t("Delete shift")} {...shiftDelete.dialogProps} />
     </section>
   );
 }

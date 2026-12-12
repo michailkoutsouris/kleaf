@@ -10,8 +10,11 @@ export type StaffAvailabilitySavePayload = RpcArgs<"staffAvailability.upsertStaf
 export const saveStaffAvailability = (payload: StaffAvailabilitySavePayload): Promise<StaffAvailabilityRecord> =>
   rpcMutation(api.staffAvailability.upsertStaffAvailability, payload);
 
-export async function deleteStaffAvailability(id: string, expectedVersion?: number): Promise<void> {
-  await rpcMutation(api.staffAvailability.deleteStaffAvailability, { id, expectedVersion });
+export async function deleteStaffAvailability(
+  id: string,
+  options: { expectedVersion?: number; cascade?: boolean } = {},
+): Promise<void> {
+  await rpcMutation(api.staffAvailability.deleteStaffAvailability, { id, ...options });
 }
 
 /** An appointment still to come that some time off would fall on. */

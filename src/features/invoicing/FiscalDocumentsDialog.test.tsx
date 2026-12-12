@@ -116,7 +116,7 @@ describe("recorded fiscal documents", () => {
     await user.click(within(within(dialog).getByRole("row", { name: /ΑΛΠ-1042/ })).getByRole("button", { name: "Delete fiscal document" }));
     expect(sent("fiscalDocuments.deleteFiscalDocument")).toEqual([]);
     await holdToConfirm(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Hold to delete" }));
-    await waitFor(() => expect(sent("fiscalDocuments.deleteFiscalDocument")).toEqual([{ id: "FDC-AAAA1111" }]));
+    await waitFor(() => expect(sent("fiscalDocuments.deleteFiscalDocument")).toEqual([{ id: "FDC-AAAA1111", cascade: false }]));
   });
 
   it("says which required field is missing, under it, and saves nothing", async () => {

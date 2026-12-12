@@ -33,7 +33,8 @@ import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { maxLengths } from "@/lib/validation";
 import { closureSchema } from "./form-schemas";
-import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
+import { recordSavedToast } from "@/lib/record-toasts";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 type Props = {
   open: boolean;
@@ -71,8 +72,14 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
   const [recurrence, setRecurrence] = useState<RecurrenceDraft>(null);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const closureDelete = useRowDelete(
+    null,
+    async (deleted: StaffAvailabilityRecord, options) => {
+      await deleteStaffAvailability(deleted.id, { expectedVersion: deleted.version, ...options });
+      onClose();
+    },
+    { kind: "staff_availability", rowId: (deleted) => deleted.id, name: (deleted) => deleted.notes || t("Closure") },
+  );
   /** The appointments the time off would fall on, listed before it is saved. */
   const [overlaps, setOverlaps] = useState<OverlappingAppointment[] | null>(null);
 
@@ -91,7 +98,6 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
     setEndTime(closure ? closure.endTime ?? "" : end ? timeOf(end) : open.to);
     setRecurrence(closure?.recurrence ?? null);
     setNotes(closure?.notes ?? "");
-    setDeleteOpen(false);
     setOverlaps(null);
     form.reset();
   });
@@ -160,21 +166,6 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
       errorToast(t("Couldn't save changes"), error);
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const remove = async () => {
-    if (!closure) return;
-    setDeleting(true);
-    try {
-      await deleteStaffAvailability(closure.id, closure.version);
-      recordDeletedToast("staff_availability");
-      setDeleteOpen(false);
-      onClose();
-    } catch (error) {
-      errorToast(t("Couldn't delete closure"), error);
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -255,7 +246,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
     <>
       <FormDialogShell
         fields={fields}
-        open={open && !deleteOpen && overlaps === null}
+        open={open && !closureDelete.pending && overlaps === null}
         onClose={onClose}
         quickAdd={[staff.quickAdd]}
         title={closure ? t("Edit closure") : t("Add closure")}
@@ -314,7 +305,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
           <FormDialogFooter
             leading={
               closure ? (
-                <Button type="button" variant="danger" className="mr-auto" onClick={() => setDeleteOpen(true)}>
+                <Button type="button" variant="danger" className="mr-auto" onClick={() => closureDelete.ask(closure)}>
                   <TrashIcon />
                   {t("Delete")}
                 </Button>
@@ -356,14 +347,7 @@ export default function ClosureDialog({ open, onClose, closure, initial }: Props
         </InsetList>
       </ConfirmDialog>
 
-      <DeleteConfirmDialog
-        open={deleteOpen}
-        onCancel={() => setDeleteOpen(false)}
-        title={t("Delete closure?")}
-        itemName={notes || t("Closure")}
-        onConfirm={() => void remove()}
-        isLoading={deleting}
-      />
+      <DeleteConfirmDialog title={t("Delete closure?")} {...closureDelete.dialogProps} />
     </>
   );
 }

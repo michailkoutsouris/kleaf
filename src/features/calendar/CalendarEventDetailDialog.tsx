@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
@@ -13,10 +12,9 @@ import { eventRoute, type CalendarEventRecord, type CalendarSourceRecord } from 
 import { deleteCalendarEvent } from "./calendar-storage";
 import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { errorToast } from "@/lib/errors";
 import { NotesDisplay } from "@/components/ui/field";
 import { Figure } from "@/components/ui/figure";
-import { recordDeletedToast } from "@/lib/record-toasts";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -41,28 +39,17 @@ export function CalendarEventDetailDialog({
   onEdit: (event: CalendarEventRecord) => void;
   onDeleted: () => void;
 }) {
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const calendar = calendars.find((source) => source.id === event?.calendarId);
-  const canModifyCustomEvent = Boolean(event && event.source === "custom");
-
-  const handleDelete = async () => {
-    if (!event?.recordId || event.source !== "custom") {
-      return;
-    }
-    setIsDeleting(true);
-    try {
-      await deleteCalendarEvent(event.recordId);
-      recordDeletedToast("calendar_event", event.title);
-      setConfirming(false);
+  const canModifyCustomEvent = Boolean(event?.recordId && event.source === "custom");
+  const eventDelete = useRowDelete(
+    null,
+    async (deleted: CalendarEventRecord, options) => {
+      await deleteCalendarEvent(deleted.recordId!, options);
       onDeleted();
       onClose();
-    } catch (error) {
-      errorToast(t("Couldn't delete event"), error);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+    },
+    { kind: "calendar_event", rowId: (deleted) => deleted.recordId!, name: (deleted) => deleted.title },
+  );
 
   const facts: Fact[] = event
     ? [
@@ -88,7 +75,7 @@ export function CalendarEventDetailDialog({
 
   return (
     <>
-      <FormDialogShell open={Boolean(event) && !confirming} onClose={onClose} title={event?.title} size="xl" allowDismiss>
+      <FormDialogShell open={Boolean(event) && !eventDelete.pending} onClose={onClose} title={event?.title} size="xl" allowDismiss>
         {event ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -108,7 +95,7 @@ export function CalendarEventDetailDialog({
         <FormDialogFooter
           leading={
             canModifyCustomEvent ? (
-              <Button type="button" variant="danger" className="mr-auto" onClick={() => setConfirming(true)}>
+              <Button type="button" variant="danger" className="mr-auto" onClick={() => event && eventDelete.ask(event)}>
                 <TrashIcon />
                 {t("Delete")}
               </Button>
@@ -133,14 +120,7 @@ export function CalendarEventDetailDialog({
         </FormDialogFooter>
       </FormDialogShell>
 
-      <DeleteConfirmDialog
-        open={confirming}
-        title={t("Delete event")}
-        itemName={event?.title}
-        isLoading={isDeleting}
-        onConfirm={() => void handleDelete()}
-        onCancel={() => setConfirming(false)}
-      />
+      <DeleteConfirmDialog title={t("Delete event")} {...eventDelete.dialogProps} />
     </>
   );
 }

@@ -28,7 +28,8 @@ import { errorToast } from "@/lib/errors";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { fiscalDocumentSchema } from "./form-schemas";
-import { recordDeletedToast, recordSavedToast } from "@/lib/record-toasts";
+import { recordSavedToast } from "@/lib/record-toasts";
+import { useRowDelete } from "@/hooks/use-row-delete";
 
 const MAX = maxLengths(fiscalDocumentSchema);
 
@@ -56,12 +57,17 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
   const [values, setValues] = useState(EMPTY);
   const [editing, setEditing] = useState<FiscalDocumentRecord | null>(null);
   const [busy, setBusy] = useState(false);
-  // The record whose deletion is being confirmed, and whether it is under way.
-  const [pendingDelete, setPendingDelete] = useState<FiscalDocumentRecord | null>(null);
-  const [deleting, setDeleting] = useState(false);
-    const { data: records } = useRpcQuery(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
+  const { data: records } = useRpcQuery(api.fiscalDocuments.listFiscalDocuments, target ?? {}, {
     enabled: open && target != null,
   });
+  const recordDelete = useRowDelete(
+    records ?? null,
+    async (record: FiscalDocumentRecord, options) => {
+      await deleteFiscalDocument(record.id, options);
+      if (editing?.id === record.id) stopEdit();
+    },
+    { kind: "fiscal_document", rowId: (record) => record.id, name: (record) => record.documentNumber },
+  );
 
   const targetId = target?.saleId ?? target?.invoiceId;
   useFormFill(open, [targetId], () => {
@@ -100,22 +106,6 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
       errorToast(t("Couldn't save the fiscal document"), error);
     } finally {
       setBusy(false);
-    }
-  };
-
-  const remove = async () => {
-    const record = pendingDelete;
-    if (!record) return;
-    setDeleting(true);
-    try {
-      await deleteFiscalDocument(record.id);
-      if (editing?.id === record.id) stopEdit();
-      recordDeletedToast("fiscal_document", record.documentNumber);
-    } catch (error) {
-      errorToast(t("Couldn't delete the fiscal document"), error);
-    } finally {
-      setDeleting(false);
-      setPendingDelete(null);
     }
   };
 
@@ -181,7 +171,7 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
                             type="button"
                             tone="danger"
                             aria-label={t("Delete fiscal document")}
-                            onClick={() => setPendingDelete(record)}
+                            onClick={() => recordDelete.ask(record)}
                           >
                             <TrashIcon />
                           </IconActionButton>
@@ -258,13 +248,9 @@ export function FiscalDocumentsDialog({ open, onClose, target, subject }: Fiscal
         </FormDialogFooter>
       </div>
       <DeleteConfirmDialog
-        open={pendingDelete !== null}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => void remove()}
-        isLoading={deleting}
         title={t("Delete fiscal document")}
         description={t("This removes the record from this business file. The document you issued is not affected.")}
-        itemName={pendingDelete?.documentNumber}
+        {...recordDelete.dialogProps}
       />
     </FormDialogShell>
   );
