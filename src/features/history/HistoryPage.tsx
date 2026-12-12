@@ -37,6 +37,7 @@ import { InsetList } from "@/components/ui/list";
 import { changeSourceAgent } from "@/shared/agent-access";
 import { DependentsList } from "@/components/DependentsList";
 import type { ActivityAction } from "@/shared/vocabularies";
+import { Figure } from "@/components/ui/figure";
 
 type ActivityEntry = RpcResult<"activity.list">["entries"][number];
 
@@ -314,7 +315,7 @@ const HistoryPage = () => {
               <span className="shrink-0 font-medium text-foreground">{what}</span>
               {entry.entityLabel ? <span className="min-w-0 truncate text-foreground">{entry.entityLabel}</span> : null}
               {entry.entityId ? (
-                <span className="hidden shrink-0 font-mono text-xs text-muted-foreground xl:inline">{entry.entityId}</span>
+                <Figure className="hidden shrink-0 text-xs text-muted-foreground xl:inline">{entry.entityId}</Figure>
               ) : null}
             </span>
 

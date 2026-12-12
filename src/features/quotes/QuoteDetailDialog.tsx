@@ -23,6 +23,7 @@ import { quoteDisplayNumber, quoteDocument } from "./quote-document";
 import { type QuoteRecord } from "./quotes-storage";
 import { printedTaxes } from "@/shared/tax-engine";
 import { useSettings } from "@/context/BusinessContext";
+import { Figure } from "@/components/ui/figure";
 
 
 interface QuoteDetailDialogProps {
@@ -127,7 +128,7 @@ export function QuoteDetailDialog({
               ...(quote.issueDate ? [{ label: t("Issue date"), value: formatDate(quote.issueDate) }] : []),
               { label: t("Valid until"), value: formatDate(quote.validUntil) },
               ...(quote.acceptedSaleId
-                ? [{ label: t("Converted to sale"), value: <span className="font-mono">{quote.acceptedSaleId}</span> }]
+                ? [{ label: t("Converted to sale"), value: <Figure>{quote.acceptedSaleId}</Figure> }]
                 : []),
             ]}
           />

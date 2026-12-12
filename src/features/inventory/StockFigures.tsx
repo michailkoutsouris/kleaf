@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { Figure } from "@/components/ui/figure";
 
 export type StockFigure = {
   label: string;
@@ -19,13 +20,8 @@ export function StockFigures({ items, className }: { items: StockFigure[]; class
       {items.map((item) => (
         <div key={item.label} className="min-w-0 px-3 py-2.5">
           <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd
-            className={cn(
-              "truncate font-mono text-base font-medium tabular-nums text-foreground",
-              item.tone === "danger" && "text-destructive",
-            )}
-          >
-            {item.value}
+          <dd className="truncate text-base font-medium text-foreground">
+            <Figure negative={item.tone === "danger"}>{item.value}</Figure>
           </dd>
         </div>
       ))}

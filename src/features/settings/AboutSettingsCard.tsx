@@ -9,6 +9,7 @@ import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";
 import { APP_VERSION } from "@/lib/version";
+import { Figure, Code } from "@/components/ui/figure";
 
 function lastCheckText(lastCheck: UpdateState["lastCheck"]) {
   if (!lastCheck) return t("Never");
@@ -35,7 +36,7 @@ export function AboutSettingsCard({ api }: { api?: KleafDesktop }) {
           title={t("Version")}
           description={t("The version of kleaf installed on this computer.")}
         >
-          <span className="font-mono text-sm">{APP_VERSION}</span>
+          <Figure className="text-sm">{APP_VERSION}</Figure>
         </SettingsRow>
         <AboutUpdates api={api} />
         <SettingsRow
@@ -43,7 +44,7 @@ export function AboutSettingsCard({ api }: { api?: KleafDesktop }) {
           description={t("Where to find release notes and download published versions.")}
           wideControl
         >
-          <p className="select-all break-all text-right font-mono text-xs">{RELEASES_URL}</p>
+          <Code className="block select-all break-all text-right text-xs">{RELEASES_URL}</Code>
         </SettingsRow>
       </SettingsPanel>
     </SettingsSection>

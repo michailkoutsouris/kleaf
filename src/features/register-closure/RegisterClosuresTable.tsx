@@ -33,6 +33,7 @@ import { roundMoney } from "@/shared/rounding";
 import type { RpcResult } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+import { Figure } from "@/components/ui/figure";
 
 /** A day with sales and no closure yet, as registerClosures.listRegisterClosures suggests it. */
 export type ClosureSuggestion = RpcResult<"registerClosures.listRegisterClosures">["suggestions"][number];
@@ -205,7 +206,7 @@ const RegisterClosuresTable = ({
       id,
       accessorFn: amount,
       cell: ({ row }) => (
-        <DataTableSecondaryText className="font-mono tabular-nums">{formatAmount(amount(row.original))}</DataTableSecondaryText>
+        <DataTableSecondaryText><Figure>{formatAmount(amount(row.original))}</Figure></DataTableSecondaryText>
       ),
       meta: { label, align: "right", money: true },
     });

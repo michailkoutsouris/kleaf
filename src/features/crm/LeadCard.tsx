@@ -10,6 +10,7 @@ import { labelValue, t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { formatFollowUp, LEAD_SOURCE } from "./lead-ui";
 import { followUpState } from "@/shared/vocabularies";
+import { Figure } from "@/components/ui/figure";
 
 /** One line of who the lead is and how to reach them; an email or phone is a link, as in every table. */
 const contactLine = (Icon: typeof UserIcon, text: string, link?: "email" | "phone") => (
@@ -129,9 +130,7 @@ export function LeadCard({
               {t("Value estimate")}
             </span>
             {lead.valueEstimate != null ? (
-              <p className="font-mono text-control font-semibold tabular-nums text-foreground">
-                {money(lead.valueEstimate)}
-              </p>
+              <Figure className="block text-control font-semibold text-foreground">{money(lead.valueEstimate)}</Figure>
             ) : (
               <p className="text-xs text-muted-foreground">
                 {t("No value estimate")}

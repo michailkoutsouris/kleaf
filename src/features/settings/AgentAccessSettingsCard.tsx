@@ -38,6 +38,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { SecretText } from "@/components/ui/secret-text";
 import { useSave } from "@/hooks/use-save";
+import { Code } from "@/components/ui/figure";
 
 
 export const AgentAccessSettingsCard = desktopOnly(function AgentAccessSettingsCard({ api: bridge }: DesktopProps) {
@@ -444,8 +445,8 @@ function ConnectSections({
                 <li key={step}>{step}</li>
               ))}
             </ol>
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border-hairline border-border bg-fill-sunken p-3 font-mono text-xs">
-              {snippet}
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md border-hairline border-border bg-fill-sunken p-3 text-xs">
+              <Code>{snippet}</Code>
             </pre>
             <div className="space-y-3">
               <Button variant="outline" onClick={() => void copy(snippet)}>

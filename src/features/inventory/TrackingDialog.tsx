@@ -22,6 +22,7 @@ import {
 import { errorToast } from "@/lib/errors";
 import { itemTitle, SERIAL_STATUS } from "./inventory-ui";
 import { TRACKING_CODE_MAX } from "@/shared/field-limits";
+import { Code } from "@/components/ui/figure";
 
 const dateFmt = (ms: number | null) => (ms ? formatDate(new Date(ms)) : "—");
 
@@ -116,7 +117,7 @@ export function TrackingDialog({
                 ) : (
                   lookupResult.map((m) => (
                     <p key={m.id}>
-                      <span className="font-mono">{m.serialNumber}</span> · {m.itemName} ·{" "}
+                      <Code>{m.serialNumber}</Code> · {m.itemName} ·{" "}
                       {SERIAL_STATUS.label(m.status)}
                       {m.warrantyUntil
                         ? ` · ${m.warrantyActive ? t("Warranty active until") : t("Warranty expired on")} ${m.warrantyUntil}`
@@ -155,7 +156,7 @@ export function TrackingDialog({
                 <TableBody>
                   {serials.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell className="font-mono text-xs font-medium">{s.serialNumber}</TableCell>
+                      <TableCell className="text-xs font-medium"><Code>{s.serialNumber}</Code></TableCell>
                       <TableCell>
                         <VocabularyBadge vocabulary={SERIAL_STATUS} value={s.status} />
                       </TableCell>
@@ -193,7 +194,7 @@ export function TrackingDialog({
               <TableBody>
                 {lots.map((l) => (
                   <TableRow key={l.id}>
-                    <TableCell className="font-mono text-xs font-medium">{l.lotNumber}</TableCell>
+                    <TableCell className="text-xs font-medium"><Code>{l.lotNumber}</Code></TableCell>
                     <TableCell numeric className="text-xs">{l.quantityRemaining}</TableCell>
                     <TableCell numeric className="text-xs">{l.quantityReceived}</TableCell>
                     <TableCell>

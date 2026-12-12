@@ -30,6 +30,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { errorToast } from "@/lib/errors";
 import { type TrackingMode } from "@/shared/vocabularies";
+import { Code } from "@/components/ui/figure";
 
 const MAX = maxLengths(purchaseOrderReceiptSchema);
 const LINE_MAX = maxLengths(purchaseOrderReceiptSchema.shape.items.element);
@@ -285,7 +286,7 @@ const ReceiveItemsDialog = ({
                         <span className="flex min-w-0 items-baseline gap-2">
                           <span className="truncate font-medium">{item.itemName}</span>
                           {item.sku ? (
-                            <span className="shrink-0 font-mono text-xs text-muted-foreground">{item.sku}</span>
+                            <Code className="shrink-0 text-xs text-muted-foreground">{item.sku}</Code>
                           ) : null}
                         </span>
                       </TableCell>

@@ -337,9 +337,9 @@ export function ProfileAvatarEditorDialog({
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <FieldHint className="min-w-0 truncate">
-                <span className="font-mono text-foreground">
+                <Figure className="text-foreground">
                   {source.width} x {source.height}
-                </span>
+                </Figure>
                 {source.name ? <> · {source.name}</> : null}
               </FieldHint>
               {uploadButton}

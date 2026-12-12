@@ -17,6 +17,7 @@ import { RECORD_DATE, RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { errorToast } from "@/lib/errors";
 import { NotesDisplay } from "@/components/ui/field";
+import { Figure } from "@/components/ui/figure";
 
 function formatEventDate(value: string | undefined, allDay: boolean) {
   if (!value) return "";
@@ -83,7 +84,7 @@ export function CalendarEventDetailDialog({
         { label: t("End"), value: event.end ? formatEventDate(event.end, event.allDay) : "—" },
         ...(event.location ? [{ label: t("Location"), value: event.location }] : []),
         ...(event.recordId
-          ? [{ label: t("Record"), value: <span className="font-mono text-xs">{event.recordId}</span> }]
+          ? [{ label: t("Record"), value: <Figure className="text-xs">{event.recordId}</Figure> }]
           : []),
       ]
     : [];

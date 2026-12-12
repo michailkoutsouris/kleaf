@@ -25,6 +25,11 @@ const UI_STYLE_SELECTORS = [
       "JSXOpeningElement[name.name='MetricTile'] > JSXAttribute[name.name='value'] JSXAttribute[name.name='className'][value.value=/font-mono|tabular-nums/]",
     message: "MetricTile sets its figure's type; pass the formatted value without a font-mono/tabular-nums wrapper.",
   },
+  ...["Literal", "TemplateElement"].map((node) => ({
+    selector: `${node}[value${node === "TemplateElement" ? ".raw" : ""}=/(^|[\\s:])font-mono(\\s|$)/]`,
+    message:
+      "A figure is <Figure> and a code (SKU, serial, plate, path) is <Code> (src/components/ui/figure.tsx); in a list table, DataTableCodeText / DataTableAmountText or TableCell numeric. Never a hand-typed font-mono.",
+  })),
   {
     selector: "JSXOpeningElement[name.name='Input'] > JSXAttribute[name.name='type'][value.value='number']",
     message: "A number field is <NumberInput> (src/components/ui/input.tsx), which brings the steppers; <Input> is the plain text field.",

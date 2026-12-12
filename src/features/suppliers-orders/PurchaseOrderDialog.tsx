@@ -48,7 +48,7 @@ import { purchaseOrderSchema } from "./form-schemas";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatMoney } from "@/lib/formats";
 import { ErrorState, EmptyLine } from "@/components/ui/state";
-import { Figure } from "@/components/ui/figure";
+import { Figure, Code } from "@/components/ui/figure";
 import { DEFAULT_PURCHASE_ORDER_STATUS, CLOSED_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { percentLineAmount } from "@/shared/tax-engine";
@@ -527,7 +527,7 @@ const PurchaseOrderDialog = ({
                       </LineItemFields>
 
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                        <span className="min-w-0 truncate font-mono">{item.sku}</span>
+                        <Code className="min-w-0 truncate">{item.sku}</Code>
                         {/* What the line is taxed with shows without opening it. */}
                         <span className="flex shrink-0 items-baseline gap-1.5">
                           <span>{groupLabel(item.taxGroupId || itemTaxGroup(item.itemId) || taxSettings.defaultTaxGroup || null)} ·</span>

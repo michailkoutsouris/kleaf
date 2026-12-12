@@ -49,6 +49,7 @@ import { roundMoney } from "@/shared/rounding";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { errorToast } from "@/lib/errors";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
+import { Figure } from "@/components/ui/figure";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -131,7 +132,7 @@ const CatalogItemDialog = ({
     if (!source) return [];
     return [
       { label: t("Category label"), value: source.categoryLabel },
-      { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <span className="font-mono">{source.categoryCode}</span> : null },
+      { label: t("Category code (ΚΑΔ)"), value: source.categoryCode ? <Figure>{source.categoryCode}</Figure> : null },
       { label: t("Sector"), value: mode === "create" && template ? NACE_SECTOR.label(template.sectorCode) : null },
     ].filter((fact) => Boolean(fact.value));
   }, [item, mode, template]);

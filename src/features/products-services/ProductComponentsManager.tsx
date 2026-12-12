@@ -28,7 +28,7 @@ import { formatUnitLabel } from "@/lib/unit-options";
 import { addProductComponent, removeProductComponent, type ProductInventoryComponent, type StoreCatalogItem } from "./catalog-storage";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
-import { Figure } from "@/components/ui/figure";
+import { Figure, Code } from "@/components/ui/figure";
 import { componentCost } from "@/shared/margin";
 import { MarginFigure } from "./MarginFigure";
 import { errorToast } from "@/lib/errors";
@@ -203,7 +203,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                         )}
                     </div>
                     <div className="truncate text-xs text-muted-foreground">
-                      {component.sku ? <span className="font-mono">{component.sku} · </span> : null}
+                      {component.sku ? <><Code>{component.sku}</Code> · </> : null}
                       <LabelValue label={t("Unit cost")}>
                         <Figure>{formatCurrency(component.unitCost)}</Figure>
                       </LabelValue>

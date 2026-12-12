@@ -18,6 +18,7 @@ import { formErrors, previewImport, runImport, type ImportDefinition, type Impor
 import type { ImportField } from "@/shared/import-fields";
 import { useBusiness } from "@/context/BusinessContext";
 import { errorText, errorToast } from "@/lib/errors";
+import { Figure } from "@/components/ui/figure";
 
 const NOT_IMPORTED = "none";
 
@@ -284,7 +285,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
                     <TableBody>
                       {preview.errors.map((error, index) => (
                         <TableRow key={index}>
-                          <TableCell className="font-mono tabular-nums">{error.row}</TableCell>
+                          <TableCell><Figure>{error.row}</Figure></TableCell>
                           <TableCell>{fieldLabel(error.field)}</TableCell>
                           <TableCell>{t(error.message)}</TableCell>
                         </TableRow>
@@ -312,7 +313,7 @@ export function ImportDialog({ definition, open, onClose }: { definition: Import
                   <TableBody>
                     {preview.records.map((record) => (
                       <TableRow key={record.row}>
-                        <TableCell className="font-mono tabular-nums">{record.row}</TableCell>
+                        <TableCell><Figure>{record.row}</Figure></TableCell>
                         {definition.previewColumns.map(({ key, value }) => (
                           <TableCell key={key}>{cellText(record[key], value)}</TableCell>
                         ))}

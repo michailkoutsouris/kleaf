@@ -29,6 +29,7 @@ import { deleteBill, type Bill } from "./purchase-orders-storage";
 import { owed } from "@/shared/balances";
 import type { InventorySupplier } from "./suppliers-storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
+import { Figure } from "@/components/ui/figure";
 
 /** The Type filter: an expense entered by hand, or an order's bill. */
 const BILL_KIND = defineVocabulary(PURCHASE_ORDER_KINDS.entries);
@@ -97,8 +98,8 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
           // One line: the bill's title, then its code; a bill with no title is listed by its code.
           return (
             <DataTableTextStack>
-              <DataTablePrimaryText className={title ? undefined : "font-mono"}>{title ?? code}</DataTablePrimaryText>
-              {title ? <DataTableSecondaryText className="font-mono">{code}</DataTableSecondaryText> : null}
+              <DataTablePrimaryText>{title ?? <Figure>{code}</Figure>}</DataTablePrimaryText>
+              {title ? <DataTableSecondaryText><Figure>{code}</Figure></DataTableSecondaryText> : null}
             </DataTableTextStack>
           );
         },

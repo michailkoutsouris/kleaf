@@ -5,6 +5,7 @@ import { ServicePageShell } from "./ServicePageShell";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { ZeroState } from "@/components/ui/state";
+import { Code } from "@/components/ui/figure";
 
 /** An address the app has no page for: says so inside the shell, with the two ways out. */
 const NotFound = () => {
@@ -19,7 +20,7 @@ const NotFound = () => {
       <ZeroState
         icon={<FileMagnifyingGlassIcon />}
         title={t("Page not found")}
-        description={<span className="break-all font-mono text-xs">{location.pathname}</span>}
+        description={<Code className="break-all text-xs">{location.pathname}</Code>}
         action={
           <>
             <Button variant="outline" onClick={() => navigate(-1)}>

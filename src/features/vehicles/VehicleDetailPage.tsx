@@ -44,7 +44,7 @@ import { vehicleHeadline } from "@/shared/vehicle-label";
 import { api } from "@/lib/rpc-api";
 import { ZeroState } from "@/components/ui/state";
 import { NotRecorded, RECORD_LINK_CLASS } from "@/components/ui/record";
-import { Figure } from "@/components/ui/figure";
+import { Figure, Code } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
 import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 
@@ -166,9 +166,9 @@ const VehicleDetailPage = () => {
             items={[
               { label: t("Code"), value: <Figure>{vehicle.publicId}</Figure> },
               ...(vehicle.licensePlate
-                ? [{ label: t("License Plate"), value: <span className="font-mono">{vehicle.licensePlate}</span> }]
+                ? [{ label: t("License Plate"), value: <Code>{vehicle.licensePlate}</Code> }]
                 : []),
-              ...(vehicle.vin ? [{ label: t("VIN"), value: <span className="font-mono">{vehicle.vin}</span> }] : []),
+              ...(vehicle.vin ? [{ label: t("VIN"), value: <Code>{vehicle.vin}</Code> }] : []),
               ...(owner
                 ? [
                     {
