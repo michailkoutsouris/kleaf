@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-import { createBusinessFile, launch, unlock, workspace } from "./app";
+import { animationsSettled, createBusinessFile, launch, unlock, workspace } from "./app";
 import { harnessEnv, SHELL_ENV } from "../env";
 import { APP_ORIGIN } from "../layout.mjs";
 
@@ -97,12 +97,11 @@ test("the window is frameless: the page fills it, the bars drag it and their con
   // The search in the top bar's centre opens the command palette.
   await page.locator("[data-topbar] [data-command-center]").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  // Pressed again if need be: a hidden window on Windows and Linux draws a frame only every few
-  // hundred milliseconds, and the palette does not take Escape before it has settled.
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 2_000 });
-  }).toPass();
+  // A hidden window on Windows and Linux draws a frame only every few hundred milliseconds:
+  // Escape once the palette has finished opening, then give its closing those frames.
+  await animationsSettled(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // The notification center lies over the page head below 1360px: it takes its own clicks too.
   const bell = page.locator("[data-topbar] [data-notification-bell]");

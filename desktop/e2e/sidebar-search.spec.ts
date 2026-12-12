@@ -37,11 +37,13 @@ test("pinned pages, sidebar width and the scrollable command menu", async () => 
     await page.keyboard.press("Control+e");
     await expect(tabs.getByRole("tab", { name: "Business", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.reload();
-    // The reloaded page takes shortcuts once it has mounted: press until it does.
-    await expect(async () => {
-      await page.keyboard.press("Control+d");
-      await expect(page).toHaveURL(/dashboard$/, { timeout: 1_000 });
-    }).toPass();
+    // The reloaded page takes shortcuts once its keyboard layer is in: holding the master key
+    // then shows each page's shortcut beside it.
+    await page.keyboard.down("Control");
+    await expect(nav.getByText(/^(⌃|Ctrl\+)D$/)).toBeVisible();
+    await page.keyboard.press("d");
+    await page.keyboard.up("Control");
+    await expect(page).toHaveURL(/dashboard$/);
     const panel = await page.locator("[data-shell-scroll]").boundingBox();
     expect(Math.abs((await boxes())[0].top - panel!.y)).toBeLessThan(1);
     const fullWidth = (await boxes())[0].width;

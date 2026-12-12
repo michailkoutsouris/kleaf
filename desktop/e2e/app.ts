@@ -156,14 +156,12 @@ export async function chooseBusinessCountry(page: Page, country: string, currenc
     await page.getByRole("button", { name: "Invoices first, source code later" }).click();
   }
   const combobox = page.getByRole("combobox", { name: "Business country" });
-  const option = page.getByRole("option", { name: country, exact: true });
-  // A click that lands while the list is still opening chooses nothing and leaves the list open
-  // (seen once on the macOS arm64 runner): click again until the country shows as chosen.
-  await expect(async () => {
-    if (!(await option.isVisible())) await combobox.click({ timeout: 2_000 });
-    await option.click({ timeout: 2_000 });
-    await expect(combobox).toContainText(country, { timeout: 2_000 });
-  }).toPass();
+  // Opened from the keyboard: a list opened by a pointer press ignores the next pointer release near
+  // that spot, and when its own release reached a throttled hidden window late, that next release
+  // was the click on the country, which then chose nothing (seen once on the macOS arm64 runner).
+  await combobox.press("Enter");
+  await page.getByRole("option", { name: country, exact: true }).click();
+  await expect(combobox).toContainText(country);
   if (currency) {
     await page.getByRole("combobox", { name: "Business currency" }).click();
     await page.getByPlaceholder("Search currency").fill(currency);
@@ -384,34 +382,40 @@ export const rpc = <T = any>(page: Page, name: string, args: Record<string, unkn
 export const mutate = <T = any>(page: Page, name: string, args: Record<string, unknown> = {}) =>
   rpc<T>(page, name, { ...args, clientMutationId: crypto.randomUUID() });
 
-/** Holds Space until the action runs, including in throttled hidden test windows. */
+/**
+ * Waits for every animation and transition running now that ends (a dialog or a menu opening or
+ * closing); endless ones, like a spinner, are left out.
+ */
+export async function animationsSettled(page: Page) {
+  await page.evaluate(async () => {
+    const ending = document.getAnimations().filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(ending.map((animation) => animation.finished));
+  });
+}
+
+/** Holds Space on `button` until its action runs, as a person would, in throttled hidden test windows too. */
 export async function holdToConfirm(button: Locator) {
   const page = button.page();
   await expect(button).toBeEnabled();
-  // A closing dialog can restore focus during its exit animation and cancel the hold.
-  await page.locator("[data-kleaf-dialog-content]").evaluateAll(async (dialogs) => {
-    await Promise.allSettled(dialogs.flatMap((dialog) => dialog.getAnimations()).map((animation) => animation.finished));
+  // A dialog or menu that is still opening or closing moves focus as it ends, and a hold that
+  // loses focus is called off: hold once everything has settled.
+  await animationsSettled(page);
+  await button.evaluate((element) => {
+    delete document.body.dataset.testHoldRan;
+    element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
   });
-  // A hold is called off when the button or the window loses focus on the way (a menu still closing,
-  // a print sheet going away), and the person would hold again: so does this, until the action has run.
-  let held = false;
-  await expect(async () => {
-    if (held && (await button.count()) === 0) return; // it ran, and took the page that kept the mark with it
-    held = true;
-    await button.evaluate((element) => {
-      delete document.body.dataset.testHoldRan;
-      element.addEventListener("click", () => (document.body.dataset.testHoldRan = "yes"), { once: true });
-    });
-    await button.focus();
-    await page.keyboard.down("Space");
-    try {
-      await expect(button).toHaveAttribute("data-hold-phase", "holding", { timeout: 5_000 });
-      await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
-    } finally {
-      await page.keyboard.up("Space");
-    }
-    expect(await page.evaluate(() => document.body.dataset.testHoldRan)).toBe("yes");
-  }).toPass({ timeout: 90_000 });
+  await button.focus();
+  await page.keyboard.down("Space");
+  try {
+    await expect(button).toHaveAttribute("data-hold-phase", "holding");
+    await expect(button.and(page.locator('[data-hold-phase="holding"]'))).toHaveCount(0);
+  } finally {
+    await page.keyboard.up("Space");
+  }
+  // A button still there must have run its action; one whose action closed its dialog is gone.
+  if ((await button.count()) > 0) {
+    expect(await page.evaluate(() => document.body.dataset.testHoldRan), "the hold was called off before it ran").toBe("yes");
+  }
 }
 
 export async function choose(combobox: Locator, option: string | RegExp) {
