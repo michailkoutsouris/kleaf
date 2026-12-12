@@ -77,11 +77,11 @@ export const saveDocumentSeries = (series: DocumentSeries, version?: number) =>
 export const switchDocumentNotice = (validity: DocumentValidity & { notice: NonNullable<DocumentValidity["notice"]> }, on: boolean) =>
   saveSettingsChange(api.settings.updateCountrySettings, { documentValidity: { ...validity, notice: { ...validity.notice, on } } });
 
-/** Adds or replaces one tax code by its id; saved sales keep their snapshot. */
-export const saveTaxCode = (code: TaxCode) => saveSettingsChange(api.settings.saveTaxCode, code);
+/** Adds or replaces one tax code by its id (a new one has none: the service names it); saved sales keep their snapshot. */
+export const saveTaxCode = (code: Omit<TaxCode, "id"> & { id?: string }) => saveSettingsChange(api.settings.saveTaxCode, code);
 
-/** Adds or replaces one tax group by its id, and makes it the default with `isDefault`. */
-export const saveTaxGroup = (group: TaxGroup, { isDefault = false } = {}) =>
+/** Adds or replaces one tax group by its id (a new one has none: the service names it), and makes it the default with `isDefault`. */
+export const saveTaxGroup = (group: Omit<TaxGroup, "id"> & { id?: string }, { isDefault = false } = {}) =>
   saveSettingsChange(api.settings.saveTaxGroup, { ...group, isDefault });
 
 /** Whether base catalog prices include tax; it decides the prices resolved from the catalog. */

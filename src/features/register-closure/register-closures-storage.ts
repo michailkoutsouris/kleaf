@@ -1,5 +1,4 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import { publicIdWith } from "@/shared/public-ids";
 import { api } from "@/lib/rpc-api";
 
 /** A day's takings on the dashboard: a register closure, as registerClosures.listRegisterClosures returns it. */
@@ -27,9 +26,8 @@ type RegisterClosureMutationPayload = {
 export const saveRegisterClosure = async (
   payload: RegisterClosureMutationPayload,
 ): Promise<void> => {
-  const closureId = payload.id ?? publicIdWith("RCL");
   await rpcMutation(api.registerClosures.upsertRegisterClosure, {
-    id: closureId,
+    id: payload.id,
     date: payload.date,
     openingCash: payload.openingCash,
     cashSales: payload.cashSales,

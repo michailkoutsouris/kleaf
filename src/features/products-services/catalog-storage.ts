@@ -1,7 +1,6 @@
 import type { EnumValue } from "@/shared/vocabulary";
 import type { CATALOG_ITEM_TYPES } from "@/shared/vocabularies";
 import { rpcMutation } from "@/lib/rpc-client";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 
 export type ProductServiceItemType = EnumValue<typeof CATALOG_ITEM_TYPES>;
@@ -41,7 +40,7 @@ const EDIT_FIELDS = [
 ] as const satisfies ReadonlyArray<keyof StoreCatalogItem & keyof CatalogItemArgs>;
 
 export const createCatalogItem = (payload: CatalogItemArgs) =>
-  rpcMutation(api.catalog.upsertCatalogItem, { ...payload, id: payload.id ?? publicIdWith("PSV") });
+  rpcMutation(api.catalog.upsertCatalogItem, payload);
 
 /**
  * Saves an edit of `existing` (the row the window holds). A field the patch
@@ -65,13 +64,10 @@ export const addProductComponent = async (
   productId: string,
   component: Partial<ProductInventoryComponent>,
 ): Promise<ProductInventoryComponent> => {
-  const componentId = component.id
-    ? component.id
-    : publicIdWith("CMP");
   const saved = await rpcMutation(
     api.productComponents.upsertProductComponent,
     {
-      id: componentId,
+      id: component.id || undefined,
       productId,
       inventoryItemId: component.inventoryItemId ?? "",
       quantityRequired: component.quantityRequired ?? 1,
@@ -96,7 +92,7 @@ export const saveProductSupplier = async (
 ): Promise<ProductSupplierLink> =>
   rpcMutation(api.productSuppliers.upsertProductSupplier, {
     ...payload,
-    id: payload.id || publicIdWith("PSS"),
+    id: payload.id || undefined,
     productId,
     notes: payload.notes || undefined,
   });
@@ -117,7 +113,7 @@ export const saveBundleComponent = async (
 ): Promise<ProductBundleComponent> =>
   rpcMutation(api.productBundles.upsertBundleComponent, {
     ...payload,
-    id: payload.id || publicIdWith("PBC"),
+    id: payload.id || undefined,
     productId,
     notes: payload.notes || undefined,
   });

@@ -1,7 +1,6 @@
-// Public ids (CUS-XXXXXXXX, …): a record's stable id, which the window may
-// draw for a record it is about to save (the service treats it as an
-// idempotency hint) and the service draws for everything else. One alphabet,
-// one shape and one prefix per kind of record, for both.
+// Public ids (CUS-XXXXXXXX, …): a record's stable id. The service draws every
+// one (service/src/lib/publicIds.ts); the window sends a new record without an
+// id. One alphabet, one shape and one prefix per kind of record.
 
 const PUBLIC_ID_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const PUBLIC_ID_SUFFIX_LENGTH = 8;

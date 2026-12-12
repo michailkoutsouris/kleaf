@@ -1,6 +1,5 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { PaymentMethod } from "@/shared/vocabularies";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { type PaymentStatus } from "@/shared/vocabularies";
 
@@ -34,7 +33,7 @@ type CustomerSaleMutationPayload = {
  * stock it moves from the lines (resolveCustomerSaleStockImpacts); a line
  * keeps its id, a new one gets one here.
  */
-const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPayload, expectedVersion?: number): Promise<void> => {
+const upsertCustomerSale = async (id: string | undefined, payload: CustomerSaleMutationPayload, expectedVersion?: number): Promise<void> => {
   await rpcMutation(api.customerSales.upsertCustomerSale, {
     id,
     expectedVersion,
@@ -45,7 +44,7 @@ const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPaylo
     paidAmount: payload.paidAmount,
     notes: payload.notes || undefined,
     items: payload.items.map((item) => ({
-      id: item.id ?? publicIdWith("SLI"),
+      id: item.id,
       catalogItemId: item.catalogItemId,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
@@ -58,7 +57,7 @@ const upsertCustomerSale = async (id: string, payload: CustomerSaleMutationPaylo
   });
 };
 
-export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsertCustomerSale(publicIdWith("SAL"), payload);
+export const saveCustomerSale = (payload: CustomerSaleMutationPayload) => upsertCustomerSale(undefined, payload);
 
 /** Saves an edit of `sale` (the row the window holds) on the version it was opened at. */
 export const updateCustomerSale = (sale: Pick<CustomerSaleRecord, "id" | "version">, payload: CustomerSaleMutationPayload) =>

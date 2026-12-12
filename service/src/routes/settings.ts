@@ -5,6 +5,7 @@
 
 import { DEFAULT_OPENING_HOURS, TIME_RE, normalizeSlotMinutes, readScheduleSettings, type DayHours, type ScheduleSettings } from "../../../src/shared/schedule";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
+import { publicIdWith } from "../../../src/shared/public-ids";
 import { logEntityActivity } from "../local/activity";
 import { COUNTRY_SETTINGS } from "../../../src/shared/country-presets";
 import {
@@ -233,12 +234,20 @@ const putById = <T extends { id: string }>(list: unknown, entry: T): T[] => {
     : [...entries, entry];
 };
 
+/** An id with `prefix` that no entry of `list` has: a new tax code or group the caller sent without one. */
+const newEntryId = (list: unknown, prefix: "TAX" | "TXG") => {
+  const taken = new Set((Array.isArray(list) ? (list as Array<{ id: string }>) : []).map((item) => item.id));
+  let id = publicIdWith(prefix);
+  while (taken.has(id)) id = publicIdWith(prefix);
+  return id;
+};
+
 const readTaxes = (row: Settings) => {
   const { taxCodes, taxGroups, defaultTaxGroup } = readCountrySettings(row);
   return { taxCodes, taxGroups, defaultTaxGroup };
 };
 
-/** Adds a tax code, or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
+/** Adds a tax code (named here when sent without an id), or replaces the one with its id (a rename or a new rate). Saved sales keep their snapshot. */
 const saveTaxCode = defineHandler("settings.saveTaxCode", async (ctx) => {
   const { id, label, rate, kind, note, applyOnTop } = ctx.args;
   return runMutation(ctx,
@@ -247,14 +256,14 @@ const saveTaxCode = defineHandler("settings.saveTaxCode", async (ctx) => {
       ["taxCodes"],
       (existing) => {
         const data = (existing.data as Record<string, unknown>) ?? {};
-        return withData(existing, "taxCodes", putById(data.taxCodes, { id, label, rate, kind, note, applyOnTop }));
+        return withData(existing, "taxCodes", putById(data.taxCodes, { id: id ?? newEntryId(data.taxCodes, "TAX"), label, rate, kind, note, applyOnTop }));
       },
       readTaxes,
     ),
   );
 });
 
-/** Adds a tax group, or replaces the one with its id; `isDefault` makes it the business default. */
+/** Adds a tax group (named here when sent without an id), or replaces the one with its id; `isDefault` makes it the business default. */
 const saveTaxGroup = defineHandler("settings.saveTaxGroup", async (ctx) => {
   const { id, label, codes, isDefault } = ctx.args;
   return runMutation(ctx,
@@ -263,10 +272,11 @@ const saveTaxGroup = defineHandler("settings.saveTaxGroup", async (ctx) => {
       isDefault ? ["taxGroups", "defaultTaxGroup"] : ["taxGroups"],
       (existing) => {
         const current = (existing.data as Record<string, unknown>) ?? {};
+        const groupId = id ?? newEntryId(current.taxGroups, "TXG");
         const data = {
           ...current,
-          taxGroups: putById(current.taxGroups, { id, label, codes }),
-          ...(isDefault ? { defaultTaxGroup: id } : {}),
+          taxGroups: putById(current.taxGroups, { id: groupId, label, codes }),
+          ...(isDefault ? { defaultTaxGroup: groupId } : {}),
         };
         requireTaxGroupCodes(data as Parameters<typeof requireTaxGroupCodes>[0]);
         return { data };

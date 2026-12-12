@@ -263,7 +263,6 @@ describe("RegisterClosureDialog", () => {
     await waitFor(() =>
       expect(saves()).toEqual([
         expect.objectContaining({
-          id: expect.stringMatching(/^RCL-/),
           date: today,
           locationId: "LOC-1",
           openingCash: 50,

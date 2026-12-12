@@ -81,7 +81,6 @@ describe("Tax codes and groups settings", () => {
     expect(await service.firstSent("settings.saveTaxCode")).toEqual({
       clientMutationId: expect.any(String),
       expectedVersion: 1,
-      id: expect.stringMatching(/^TAX-/),
       label: { en: "QST" },
       rate: 9.975,
       kind: "standard",
@@ -143,7 +142,6 @@ describe("Tax codes and groups settings", () => {
     expect(await service.firstSent("settings.saveTaxGroup")).toEqual({
       clientMutationId: expect.any(String),
       expectedVersion: 1,
-      id: expect.stringMatching(/^TXG-/),
       label: { en: "PST + GST" },
       codes: ["pst", "gst"],
       isDefault: true,

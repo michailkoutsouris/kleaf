@@ -2,20 +2,17 @@ import { rpcMutation } from "@/lib/rpc-client";
 import type {
   CalendarEventFormValues,
 } from "./calendar-events";
-import { publicIdWith } from "@/shared/public-ids";
 import { normalizeRecurrence } from "@/shared/recurrence";
 import { api } from "@/lib/rpc-api";
 
 
 export async function saveCalendarEvent(values: CalendarEventFormValues) {
   const { recurrence, ...eventValues } = values;
-  const eventId = values.id ?? publicIdWith("CAL");
   const saved = await rpcMutation(
     api.calendar.upsertCalendarEvent,
     {
       ...eventValues,
       recurrence: normalizeRecurrence(recurrence) ?? null,
-      id: eventId,
     },
   );
   return saved;

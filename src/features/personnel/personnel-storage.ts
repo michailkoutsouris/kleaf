@@ -1,7 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { DEFAULT_PERSONNEL_STATUS } from "@/shared/vocabularies";
 
@@ -23,7 +22,7 @@ export type PersonnelAppointmentTopicOverrides = Record<
 export type Personnel = RpcResult<"personnel.listPersonnel">[number];
 
 /** The save's arguments from a whole staff member: empty fields go as left out, which the service stores as cleared. */
-function personnelArgs(id: string, person: Partial<Personnel>) {
+function personnelArgs(id: string | undefined, person: Partial<Personnel>) {
   return {
     id,
     firstName: person.firstName ?? "",
@@ -55,7 +54,7 @@ function personnelArgs(id: string, person: Partial<Personnel>) {
 }
 
 export const savePersonnel = async (payload: Partial<Personnel>): Promise<Personnel> =>
-  rpcMutation(api.personnel.upsertPersonnel, personnelArgs(payload.id ?? publicIdWith("PER"), payload));
+  rpcMutation(api.personnel.upsertPersonnel, personnelArgs(payload.id, payload));
 
 /**
  * Saves an edit of `existing` (the row the window holds). A field the patch

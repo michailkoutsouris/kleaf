@@ -43,10 +43,10 @@ describe("updateCatalogItem", () => {
 });
 
 describe("createCatalogItem", () => {
-  it("sends the payload as given, with a new catalog id", async () => {
+  it("sends the payload as given, without an id: the service names the new item", async () => {
     const body = sent();
     await createCatalogItem({ templateId: "TPL-AAAA0001", customName: "Brake check", defaultPrice: 25, itemType: "service" });
     expect(body()).toMatchObject({ templateId: "TPL-AAAA0001", customName: "Brake check", defaultPrice: 25, itemType: "service" });
-    expect(body().id).toMatch(/^PSV-/);
+    expect(body().id).toBeUndefined();
   });
 });

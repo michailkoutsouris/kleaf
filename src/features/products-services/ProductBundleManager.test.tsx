@@ -45,7 +45,7 @@ describe("ProductBundleManager", () => {
     await user.click(await screen.findByRole("option", { name: /Towel/ }));
 
     expect(await screen.findByRole("spinbutton", { name: "Quantity: Towel" })).toHaveValue(1);
-    expect(saves()).toEqual([{ id: expect.stringMatching(/^PBC-/), productId: "PSV-KIT", childProductId: "PSV-TOWEL", quantityRequired: 1 }]);
+    expect(saves()).toEqual([{ productId: "PSV-KIT", childProductId: "PSV-TOWEL", quantityRequired: 1 }]);
   });
 
   it("edits a quantity after the item is added and keeps its note", async () => {

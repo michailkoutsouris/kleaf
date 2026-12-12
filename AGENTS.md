@@ -2009,8 +2009,10 @@ The client trusts the server. A correct flow:
   rule itself). No per-write query lists, no cache priming from the reply.
   The id is fresh per call, never deterministic (a deterministic id replays a
   stale server receipt). Await the result; surface
-  errors via `errorToast` (`lib/errors.ts`). Client-generated publicIds (e.g. `publicIdWith("CUS")`)
-  are fine; the server keys the new row by them.
+  errors via `errorToast` (`lib/errors.ts`). A new record goes out WITHOUT an
+  id (its lines too): the service allocates every public id. The window never
+  calls `publicIdWith`; an id the window sends names an existing record (an
+  edit) or one it read.
 - **Edits carry their version:** a record the window edits comes with its
   `version`, and the save sends it as `expectedVersion`, so an edit made on a
   version another window already changed is refused (`VERSION_CONFLICT`, which

@@ -1,4 +1,3 @@
-import { publicIdWith } from "@/shared/public-ids";
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { ACQUISITION_SOURCES, CHECK_IN_ENTRY_TYPES, RepairOrderLineType, LISTING_STATUSES, RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES, REPAIR_ORDER_STATUSES, VEHICLE_FUEL_TYPES, VEHICLE_OWNERSHIPS, VEHICLE_TRANSMISSIONS } from "@/shared/vocabularies";
@@ -36,7 +35,7 @@ export async function saveVehicle(
 ) {
   return rpcMutation(api.vehicles.upsertVehicle, {
     ...payload,
-    id: editing?.publicId ?? publicIdWith("VEH"),
+    id: editing?.publicId,
     expectedVersion: editing?.version,
   });
 }
@@ -52,7 +51,7 @@ export async function deleteVehicle(id: string, options: { cascade?: boolean } =
 type RepairOrderLine = NonNullable<RpcArgs<"repairOrders.upsertRepairOrder">["items"]>[number];
 
 type RepairOrderSavePayload = RpcArgs<"repairOrders.upsertRepairOrder"> & {
-  /** A line keeps its `id` unless an earlier line took it; a new line gets a fresh ROI- id. */
+  /** A line keeps its `id` unless an earlier line took it; a new line goes without one (the service names it). */
   items: RepairOrderLine[];
 };
 
@@ -64,14 +63,14 @@ export async function saveRepairOrder(
   const usedIds = new Set<string>();
   const items = payload.items.map((line) => {
     const kept = line.id;
-    const lineId = kept && !usedIds.has(kept) ? kept : publicIdWith("ROI");
-    usedIds.add(lineId);
+    const lineId = kept && !usedIds.has(kept) ? kept : undefined;
+    if (lineId) usedIds.add(lineId);
     return { ...line, id: lineId, discountAmount: line.discountAmount ?? 0 };
   });
   return rpcMutation(api.repairOrders.upsertRepairOrder, {
     ...payload,
     items,
-    id: editing?.publicId ?? publicIdWith("ROR"),
+    id: editing?.publicId,
     expectedVersion: editing?.version,
   });
 }
@@ -134,7 +133,7 @@ export async function saveVehicleSalesListing(
 ) {
   return rpcMutation(api.vehicleSalesListings.upsertVehicleSalesListing, {
     ...payload,
-    id: editing?.publicId ?? publicIdWith("VSL"),
+    id: editing?.publicId,
     expectedVersion: editing?.version,
   });
 }
@@ -167,7 +166,7 @@ export async function saveRentalAgreement(
 ) {
   return rpcMutation(api.rentalAgreements.upsertRentalAgreement, {
     ...payload,
-    id: editing?.publicId ?? publicIdWith("RNT"),
+    id: editing?.publicId,
     expectedVersion: editing?.version,
   });
 }

@@ -1,7 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "@/shared/vocabularies";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
@@ -26,11 +25,10 @@ export type InventorySupplier = RpcResult<"suppliers.listSuppliers">[number];
 export const saveInventorySupplier = async (
   supplier: Partial<InventorySupplier> & { contacts?: InventorySupplierContact[] },
 ) => {
-  const supplierId = supplier.id ?? publicIdWith("SUP");
   const saved = await rpcMutation(
     api.suppliers.upsertSupplier,
     {
-      id: supplierId,
+      id: supplier.id,
       name: supplier.name || "",
       legalName: supplier.legalName,
       taxId: supplier.taxId,

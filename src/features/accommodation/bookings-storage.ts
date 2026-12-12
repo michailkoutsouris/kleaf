@@ -1,13 +1,12 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import { normalizeCurrencyCode } from "@/shared/currency";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type Booking = RpcResult<"bookings.listBookings">[number];
 
 export const saveBooking = async (booking: Partial<Booking>): Promise<void> => {
   await rpcMutation(api.bookings.upsertBooking, {
-    id: booking.id || publicIdWith("BKG"),
+    id: booking.id || undefined,
     platform: booking.platform || undefined,
     platformBookingId: booking.platformBookingId,
     propertyName: booking.propertyName,

@@ -1,5 +1,4 @@
 import { rpcMutation } from "@/lib/rpc-client";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { avatarUpload } from "@/lib/profile-image";
 
@@ -10,7 +9,7 @@ export type Customer = RpcResult<"customers.listCustomers">[number];
  * never clears a field it leaves out. Only the price list, credit limit and
  * tax group take null from the edit as "clear".
  */
-function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Customer | null) {
+function customerMutationArgs(edit: Partial<Customer>, id: string | undefined, saved?: Customer | null) {
   const pick = <K extends keyof Customer>(key: K) => edit[key] ?? saved?.[key];
   const clearable = <K extends "priceListId" | "creditLimit" | "taxGroupId">(key: K) =>
     edit[key] !== undefined ? edit[key] : saved?.[key];
@@ -38,7 +37,7 @@ function customerMutationArgs(edit: Partial<Customer>, id: string, saved?: Custo
 
 export const saveCustomer = async (customerData: Partial<Customer>): Promise<Customer> => {
   const result = await rpcMutation(api.customers.upsertCustomer, {
-    ...customerMutationArgs(customerData, customerData.id ?? publicIdWith("CUS")),
+    ...customerMutationArgs(customerData, customerData.id),
   });
   return result;
 };

@@ -696,8 +696,6 @@ type ReconcileResult = {
  * their registers are the stock truth.
  */
 const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async ({ session, args, pool }) => {
-  const countPublicId = (args.id ?? "").trim();
-  if (!countPublicId) throw new HttpError(400, "Stock count ID is required");
   const inputItems: any[] = Array.isArray(args.items) ? args.items : [];
   for (const input of inputItems) {
     const counted = Number(input.countedQuantity);
@@ -708,7 +706,8 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
   return await runMutation<ReconcileResult>(
     { pool, args },
     async ({ tx, expectedVersion }) => {
-      const existingCount = await findLive(tx, inventoryStockCounts, countPublicId);
+      // A count sent with its id again (an agent's retry) returns it as stored.
+      const existingCount = args.id ? await findLive(tx, inventoryStockCounts, args.id) : null;
       if (existingCount) {
         const [countItems, movements] = await Promise.all([
           liveCountItems(tx, existingCount.publicId),
@@ -740,13 +739,13 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       const movementIds = new Set<string>();
       for (const input of inputItems) {
         const itemId = safeNormalizePublicId(input.itemId) ?? String(input.itemId);
-        const countItemId = String(input.countItemId);
+        const countItemId = input.countItemId ? String(input.countItemId) : null;
         const movementId = input.movementId ? String(input.movementId) : null;
         if (countedItemIds.has(itemId)) throw new HttpError(400, "Item {{item}} appears more than once", { item: String(input.itemId) });
-        if (countItemIds.has(countItemId)) throw new HttpError(400, "Count line {{line}} appears more than once", { line: countItemId });
+        if (countItemId && countItemIds.has(countItemId)) throw new HttpError(400, "Count line {{line}} appears more than once", { line: countItemId });
         if (movementId && movementIds.has(movementId)) throw new HttpError(400, "Stock movement {{movement}} appears more than once", { movement: movementId });
         countedItemIds.add(itemId);
-        countItemIds.add(countItemId);
+        if (countItemId) countItemIds.add(countItemId);
         if (movementId) movementIds.add(movementId);
       }
       const prepared: { input: any; item: Item }[] = [];
@@ -762,6 +761,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
       }
 
       const now = Date.now();
+      const countPublicId = args.id ? normalizePublicId(args.id) : allocatePublicId(tx, "inventoryStockCounts");
       // The counted location: the one given, else the (first) counted item's.
       const locationId = await resolveLocation(tx, args.locationId, prepared[0].item.locationId);
       await tx.insert(inventoryStockCounts).values({
@@ -783,7 +783,7 @@ const reconcileStockCount = defineHandler("inventory.reconcileStockCount", async
         const countedQuantity = roundQuantity(input.countedQuantity);
         const varianceQuantity = roundQuantity(countedQuantity - expectedQuantity);
         await tx.insert(inventoryStockCountItems).values({
-          publicId: String(input.countItemId),
+          publicId: input.countItemId ? normalizePublicId(String(input.countItemId)) : allocatePublicId(tx, "inventoryStockCountItems"),
           stockCountId: count.publicId,
           inventoryItemId: item.publicId,
           expectedQuantity,

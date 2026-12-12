@@ -82,6 +82,18 @@ describe("reconciling a stock count", () => {
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_count_items")).toEqual([{ n: 1 }]);
   });
 
+  it("names the count, its lines and its movements when they come without ids", async () => {
+    const { service, bolt } = await countFile();
+    const result = await mutate(service, "inventory.reconcileStockCount", { items: [{ itemId: bolt.id, countedQuantity: 18 }] });
+    expect(result.stockCount).toMatchObject({
+      id: expect.stringMatching(/^CNT-/),
+      countNumber: result.stockCount.id,
+      items: [expect.objectContaining({ id: expect.stringMatching(/^CTI-/), countedQuantity: 18 })],
+    });
+    expect(result.movements).toEqual([expect.objectContaining({ id: expect.stringMatching(/^MOV-/), quantity: 3 })]);
+    expect(await stockOf(service, bolt.id)).toBe(18);
+  });
+
   it("cannot adjust a serial- or lot-tracked item, and writes nothing", async () => {
     const { service, path, add, bolt } = await countFile();
     const oil = await add("OIL", "Oil", 0, { trackingMode: "lot" });

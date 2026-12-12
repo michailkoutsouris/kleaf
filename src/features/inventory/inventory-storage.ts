@@ -1,7 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { INVENTORY_ITEM_STATUSES, StockReferenceType } from "@/shared/vocabularies";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcResult } from "@/lib/rpc-api";
 
 export type InventoryCategory = RpcResult<"inventory.listInventoryCategories">[number];
@@ -26,11 +25,10 @@ type InventoryItemSavePayload = Partial<Omit<InventoryItemDetail, "suppliers">> 
 export const saveInventoryCategory = async (
   category: Partial<InventoryCategory>,
 ): Promise<InventoryCategory> => {
-  const categoryId = category.id ?? publicIdWith("CTG");
   const saved = await rpcMutation(
     api.inventory.upsertInventoryCategory,
     {
-      id: categoryId,
+      id: category.id,
       name: category.name || "",
       description: category.description,
       parentId: category.parentId,
@@ -49,11 +47,10 @@ export const deleteInventoryCategory = async (id: string, options: { cascade?: b
 export const saveInventoryItem = async (
   item: InventoryItemSavePayload,
 ): Promise<InventoryItem> => {
-  const itemId = item.id ?? publicIdWith("ITM");
   const saved = await rpcMutation(
     api.inventory.upsertInventoryItem,
     {
-      id: itemId,
+      id: item.id,
       sku: item.sku || "",
       barcode: item.barcode,
       name: item.name || "",
@@ -98,40 +95,17 @@ export const deleteInventoryItem = async (id: string, options: { cascade?: boole
 export const reconcileInventoryStockCount = async (
   item: { id: string; version: number },
   countedQuantity: number,
-  options: {
-    countId?: string;
-    countItemId?: string;
-    movementId?: string;
-    notes?: string;
-  } = {},
+  options: { notes?: string } = {},
 ): Promise<InventoryStockCount> => {
   if (!Number.isFinite(countedQuantity) || countedQuantity < 0) {
     throw new Error("Counted quantity must be zero or greater");
   }
-  const countId = options.countId ?? publicIdWith("CNT");
-  const countItemId = options.countItemId ?? publicIdWith("CTI");
-  const movementId = options.movementId ?? publicIdWith("MOV");
-
-  const result = await rpcMutation(
-    api.inventory.reconcileStockCount,
-    {
-      id: countId,
-      countNumber: countId,
-      countType: "single_item",
-      status: "reconciled",
-      notes: options.notes,
-      items: [
-        {
-          itemId: item.id,
-          expectedVersion: item.version,
-          countItemId,
-          movementId,
-          countedQuantity,
-          notes: options.notes,
-        },
-      ],
-    },
-  );
+  const result = await rpcMutation(api.inventory.reconcileStockCount, {
+    countType: "single_item",
+    status: "reconciled",
+    notes: options.notes,
+    items: [{ itemId: item.id, expectedVersion: item.version, countedQuantity, notes: options.notes }],
+  });
   if (!result?.stockCount) {
     throw new Error("Stock count could not be saved");
   }

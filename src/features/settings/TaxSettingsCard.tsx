@@ -13,7 +13,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { formatTaxRate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { publicIdWith } from "@/shared/public-ids";
 import { savePricesIncludeTax, saveTaxCode, saveTaxGroup } from "./settings-storage";
 import { pickWording, TAX_KINDS, wordingLanguage, type TaxCode, type TaxGroup, type TaxKind, type Wording } from "@/shared/tax-engine";
 import { defineVocabulary } from "@/lib/vocabulary";
@@ -191,7 +190,7 @@ function TaxCodeDialog({ editing, onClose }: { editing: Editing<TaxCode>; onClos
     if (!parsed) return;
     const saved = await run(() =>
       saveTaxCode({
-        id: record?.id ?? publicIdWith("TAX"),
+        id: record?.id,
         label: withWording(record?.label, language, parsed.name),
         rate: parsed.rate,
         kind: values.kind,
@@ -326,7 +325,7 @@ function TaxGroupDialog({
     if (!parsed) return;
     const saved = await run(() =>
       saveTaxGroup(
-        { id: record?.id ?? publicIdWith("TXG"), label: withWording(record?.label, language, parsed.name), codes: values.codes },
+        { id: record?.id, label: withWording(record?.label, language, parsed.name), codes: values.codes },
         { isDefault: values.isDefault },
       ),
     );

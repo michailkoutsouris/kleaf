@@ -82,7 +82,7 @@ describe("CatalogItemDialog", () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalledWith(catalogItemFixture);
-    expect(await saved()).toMatchObject({ id: expect.stringMatching(/^PSV-/), customName: "Zulu Template", defaultPrice: 0, templateId: templateFixture.id });
+    expect(await saved()).toMatchObject({ customName: "Zulu Template", defaultPrice: 0, templateId: templateFixture.id });
   });
 
   it("updates the item it edits", async () => {

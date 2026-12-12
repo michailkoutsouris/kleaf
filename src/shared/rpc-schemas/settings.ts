@@ -78,9 +78,14 @@ export const settingsSchemas = {
       prefix: z.string().trim().max(DOCUMENT_PREFIX_MAX).regex(/^[\p{L}\p{N}/._-]*$/u, "Use letters, digits and - / . _ only"),
       yearlyReset: z.boolean(),
     }),
-  // One tax code or group, added or replacing the one with its id.
-  "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCodeSettings.shape }),
-  "settings.saveTaxGroup": z.object({ ...mutationBase, ...taxGroupSettings.shape, isDefault: z.boolean().optional() }),
+  // One tax code or group, replacing the one with its id; without an id, a new one the service names.
+  "settings.saveTaxCode": z.object({ ...mutationBase, ...taxCodeSettings.shape, id: taxCodeSettings.shape.id.optional() }),
+  "settings.saveTaxGroup": z.object({
+    ...mutationBase,
+    ...taxGroupSettings.shape,
+    id: taxGroupSettings.shape.id.optional(),
+    isDefault: z.boolean().optional(),
+  }),
   "settings.updatePaymentSettings": z
     .object({
       ...mutationBase,

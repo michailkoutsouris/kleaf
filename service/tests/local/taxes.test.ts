@@ -325,6 +325,17 @@ describe("tax codes and groups in settings", () => {
     expect(after.defaultTaxGroup).toBe("hst");
   });
 
+  it("sent without an id are named by the service", async () => {
+    const { service } = await taxedFile();
+    const { id: _id, ...hst } = code("hst", 13);
+    const { taxCodes } = await changeSettings(service, "settings.saveTaxCode", hst);
+    const added = taxCodes.at(-1);
+    expect(added).toMatchObject({ id: expect.stringMatching(/^TAX-/), rate: 13 });
+    const { taxGroups } = await changeSettings(service, "settings.saveTaxGroup", { label: { en: "HST" }, codes: [added.id], isDefault: true });
+    expect(taxGroups.at(-1)).toEqual({ id: expect.stringMatching(/^TXG-/), label: { en: "HST" }, codes: [added.id] });
+    expect((await call(service, "settings.getSettings")).defaultTaxGroup).toBe(taxGroups.at(-1).id);
+  });
+
   it("refuse a group naming a code the business file does not have", async () => {
     const { service } = await taxedFile();
     await expect(

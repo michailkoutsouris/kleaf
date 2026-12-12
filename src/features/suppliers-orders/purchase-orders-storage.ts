@@ -1,7 +1,6 @@
 import { rpcMutation } from "@/lib/rpc-client";
 import type { EnumValue } from "@/shared/vocabulary";
 import type { PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
-import { publicIdWith } from "@/shared/public-ids";
 import { api, type RpcArgs, type RpcResult } from "@/lib/rpc-api";
 import { DEFAULT_PURCHASE_ORDER_STATUS } from "@/shared/vocabularies";
 
@@ -82,8 +81,8 @@ export const approvePurchaseOrder = async (id: string, version: number | undefin
 export const savePurchaseOrder = async (
   order: Omit<Partial<PurchaseOrder>, "items"> & { items: PurchaseOrderLineDraft[] },
 ): Promise<PurchaseOrder> => {
-  const isUpdate = Boolean(order.id);
-  const orderId = isUpdate ? String(order.id) : publicIdWith("POR");
+  const orderId = order.id ? String(order.id) : undefined;
+  const isUpdate = orderId !== undefined;
   const hasItems = Boolean(order.items && order.items.length > 0);
 
   // Status-only patch keeps its dedicated server path (no item replacement).
@@ -97,7 +96,7 @@ export const savePurchaseOrder = async (
 
   const normalizedItems = (order.items ?? []).map((item) => ({
     ...item,
-    id: item.id ? String(item.id) : publicIdWith("POI"),
+    id: item.id ? String(item.id) : undefined,
   }));
   const saved = await rpcMutation(
     api.purchaseOrders.upsertPurchaseOrder,
@@ -169,18 +168,7 @@ export const receivePurchaseOrder = async (
   orderStatus: PurchaseOrderStatus;
 }> => {
   // The service refuses a quantity that is not above zero.
-  const receiptId = publicIdWith("RCT");
-  const receiptItemIds = items.map(() => publicIdWith("RCI"));
-  return rpcMutation(api.purchaseOrders.receivePurchaseOrder, {
-    id: orderId,
-    expectedVersion: version,
-    receiptId,
-    items: items.map((item, index) => ({
-      ...item,
-      receiptItemId: receiptItemIds[index],
-    })),
-    notes,
-  });
+  return rpcMutation(api.purchaseOrders.receivePurchaseOrder, { id: orderId, expectedVersion: version, items, notes });
 };
 
 export const deletePurchaseOrder = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
@@ -192,12 +180,7 @@ export type RecurringExpenseRecord = RpcResult<"recurringExpenses.listRecurringE
 export const saveRecurringExpense = async (
   payload: RpcArgs<"recurringExpenses.upsertRecurringExpense">,
 ): Promise<RecurringExpenseRecord> => {
-  const id = payload.id ?? publicIdWith("REX");
-  const saved = await rpcMutation(
-    api.recurringExpenses.upsertRecurringExpense,
-    { ...payload, id },
-  );
-  return saved;
+  return rpcMutation(api.recurringExpenses.upsertRecurringExpense, payload);
 };
 
 export const deleteRecurringExpense = async (id: string, options: { cascade?: boolean } = {}): Promise<void> => {
@@ -210,7 +193,7 @@ export const generateRecurringExpenseBill = async (
 ): Promise<{ billId: string; generatedForDate: string }> => {
   const result = await rpcMutation(
     api.recurringExpenses.generateRecurringExpenseBill,
-    { id, expectedVersion: version, billId: publicIdWith("POR") },
+    { id, expectedVersion: version },
   );
   return result ?? { billId: "", generatedForDate: "" };
 };

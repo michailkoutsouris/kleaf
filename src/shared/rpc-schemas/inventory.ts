@@ -88,7 +88,7 @@ const stockCountItem = z
     expectedVersion: z.number().int().positive().optional(),
     // Handler enforces finite/>= 0 with its own 400; the DB insert needs both.
     countedQuantity: quantity,
-    countItemId: idArg, // used verbatim as the count-item publicId
+    countItemId: optionalIdArg, // the service allocates one when none is given
     movementId: optionalIdArg,
     notes: notesText.optional().nullable(),
   });
@@ -97,8 +97,8 @@ const reconcileStockCount = z
   .object({
     ...mutationBase,
     locationId: optionalIdArg,
-    // The count's publicId — handler 400s when empty, so require it here.
-    id: idArg,
+    // The service allocates the count's id when none is given.
+    id: optionalIdArg,
     countNumber: shortText.optional().nullable(),
     countType: keyText.optional().nullable(),
     status: keyText.optional().nullable(),
