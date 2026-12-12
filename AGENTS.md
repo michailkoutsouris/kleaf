@@ -170,7 +170,12 @@ Read before you change anything:
   feature's page is `<Feature>Page.tsx` (`SalesPage`, `SuppliersOrdersPage`),
   a record's own page `<Record>DetailPage.tsx`; only `App.tsx` mounts them.
   ESLint enforces the direction, the `../` ban and the page ban (no
-  `@/features/*/*Page` import inside `src/features`). The page file keeps the
+  `@/features/*/*Page` import inside `src/features`). Pages compose: a
+  record's page may list another feature's records (a vehicle's
+  appointments, a customer's purchase history) and own their dialogs, but
+  below the pages two features never import each other both ways
+  (`tools/feature-imports.test.ts`; a table opens such a dialog through a
+  callback its page passes, as `CustomersTable`'s `onShowHistory`). The page file keeps the
   page's state and layout, never its dialogs or cards inline.
 - **Transport:** `src/lib/rpc-client.ts` (`rpcQuery`/`rpcMutation`, typed by
   `RpcName`); `src/lib/rpc-api.ts` builds `api.<module>.<fn>` (the dotted RPC

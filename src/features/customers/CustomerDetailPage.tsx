@@ -5,7 +5,7 @@ import { ArrowLeftIcon, CalendarBlankIcon, PencilIcon, ShoppingCartIcon, Sparkle
 
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import CustomerDialog from "./CustomerDialog";
-import PurchaseHistoryDialog from "./PurchaseHistory";
+import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { useCustomer, useCustomerSales } from "./customer-data";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import {

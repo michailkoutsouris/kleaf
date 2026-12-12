@@ -74,7 +74,7 @@ const customers = [
 const renderCustomersTable = () =>
   renderInApp(
     <MemoryRouter>
-      <CustomersTable customers={customers} onEdit={vi.fn()} />
+      <CustomersTable customers={customers} onEdit={vi.fn()} onShowHistory={vi.fn()} />
     </MemoryRouter>,
     { business: { currency: "EUR" } },
   );

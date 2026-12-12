@@ -1,6 +1,6 @@
-import { useCustomerSales } from "./customer-data";
-import type { Customer } from "./customers-storage";
-import CustomerSalesReport from "@/features/sales/CustomerSalesReport";
+import { useCustomerSales } from "@/features/customers/customer-data";
+import type { Customer } from "@/features/customers/customers-storage";
+import CustomerSalesReport from "./CustomerSalesReport";
 import { Figure } from "@/components/ui/figure";
 import { HistoryDialog } from "@/components/ui/history-dialog";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { customerDisplayName } from "@/shared/customer-name";
 
-/** A customer's sales in a dialog, opened from the Customers table and the customer's page. */
+/** A customer's sales in a dialog, opened from the Customers page's table and the customer's page (pages compose it). */
 export default function PurchaseHistoryDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
   const { currencyCode } = useBusinessCurrency();
   const { data: sales, isPending, isError, refetch } = useCustomerSales(customer?.id ?? "", { enabled: customer !== null });

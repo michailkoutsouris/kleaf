@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { formatDate, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { recordPath } from "@/lib/modules";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
@@ -6,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { PencilIcon, ShoppingCartIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import PurchaseHistoryDialog from "./PurchaseHistory";
 import {
   CustomerSegmentBadge,
   CUSTOMER_SEGMENT,
@@ -29,6 +27,8 @@ import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
 interface CustomersTableProps {
   customers: Customer[];
   onEdit: (customer: Customer) => void;
+  /** Opens the customer's purchase history (the page owns that dialog). */
+  onShowHistory: (customer: Customer) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
 }
@@ -36,6 +36,7 @@ interface CustomersTableProps {
 const CustomersTable = ({
   customers,
   onEdit,
+  onShowHistory,
   filterRequest,
 }: CustomersTableProps) => {
   const navigate = useNavigate();
@@ -46,7 +47,6 @@ const CustomersTable = ({
     { rowId: (customer) => customer.id, name: customerDisplayName },
   );
   const askDelete = remove.ask;
-  const [historyCustomer, setHistoryCustomer] = useState<Customer | null>(null);
 
   const tableColumns = useDisplayMemo<ColumnDef<Customer>[]>(() => {
     const defs: ColumnDef<Customer>[] = [
@@ -147,7 +147,7 @@ const CustomersTable = ({
       rowActionsColumn<Customer>(
         (customer) => (
           <>
-            <IconActionButton onClick={() => setHistoryCustomer(customer)} aria-label={t("Purchase History")}>
+            <IconActionButton onClick={() => onShowHistory(customer)} aria-label={t("Purchase History")}>
               <ShoppingCartIcon />
             </IconActionButton>
             <IconActionButton onClick={() => onEdit(customer)} aria-label={t("Edit customer")}>
@@ -162,7 +162,7 @@ const CustomersTable = ({
       ),
     ];
     return defs;
-  }, [onEdit, formatAmount, askDelete]);
+  }, [onEdit, onShowHistory, formatAmount, askDelete]);
 
   const customerTable = useDataTable({
     data: customers,
@@ -188,7 +188,6 @@ const CustomersTable = ({
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete customer")} />
 
-      <PurchaseHistoryDialog customer={historyCustomer} onClose={() => setHistoryCustomer(null)} />
     </>
   );
 };

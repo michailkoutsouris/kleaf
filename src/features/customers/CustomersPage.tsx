@@ -11,6 +11,7 @@ import type { Customer } from "./customers-storage";
 import { useCustomers } from "./customer-data";
 import CustomersTable from "./CustomersTable";
 import CustomerDialog from "./CustomerDialog";
+import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { DayBars, Meter, Sparkline } from "@/components/ui/metric-charts";
 import { cumulativeSeries, dailySeries, monthToDate } from "@/lib/metric-series";
@@ -38,6 +39,7 @@ const CustomersPage = () => {
   const [priceListsOpen, setPriceListsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const customerDialog = useDialogTarget<Customer>();
+  const [historyFor, setHistoryFor] = useState<Customer | null>(null);
 
   const {
     data: customerRows,
@@ -156,9 +158,11 @@ const CustomersPage = () => {
             }
           />
         ) : (
-          <CustomersTable customers={customers} onEdit={customerDialog.openEdit} filterRequest={filterRequest} />
+          <CustomersTable customers={customers} onEdit={customerDialog.openEdit} onShowHistory={setHistoryFor} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
+
+      <PurchaseHistoryDialog customer={historyFor} onClose={() => setHistoryFor(null)} />
 
       <PriceListsDialog open={priceListsOpen} onClose={() => setPriceListsOpen(false)} />
       <ImportDialog definition={CUSTOMER_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />

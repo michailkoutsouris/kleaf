@@ -1,12 +1,12 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Customer } from "./customers-storage";
+import type { Customer } from "@/features/customers/customers-storage";
 import type { CustomerSaleRecord } from "@/features/sales/sales-storage";
 import { renderInApp } from "@/test/render";
 import { saleFixture } from "@/test/sale-fixture";
 import { refusal, serveRpc } from "@/test/service";
-import PurchaseHistoryDialog from "./PurchaseHistory";
+import PurchaseHistoryDialog from "./PurchaseHistoryDialog";
 
 const SALES_FIXTURES: CustomerSaleRecord[] = [
   saleFixture({
