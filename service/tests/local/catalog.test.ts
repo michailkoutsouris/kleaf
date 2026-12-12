@@ -64,6 +64,17 @@ describe("catalog items", () => {
     expect(await call(service, "catalog.listCatalogItems")).toEqual([]);
   });
 
+  it("keep an appointment duration on any topic, a product included", async () => {
+    const { service } = await catalogFile();
+    const product = await saveItem(service, {
+      customName: "Fitted tyre",
+      itemType: "product",
+      appointmentDurationMinutes: 45,
+      manualTemplate: { categoryCode: "45", categoryLabel: "Motor trade", templateName: "Fitted tyre" },
+    });
+    expect(product).toMatchObject({ itemType: "product", isAppointmentTopic: true, appointmentDurationMinutes: 45 });
+  });
+
   it("refuse a second item from the same template", async () => {
     const { service } = await catalogFile();
     const first = await saveItem(service, {

@@ -237,8 +237,8 @@ function catalogFields(args: Record<string, any>, template: Template, itemType: 
     unitLabel: toOptionalString(args.unitLabel) ?? template.unitLabel ?? DEFAULT_UNIT,
     isActive: args.isActive === undefined ? true : Boolean(args.isActive),
     isAppointmentTopic: args.isAppointmentTopic === undefined ? true : Boolean(args.isAppointmentTopic),
-    // Only a service is booked for a length of time.
-    appointmentDurationMinutes: itemType === "service" ? (args.appointmentDurationMinutes ?? null) : null,
+    // Any appointment topic is booked for a length of time, whatever its type.
+    appointmentDurationMinutes: args.appointmentDurationMinutes ?? null,
     // Only a product is made from inventory components.
     isMadeInHouse: itemType === "product" && Boolean(args.isMadeInHouse),
     notes: toOptionalString(args.notes),
