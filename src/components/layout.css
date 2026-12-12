@@ -34,8 +34,7 @@
     container-name: shell;
   }
 
-  /* ── The page panel (Layout) ─────────────────────────────────────────
-     The page's own scroll container, a card inset from the window. Its
+  /* The page's own scroll container, a card inset from the window. Its
      scrollbar starts under the pinned strip, so the thumb never runs under
      the strip or the window buttons. */
   .kleaf-shell-panel {
@@ -48,7 +47,7 @@
     margin-block: var(--page-strip-h) var(--radius-xl);
   }
 
-  /* The panel's head: the page's title row at the bottom of an 80px band.
+  /* The panel's head: the page's title row at the bottom of a 64px band.
      Sticky with a negative top, so the band scrolls away until only the row
      is left, pinned as a slim strip with a frosted fill and a hairline. */
   .kleaf-page-head {
@@ -81,8 +80,7 @@
     --notifications-room: calc(var(--notifications-w) + var(--panel-inset));
   }
 
-  /* ── The notification center (NotificationCenter) ────────────────────
-     A card like the page panel, under the top bar at the window's right.
+  /* A card like the page panel, under the top bar at the window's right.
      From 1360px it sits beside the page, which narrows to make room (the
      page frame's right padding, .kleaf-shell-frame); below that it lies
      over the page with the floating shadow. It slides 16px in from the

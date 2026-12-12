@@ -1,8 +1,7 @@
 /* The calendar picker (ui/calendar.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
-/* ── Calendar picker (react-day-picker, ui/calendar.tsx) ─────────────── *
- * A compact head: the month and year as quiet text buttons (a native
+/* A compact head: the month and year as quiet text buttons (a native
  * select laid over each, so the list and its keys are the system's), the
  * arrows at the head's right. Day cells are a control tall; today is the
  * accent with a dot under it, the chosen day is filled with the accent and

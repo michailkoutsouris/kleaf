@@ -1,7 +1,7 @@
 /* Toasts (ui/toaster.tsx).
    Imported by index.css, so it shares Tailwind's layers and order. */
 
-/* Toasts (Sileo; components/ui/toaster.tsx). Sileo injects its own sheet
+/* Sileo injects its own sheet
  * after this one, so every rule here starts at the viewport to outrank it.
  * Sileo draws each toast as a head (the status badge and the title) joined
  * to a body. They take the app's look: the floating surface and its edge,

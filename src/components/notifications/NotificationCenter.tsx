@@ -51,7 +51,7 @@ const failed = (error: unknown) => errorToast(t("Couldn't save changes"), error)
 /**
  * The notification center: the bell's panel on the right, a card like the page
  * panel. It lists every notification this business file keeps, newest first,
- * by day; an unread one has a cobalt dot. Opening it marks nothing read: an
+ * by day; an unread one has a dot. Opening it marks nothing read: an
  * action, Mark all read or Dismiss does. An action opens its route, marks the
  * notification read and closes the panel. Escape and Close close it; focus goes
  * into it when it opens (Layout gives it back to the bell).

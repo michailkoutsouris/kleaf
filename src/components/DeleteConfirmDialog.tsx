@@ -36,8 +36,8 @@ interface DeleteConfirmDialogProps {
   onCancel: () => void;
   isLoading?: boolean;
   holdLabel?: string;
-  /** When set (with `entityId`), the dialog dry-runs the delete server-side and
-   *  blocks/cascades based on dependents instead of optimistic-then-revert. */
+  /** When set (with `entityId`), the dialog dry-runs the delete in the service and
+   *  blocks or cascades based on the dependents it finds. */
   entityType?: string;
   entityId?: string;
 }

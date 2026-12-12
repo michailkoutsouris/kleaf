@@ -5,7 +5,7 @@ interface AnimatedActionIconProps {
 }
 
 /**
- * The add icon of a page's primary (cobalt) add button: a plain "+" that pops
+ * The add icon of a page's primary add button: a plain "+" that pops
  * in on mount and does a quarter-turn while its button is hovered. Only the
  * accent button's icon moves on hover; every other icon stays still. The
  * motion lives in `.kleaf-animated-plus*` (index.css). Colour follows

@@ -67,8 +67,7 @@
     }
   }
 
-  /* ── The metric tile (MetricTile) ─────────────────────────────────────
-     The figure and its context on the left, the chart on the right; in a
+  /* The figure and its context on the left, the chart on the right; in a
      narrow tile the chart drops under the figure, left-aligned, so neither
      is squeezed. A linked tile's label stretches over the whole card (one
      focus stop, one hit area) and draws the focus ring round the card; the

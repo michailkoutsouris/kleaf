@@ -177,7 +177,7 @@
        sidebar on the window's canvas (hidden altogether when the person
        collapses it), and the page in a rounded panel under the bar, inset
        from the window's other edges. The panel's head is the page's title
-       row (an 80px band at rest) that pins as a 48px strip when the page
+       row (a 64px band at rest) that pins as a 48px strip when the page
        scrolls.
        The page and its header share one centered content column.
        --titlebar-h and --traffic-lights-w (the room macOS's traffic lights
@@ -892,7 +892,7 @@
     color: hsl(var(--destructive));
   }
 
-  /* Shared layout/typography utilities (see CLAUDE.md "Shared UI primitives").
+  /* Shared layout/typography utilities (see AGENTS.md "Shared UI primitives").
      When the same utility-class string starts repeating across files, promote
      it to a kleaf-* class here instead of copy-pasting it. */
 
@@ -906,9 +906,6 @@
   .kleaf-eyebrow {
     @apply text-xs uppercase tracking-[0.08em] text-muted-foreground;
   }
-
-  /* A secret shown once to copy (the database key, an agent grant's token):
-     selectable in one click, wrapped anywhere. Text size stays at the call site. */
 
   /* While a print sheet (the recovery key) is on screen, printing shows only it,
      even from inside a dialog over a page. */
@@ -985,7 +982,6 @@
     @apply rounded-[var(--radius-popup)] border-hairline border-border-strong bg-popover text-popover-foreground shadow-lg;
   }
 
-  /* The chosen segment of a SegmentedControl, gliding under its label. */
   /* A segment and the chip under it share one radius: the track's, less its 2px padding. */
   .kleaf-segment,
   .kleaf-segment-indicator {
@@ -1336,11 +1332,6 @@ tr[data-row-pending="true"] {
   }
 }
 
-/* ── The window's own title bar ──────────────────────────────────────── *
- * The window has no native frame: the shell's top bar, the page panel's *
- * head and the gate's logo bar are what the person drags it by.        * Every control in them, and every layer that can   *
- * open over them, opts back out, or the OS would take its clicks as a   *
- * drag.                                                                 */
 /* Discreet mode (docs/discreet-mode.md). The formatter already gives dots in place of every amount
    (lib/formats.ts); where an amount has its own element it is blurred too (a primitive's
    data-amount, or data-hidden-amount from lib/discreet-mode.ts), and so is every chart, whose
@@ -1355,6 +1346,10 @@ html[data-discreet] [data-chart] {
   filter: blur(12px);
 }
 
+/* The window has no native frame: the shell's top bar, the page panel's
+   head and the gate's logo bar are what the person drags it by. Every
+   control in them, and every layer that can open over them, opts back out,
+   or the OS would take its clicks as a drag. */
 .kleaf-drag {
   -webkit-app-region: drag;
 }
@@ -1403,14 +1398,12 @@ html[data-discreet] [data-chart] {
  * CSS custom properties --tt-x, --tt-y, --tt-r are set by JS before   *
  * the transition starts so the @keyframes can read them.               */
 
-/* Old snapshot: stays fully visible behind, no animation */
 ::view-transition-old(root) {
   animation: none;
   z-index: 1;
   mix-blend-mode: normal;
 }
 
-/* New snapshot: clip-path reveals from click origin */
 ::view-transition-new(root) {
   animation: theme-ripple-in var(--dur-scene) var(--ease-in-out) both;
   z-index: 9999;
@@ -1428,7 +1421,7 @@ html[data-discreet] [data-chart] {
   }
 }
 
-/* While the RTA transition is running, kill all per-element color/bg
+/* While the theme transition is running, kill all per-element color/bg
    transitions so individual elements don't race the coordinated reveal.
    The view-transition pseudo-elements handle the visual change instead. */
 [data-theme-transition] *,
@@ -1437,7 +1430,7 @@ html[data-discreet] [data-chart] {
   transition-duration: 0s !important;
 }
 
-/* Animated add "+" — the add icon of a page's primary (cobalt) button (see
+/* Animated add "+" — the add icon of a page's primary button (see
    AnimatedAddIcon). A plain plus that pops in on mount and does a
    quarter-turn while its button is hovered: the only icon in the app that
    moves on hover. Colour follows currentColor; the global

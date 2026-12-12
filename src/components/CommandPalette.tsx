@@ -68,8 +68,7 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const commandRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // ── Record search (the service matches; one read per search term) ──
-  // Only while the palette is open and the user typed 2+ characters.
+  // The service matches the records, one read per search term.
   const trimmedSearch = search.trim();
   const entitySearchEnabled = open && trimmedSearch.length >= 2;
   const { data: found } = useRpcQuery(
@@ -167,7 +166,6 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
     ];
   }, [entitySearchEnabled, found, navigate, onOpenChange]);
 
-  // Filter commands based on search; entity results render below them.
   const filteredCommands = useMemo(() => {
     if (!search.trim()) return commands;
 
@@ -182,7 +180,6 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
     return [...matchingCommands, ...entityCommands];
   }, [search, commands, entityCommands]);
 
-  // Group filtered commands by category
   const groupedCommands = useMemo(() => {
     const groups: Record<string, CommandAction[]> = {};
     filteredCommands.forEach((cmd) => {
@@ -194,7 +191,6 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
     return groups;
   }, [filteredCommands]);
 
-  // Reset selected index when search changes
   useEffect(() => {
     setSelectedIndex(0);
   }, [search]);
@@ -231,7 +227,6 @@ const CommandPalette = ({ open, onOpenChange, anchorRef }: CommandPaletteProps) 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, selectedIndex, filteredCommands, search, saveRecentSearch]);
 
-  // Reset state when dialog closes
   useEffect(() => {
     if (!open) {
       setSearch("");

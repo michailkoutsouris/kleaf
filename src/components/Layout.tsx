@@ -90,16 +90,16 @@ const moveNavFocus = (event: ReactKeyboardEvent<HTMLElement>) => {
   stops[Math.max(0, Math.min(stops.length - 1, next))]?.focus();
 };
 
-/**
- * A sidebar link. `active` is worked out by the parent, so React.memo skips
- * every row but the two whose state changed on a navigation.
- */
 /** The key that, with the master key, jumps to a sidebar page: D for the dashboard, then 1 to 9 and 0 down the list. */
 const NAV_KEYS = new Map<string, string>([
   [DASHBOARD_PATH, "D"],
   ...NAV_MODULES.slice(0, 10).map((item, index): [string, string] => [item.path, String((index + 1) % 10)]),
 ]);
 
+/**
+ * A sidebar link. `active` is worked out by the parent, so React.memo skips
+ * every row but the two whose state changed on a navigation.
+ */
 const NavLinkItem = memo(function NavLinkItem({
   item,
   active,
@@ -386,7 +386,6 @@ const Layout = () => {
         {t("Skip to content")}
       </a>
 
-      {/* ── The top bar: the window's title bar, on the canvas ─────────── */}
       {/* Left: the traffic lights' room (macOS), the logo and the sidebar
           toggle, then past the divider the discreet mode switch. Centre: the
           search (the command palette). Right: the agent label beside the
@@ -467,7 +466,6 @@ const Layout = () => {
         />
       </div>
 
-      {/* ── Sidebar: on the window's canvas, no fill and no edge ───────── */}
       {/* Hidden, it slides away and then leaves the page and the tab order (visibility). */}
       <aside
         id="kleaf-sidebar"
@@ -565,7 +563,6 @@ const Layout = () => {
         </div>
       </aside>
 
-      {/* ── The page panel: its own scroll container ───────────────────── */}
       <div style={resizing ? { transition: "none" } : undefined} className="kleaf-shell-frame h-full pb-[var(--panel-inset)] pl-[var(--shell-sidebar-w)] pt-[var(--titlebar-h)] transition-[padding] duration-slow ease-kleaf-in-out">
         <div
           ref={panelRef}

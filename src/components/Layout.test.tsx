@@ -86,7 +86,7 @@ describe("the shell's sidebar", () => {
     const { container, unmount } = renderShell("/operations/crm", <PageHeader title="CRM" />);
     const sidebar = container.querySelector("[data-desktop-sidebar]");
     const topBar = container.querySelector<HTMLElement>("[data-topbar]")!;
-    // The page head no longer carries a toggle of its own.
+    // The page head carries no toggle of its own.
     expect(within(screen.getByRole("banner")).queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
 
     const toggle = within(topBar).getByRole("button", { name: "Collapse sidebar" });
