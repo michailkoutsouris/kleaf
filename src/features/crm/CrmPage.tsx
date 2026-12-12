@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { followUpState, LEAD_MACHINE, type LeadStage } from "@/shared/vocabularies";
+import { CLOSED_LEAD_STAGES } from "@/shared/vocabularies";
 import { statusMove } from "@/shared/vocabulary";
 import { LeadActivityDialog, LeadTimelineDialog } from "./LeadActivityDialog";
 import { LeadBoard } from "./LeadBoard";
 import { LeadDialog } from "./LeadDialog";
-import { formatFollowUp, isClosedStage, LEAD_SOURCE } from "./lead-ui";
+import { formatFollowUp, isClosedStage, LEAD_SOURCE, LEAD_STAGE } from "./lead-ui";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -212,12 +213,7 @@ export default function CrmPage() {
               title={t("Won")}
               value={formatNumber(metrics.won)}
               chart={
-                <Breakdown
-                  segments={[
-                    { key: "won", label: t("Won"), value: metrics.won, display: formatNumber(metrics.won), tone: "success" },
-                    { key: "lost", label: t("Lost"), value: metrics.lost, display: formatNumber(metrics.lost), tone: "danger" },
-                  ]}
-                />
+                <Breakdown vocabulary={LEAD_STAGE} counts={metrics} format={formatNumber} values={CLOSED_LEAD_STAGES} />
               }
               icon={CheckCircleIcon}
             />

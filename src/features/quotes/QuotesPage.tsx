@@ -335,15 +335,7 @@ const QuotesPage = () => {
               title={t("Quotes")}
               value={formatNumber(metrics.total)}
               chart={
-                <Breakdown
-                  segments={QUOTE_STATUS.options().map(({ value, label, tone }) => ({
-                    key: value,
-                    label,
-                    value: metrics[value],
-                    display: formatNumber(metrics[value]),
-                    tone: tone ?? "neutral",
-                  }))}
-                />
+                <Breakdown vocabulary={QUOTE_STATUS} counts={metrics} format={formatNumber} />
               }
               icon={FileTextIcon}
               onSelect={() => tiles.show()}

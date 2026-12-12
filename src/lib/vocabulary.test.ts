@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { setLanguage } from "@/lib/i18n";
 import { CrownIcon } from "@/components/ui/phosphor-icons";
-import { defineVocabulary } from "@/lib/vocabulary";
+import { countBy, defineVocabulary } from "@/lib/vocabulary";
 
 const STATUS = defineVocabulary<"draft" | "sold">(
   {
@@ -33,5 +33,12 @@ describe("defineVocabulary", () => {
     expect(STATUS.icon("sold")).toBe(CrownIcon);
     expect(STATUS.icon("draft")).toBeUndefined();
     expect(STATUS.options()[1].icon).toBe(CrownIcon);
+  });
+});
+
+describe("countBy", () => {
+  it("counts rows per value and leaves out rows without one", () => {
+    const rows = [{ status: "paid" }, { status: "unpaid" }, { status: "paid" }, { status: null }];
+    expect(countBy(rows, (row) => row.status)).toEqual({ paid: 2, unpaid: 1 });
   });
 });

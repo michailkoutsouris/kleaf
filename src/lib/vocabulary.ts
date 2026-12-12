@@ -54,3 +54,13 @@ export function defineVocabulary<T extends string>(
       })),
   };
 }
+
+/** How many rows carry each value: a breakdown tile's counts. Rows with no value are left out. */
+export function countBy<Row, K extends string>(rows: readonly Row[], keyOf: (row: Row) => K | null | undefined): Partial<Record<K, number>> {
+  const counts: Partial<Record<K, number>> = {};
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (key) counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}

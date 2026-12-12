@@ -1,5 +1,6 @@
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
+import { PAYMENT_METHOD } from "@/lib/payment-vocabularies";
 import { useQuickCreate } from "@/lib/modules";
 import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 
@@ -201,10 +202,10 @@ const RegisterClosurePage = () => {
                   hint: shareOfTotal(cardSales, tenderTotal),
                   chart: (
                     <Breakdown
-                      segments={[
-                        { key: "card", label: t("Card"), value: cardSales, display: formatMetricAmount(cardSales), tone: "info" },
-                        { key: "cash", label: t("Cash"), value: cashSales, display: formatMetricAmount(cashSales), tone: "neutral" },
-                      ]}
+                      vocabulary={PAYMENT_METHOD}
+                      counts={{ card: cardSales, cash: cashSales }}
+                      format={formatMetricAmount}
+                      values={["card", "cash"]}
                     />
                   ),
                 },

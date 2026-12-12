@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { PAYMENT_STATUS } from "@/lib/payment-vocabularies";
+import { countBy } from "@/lib/vocabulary";
 
 import { NeedsAttentionCard } from "./NeedsAttentionCard";
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -10,7 +12,6 @@ import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts";
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
-import { OWING_PAYMENT_STATUSES } from "@/shared/vocabularies";
 import { BILL_FILTERS } from "@/features/purchase-orders/purchase-order-ui";
 import { moduleFilters, modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -140,7 +141,6 @@ const DashboardPage = () => {
   }, [sales, revenueTimeframe, timeZone]);
 
   const hasAnyData = (allSales?.length ?? 0) > 0 || bills.length > 0;
-  const unpaidBills = bills.filter((bill) => OWING_PAYMENT_STATUSES.includes(bill.status)).length;
   const sellingPeriods = seriesPeriods(salesSeries, { format: formatMoney, chart: "line" });
     if (metrics) {
     sellingPeriods.today = {
@@ -239,10 +239,9 @@ const DashboardPage = () => {
                   chart={
                     // Bills still owed against bills settled: counts, so currencies never mix.
                     <Breakdown
-                      segments={[
-                        { key: "unpaid", label: t("Unpaid"), value: unpaidBills, display: numberFormat().format(unpaidBills), tone: "warning" },
-                        { key: "paid", label: t("Paid"), value: bills.length - unpaidBills, display: numberFormat().format(bills.length - unpaidBills), tone: "success" },
-                      ]}
+                      vocabulary={PAYMENT_STATUS}
+                      counts={countBy(bills, (bill) => bill.status)}
+                      format={(count) => numberFormat().format(count)}
                     />
                   }
                   icon={CoinsIcon}

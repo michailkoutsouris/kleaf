@@ -1,5 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { countBy } from "@/lib/vocabulary";
+import type { CatalogItemType } from "@/shared/vocabularies";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
@@ -70,8 +72,7 @@ const CATALOG_FILTERS = {
 
 type ProductsPageMetrics = {
   catalogCount: number;
-  productCount: number;
-  serviceCount: number;
+  typeCounts: Partial<Record<CatalogItemType, number>>;
   activeCatalogCount: number;
   inactiveCatalogCount: number;
   templateCount: number;
@@ -164,8 +165,7 @@ const ProductsServicesPage = () => {
   const metrics = useMemo<ProductsPageMetrics>(() => {
     return {
       catalogCount: catalog.length,
-      productCount: catalog.filter((item) => item.itemType === "product").length,
-      serviceCount: catalog.filter((item) => item.itemType === "service").length,
+      typeCounts: countBy(catalog, (item) => item.itemType),
       activeCatalogCount,
       inactiveCatalogCount,
       templateCount: templates.length,
@@ -471,12 +471,7 @@ const ProductsServicesPage = () => {
               title={t("Store catalog")}
               value={formatNumber(metrics.catalogCount)}
               chart={
-                <Breakdown
-                  segments={[
-                    { key: "products", label: t("Products"), value: metrics.productCount, display: formatNumber(metrics.productCount), tone: "info" },
-                    { key: "services", label: t("Services"), value: metrics.serviceCount, display: formatNumber(metrics.serviceCount), tone: "neutral" },
-                  ]}
-                />
+                <Breakdown vocabulary={CATALOG_ITEM_TYPE} counts={metrics.typeCounts} format={formatNumber} />
               }
               icon={ProductsServicesIcon}
               onSelect={() => tiles.show([], "catalog")}

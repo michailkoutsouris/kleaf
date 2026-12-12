@@ -1,5 +1,6 @@
 import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useMemo, useState } from "react";
+import { VEHICLE_OWNERSHIP } from "./vehicle-ui";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, type ModuleTabId } from "@/lib/modules";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
@@ -134,14 +135,11 @@ const VehiclesPage = () => {
               value={formatNumber(metrics?.totalVehicles ?? 0)}
               chart={
                 <Breakdown
-                  segments={[
-                    { key: "rental", label: t("Rental Fleet"), value: metrics?.rentalFleet ?? 0, display: formatNumber(metrics?.rentalFleet ?? 0), tone: "info" },
-                    { key: "dealer", label: t("Dealer Stock"), value: metrics?.dealerStock ?? 0, display: formatNumber(metrics?.dealerStock ?? 0), tone: "soft" },
-                    // Customers' vehicles in for service: with the two above, the whole fleet (the server counts each).
-                    ...(metrics?.customerVehicles
-                      ? [{ key: "customer", label: t("Customer-owned"), value: metrics.customerVehicles, display: formatNumber(metrics.customerVehicles), tone: "neutral" as const }]
-                      : []),
-                  ]}
+                  vocabulary={VEHICLE_OWNERSHIP}
+                  counts={{ rental_fleet: metrics?.rentalFleet, dealer_stock: metrics?.dealerStock, customer: metrics?.customerVehicles }}
+                  format={formatNumber}
+                  // Customers' vehicles in for service join only when there are some (the server counts each).
+                  values={metrics?.customerVehicles ? ["rental_fleet", "dealer_stock", "customer"] : ["rental_fleet", "dealer_stock"]}
                 />
               }
               icon={CarIcon}

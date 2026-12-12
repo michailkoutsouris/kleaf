@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { defineVocabulary } from "@/lib/vocabulary";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -170,11 +171,9 @@ describe("MetricTile variants", () => {
           to="/quotes"
           chart={
             <Breakdown
-              segments={[
-                { key: "draft", label: "Draft", value: 3, display: "3", tone: "neutral" },
-                { key: "sent", label: "Sent", value: 2, display: "2", tone: "info" },
-                { key: "accepted", label: "Accepted", value: 0, display: "0", tone: "success" },
-              ]}
+              vocabulary={defineVocabulary({ draft: { label: "Draft", tone: "neutral" }, sent: { label: "Sent", tone: "info" }, accepted: { label: "Accepted", tone: "success" } })}
+              counts={{ draft: 3, sent: 2 }}
+              format={String}
             />
           }
         />

@@ -3,6 +3,7 @@ import * as React from "react";
 import { CheckIcon } from "@/components/ui/phosphor-icons";
 import type { Tone } from "@/components/ui/tone";
 import { numberFormat } from "@/lib/formats";
+import type { Vocabulary } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 import { Figure } from "@/components/ui/figure";
 
@@ -215,13 +216,30 @@ function ShareBar({ segments, className }: { segments: ReadonlyArray<{ value: nu
  * names each part with its figure. The legend is text a screen reader reads
  * (the bar stays decorative); a part with nothing still has its line.
  */
-function Breakdown({
-  segments,
+// A value with no tone of its own takes the accent, then the soft accent, then grey.
+const UNTONED: readonly ChartTone[] = ["info", "soft"];
+
+function Breakdown<T extends string>({
+  vocabulary,
+  counts,
+  format,
+  values = vocabulary.values,
   className,
 }: {
-  segments: ReadonlyArray<{ key: string; label: React.ReactNode; value: number; display: React.ReactNode; tone: ChartTone }>;
+  /** What the parts are: labels and tones come from the enum's one vocabulary, never retyped per tile. */
+  vocabulary: Vocabulary<T>;
+  counts: Partial<Record<NoInfer<T>, number>>;
+  /** A part's figure as the tile shows it (a count, an amount). */
+  format: (count: number) => React.ReactNode;
+  /** The parts shown, in order; every value of the vocabulary by default. */
+  values?: readonly NoInfer<T>[];
   className?: string;
 }) {
+  const segments = values.map((value, index) => ({
+    key: value,
+    value: counts[value] ?? 0,
+    tone: vocabulary.tone(value) ?? UNTONED[index] ?? "neutral",
+  }));
   return (
     <div className={cn("flex flex-col gap-2.5", className)}>
       <ShareBar segments={segments} className="h-2" />
@@ -229,8 +247,8 @@ function Breakdown({
         {segments.map((segment) => (
           <li key={segment.key}>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: TONE_COLOR[segment.tone] }} />
-            <span className="truncate text-muted-foreground">{segment.label}</span>
-            <Figure>{segment.display}</Figure>
+            <span className="truncate text-muted-foreground">{vocabulary.label(segment.key)}</span>
+            <Figure>{format(segment.value)}</Figure>
           </li>
         ))}
       </ul>
