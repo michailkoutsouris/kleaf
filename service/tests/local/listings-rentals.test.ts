@@ -204,10 +204,12 @@ describe("a rental's vehicle check-in log entry", () => {
     });
   const entries = (service: LocalService) => call(service, "checkInLog.listEntries") as Promise<any[]>;
 
-  it("with automatic entries on, creating a rental opens one entry and closing the rental closes it", async () => {
+  it("with automatic entries on, a rental opens one entry when the vehicle leaves (active) and closing it closes it", async () => {
     const { service, customerId, fleetId } = await dealership({ country: "GR" });
 
     const rental = await rent(service, { customerId, fleetId });
+    // Reserved: the vehicle is still here.
+    expect(await entries(service)).toEqual([]);
     await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "active" });
     expect(await entries(service)).toMatchObject([
       {
@@ -232,8 +234,22 @@ describe("a rental's vehicle check-in log entry", () => {
     await mutate(service, "businessProfile.saveBusinessProfile", PROFILE);
 
     const rental = await rent(service, { customerId, fleetId });
+    await mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus: "active" });
     await mutate(service, "invoices.createVehicleRentalInvoice", { id: rental.id, actualReturnAt: "2026-07-12" });
     expect(await entries(service)).toMatchObject([{ relatedId: rental.id, checkedOutAt: expect.any(Number) }]);
+  });
+
+  it("cancelling an active rental closes its entry and reopening it opens the same entry again", async () => {
+    const { service, customerId, fleetId } = await dealership({ country: "GR" });
+    const rental = await rent(service, { customerId, fleetId });
+    const move = async (agreementStatus: string) =>
+      mutate(service, "rentalAgreements.updateRentalAgreementStatus", { id: rental.id, expectedVersion: await versionOf(service, "rentalAgreements.getRentalAgreement", rental.id), agreementStatus });
+    await move("active");
+    await move("cancelled");
+    expect(await entries(service)).toMatchObject([{ relatedId: rental.id, checkedOutAt: expect.any(Number) }]);
+    await move("reserved");
+    await move("active");
+    expect(await entries(service)).toMatchObject([{ relatedId: rental.id, checkedOutAt: null }]);
   });
 
   it("with automatic entries off, a rental opens no entry", async () => {
@@ -308,8 +324,8 @@ describe("vehicle sale and rental invoices", () => {
     expect(invoice).toMatchObject({ documentKind: "invoice", sourceType: "vehicle_rental", sourceId: rental.id, documentNumber: "INV-00001" });
     expect(invoice.totals.grossAmount).toBe(300);
     // The rental's tax group (#45), here the Greek default, VAT 24% included. The days are the
-    // charged ones (pickup to expected return), so the final amount reads as 3 days at 100.
-    expect(invoice.lineItems).toMatchObject([{ quantity: 3, unitPrice: 100, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
+    // charged ones (pickup to the actual return), so the final amount reads as 4 days at 75.
+    expect(invoice.lineItems).toMatchObject([{ quantity: 4, unitPrice: 75, grossAmount: 300, netAmount: 241.94, vatAmount: 58.06, vatRate: 24, taxGroupId: "vat-24" }]);
     expect((await call(service, "rentalAgreements.getRentalAgreement", { id: rental.id })).agreementStatus).toBe("completed");
     expect((await call(service, "vehicles.getVehicle", { id: fleetId })).mileage).toBe(9000);
     // The sale keeps the rental as its source, and no words about it.
@@ -340,8 +356,8 @@ describe("vehicle sale and rental invoices", () => {
 
     const english = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05", language: "en" });
     expect(english.language).toBe("en");
-    // Returned a day late with no final amount: the agreed 3 days at the agreed rate.
-    expect(english.lineItems).toMatchObject([{ unit: "day", quantity: 3, unitPrice: 50, description: expect.stringMatching(/^Rental · /) }]);
+    // Returned a day late with no final amount: charged the 4 days out at the agreed rate.
+    expect(english.lineItems).toMatchObject([{ unit: "day", quantity: 4, unitPrice: 50, grossAmount: 200, description: expect.stringMatching(/^Rental · /) }]);
     expect(metadata(english)).toMatchObject({ rentalPeriod: "01/06/2026 – 05/06/2026", vehicle: expect.any(String) });
 
     const greek = await mutate(service, "invoices.createVehicleRentalInvoice", { id: (await rent()).id, actualReturnAt: "2026-06-05" });

@@ -154,7 +154,7 @@ describe("undoing a customer change from History", () => {
       id,
     );
     seed.run(
-      "INSERT INTO quotes (id, created_at, updated_at, public_id, customer_id, status) VALUES (?, ?, ?, 'QUO-AAAA0001', ?, 'draft')",
+      "INSERT INTO quotes (id, created_at, updated_at, public_id, customer_id, status, language) VALUES (?, ?, ?, 'QUO-AAAA0001', ?, 'draft', 'en')",
       crypto.randomUUID(),
       Date.now(),
       Date.now(),

@@ -1313,9 +1313,14 @@ vehicle's arrival and departure and never transmits anything (it replaced the
 Greek digital client registry, whose submission is deleted): while the
 automatic-entries setting is on (`settings.vehicleCheckInLog.autoEntries`,
 seeded from the country preset's `modules.vehicleCheckInLog`, on for Greece
-only, changed with `settings.updateCountrySettings`), a new repair order,
-converted appointments included, or rental agreement opens one entry, and
-completing the order or closing the rental closes it; walk-ins are added, closed and deleted by hand
+only, changed with `settings.updateCountrySettings`), a repair order (converted
+appointments included) or a rental agreement keeps one entry open while it holds
+the vehicle: an open repair order, a rental on rent (active or overdue; a
+reserved one has not left yet). One rule (`service/src/local/checkIns.ts`, run
+through `followCheckIn` by every status write and by History undo through the
+descriptors' `recheck`) closes the entry when the record lets the vehicle go
+(completed, invoiced, returned, cancelled) and reopens it when the record is
+reopened; walk-ins are added, closed and deleted by hand
 (`checkInLog.addEntry`, `closeEntry`, `deleteEntry`). History undo of a repair
 order's edit puts its lines back (`snapshotLines` on its ENTITY_REGISTRY entry,
 `src/local/activity.ts`); undoing its creation takes its automatic check-in entry

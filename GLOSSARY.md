@@ -49,7 +49,7 @@ Working hours that replace the usual weekly hours on given dates: the business's
 ### Vehicles
 
 **Vehicle check-in log**  
-The record of each vehicle's arrival at the premises and its departure. A new repair order or rental agreement opens an entry on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
+The record of each vehicle's arrival at the premises and its departure. An open repair order, or a rental agreement while its vehicle is out, keeps an entry open on its own while automatic entries are on (the Greek preset's default); walk-ins are checked in by hand. Nothing in it is transmitted.  
 _Avoid_: client registry, digital client registry, πελατολόγιο
 
 **Rental agreement**  

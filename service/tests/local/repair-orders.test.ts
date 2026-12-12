@@ -185,6 +185,23 @@ describe("repair orders on the business file", () => {
     expect(db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins")).toEqual([{ open: 0 }]);
   });
 
+  it("the check-in entry follows the order's status: cancelling closes it, reopening and undoing the cancel open it again", async () => {
+    const { service, db, customerId, vehicleId } = await workshop();
+    await changeSettings(service, "settings.updateCountrySettings", { vehicleCheckInLog: { autoEntries: true } });
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "in_progress", items: [] });
+    const open = () => db.all("SELECT checked_out_at IS NULL AS open FROM vehicle_check_ins WHERE deleted_at IS NULL");
+    const move = async (status: string) =>
+      mutate(service, "repairOrders.updateRepairOrderStatus", { id: order.id, status, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) });
+    await move("cancelled");
+    expect(open()).toEqual([{ open: 0 }]);
+    await move("in_progress");
+    expect(open()).toEqual([{ open: 1 }]);
+    await move("cancelled");
+    const [cancel] = db.all("SELECT id FROM activity_log WHERE entity_type = 'repair_order' ORDER BY rowid DESC LIMIT 1") as Array<{ id: string }>;
+    await mutate(service, "activity.reverse", { id: cancel!.id });
+    expect(open()).toEqual([{ open: 1 }]);
+  });
+
   it("a cancelled order is not invoiced: no parts leave stock and no sale is recorded", async () => {
     const { service, stock, count, customerId, vehicleId, partId } = await workshop();
     const order = await mutate(service, "repairOrders.upsertRepairOrder", {

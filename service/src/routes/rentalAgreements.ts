@@ -16,7 +16,7 @@ import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { customers, rentalAgreements, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { closeCheckInFor, openCheckInFor } from "./checkInLog";
+import { followCheckIn } from "./checkInLog";
 import { type TaxedLine, readSettings, requireTaxGroup, taxLine } from "../local/business-settings";
 import { recordSale } from "./customerSales";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type LocalSession, type RpcTable } from "./types";
@@ -34,6 +34,16 @@ type Customer = typeof customers.$inferSelect;
 const wallClockMs = (value: string) =>
   zonedDateTimeToUtc(isCalendarDate(value) ? `${value}T00:00` : value, "UTC")?.getTime() ?? Number.NaN;
 
+/** Every status write of a rental runs this: its check-in entry is open while the vehicle is out. */
+const followRentalCheckIn = async (db: Db, rental: Rental, vehicle?: Vehicle | null) =>
+  followCheckIn(db, {
+    relatedEntityType: "rental_agreement",
+    relatedId: rental.publicId,
+    status: rental.agreementStatus,
+    customerId: rental.customerId,
+    vehicle: vehicle !== undefined ? vehicle : await findLive(db, vehicles, rental.vehicleId),
+  });
+
 /** Days between pickup and return, rounded up; at least 1. */
 export function dayCount(pickup: string, expectedReturn: string) {
   const start = wallClockMs(pickup);
@@ -42,8 +52,9 @@ export function dayCount(pickup: string, expectedReturn: string) {
   return Math.max(1, Math.ceil((end - start) / DAY_MS));
 }
 
-/** The days a rental is charged for: pickup to the expected return, whenever it comes back. */
-export const chargedDays = (rental: Pick<Rental, "pickupAt" | "expectedReturnAt">) => dayCount(rental.pickupAt, rental.expectedReturnAt);
+/** The days a rental is charged for: pickup to its actual return (a late return pays its extra days), else the expected one. */
+export const chargedDays = (rental: Pick<Rental, "pickupAt" | "expectedReturnAt" | "actualReturnAt">) =>
+  dayCount(rental.pickupAt, rental.actualReturnAt ?? rental.expectedReturnAt);
 
 
 /**
@@ -72,7 +83,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
   const { rental: existing, vehicle, customer } = a;
   const returnDate = a.actualReturnAt.split("T")[0] || a.actualReturnAt;
   const amount = typeof a.finalAmount === "number" ? a.finalAmount
-    : chargedDays(existing) * (existing.dailyRate ?? 0);
+    : chargedDays({ ...existing, actualReturnAt: a.actualReturnAt }) * (existing.dailyRate ?? 0);
   const { gross, ...line } = await rentalTaxes(db, amount, existing.taxGroupId, customer);
 
   const salePublicId = await recordSale(db, {
@@ -89,7 +100,7 @@ export async function returnRental(db: Db, session: LocalSession, args: Record<s
     damageNotes: toOptionalString(a.damageNotes) ?? existing.damageNotes,
     customerSaleId: salePublicId,
   });
-  await closeCheckInFor(db, { relatedEntityType: "rental_agreement", relatedId: existing.publicId });
+  await followRentalCheckIn(db, rental, vehicle);
   await logEntityActivity({ db, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: rental });
   return rental;
 }
@@ -158,15 +169,8 @@ const upsertRentalAgreement = defineHandler("rentalAgreements.upsertRentalAgreem
         ...payload,
       });
       after = (await findByPublicId(tx, rentalAgreements, publicId))!;
-      await openCheckInFor(tx, {
-        vehiclePlate: vehicle.licensePlate,
-        vehicleId: vehicle.publicId,
-        customerId: customer.publicId,
-        entryType: "rental",
-        relatedEntityType: "rental_agreement",
-        relatedId: publicId,
-      });
     }
+    await followRentalCheckIn(tx, after, vehicle);
     await logEntityActivity(
       { db: tx, session, args },
       existing
@@ -196,6 +200,7 @@ const updateRentalAgreementStatus = defineHandler("rentalAgreements.updateRental
     let updated = existing;
     if (existing.agreementStatus !== status) {
       updated = await updateVersioned(tx, rentalAgreements, existing, expectedVersion, { agreementStatus: status });
+      await followRentalCheckIn(tx, updated);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "rental_agreement", before: existing, after: updated });
     }
     return { result: withId(updated)};

@@ -1,8 +1,8 @@
 // Repair orders on the business file (ADR-0002). Completing an order takes its
 // part lines out of stock once (an `out` movement per part, referencing the
 // order); invoicing takes nothing out again, except the parts of an order
-// invoiced without being completed. Creating an order opens its vehicle
-// check-in entry and completing it closes it (./checkInLog.ts).
+// invoiced without being completed. Its vehicle check-in entry follows its
+// status: open while the order is worked on (./checkInLog.ts followCheckIn).
 import { and, eq } from "drizzle-orm";
 
 import { lineAmount, spreadDiscount } from "../../../src/shared/tax-engine";
@@ -19,7 +19,7 @@ import { NEXT_VERSION, runMutation } from "../local/mutations";
 import { assertStockAvailable, moveStock } from "../local/stock";
 import { customers, inventoryItems, inventoryStockMovements, personnel, productsServices, repairOrderItems, repairOrders, vehicles, createStamp } from "../local/schema";
 import { HttpError } from "../lib/rpc-error";
-import { closeCheckInFor, openCheckInFor } from "./checkInLog";
+import { followCheckIn } from "./checkInLog";
 import { optionalLocation, resolveLocation } from "./locations";
 import { readSettings, taxLine } from "../local/business-settings";
 import { applyTrackedDecrease, itemTrackingMode } from "../local/stock";
@@ -31,6 +31,16 @@ import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 export type RepairOrder = typeof repairOrders.$inferSelect;
 export type RepairOrderItem = typeof repairOrderItems.$inferSelect;
 type Customer = typeof customers.$inferSelect;
+
+/** Every status write of an order runs this: its check-in entry follows the status. */
+const followOrderCheckIn = async (db: Db, ro: RepairOrder, vehicle?: typeof vehicles.$inferSelect | null) =>
+  followCheckIn(db, {
+    relatedEntityType: "repair_order",
+    relatedId: ro.publicId,
+    status: ro.status,
+    customerId: ro.customerId,
+    vehicle: vehicle !== undefined ? vehicle : ro.vehicleId ? await findLive(db, vehicles, ro.vehicleId) : null,
+  });
 
 export async function listLineItems(db: Db, roPublicId: string): Promise<RepairOrderItem[]> {
   return (await db.select().from(repairOrderItems).where(and(
@@ -247,12 +257,12 @@ export async function invoiceRepairOrder(ctx: HistoryCtx, a: {
   if (ro.status === "invoiced" && ro.customerSaleId) return ro;
   if (OPEN_REPAIR_ORDER_STATUSES.includes(ro.status as RepairOrderStatus)) {
     await consumePartStock(db, { ro, now: Date.now(), stockMovements: a.stockMovements });
-    await closeCheckInFor(db, { relatedEntityType: "repair_order", relatedId: ro.publicId });
   } else if (ro.status !== "completed" && ro.status !== "invoiced") {
     throw new HttpError(409, "Only an open or completed repair order can be invoiced");
   }
   const customerSaleId = await insertRepairOrderSale(db, a);
   const invoiced = await updateVersioned(db, repairOrders, ro, undefined, { status: "invoiced", closedAt: ro.closedAt ?? a.saleDate, customerSaleId });
+  await followOrderCheckIn(db, invoiced);
   await logEntityActivity(ctx, { action: "update", entityType: "repair_order", before: ro, after: invoiced });
   return invoiced;
 }
@@ -293,16 +303,7 @@ export async function createRepairOrder(ctx: HistoryCtx, a: {
   }).returning();
   await replaceLineItems(db, { roPublicId: a.publicId, items: a.items ?? [], now, customer: a.customer, discountAmount: a.discountAmount ?? 0 });
   const saved = await recalculateTotals(db, ro!, a.discountAmount ?? 0);
-  if (a.vehicle) {
-    await openCheckInFor(db, {
-      vehiclePlate: a.vehicle.licensePlate,
-      vehicleId: a.vehicle.publicId,
-      customerId: a.header.customerId ?? null,
-      entryType: "service",
-      relatedEntityType: "repair_order",
-      relatedId: a.publicId,
-    });
-  }
+  await followOrderCheckIn(db, saved, a.vehicle);
   await logEntityActivity(ctx, { action: "create", entityType: "repair_order", before: null, after: await withItems(db, saved) });
   return saved;
 }
@@ -355,6 +356,7 @@ const upsertRepairOrder = defineHandler("repairOrders.upsertRepairOrder", async 
       });
       await replaceLineItems(tx, { roPublicId: ro.publicId, items, now, customer, discountAmount });
       savedRo = await recalculateTotals(tx, ro, discountAmount);
+      await followOrderCheckIn(tx, savedRo, vehicle);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before, after: await withItems(tx, savedRo) });
     } else {
       savedRo = await createRepairOrder({ db: tx, session, args }, {
@@ -388,6 +390,7 @@ const updateRepairOrderStatus = defineHandler("repairOrders.updateRepairOrderSta
     let updated = existing;
     if (existing.status !== status) {
       updated = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status });
+      await followOrderCheckIn(tx, updated);
       await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: updated });
     }
     const result = await buildResponse(tx, updated);
@@ -406,7 +409,7 @@ const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", as
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });
-    await closeCheckInFor(tx, { relatedEntityType: "repair_order", relatedId: existing.publicId });
+    await followOrderCheckIn(tx, completed);
     await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "repair_order", before: existing, after: completed });
     return { result: await buildResponse(tx, completed)};
   });

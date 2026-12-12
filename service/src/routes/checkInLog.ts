@@ -1,9 +1,9 @@
 // The vehicle check-in log on the business file: a vehicle's arrival and
 // departure. With the automatic-entries setting on (settings.data
-// vehicleCheckInLog, seeded by the country preset), creating a repair order or
-// a rental opens an entry and completing it closes it; walk-ins are added by
-// hand. It never transmits anything.
-import { and, desc, eq, isNull } from "drizzle-orm";
+// vehicleCheckInLog, seeded by the country preset), a repair order or a rental
+// keeps an entry open while it holds the vehicle (followCheckIn); walk-ins are
+// added by hand. It never transmits anything.
+import { and, desc, isNull } from "drizzle-orm";
 
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { logEntityActivity } from "../local/activity";
@@ -14,18 +14,7 @@ import { HttpError } from "../lib/rpc-error";
 import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from "./types";
 import { findByPublicId, requireRecord, softDelete, updateVersioned, withId } from "../local/entity-store";
 import { readSettings } from "../local/business-settings";
-
-type RelatedRecord = { relatedEntityType: "repair_order" | "rental_agreement"; relatedId: string };
-
-
-async function findLiveRelated(db: Db, related: RelatedRecord) {
-  const [row] = await db.select().from(vehicleCheckIns).where(and(
-    eq(vehicleCheckIns.relatedEntityType, related.relatedEntityType),
-    eq(vehicleCheckIns.relatedId, related.relatedId),
-    isNull(vehicleCheckIns.deletedAt),
-  )).limit(1);
-  return row ?? null;
-}
+import { holdsVehicle, settleCheckIn, type CheckInRelated } from "../local/checkIns";
 
 /** Whether records open check-in entries on their own, as the business country's preset seeded it. */
 async function autoEntriesOn(db: Db) {
@@ -45,33 +34,33 @@ async function insertEntry(db: Db, values: Omit<typeof vehicleCheckIns.$inferIns
 }
 
 /**
- * Opens the automatic entry of a business record (a repair order's or rental's create),
- * while the setting is on and the vehicle has a plate. One live entry per
- * record. The record's own History entry covers it.
+ * Brings a repair order's or rental's automatic entry in line with its status
+ * (local/checkIns.ts): closed once the record lets the vehicle go, reopened if
+ * it holds it again, and opened when it first holds it while the setting is
+ * on and the vehicle has a plate. One live entry per record; the record's own
+ * History entry covers it. Every status write of both records runs it.
  */
-export async function openCheckInFor(
+export async function followCheckIn(
   db: Db,
-  args: RelatedRecord & { vehiclePlate: string | null | undefined; vehicleId: string; customerId: string | null; entryType: "service" | "rental" },
+  record: CheckInRelated & {
+    status: string;
+    vehicle: { publicId: string; licensePlate: string | null } | null;
+    customerId: string | null;
+  },
 ) {
-  const plate = args.vehiclePlate?.trim();
+  const holds = holdsVehicle(record.relatedEntityType, record.status);
+  const related = { relatedEntityType: record.relatedEntityType, relatedId: record.relatedId };
+  if (settleCheckIn(db, related, holds) || !holds) return;
+  const plate = record.vehicle?.licensePlate?.trim();
   if (!plate || !(await autoEntriesOn(db))) return;
-  if (await findLiveRelated(db, args)) return;
   await insertEntry(db, {
     vehiclePlate: plate,
-    vehicleId: args.vehicleId,
-    customerId: args.customerId,
-    entryType: args.entryType,
+    vehicleId: record.vehicle!.publicId,
+    customerId: record.customerId,
+    entryType: record.relatedEntityType === "repair_order" ? "service" : "rental",
     checkedInAt: Date.now(),
-    relatedEntityType: args.relatedEntityType,
-    relatedId: args.relatedId,
+    ...related,
   });
-}
-
-/** Closes the open entry of a business record (a repair order's or rental's completion), whatever the setting is now. */
-export async function closeCheckInFor(db: Db, related: RelatedRecord) {
-  const entry = await findLiveRelated(db, related);
-  if (!entry || entry.checkedOutAt != null) return;
-  await updateVersioned(db, vehicleCheckIns, entry, undefined, { checkedOutAt: Date.now() });
 }
 
 

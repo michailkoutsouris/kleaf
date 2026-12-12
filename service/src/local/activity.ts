@@ -45,6 +45,7 @@ import type { LocalDb } from "./database";
 import { activityLog } from "./schema";
 import { HttpError } from "../lib/rpc-error";
 import { assertStaffSlotFree } from "./staffSlots";
+import { holdsVehicle, settleCheckIn } from "./checkIns";
 
 /** A dependent that blocks deleting the entity (./deleteGuard.ts runs them). */
 export type BlockerKind = "cascade" | "manual";
@@ -133,7 +134,7 @@ export interface EntityDescriptor {
    * `sections` (settings) puts back only the sections an edit changed.
    */
   undo?: "sale" | "numbered" | "compensateStock" | "sections";
-  /** Its handler's own check, run on the record an undo leaves live (throwing rolls the undo back). */
+  /** Its handler's own check or follow-up, run on the record an undo leaves live (throwing rolls the undo back). */
   recheck?: (db: LocalDb, row: Record<string, any>) => void;
   /** A unique index an undo can break (its "table.column"), refused as its handler refuses a second one. */
   unique?: { index: string; refusal: () => Error };
@@ -573,6 +574,9 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
     label: (r) => firstOf(r.title, r.publicId),
     blockRefs: [],
     cascadeRefs: [{ table: "vehicle_check_ins", column: "related_id", undoOnly: true }],
+    // An undone status change moves its check-in entry with it.
+    recheck: (db, row) =>
+      settleCheckIn(db, { relatedEntityType: "rental_agreement", relatedId: row.public_id }, holdsVehicle("rental_agreement", row.agreement_status)),
     selfBlock: { column: "agreement_status", blockedValues: actionStatuses(RENTAL_MACHINE), label: "Completed rental agreement" },
   },
   booking: {
@@ -744,6 +748,8 @@ export const ENTITY_REGISTRY: Partial<Record<EntityType, EntityDescriptor>> = {
       { table: "repair_order_items", column: "repair_order_id" },
       { table: "vehicle_check_ins", column: "related_id", undoOnly: true },
     ],
+    // An undone status change moves its check-in entry with it.
+    recheck: (db, row) => settleCheckIn(db, { relatedEntityType: "repair_order", relatedId: row.public_id }, holdsVehicle("repair_order", row.status)),
     selfBlock: { column: "status", blockedValues: actionStatuses(REPAIR_ORDER_MACHINE), label: "Completed or invoiced repair order" },
     // Whether a part was taken out of stock is never rolled back: that stays as the stock movements say.
     snapshotLines: {
