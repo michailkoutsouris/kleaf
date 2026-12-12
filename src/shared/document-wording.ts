@@ -7,6 +7,7 @@
 // the language's block; every block has the same keys.
 
 import { FALLBACK_LANGUAGE, isLanguage, type Language } from "./i18n-core";
+import type { PaymentMethod } from "./vocabularies";
 
 /**
  * A document's language: `value` when it is a document language, else
@@ -46,7 +47,7 @@ const en = {
     sourceMetadata: "Source details",
     currency: "Currency",
   },
-  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" },
+  paymentMethods: { cash: "Cash", card: "Card", transfer: "Bank transfer", other: "Other" } satisfies Record<PaymentMethod, string>,
   // What a document says about its source record.
   source: {
     saleId: "Sale ID",

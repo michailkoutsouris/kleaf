@@ -309,6 +309,7 @@ export const DELIVERY_STATUSES = defineEnum({
   in_transit: { label: "In transit", tone: "neutral" },
   delivered: { label: "Delivered", tone: "success" },
 });
+export type DeliveryPurpose = EnumValue<typeof DELIVERY_PURPOSES>;
 export type DeliveryStatus = EnumValue<typeof DELIVERY_STATUSES>;
 /** The step after each delivery status; delivered is the last. */
 export const NEXT_DELIVERY_STATUS: Readonly<Record<DeliveryStatus, DeliveryStatus | null>> = {

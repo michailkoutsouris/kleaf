@@ -65,7 +65,20 @@ const GREEK_INVOICE: InvoiceRecord = {
   },
   labels: { title: "Τιμολόγιο Πώλησης", registryNumber: "Αριθμός ΓΕΜΗ", ...GREEK.labels, paymentMethods: GREEK.paymentMethods },
   sourceMetadata: [{ label: "Αρ. πώλησης", value: "SAL-AAAABBBB" }],
+  // A draft's numbering, as the service sends it: the sheet titles it by its id.
+  series: null,
+  sequenceNumber: null,
+  documentNumber: null,
+  cancelledAt: null,
+  deliveryDetails: null,
+  relatedInvoicePublicId: null,
+  dueDate: null,
+  notes: null,
+  notice: null,
   createdAt: 1777459200000,
+  updatedAt: 1777459200000,
+  version: 1,
+  deletedAt: null,
 };
 
 // The invoice as the window shows and prints it: the one document sheet drawn from invoiceDocument.

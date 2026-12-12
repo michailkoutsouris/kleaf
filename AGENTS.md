@@ -151,9 +151,10 @@ Read before you change anything:
   payload is `RpcArgs<"module.upsert…">` too, unless the storage function takes
   the edit's `version` in place of `expectedVersion`: the schemas pass extra
   keys through, so `Omit<RpcArgs<…>, …>` would keep only the index signature,
-  and those payloads stay written out. Invoices are the one record exception
-  left: their JSON columns are untyped, so `invoices-storage.ts` reads a
-  returned row as its `InvoiceRecord`.
+  and those payloads stay written out. An invoice's JSON columns take their
+  shapes from `src/shared/business-documents.ts` (`PartySnapshot`,
+  `DocumentLine`, `DocumentTotals`, `DocumentLabels`, `SourceDetail`,
+  `DeliveryDetails`), so `InvoiceRecord` is the response like any record.
 - **Translations:** `t(key, params?, language?)` from `src/lib/i18n.ts`, with one
   file per language in `src/lib/translations/` (`el`, `en`, `de`, `fr`, `es`, `it`)
   keyed by the English source text. User-facing strings always go through `t()`.

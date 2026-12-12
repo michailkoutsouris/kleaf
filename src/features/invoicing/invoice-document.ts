@@ -3,7 +3,8 @@
 // Invoicing page's list, menu and tiles read from the same record. Everything
 // is in the document's own language and currency, whatever the computer's.
 import { formatInvoiceDate, formatInvoiceMoney, formatInvoicePercent, formatInvoiceTotalInWords } from "./invoice-format";
-import type { InvoicePartySnapshot, InvoiceRecord } from "./invoices-storage";
+import type { PartySnapshot } from "@/shared/business-documents";
+import type { InvoiceRecord } from "./invoices-storage";
 import { documentPayment, type PaymentSettings } from "./payment-details";
 import { joined, presentRows, type DocumentParty, type DocumentRow, type SheetDocument } from "@/lib/printed-document";
 import { noticeText } from "@/shared/business-documents";
@@ -51,7 +52,7 @@ export function invoiceEmailDraft(invoice: InvoiceRecord) {
   };
 }
 
-function party(title: string, snapshot: InvoicePartySnapshot, labels: InvoiceRecord["labels"], withContact = false): DocumentParty {
+function party(title: string, snapshot: PartySnapshot, labels: InvoiceRecord["labels"], withContact = false): DocumentParty {
   return {
     title,
     name: snapshot.name || "—",

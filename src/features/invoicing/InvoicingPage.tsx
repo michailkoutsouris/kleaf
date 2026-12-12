@@ -39,9 +39,10 @@ import { DELIVERY_STATUS, DOCUMENT_LANGUAGE_OPTIONS, INVOICE_DOCUMENT_KIND, form
 import { invoiceCurrency, invoiceDisplayNumber, invoiceDocument, invoiceFileName, isCancelledInvoice, isDraftInvoice } from "./invoice-document";
 import { issueFailureToast } from "./issue-failure";
 import { t } from "@/lib/i18n";
-import type { InvoiceRecord, InvoiceSourceType } from "./invoices-storage";
+import type { InvoiceSourceType } from "@/shared/vocabularies";
+import type { InvoiceRecord } from "./invoices-storage";
 import type { Language } from "@/shared/i18n-core";
-import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage, type DeliveryStatus } from "./invoices-storage";
+import { createCreditNote, deleteInvoice, issueInvoice, updateDeliveryStatus, updateInvoiceLanguage } from "./invoices-storage";
 import { NEXT_DELIVERY_STATUS } from "@/shared/vocabularies";
 import { api } from "@/lib/rpc-api";
 import { DocumentLanguageSelect } from "./DocumentLanguageSelect";
@@ -201,7 +202,7 @@ const InvoicingPage = () => {
   };
 
   const handleAdvanceDelivery = async (invoice: InvoiceRecord) => {
-    const current = (invoice.deliveryDetails?.status ?? "issued") as DeliveryStatus;
+    const current = invoice.deliveryDetails?.status ?? "issued";
     const next = NEXT_DELIVERY_STATUS[current];
     if (!next) return;
     try {

@@ -3,7 +3,9 @@
 // onto these five: every kind of invoice is an invoice, a retail or service
 // receipt is a receipt.
 import { isBusinessCustomer } from "./customer-name";
-import type { PaymentMethod } from "./vocabularies";
+import type { DocumentWording } from "./document-wording";
+import type { LineTax } from "./tax-engine";
+import type { DeliveryPurpose, DeliveryStatus, PaymentMethod } from "./vocabularies";
 
 export const DOCUMENT_KINDS = ["invoice", "receipt", "credit_note", "delivery_note", "quote"] as const;
 export type BusinessDocumentKind = (typeof DOCUMENT_KINDS)[number];
@@ -164,4 +166,67 @@ export function noticeText(notice: DocumentNotice | undefined, language: string)
   const texts = Object.values(notice.text).filter(Boolean);
   if (notice.nonFiscal) return [...new Set(texts)].join(" / ");
   return notice.text[language] || notice.text.en || texts[0] || "";
+}
+
+// What an invoice record stores in its JSON columns (service/src/local/schema.ts
+// `invoices`), read as they are by the window: one declaration for both sides.
+
+/** The business document kinds an invoice record holds (quotes are the fifth, kept apart). */
+export type InvoiceDocumentKind = Exclude<BusinessDocumentKind, "quote">;
+
+/** A party as a document prints it: the issuer (IssuerSnapshot, `{}` on a draft) or the customer. */
+export type PartySnapshot = Partial<IssuerSnapshot> & {
+  contactName?: string;
+  customerType?: string;
+  email?: string;
+  phone?: string;
+};
+
+/** One document line, carrying the taxes its source line was saved with. */
+export interface DocumentLine {
+  id: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  discountAmount: number;
+  vatRate: number;
+  netAmount: number;
+  vatAmount: number;
+  grossAmount: number;
+  notes?: string;
+  /** None on a delivery note's unpriced line. */
+  taxGroupId: string | null;
+  taxes: LineTax[];
+}
+
+export interface DocumentTotals {
+  netAmount: number;
+  vatAmount: number;
+  discountAmount: number;
+  grossAmount: number;
+  payableAmount: number;
+  currency: string;
+}
+
+/** The wording a document snapshots as it is issued: its title, the fixed labels and payment methods, and its registry number's label where it has one. */
+export type DocumentLabels = DocumentWording["labels"] & {
+  paymentMethods: DocumentWording["paymentMethods"];
+  title: string;
+  registryNumber?: string;
+};
+
+/** A detail about the document's source record (a sale's id, the vehicle), labelled in the document language. */
+export type SourceDetail = { label: string; value: string };
+
+/** A delivery note's transport data and its issued → in_transit → delivered lifecycle. */
+export interface DeliveryDetails {
+  vehiclePlate?: string | null;
+  loadingAddress?: string | null;
+  unloadingAddress?: string | null;
+  purpose?: DeliveryPurpose | null;
+  dispatchDate?: string | null;
+  dispatchTime?: string | null;
+  status?: DeliveryStatus | null;
+  deliveredAt?: number | null;
 }

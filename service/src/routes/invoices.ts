@@ -7,7 +7,7 @@
 // emailed: the window saves the PDF and opens a mailto draft.
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, documentTitle, ISSUER_DETAILS, missingIssuerDetails, saleDocumentKind, SOURCE_PAYMENT_METHOD, type BusinessDocumentKind, type DeliveryDetails, type DocumentLine, type PartySnapshot, type InvoiceDocumentKind, type IssuerProfile } from "../../../src/shared/business-documents";
 import { documentLanguage as resolveDocumentLanguage, documentWording, type DocumentWording } from "../../../src/shared/document-wording";
 import { LANGUAGE_CODES, type Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
@@ -36,13 +36,7 @@ import { DEFAULT_UNIT } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
 
 
-export interface LineSnapshot {
-  id: string; description: string; quantity: number; unit: string;
-  unitPrice: number; discountAmount: number; vatRate: number;
-  netAmount: number; vatAmount: number; grossAmount: number; notes?: string;
-  /** The tax group and the taxes the source line was saved with (none on a delivery note's unpriced line). */
-  taxGroupId: string | null; taxes: LineTax[];
-}
+type LineSnapshot = DocumentLine;
 
 /** The taxes a source line stored: the tax engine's (see src/shared/tax-engine.ts). */
 type StoredTaxes = { taxGroupId: string | null; netAmount: number | null; taxAmount: number | null; lineTotal: number | null; taxes: unknown };
@@ -197,7 +191,7 @@ interface BuildArgs {
   sourceType: InvoiceSourceType;
   sourcePublicId: string;
   sourceSalePublicId?: string;
-  documentKind: BusinessDocumentKind;
+  documentKind: InvoiceDocumentKind;
   /** Any value; documentLanguage settles it. Source labels in any document language are written in it. */
   language?: unknown;
   issueDate?: string | null;
@@ -216,9 +210,9 @@ interface BuildArgs {
   relatedInvoicePublicId?: string;
   /** Credit notes copy the ORIGINAL document's customer snapshot verbatim
    *  (snapshot semantics — the counterparty as invoiced, not as edited since). */
-  customerSnapshotOverride?: unknown;
+  customerSnapshotOverride?: PartySnapshot;
   /** Delivery notes: transport data (plate, addresses, purpose, dispatch). */
-  deliveryDetails?: unknown;
+  deliveryDetails?: DeliveryDetails;
   /** Saved unnumbered, without issuer details, for the owner to issue later. */
   draft?: boolean;
 }
@@ -335,10 +329,10 @@ const updateInvoiceLanguage = defineHandler("invoices.updateInvoiceLanguage", as
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     const language = await documentLanguage(tx, args.language);
-    const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata as Array<{ label: string; value: string }> | undefined, language);
+    const sourceMetadata = translateSourceMetadataLabels(inv.sourceMetadata ?? undefined, language);
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       language,
-      labels: await buildLabels(tx, language, inv.documentKind as BusinessDocumentKind),
+      labels: await buildLabels(tx, language, inv.documentKind),
       ...(sourceMetadata ? { sourceMetadata } : {}),
     });
     return issued(withId(updated));
@@ -375,7 +369,7 @@ interface SourceDocument {
   sourcePublicId: string;
   /** The sale the record recorded: the document is in its currency. */
   salePublicId: string | null | undefined;
-  documentKind: BusinessDocumentKind;
+  documentKind: InvoiceDocumentKind;
   issueDate?: string | null;
   paymentMethod?: PaymentMethod;
   customer: Customer | null;
@@ -636,8 +630,8 @@ const createCreditNote = defineHandler("invoices.createCreditNote", async ({ poo
     const existing = await findActiveInvoiceBySource(tx, "invoice_credit", original.publicId);
     if (existing) return issued(withId(existing));
     const language = await documentLanguage(tx, args.language ?? original.language);
-    const lines = original.lineItems as LineSnapshot[];
-    const originalTotals = original.totals as { grossAmount?: number };
+    const lines = original.lineItems;
+    const originalTotals = original.totals;
     const result = await insertInvoiceSnapshot(tx, {
       session, draft: args.draft === true,
       sourceType: "invoice_credit",
@@ -720,7 +714,7 @@ const issueInvoice = defineHandler("invoices.issueInvoice", async ({ pool, sessi
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentNumber != null) return issued(withId(inv));
     if (inv.cancelledAt != null) throw new HttpError(409, "Cancelled documents cannot be issued");
-    const fields = await issueFields(tx, inv.documentKind as BusinessDocumentKind, inv.issueDate);
+    const fields = await issueFields(tx, inv.documentKind, inv.issueDate);
     return issued(withId(await updateInvoice(tx, session, args, inv, expectedVersion, fields)));
   }));
 
@@ -728,7 +722,7 @@ const updateDeliveryStatus = defineHandler("invoices.updateDeliveryStatus", asyn
   runMutation({ pool, args }, async ({ tx, expectedVersion }) => {
     const inv = await requireRecord(tx, invoices, args.id, "Invoice", expectedVersion);
     if (inv.documentKind !== "delivery_note") throw new HttpError(409, "Only delivery notes carry a delivery status");
-    const current = (inv.deliveryDetails as Record<string, unknown>) ?? {};
+    const current = inv.deliveryDetails ?? {};
     if (current.status === args.status) return issued(withId(inv));
     const updated = await updateInvoice(tx, session, args, inv, expectedVersion, {
       deliveryDetails: { ...current, status: args.status, deliveredAt: args.status === "delivered" ? Date.now() : null },

@@ -12,7 +12,18 @@ import {
   type SQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { AgentArea } from "../../../src/shared/agent-access";
-import type { DocumentNotice, IssuerSnapshot } from "../../../src/shared/business-documents";
+import type {
+  DeliveryDetails,
+  DocumentLabels,
+  DocumentLine,
+  DocumentNotice,
+  PartySnapshot,
+  DocumentTotals,
+  InvoiceDocumentKind,
+  IssuerSnapshot,
+  SourceDetail,
+} from "../../../src/shared/business-documents";
+import type { Language } from "../../../src/shared/i18n-core";
 import type { LineTax } from "../../../src/shared/tax-engine";
 import type { SavedReportConfig } from "../validation/reports";
 import type { Link } from "../../../src/shared/links";
@@ -1050,21 +1061,21 @@ export const invoices = sqliteTable(
     sequenceNumber: integer(),
     documentNumber: text(),
     cancelledAt: integer(),
-    documentKind: text().notNull(),
-    // Delivery notes: { vehiclePlate, loadingAddress, unloadingAddress, purpose, dispatchDate, dispatchTime, status, deliveredAt }.
-    deliveryDetails: text({ mode: "json" }),
+    documentKind: text().$type<InvoiceDocumentKind>().notNull(),
+    // Delivery notes only.
+    deliveryDetails: text({ mode: "json" }).$type<DeliveryDetails>(),
     relatedInvoicePublicId: text(), // credit notes: the credited INV- publicId
-    language: text().notNull(),
+    language: text().$type<Language>().notNull(),
     issueDate: text().notNull(),
     dueDate: text(),
     currency: text().notNull(),
     paymentMethod: text().$type<PaymentMethod>(),
-    issuerSnapshot: text({ mode: "json" }).notNull(),
-    customerSnapshot: text({ mode: "json" }).notNull(),
-    lineItems: text({ mode: "json" }).notNull(),
-    totals: text({ mode: "json" }).notNull(),
-    labels: text({ mode: "json" }).notNull(),
-    sourceMetadata: text({ mode: "json" }),
+    issuerSnapshot: text({ mode: "json" }).$type<PartySnapshot>().notNull(),
+    customerSnapshot: text({ mode: "json" }).$type<PartySnapshot>().notNull(),
+    lineItems: text({ mode: "json" }).$type<DocumentLine[]>().notNull(),
+    totals: text({ mode: "json" }).$type<DocumentTotals>().notNull(),
+    labels: text({ mode: "json" }).$type<DocumentLabels>().notNull(),
+    sourceMetadata: text({ mode: "json" }).$type<SourceDetail[]>(),
     notes: text(),
     // The validity notice it was issued with (DocumentNotice, src/shared/business-documents.ts); null for none.
     notice: text({ mode: "json" }).$type<DocumentNotice>(),
