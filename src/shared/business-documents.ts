@@ -104,9 +104,11 @@ export const saleDocumentKind = (customer: { customerType?: string | null } | nu
 /**
  * The payment method a source's document starts from, in the window and when a
  * caller leaves it out: a workshop job is paid at the counter, a vehicle by
- * transfer, a rental by the card it was booked on. A sale records its own.
+ * transfer, a rental by the card it was booked on, an accepted quote by transfer.
+ * A sale records its own.
  */
 export const SOURCE_PAYMENT_METHOD = {
+  quote: "transfer",
   vehicle_repair_order: "cash",
   vehicle_sale_listing: "transfer",
   vehicle_rental: "card",

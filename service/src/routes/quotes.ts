@@ -6,7 +6,7 @@
 import { roundMoney, roundQuantity } from "../../../src/shared/rounding";
 import { and, eq } from "drizzle-orm";
 
-import { buildIssuerSnapshot, missingIssuerDetails } from "../../../src/shared/business-documents";
+import { buildIssuerSnapshot, missingIssuerDetails, SOURCE_PAYMENT_METHOD } from "../../../src/shared/business-documents";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import { documentLanguage } from "../../../src/shared/document-wording";
 import { lineAmount, type LineTax } from "../../../src/shared/tax-engine";
@@ -288,7 +288,7 @@ const convertToSale = defineHandler("quotes.convertToSale", async ({ pool, sessi
         clientMutationId: args.clientMutationId,
         customerId: quote.customerId ?? undefined,
         date: toOptionalString(args.saleDate) ?? session.today,
-        paymentMethod: args.paymentMethod ?? "transfer",
+        paymentMethod: args.paymentMethod ?? SOURCE_PAYMENT_METHOD.quote,
         paymentStatus: "unpaid",
         items: lineItems.map((item) => ({
           catalogItemId: item.catalogItemId,
