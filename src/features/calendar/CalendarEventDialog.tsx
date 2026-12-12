@@ -41,6 +41,7 @@ import { t } from "@/lib/i18n";
 import { parseDateTimeValue, toDateTimeValue } from "@/lib/formats";
 import { errorToast } from "@/lib/errors";
 import { calendarEventSchema, maxLengths } from "@/lib/validation";
+import { DEFAULT_EVENT_MS, DEFAULT_EVENT_START } from "@/shared/calendar";
 
 function getFormValues(
   event?: CalendarEventRecord,
@@ -197,11 +198,11 @@ export function CalendarEventDialog({
         };
       }
       const start = current.startAt
-        ? new Date(`${current.startAt}T09:00:00`)
+        ? new Date(`${current.startAt}T${DEFAULT_EVENT_START}`)
         : new Date();
       const end = current.endAt
-        ? new Date(`${current.endAt}T10:00:00`)
-        : new Date(start.getTime() + 60 * 60 * 1000);
+        ? new Date(new Date(`${current.endAt}T${DEFAULT_EVENT_START}`).getTime() + DEFAULT_EVENT_MS)
+        : new Date(start.getTime() + DEFAULT_EVENT_MS);
       return {
         ...current,
         allDay: false,

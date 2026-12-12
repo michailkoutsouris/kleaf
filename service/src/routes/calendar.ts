@@ -13,7 +13,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
-import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR } from "../../../src/shared/calendar";
+import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS } from "../../../src/shared/calendar";
 import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
@@ -79,8 +79,8 @@ function formatOccurrenceDate(date: Date, allDay: boolean) {
 }
 function occurrenceEndDate(occurrenceStart: Date, startAt: string, endAt: string | null | undefined, allDay: boolean) {
   const startMs = dateMs(startAt) ?? occurrenceStart.getTime();
-  const endMs = allDay ? allDayEndMs(startAt, endAt) : dateMs(endAt) ?? startMs + 60 * 60 * 1000;
-  const fallbackDuration = allDay ? DAY_MS : 60 * 60 * 1000;
+  const endMs = allDay ? allDayEndMs(startAt, endAt) : dateMs(endAt) ?? startMs + DEFAULT_EVENT_MS;
+  const fallbackDuration = allDay ? DAY_MS : DEFAULT_EVENT_MS;
   const duration = Math.max(fallbackDuration, (endMs ?? startMs) - startMs);
   return new Date(occurrenceStart.getTime() + duration);
 }
@@ -90,7 +90,7 @@ function eventOverlapsRange(event: CalendarEventProjection, from?: string, to?: 
   if (fromMs === null && toMs === null) return true;
   const startMs = dateMs(event.start);
   if (startMs === null) return false;
-  const endMs = event.allDay ? allDayEndMs(event.start, event.end) : dateMs(event.end) ?? startMs + 60 * 60 * 1000;
+  const endMs = event.allDay ? allDayEndMs(event.start, event.end) : dateMs(event.end) ?? startMs + DEFAULT_EVENT_MS;
   if (toMs !== null && startMs >= toMs) return false;
   if (fromMs !== null && endMs !== null && endMs < fromMs) return false;
   return true;

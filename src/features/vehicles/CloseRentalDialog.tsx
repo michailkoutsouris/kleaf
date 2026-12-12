@@ -16,6 +16,7 @@ import { maxLengths, rentalAgreementCloseSchema } from "@/lib/validation";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import type { RentalAgreementRecord } from "./vehicles-storage";
 import { SOURCE_PAYMENT_METHOD } from "@/shared/business-documents";
+import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 
 const MAX = maxLengths(rentalAgreementCloseSchema);
 
@@ -36,7 +37,7 @@ const CloseRentalDialog = ({ open, onClose, rental }: CloseRentalDialogProps) =>
   const form = useFormErrors();
 
   useFormFill(open, [rental], () => {
-    setActualReturnAt(`${businessToday(timeZone)}T10:00`);
+    setActualReturnAt(`${businessToday(timeZone)}T${RENTAL_DEFAULT_TIME}`);
     setReturnMileage("");
     setFinalAmount(typeof rental?.totalAmount === "number" ? String(rental.totalAmount) : "");
     setDamageNotes(rental?.damageNotes ?? "");

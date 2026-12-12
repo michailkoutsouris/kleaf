@@ -37,6 +37,7 @@ import { businessTodayDate, dateTimeValueOf, numberOrUndefined, toDateValue } fr
 import { statusesOutOfReach } from "@/shared/vocabulary";
 import { RENTAL_MACHINE, RENTAL_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
+import { RENTAL_DEFAULT_TIME } from "@/shared/calendar";
 
 const MAX = maxLengths(rentalAgreementSchema);
 
@@ -118,9 +119,9 @@ const RentalAgreementDialog = ({ open, onClose, rental, vehicles, customers, onS
       end.setDate(end.getDate() + 3);
       setVehicleId("");
       setCustomerId("");
-      // A new rental runs three days, picked up and returned at ten.
-      setPickupAt(`${toDateValue(start)}T10:00`);
-      setExpectedReturnAt(`${toDateValue(end)}T10:00`);
+      // A new rental runs three days.
+      setPickupAt(`${toDateValue(start)}T${RENTAL_DEFAULT_TIME}`);
+      setExpectedReturnAt(`${toDateValue(end)}T${RENTAL_DEFAULT_TIME}`);
       setPickupMileage("");
       setDailyRate("");
       setDepositAmount("");

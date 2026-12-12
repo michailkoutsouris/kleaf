@@ -10,6 +10,7 @@ import {
   type CalendarSourceId,
   type CalendarSourceRecord,
 } from "./calendar-events";
+import { DEFAULT_EVENT_MS } from "@/shared/calendar";
 
 type CalendarExportFile = {
   fileName: string;
@@ -102,7 +103,7 @@ function eventLines(event: CalendarEventRecord, now: Date) {
     const start = new Date(event.start);
     const end = event.end
       ? new Date(event.end)
-      : new Date(start.getTime() + 60 * 60 * 1000);
+      : new Date(start.getTime() + DEFAULT_EVENT_MS);
     lines.push(`DTSTART:${formatUtcDateTime(start)}`);
     lines.push(`DTEND:${formatUtcDateTime(end)}`);
   }
