@@ -1,8 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@/lib/notifications-storage", () => ({ recordNotification: vi.fn(() => Promise.resolve({})) }));
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/lib/toast";
@@ -18,6 +16,9 @@ const renderShell = () =>
       </Routes>
     </MemoryRouter>,
   );
+
+// Each toast is recorded in the notification history: the local service takes it.
+beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "NTF-1" }))));
 
 const toastElement = (title: string) => screen.getByText(title).closest<HTMLElement>("[data-sileo-toast]")!;
 
