@@ -7,6 +7,7 @@ import { DATE_RE, dateInTimeZone } from "./business-dates";
 
 import { DOCUMENT_KINDS, type BusinessDocumentKind } from "./business-documents";
 import { normalizeCurrencyCode } from "./currency";
+import { isLanguage, type Language } from "./i18n-core";
 import { TAX_WORDING_MAX } from "./field-limits";
 import { TAX_KINDS } from "./tax-engine";
 
@@ -221,4 +222,10 @@ export function checkTaxId(taxId: TaxIdDefinition, value: string): boolean {
   if (taxId.prefix && id.startsWith(taxId.prefix)) id = id.slice(taxId.prefix.length);
   if (!new RegExp(taxId.format).test(id)) return false;
   return !taxId.checksum || checksumHolds(taxId.checksum, id);
+}
+
+/** The language a business's documents take when none is chosen: its country preset's first, if that is a document language. */
+export function presetDocumentLanguage(country: string | null | undefined): Language | undefined {
+  const first = country ? COUNTRY_PRESETS[country]?.locale.languages[0] : undefined;
+  return isLanguage(first) ? first : undefined;
 }

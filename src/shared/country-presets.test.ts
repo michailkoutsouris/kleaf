@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { taxIdWarning } from "@/lib/tax-id-warning";
 import { documentTitle } from "@/shared/business-documents";
-import { checkTaxId, type CountryPreset, findCountryPresetProblems } from "@/shared/country-presets";
+import { checkTaxId, type CountryPreset, findCountryPresetProblems, presetDocumentLanguage } from "@/shared/country-presets";
 
 import presetFile from "../../data/country-presets.json";
 
@@ -37,6 +37,14 @@ describe("country presets", () => {
     expect(other.taxCodes).toEqual([]);
     expect(other.documentValidity.requiresCertifiedChannel).toBeNull();
     expect(other.documentValidity.notice?.canTurnOff).toBe(true);
+  });
+});
+
+describe("a business's document language", () => {
+  it("is its country preset's first language, none without a preset", () => {
+    expect(presetDocumentLanguage("GR")).toBe("el");
+    expect(presetDocumentLanguage("DE")).toBe("de");
+    expect(presetDocumentLanguage(null)).toBeUndefined();
   });
 });
 
