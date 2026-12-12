@@ -21,7 +21,6 @@ export function fromApp(event: IpcMainInvokeEvent | IpcMainEvent) {
   return BrowserWindow.fromWebContents(event.sender)!;
 }
 
-/** Tells every window. */
 export function broadcast<E extends keyof DesktopEvents>(event: E, ...value: DesktopEvents[E] extends undefined ? [] : [DesktopEvents[E]]) {
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send(desktopChannel("event", event), ...value);
 }
@@ -56,7 +55,7 @@ export function createWindow({
     show: !hidden,
     title: APP_NAME,
     icon: appIcon(root),
-    // No native title bar on any OS: the sidebar's head and the page panel's head are the window's.
+    // No native title bar on any OS (window-chrome.ts).
     ...frameOptions(controls),
     webPreferences: {
       preload: join(root, BUILD.preload),

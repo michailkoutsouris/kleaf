@@ -24,13 +24,11 @@ export const ps = (script: string) => execFileSync("powershell", ["-NoProfile", 
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Checks `done` every `every` ms, at most `tries` times; whether it ended done. */
 export async function waitFor(done: () => boolean, { tries = 60, every = 1_000 } = {}) {
   for (let i = 0; i < tries && !done(); i++) await sleep(every);
   return done();
 }
 
-/** A new empty folder in the temp folder, named kleaf-<purpose>-…. */
 export const tempDir = (purpose: string) => mkdtempSync(join(tmpdir(), `${APP_NAME}-${purpose}-`));
 
 /**

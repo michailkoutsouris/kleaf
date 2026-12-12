@@ -161,9 +161,6 @@ export function registerIpc(deps: {
       if (isText(text)) clipboard.writeText(text);
     },
 
-    // An email draft: open a mailto draft in the person's mail app. With a
-    // document, save it where they choose first and reveal the file to attach.
-    // Nothing is sent.
     emailDraft: async (win, _event, value) => {
       const draft = parseEmailDraft(value);
       if (!draft) return invalid("That document can't be saved.");

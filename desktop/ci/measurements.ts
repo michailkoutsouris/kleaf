@@ -14,5 +14,4 @@ export async function mergeMeasurements(file: string, values: Record<string, unk
   await writeFile(path, JSON.stringify({ ...current, ...values }, null, 2));
 }
 
-/** Adds `values` to <platform>-<arch>.json in MEASUREMENTS. */
 export const recordMeasurements = (values: Record<string, unknown>) => mergeMeasurements(`${process.platform}-${process.arch}.json`, values);

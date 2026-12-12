@@ -29,7 +29,6 @@ export const idlePeriodOf = ({ idlePeriodMinutes }: DesktopSettings) =>
 export const updateCheckOf = ({ updateCheck }: DesktopSettings) => updateCheck !== false;
 export const localConnectorOf = ({ localConnector }: DesktopSettings) => localConnector === true;
 
-/** The settings file in the user-data folder `userData`. */
 export function desktopSettings(userData: string) {
   const file = join(userData, SETTINGS_FILE_NAME);
   return { file, ...createJsonFile<DesktopSettings>(file) };

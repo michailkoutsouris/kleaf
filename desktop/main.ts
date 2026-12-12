@@ -1,10 +1,10 @@
 // The Electron main process (ADR-0001): the start-up wiring. It serves the
 // built SPA over the internal app:// protocol and forwards /api calls to the
 // local service in a Node utility process (service-client.ts), so no TCP port
-// opens and the RPC client is unchanged. Only this process starts lifecycle
-// operations, each from a native dialog or a menu command (session.ts);
-// renderers get the narrow preload API and nothing else (ipc.ts). It also runs
-// the update check, the one request that leaves the computer (ADR-0004).
+// opens. Only this process starts lifecycle operations, each from a native
+// dialog or a menu command (session.ts); renderers get the narrow preload API
+// and nothing else (ipc.ts). It also runs the update check, the one request
+// that leaves the computer (ADR-0004).
 import { app, BrowserWindow, Menu, net, Notification, powerMonitor, protocol, safeStorage, session } from "electron";
 import { existsSync, statSync } from "node:fs";
 import { url as inspectorUrl } from "node:inspector";
@@ -151,8 +151,6 @@ function setLanguage(value: string) {
   if (app.isReady()) applyMenu();
 }
 
-// ── updates (ADR-0004) ──────────────────────────────────────────────────────
-
 function createAppUpdates() {
   // A test's local fake release feed; a release's feed is the project's GitHub Releases (app-update.yml).
   const feed = testFeed(ENV.updateFeed);
@@ -181,8 +179,6 @@ function bridgePath() {
   const bridge = bridgeFile(process.platform);
   return app.isPackaged ? join(process.resourcesPath, bridge) : join(ROOT, BUILD.native, `${process.platform}-${process.arch}`, bridge);
 }
-
-// ── start ───────────────────────────────────────────────────────────────────
 
 if (!app.requestSingleInstanceLock()) {
   // A second copy on the same user data would be a second writer: hand over.

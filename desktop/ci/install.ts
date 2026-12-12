@@ -27,10 +27,8 @@ const windowsExe = () => {
     .find(existsSync);
 };
 
-// ── "Open in kleaf" for business file folders (story 18) ────────────────
-
 /**
- * What opens a .kleaf folder in the app on this OS, or null when nothing does:
+ * What opens a .kleaf folder in the app on this OS (story 18), or null when nothing does:
  * the command of Explorer's verb on Windows, the desktop entry's MimeType on Linux.
  */
 function openAction(): string | null {
@@ -66,8 +64,6 @@ export async function uninstall() {
   expectOpenAction(platform === "win32" ? "nsis uninstall" : "deb uninstall", false);
   await record({ openActionAfterUninstall: null });
 }
-
-// ── install and launch each package offline ─────────────────────────────────
 
 /** The release executable inside an installed or unpacked app, as fuses.ts takes it. */
 const fuseTarget = (exe: string) => (platform === "darwin" ? exe.replace(/\/Contents\/MacOS\/[^/]+$/, "") : exe);
@@ -114,7 +110,6 @@ function releasePackages() {
   return packages;
 }
 
-/** The release package with extension `ext`. */
 const find = (ext: string) => {
   const name = releasePackages().find((p) => p.endsWith(ext));
   if (!name) throw new Error(`No ${ext} package was built`);

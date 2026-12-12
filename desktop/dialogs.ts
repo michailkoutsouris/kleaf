@@ -16,13 +16,11 @@ export function warn(message: string, detail: string) {
 /** An error that needs no window (before one opens, or about the command line). */
 export const showError = (title: string, detail: string) => dialog.showErrorBox(title, detail);
 
-/** The path picked in an open dialog, or null. */
 export async function pickPath(win: BrowserWindow, options: OpenDialogOptions) {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, options);
   return canceled || !filePaths[0] ? null : filePaths[0];
 }
 
-/** Where to save, picked in a save dialog, or null. */
 export async function pickSavePath(win: BrowserWindow, options: SaveDialogOptions) {
   const { canceled, filePath } = await dialog.showSaveDialog(win, options);
   return canceled || !filePath ? null : filePath;

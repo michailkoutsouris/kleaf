@@ -119,7 +119,6 @@ async function offlineWindows(command: string[], dir: string, app?: string): Pro
     const [pid, at] = line.split(" ");
     return { pid, at: Number(at) };
   });
-  /** Whether `pid` was the blocked executable within a second of `at`. */
   const ours = (pid: string, at: number) => seen.some((s) => s.pid === pid && Math.abs(s.at - at) <= 1_000);
   const blocked = JSON.parse(
     ps(`@(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=5157; StartTime=[datetime]'${since}'} -ErrorAction SilentlyContinue |
