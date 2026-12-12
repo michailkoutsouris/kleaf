@@ -1,5 +1,4 @@
-import { type Ref } from "react";
-import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -36,8 +35,6 @@ interface InventoryItemsTableProps {
   onViewTracking: (item: InventoryItem) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
-  /** The table, for the page's CSV export (DataTable `instanceRef`). */
-  instanceRef?: Ref<Table<InventoryItem>>;
 }
 
 const InventoryItemsTable = ({
@@ -49,7 +46,6 @@ const InventoryItemsTable = ({
   onTransferStock,
   onViewTracking,
   filterRequest,
-  instanceRef,
 }: InventoryItemsTableProps) => {
   const { formatAmount: formatCurrency } = useBusinessCurrency();
   const remove = useRowDelete<InventoryItem>(
@@ -252,8 +248,8 @@ const InventoryItemsTable = ({
   // this table owns search, filters and "no match".
   return (
     <>
-      <DataTable table={table} instanceRef={instanceRef} onRowClick={onEdit} filterRequest={filterRequest} pendingRowIds={remove.pendingRowIds}>
-        <DataTableToolbar table={table} />
+      <DataTable table={table} onRowClick={onEdit} filterRequest={filterRequest} pendingRowIds={remove.pendingRowIds}>
+        <DataTableToolbar table={table} exportName="inventory" />
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete item")} />

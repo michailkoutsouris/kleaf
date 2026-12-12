@@ -11,8 +11,6 @@ import { PlusIcon, WarningIcon, CubeIcon, UploadIcon, FolderOpenIcon, TrendDownI
 import type { InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import InventoryItemsTable from "./InventoryItemsTable";
-import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
-import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import InventoryItemDialog from "./InventoryItemDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "./opening-stock-import";
@@ -192,7 +190,6 @@ const InventoryPage = () => {
     setTransferringItem(null);
   };
 
-  const csv = useTableCsv<InventoryItem>("inventory");
 
   // Low stock is the server's rule (service/src/local/stock.ts isLowStock), sent on each item.
   const lowStockCount = useMemo(() => items.filter((item) => item.lowStock).length, [items]);
@@ -241,7 +238,6 @@ const InventoryPage = () => {
           {t("Replenish")} <Count>{lowStockCount}</Count>
         </Button>
       ) : null}
-      <ExportCsvButton csv={csv} />
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
         <UploadIcon />
         {t("Import opening stock")}
@@ -375,7 +371,7 @@ const InventoryPage = () => {
                 onTransferStock={handleTransferStock}
                 onViewTracking={handleViewTracking}
                 filterRequest={filterRequest}
-                instanceRef={csv.ref}
+               
               />
             )}
           </TabsContent>

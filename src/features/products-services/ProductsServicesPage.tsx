@@ -562,7 +562,7 @@ const ProductsServicesPage = () => {
                 onRowClick={openEditDialog}
                 pendingRowIds={remove.pendingRowIds}
               >
-                <DataTableToolbar table={catalogTableInstance} />
+                <DataTableToolbar table={catalogTableInstance} exportName="catalog" />
               </DataTable>
             )}
           </TabsContent>
@@ -590,6 +590,7 @@ const ProductsServicesPage = () => {
                     after Search, on the left (the toolbar's `leading` slot). */}
                 <DataTableToolbar
                   table={templateTableInstance}
+                  exportName="catalog-templates"
                   searchValue={templateQuery}
                   onSearchChange={setTemplateQuery}
                   searchPlaceholder={t("Search by name, category or code")}

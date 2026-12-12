@@ -119,7 +119,7 @@ const OfficialJobTitleLibrary = ({
         description={t("Search ESCO official occupations and start a personnel record with the selected title.")}
       />
       <DataTable table={table} onRowClick={onAddWithTitle}>
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="job-titles" />
       </DataTable>
       <p className="text-xs text-muted-foreground">
         {OFFICIAL_JOB_TITLE_SOURCE.version} ·{" "}

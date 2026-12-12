@@ -164,7 +164,7 @@ interface DataTableProps<TData> extends React.ComponentProps<"div"> {
   pendingRowIds?: ReadonlySet<string>;
   /** Filters set from outside the table (a metric tile's click): each new array replaces the column filters, shown in the toolbar like any other. */
   filterRequest?: ColumnFiltersState;
-  /** Hands the page this table (null once it unmounts), for an export outside it (`downloadTableCsv`). */
+  /** Hands the caller this table (null once it unmounts), for a reader outside it. */
   instanceRef?: React.Ref<TanstackTable<TData>>;
 }
 

@@ -7,8 +7,6 @@ import { LocationDialog } from "./LocationDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
-import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
-import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
@@ -51,11 +49,9 @@ const LocationsPage = () => {
     setLocationDialog({ open: false });
   }, []);
 
-  const csv = useTableCsv<LocationRecord>("locations");
 
   useSetPageActions(
     <>
-      <ExportCsvButton csv={csv} />
       <Button onClick={handleAddLocation}>
         <AnimatedAddIcon />
         {t("New location")}
@@ -131,7 +127,7 @@ const LocationsPage = () => {
             }
           />
         ) : (
-          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} instanceRef={csv.ref} />
+          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} />
         )}
       </ServicePageShell>
 

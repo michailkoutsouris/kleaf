@@ -1,5 +1,5 @@
-import { useCallback, useMemo, type ReactNode, type Ref } from "react";
-import type { ColumnDef, Table } from "@tanstack/react-table";
+import { useCallback, useMemo, type ReactNode } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -51,8 +51,6 @@ interface CustomerSalesReportProps {
   onSendForInvoicing?: (sale: CustomerSaleRecord) => void;
   /** The row's menu of rarer actions (SaleActionsMenu). */
   moreActions?: (sale: CustomerSaleRecord) => ReactNode;
-  /** The table, for the page's CSV export (DataTable `instanceRef`). */
-  instanceRef?: Ref<Table<CustomerSaleRecord>>;
 }
 
 const customerTypeOf = (customer: Customer | undefined) =>
@@ -65,7 +63,6 @@ const CustomerSalesReport = ({
   onEditSale,
   onSendForInvoicing,
   moreActions,
-  instanceRef,
 }: CustomerSalesReportProps) => {
   const { formatAmount } = useBusinessCurrency();
   const language = useLanguage();
@@ -340,7 +337,7 @@ const CustomerSalesReport = ({
   return (
     <DataTable
       table={table}
-      instanceRef={instanceRef}
+     
       emptyContent={t("No sales match your filters")}
       pendingRowIds={pendingRowIds}
       renderExpandedRow={(sale) => (
@@ -416,7 +413,7 @@ const CustomerSalesReport = ({
         </DataTableExpandedPanel>
       )}
     >
-      <DataTableToolbar table={table} />
+      <DataTableToolbar table={table} exportName="sales" />
     </DataTable>
   );
 };

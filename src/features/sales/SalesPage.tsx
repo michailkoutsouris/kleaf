@@ -26,8 +26,6 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, businessToday, formatDate, formatNumber } from "@/lib/formats";
-import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
-import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
@@ -105,7 +103,6 @@ const SalesPage = () => {
     total,
   }));
 
-  const csv = useTableCsv<CustomerSaleRecord>("sales");
 
   const handleAddSale = useCallback(() => {
     setSaleDialog({ open: true });
@@ -141,7 +138,6 @@ const SalesPage = () => {
 
   useSetPageActions(
     <>
-      <ExportCsvButton csv={csv} />
       <Button onClick={handleAddSale}>
         <AnimatedAddIcon />
         {t("Record Sale")}
@@ -274,7 +270,7 @@ const SalesPage = () => {
                 customers={customers}
                 sales={sales}
                 pendingRowIds={remove.pendingRowIds}
-                instanceRef={csv.ref}
+               
                 onEditSale={handleEditSale}
                 onSendForInvoicing={handleSendForInvoicing}
                 moreActions={(sale) => (

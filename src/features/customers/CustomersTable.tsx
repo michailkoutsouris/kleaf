@@ -183,7 +183,7 @@ const CustomersTable = ({
         filterRequest={filterRequest}
         onRowClick={(customer) => navigate(recordPath("customers", customer.id))}
       >
-        <DataTableToolbar table={customerTable} />
+        <DataTableToolbar table={customerTable} exportName="customers" />
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete customer")} />

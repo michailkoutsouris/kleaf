@@ -207,7 +207,7 @@ const SuppliersTable = ({
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(supplier) => navigate(recordPath("suppliers-orders", supplier.id))}
       >
-        <DataTableToolbar table={supplierTable} />
+        <DataTableToolbar table={supplierTable} exportName="suppliers" />
       </DataTable>
 
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete supplier")} />

@@ -163,7 +163,7 @@ const AppointmentTopicsManager = ({
           table={table}
           emptyContent={t("No appointment topics match your search")}
         >
-          <DataTableToolbar table={table} />
+          <DataTableToolbar table={table} exportName="appointment-topics" />
         </DataTable>
       )}
     </div>

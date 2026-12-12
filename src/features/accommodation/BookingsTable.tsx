@@ -242,7 +242,7 @@ const BookingsTable = ({ bookings, onEdit, filterRequest }: BookingsTableProps) 
         emptyContent={t("No bookings match your search")}
         pendingRowIds={remove.pendingRowIds}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="bookings" />
       </DataTable>
 
       <DeleteConfirmDialog

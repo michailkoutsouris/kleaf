@@ -231,7 +231,7 @@ const PersonnelTable = ({
         onRowClick={onEdit}
         pendingRowIds={remove.pendingRowIds}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="staff" />
       </DataTable>
 
       <DeleteConfirmDialog

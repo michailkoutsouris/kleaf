@@ -420,7 +420,7 @@ const PurchaseOrdersTable = ({
         onRowClick={(order) => setDetailId(order.id)}
         renderExpandedRow={(order) => <PurchaseOrderItemsTable order={order} />}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="purchase-orders" />
       </DataTable>
 
       <PurchaseOrderDetailDialog

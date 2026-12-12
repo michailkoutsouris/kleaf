@@ -472,7 +472,7 @@ const InvoicingPage = () => {
             pendingRowIds={remove.pendingRowIds}
             onRowClick={handlePreview}
           >
-            <DataTableToolbar table={invoiceTable} />
+            <DataTableToolbar table={invoiceTable} exportName="invoices" />
           </DataTable>
         )}
       </ServicePageShell>

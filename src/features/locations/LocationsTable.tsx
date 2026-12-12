@@ -1,5 +1,4 @@
-import { type Ref } from "react";
-import type { ColumnDef, ColumnFiltersState, Table } from "@tanstack/react-table";
+import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
@@ -25,8 +24,6 @@ interface LocationsTableProps {
   onEdit: (location: LocationRecord) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
-  /** The table, for the page's CSV export (DataTable `instanceRef`). */
-  instanceRef?: Ref<Table<LocationRecord>>;
 }
 
 // DESIGN.md, "List page": the page owns the empty dataset; this table owns
@@ -35,7 +32,6 @@ const LocationsTable = ({
   locations,
   onEdit,
   filterRequest,
-  instanceRef,
 }: LocationsTableProps) => {
   const remove = useRowDelete<LocationRecord>(
     locations,
@@ -176,11 +172,11 @@ const LocationsTable = ({
   return (
     <>
       <DataTable
-        table={table} filterRequest={filterRequest} instanceRef={instanceRef}
+        table={table} filterRequest={filterRequest}
         onRowClick={onEdit}
         pendingRowIds={remove.pendingRowIds}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="locations" />
       </DataTable>
 
       <DeleteConfirmDialog

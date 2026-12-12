@@ -228,7 +228,7 @@ const StockMovementsTable = ({ itemId, itemNames }: StockMovementsTableProps) =>
         error={serverError && movementsData === undefined ? t("Unable to load data. Please try again.") : undefined}
         onRetry={() => void refetch()}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="stock-movements" />
       </DataTable>
     </>
   );

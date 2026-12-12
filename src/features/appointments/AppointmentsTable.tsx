@@ -276,7 +276,7 @@ export default function AppointmentsTable({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel ?? (appointments.length === 0 ? t("No appointments yet") : undefined)}
       >
-        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
+        {preset.toolbar ? <DataTableToolbar table={table} exportName="appointments" /> : null}
       </DataTable>
       <DeleteConfirmDialog
         {...remove.dialogProps}

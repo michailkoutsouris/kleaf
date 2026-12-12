@@ -229,7 +229,7 @@ const RepairOrdersTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
+        {preset.toolbar ? <DataTableToolbar table={table} exportName="repair-orders" /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Repair Order")} />
     </>

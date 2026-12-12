@@ -252,7 +252,7 @@ const BillsTable = ({ bills, suppliers, isLoading = false, error, onRetry, onEdi
         pendingRowIds={remove.pendingRowIds}
         onRowClick={(bill) => setDetailBillId(bill.id)}
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="expenses" />
       </DataTable>
 
       <DeleteConfirmDialog

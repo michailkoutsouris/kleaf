@@ -382,7 +382,7 @@ const QuotesPage = () => {
             pendingRowIds={remove.pendingRowIds}
             onRowClick={(quote) => setDetailId(quote.id)}
           >
-            <DataTableToolbar table={quoteTable} />
+            <DataTableToolbar table={quoteTable} exportName="quotes" />
           </DataTable>
         )}
       </ServicePageShell>

@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   getCoreRowModel,
   getFacetedMinMaxValues,
@@ -37,11 +37,13 @@ const STATUS_OPTIONS = [
 function Harness({
   withFilter = true,
   withSearch = true,
+  exportName,
   rows = ROWS,
   options = STATUS_OPTIONS,
 }: {
   withFilter?: boolean;
   withSearch?: boolean;
+  exportName?: string;
   rows?: Row[];
   options?: { value: string; label: string }[];
 }) {
@@ -82,7 +84,7 @@ function Harness({
 
   return (
     <div>
-      <DataTableToolbar table={table} />
+      <DataTableToolbar table={table} exportName={exportName} />
       <ul data-testid="rows">
         {table.getRowModel().rows.map((row) => (
           <li key={row.id}>{row.original.name}</li>
@@ -91,6 +93,22 @@ function Harness({
     </div>
   );
 }
+
+const downloadCsv = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/csv-export", () => ({ downloadCsv }));
+
+describe("the toolbar's CSV export", () => {
+  it("shows when the table is named and saves what the table shows under that name", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<Harness />);
+    expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
+    unmount();
+
+    render(<Harness exportName="widgets" />);
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(downloadCsv).toHaveBeenCalledWith(expect.stringMatching(/^kleaf-widgets-\d{4}-\d{2}-\d{2}\.csv$/), ["Name", "Status"], [["Alpha", "Active"], ["Beta", "Inactive"], ["Gamma", "Active"]]);
+  });
+});
 
 const visibleNames = () =>
   within(screen.getByTestId("rows"))

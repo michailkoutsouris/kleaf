@@ -53,7 +53,7 @@ interface RegisterClosuresTableProps {
   onEdit: (closure: RegisterClosureRecord) => void;
   /** Filters a metric tile asked for (DataTable `filterRequest`). */
   filterRequest?: ColumnFiltersState;
-  /** The table, for the page's CSV export (DataTable `instanceRef`). */
+  /** The table, for a reader outside it (DataTable `instanceRef`). */
   instanceRef?: Ref<Table<ClosureRow>>;
 }
 
@@ -372,7 +372,7 @@ const RegisterClosuresTable = ({
         rowClickable={(row) => !row.suggestion}
         rowTone={(row) => (row.suggestion ? "muted" : row.warnings.length > 0 ? "attention" : undefined)}
       >
-        <DataTableToolbar table={table}>
+        <DataTableToolbar table={table} exportName="register-closures" exportInclude={isSavedClosure}>
           {/* Suggestion visibility is no column, so it sits behind Display, beside Columns. */}
           <DataTableDisplayPanel icon={EyeIcon} className="w-80">
             <FieldToggle

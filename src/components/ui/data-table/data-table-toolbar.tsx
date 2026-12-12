@@ -1,4 +1,5 @@
 import type { Column, Table } from "@tanstack/react-table";
+import { ExportCsvButton } from "./export-csv-button";
 import * as React from "react";
 
 import { ColorDot } from "@/components/ui/color-dot";
@@ -60,6 +61,10 @@ interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  /** Shows the CSV export, saving kleaf-<exportName>-<business date>.csv. Every list table sets it. */
+  exportName?: string;
+  /** Rows on screen that are not records (a suggestion, a draft), left out of the export. */
+  exportInclude?: (row: TData) => boolean;
 }
 
 export function DataTableToolbar<TData>({
@@ -68,6 +73,8 @@ export function DataTableToolbar<TData>({
   searchValue,
   onSearchChange,
   searchPlaceholder,
+  exportName,
+  exportInclude,
   children,
   className,
   ...props
@@ -129,6 +136,7 @@ export function DataTableToolbar<TData>({
         <>
           {children}
           <DataTableViewOptions table={table} />
+          {exportName ? <ExportCsvButton table={table} name={exportName} include={exportInclude} /> : null}
         </>
       }
       {...props}

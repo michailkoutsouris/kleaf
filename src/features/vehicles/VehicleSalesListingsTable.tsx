@@ -188,7 +188,7 @@ const VehicleSalesListingsTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
+        {preset.toolbar ? <DataTableToolbar table={table} exportName="vehicle-listings" /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Listing")} />
     </>

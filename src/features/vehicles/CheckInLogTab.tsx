@@ -254,7 +254,7 @@ export function CheckInLogTab({
           onRetry={() => void refetch()}
           pendingRowIds={remove.pendingRowIds}
         >
-          <DataTableToolbar table={table} />
+          <DataTableToolbar table={table} exportName="check-in-log" />
         </DataTable>
       )}
 

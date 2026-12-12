@@ -234,7 +234,7 @@ const VehiclesTable = ({
           navigate(recordPath("vehicles", vehicle.publicId))
         }
       >
-        <DataTableToolbar table={table} />
+        <DataTableToolbar table={table} exportName="vehicles" />
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Vehicle")} />
     </>

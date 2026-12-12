@@ -212,7 +212,7 @@ const RentalAgreementsTable = ({
         pendingRowIds={remove.pendingRowIds}
         emptyContent={emptyLabel}
       >
-        {preset.toolbar ? <DataTableToolbar table={table} /> : null}
+        {preset.toolbar ? <DataTableToolbar table={table} exportName="rentals" /> : null}
       </DataTable>
       <DeleteConfirmDialog {...remove.dialogProps} title={t("Delete Rental")} />
     </>
