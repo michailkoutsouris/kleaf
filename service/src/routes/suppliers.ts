@@ -4,8 +4,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { normalizeCountryToAlpha3 } from "../../../src/shared/country";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
-import { isActiveStatus, SUPPLIER_DEFAULTS, SUPPLIER_PAYMENT_METHODS, SUPPLIER_PAYMENT_TERMS, SUPPLIER_TYPES } from "../../../src/shared/vocabularies";
-import { isEnumValue } from "../../../src/shared/vocabulary";
+import { isActiveStatus, SUPPLIER_DEFAULTS } from "../../../src/shared/vocabularies";
 import { iso, toOptionalPhone, toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { descriptorFor, logEntityActivity } from "../local/activity";
@@ -152,9 +151,9 @@ function supplierFields(args: Record<string, any>, businessCountry: string) {
     postalCode: toOptionalString(args.postalCode),
     country: toOptionalString(args.country),
     // The schema checked them; an imported row has none.
-    supplierType: isEnumValue(SUPPLIER_TYPES, args.supplierType) ? args.supplierType : SUPPLIER_DEFAULTS.type,
-    paymentTerms: isEnumValue(SUPPLIER_PAYMENT_TERMS, args.paymentTerms) ? args.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
-    paymentMethod: isEnumValue(SUPPLIER_PAYMENT_METHODS, args.paymentMethod) ? args.paymentMethod : SUPPLIER_DEFAULTS.paymentMethod,
+    supplierType: args.supplierType ?? SUPPLIER_DEFAULTS.type,
+    paymentTerms: args.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms,
+    paymentMethod: args.paymentMethod ?? SUPPLIER_DEFAULTS.paymentMethod,
     creditLimit: args.creditLimit ?? null,
     currency: normalizeCurrencyCode(args.currency),
     bankName: toOptionalString(args.bankName),

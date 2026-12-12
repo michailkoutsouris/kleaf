@@ -96,11 +96,7 @@ const SupplierDialog = ({
     setLegalName(supplier?.legalName || "");
     setTaxId(supplier?.taxId || "");
     setTaxOffice(supplier?.taxOffice || "");
-    // A record made outside this form (an import, an older file) can carry a
-    // value the lists below lack: it opens on the neutral choice and can be saved.
-    setSupplierType(
-      supplier ? (SUPPLIER_TYPE.values.includes(supplier.supplierType) ? supplier.supplierType : "other") : SUPPLIER_DEFAULTS.type,
-    );
+    setSupplierType(supplier?.supplierType ?? SUPPLIER_DEFAULTS.type);
     setNotes(supplier?.notes || "");
     setRating(supplier?.rating || 0);
     setEmail(supplier?.email || "");
@@ -111,14 +107,8 @@ const SupplierDialog = ({
     setCity(supplier?.city || "");
     setPostalCode(supplier?.postalCode || "");
     setCountry(supplier?.country || business.countryAlpha3);
-    setPaymentTerms(
-      supplier && SUPPLIER_PAYMENT_TERMS.values.includes(supplier.paymentTerms) ? supplier.paymentTerms : SUPPLIER_DEFAULTS.paymentTerms,
-    );
-    setPaymentMethod(
-      supplier && SUPPLIER_PAYMENT_METHOD.values.includes(supplier.paymentMethod)
-        ? supplier.paymentMethod
-        : SUPPLIER_DEFAULTS.paymentMethod,
-    );
+    setPaymentTerms(supplier?.paymentTerms ?? SUPPLIER_DEFAULTS.paymentTerms);
+    setPaymentMethod(supplier?.paymentMethod ?? SUPPLIER_DEFAULTS.paymentMethod);
     setCreditLimit(supplier?.creditLimit?.toString() || "");
     setCurrency(supplier?.currency || businessCurrency);
     setBankName(supplier?.bankName || "");
