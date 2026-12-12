@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import { formatDate, formatMoney, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { CLOSED_LISTING_STATUSES, LISTING_MACHINE } from "@/shared/vocabularies";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -31,6 +32,11 @@ import { useStatusChange } from "@/hooks/use-status-change";
 
 const listingId = (listing: VehicleSalesListingRecord) => listing.publicId;
 const listingStatus = (listing: VehicleSalesListingRecord) => listing.listingStatus;
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const LISTING_FILTERS = {
+  available: [{ id: "listingStatus", value: ["available"] }],
+} satisfies Record<string, TileFilters>;
 
 interface VehicleSalesListingsTableProps {
   listings: VehicleSalesListingRecord[];

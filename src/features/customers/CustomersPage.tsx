@@ -1,15 +1,15 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useState, useMemo } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessDate, businessToday, formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { PlusIcon, UsersIcon, UserPlusIcon, CrownIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import type { Customer } from "./customers-storage";
 import { useCustomers } from "./customer-data";
-import CustomersTable from "./CustomersTable";
+import CustomersTable, { CUSTOMER_FILTERS } from "./CustomersTable";
 import CustomerDialog from "./CustomerDialog";
 import PurchaseHistoryDialog from "@/features/sales/PurchaseHistoryDialog";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
@@ -73,8 +73,7 @@ const CustomersPage = () => {
   }, [customers, timeZone]);
 
   const { formatAmount: formatCurrency } = useBusinessCurrency();
-  // A tile's click filters the table below (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const tiles = useTileFilters();
 
   useSetPageActions(
     <div className="flex items-center gap-2">
@@ -111,7 +110,7 @@ const CustomersPage = () => {
               hint={t("Last 30 days")}
               chart={<Sparkline values={metrics.customerLevel} />}
               icon={UsersIcon}
-              onSelect={() => setFilterRequest([])}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               title={t("New This Month")}
@@ -126,7 +125,7 @@ const CustomersPage = () => {
               unit={ofTotal(formatNumber(metrics.totalCustomers))}
               chart={<Meter part={metrics.vipCustomers} total={metrics.totalCustomers} />}
               icon={CrownIcon}
-              onSelect={() => setFilterRequest([{ id: "segment", value: ["vip"] }])}
+              onSelect={() => tiles.show(CUSTOMER_FILTERS.vip)}
             />
             <MetricTile
               variant="status"
@@ -158,7 +157,7 @@ const CustomersPage = () => {
             }
           />
         ) : (
-          <CustomersTable customers={customers} onEdit={customerDialog.openEdit} onShowHistory={setHistoryFor} filterRequest={filterRequest} />
+          <CustomersTable customers={customers} onEdit={customerDialog.openEdit} onShowHistory={setHistoryFor} filterRequest={tiles.requested()} />
         )}
       </ServicePageShell>
 

@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -24,6 +25,11 @@ import { useTouristTaxLabel } from "./use-tourist-tax-label";
 import { labelValue, t } from "@/lib/i18n";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const BOOKING_FILTERS = {
+  confirmed: [{ id: "bookingStatus", value: ["confirmed"] }],
+} satisfies Record<string, TileFilters>;
 
 interface BookingsTableProps {
   bookings: Booking[];

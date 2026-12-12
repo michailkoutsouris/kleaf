@@ -1,10 +1,10 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useState, useMemo } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
-import { useModuleTab, useQuickCreate, useRequestedFilters, type ModuleTabId } from "@/lib/modules";
+import { useModuleTab, useQuickCreate, useRequestedFilters } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { dailySeries, monthlySeries } from "@/lib/metric-series";
@@ -31,7 +31,7 @@ import { ServicePageShell } from "@/components/ServicePageShell";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
-import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { PURCHASE_ORDER_FILTERS } from "./purchase-order-ui";
 
 const TabsContent = moduleTabPanel("suppliers-orders");
 
@@ -103,14 +103,10 @@ const SuppliersOrdersPage = () => {
     };
   }, [orders, procurementData?.metrics, currencyCode, timeZone]);
 
-  // A tile opens its tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<{ tab: ModuleTabId<"suppliers-orders">; filters: ColumnFiltersState }>();
-  const showTab = (tab: ModuleTabId<"suppliers-orders">, filters: ColumnFiltersState) => {
-    handleTabChange(tab);
-    setFilterRequest({ tab, filters });
-  };
+  // A tile opens its tab with the filters it stands for.
+  const tiles = useTileFilters(handleTabChange);
   // A link from another page (the dashboard's Outstanding payments) opens its tab filtered.
-  useRequestedFilters((filters) => setFilterRequest({ tab: activeTab, filters }));
+  useRequestedFilters((filters) => tiles.show(filters, activeTab));
 
   // The page's first load is the procurement read: the suppliers every tab names,
   // the orders and their counts. The expenses load inside their own table.
@@ -156,7 +152,7 @@ const SuppliersOrdersPage = () => {
               title={t("Total Suppliers")}
               value={formatNumber(metrics.suppliers)}
               icon={FactoryIcon}
-              onSelect={() => showTab("suppliers", [])}
+              onSelect={() => tiles.show([], "suppliers")}
             />
             <MetricTile
               variant="progress"
@@ -165,7 +161,7 @@ const SuppliersOrdersPage = () => {
               unit={ofTotal(formatNumber(metrics.totalOrders))}
               chart={<Meter part={metrics.activeOrders} total={metrics.totalOrders} />}
               icon={ClockIcon}
-              onSelect={() => showTab("orders", [{ id: "status", value: [...ACTIVE_PURCHASE_ORDER_STATUSES] }])}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.active, "orders")}
             />
             <MetricTile
               title={t("Received")}
@@ -179,13 +175,13 @@ const SuppliersOrdersPage = () => {
                 ...seriesPeriods(metrics.receivedPerDay, { format: (value) => formatNumber(value) }),
               }}
               icon={MailboxIcon}
-              onSelect={() => showTab("orders", [{ id: "status", value: ["received"] }])}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.received, "orders")}
             />
             <MetricTile
               title={t("Pending Value")}
               value={metrics.pendingValue}
               icon={CoinsIcon}
-              onSelect={() => showTab("orders", [{ id: "status", value: [...ACTIVE_PURCHASE_ORDER_STATUSES] }])}
+              onSelect={() => tiles.show(PURCHASE_ORDER_FILTERS.active, "orders")}
             />
           </div>
         }
@@ -222,7 +218,7 @@ const SuppliersOrdersPage = () => {
                 suppliers={suppliers}
                 orders={orders}
                 onEdit={supplierDialog.openEdit}
-                filterRequest={filterRequest?.tab === "suppliers" ? filterRequest.filters : undefined}
+                filterRequest={tiles.requested("suppliers")}
               />
             )}
           </TabsContent>
@@ -249,7 +245,7 @@ const SuppliersOrdersPage = () => {
                 loading={procurementInitialLoading}
                 error={procurementError && procurementData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadProcurement()}
-                filterRequest={filterRequest?.tab === "orders" ? filterRequest.filters : undefined}
+                filterRequest={tiles.requested("orders")}
               />
             )}
           </TabsContent>
@@ -277,7 +273,7 @@ const SuppliersOrdersPage = () => {
                 error={expensesError && expensesData === undefined ? t("Couldn't load data") : undefined}
                 onRetry={() => void reloadExpenses()}
                 onEdit={billDialog.openEdit}
-                filterRequest={filterRequest?.tab === "expenses" ? filterRequest.filters : undefined}
+                filterRequest={tiles.requested("expenses")}
               />
             )}
           </TabsContent>

@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import { formatDate, RECORD_DATE, useDisplayMemo } from "@/lib/formats";
 import { recordPath } from "@/lib/modules";
 import type { ColumnFiltersState, ColumnDef } from "@tanstack/react-table";
@@ -23,6 +24,11 @@ import { arrIncludesExact, matchesPhone, matchesSearch } from "@/components/ui/d
 import { DataTableAmountText, DataTableContactLink, DataTableDateText, DataTablePrimaryText, DataTableSecondaryText, DataTableTextStack } from "@/components/ui/data-table-content";
 import { RecordAvatar } from "@/components/ui/record";
 import { customerDisplayName, customerOtherName } from "@/shared/customer-name";
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const CUSTOMER_FILTERS = {
+  vip: [{ id: "segment", value: ["vip"] }],
+} satisfies Record<string, TileFilters>;
 
 interface CustomersTableProps {
   customers: Customer[];

@@ -1,7 +1,7 @@
-import { useState, useMemo } from "react";
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
+import { useMemo } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useQuickCreate } from "@/lib/modules";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useBusiness } from "@/context/BusinessContext";
 import { formatNumber } from "@/lib/formats";
 
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import { PlusIcon, FileTextIcon, CheckCircleIcon } from "@/components/ui/phosphor-icons";
 import type { Booking } from "./bookings-storage";
-import BookingsTable from "./BookingsTable";
+import BookingsTable, { BOOKING_FILTERS } from "./BookingsTable";
 import BookingDialog from "./BookingDialog";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -26,8 +26,7 @@ import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 const AccommodationPage = () => {
-  // A tile opens the list below it unfiltered (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const tiles = useTileFilters();
   const bookingDialog = useDialogTarget<Booking>();
 
   const { data, isPending: isLoading, isError, refetch } = useRpcQuery(
@@ -78,7 +77,7 @@ const AccommodationPage = () => {
                 ...seriesPeriods(bookingSeries.byDay, { format: (value) => formatNumber(value) }),
               }}
               icon={FileTextIcon}
-              onSelect={() => setFilterRequest([])}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               variant="progress"
@@ -87,7 +86,7 @@ const AccommodationPage = () => {
               unit={ofTotal(formatNumber(metrics.totalBookings))}
               chart={<Meter part={metrics.confirmedBookings} total={metrics.totalBookings} tone="success" />}
               icon={CheckCircleIcon}
-              onSelect={() => setFilterRequest([{ id: "bookingStatus", value: ["confirmed"] }])}
+              onSelect={() => tiles.show(BOOKING_FILTERS.confirmed)}
             />
           </div>
         }
@@ -106,7 +105,7 @@ const AccommodationPage = () => {
             }
           />
         ) : (
-          <BookingsTable bookings={bookings} onEdit={bookingDialog.openEdit} filterRequest={filterRequest} />
+          <BookingsTable bookings={bookings} onEdit={bookingDialog.openEdit} filterRequest={tiles.requested()} />
         )}
       </ServicePageShell>
 

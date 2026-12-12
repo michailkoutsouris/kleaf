@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useMemo } from "react";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 import { PencilIcon, TrashIcon } from "@/components/ui/phosphor-icons";
@@ -19,6 +20,12 @@ import { t, useLanguage } from "@/lib/i18n";
 import { taxIdLabel } from "@/lib/tax-id-warning";
 import { useBusiness } from "@/context/BusinessContext";
 import { deletePersonnel, type Personnel } from "./personnel-storage";
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const PERSONNEL_FILTERS = {
+  active: [{ id: "employment", value: ["active"] }],
+  onLeave: [{ id: "employment", value: ["on_leave"] }],
+} satisfies Record<string, TileFilters>;
 
 interface PersonnelTableProps {
   personnel: Personnel[];

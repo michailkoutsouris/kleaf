@@ -1,6 +1,7 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
-import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useDeferredSearch } from "@/hooks/useDeferredSearch";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { TEMPLATE_LIST_MAX } from "@/shared/field-limits";
@@ -60,6 +61,12 @@ import { errorToast } from "@/lib/errors";
 const TabsContent = moduleTabPanel("products-services");
 
 const ProductsServicesIcon = MODULES["products-services"].icon;
+
+/** The filters a metric tile opens the catalog table with (useTileFilters). */
+const CATALOG_FILTERS = {
+  active: [{ id: "status", value: ["active"] }],
+  inactive: [{ id: "status", value: ["inactive"] }],
+} satisfies Record<string, TileFilters>;
 
 
 type ProductsPageMetrics = {
@@ -449,10 +456,7 @@ const ProductsServicesPage = () => {
   // home: the shell draws loading and a failed first load, a zero state invites
   // the first record, and each table owns its "no match" line.
   // A tile opens the catalog tab with the filters it stands for.
-  const showCatalog = (filters: ColumnFiltersState) => {
-    setTab("catalog");
-    catalogTableInstance.setColumnFilters(filters);
-  };
+  const tiles = useTileFilters(setTab);
 
   return (
     <>
@@ -475,7 +479,7 @@ const ProductsServicesPage = () => {
                 />
               }
               icon={ProductsServicesIcon}
-              onSelect={() => showCatalog([])}
+              onSelect={() => tiles.show([], "catalog")}
             />
             <MetricTile
               variant="progress"
@@ -484,7 +488,7 @@ const ProductsServicesPage = () => {
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.activeCatalogCount} total={metrics.catalogCount} tone="success" />}
               icon={CheckCircleIcon}
-              onSelect={() => showCatalog([{ id: "status", value: ["active"] }])}
+              onSelect={() => tiles.show(CATALOG_FILTERS.active, "catalog")}
             />
             <MetricTile
               variant="progress"
@@ -493,7 +497,7 @@ const ProductsServicesPage = () => {
               unit={ofTotal(formatNumber(metrics.catalogCount))}
               chart={<Meter part={metrics.inactiveCatalogCount} total={metrics.catalogCount} tone="neutral" />}
               icon={ProhibitIcon}
-              onSelect={() => showCatalog([{ id: "status", value: ["inactive"] }])}
+              onSelect={() => tiles.show(CATALOG_FILTERS.inactive, "catalog")}
             />
             <MetricTile
               variant="status"
@@ -533,6 +537,7 @@ const ProductsServicesPage = () => {
             ) : (
               <DataTable
                 table={catalogTableInstance}
+                filterRequest={tiles.requested("catalog")}
                 onRowClick={openEditDialog}
                 pendingRowIds={remove.pendingRowIds}
               >

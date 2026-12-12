@@ -1,7 +1,7 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useMemo, useState } from "react";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { useModuleTab, type ModuleTabId } from "@/lib/modules";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -29,17 +29,16 @@ import VehicleDialog from "./VehicleDialog";
 import VehiclesTable from "./VehiclesTable";
 import { CheckInLogTab } from "./CheckInLogTab";
 import RepairOrderDialog from "./RepairOrderDialog";
-import RepairOrdersTable from "./RepairOrdersTable";
+import RepairOrdersTable, { REPAIR_ORDER_FILTERS } from "./RepairOrdersTable";
 import AppointmentDialog from "@/features/appointments/AppointmentDialog";
 import AppointmentsTable from "@/features/appointments/AppointmentsTable";
 import VehicleSalesListingDialog from "./VehicleSalesListingDialog";
-import VehicleSalesListingsTable from "./VehicleSalesListingsTable";
+import VehicleSalesListingsTable, { LISTING_FILTERS } from "./VehicleSalesListingsTable";
 import MarkSoldDialog from "./MarkSoldDialog";
 import RentalAgreementDialog from "./RentalAgreementDialog";
 import RentalAgreementsTable from "./RentalAgreementsTable";
 import CloseRentalDialog from "./CloseRentalDialog";
 import { api } from "@/lib/rpc-api";
-import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
 
 const TabsContent = moduleTabPanel("vehicles");
 
@@ -71,13 +70,8 @@ const VehiclesPage = () => {
   const { timeZone } = useBusiness();
   const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
 
-  // A tile opens its tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<{ tab: ModuleTabId<"vehicles">; filters: ColumnFiltersState }>();
-  const showTab = (tab: ModuleTabId<"vehicles">, filters: ColumnFiltersState) => {
-    handleTabChange(tab);
-    setFilterRequest({ tab, filters });
-  };
-  const requested = (tab: ModuleTabId<"vehicles">) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
+  // A tile opens its tab with the filters it stands for.
+  const tiles = useTileFilters(handleTabChange);
 
   const vehicleDialog = useDialogTarget<VehicleRecord>();
 
@@ -151,7 +145,7 @@ const VehiclesPage = () => {
                 />
               }
               icon={CarIcon}
-              onSelect={() => showTab("vehicles", [])}
+              onSelect={() => tiles.show([], "vehicles")}
             />
             <MetricTile
               variant="progress"
@@ -160,7 +154,7 @@ const VehiclesPage = () => {
               unit={ofTotal(formatNumber(repairOrders.length))}
               chart={<Meter part={metrics?.openRepairOrders ?? 0} total={repairOrders.length} />}
               icon={WrenchIcon}
-              onSelect={() => showTab("repair-orders", [{ id: "status", value: [...OPEN_REPAIR_ORDER_STATUSES] }])}
+              onSelect={() => tiles.show(REPAIR_ORDER_FILTERS.open, "repair-orders")}
             />
             <MetricTile
               title={t("Upcoming This Week")}
@@ -168,7 +162,7 @@ const VehiclesPage = () => {
               hint={t("This week")}
               chart={<DayBars values={week.values} current={week.current} />}
               icon={CalendarIcon}
-              onSelect={() => showTab("appointments", [])}
+              onSelect={() => tiles.show([], "appointments")}
             />
             <MetricTile
               variant="progress"
@@ -177,7 +171,7 @@ const VehiclesPage = () => {
               unit={ofTotal(formatNumber(listings.length))}
               chart={<Meter part={metrics?.listingsAvailable ?? 0} total={listings.length} tone="success" />}
               icon={TagIcon}
-              onSelect={() => showTab("listings", [{ id: "listingStatus", value: ["available"] }])}
+              onSelect={() => tiles.show(LISTING_FILTERS.available, "listings")}
             />
           </div>
         }
@@ -190,7 +184,7 @@ const VehiclesPage = () => {
             {hasResolved && vehicles.length === 0 ? (
               zeroState(t("No vehicles yet"), t("Add your first vehicle to start tracking service history."), "vehicles")
             ) : (
-              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={vehicleDialog.openEdit} filterRequest={requested("vehicles")} />
+              <VehiclesTable vehicles={vehicles} customers={customers} onEdit={vehicleDialog.openEdit} filterRequest={tiles.requested("vehicles")} />
             )}
           </TabsContent>
           <TabsContent value="repair-orders">
@@ -205,7 +199,7 @@ const VehiclesPage = () => {
                 repairOrders={repairOrders}
                 vehicles={vehicles}
                 onEdit={repairDialog.openEdit}
-                filterRequest={requested("repair-orders")}
+                filterRequest={tiles.requested("repair-orders")}
               />
             )}
           </TabsContent>
@@ -250,7 +244,7 @@ const VehiclesPage = () => {
                 vehicles={vehicles}
                 onEdit={listingDialog.openEdit}
                 onMarkSold={(listing) => setMarkSoldListing(listing)}
-                filterRequest={requested("listings")}
+                filterRequest={tiles.requested("listings")}
               />
             )}
           </TabsContent>

@@ -5,7 +5,8 @@ import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { totalsByCurrency } from "@/shared/balances";
 import { defineVocabulary } from "@/lib/vocabulary";
-import { PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { ACTIVE_PURCHASE_ORDER_STATUSES, OWING_PAYMENT_STATUSES, PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 
 // Colour is the status: the accent marks the one an order waits in for its
 // delivery, the semantic tones what their names say, the rest stay neutral.
@@ -27,3 +28,15 @@ export const purchaseFacts = (orders: PurchaseOrder[], supplierCurrency: string 
   { label: t("Orders"), value: <Figure>{formatNumber(orders.length)}</Figure> },
   { label: t("Purchase volume"), value: <Figure>{formatTotalsByCurrency(purchaseVolume(orders, supplierCurrency), supplierCurrency)}</Figure> },
 ];
+
+// The filters a metric tile, or the dashboard's link, opens the orders and
+// expenses tables with (useTileFilters). They live here, not in the table
+// files, so the dashboard's link does not load the tables.
+export const PURCHASE_ORDER_FILTERS = {
+  active: [{ id: "status", value: [...ACTIVE_PURCHASE_ORDER_STATUSES] }],
+  received: [{ id: "status", value: ["received"] }],
+} satisfies Record<string, TileFilters>;
+
+export const BILL_FILTERS = {
+  owing: [{ id: "status", value: [...OWING_PAYMENT_STATUSES] }],
+} satisfies Record<string, TileFilters>;

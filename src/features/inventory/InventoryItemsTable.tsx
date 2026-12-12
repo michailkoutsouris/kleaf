@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -24,6 +25,13 @@ import {
   DataTablePrimaryText,
 } from "@/components/ui/data-table-content";
 import { useBusinessCurrency } from "@/context/BusinessContext";
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const INVENTORY_ITEM_FILTERS = {
+  active: [{ id: "status", value: ["active"] }],
+  lowStock: [{ id: "currentStock", value: ["low"] }],
+  outOfStock: [{ id: "currentStock", value: ["out"] }],
+} satisfies Record<string, TileFilters>;
 
 interface InventoryItemsTableProps {
   items: InventoryItem[];

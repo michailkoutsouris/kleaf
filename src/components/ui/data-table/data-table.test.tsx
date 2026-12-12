@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
 import { arrIncludesExact, matchesSearch } from "@/components/ui/data-table/filters";
+import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useDataTable } from "@/components/ui/data-table/use-data-table";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { setDiscreet } from "@/lib/formats";
@@ -45,6 +46,37 @@ describe("DataTable filterRequest", () => {
     const again = render(<Harness filterRequest={request} />);
     expect(screen.getByText("Alpha")).toBeInTheDocument();
     again.rerender(<Harness filterRequest={[{ id: "status", value: ["inactive"] }]} />);
+    expect(screen.queryByText("Alpha")).toBeNull();
+  });
+
+  it("refuses a request for a column the table does not have", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() => render(<Harness filterRequest={[{ id: "stauts", value: ["inactive"] }]} />)).toThrow('no column "stauts"');
+    vi.mocked(console.error).mockRestore();
+  });
+});
+
+function TilesHarness() {
+  const tiles = useTileFilters<"list" | "other">();
+  return (
+    <>
+      <button type="button" onClick={() => tiles.show(TILE_FILTERS.inactive, "list")}>Inactive</button>
+      <button type="button" onClick={() => tiles.show([], "other")}>Other tab</button>
+      <Harness filterRequest={tiles.requested("list")} />
+    </>
+  );
+}
+const TILE_FILTERS = { inactive: [{ id: "status", value: ["inactive"] }] } satisfies Record<string, TileFilters>;
+
+describe("useTileFilters", () => {
+  it("asks the tab's table for a preset each time its tile is clicked, and no other tab's", async () => {
+    const user = userEvent.setup();
+    render(<TilesHarness />);
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Inactive" }));
+    expect(screen.queryByText("Alpha")).toBeNull();
+    // A request for another tab leaves this table's filters alone.
+    await user.click(screen.getByRole("button", { name: "Other tab" }));
     expect(screen.queryByText("Alpha")).toBeNull();
   });
 });

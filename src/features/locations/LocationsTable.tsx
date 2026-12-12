@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
 
 import { DataTable } from "@/components/ui/data-table/data-table";
@@ -18,6 +19,12 @@ import {
   deleteLocation,
   type LocationRecord,
 } from "./locations-storage";
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const LOCATION_FILTERS = {
+  warehouses: [{ id: "type", value: ["warehouse"] }],
+  stores: [{ id: "type", value: ["store"] }],
+} satisfies Record<string, TileFilters>;
 
 interface LocationsTableProps {
   locations: LocationRecord[];

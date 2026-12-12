@@ -1,6 +1,6 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
 import { useQuickCreate } from "@/lib/modules";
-import type { ColumnFiltersState } from "@tanstack/react-table";
 import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 
 import RegisterClosuresTable from "./RegisterClosuresTable";
@@ -35,8 +35,8 @@ const cashMismatch = (closure: RegisterClosureRecord) =>
 
 const RegisterClosurePage = () => {
   const { timeZone } = useBusiness();
-  // A tile opens the list below it unfiltered (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  // Every tile opens the list below it unfiltered.
+  const tiles = useTileFilters();
   const [closureDialog, setClosureDialog] = useState<{
     open: boolean;
     closure?: RegisterClosureRecord;
@@ -165,7 +165,6 @@ const RegisterClosurePage = () => {
     all,
     ...seriesPeriods(daily, { format: formatMetricAmount, chart }),
   });
-  const showAll = () => setFilterRequest([]);
 
   const hasRegisterClosureRows = closures.length > 0 || suggestions.length > 0;
 
@@ -181,7 +180,7 @@ const RegisterClosurePage = () => {
               variant="hero"
               title={t("Total Declared Sales")}
               icon={CoinsIcon}
-              onSelect={showAll}
+              onSelect={() => tiles.show()}
               periods={periods(
                 {
                   value: totals(metrics.totalDeclaredSales),
@@ -195,7 +194,7 @@ const RegisterClosurePage = () => {
               variant="breakdown"
               title={t("Total card/bank sales")}
               icon={CreditCardIcon}
-              onSelect={showAll}
+              onSelect={() => tiles.show()}
               periods={periods(
                 {
                   value: totals(metrics.totalCardSales),
@@ -216,7 +215,7 @@ const RegisterClosurePage = () => {
               variant="progress"
               title={t("Total Cash Sales")}
               icon={MoneyIcon}
-              onSelect={showAll}
+              onSelect={() => tiles.show()}
               periods={periods(
                 {
                   value: totals(metrics.totalCashSales),
@@ -231,7 +230,7 @@ const RegisterClosurePage = () => {
               tone="danger"
               title={t("Total Cash Mismatch")}
               icon={WarningIcon}
-              onSelect={showAll}
+              onSelect={() => tiles.show()}
               periods={periods(
                 {
                   value: totals(metrics.totalCashMismatch),
@@ -272,7 +271,7 @@ const RegisterClosurePage = () => {
             baseRegisterAmount={pageData?.baseRegisterAmount ?? 0}
             locationNames={locationNames}
             onEdit={handleEditClosure}
-            filterRequest={filterRequest}
+            filterRequest={tiles.requested()}
            
           />
         )}

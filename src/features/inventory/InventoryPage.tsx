@@ -1,4 +1,4 @@
-import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
 import { modulePath, useLinkedRecord, useQuickCreate, useModuleTab } from "@/lib/modules";
 import { useState, useMemo, useCallback } from "react";
@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 import { PlusIcon, WarningIcon, CubeIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import type { InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
-import InventoryItemsTable from "./InventoryItemsTable";
+import InventoryItemsTable, { INVENTORY_ITEM_FILTERS } from "./InventoryItemsTable";
 import InventoryItemDialog from "./InventoryItemDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "./opening-stock-import";
@@ -215,12 +215,8 @@ const InventoryPage = () => {
 
   const { formatAmount: formatCurrency } = useBusinessCurrency();
   const [, setTab] = useModuleTab("inventory");
-  // A tile opens the items tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
-  const showItems = (filters: ColumnFiltersState) => {
-    setTab("items");
-    setFilterRequest(filters);
-  };
+  // A tile opens the items tab with the filters it stands for.
+  const tiles = useTileFilters(setTab);
 
   // The list recipe (DESIGN.md) on a tabbed page. Each state has one home:
   // the shell draws loading and a failed first load, the zero state invites
@@ -244,7 +240,7 @@ const InventoryPage = () => {
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.activeItems} total={metrics.totalItems} />}
               icon={CubeIcon}
-              onSelect={() => showItems([{ id: "status", value: ["active"] }])}
+              onSelect={() => tiles.show(INVENTORY_ITEM_FILTERS.active, "items")}
             />
             <MetricTile
               variant="attention"
@@ -253,7 +249,7 @@ const InventoryPage = () => {
               items={metrics.lowStockItems}
               hint={shareOfTotal(metrics.lowStockItems.length, metrics.totalItems)}
               icon={TrendDownIcon}
-              onSelect={() => showItems([{ id: "currentStock", value: ["low"] }])}
+              onSelect={() => tiles.show(INVENTORY_ITEM_FILTERS.lowStock, "items")}
             />
             <MetricTile
               variant="progress"
@@ -262,7 +258,7 @@ const InventoryPage = () => {
               unit={ofTotal(formatNumber(metrics.totalItems))}
               chart={<Meter part={metrics.outOfStockItems} total={metrics.totalItems} tone="danger" />}
               icon={WarningIcon}
-              onSelect={() => showItems([{ id: "currentStock", value: ["out"] }])}
+              onSelect={() => tiles.show(INVENTORY_ITEM_FILTERS.outOfStock, "items")}
             />
             <MetricTile
               variant="status"
@@ -270,7 +266,7 @@ const InventoryPage = () => {
               value={formatCurrency(metrics.inventoryValue)}
               hint={t("At cost")}
               icon={FolderOpenIcon}
-              onSelect={() => showItems([])}
+              onSelect={() => tiles.show([], "items")}
             />
           </div>
         }
@@ -310,7 +306,7 @@ const InventoryPage = () => {
                 onCountStock={countDialog.openEdit}
                 onTransferStock={transferDialog.openEdit}
                 onViewTracking={trackingDialog.openEdit}
-                filterRequest={filterRequest}
+                filterRequest={tiles.requested("items")}
                
               />
             )}

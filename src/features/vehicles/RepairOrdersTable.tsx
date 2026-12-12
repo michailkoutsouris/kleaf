@@ -1,3 +1,4 @@
+import type { TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useMemo } from "react";
 import RepairOrderInvoiceDialog from "./RepairOrderInvoiceDialog";
 import { useDialogTarget } from "@/hooks/use-dialog-target";
@@ -43,6 +44,11 @@ import { useStatusChange } from "@/hooks/use-status-change";
 
 const orderId = (order: RepairOrderRecord) => order.publicId;
 const orderStatus = (order: RepairOrderRecord) => order.status;
+
+/** The filters a metric tile opens this table with (useTileFilters). */
+export const REPAIR_ORDER_FILTERS = {
+  open: [{ id: "status", value: [...OPEN_REPAIR_ORDER_STATUSES] }],
+} satisfies Record<string, TileFilters>;
 
 interface RepairOrdersTableProps {
   repairOrders: RepairOrderRecord[];

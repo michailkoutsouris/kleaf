@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
-import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useMemo } from "react";
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { WarningCircleIcon, CalendarDotsIcon, PlusIcon, UserCheckIcon, UsersThreeIcon } from "@/components/ui/phosphor-icons";
 
 import OfficialJobTitleLibrary from "./OfficialJobTitleLibrary";
 import PersonnelDialog from "./PersonnelDialog";
-import PersonnelTable from "./PersonnelTable";
+import PersonnelTable, { PERSONNEL_FILTERS } from "./PersonnelTable";
 import { ShiftsSection } from "./ShiftsSection";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -52,12 +52,8 @@ const PersonnelPage = () => {
   }, [pageData?.metrics, personnel]);
   const hasResolvedPersonnelPage = personnelRows !== undefined;
   const [, setTab] = useModuleTab("personnel");
-  // A tile opens the team tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
-  const showTeam = (filters: ColumnFiltersState) => {
-    setTab("team");
-    setFilterRequest(filters);
-  };
+  // A tile opens the team tab with the filters it stands for.
+  const tiles = useTileFilters(setTab);
 
   const handleAddPersonnel = (title?: OfficialJobTitle) => staffDialog.openEdit({ title });
   const handleEditPersonnel = (person: Personnel) => staffDialog.openEdit({ person });
@@ -84,7 +80,7 @@ const PersonnelPage = () => {
               title={t("Total Personnel")}
               value={formatNumber(metrics.totalPersonnel)}
               icon={UsersThreeIcon}
-              onSelect={() => showTeam([])}
+              onSelect={() => tiles.show([], "team")}
             />
             <MetricTile
               variant="progress"
@@ -93,7 +89,7 @@ const PersonnelPage = () => {
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.activePersonnel} total={metrics.totalPersonnel} tone="success" />}
               icon={UserCheckIcon}
-              onSelect={() => showTeam([{ id: "employment", value: ["active"] }])}
+              onSelect={() => tiles.show(PERSONNEL_FILTERS.active, "team")}
             />
             <MetricTile
               variant="progress"
@@ -102,7 +98,7 @@ const PersonnelPage = () => {
               unit={ofTotal(formatNumber(metrics.totalPersonnel))}
               chart={<Meter part={metrics.onLeavePersonnel} total={metrics.totalPersonnel} tone="neutral" />}
               icon={CalendarDotsIcon}
-              onSelect={() => showTeam([{ id: "employment", value: ["on_leave"] }])}
+              onSelect={() => tiles.show(PERSONNEL_FILTERS.onLeave, "team")}
             />
             <MetricTile
               variant="attention"
@@ -136,7 +132,7 @@ const PersonnelPage = () => {
                 }
               />
             ) : (
-              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={filterRequest} />
+              <PersonnelTable personnel={personnel} onEdit={handleEditPersonnel} filterRequest={tiles.requested("team")} />
             )}
           </TabsContent>
 

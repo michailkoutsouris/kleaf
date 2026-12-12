@@ -195,6 +195,9 @@ export function DataTable<TData>({
   React.useEffect(() => {
     if (!filterRequest || appliedFilterRequests.has(filterRequest)) return;
     appliedFilterRequests.add(filterRequest);
+    // A preset naming a column the table lacks would filter nothing, silently.
+    const unknown = filterRequest.find((filter) => !table.getAllLeafColumns().some((column) => column.id === filter.id));
+    if (unknown && import.meta.env.DEV) throw new Error(`DataTable: no column "${unknown.id}" to filter`);
     table.setColumnFilters(filterRequest);
     table.setPageIndex(0);
     // A new request is a new array; the table instance is stable.

@@ -1,3 +1,4 @@
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useMemo, useState, useCallback } from "react";
 import { modulePath, useLinkedRecord } from "@/lib/modules";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -401,6 +402,8 @@ const InvoicingPage = () => {
       columnVisibility: { sourceType: false, language: false },
     },
   });
+  // Every tile opens the list below it unfiltered.
+  const tiles = useTileFilters();
   return (
     <>
       <ServicePageShell
@@ -415,7 +418,7 @@ const InvoicingPage = () => {
               value={metrics.monthAmount}
               chart={metrics.monthPerDay ? <Sparkline values={metrics.monthPerDay} /> : undefined}
               icon={CalendarCheckIcon}
-              onSelect={() => invoiceTable.resetColumnFilters()}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               title={t("Generated invoices")}
@@ -429,13 +432,13 @@ const InvoicingPage = () => {
                 ...seriesPeriods(metrics.perDay, { format: (value) => formatNumber(value) }),
               }}
               icon={InvoiceIcon}
-              onSelect={() => invoiceTable.resetColumnFilters()}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               title={t("Total invoiced")}
               value={metrics.totalAmount}
               icon={CoinsIcon}
-              onSelect={() => invoiceTable.resetColumnFilters()}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               variant="attention"
@@ -447,7 +450,7 @@ const InvoicingPage = () => {
                 detail: formatDate(invoice.issueDate, DAY_MONTH),
               }))}
               icon={FileTextIcon}
-              onSelect={() => invoiceTable.resetColumnFilters()}
+              onSelect={() => tiles.show()}
             />
           </div>
         }
@@ -470,6 +473,7 @@ const InvoicingPage = () => {
         ) : (
           <DataTable
             table={invoiceTable}
+            filterRequest={tiles.requested()}
             pendingRowIds={remove.pendingRowIds}
             onRowClick={handlePreview}
           >

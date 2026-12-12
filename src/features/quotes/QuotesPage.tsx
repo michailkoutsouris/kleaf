@@ -1,3 +1,4 @@
+import { useTileFilters, type TileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
 
 import { isQuoteOpen, QUOTE_STATUS } from "./quote-status";
@@ -52,6 +53,12 @@ import {
 import { EDITABLE_QUOTE_STATUSES } from "@/shared/vocabularies";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
+
+/** The filters a metric tile opens the quotes table with (useTileFilters). */
+const QUOTE_FILTERS = {
+  editable: [{ id: "status", value: [...EDITABLE_QUOTE_STATUSES] }],
+  accepted: [{ id: "status", value: ["accepted"] }],
+} satisfies Record<string, TileFilters>;
 
 const QuotesPage = () => {
   const { currencyCode } = useBusinessCurrency();
@@ -309,6 +316,7 @@ const QuotesPage = () => {
     columns: quoteColumns,
     getRowId: (row) => row.id,
   });
+  const tiles = useTileFilters();
 
   return (
     <>
@@ -334,7 +342,7 @@ const QuotesPage = () => {
                 />
               }
               icon={FileTextIcon}
-              onSelect={() => quoteTable.resetColumnFilters()}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               variant="progress"
@@ -343,7 +351,7 @@ const QuotesPage = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.open} total={metrics.total} />}
               icon={PaperPlaneRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: [...EDITABLE_QUOTE_STATUSES] }])}
+              onSelect={() => tiles.show(QUOTE_FILTERS.editable)}
             />
             <MetricTile
               variant="progress"
@@ -352,13 +360,13 @@ const QuotesPage = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.accepted} total={metrics.total} tone="success" />}
               icon={CheckCircleIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: ["accepted"] }])}
+              onSelect={() => tiles.show(QUOTE_FILTERS.accepted)}
             />
             <MetricTile
               title={t("Open value")}
               value={metrics.openValue}
               icon={ArrowRightIcon}
-              onSelect={() => quoteTable.setColumnFilters([{ id: "status", value: [...EDITABLE_QUOTE_STATUSES] }])}
+              onSelect={() => tiles.show(QUOTE_FILTERS.editable)}
             />
           </div>
         }
@@ -379,6 +387,7 @@ const QuotesPage = () => {
         ) : (
           <DataTable
             table={quoteTable}
+            filterRequest={tiles.requested()}
             pendingRowIds={remove.pendingRowIds}
             onRowClick={(quote) => setDetailId(quote.id)}
           >

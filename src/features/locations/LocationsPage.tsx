@@ -1,8 +1,8 @@
-import type { ColumnFiltersState } from "@tanstack/react-table";
+import { useTileFilters } from "@/components/ui/data-table/tile-filters";
 import { useCallback, useMemo, useState } from "react";
 import { BuildingsIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
-import LocationsTable from "./LocationsTable";
+import LocationsTable, { LOCATION_FILTERS } from "./LocationsTable";
 import { LocationDialog } from "./LocationDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
@@ -69,8 +69,7 @@ const LocationsPage = () => {
     [locations],
   );
 
-  // A tile's click filters the table below (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
+  const tiles = useTileFilters();
 
   // DESIGN.md, "List page": each state has one home. The shell draws
   // loading and a failed first load, the zero state invites the first
@@ -87,7 +86,7 @@ const LocationsPage = () => {
               title={t("Locations")}
               value={formatNumber(metrics.total)}
               icon={MapPinIcon}
-              onSelect={() => setFilterRequest([])}
+              onSelect={() => tiles.show()}
             />
             <MetricTile
               title={t("Warehouses")}
@@ -96,7 +95,7 @@ const LocationsPage = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.warehouses} total={metrics.total} />}
               icon={WarehouseIcon}
-              onSelect={() => setFilterRequest([{ id: "type", value: ["warehouse"] }])}
+              onSelect={() => tiles.show(LOCATION_FILTERS.warehouses)}
             />
             <MetricTile
               title={t("Stores")}
@@ -105,7 +104,7 @@ const LocationsPage = () => {
               unit={ofTotal(formatNumber(metrics.total))}
               chart={<Meter part={metrics.stores} total={metrics.total} />}
               icon={BuildingsIcon}
-              onSelect={() => setFilterRequest([{ id: "type", value: ["store"] }])}
+              onSelect={() => tiles.show(LOCATION_FILTERS.stores)}
             />
             <MetricTile variant="status" title={t("Default location")} value={metrics.defaultName} hint={t("New records start here")} icon={StarIcon} />
           </div>
@@ -127,7 +126,7 @@ const LocationsPage = () => {
             }
           />
         ) : (
-          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={filterRequest} />
+          <LocationsTable locations={locations} onEdit={handleEditLocation} filterRequest={tiles.requested()} />
         )}
       </ServicePageShell>
 

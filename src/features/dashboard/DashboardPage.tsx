@@ -11,6 +11,7 @@ import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import { OWING_PAYMENT_STATUSES } from "@/shared/vocabularies";
+import { BILL_FILTERS } from "@/features/suppliers-orders/purchase-order-ui";
 import { moduleFilters, modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";
@@ -256,7 +257,7 @@ const DashboardPage = () => {
                     />
                   }
                   icon={CoinsIcon}
-                  {...moduleFilters("suppliers-orders", "expenses", [{ id: "status", value: [...OWING_PAYMENT_STATUSES] }])}
+                  {...moduleFilters("suppliers-orders", "expenses", BILL_FILTERS.owing)}
                 />
                 <MetricTile
                   title={t("All time income")}
