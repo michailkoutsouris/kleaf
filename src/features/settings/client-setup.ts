@@ -2,6 +2,7 @@
 // steps and the exact text to paste, built from the bridge's command and its environment.
 import type { AgentIconKey } from "./agent-icons";
 import { t } from "@/lib/i18n";
+import type { Platform } from "@/shared/desktop-contract";
 
 export const MCP_CLIENTS = ["claude-desktop", "claude-code", "codex", "cursor", "vscode", "gemini", "windsurf", "other"] as const;
 export type McpClient = (typeof MCP_CLIENTS)[number];
@@ -54,11 +55,11 @@ export function clientSnippet(client: McpClient, { command, env }: McpServer): s
 }
 
 /** A settings file in the home folder, written the way the platform writes it. */
-const home = (platform: string | undefined, ...parts: string[]) =>
-  platform === "win32" ? `%USERPROFILE%\\${parts.join("\\")}` : `~/${parts.join("/")}`;
+const home = (platform: Platform, ...parts: string[]) =>
+  platform === "windows" ? `%USERPROFILE%\\${parts.join("\\")}` : `~/${parts.join("/")}`;
 
 /** The steps, two to four, in the person's language. */
-export function clientSteps(client: McpClient, platform: string | undefined): string[] {
+export function clientSteps(client: McpClient, platform: Platform): string[] {
   const name = clientName(client);
   const open = (...parts: string[]) => t("Open {{path}}, or create it.", { path: home(platform, ...parts) });
   const add = (key: string) => t("Add the kleaf entry below under {{key}}, next to any servers already there, and save the file.", { key });
@@ -67,7 +68,7 @@ export function clientSteps(client: McpClient, platform: string | undefined): st
   switch (client) {
     case "claude-desktop": {
       const path =
-        { darwin: "~/Library/Application Support/Claude/claude_desktop_config.json", win32: "%APPDATA%\\Claude\\claude_desktop_config.json" }[platform ?? ""] ??
+        ({ mac: "~/Library/Application Support/Claude/claude_desktop_config.json", windows: "%APPDATA%\\Claude\\claude_desktop_config.json" } as Partial<Record<Platform, string>>)[platform] ??
         "claude_desktop_config.json";
       return [
         t("In Claude Desktop, open Settings > Developer and choose Edit Config. It opens {{path}}.", { path }),

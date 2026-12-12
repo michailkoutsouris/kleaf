@@ -8,7 +8,7 @@
 // host's endpoints and nothing else, and only while the check is on (ADR-0004).
 import type { MediaAccessPermissionRequest, Session } from "electron";
 
-import { RELEASES_URL } from "../src/lib/project-links";
+import { RELEASES_URL } from "../src/shared/project-links";
 
 /** Deny by default: the app's own scripts, styles, fonts and images, and nothing remote. */
 export const CONTENT_SECURITY_POLICY = [

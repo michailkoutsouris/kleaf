@@ -11,7 +11,7 @@ import { join } from "node:path";
 import electronChecksums from "electron/checksums.json";
 
 import { devDependencies } from "../package.json";
-import { PROJECT_URL } from "../src/lib/project-links";
+import { PROJECT_URL } from "../src/shared/project-links";
 import { BUSINESS_FILE_EXTENSION } from "../src/shared/business-file";
 import { FALLBACK_LANGUAGE, LANGUAGE_CODES } from "../src/shared/i18n-core";
 import { darkBackgroundHex } from "../src/shared/shell-chrome";

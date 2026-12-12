@@ -91,7 +91,7 @@ export function registerIpc(deps: {
       // The local service checks the country against the presets before writing anything.
       const { country, currency } = (setup ?? {}) as { country?: unknown; currency?: unknown };
       if (!isText(country)) return invalid("Choose a business country.");
-      const path = await session.chooseNew(win, t("Create a business file"), t("Create"), "My business");
+      const path = await session.chooseNew(win, t("Create a business file"), t("Create"), t("My business"));
       if (!path) return null;
       const reply = await call({
         op: "create",
@@ -145,7 +145,7 @@ export function registerIpc(deps: {
       if (!backupPath) return invalid("Choose a backup first.");
       const checked = unlockSecret(secret);
       if (!checked) return invalid(ENTER_SECRET);
-      const path = await session.chooseNew(win, t("Save the restored business file"), t("Restore"), "Restored business");
+      const path = await session.chooseNew(win, t("Save the restored business file"), t("Restore"), t("Restored business"));
       if (!path) return null;
       const reply = await call({ op: "restore", backupPath, secret: checked, path });
       if (served(reply)) {

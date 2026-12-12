@@ -2,7 +2,7 @@
 // printed-document.ts), worded in a document language from document-wording
 // like every customer letter. Appointment times are wall-clock times in the
 // business time zone, shown in the computer's formats.
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { DAY_HEADING, TIME, formatDate } from "@/lib/formats";
 import { labelValue } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";

@@ -30,7 +30,8 @@ import { CONNECTOR_ENV } from "@/shared/connector";
 import { agentSetupPrompt } from "./agent-setup-prompt";
 import { downloadBlob } from "@/lib/download";
 import { errorText, errorToast } from "@/lib/errors";
-import type { KleafDesktop, LocalConnectorState } from "@/shared/desktop-contract";
+import type { KleafDesktop, LocalConnectorState, Platform } from "@/shared/desktop-contract";
+import { currentPlatform } from "@/lib/keyboard-macros";
 import { formatDate, formatTimeAgo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -319,7 +320,7 @@ function CreateGrantDialog({ bridge, setup, onEnabled, onClose }: { bridge: Klea
               token={token}
               command={setup.bridgePath}
               connectorDir={setup.connectorDir}
-              platform={bridge.windowChrome?.platform}
+              platform={currentPlatform()}
               suggested={clientForAgent(icon, agentName)}
               copy={copy}
             />
@@ -401,7 +402,7 @@ function ConnectSections({
   token: string;
   command: string;
   connectorDir?: string;
-  platform?: string;
+  platform: Platform;
   suggested: McpClient;
   copy: (value: string) => Promise<void>;
 }) {

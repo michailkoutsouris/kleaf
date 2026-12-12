@@ -15,7 +15,7 @@ import {
 import { FolderOpenIcon, LockIcon, SignOutIcon, CornersOutIcon, ListIcon, CornersInIcon, PlusIcon, MagnifyingGlassPlusIcon, MagnifyingGlassMinusIcon } from "@/components/ui/phosphor-icons";
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { desktop } from "@/lib/desktop";
-import { ariaShortcut, MENU_COMMANDS, type KleafDesktop, type MenuCommand, type WindowState } from "@/shared/desktop-contract";
+import { ariaShortcut, MENU_COMMANDS, platformOf, type KleafDesktop, type MenuCommand, type WindowState } from "@/shared/desktop-contract";
 import { t } from "@/lib/i18n";
 
 const RESTING: WindowState = { maximized: false, fullScreen: false };
@@ -38,7 +38,7 @@ export function useWindowState(api: KleafDesktop | undefined = desktop): WindowS
 
 /** Whether macOS's traffic lights sit over the window's top-left corner (they leave in full screen). */
 export const hasTrafficLights = (api: KleafDesktop | undefined, state: WindowState) =>
-  api?.windowChrome.platform === "darwin" && api.windowChrome.controls === "native" && !state.fullScreen;
+  !!api && platformOf(api.windowChrome.platform) === "mac" && api.windowChrome.controls === "native" && !state.fullScreen;
 
 // One-pixel glyphs on a 10px grid, as the OS draws them.
 const glyph = { width: 10, height: 10, viewBox: "0 0 10 10", fill: "none", stroke: "currentColor", strokeWidth: 1, "aria-hidden": true } as const;
@@ -75,7 +75,7 @@ export const WindowControls = desktopOnly(function WindowControls({ api }: Deskt
             return (
               <Fragment key={id}>
                 {separated ? <DropdownMenuSeparator /> : null}
-                <DropdownMenuItem aria-keyshortcuts={ariaShortcut(id)} onClick={() => void api.menuCommand(id)}>
+                <DropdownMenuItem aria-keyshortcuts={ariaShortcut(id, platformOf(api.windowChrome.platform))} onClick={() => void api.menuCommand(id)}>
                   <Icon className="size-4" />
                   {t(label)}
                 </DropdownMenuItem>

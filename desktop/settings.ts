@@ -3,7 +3,7 @@
 // updates.ts, the e2e harness and the CI spike all read or seed it through here.
 import { join } from "node:path";
 
-import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/lib/idle-periods";
+import { DEFAULT_IDLE_PERIOD_MINUTES, IDLE_PERIOD_MINUTES } from "../src/shared/idle-periods";
 import type { LastCheck } from "../src/shared/desktop-contract";
 import { createJsonFile } from "../service/src/lib/state-file";
 

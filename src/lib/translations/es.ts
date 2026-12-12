@@ -2247,6 +2247,8 @@ export const es: Record<string, string> = {
   "The update could not be installed": "No se ha podido instalar la actualización",
   "kleaf keeps running this version. Your records are safe in the business file.": "kleaf sigue con esta versión. Sus datos están a salvo en el archivo de empresa.",
   "Create a business file": "Crear un archivo de empresa",
+  "My business": "Mi empresa",
+  "Restored business": "Empresa restaurada",
   "Create": "Crear",
   "Choose": "Elegir",
   "Choose a backup to restore": "Elija la copia de seguridad que desea restaurar",

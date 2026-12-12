@@ -2,7 +2,7 @@
 // so they run on every page and in no view component.
 import { useEffect } from "react";
 
-import { agentActivityText } from "@/lib/activity-labels";
+import { agentActivityText } from "@/shared/activity-labels";
 import { t } from "@/lib/i18n";
 import { syncAttentionNotifications } from "@/lib/notifications-storage";
 import { api } from "@/lib/rpc-api";

@@ -4,7 +4,7 @@
 import { BrowserWindow, Menu, shell, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from "electron";
 import { join } from "node:path";
 
-import { NEW_ISSUE_URL } from "../src/lib/project-links";
+import { NEW_ISSUE_URL } from "../src/shared/project-links";
 import { desktopChannel, MENU_COMMANDS, type AppMenuCommand, type DesktopEvents, type WindowControls } from "../src/shared/desktop-contract";
 import type { Translate } from "../src/shared/i18n-core";
 import { WINDOW_SIZE } from "../src/shared/shell-chrome";

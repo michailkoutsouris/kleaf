@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fileName } from "./download";
+import { fileName } from "./file-name";
 
 describe("fileName", () => {
   it("keeps the title as written, in any script", () => {

@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from "fflate";
 
 import { eventStatusVocabulary } from "./calendar-shared";
-import { downloadBlob, fileName } from "@/lib/download";
+import { downloadBlob } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { t } from "@/lib/i18n";
 import { resolveLink } from "@/lib/toast-actions";
 

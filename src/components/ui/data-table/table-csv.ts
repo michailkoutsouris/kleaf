@@ -1,6 +1,6 @@
 import type { Column, Row, Table } from "@tanstack/react-table";
 import { downloadCsv, type CsvCell } from "@/lib/csv-export";
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { businessToday, csvAmount } from "@/lib/formats";
 
 import "./types";

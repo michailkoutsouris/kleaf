@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { agentActivityText } from "../src/lib/activity-labels";
+import { agentActivityText } from "../src/shared/activity-labels";
 import type { Translate } from "../src/shared/i18n-core";
 import { createAgentNotice } from "./agent-notice";
 import { message } from "./messages";

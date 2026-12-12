@@ -11,7 +11,7 @@ import { url as inspectorUrl } from "node:inspector";
 import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { agentActivityText } from "../src/lib/activity-labels";
+import { agentActivityText } from "../src/shared/activity-labels";
 import { MINUTE_MS } from "../src/shared/business-dates";
 import type { RpcName } from "../src/shared/rpc-catalogue";
 import type { RpcResult } from "../service/src/routes/registry";

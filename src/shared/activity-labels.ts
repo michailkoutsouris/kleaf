@@ -1,9 +1,9 @@
 // History's words for a logged change: what happened and to which kind of record. The History
 // page and the notices of an agent's changes (desktop/agent-notice.ts) both use them, each with
 // its own `t`: the window's, or the main process's in the same language.
-import type { AgentActivity } from "../shared/desktop-contract";
-import type { Translate } from "../shared/i18n-core";
-import { ENTITY_TYPES, isEntityType } from "../shared/entity-types";
+import type { AgentActivity } from "./desktop-contract";
+import type { Translate } from "./i18n-core";
+import { ENTITY_TYPES, isEntityType } from "./entity-types";
 
 /** A record type's name, such as "Customer", for `entity_type` (stored snake_case). */
 // A type no build declares (a newer file) shows as stored.

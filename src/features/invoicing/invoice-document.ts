@@ -2,7 +2,7 @@
 // owner hands the customer (see printed-document.ts), and the facts the
 // Invoicing page's list, menu and tiles read from the same record. Everything
 // is in the document's own language and currency, whatever the computer's.
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { formatDocumentDate, formatDocumentMoney, formatDocumentNumber, formatDocumentPercent } from "@/shared/document-format";
 import type { PartySnapshot } from "@/shared/business-documents";
 import type { InvoiceRecord } from "./invoices-storage";

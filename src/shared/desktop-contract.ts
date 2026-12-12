@@ -105,14 +105,16 @@ export type MenuCommand = (typeof MENU_COMMANDS)[number]["id"];
 /** The commands the app runs itself; the others are Electron roles. */
 export type AppMenuCommand = Exclude<(typeof MENU_COMMANDS)[number], { role: string }>["id"];
 
-/**
- * A menu command's shortcut as aria-keyshortcuts spells it: "Control+L" on
- * Windows and Linux, and with `mac` also macOS's "Meta+L".
- */
-export function ariaShortcut(id: MenuCommand, { mac = false } = {}) {
+/** The computer's system, read once from Node's `process.platform` name. */
+export type Platform = "mac" | "windows" | "linux";
+export const platformOf = (nodePlatform: string): Platform =>
+  nodePlatform === "darwin" ? "mac" : nodePlatform === "win32" ? "windows" : "linux";
+
+/** A menu command's shortcut as aria-keyshortcuts spells it on this platform: "Meta+L" on macOS, "Control+L" elsewhere. */
+export function ariaShortcut(id: MenuCommand, platform: Platform) {
   const command: (typeof MENU_COMMANDS)[number] = MENU_COMMANDS.find((entry) => entry.id === id)!;
   const keys = "aria" in command ? command.aria : command.accelerator.replace("CmdOrCtrl", "Control");
-  return mac && command.accelerator.startsWith("CmdOrCtrl") ? `${keys} ${keys.replace("Control", "Meta")}` : keys;
+  return platform === "mac" && command.accelerator.startsWith("CmdOrCtrl") ? keys.replace("Control", "Meta") : keys;
 }
 
 /** Every call the window can make: its arguments and its answer. */

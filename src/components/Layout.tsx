@@ -33,7 +33,7 @@ import { ariaShortcut } from "@/shared/desktop-contract";
 import { blurHiddenAmounts } from "@/lib/discreet-mode";
 import { useDiscreet } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
-import { installKeyboardLayer, pageShortcutKeys, useMacroLabel } from "@/lib/keyboard-macros";
+import { currentPlatform, installKeyboardLayer, pageShortcutKeys, useMacroLabel } from "@/lib/keyboard-macros";
 import { getPreference, setPreference } from "@/lib/preferences";
 import {
   DASHBOARD_PATH,
@@ -212,7 +212,7 @@ const LockButton = desktopOnly(function LockButton({ api }: DesktopProps) {
       size="icon"
       className="shrink-0"
       aria-label={t("Lock")}
-      aria-keyshortcuts={ariaShortcut("lock", { mac: true })}
+      aria-keyshortcuts={ariaShortcut("lock", currentPlatform())}
       onClick={() => void api.lock()}
     >
       <LockIcon aria-hidden="true" />

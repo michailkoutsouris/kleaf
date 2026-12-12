@@ -112,7 +112,7 @@ describe("project policies", () => {
 
   it("no policy or comment denies the automatic update check (ADR-0004)", () => {
     const denials = /no automatic update|never contacts/i;
-    const files = ["SECURITY.md", "docs/encryption-threat-model.md", "src/lib/project-links.ts", "README.md", "CONTRIBUTING.md"];
+    const files = ["SECURITY.md", "docs/encryption-threat-model.md", "src/shared/project-links.ts", "README.md", "CONTRIBUTING.md"];
     expect(files.filter((file) => denials.test(read(file)))).toEqual([]);
     for (const file of ["SECURITY.md", "docs/encryption-threat-model.md"]) expect(read(file), file).toContain("docs/updates.md");
   });

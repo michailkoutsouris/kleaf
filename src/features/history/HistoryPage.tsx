@@ -27,7 +27,7 @@ import { useBusiness } from "@/context/BusinessContext";
 import { TIME, businessDate, formatDate, hiddenAmount, isDiscreet, useDisplayMemo } from "@/lib/formats";
 import { businessDayTitle } from "@/lib/date-periods";
 import { labelValue, t } from "@/lib/i18n";
-import { ACTION_LABELS, activityEntityLabel } from "@/lib/activity-labels";
+import { ACTION_LABELS, activityEntityLabel } from "@/shared/activity-labels";
 import { api, type RpcResult } from "@/lib/rpc-api";
 import { cn } from "@/lib/utils";
 import { resolveLink } from "@/lib/toast-actions";

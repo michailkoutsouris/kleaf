@@ -36,6 +36,7 @@ import { frontPane, isDialogOpen } from "@/components/ui/dialog-keys";
 import { desktop } from "@/lib/desktop";
 import { DASHBOARD_PATH } from "@/lib/modules";
 import { getPreference, setPreference, subscribePreference, type MasterKey } from "@/lib/preferences";
+import { platformOf, type Platform } from "@/shared/desktop-contract";
 
 export type { MasterKey } from "@/lib/preferences";
 
@@ -75,12 +76,10 @@ export const useMasterKey = (): MasterKey => useSyncExternalStore(subscribe, get
 /** True while the master key is held on its own where a shortcut can act. */
 export const useMacroHeld = (): boolean => useSyncExternalStore(subscribe, () => held);
 
-type Platform = "mac" | "windows" | "linux";
-
-/** The keyboard's platform: the desktop app says, the web dev build guesses from the browser. */
-function keyboardPlatform(): Platform {
+/** The computer's platform: the desktop app says, the web dev build guesses from the browser. */
+export function currentPlatform(): Platform {
   const platform = desktop?.windowChrome.platform;
-  if (platform) return platform === "darwin" ? "mac" : platform === "win32" ? "windows" : "linux";
+  if (platform) return platformOf(platform);
   if (typeof navigator === "undefined") return "linux";
   return /Mac/.test(navigator.platform) ? "mac" : /Win/.test(navigator.platform) ? "windows" : "linux";
 }
@@ -106,7 +105,7 @@ const LABELS: Record<MasterKey, Record<Platform, MasterKeyLabel>> = {
   },
 };
 
-export const masterKeyLabel = (key: MasterKey, platform: Platform = keyboardPlatform()): MasterKeyLabel => LABELS[key][platform];
+export const masterKeyLabel = (key: MasterKey, platform: Platform = currentPlatform()): MasterKeyLabel => LABELS[key][platform];
 
 /**
  * While the master key is held: what a shortcut's chip prints for its key,

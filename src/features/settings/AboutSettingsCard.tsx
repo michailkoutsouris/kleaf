@@ -7,7 +7,7 @@ import { BugIcon, ArrowClockwiseIcon } from "@/components/ui/phosphor-icons";
 import type { KleafDesktop, UpdateState } from "@/shared/desktop-contract";
 import { RECORD_DATE_TIME, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { newIssueUrl, RELEASES_URL } from "@/lib/project-links";
+import { newIssueUrl, RELEASES_URL } from "@/shared/project-links";
 import { APP_VERSION } from "@/lib/version";
 import { Figure, Code } from "@/components/ui/figure";
 

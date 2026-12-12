@@ -16,7 +16,7 @@ describe("an email draft from the window", () => {
     expect(parseEmailDraft(draft)).toEqual(draft);
     expect(parseEmailDraft({ ...draft, fileName: "../../.ssh/authorized_keys" })?.fileName).toBe("authorized_keys.pdf");
     expect(parseEmailDraft({ ...draft, fileName: "C:\\Windows\\win.ini" })?.fileName).toBe("win.ini.pdf");
-    expect(parseEmailDraft({ ...draft, fileName: "" })?.fileName).toBe("document.pdf");
+    expect(parseEmailDraft({ ...draft, fileName: "" })?.fileName).toBe("kleaf.pdf");
   });
 
   it("refuses anything that is not a document and short text", () => {

@@ -1,7 +1,7 @@
 // A quote as the document the owner hands the customer (see
 // printed-document.ts): the business profile, customer, lines, totals and
 // validity, in the quote's language and currency.
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { currentLanguage } from "@/lib/preferences";
 import { joined, presentRows, type SheetDocument } from "@/lib/printed-document";
 import type { QuoteRecord } from "./quotes-storage";

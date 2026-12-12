@@ -3,6 +3,7 @@
 // where the person chooses in a native dialog and reveals it afterwards, so it
 // can be attached. The app sends nothing.
 import type { EmailDraft } from "../src/shared/desktop-contract";
+import { fileName } from "../src/shared/file-name";
 import { emailAddress } from "../src/shared/mailto";
 
 const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
@@ -22,6 +23,6 @@ export function parseEmailDraft(value: unknown): EmailDraft | null {
   if (draft.data === undefined) return text;
   if (!(draft.data instanceof Uint8Array) || draft.data.byteLength > MAX_DOCUMENT_BYTES) return null;
   if (typeof draft.fileName !== "string" || draft.fileName.length > MAX_TEXT) return null;
-  const name = draft.fileName.split(/[\\/]/).pop()!.replace(/[:*?"<>|\p{Cc}]/gu, " ").trim() || "document";
-  return { fileName: name.toLowerCase().endsWith(".pdf") ? name : `${name}.pdf`, data: draft.data, ...text };
+  const name = draft.fileName.split(/[\\/]/).pop()!.replace(/\.pdf$/i, "");
+  return { fileName: fileName(name, "pdf"), data: draft.data, ...text };
 }

@@ -7,7 +7,7 @@ import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-s
 import { RadioOptionCard } from "@/components/ui/radio-option-card";
 import { EmptyState } from "@/components/ui/state";
 import { downloadCsv } from "@/lib/csv-export";
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { useBusiness } from "@/context/BusinessContext";
 import { RECORD_DATE_TIME, businessToday, csvAmount, formatDate } from "@/lib/formats";
 import { t } from "@/lib/i18n";

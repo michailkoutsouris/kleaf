@@ -8,7 +8,7 @@ import { pickWording, TAX_KINDS } from "@/shared/tax-engine";
 
 import type { AccountantExport, TaxColumn } from "./accountant-storage";
 import { buildCsvContent, type CsvCell, type CsvFormat } from "@/lib/csv-export";
-import { fileName } from "@/lib/download";
+import { fileName } from "@/shared/file-name";
 import { FISCAL_DOCUMENT_CHANNEL } from "./fiscal-documents-storage";
 import { t } from "@/lib/i18n";
 import { currentLanguage } from "@/lib/preferences";

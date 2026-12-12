@@ -2246,6 +2246,8 @@ export const el: Record<string, string> = {
   "The update could not be installed": "Η ενημέρωση δεν μπόρεσε να εγκατασταθεί",
   "kleaf keeps running this version. Your records are safe in the business file.": "Το kleaf συνεχίζει με αυτή την έκδοση. Οι εγγραφές σας είναι ασφαλείς στο αρχείο επιχείρησης.",
   "Create a business file": "Δημιουργία αρχείου επιχείρησης",
+  "My business": "Η επιχείρησή μου",
+  "Restored business": "Επιχείρηση από επαναφορά",
   "Create": "Δημιουργία",
   "Choose": "Επιλογή",
   "Choose a backup to restore": "Επιλέξτε αντίγραφο ασφαλείας για επαναφορά",

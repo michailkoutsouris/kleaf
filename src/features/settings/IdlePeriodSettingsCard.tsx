@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { desktopOnly, type DesktopProps } from "@/components/desktop/desktop-only";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
-import { IDLE_PERIOD_MINUTES } from "@/lib/idle-periods";
+import { IDLE_PERIOD_MINUTES } from "@/shared/idle-periods";
 import { formatDuration } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useSave } from "@/hooks/use-save";
