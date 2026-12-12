@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import type { AccountantExport } from "./accountant-storage";
 import { setFormatOverride } from "@/lib/formats";
+import { serveRpc } from "@/test/service";
 
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
@@ -35,12 +36,12 @@ const EXPORT: AccountantExport = {
 };
 
 const written: Array<{ filename: string; blob: Blob }> = [];
-// Every RPC the dialog calls: the local service answers accountant.getExport.
-const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(EXPORT));
+// The local service answers accountant.getExport.
+let service: ReturnType<typeof serveRpc>;
 
 beforeEach(() => {
   written.length = 0;
-  vi.stubGlobal("fetch", fetchMock);
+  service = serveRpc({ "accountant.getExport": EXPORT as never });
   // jsdom has no object URLs: a URL class with them stands in, unstubbed after the test.
   let pending: Blob | null = null;
   vi.stubGlobal(
@@ -94,9 +95,8 @@ describe("the accountant export dialog", () => {
 
     await waitFor(() => expect(written).toHaveLength(3));
     // Nothing is sent: the one call reads the export for the period.
-    expect(fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String(init?.body))])).toEqual([
-      ["/api/rpc/accountant.getExport", { from: "2026-05-01", to: "2026-05-31" }],
-    ]);
+    expect(service.calls()).toEqual(["accountant.getExport"]);
+    expect(service.sent("accountant.getExport")).toEqual([{ from: "2026-05-01", to: "2026-05-31" }]);
     expect(written.map((f) => f.filename)).toEqual([
       "sales-2026-05-01_2026-05-31.csv",
       "expenses-2026-05-01_2026-05-31.csv",

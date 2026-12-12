@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+
+import { serveRpc } from "@/test/service";
 
 import { createCatalogItem, updateCatalogItem, type StoreCatalogItem } from "./catalog-storage";
 
@@ -19,13 +21,11 @@ const existing = {
   isMadeInHouse: false,
 } as unknown as StoreCatalogItem;
 
+/** What the save sent; the service answers with `existing`. */
 function sent() {
-  const fetchMock = vi.fn(async () => Response.json(existing));
-  vi.stubGlobal("fetch", fetchMock);
-  return () => JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as Record<string, unknown>;
+  const service = serveRpc({ "catalog.upsertCatalogItem": existing as never });
+  return () => service.sent("catalog.upsertCatalogItem")[0];
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("updateCatalogItem", () => {
   it("sends notes the edit cleared as cleared", async () => {

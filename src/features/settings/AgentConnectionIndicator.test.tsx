@@ -1,25 +1,22 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { AgentConnectionIndicator } from "./AgentConnectionIndicator";
 import type { AgentGrant } from "./agent-grants-storage";
 import { queryClient } from "@/lib/query-client";
 import type { KleafDesktop } from "@/shared/desktop-contract";
-
-afterEach(() => queryClient.clear());
+import { renderInApp } from "@/test/render";
+import { serveRpc } from "@/test/service";
 
 /** The indicator once the connector has said whether it listens and the local service has listed `grants`. */
 async function indicator(on: boolean, grants: Array<Pick<AgentGrant, "agentName" | "enabled" | "connected"> & { lastUsedAt?: number }>) {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(grants)));
+  serveRpc({ "agentGrants.listGrants": grants as never });
   const api = { localConnector: vi.fn(async () => ({ on })) } as unknown as KleafDesktop;
-  const view = render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
-        <AgentConnectionIndicator api={api} />
-      </MemoryRouter>
-    </QueryClientProvider>,
+  const view = renderInApp(
+    <MemoryRouter>
+      <AgentConnectionIndicator api={api} />
+    </MemoryRouter>,
   );
   await waitFor(() => expect(queryClient.getQueryData(["rpc", "agentGrants", "listGrants", {}])).toBeDefined());
   await waitFor(() => expect(api.localConnector).toHaveBeenCalled());

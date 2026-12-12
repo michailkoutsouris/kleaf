@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
+import { serveRpc } from "@/test/service";
 
 const renderShell = () =>
   render(
@@ -18,7 +19,7 @@ const renderShell = () =>
   );
 
 // Each toast is recorded in the notification history: the local service takes it.
-beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "NTF-1" }))));
+beforeEach(() => void serveRpc({ "notifications.record": { id: "NTF-1" } as never }));
 
 const toastElement = (title: string) => screen.getByText(title).closest<HTMLElement>("[data-sileo-toast]")!;
 

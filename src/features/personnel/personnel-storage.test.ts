@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { serveRpc } from "@/test/service";
 import { updatePersonnel, type Personnel } from "./personnel-storage";
 
 const existing = {
@@ -16,13 +17,11 @@ const existing = {
   bookableServiceOverrides: {},
 } as unknown as Personnel;
 
+/** What the save sent; the service answers with `existing`. */
 function sent() {
-  const fetchMock = vi.fn(async () => Response.json(existing));
-  vi.stubGlobal("fetch", fetchMock);
-  return () => JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as Record<string, unknown>;
+  const service = serveRpc({ "personnel.upsertPersonnel": existing as never });
+  return () => service.sent("personnel.upsertPersonnel")[0];
 }
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe("updatePersonnel", () => {
   it("sends a field the edit cleared as cleared, not the old value", async () => {

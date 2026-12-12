@@ -1,43 +1,33 @@
 // The customer and supplier dialogs warn about a tax ID that fails its country's
 // preset check and still send the save RPC with the tax ID as typed (#49).
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/features/customers/CustomerDialog";
 import SupplierDialog from "@/features/suppliers-orders/SupplierDialog";
-import { queryClient } from "@/lib/query-client";
-import { inBusiness } from "@/test/business";
+import type { RpcName } from "@/lib/rpc-api";
+import { renderInApp } from "@/test/render";
+import { serveRpc, type SentArgs } from "@/test/service";
 
 // Fabricated Greek ΑΦΜ numbers: 123456783 passes the checksum, 123456784 does not.
 const WARNING = /doesn't look like a valid Tax ID \(AFM\)/;
 
 /** The local service: the settings, empty lists, and a save that echoes what it was sent. */
 function stubService() {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const args = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
-    if (url.endsWith("settings.getSettings")) return Response.json({ currency: "EUR", taxCodes: [], taxGroups: [], defaultTaxGroup: null, version: 1 });
-    if (/\.upsert\w+$/.test(url)) return Response.json({ ...args, id: args.id ?? "X-1", publicId: args.id ?? "X-1", version: 1, createdAt: 1, updatedAt: 1 });
-    return Response.json([]);
+  const saved = (args: SentArgs<RpcName>) => ({ ...args, id: args.id ?? "X-1", publicId: args.id ?? "X-1", version: 1, createdAt: 1, updatedAt: 1 }) as never;
+  const service = serveRpc({
+    "settings.getSettings": { currency: "EUR", taxCodes: [], taxGroups: [], version: 1 },
+    "customers.upsertCustomer": saved,
+    "suppliers.upsertSupplier": saved,
   });
-  vi.stubGlobal("fetch", fetchMock);
-  const sent = (rpc: string) =>
-    fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
-  return { fetchMock, sent };
+  return { fetchMock: service.fetch, sent: service.sent };
 }
 
 // A Greek business: new records start in its country.
-const renderInGreece = (ui: ReactElement) =>
-  render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter>{inBusiness(ui, { country: "GR" })}</MemoryRouter>
-    </QueryClientProvider>,
-  );
-
-afterEach(() => queryClient.clear());
+const renderInGreece = (ui: ReactElement) => renderInApp(<MemoryRouter>{ui}</MemoryRouter>, { business: { country: "GR" } });
 
 describe("tax-ID warnings in the customer and supplier dialogs", () => {
   it("customer: warns about a mistyped ΑΦΜ, then saves it as typed with a fresh client mutation id", async () => {

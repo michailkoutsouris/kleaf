@@ -1,9 +1,8 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { queryClient } from "@/lib/query-client";
+import { appWrapper } from "@/test/render";
+import { refusal, serveRpc } from "@/test/service";
 import { useLinePricing } from "./use-line-pricing";
 
 const toast = vi.hoisted(() => vi.fn());
@@ -13,7 +12,7 @@ vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) })
 const SETTINGS = {
   currency: "EUR",
   pricesIncludeTax: true,
-  taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 10, kind: "standard", note: {}, applyOnTop: false }],
+  taxCodes: [{ id: "vat", label: { en: "VAT" }, rate: 10, kind: "standard" as const, note: {}, applyOnTop: false }],
   taxGroups: [{ id: "vat", label: { en: "VAT" }, codes: ["vat"] }],
   defaultTaxGroup: "vat",
 };
@@ -24,21 +23,14 @@ const SETTINGS = {
  * `lookup`'s answer.
  */
 function serve(lookup: () => Response = () => Response.json({ prices: [] })) {
-  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-    const args = JSON.parse(String(init?.body ?? "{}"));
-    if (url.endsWith("settings.getSettings")) return Response.json(SETTINGS);
-    if (url.endsWith("priceLists.getResolvedPrices")) {
-      return args.lines.length === 1 ? lookup() : Response.json({ prices: [{ pricesIncludeTax: false }, {}] });
-    }
-    return Response.json([]);
+  const service = serveRpc({
+    "settings.getSettings": SETTINGS,
+    "priceLists.getResolvedPrices": (args) => (args.lines.length === 1 ? lookup() : { prices: [{ pricesIncludeTax: false }, {}] }),
   });
-  vi.stubGlobal("fetch", fetchMock);
-  return (rpc: string) => fetchMock.mock.calls.filter(([url]) => url === `/api/rpc/${rpc}`).map(([, init]) => JSON.parse(String(init?.body)));
+  return service.sent;
 }
 
-const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children);
-
-afterEach(() => queryClient.clear());
+const wrapper = appWrapper();
 
 const line = (unitPrice: string, quantity = "1") => ({ catalogItemId: "PSV-1", quantity, unitPrice, discountAmount: "0", taxGroupId: "" });
 
@@ -76,7 +68,7 @@ describe("useLinePricing", () => {
   });
 
   it("says so when the price can't be looked up, instead of keeping quiet", async () => {
-    serve(() => Response.json({ code: "BUSINESS_FILE_LOCKED", message: "The business file is locked" }, { status: 423 }));
+    serve(() => refusal("LOCKED", "The business file is locked", 423));
     pricing().current.customerPrice("PSV-1", 1, vi.fn());
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Couldn't look up the customer's price", variant: "destructive" })),
