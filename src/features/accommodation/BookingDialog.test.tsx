@@ -1,25 +1,19 @@
 // The booking dialog's per-stay tax field: labelled with the business
 // country's own wording in the interface language (the climate resilience fee
 // for Greece), else a neutral tourist or city tax label in that language.
-import { render, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import BookingDialog from "./BookingDialog";
 import type { Booking } from "./bookings-storage";
 import { LANGUAGES, setLanguage, t, type Language } from "@/lib/i18n";
+import { queryClient } from "@/lib/query-client";
 
-const saveBookingMock = vi.hoisted(() => vi.fn());
-const updateBookingMock = vi.hoisted(() => vi.fn());
-const settings = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
-
-vi.mock("@/lib/rpc-hooks", () => ({ useRpcQuery: () => ({ data: settings.current }) }));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
-vi.mock("./bookings-storage", () => ({
-  saveBooking: (...args: unknown[]) => saveBookingMock(...args),
-  updateBooking: (...args: unknown[]) => updateBookingMock(...args),
-}));
 
 const GREECE = {
   currency: "EUR",
@@ -48,15 +42,25 @@ const BOOKING = {
 // The neutral label, in the interface language a test switched to.
 const neutral = () => t("Tourist or city tax");
 
-beforeEach(() => {
-  saveBookingMock.mockReset().mockResolvedValue(undefined);
-  updateBookingMock.mockReset().mockResolvedValue(undefined);
-});
+/** The local service: the business `settings`, and a booking save. Returns what the dialog saved. */
+function serve(settings: Record<string, unknown>) {
+  const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+    Response.json(url.endsWith("settings.getSettings") ? settings : url.endsWith("bookings.upsertBooking") ? null : []),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return () => fetchMock.mock.calls.filter(([url]) => url === "/api/rpc/bookings.upsertBooking").map(([, init]) => JSON.parse(String(init?.body)));
+}
+
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={queryClient}>
+    <MemoryRouter>{children}</MemoryRouter>
+  </QueryClientProvider>
+);
+
+afterEach(() => queryClient.clear());
 
 /** Opens a new booking: the stay's amounts are in its Payment section, on the same page as the rest. */
-async function openReservation() {
-  render(<BookingDialog open onClose={() => {}} />, { wrapper: MemoryRouter });
-}
+const openReservation = () => render(<BookingDialog open onClose={() => {}} />, { wrapper });
 
 describe("the booking dialog's tourist tax field", () => {
   it.each([
@@ -64,19 +68,21 @@ describe("the booking dialog's tourist tax field", () => {
     ["en", "Climate resilience fee"],
   ] as const)("in %s, a Greek business file's field is its climate resilience fee", async (language, label) => {
     setLanguage(language);
-    settings.current = GREECE;
-    await openReservation();
+    serve(GREECE);
+    openReservation();
 
-    expect(screen.getByLabelText(label)).toBeInTheDocument();
+    expect(await screen.findByLabelText(label)).toBeInTheDocument();
   });
 
   it.each(["de", "fr", "es", "it"] as const)(
     "in %s, which the Greek wording does not cover, the field takes the neutral label",
     async (language) => {
       setLanguage(language);
-      settings.current = GREECE;
-      await openReservation();
+      serve(GREECE);
+      openReservation();
 
+      // Once the settings are in, the label is the neutral one still.
+      await waitFor(() => expect(screen.getByRole("combobox", { name: t("Currency") })).toHaveTextContent("EUR"));
       expect(screen.getByLabelText(neutral())).toBeInTheDocument();
       expect(screen.queryByText(/climate|κλιματική/i)).not.toBeInTheDocument();
     },
@@ -86,23 +92,23 @@ describe("the booking dialog's tourist tax field", () => {
     "in %s, a business file without local wording gets the neutral tourist or city tax label",
     async (language) => {
       setLanguage(language);
-      settings.current = { currency: "CHF", touristTax: null };
-      await openReservation();
+      serve({ currency: "CHF", touristTax: null });
+      openReservation();
 
-      expect(screen.getByLabelText(neutral())).toBeInTheDocument();
+      expect(await screen.findByLabelText(neutral())).toBeInTheDocument();
     },
   );
 
   it("saves the amount typed as the booking's tourist tax", async () => {
-    settings.current = GREECE;
+    const saved = serve(GREECE);
     const user = userEvent.setup();
-    render(<BookingDialog open onClose={() => {}} booking={BOOKING} />, { wrapper: MemoryRouter });
-    const field = screen.getByLabelText("Climate resilience fee");
+    render(<BookingDialog open onClose={() => {}} booking={BOOKING} />, { wrapper });
+    const field = await screen.findByLabelText("Climate resilience fee");
     expect(field).toHaveValue(8);
     await user.clear(field);
     await user.type(field, "12.50");
     await user.click(screen.getByRole("button", { name: "Update Booking" }));
 
-    expect(updateBookingMock).toHaveBeenCalledWith(expect.objectContaining({ id: "BKG-AAAA1111" }), expect.objectContaining({ touristTax: 12.5, totalPrice: 400 }));
+    await waitFor(() => expect(saved()).toEqual([expect.objectContaining({ id: "BKG-AAAA1111", touristTax: 12.5, totalPrice: 400 })]));
   });
 });
