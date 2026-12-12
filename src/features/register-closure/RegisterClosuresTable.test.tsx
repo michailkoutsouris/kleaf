@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Table } from "@tanstack/react-table";
 
@@ -11,17 +11,8 @@ import RegisterClosuresTable, {
 } from "./RegisterClosuresTable";
 import { tableCsv } from "@/components/ui/data-table/table-csv";
 import type { RegisterClosureRecord } from "./RegisterClosureDialog";
-import { setLanguage } from "@/lib/i18n";
-
-const toastSpy = vi.fn();
 
 vi.mock("@/hooks/use-organization-currency", () => import("@/test/business-currency"));
-
-vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toastSpy(...args) }));
-
-vi.mock("@/components/DeleteConfirmDialog", () => ({
-  default: () => null,
-}));
 
 const closureFixture: RegisterClosureRecord = {
   version: 1,
@@ -64,11 +55,6 @@ const suggestionFixture: ClosureSuggestion = {
 };
 
 describe("RegisterClosuresTable", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    toastSpy.mockReset();
-  });
-
   it("shows one line per closure, marks only what is off, and keeps the expected figures a click away", async () => {
     const user = userEvent.setup();
 
@@ -90,13 +76,13 @@ describe("RegisterClosuresTable", () => {
     // What the sales say is hidden until asked for, under Columns.
     expect(screen.queryByRole("columnheader", { name: "Expected Card/Bank Sales" })).not.toBeInTheDocument();
 
-    const actualRow = screen.getByText("03/03/2026").closest("tr") as HTMLElement;
+    const actualRow = screen.getByRole("row", { name: /03\/03\/2026/ });
 
     // One closure per location per day: the location has its own column.
     expect(within(actualRow).getByText("Store A")).toBeInTheDocument();
 
     // A declared amount that matches is plain ink; no accent on every row.
-    expect(within(actualRow).getByText("£220.00")).not.toHaveClass("text-primary");
+    expect(within(actualRow).getByText("£220.00")).not.toHaveAttribute("title");
     expect(within(actualRow).getByText("£150.00")).not.toHaveAttribute("title");
     // One that is off takes the warning colour and names what was expected.
     expect(within(actualRow).getByText("£70.00")).toHaveAttribute("title", "Expected £50.00");
@@ -104,7 +90,7 @@ describe("RegisterClosuresTable", () => {
     expect(within(actualRow).getByText("2 warnings")).toBeInTheDocument();
 
     // The suggested day sits in the same columns.
-    const suggested = screen.getByText("Suggested").closest("tr") as HTMLElement;
+    const suggested = screen.getByRole("row", { name: /Suggested/ });
     expect(within(suggested).getAllByRole("cell")).toHaveLength(within(actualRow).getAllByRole("cell").length);
     expect(within(suggested).getByText("£130.00")).toBeInTheDocument(); // the float plus the day's cash
 

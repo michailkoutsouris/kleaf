@@ -1,59 +1,34 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-import { setLanguage } from "@/lib/i18n";
-import { formatMoney } from "@/lib/formats";
-import type { RegisterClosureRecord } from "./RegisterClosureDialog";
-
-const useRpcQueryMock = vi.fn();
-
-vi.mock("@/lib/rpc-hooks", () => ({
-  // The locations list is a list; every other read is the page data.
-  useRpcQuery: (...args: unknown[]) => {
-    const page = useRpcQueryMock(...args);
-    return String(args[0]) === "locations.listLocations" ? { data: [] } : page;
-  },
-}));
-
-vi.mock("./RegisterClosuresTable", () => ({
-  default: () => <div data-testid="register-closures-table" />,
-  isSavedClosure: () => true,
-}));
-
-vi.mock("./RegisterClosureDialog", () => ({
-  default: () => null,
-}));
-
-vi.mock("@/components/ServicePageShell", () => ({
-  ServicePageShell: ({
-    metrics,
-    children,
-    state,
-  }: {
-    breadcrumbs?: ReactNode;
-    title?: ReactNode;
-    description?: ReactNode;
-    actions?: ReactNode;
-    metrics?: ReactNode;
-    children?: ReactNode;
-    state?: string;
-  }) => (
-    <div>
-      {state === "loading" ? <div data-testid="service-page-skeleton" /> : null}
-      {state === "error" ? <p>Unable to load data. Please try again.</p> : null}
-      {!state || state === "ready" ? (
-        <>
-          {metrics}
-          {children}
-        </>
-      ) : null}
-    </div>
-  ),
-}));
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import RegisterClosurePage from "./RegisterClosurePage";
+import type { RegisterClosureRecord } from "./RegisterClosureDialog";
+import { PageActionsProvider } from "@/context/PageActionsContext";
+import { formatMoney } from "@/lib/formats";
+import { queryClient } from "@/lib/query-client";
+
+afterEach(() => queryClient.clear());
+
+/** The page against a local service whose page data is `page` (a promise that never settles: still loading). */
+function renderPage(page: object | Promise<never>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url.endsWith("/pageData.getRegisterClosurePageData") ? Response.json(await page) : Response.json(url.includes(".list") ? [] : null),
+    ),
+  );
+  render(
+    <QueryClientProvider client={queryClient}>
+      <PageActionsProvider>
+        <MemoryRouter>
+          <RegisterClosurePage />
+        </MemoryRouter>
+      </PageActionsProvider>
+    </QueryClientProvider>,
+  );
+}
 
 const REGISTER_CLOSURES_FIXTURES: RegisterClosureRecord[] = [
   {
@@ -126,67 +101,42 @@ const REGISTER_CLOSURE_SUGGESTIONS_FIXTURES = [
 ];
 
 describe("/operations/register-closure", () => {
-  beforeEach(() => {
-    setLanguage("en");
-    useRpcQueryMock.mockReset();
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        closures: REGISTER_CLOSURES_FIXTURES,
-        suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES,
-        baseRegisterAmount: 100,
-        currency: "USD",
-        // The server's totals (service/src/routes/pageData.ts): the page shows them as sent.
-        metrics: { totalCashSales: 200, totalDeclaredSales: 300, totalCardSales: 100, totalCashMismatch: 12 },
-      },
-    });
-  });
-
-  it("projects the refreshed register closure metrics using the page currency", () => {
-
-    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
-
-    expect(screen.getByText("Total Cash Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Declared Sales")).toBeInTheDocument();
-    expect(screen.getByText("Total card/bank sales")).toBeInTheDocument();
-    expect(screen.getByText("Total Cash Mismatch")).toBeInTheDocument();
-
-    // Each tile's figure; a breakdown's legend and an attention tile's records repeat amounts beside it.
-    const figures = screen
-      .getAllByText((_, element) => element?.classList.contains("kleaf-metric-figure") ?? false)
-      .map((figure) => figure.firstChild?.textContent);
-    expect(figures).toEqual(
-      expect.arrayContaining([200, 300, 100, 12].map((amount) => formatMoney(amount, "USD"))),
-    );
-  });
-
-  it("renders the table when suggestions exist even without saved closures", () => {
-    useRpcQueryMock.mockReturnValue({
-      data: {
-        closures: [],
-        suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES,
-        baseRegisterAmount: 100,
-        currency: "USD",
-      },
+  it("shows the service's register closure totals in the page currency", async () => {
+    renderPage({
+      closures: REGISTER_CLOSURES_FIXTURES,
+      suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES,
+      baseRegisterAmount: 100,
+      currency: "USD",
+      // The server's totals (service/src/routes/pageData.ts): the page shows them as sent.
+      metrics: { totalCashSales: 200, totalDeclaredSales: 300, totalCardSales: 100, totalCashMismatch: 12 },
     });
 
-    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
-
-    expect(screen.getByTestId("register-closures-table")).toBeInTheDocument();
-    expect(
-      screen.queryByText("No register closures yet"),
-    ).not.toBeInTheDocument();
+    // Each tile's figure leads its description.
+    for (const [title, amount] of [
+      ["Total Cash Sales", 200],
+      ["Total Declared Sales", 300],
+      ["Total card/bank sales", 100],
+      ["Total Cash Mismatch", 12],
+    ] as const) {
+      expect(await screen.findByRole("button", { name: title })).toHaveAccessibleDescription(
+        expect.stringMatching(new RegExp(`^${formatMoney(amount, "USD").replace(/[$.]/g, "\\$&")}`)),
+      );
+    }
   });
 
-  it("shows the page skeleton, not placeholder figures, while the first load runs", () => {
-    useRpcQueryMock.mockReturnValue({
-      data: undefined,
-      isPending: true,
-    });
+  it("lists the suggested days even without saved closures", async () => {
+    renderPage({ closures: [], suggestions: REGISTER_CLOSURE_SUGGESTIONS_FIXTURES, baseRegisterAmount: 100, currency: "USD" });
 
-    render(<RegisterClosurePage />, { wrapper: MemoryRouter });
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.queryByText("No register closures yet")).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByTestId("service-page-skeleton")).toBeInTheDocument();
-    expect(screen.queryByText("Total Cash Sales")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("register-closures-table")).not.toBeInTheDocument();
+  it("shows the page skeleton, not placeholder figures, while the first load runs", async () => {
+    renderPage(new Promise<never>(() => {}));
+
+    expect(screen.getByRole("status", { name: "Loading…" })).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Total Cash Sales" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 });

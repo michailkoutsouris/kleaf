@@ -17,7 +17,7 @@ import { useOrganizationCurrency } from "@/hooks/use-organization-currency";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { useBusiness } from "@/context/BusinessContext";
-import { afterBusinessToday, businessToday, formatNumber } from "@/lib/formats";
+import { afterBusinessToday, businessToday } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { useLocationPicker } from "@/features/locations/location-picker";
@@ -101,7 +101,7 @@ const RegisterClosureDialog = ({
 }: RegisterClosureDialogProps) => {
   const { timeZone } = useBusiness();
   const uid = useId();
-  const { currencyCode: organizationCurrency } = useOrganizationCurrency();
+  const { currencyCode: organizationCurrency, formatAmount } = useOrganizationCurrency();
   const [loading, setLoading] = useState(false);
   // Optional shortcut: the day's measured income (Z total + unregistered
   // cash). Pure client math — autofills Closing Cash, nothing is stored.
@@ -289,14 +289,6 @@ const RegisterClosureDialog = ({
   });
   const reason = (name: keyof FormShape) =>
     reasonFor(name) ? <FieldError id={`${uid}-register-closure-${name}-error`}>{reasonFor(name)}</FieldError> : null;
-
-  const formatAmount = (value: number) =>
-    formatNumber(value, {
-      style: "currency",
-      currency: organizationCurrency ?? undefined,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
 
   const showExpectedSales = !isMultiLocation;
 
