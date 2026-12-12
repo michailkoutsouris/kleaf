@@ -32,7 +32,7 @@ import type { RpcParsedArgs } from "../../../src/shared/rpc-schemas";
 import { sellListing } from "./vehicleSalesListings";
 import { vehicleHeadline } from "../../../src/shared/vehicle-label";
 import { roundMoney } from "../../../src/shared/rounding";
-import { formatDocumentDate } from "../../../src/shared/document-format";
+import { dateInTimeZone, isCalendarDate } from "../../../src/shared/business-dates";
 import { assertVersion, findByPublicId, findLive, recordNotFound, requireRecord, softDelete, updateVersioned, withId, type RecordKind } from "../local/entity-store";
 import { DEFAULT_UNIT, type UnitCode } from "../../../src/shared/units";
 import { customerDisplayName, isBusinessCustomer } from "../../../src/shared/customer-name";
@@ -553,7 +553,6 @@ const createVehicleRentalInvoice = sourceInvoice(
     const unitPrice = roundMoney(rentalDays * dailyRate) === rented.line.unitPrice ? dailyRate : moneyOrZero(rented.line.unitPrice / rentalDays);
     const w = documentWording(language).source;
     const timeZone = session.timeZone;
-    const locale = (await readSettings(tx)).documentLocale;
     const returnedAt = rental.actualReturnAt ?? rental.expectedReturnAt;
     return {
       sourceId: rental.publicId, salePublicId: rental.customerSaleId,
@@ -568,7 +567,8 @@ const createVehicleRentalInvoice = sourceInvoice(
       sourceMetadata: [
         ...detail("rentalId", rental.publicId),
         ...detail("vehicle", vehicleHeadline(vehicle)),
-        ...detail("rentalPeriod", `${formatDocumentDate(rental.pickupAt, locale, timeZone)} – ${formatDocumentDate(returnedAt, locale, timeZone)}`),
+        // Stored as raw business dates ("2026-03-02/2026-03-05"); the document formats them in its own locale.
+        ...detail("rentalPeriod", [rental.pickupAt, returnedAt].map((at) => (!at || isCalendarDate(at) ? (at ?? "") : dateInTimeZone(timeZone, new Date(at)))).join("/")),
         ...detail("pickupMileage", rental.pickupMileage == null ? null : String(rental.pickupMileage)),
         ...detail("returnMileage", rental.returnMileage == null ? null : String(rental.returnMileage)),
       ],

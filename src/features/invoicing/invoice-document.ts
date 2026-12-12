@@ -121,7 +121,10 @@ export function invoiceDocument(invoice: InvoiceRecord, paymentSettings: Payment
       };
     }),
     details: [
-      ...(invoice.sourceMetadata ?? []).map((item): DocumentRow => [wording.source[item.key], item.value]),
+      ...(invoice.sourceMetadata ?? []).map((item): DocumentRow => [
+        wording.source[item.key],
+        item.key === "rentalPeriod" ? item.value.split("/").map((date) => formatDocumentDate(date, locale)).join(" – ") : item.value,
+      ]),
       ...(priced
         ? [[labels.paymentMethod, invoice.paymentMethod ? labels.paymentMethods[invoice.paymentMethod] : "—"] as DocumentRow]
         : deliveryRows(invoice, locale)),

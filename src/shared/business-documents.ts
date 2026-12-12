@@ -265,6 +265,7 @@ export type DocumentLabels = DocumentWording["labels"] & {
  * key of its label in the document wording (`source`), worded in the
  * document's language when shown, so a language change re-words it.
  */
+/** One source detail printed on a document. Its value is stored as text; a rental period as its two raw dates, "from/to", which the document formats. */
 export type SourceDetail = { key: keyof DocumentWording["source"]; value: string };
 
 /** A delivery note's transport data and its issued → in_transit → delivered lifecycle. */
