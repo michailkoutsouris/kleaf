@@ -40,16 +40,6 @@ type RevenueTimeframe = "1" | "3" | "6" | "12" | "all";
 
 type RevenueDatum = { label: string; value: number };
 
-const DAY_KEYS = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-] as const;
-
 const SEASONS: Array<{ value: SeasonTimeframe; label: string }> = [
   { value: "spring", label: "Spring" },
   { value: "summer", label: "Summer" },
@@ -138,11 +128,10 @@ const DashboardPage = () => {
     [sales, timeZone],
   );
 
-  const dayLabels = useDisplayMemo(() => DAY_KEYS.map((day) => t(day)), []);
-
-  const salesTrendData = useMemo(
-    () => buildSeasonalWeekdaySeries(sales, seasonTimeframe, dayLabels).map(({ label, revenue }) => ({ label, value: revenue })),
-    [sales, seasonTimeframe, dayLabels],
+  // Weekday names and the week's first day follow the format language.
+  const salesTrendData = useDisplayMemo(
+    () => buildSeasonalWeekdaySeries(sales, seasonTimeframe).map(({ label, revenue }) => ({ label, value: revenue })),
+    [sales, seasonTimeframe],
   );
 
   const revenueData = useDisplayMemo(() => {
@@ -311,7 +300,6 @@ const DashboardPage = () => {
                     highlightMax
                     data={salesTrendData}
                     formatValue={formatMoney}
-                    formatLabel={(label) => label.slice(0, 3)}
                     headerAction={
                       <Select value={seasonTimeframe} onValueChange={(value) => setSeasonTimeframe(value as SeasonTimeframe)}>
                         <SelectTrigger className="w-28 shrink-0" aria-label={t("Season")}>

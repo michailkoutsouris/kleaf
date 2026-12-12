@@ -1,5 +1,5 @@
 import type { DailySale } from "@/features/register-closure/register-closures-storage";
-import { parseDateValue } from "@/lib/formats";
+import { parseDateValue, weekdayName, weekdaysInOrder } from "@/lib/formats";
 
 export type SeasonTimeframe = "spring" | "summer" | "fall" | "winter";
 
@@ -18,12 +18,19 @@ export const SEASON_MONTHS: Record<SeasonTimeframe, number[]> = {
 
 const clampMoney = (value: number) => (Number.isFinite(value) ? value : 0);
 
+/**
+ * The season's average takings per weekday, one entry per ISO weekday in the
+ * week's order (`weekdays`, the business week from its first day), labelled
+ * with the weekday's short name.
+ */
 export function buildSeasonalWeekdaySeries(
   sales: Array<Pick<DailySale, "date" | "totalSales">>,
   season: SeasonTimeframe,
-  dayLabels: string[],
+  weekdays: number[] = weekdaysInOrder(),
+  label: (isoDay: number) => string = (isoDay) => weekdayName(isoDay, "short"),
 ): SalesTrendDatum[] {
-  const buckets = Array.from({ length: 7 }, () => ({ total: 0, count: 0 }));
+  // Indexed by ISO weekday, 1 Monday … 7 Sunday.
+  const buckets = Array.from({ length: 8 }, () => ({ total: 0, count: 0 }));
   const seasonMonths = SEASON_MONTHS[season];
 
   sales.forEach((sale) => {
@@ -31,21 +38,18 @@ export function buildSeasonalWeekdaySeries(
     if (!saleDate) return;
     const saleMonth = saleDate.getMonth() + 1;
     if (!seasonMonths.includes(saleMonth)) return;
-    const weekdayIndex = saleDate.getDay();
-    buckets[weekdayIndex].total += clampMoney(sale.totalSales);
-    buckets[weekdayIndex].count += 1;
+    const isoDay = saleDate.getDay() || 7;
+    buckets[isoDay].total += clampMoney(sale.totalSales);
+    buckets[isoDay].count += 1;
   });
 
   const overallRevenue = buckets.reduce((sum, bucket) => sum + bucket.total, 0);
   const overallCount = buckets.reduce((sum, bucket) => sum + bucket.count, 0);
   const overallAverage = overallCount > 0 ? overallRevenue / overallCount : 0;
 
-  return dayLabels.map((label, index) => ({
-    label,
-    revenue:
-      buckets[index].count > 0
-        ? buckets[index].total / buckets[index].count
-        : 0,
+  return weekdays.map((isoDay) => ({
+    label: label(isoDay),
+    revenue: buckets[isoDay].count > 0 ? buckets[isoDay].total / buckets[isoDay].count : 0,
     average: overallAverage,
   }));
 }

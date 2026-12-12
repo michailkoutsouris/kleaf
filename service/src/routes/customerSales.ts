@@ -134,9 +134,7 @@ export async function recordSale(ctx: HistoryCtx, sale: {
   source: SaleSource; lines: SaleLine[];
 }) {
   const { db } = ctx;
-  for (const [index, line] of sale.lines.entries()) {
-    if ((line.unitPrice ?? 0) < 0) throw new HttpError(400, "Line {{line}} needs a price of zero or more", { line: index + 1 });
-  }
+  if (sale.lines.some((line) => (line.unitPrice ?? 0) < 0)) throw new HttpError(400, "Unit price cannot be negative");
   const publicId = allocatePublicId(db, "customerSales");
   const now = Date.now();
   await insertSale(
