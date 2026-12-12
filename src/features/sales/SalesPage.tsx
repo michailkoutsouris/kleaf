@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuickCreate, useModuleTab } from "@/lib/modules";
-import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon } from "@/components/ui/phosphor-icons";
 import { LabelValue } from "@/components/ui/label-value";
 
 import CustomerSalesReport from "./CustomerSalesReport";
@@ -26,6 +26,7 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { CHART_DAY, businessToday, formatDate, formatNumber } from "@/lib/formats";
+import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -105,7 +106,7 @@ const SalesPage = () => {
     total,
   }));
 
-  const csv = useTableCsv<CustomerSaleRecord>();
+  const csv = useTableCsv<CustomerSaleRecord>("sales");
 
   const handleAddSale = useCallback(() => {
     setSaleDialog({ open: true });
@@ -141,14 +142,7 @@ const SalesPage = () => {
 
   useSetPageActions(
     <>
-      <Button
-        variant="ghost"
-        onClick={() => csv.download(`kleaf-sales-${businessToday(timeZone)}.csv`)}
-        disabled={!csv.ready}
-      >
-        <DownloadIcon />
-        {t("Export CSV")}
-      </Button>
+      <ExportCsvButton csv={csv} />
       <Button onClick={handleAddSale}>
         <AnimatedAddIcon />
         {t("Record Sale")}

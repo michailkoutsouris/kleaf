@@ -4,13 +4,14 @@ import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
-import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
-import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
+import { useBusinessCurrency } from "@/context/BusinessContext";
+import { formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
-import { PlusIcon, WarningIcon, CubeIcon, DownloadIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
+import { PlusIcon, WarningIcon, CubeIcon, UploadIcon, FolderOpenIcon, TrendDownIcon, TruckIcon } from "@/components/ui/phosphor-icons";
 import type { InventoryItem } from "./inventory-storage";
 import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
 import InventoryItemsTable from "./InventoryItemsTable";
+import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import InventoryItemDialog from "./InventoryItemDialog";
 import { ImportDialog } from "@/components/import/ImportDialog";
@@ -48,7 +49,6 @@ type InventoryPageMetrics = {
 };
 
 const InventoryPage = () => {
-  const { timeZone } = useBusiness();
   const navigate = useNavigate();
   const [replenishing, setReplenishing] = useState(false);
   const [itemDialogOpen, setItemDialogOpen] = useState(false);
@@ -191,7 +191,7 @@ const InventoryPage = () => {
     setTransferringItem(null);
   };
 
-  const csv = useTableCsv<InventoryItem>();
+  const csv = useTableCsv<InventoryItem>("inventory");
 
   // Low stock is the server's rule (service/src/local/stock.ts isLowStock), sent on each item.
   const lowStockCount = useMemo(() => items.filter((item) => item.lowStock).length, [items]);
@@ -240,14 +240,7 @@ const InventoryPage = () => {
           {`${t("Replenish")} (${lowStockCount})`}
         </Button>
       ) : null}
-      <Button
-        variant="ghost"
-        onClick={() => csv.download(`kleaf-inventory-${businessToday(timeZone)}.csv`)}
-        disabled={!csv.ready}
-      >
-        <DownloadIcon />
-        {t("Export CSV")}
-      </Button>
+      <ExportCsvButton csv={csv} />
       <Button variant="ghost" onClick={() => setImportOpen(true)}>
         <UploadIcon />
         {t("Import opening stock")}

@@ -1,27 +1,26 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useCallback, useMemo, useState } from "react";
-import { BuildingsIcon, DownloadIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
+import { BuildingsIcon, MapPinIcon, PlusIcon, StarIcon, WarehouseIcon } from "@/components/ui/phosphor-icons";
 
 import LocationsTable from "./LocationsTable";
 import { LocationDialog } from "./LocationDialog";
 import { ServicePageShell } from "@/components/ServicePageShell";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
 import { Button } from "@/components/ui/button";
+import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { useSetPageActions } from "@/context/PageActionsContext";
-import { useBusiness } from "@/context/BusinessContext";
-import { businessToday, formatNumber } from "@/lib/formats";
+import { formatNumber } from "@/lib/formats";
 import { t } from "@/lib/i18n";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import type { LocationRecord } from "./locations-storage";
 
 const LocationsPage = () => {
-  const { timeZone } = useBusiness();
   const [locationDialog, setLocationDialog] = useState<{
     open: boolean;
     location?: LocationRecord;
@@ -52,18 +51,11 @@ const LocationsPage = () => {
     setLocationDialog({ open: false });
   }, []);
 
-  const csv = useTableCsv<LocationRecord>();
+  const csv = useTableCsv<LocationRecord>("locations");
 
   useSetPageActions(
     <>
-      <Button
-        variant="ghost"
-        onClick={() => csv.download(`kleaf-locations-${businessToday(timeZone)}.csv`)}
-        disabled={!csv.ready}
-      >
-        <DownloadIcon />
-        {t("Export CSV")}
-      </Button>
+      <ExportCsvButton csv={csv} />
       <Button onClick={handleAddLocation}>
         <AnimatedAddIcon />
         {t("New location")}

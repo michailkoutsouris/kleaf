@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuickCreate } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { WarningIcon, MoneyIcon, CreditCardIcon, DownloadIcon, CoinsIcon, PlusIcon } from "@/components/ui/phosphor-icons";
+import { WarningIcon, MoneyIcon, CreditCardIcon, CoinsIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 
 import RegisterClosuresTable, { isSavedClosure, type ClosureRow } from "./RegisterClosuresTable";
+import { ExportCsvButton } from "@/components/ui/data-table/export-csv-button";
 import { useTableCsv } from "@/components/ui/data-table/table-csv";
 import RegisterClosureDialog, {
   type RegisterClosureRecord,
@@ -118,18 +119,11 @@ const RegisterClosurePage = () => {
   }, []);
 
   // A suggested day shows in the table but is no closure: the export leaves it out.
-  const csv = useTableCsv<ClosureRow>(isSavedClosure);
+  const csv = useTableCsv<ClosureRow>("register-closures", isSavedClosure);
 
   useSetPageActions(
     <>
-      <Button
-        variant="ghost"
-        onClick={() => csv.download(`kleaf-register-closures-${businessToday(timeZone)}.csv`)}
-        disabled={!csv.ready}
-      >
-        <DownloadIcon />
-        {t("Export CSV")}
-      </Button>
+      <ExportCsvButton csv={csv} />
       <Button onClick={handleAddClosure}>
         <AnimatedAddIcon />
         {t("Add closure")}

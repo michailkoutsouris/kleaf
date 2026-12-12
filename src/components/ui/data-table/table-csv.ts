@@ -1,9 +1,10 @@
 import type { Column, Row, Table } from "@tanstack/react-table";
 import { useState } from "react";
 
-import { useBusinessCurrency } from "@/context/BusinessContext";
+import { useBusiness } from "@/context/BusinessContext";
 import { downloadCsv, type CsvCell } from "@/lib/csv-export";
-import { csvAmount } from "@/lib/formats";
+import { fileName } from "@/lib/download";
+import { businessToday, csvAmount } from "@/lib/formats";
 
 import "./types";
 
@@ -62,17 +63,24 @@ function downloadTableCsv<TData>(
 
 /**
  * A page's export of a table it does not build: pass `ref` to the table's
- * DataTable `instanceRef`; `ready` is false while the table is not on screen
- * (another tab, the zero state). `include` as in `tableCsv`.
+ * DataTable `instanceRef` and `csv` to ExportCsvButton. `ready` is false while
+ * the table is not on screen (another tab, the zero state). The file is
+ * kleaf-<name>-<business date>.csv. `include` as in `tableCsv`.
  */
-export function useTableCsv<TData>(include?: (row: TData) => boolean) {
+export function useTableCsv<TData>(name: string, include?: (row: TData) => boolean): TableCsv<TData> {
   const [table, setTable] = useState<Table<TData> | null>(null);
-  const { currencyCode } = useBusinessCurrency();
+  const { currencyCode, timeZone } = useBusiness();
   return {
     ref: setTable,
     ready: table !== null,
-    download: (filename: string) => {
-      if (table) downloadTableCsv(table, filename, include, currencyCode);
+    download: () => {
+      if (table) downloadTableCsv(table, fileName(`kleaf-${name}-${businessToday(timeZone)}`, "csv"), include, currencyCode);
     },
   };
 }
+
+export type TableCsv<TData = unknown> = {
+  ref: (table: Table<TData> | null) => void;
+  ready: boolean;
+  download: () => void;
+};
