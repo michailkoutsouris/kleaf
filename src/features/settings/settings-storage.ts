@@ -37,8 +37,8 @@ export type BusinessProfile = {
   companyName: string;
   taxId: string;
   taxOffice: string;
-  gemiNumber: string;
-  gemiOffice: string;
+  registryNumber: string;
+  registryOffice: string;
   businessProfession: string;
   street: string;
   streetNumber: string;

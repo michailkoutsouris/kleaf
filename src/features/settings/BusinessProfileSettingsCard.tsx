@@ -21,8 +21,8 @@ const EMPTY_PROFILE: BusinessProfile = {
   companyName: "",
   taxId: "",
   taxOffice: "",
-  gemiNumber: "",
-  gemiOffice: "",
+  registryNumber: "",
+  registryOffice: "",
   businessProfession: "",
   street: "",
   streetNumber: "",
@@ -91,8 +91,8 @@ export function BusinessProfileSettingsCard() {
         {/* The registry's fields, where the business country's preset declares one. */}
         {registry ? (
           <>
-            {textRow("gemiNumber", registry.number, t("Your business registry number."))}
-            {textRow("gemiOffice", registry.office, t("The chamber your registration is filed with."))}
+            {textRow("registryNumber", registry.number, t("Your business registry number."))}
+            {textRow("registryOffice", registry.office, t("The chamber your registration is filed with."))}
           </>
         ) : null}
 

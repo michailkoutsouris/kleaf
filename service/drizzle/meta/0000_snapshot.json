@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "a9dafefe-ca8a-41f7-9e16-ac30ca0f10c0",
+  "id": "0ddc5f06-9ed3-41d5-b5e0-48339722c14c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "activity_log": {
@@ -557,15 +557,15 @@
           "notNull": false,
           "autoincrement": false
         },
-        "gemi_number": {
-          "name": "gemi_number",
+        "registry_number": {
+          "name": "registry_number",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "gemi_office": {
-          "name": "gemi_office",
+        "registry_office": {
+          "name": "registry_office",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

@@ -125,8 +125,8 @@ export const TEMPLATE_LIST_MAX = 2000;
 export const BUSINESS_PROFILE_MAX = {
   companyName: 200,
   ...TAX_IDENTITY_MAX,
-  gemiNumber: 50,
-  gemiOffice: 200,
+  registryNumber: 50,
+  registryOffice: 200,
   businessProfession: 200,
   street: 200,
   streetNumber: 20,

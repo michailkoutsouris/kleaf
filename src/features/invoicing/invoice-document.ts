@@ -55,7 +55,7 @@ function party(title: string, snapshot: PartySnapshot, labels: InvoiceRecord["la
       [labels.contactName, withContact && snapshot.contactName],
       [labels.taxId, snapshot.taxId],
       [labels.taxOffice, snapshot.taxOffice],
-      [labels.registryNumber ?? "", labels.registryNumber && snapshot.gemiNumber],
+      [labels.registryNumber ?? "", labels.registryNumber && snapshot.registryNumber],
       [labels.profession, snapshot.profession],
     ]),
   };
