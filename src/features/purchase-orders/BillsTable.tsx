@@ -27,7 +27,7 @@ import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { deleteBill, type Bill } from "./purchase-orders-storage";
 import { owed } from "@/shared/balances";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { PURCHASE_ORDER_KINDS } from "@/shared/vocabularies";
 import { Figure } from "@/components/ui/figure";
 

@@ -4,7 +4,7 @@ import { PlusIcon } from "@/components/ui/phosphor-icons";
 
 import { Button } from "@/components/ui/button";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
-import { SupplierLinkCard, type SupplierLinkDraft } from "@/features/suppliers-orders/SupplierLinkCard";
+import { SupplierLinkCard, type SupplierLinkDraft } from "@/features/suppliers/SupplierLinkCard";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { api } from "@/lib/rpc-api";

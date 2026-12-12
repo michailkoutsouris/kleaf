@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import type { PurchaseOrder } from "./purchase-orders-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";

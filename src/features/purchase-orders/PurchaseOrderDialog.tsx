@@ -2,7 +2,7 @@ import { useState, useMemo, useId } from "react";
 import { useLineRows } from "@/hooks/use-line-rows";
 import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
-import { useSupplierPicker } from "./supplier-picker";
+import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { inventoryItemQuickAdd, inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import {
   paymentSidecarAction,

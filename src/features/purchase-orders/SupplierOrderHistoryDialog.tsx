@@ -4,7 +4,7 @@ import { api } from "@/lib/rpc-api";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import PurchaseOrdersTable from "./PurchaseOrdersTable";
 import { purchaseFacts } from "./purchase-order-ui";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 
 /** A supplier's purchase orders in a dialog, read for that supplier alone; the Suppliers table opens it. */
 export default function SupplierOrderHistoryDialog({

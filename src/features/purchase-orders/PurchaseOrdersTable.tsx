@@ -40,7 +40,7 @@ import {
   savePurchaseOrder,
   type PurchaseOrder,
 } from "./purchase-orders-storage";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import {
   APPROVAL_GATED_PURCHASE_ORDER_STATUSES,
   CLOSED_PURCHASE_ORDER_STATUSES,

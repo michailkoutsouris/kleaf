@@ -1,6 +1,6 @@
 import { useState, useId } from "react";
 
-import { useSupplierPicker } from "./supplier-picker";
+import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { paymentSidecarAction, usePaymentActions, type BillTarget } from "./OrderPayment";
 import { DatePickerField } from "@/components/ui/date-picker-field";

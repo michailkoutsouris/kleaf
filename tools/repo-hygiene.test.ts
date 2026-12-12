@@ -44,8 +44,14 @@ describe("repository hygiene", () => {
   it("keeps every feature in its own src/features/<module id>/ folder", async () => {
     const { MODULES } = await import("../src/lib/modules");
     const ids = Object.keys(MODULES);
+    // A module whose records sit on two layers spans two folders: suppliers below inventory, orders above it.
+    const SPLIT: Record<string, string[]> = { "suppliers-orders": ["suppliers", "purchase-orders"] };
+    const expected = ids.flatMap((id) => SPLIT[id] ?? [id]);
     const folders = new Set(tracked.filter((path) => path.startsWith("src/features/")).map((path) => path.split("/")[2]));
-    expect({ unknown: [...folders].filter((folder) => !ids.includes(folder)), missing: ids.filter((id) => !folders.has(id)) }).toEqual({ unknown: [], missing: [] });
+    expect({ unknown: [...folders].filter((folder) => !expected.includes(folder)), missing: expected.filter((id) => !folders.has(id)) }).toEqual({
+      unknown: [],
+      missing: [],
+    });
     // The old split: pages in src/pages, their parts in src/components/<feature>/.
     expect(tracked.filter((path) => path.startsWith("src/pages/") || ids.some((id) => path.startsWith(`src/components/${id}/`)))).toEqual([]);
   });

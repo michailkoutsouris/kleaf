@@ -6,7 +6,7 @@ import { CATALOG_IMPORT } from "@/features/products-services/catalog-import";
 import { CUSTOMER_IMPORT } from "@/features/customers/customer-import";
 import { ImportDialog } from "@/components/import/ImportDialog";
 import { OPENING_STOCK_IMPORT } from "@/features/inventory/opening-stock-import";
-import { SUPPLIER_IMPORT } from "@/features/suppliers-orders/supplier-import";
+import { SUPPLIER_IMPORT } from "@/features/suppliers/supplier-import";
 import type { RpcName } from "@/lib/rpc-api";
 import { renderInApp as render } from "@/test/render";
 import { refusal, serveRpc } from "@/test/service";

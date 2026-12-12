@@ -5,7 +5,7 @@ import { appWrapper } from "@/test/render";
 import { serveRpc } from "@/test/service";
 import InventoryItemDialog from "./InventoryItemDialog";
 import type { InventoryItemDetail } from "./inventory-storage";
-import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 
 const toast = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/toast", () => ({ toast: (...args: unknown[]) => toast(...args) }));

@@ -5,7 +5,7 @@ import { en } from "./translations/en";
 
 import { validationIssues } from "@/lib/validation";
 import { customerSchema } from "@/features/customers/form-schemas";
-import { inventorySupplierProfileSchema } from "@/features/suppliers-orders/form-schemas";
+import { inventorySupplierProfileSchema } from "@/features/suppliers/form-schemas";
 
 describe("validation messages", () => {
   // Every message a form can show is a translation key, so all six languages carry it;

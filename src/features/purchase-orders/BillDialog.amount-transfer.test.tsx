@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BillDialog from "./BillDialog";
 import type { Bill } from "./purchase-orders-storage";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";
 

@@ -49,7 +49,7 @@ import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { computeLineTaxes } from "@/shared/tax-engine";
 import { inventoryItemQuickAdd } from "@/features/inventory/inventory-picker";
-import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
+import { supplierQuickAdd } from "@/features/suppliers/supplier-picker";
 import { maxLengths } from "@/lib/validation";
 import { catalogItemSchema, catalogManualTemplateSchema } from "./form-schemas";
 

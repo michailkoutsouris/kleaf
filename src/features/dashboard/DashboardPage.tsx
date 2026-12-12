@@ -11,7 +11,7 @@ import { Breakdown, CompareBars, Sparkline } from "@/components/ui/metric-charts
 import { MetricTile, seriesPeriods } from "@/components/ui/metric-tile";
 import { CoinsIcon, ShoppingCartIcon, StorefrontIcon, TrendUpIcon } from "@/components/ui/phosphor-icons";
 import { OWING_PAYMENT_STATUSES } from "@/shared/vocabularies";
-import { BILL_FILTERS } from "@/features/suppliers-orders/purchase-order-ui";
+import { BILL_FILTERS } from "@/features/purchase-orders/purchase-order-ui";
 import { moduleFilters, modulePath, QUICK_CREATE, quickCreate, type QuickCreateId } from "@/lib/modules";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useSetPageActions } from "@/context/PageActionsContext";

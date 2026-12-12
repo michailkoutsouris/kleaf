@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import PurchaseOrderDialog from "./PurchaseOrderDialog";
 import type { InventoryItem } from "@/features/inventory/inventory-storage";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";
 

@@ -36,14 +36,14 @@ import { Switch } from "@/components/ui/switch";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/state";
 import { saveInventoryItem, type InventoryItem, type InventoryItemSupplierDraft } from "./inventory-storage";
-import type { InventorySupplier } from "@/features/suppliers-orders/suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { labelValue, t } from "@/lib/i18n";
 import { DEFAULT_UNIT } from "@/shared/units";
 import { PlusIcon } from "@/components/ui/phosphor-icons";
 import { FormDialogFooter, FormDialogShell, SaveButton } from "@/components/ui/form-dialog-shell";
 import { EditableCollectionSection } from "@/components/ui/editable-collection-section";
-import { SupplierLinkCard } from "@/features/suppliers-orders/SupplierLinkCard";
+import { SupplierLinkCard } from "@/features/suppliers/SupplierLinkCard";
 import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { maxLengths } from "@/lib/validation";
 import { inventoryItemSchema } from "./form-schemas";
@@ -55,7 +55,7 @@ import {
   normalizeInventoryUnitValue,
 } from "@/lib/unit-options";
 import { useLocationPicker } from "@/features/locations/location-picker";
-import { supplierQuickAdd } from "@/features/suppliers-orders/supplier-picker";
+import { supplierQuickAdd } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { TaxGroupPicker } from "@/features/settings/TaxGroupPicker";
 import { useTaxSettings } from "@/hooks/use-tax-settings";

@@ -3,7 +3,7 @@ import { useDialogTarget } from "@/hooks/use-dialog-target";
 import type { ColumnDef } from "@tanstack/react-table";
 import { PlusIcon, ArrowClockwiseIcon, TrashIcon } from "@/components/ui/phosphor-icons";
 import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
-import { useSupplierPicker } from "./supplier-picker";
+import { useSupplierPicker } from "@/features/suppliers/supplier-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

@@ -7,7 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import CustomerDialog from "@/features/customers/CustomerDialog";
-import SupplierDialog from "@/features/suppliers-orders/SupplierDialog";
+import SupplierDialog from "@/features/suppliers/SupplierDialog";
 import type { RpcName } from "@/lib/rpc-api";
 import { renderInApp } from "@/test/render";
 import { serveRpc, type SentArgs } from "@/test/service";

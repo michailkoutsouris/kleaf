@@ -8,12 +8,8 @@ import { describe, expect, it } from "vitest";
 
 const FEATURES = "src/features";
 
-/** Two features that still import each other below their pages, and why. */
-const KNOWN_CYCLES = [
-  // suppliers-orders holds two layers: suppliers sit below inventory (an item links its suppliers),
-  // purchase orders above it (an order picks items). Splitting the module folder is an open question.
-  "inventory <-> suppliers-orders",
-];
+/** Two features that still import each other below their pages, and why: none. */
+const KNOWN_CYCLES: string[] = [];
 
 function featureEdges() {
   const edges = new Set<string>();

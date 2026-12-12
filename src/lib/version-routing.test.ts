@@ -52,7 +52,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a supplier",
     rpc: "suppliers.upsertSupplier",
-    save: async (version) => (await import("@/features/suppliers-orders/suppliers-storage")).saveInventorySupplier({ id: "SUP-1", name: "Acme", version }),
+    save: async (version) => (await import("@/features/suppliers/suppliers-storage")).saveInventorySupplier({ id: "SUP-1", name: "Acme", version }),
   },
   {
     name: "an inventory item",
@@ -62,17 +62,17 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a purchase order",
     rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("@/features/suppliers-orders/purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", supplierId: "SUP-1", version, items: [] }),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", supplierId: "SUP-1", version, items: [] }),
   },
   {
     name: "a purchase order's status",
     rpc: "purchaseOrders.updatePurchaseOrderStatus",
-    save: async (version) => (await import("@/features/suppliers-orders/purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).savePurchaseOrder({ id: "POR-1", status: "approved", version, items: [] }),
   },
   {
     name: "a bill",
     rpc: "purchaseOrders.upsertPurchaseOrder",
-    save: async (version) => (await import("@/features/suppliers-orders/purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).saveBill({ id: "POR-1", supplierId: "SUP-1", amount: 10, date: "2026-11-02", version }),
   },
   {
     name: "a customer",
@@ -139,24 +139,24 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a purchase order's approval",
     rpc: "purchaseOrders.approvePurchaseOrder",
-    save: async (version) => (await import("@/features/suppliers-orders/purchase-orders-storage")).approvePurchaseOrder("POR-1", version),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).approvePurchaseOrder("POR-1", version),
   },
   {
     name: "a purchase order's receipt",
     rpc: "purchaseOrders.receivePurchaseOrder",
     save: async (version) =>
-      (await import("@/features/suppliers-orders/purchase-orders-storage")).receivePurchaseOrder("POR-1", version, [{ orderItemId: "POI-1", quantityReceived: 1 }]),
+      (await import("@/features/purchase-orders/purchase-orders-storage")).receivePurchaseOrder("POR-1", version, [{ orderItemId: "POI-1", quantityReceived: 1 }]),
   },
   {
     name: "a recurring expense",
     rpc: "recurringExpenses.upsertRecurringExpense",
     save: async (version) =>
-      (await import("@/features/suppliers-orders/purchase-orders-storage")).saveRecurringExpense({ id: "REX-1", expectedVersion: version, name: "Rent", amount: 500, cadence: "monthly", nextDueDate: "2026-12-01" }),
+      (await import("@/features/purchase-orders/purchase-orders-storage")).saveRecurringExpense({ id: "REX-1", expectedVersion: version, name: "Rent", amount: 500, cadence: "monthly", nextDueDate: "2026-12-01" }),
   },
   {
     name: "a recurring expense's bill",
     rpc: "recurringExpenses.generateRecurringExpenseBill",
-    save: async (version) => (await import("@/features/suppliers-orders/purchase-orders-storage")).generateRecurringExpenseBill("REX-1", version),
+    save: async (version) => (await import("@/features/purchase-orders/purchase-orders-storage")).generateRecurringExpenseBill("REX-1", version),
   },
   {
     name: "a lead's stage",
@@ -226,7 +226,7 @@ const EDITS: Array<{ name: string; rpc: string; save: (version: number) => Promi
   {
     name: "a supplier's avatar",
     rpc: "suppliers.updateSupplierAvatar",
-    save: async (version) => (await import("@/features/suppliers-orders/suppliers-storage")).updateInventorySupplierAvatar("SUP-1", version, null),
+    save: async (version) => (await import("@/features/suppliers/suppliers-storage")).updateInventorySupplierAvatar("SUP-1", version, null),
   },
   {
     name: "a saved report",

@@ -8,8 +8,8 @@ import { pageState, ServicePageShell } from "@/components/ServicePageShell";
 import { ValueLineBarChart } from "@/components/ui/value-line-bar-chart";
 import { RecordPhoto } from "@/components/profile-avatar/RecordPhoto";
 import SupplierDialog from "./SupplierDialog";
-import PurchaseOrdersTable from "./PurchaseOrdersTable";
-import { purchaseVolume } from "./purchase-order-ui";
+import PurchaseOrdersTable from "@/features/purchase-orders/PurchaseOrdersTable";
+import { purchaseVolume } from "@/features/purchase-orders/purchase-order-ui";
 import { totalsByCurrency } from "@/shared/balances";
 import {
   SupplierRating,

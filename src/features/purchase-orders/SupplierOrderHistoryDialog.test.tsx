@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import SupplierOrderHistoryDialog from "./SupplierOrderHistoryDialog";
-import type { InventorySupplier } from "./suppliers-storage";
+import type { InventorySupplier } from "@/features/suppliers/suppliers-storage";
 import { renderInApp } from "@/test/render";
 import { serveRpc } from "@/test/service";
 

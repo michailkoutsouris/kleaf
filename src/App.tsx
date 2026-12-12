@@ -46,10 +46,10 @@ const LocationsPage = lazy(
   () => import("@/features/locations/LocationsPage"),
 );
 const SuppliersOrdersPage = lazy(
-  () => import("@/features/suppliers-orders/SuppliersOrdersPage"),
+  () => import("@/features/purchase-orders/SuppliersOrdersPage"),
 );
 const SupplierDetailPage = lazy(
-  () => import("@/features/suppliers-orders/SupplierDetailPage"),
+  () => import("@/features/suppliers/SupplierDetailPage"),
 );
 const RegisterClosurePage = lazy(
   () => import("@/features/register-closure/RegisterClosurePage"),
