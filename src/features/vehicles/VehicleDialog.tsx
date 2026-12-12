@@ -45,6 +45,8 @@ import {
   VEHICLE_COLORS,
   VEHICLE_DRIVE_TYPE,
   VEHICLE_MAKES,
+  OTHER_MAKE,
+  vehicleColorLabel,
   getModelsForMake,
   vehicleYearOptions,
 } from "./vehicle-data";
@@ -125,18 +127,18 @@ const VehicleDialog = ({
   });
   const location = useLocationPicker({ value: locationId, onChange: setLocationId });
 
-  const makeOptions = useMemo(
+  const makeOptions = useDisplayMemo(
     () =>
-      VEHICLE_MAKES.map((value) => ({
-        value,
-        label: value,
-        keywords: [value],
-      })),
+      VEHICLE_MAKES.map((value) => {
+        // Makes are names, shown as they are; only "Other" is a word to translate.
+        const label = value === OTHER_MAKE ? t(value) : value;
+        return { value, label, keywords: [value, label] };
+      }),
     [],
   );
 
   const knownModels = useMemo(() => getModelsForMake(make), [make]);
-  const isOtherMake = make === "Other";
+  const isOtherMake = make === OTHER_MAKE;
   const modelOptions = useDisplayMemo(() => {
     const seen = new Set<string>();
     const list: Array<{ value: string; label: string; keywords?: string[] }> = [];
@@ -159,9 +161,9 @@ const VehicleDialog = ({
     () =>
       VEHICLE_COLORS.map((entry) => ({
         value: entry.value,
-        label: t(entry.value),
+        label: vehicleColorLabel(entry.value),
         leftAdornment: <ColorDot color={entry.hex} />,
-        keywords: [entry.value],
+        keywords: [entry.value, vehicleColorLabel(entry.value)],
       })),
     [],
   );

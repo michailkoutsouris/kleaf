@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { VEHICLE_BODY_TYPES, VEHICLE_DRIVE_TYPES } from "@/shared/vocabularies";
 import { MODEL_YEAR } from "@/shared/field-limits";
@@ -52,6 +53,9 @@ export const VEHICLE_MAKES = [
   "Volvo",
   "Other",
 ] as const;
+
+/** The make picked for a vehicle no listed make fits: its model is typed, not picked. */
+export const OTHER_MAKE = "Other" satisfies (typeof VEHICLE_MAKES)[number];
 
 type VehicleMake = (typeof VEHICLE_MAKES)[number];
 
@@ -426,10 +430,18 @@ export const VEHICLE_COLORS: readonly VehicleColor[] = [
   { value: "Other", hex: "transparent" },
 ];
 
-/** A vehicle's paint as a CSS colour, for its `ColorDot`; undefined for a colour not in the list. */
-export const vehicleColorHex = (color?: string | null) => {
+const colorOf = (color?: string | null) => {
   const name = color?.trim().toLowerCase();
-  return VEHICLE_COLORS.find((candidate) => candidate.value.toLowerCase() === name)?.hex;
+  return name ? VEHICLE_COLORS.find((candidate) => candidate.value.toLowerCase() === name) : undefined;
+};
+
+/** A vehicle's paint as a CSS colour, for its `ColorDot`; undefined for a colour not in the list. */
+export const vehicleColorHex = (color?: string | null) => colorOf(color)?.hex;
+
+/** A vehicle's paint in words: a listed colour in the interface language, a typed one as typed. */
+export const vehicleColorLabel = (color?: string | null) => {
+  const listed = colorOf(color);
+  return listed ? t(listed.value) : (color ?? "");
 };
 
 /** The Year picker's years, newest first, with a `stored` year outside the offered range kept so it can be saved again. */

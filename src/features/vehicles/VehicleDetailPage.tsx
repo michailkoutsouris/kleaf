@@ -35,7 +35,7 @@ import VehicleSalesListingsTable from "./VehicleSalesListingsTable";
 import VehicleSalesListingDialog from "./VehicleSalesListingDialog";
 import MarkSoldDialog from "./MarkSoldDialog";
 import { ColorDot } from "@/components/ui/color-dot";
-import { vehicleColorHex } from "./vehicle-data";
+import { vehicleColorHex, vehicleColorLabel } from "./vehicle-data";
 import {
   VEHICLE_FUEL,
   VEHICLE_OWNERSHIP,
@@ -265,7 +265,7 @@ const VehicleDetailPage = () => {
                       value: vehicle.color ? (
                         <span className="inline-flex items-center gap-2">
                           {vehicleColorHex(vehicle.color) ? <ColorDot color={vehicleColorHex(vehicle.color)} /> : null}
-                          {t(vehicle.color)}
+                          {vehicleColorLabel(vehicle.color)}
                         </span>
                       ) : (
                         <NotRecorded />

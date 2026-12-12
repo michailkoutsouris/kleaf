@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { vehicleColorLabel } from "./vehicle-data";
 import { recordPath } from "@/lib/modules";
 import { useNavigate } from "react-router-dom";
 import type { ColumnDef, ColumnFiltersState } from "@tanstack/react-table";
@@ -84,6 +85,7 @@ const VehiclesTable = ({
             vehicle.licensePlate,
             vehicle.vin,
             vehicle.color,
+            vehicleColorLabel(vehicle.color),
             vehicle.year,
           ],
         },
