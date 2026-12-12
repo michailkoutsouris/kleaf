@@ -103,10 +103,6 @@ describe("the location of a new record", () => {
       await expect(requireLocation(db, id), String(id)).rejects.toMatchObject({ status: 400, message });
       if (id) await expect(resolveLocation(db, id)).rejects.toMatchObject({ status: 400, message });
     }
-    // shortcut: left from the hosted organization check; requireLocation takes no organization,
-    // so "another-organization" is read as the id and this repeats the invalid-id case. Drop it
-    // with the next change to this test.
-    await expect(requireLocation(db, "another-organization", first.publicId)).rejects.toMatchObject({ status: 400 });
   });
 
   const saveItem = (service: LocalService, customName: string, extra: Record<string, unknown> = {}) =>

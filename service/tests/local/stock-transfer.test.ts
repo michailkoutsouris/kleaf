@@ -148,7 +148,7 @@ describe("a stock transfer", () => {
             WHEN NEW.movement_type = 'transfer_in' BEGIN SELECT RAISE(ABORT, 'destination failed'); END`);
     db.close();
 
-    await expect(transfer({ quantity: 4 })).rejects.toBeTruthy();
+    await expect(transfer({ quantity: 4 })).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
 
     expect(await stockState(path)).toEqual(before);
   });

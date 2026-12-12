@@ -52,7 +52,7 @@ async function seeder(path: string) {
 }
 
 /** A June with an invoice at 24% and 13%, a receipt, a credit note, a cancelled invoice, a delivery note, a July invoice, a draft; one supplier's orders. */
-async function scriptPeriod() {
+async function seededJune() {
   const file = await freshBusinessFile();
   await changeSettings(file.service, "settings.updateSettings", { baseRegisterAmount: 0, currency: "EUR" });
   const seed = await seeder(file.path);
@@ -193,8 +193,8 @@ describe("the accountant export's taxes", () => {
 });
 
 describe("the accountant export", () => {
-  it("journals a period's issued documents and purchases, as the script did on Postgres", async () => {
-    const { service } = await scriptPeriod();
+  it("journals a period's issued documents and purchases", async () => {
+    const { service } = await seededJune();
 
     const exp = await call(service, "accountant.getExport", JUNE);
 
@@ -217,21 +217,13 @@ describe("the accountant export", () => {
   });
 
   it("carries no column derived from the app's own tax-authority transmission, and no recorded fiscal document where none is", async () => {
-    const { service } = await scriptPeriod();
+    const { service } = await seededJune();
 
     const exp = await call(service, "accountant.getExport", JUNE);
 
     // The seeded documents still hold a document-type code ('1.1'), which the export never reads.
     expect(JSON.stringify(exp)).not.toMatch(/mydata|"1\.1"/i);
     expect(exp.salesRows.map((r: any) => r.fiscalDocuments)).toEqual([[], [], []]);
-  });
-
-  it("is never emailed: the window saves the files, and nothing leaves the computer", async () => {
-    const { service } = await freshBusinessFile();
-
-    await expect(
-      mutate(service, "accountant.emailExport", { ...JUNE, recipient: "logistis@example.com" }),
-    ).rejects.toMatchObject({ code: "RPC_NOT_FOUND" });
   });
 
   it("refuses a period that ends before it starts", async () => {

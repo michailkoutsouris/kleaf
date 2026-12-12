@@ -101,7 +101,7 @@ describe("a grant's switches", () => {
     expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
 
     // A refused or failed change is not counted.
-    await expect(run(service, token, "change_records", "customers.upsertCustomer", {})).rejects.toBeTruthy();
+    await expect(run(service, token, "change_records", "customers.upsertCustomer", {})).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     expect(await grant()).toMatchObject({ changesToday: 2, changesTotal: 2 });
 
     clock += 24 * 60 * 60 * 1000;

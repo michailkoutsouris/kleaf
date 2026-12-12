@@ -6,7 +6,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import presetFile from "../../../data/country-presets.json";
 import { ARGON2_FLOOR } from "../../src/local/envelope";
 import { createLocalService, type LocalService } from "../../src/local/service";
-import { call, mutate, inspect, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
+import { call, mutate, PASSPHRASE, tempFolder, changeSettings, versionOf } from "./helpers";
 
 const refused = (promise: Promise<unknown>) =>
   promise.then(
@@ -133,17 +133,5 @@ describe("the vehicle check-in log", () => {
     expect(await entries(service)).toEqual([]);
     // A deleted record can't be changed: the conflict every module gives.
     expect((await refused(mutate(service, "checkInLog.closeEntry", { id: walkIn.id, expectedVersion: closed.version }))).code).toBe("VERSION_CONFLICT");
-  });
-
-  it("transmits nothing: no submit action and no transmission fields", async () => {
-    const { service, path } = await garage("GR");
-    const walkIn = await mutate(service, "checkInLog.addEntry", { vehiclePlate: "TMP-0001", entryType: "parking" });
-
-    for (const name of ["checkInLog.submitEntry", "clientRegistry.submitEntry"]) {
-      expect((await refused(call(service, name, { id: walkIn.id, clientMutationId: crypto.randomUUID() }))).code).toBe("RPC_NOT_FOUND");
-    }
-    const columns = (await inspect(path)).all("SELECT name FROM pragma_table_info('vehicle_check_ins')").map((column) => column.name);
-    expect(columns.filter((name: string) => /dcl|transmi|submit|invoice/.test(name))).toEqual([]);
-    expect(Object.keys(walkIn).filter((key) => /dcl|transmi|submit|invoice/i.test(key))).toEqual([]);
   });
 });

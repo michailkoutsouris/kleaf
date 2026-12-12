@@ -142,7 +142,8 @@ describe("the sample business file", () => {
     expect(missing).toEqual([]);
 
     // The dashboard has something to show: takings that match the day's sales, and every kind of Needs attention.
-    expect(await call(service, "pageData.getDashboardPageData")).toBeTruthy();
+    const dashboard = await call(service, "pageData.getDashboardPageData");
+    expect({ sales: dashboard.sales.length > 0, bills: dashboard.bills.length > 0 }).toEqual({ sales: true, bills: true });
     expect(rows.registerClosures.flatMap((closure) => closure.warnings)).toEqual([]);
     const { reminders } = await call(service, "reminders.listReminders");
     expect(new Set(reminders.map((reminder: any) => reminder.category))).toEqual(

@@ -95,7 +95,7 @@ describe("a change History can't record", () => {
 
     await expect(
       service.dispatch("customers.upsertCustomer", { fullName: "Unrecorded", country: "GR", clientMutationId: crypto.randomUUID() }, "desktop"),
-    ).rejects.toBeTruthy();
+    ).rejects.toMatchObject({ code: "INTERNAL_ERROR" });
     expect(db.all("SELECT public_id FROM customers")).toEqual([]);
   });
 });

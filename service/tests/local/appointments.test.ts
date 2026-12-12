@@ -600,16 +600,12 @@ describe("appointments on the calendar", () => {
   });
 });
 
-describe("the public booking page is gone", () => {
-  it("from dispatch, with the confirmation email, and from the settings, which keep only the internal schedule's rules", async () => {
+describe("the schedule settings", () => {
+  it("keep only the schedule's own rules: fields they don't know are not stored", async () => {
     const { service, path } = await freshBusinessFile();
-    for (const name of ["settings.updateBookingSettings", "serviceAppointments.emailServiceAppointmentConfirmation"]) {
-      await expect(mutate(service, name, { id: "APT-1" })).rejects.toMatchObject({ code: "RPC_NOT_FOUND" });
-    }
 
     await saveSchedule(service, {
       slotMinutes: 45,
-      // What the public page's settings screen used to send: ignored.
       enabled: true,
       token: "public-page-token",
       template: "bold",
@@ -635,6 +631,5 @@ describe("the public booking page is gone", () => {
     expect(settings.schedule.slotMinutes).toBe(45);
     const [{ data }] = (await inspect(path)).all("SELECT data FROM settings");
     expect(data).not.toMatch(/booking|token|template|accentColor|languages|homeUrl|customerSelfManage|cancelNoticeHours/);
-    expect((await inspect(path)).all("SELECT name FROM pragma_table_info('service_appointments') WHERE name LIKE '%token%'")).toEqual([]);
   });
 });

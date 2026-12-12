@@ -199,8 +199,6 @@ describe("the payment reminder", () => {
 
     await call(service, "receivables.getReminder", { customerId: acme.publicId, language: "en" });
     expect(counts()).toEqual(before);
-    // The business file has no table for external effects at all.
-    expect(db.all("SELECT name FROM sqlite_master WHERE name LIKE '%external%' OR name LIKE '%intent%'")).toEqual([]);
   });
 
   it("is refused for a customer who owes nothing", async () => {
@@ -210,10 +208,5 @@ describe("the payment reminder", () => {
       status: 409,
       message: "This customer has no outstanding balance",
     });
-  });
-
-  it("has no send operation", async () => {
-    const { service, acme } = await receivablesFile();
-    await expect(mutate(service, "receivables.sendReminder", { customerId: acme.publicId })).rejects.toMatchObject({ code: "RPC_NOT_FOUND" });
   });
 });

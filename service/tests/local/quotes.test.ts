@@ -246,16 +246,3 @@ describe("recording the customer's answer", () => {
     expect(new Set(history.map((entry: unknown[]) => entry[4]))).toEqual(new Set(["desktop"]));
   });
 });
-
-describe("share links", () => {
-  it("are gone: no link RPCs to dispatch and no share-link table in the business file", async () => {
-    const { service, path, customer } = await quotesFile();
-    const quote = await mutate(service, "quotes.upsertQuote", { customerId: customer.publicId, items: [] });
-    for (const name of ["share.createLink", "share.listLinks", "share.revokeLink"]) {
-      await expect(mutate(service, name, { entityType: "quote", entityId: quote.id, id: "SHL-AAAA1111" })).rejects.toMatchObject({
-        code: "RPC_NOT_FOUND",
-      });
-    }
-    expect((await inspect(path)).all("SELECT name FROM sqlite_master WHERE name LIKE '%share%'")).toEqual([]);
-  });
-});

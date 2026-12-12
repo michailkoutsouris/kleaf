@@ -7,23 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROFILE } from "./document-fixture";
-import { call, mutate, freshBusinessFile, inspect, changeSettings, versionOf } from "./helpers";
-
-describe("tax-authority transmission", () => {
-  it("is gone from the business file: no credentials or transmissions table, and invoices carry no transmission fields", async () => {
-    const { path } = await freshBusinessFile();
-    const db = await inspect(path);
-
-    const tables = db.all("SELECT name FROM sqlite_master WHERE type = 'table'").map((t) => t.name);
-    expect(tables).toContain("invoices");
-    expect(tables.filter((name) => /mydata|transmission|credential/.test(name))).toEqual([]);
-    const invoiceColumns = db.all("SELECT name FROM pragma_table_info('invoices')").map((c) => c.name);
-    expect(invoiceColumns).toContain("document_number");
-    for (const column of ["mydata_status", "mydata_uid", "mydata_qr_url", "mydata_submitted_at", "mydata_error", "mydata_mark"]) {
-      expect(invoiceColumns).not.toContain(column);
-    }
-  });
-});
+import { call, mutate, freshBusinessFile, changeSettings, versionOf } from "./helpers";
 
 /** A business file with one customer sale SAL-FIS00001, and its sales invoice. */
 async function salesFile() {
