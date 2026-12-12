@@ -639,8 +639,7 @@ export interface AttentionFacts {
 }
 
 /** What wrote a notification: the window records toasts and updates; Needs attention is the service's own. */
-export const NOTIFICATION_SOURCES = ["toast", "update", "attention"] as const;
-export type NotificationSource = (typeof NOTIFICATION_SOURCES)[number];
+export type NotificationSource = "toast" | "update" | "attention";
 /** The sources the window records (notifications.record). */
 export const RECORDED_NOTIFICATION_SOURCES = ["toast", "update"] as const satisfies readonly NotificationSource[];
 /** How a notification reads. */
