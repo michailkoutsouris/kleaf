@@ -10,7 +10,7 @@ import { toOptionalString } from "../lib/normalize";
 import { allocatePublicId, normalizePublicId } from "../lib/publicIds";
 import { buildCreateSyncFields } from "../lib/sync";
 
-import { REPAIR_ORDER_MACHINE, type PaymentMethod } from "../../../src/shared/vocabularies";
+import { OPEN_REPAIR_ORDER_STATUSES, REPAIR_ORDER_MACHINE, type PaymentMethod, type RepairOrderStatus } from "../../../src/shared/vocabularies";
 import { assertStatusChange } from "../lib/status-change";
 import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
@@ -384,6 +384,10 @@ const completeRepairOrder = defineHandler("repairOrders.completeRepairOrder", as
     const existing = await requireRecord(tx, repairOrders, args.id, "Repair order", expectedVersion);
     if (existing.status === "invoiced" || existing.status === "completed") {
       return { result: await buildResponse(tx, existing)};
+    }
+    // A cancelled order takes no parts: it is reopened first.
+    if (!OPEN_REPAIR_ORDER_STATUSES.includes(existing.status as RepairOrderStatus)) {
+      throw new HttpError(409, "Only an open repair order can be completed");
     }
     await consumePartStock(tx, { ro: existing, now: Date.now(), stockMovements: args.stockMovements });
     const completed = await updateVersioned(tx, repairOrders, existing, expectedVersion, { status: "completed", closedAt: session.today });

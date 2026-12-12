@@ -31,7 +31,7 @@ import { logEntityActivity } from "../local/activity";
 import type { LocalDb as Db } from "../local/database";
 import { runMutation } from "../local/mutations";
 import { assertStaffSlotFree } from "../local/staffSlots";
-import { FREEING_APPOINTMENT_STATUSES } from "../../../src/shared/vocabularies";
+import { FREEING_APPOINTMENT_STATUSES, UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus } from "../../../src/shared/vocabularies";
 import { customers, personnel, productsServices, repairOrders, serviceAppointments, vehicles } from "../local/schema";
 import { optionalLocation, resolveLocation } from "./locations";
 import { createRepairOrder } from "./repairOrders";
@@ -341,6 +341,10 @@ const convertAppointmentToRepairOrder = defineHandler("serviceAppointments.conve
         };
       }
       if (!existing.vehicleId) throw new HttpError(409, "Appointment vehicle missing");
+      // A cancelled, missed or finished visit has no work left to open an order for.
+      if (!UPCOMING_APPOINTMENT_STATUSES.includes(existing.status as AppointmentStatus)) {
+        throw new HttpError(409, "Only an upcoming appointment can be converted to a repair order");
+      }
       const vehicle = await findLive(tx, vehicles, existing.vehicleId);
       // The window proposes the new order's id; a taken one gets a fresh id instead.
       const proposed = safeNormalizePublicId(args.repairOrderId);

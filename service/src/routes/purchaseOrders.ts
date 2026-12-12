@@ -794,6 +794,7 @@ const deletePurchaseOrder = defineHandler("purchaseOrders.deletePurchaseOrder", 
       if (order.deletedAt != null) return { result: { success: true, status: "deleted" } };
       // A draft is deleted, with its lines (cascadeRefs); an order already sent is cancelled instead.
       if (order.status !== "draft") {
+        assertStatusChange(PURCHASE_ORDER_MACHINE, order.status, "cancelled", "purchase order");
         const after = await updateVersioned(tx, purchaseOrders, order, expectedVersion, { status: "cancelled" });
         await logEntityActivity({ db: tx, session, args }, { action: "update", entityType: "purchase_order", before: order, after });
         return { result: { success: true, status: "cancelled" } };

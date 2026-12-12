@@ -99,11 +99,9 @@ describe("purchase orders", () => {
     ).toEqual(expect.arrayContaining([["initial", 10], ["in", 3], ["in", 2]]));
     expect(await call(service, "inventory.listStockMovements", { itemId: item.id })).toHaveLength(3);
 
-    // Deleting a received order cancels it; deleting a draft deletes it.
-    expect(await mutate(service, "purchaseOrders.deletePurchaseOrder", { id: po.id })).toEqual({
-      success: true,
-      status: "cancelled",
-    });
+    // A received order is final: deleting it would cancel it, which its machine refuses. A draft is deleted.
+    await expect(mutate(service, "purchaseOrders.deletePurchaseOrder", { id: po.id })).rejects.toMatchObject({ status: 409 });
+    expect((await call(service, "purchaseOrders.getPurchaseOrder", { id: po.id })).status).toBe("received");
     const draft = await mutate(service, "purchaseOrders.upsertPurchaseOrder", {
       supplierId: supplier.id,
       items: [{ itemId: item.id, quantityOrdered: 1, unitPrice: 1 }],

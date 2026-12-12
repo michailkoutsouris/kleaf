@@ -27,6 +27,7 @@ import { toastLinks } from "@/lib/toast-actions";
 import { approvePurchaseOrder, deletePurchaseOrder, savePurchaseOrder, type PurchaseOrder, type PurchaseOrderStatus } from "./purchase-orders-storage";
 import type { InventorySupplier } from "./suppliers-storage";
 import { APPROVAL_GATED_PURCHASE_ORDER_STATUSES, CLOSED_PURCHASE_ORDER_STATUSES, PURCHASE_ORDER_MACHINE, RECEIVABLE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+import { statusMove } from "@/shared/vocabulary";
 import { useSettings } from "@/context/BusinessContext";
 import { errorToast } from "@/lib/errors";
 import { useEventCallback } from "@/hooks/use-event-callback";
@@ -144,7 +145,8 @@ const PurchaseOrderItemsTable = ({ order }: { order: PurchaseOrder }) => {
 
 const canEdit = (order: PurchaseOrder) => !CLOSED_PURCHASE_ORDER_STATUSES.includes(order.status);
 const canReceive = (order: PurchaseOrder) => RECEIVABLE_PURCHASE_ORDER_STATUSES.includes(order.status);
-const canDelete = (order: PurchaseOrder) => ["draft", "pending", "approved", "ordered"].includes(order.status);
+// A draft is deleted; any other order is cancelled, where its machine allows that.
+const canDelete = (order: PurchaseOrder) => order.status === "draft" || statusMove(PURCHASE_ORDER_MACHINE, order.status, "cancelled") === "move";
 
 const PurchaseOrdersTable = ({
   orders,

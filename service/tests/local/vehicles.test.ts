@@ -190,6 +190,18 @@ describe("converting an appointment to a repair order", () => {
     expect(again.repairOrderPublicId).toBe(converted.repairOrderPublicId);
     expect(db.all("SELECT count(*) AS n FROM repair_orders")).toEqual([{ n: 1 }]);
     expect(db.all("SELECT count(*) AS n FROM inventory_stock_movements")).toEqual([{ n: 0 }]);
+
+    // A cancelled visit opens no order.
+    const cancelled = await mutate(service, "serviceAppointments.upsertServiceAppointment", {
+      vehicleId: vehicle.id,
+      scheduledStart: "2030-05-02T10:00",
+      status: "cancelled",
+      appointmentType: "service",
+    });
+    await expect(
+      mutate(service, "serviceAppointments.convertAppointmentToRepairOrder", { id: cancelled.id, expectedVersion: await versionOf(service, "serviceAppointments.getServiceAppointment", cancelled.id) }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(db.all("SELECT count(*) AS n FROM repair_orders")).toEqual([{ n: 1 }]);
   });
 
   it("gives a repair order or converted appointment without a location the vehicle's location", async () => {

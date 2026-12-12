@@ -66,6 +66,15 @@ const lines = (laborId: string, partId: string, parts = 2) => [
 ];
 
 describe("repair orders on the business file", () => {
+  it("refuses to complete a cancelled order, taking no parts", async () => {
+    const { service, stock, customerId, vehicleId, partId, laborId } = await workshop();
+    const order = await mutate(service, "repairOrders.upsertRepairOrder", { vehicleId, customerId, status: "cancelled", items: lines(laborId, partId) });
+    await expect(
+      mutate(service, "repairOrders.completeRepairOrder", { id: order.id, expectedVersion: await versionOf(service, "repairOrders.getRepairOrder", order.id) }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(stock()).toBe(20);
+  });
+
   it("saves an order with its lines and totals, completes it taking the parts out once, and invoices it taking nothing again", async () => {
     const { service, stock, count, partsTaken, customerId, vehicleId, partId, laborId, db } = await workshop();
 
