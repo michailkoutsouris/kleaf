@@ -10,6 +10,8 @@ describe("the shared schedule rules", () => {
 
   it("rounds the slot interval up to 5 minutes, 5 to 240", () => {
     expect([1, 17, 30, 999, Number.NaN].map(normalizeSlotMinutes)).toEqual([5, 20, 30, 240, 30]);
+    // A saved interval reads by the same rule.
+    expect(readScheduleSettings({ data: { schedule: { slotMinutes: 999 } } }).slotMinutes).toBe(240);
   });
 
   it("reads a weekday the same on any computer: from the date, not the local clock", () => {

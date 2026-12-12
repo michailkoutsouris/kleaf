@@ -8,7 +8,7 @@
 // everyone's), read through staffDay below, here and in the window.
 import { calendarWeek, zonedDateTimeToUtc } from "./business-dates";
 import { isoWeekday, recurrenceOccursOn, type RecurrenceRule } from "./recurrence";
-import type { EnumValue } from "./vocabulary";
+import { defineEnum, isEnumValue, type EnumValue } from "./vocabulary";
 import { UPCOMING_APPOINTMENT_STATUSES, type AppointmentStatus, type STAFF_AVAILABILITY_KINDS } from "./vocabularies";
 
 export { isoWeekday };
@@ -19,12 +19,36 @@ export interface DayHours {
   to: string; // HH:MM
 }
 
+/** Whether a booking may start right as another ends (and nowhere else, for "only"). */
+export const BACK_TO_BACK_MODES = defineEnum({
+  off: { label: "Avoid" },
+  on: { label: "Allow" },
+  only: { label: "Only back-to-back" },
+});
+/** A service's length as it is, or rounded up to the slot interval. */
+export const DURATION_MODES = defineEnum({
+  exact: { label: "Exact duration" },
+  round: { label: "Round up to slot" },
+});
+/** Where the slot grid starts: on the clock, or at the staff member's shift start. */
+export const ANCHOR_MODES = defineEnum({
+  clock: { label: "Clock" },
+  open: { label: "Staff shift start" },
+});
+/** The slot interval and the buffer between bookings, in minutes. */
+export const SCHEDULE_LIMITS = {
+  slotMinutes: { min: 5, max: 240, step: 5 },
+  bufferMinutes: { min: 0, max: 120, step: 5 },
+} as const;
+/** A yearly closure's day, MM-DD. */
+export const MONTH_DAY_RE = /^\d{2}-\d{2}$/;
+
 export interface ScheduleSettings {
   slotMinutes: number;
   bufferMinutes: number;
-  backToBack: "off" | "on" | "only";
-  durationMode: "exact" | "round";
-  anchorMode: "clock" | "open";
+  backToBack: EnumValue<typeof BACK_TO_BACK_MODES>;
+  durationMode: EnumValue<typeof DURATION_MODES>;
+  anchorMode: EnumValue<typeof ANCHOR_MODES>;
   closures: string[];
   recurringClosures: Array<{ monthDay: string; label?: string }>;
   specialHours: Record<string, DayHours>;
@@ -54,10 +78,11 @@ export const APPOINTMENT_MINUTES = { min: 5, max: 1440 } as const;
 export const appointmentMinutes = (value: unknown): number | undefined =>
   Number(value) >= APPOINTMENT_MINUTES.min ? Math.min(APPOINTMENT_MINUTES.max, Math.trunc(Number(value))) : undefined;
 
-/** The slot interval: a multiple of 5 minutes, 5 to 240. */
+/** The slot interval: a multiple of its step within SCHEDULE_LIMITS. */
 export function normalizeSlotMinutes(value: number): number {
+  const { min, max, step } = SCHEDULE_LIMITS.slotMinutes;
   const finite = Number.isFinite(value) ? value : DEFAULT_SLOT_MINUTES;
-  return Math.min(240, Math.max(5, Math.ceil(finite / 5) * 5));
+  return Math.min(max, Math.max(min, Math.ceil(finite / step) * step));
 }
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,16 +92,19 @@ export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function readScheduleSettings(row: { data?: unknown } | null): ScheduleSettings {
   const s = ((row?.data ?? {}) as { schedule?: Partial<ScheduleSettings> }).schedule ?? {};
   return {
-    slotMinutes: Number(s.slotMinutes) >= 5 ? Number(s.slotMinutes) : DEFAULT_SLOT_MINUTES,
-    bufferMinutes: Number(s.bufferMinutes) >= 0 ? Math.min(120, Math.trunc(Number(s.bufferMinutes))) : 0,
-    backToBack: ["off", "on", "only"].includes(String(s.backToBack)) ? (s.backToBack as ScheduleSettings["backToBack"]) : "on",
-    durationMode: s.durationMode === "round" ? "round" : "exact",
-    anchorMode: s.anchorMode === "open" ? "open" : "clock",
+    slotMinutes: Number(s.slotMinutes) >= SCHEDULE_LIMITS.slotMinutes.min ? normalizeSlotMinutes(Number(s.slotMinutes)) : DEFAULT_SLOT_MINUTES,
+    bufferMinutes:
+      Number(s.bufferMinutes) >= SCHEDULE_LIMITS.bufferMinutes.min
+        ? Math.min(SCHEDULE_LIMITS.bufferMinutes.max, Math.trunc(Number(s.bufferMinutes)))
+        : SCHEDULE_LIMITS.bufferMinutes.min,
+    backToBack: isEnumValue(BACK_TO_BACK_MODES, s.backToBack) ? s.backToBack : "on",
+    durationMode: isEnumValue(DURATION_MODES, s.durationMode) ? s.durationMode : "exact",
+    anchorMode: isEnumValue(ANCHOR_MODES, s.anchorMode) ? s.anchorMode : "clock",
     closures: Array.isArray(s.closures) ? s.closures.filter((date): date is string => typeof date === "string") : [],
     recurringClosures: Array.isArray(s.recurringClosures)
       ? s.recurringClosures.filter(
           (item): item is { monthDay: string; label?: string } =>
-            Boolean(item) && typeof item === "object" && /^\d{2}-\d{2}$/.test(String(item.monthDay)),
+            Boolean(item) && typeof item === "object" && MONTH_DAY_RE.test(String(item.monthDay)),
         )
       : [],
     specialHours: s.specialHours && typeof s.specialHours === "object" ? s.specialHours : {},

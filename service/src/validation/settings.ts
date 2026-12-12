@@ -4,6 +4,7 @@ import { DOCUMENT_KINDS, DOCUMENT_PREFIX_MAX } from "../../../src/shared/busines
 import { PAYMENT_ACCOUNT_MAX, TAX_WORDING_MAX } from "../../../src/shared/field-limits";
 import { normalizeCurrencyCode } from "../../../src/shared/currency";
 import { isTimeZone } from "../../../src/shared/business-dates";
+import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES, MONTH_DAY_RE, SCHEDULE_LIMITS } from "../../../src/shared/schedule";
 import { amount, calendarDate, clockTime, money, mutationBase, noArgs, percent, z } from "./common";
 import type { RpcTable } from "../routes/types";
 
@@ -83,14 +84,14 @@ export const settingsSchemas = {
   "settings.updateScheduleSettings": z
     .object({
       ...mutationBase,
-      slotMinutes: z.number().int().min(5).max(240).optional().nullable(),
-      backToBack: z.enum(["off", "on", "only"]).optional().nullable(),
-      bufferMinutes: z.number().int().min(0).max(120).optional().nullable(),
-      durationMode: z.enum(["exact", "round"]).optional().nullable(),
-      anchorMode: z.enum(["clock", "open"]).optional().nullable(),
+      slotMinutes: z.number().int().min(SCHEDULE_LIMITS.slotMinutes.min).max(SCHEDULE_LIMITS.slotMinutes.max).optional().nullable(),
+      backToBack: z.enum(BACK_TO_BACK_MODES.values).optional().nullable(),
+      bufferMinutes: z.number().int().min(SCHEDULE_LIMITS.bufferMinutes.min).max(SCHEDULE_LIMITS.bufferMinutes.max).optional().nullable(),
+      durationMode: z.enum(DURATION_MODES.values).optional().nullable(),
+      anchorMode: z.enum(ANCHOR_MODES.values).optional().nullable(),
       closures: z.array(calendarDate).max(500).optional().nullable(),
       recurringClosures: z.array(z.object({
-        monthDay: z.string().regex(/^\d{2}-\d{2}$/),
+        monthDay: z.string().regex(MONTH_DAY_RE),
         label: z.string().max(200).optional().nullable(),
       })).max(100).optional().nullable(),
       specialHours: z.record(

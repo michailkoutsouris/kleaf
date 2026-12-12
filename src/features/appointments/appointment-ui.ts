@@ -2,6 +2,7 @@ import { businessDate, businessToday } from "@/lib/formats";
 import { defineVocabulary } from "@/lib/vocabulary";
 import { addDays } from "@/shared/business-dates";
 import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES, STAFF_AVAILABILITY_KINDS } from "@/shared/vocabularies";
+import { ANCHOR_MODES, BACK_TO_BACK_MODES, DURATION_MODES } from "@/shared/schedule";
 
 /** An appointment's status words: label, badge tone and order. */
 export const APPOINTMENT_STATUS = defineVocabulary(APPOINTMENT_STATUSES.entries);
@@ -16,6 +17,11 @@ export const APPOINTMENT_TYPE = defineVocabulary(APPOINTMENT_TYPES.entries);
  */
 export const isWorkshopVisit = (appointment: { vehicleId?: string | null; appointmentType?: string | null }): boolean =>
   Boolean(appointment.vehicleId) || (appointment.appointmentType ?? "service") !== "service";
+
+/** The schedule rules' choices (Settings > Schedule). */
+export const BACK_TO_BACK_MODE = defineVocabulary(BACK_TO_BACK_MODES.entries);
+export const DURATION_MODE = defineVocabulary(DURATION_MODES.entries);
+export const ANCHOR_MODE = defineVocabulary(ANCHOR_MODES.entries);
 
 /** Whether a staff availability entry is time off or a day's special hours. */
 export const STAFF_AVAILABILITY_KIND = defineVocabulary(STAFF_AVAILABILITY_KINDS.entries);

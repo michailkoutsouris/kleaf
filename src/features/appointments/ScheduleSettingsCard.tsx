@@ -7,14 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldRow } from "@/components/ui/field";
 import { NumberInput } from "@/components/ui/input";
 import { FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SettingsPanel, SettingsRow, SettingsSection } from "@/components/ui/settings-panel";
 import type { ScheduleSettings } from "./appointment-scheduling";
 import { saveScheduleSettings } from "@/features/settings/settings-storage";
 import { t } from "@/lib/i18n";
 import { useSettings } from "@/context/BusinessContext";
 import { useSave } from "@/hooks/use-save";
-import { DEFAULT_SLOT_MINUTES } from "@/shared/schedule";
+import { DEFAULT_SLOT_MINUTES, SCHEDULE_LIMITS } from "@/shared/schedule";
+import { ANCHOR_MODE, BACK_TO_BACK_MODE, DURATION_MODE } from "./appointment-ui";
 
 type Rules = Pick<ScheduleSettings, "slotMinutes" | "anchorMode" | "bufferMinutes" | "backToBack" | "durationMode">;
 
@@ -66,9 +67,7 @@ export function ScheduleSettingsCard() {
               <FieldLabel htmlFor="schedule-slot">{t("Slot length (min)")}</FieldLabel>
               <NumberInput
                 id="schedule-slot"
-                min={5}
-                max={240}
-                step={5}
+                {...SCHEDULE_LIMITS.slotMinutes}
                 value={rules.slotMinutes}
                 onChange={(event) => patch({ slotMinutes: Number(event.target.value) || DEFAULT_SLOT_MINUTES })}
               />
@@ -80,8 +79,7 @@ export function ScheduleSettingsCard() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="clock">{t("Clock")}</SelectItem>
-                  <SelectItem value="open">{t("Staff shift start")}</SelectItem>
+                  <SelectOptions options={ANCHOR_MODE.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -99,9 +97,7 @@ export function ScheduleSettingsCard() {
               <FieldLabel htmlFor="schedule-buffer">{t("Buffer between bookings (min)")}</FieldLabel>
               <NumberInput
                 id="schedule-buffer"
-                min={0}
-                max={120}
-                step={5}
+                {...SCHEDULE_LIMITS.bufferMinutes}
                 value={rules.bufferMinutes}
                 onChange={(event) => patch({ bufferMinutes: Number(event.target.value) || 0 })}
               />
@@ -113,9 +109,7 @@ export function ScheduleSettingsCard() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="off">{t("Avoid")}</SelectItem>
-                  <SelectItem value="on">{t("Allow")}</SelectItem>
-                  <SelectItem value="only">{t("Only back-to-back")}</SelectItem>
+                  <SelectOptions options={BACK_TO_BACK_MODE.options()} />
                 </SelectContent>
               </Select>
             </Field>
@@ -130,8 +124,7 @@ export function ScheduleSettingsCard() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="exact">{t("Exact duration")}</SelectItem>
-              <SelectItem value="round">{t("Round up to slot")}</SelectItem>
+              <SelectOptions options={DURATION_MODE.options()} />
             </SelectContent>
           </Select>
         </SettingsRow>

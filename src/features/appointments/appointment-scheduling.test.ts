@@ -1,19 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  normalizeSlotMinutes,
   normalizeStaffWorkingHours,
   roundedDurationMinutes,
   weeklyWorkingMinutes,
 } from "./appointment-scheduling";
 
 describe("appointment scheduling helpers", () => {
-  it("normalizes slot intervals to the five-minute policy", () => {
-    expect(normalizeSlotMinutes(17)).toBe(20);
-    expect(normalizeSlotMinutes(1)).toBe(5);
-    expect(normalizeSlotMinutes(999)).toBe(240);
-  });
-
   it("subtracts configured breaks from weekly staff capacity", () => {
     const hours = normalizeStaffWorkingHours({
       "1": {
