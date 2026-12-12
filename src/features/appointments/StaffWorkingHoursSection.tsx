@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { DEFAULT_STAFF_COLOR, staffDisplay } from "@/features/personnel/personnel-ui";
+import { staffDisplay } from "@/features/personnel/personnel-ui";
+import { DEFAULT_STAFF_COLOR } from "@/shared/calendar";
 import { Button } from "@/components/ui/button";
 import { TimePickerField } from "@/components/ui/datetime-picker-field";
 import { ColorInput } from "@/components/ui/color-input";

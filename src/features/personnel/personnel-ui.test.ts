@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_STAFF_COLOR, staffDisplay } from "./personnel-ui";
+import { DEFAULT_STAFF_COLOR } from "@/shared/calendar";
+
+import { staffDisplay } from "./personnel-ui";
 
 const person = {
   fullName: "Nikos Mastoras",

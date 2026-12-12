@@ -13,7 +13,7 @@ import { defineHandler, type LocalRpcHandler as RpcHandler, type RpcTable } from
 import { computerTimeZone, dateInTimeZone } from "../../../src/shared/business-dates";
 import { customerDisplayName } from "../../../src/shared/customer-name";
 import type { Link } from "../../../src/shared/links";
-import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS } from "../../../src/shared/calendar";
+import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, DEFAULT_EVENT_MS, type CalendarId, type CalendarRecordTable } from "../../../src/shared/calendar";
 import { findByPublicId, findForUpsert, requireRecord, softDelete, updateVersioned } from "../local/entity-store";
 
 type CalendarEvent = typeof calendarEvents.$inferSelect;
@@ -23,8 +23,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** A calendar: a built-in one is its id alone; a local one (CLS-) carries its title, colour and version. */
 type CalendarSource = { id: string; title?: string; color?: string; defaultVisible: boolean; version?: number };
 type CalendarEventProjection = {
-  id: string; calendarId: string; title: string; start: string; end?: string; allDay: boolean;
-  editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: string;
+  id: string; calendarId: CalendarId; title: string; start: string; end?: string; allDay: boolean;
+  editable: boolean; source: "operation" | "custom"; recordId?: string; recordTable?: CalendarRecordTable;
   /** An operation event's kind, an English key the window words before `title` (the record's name). */
   label?: string;
   /** Where the event's record opens. */
@@ -35,7 +35,7 @@ type CalendarEventProjection = {
 };
 
 // Built-in calendars go out as ids: the window words and colours them.
-const CALENDAR_SOURCES: CalendarSource[] = BUILT_IN_CALENDARS.map((calendar) => ({ ...calendar }));
+const CALENDAR_SOURCES: CalendarSource[] = BUILT_IN_CALENDARS.map(({ id, defaultVisible }) => ({ id, defaultVisible }));
 const BUILT_IN_CALENDAR_SOURCE_IDS = new Set<string>(CALENDAR_SOURCES.map((s) => s.id));
 
 function normalizeDateInput(value: string, which: "start" | "end") {
@@ -113,7 +113,8 @@ function getRecurrence(row: CalendarEvent): RecurrenceRule | undefined {
 }
 function buildCustomEvent(row: CalendarEvent, calendars = CALENDAR_SOURCES, occurrence?: { start: Date; end: Date }): CalendarEventProjection {
   const recurrence = getRecurrence(row);
-  const calendarId = row.calendarId || "custom";
+  // A stored calendar id is a local calendar's CLS- id or a built-in one's.
+  const calendarId = (row.calendarId || "custom") as CalendarId;
   const allDay = Boolean(row.allDay);
   const start = occurrence ? formatOccurrenceDate(occurrence.start, allDay) : row.startAt;
   const end = occurrence ? formatOccurrenceDate(occurrence.end, allDay) : row.endAt ?? undefined;
@@ -208,7 +209,7 @@ const listCalendarPageData = defineHandler("calendar.listCalendarPageData", asyn
   }
   for (const listing of listingRows.filter(activeRow)) {
     const title = vehicleTitle(listing.vehicleId);
-    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings", link: { to: "listings" } satisfies Link, status: listing.listingStatus ?? undefined };
+    const entry = { allDay: true, editable: false, source: "operation" as const, recordId: listing.publicId, recordTable: "vehicleSalesListings" as const, link: { to: "listings" } satisfies Link, status: listing.listingStatus ?? undefined };
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:acquisition`, calendarId: "vehicles", label: "Acquired", title, start: listing.acquisitionDate ?? "", amount: listing.acquisitionCost ?? undefined });
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:listed`, calendarId: "vehicles", label: "Listed", title, start: listing.listedAt ?? "", amount: listing.askingPrice ?? undefined });
     pushEvent(events, { ...entry, id: `vehicle-listing:${listing.publicId}:sold`, calendarId: "vehicles", label: "Sold", title, start: listing.soldAt ?? "", amount: listing.soldPrice ?? undefined });

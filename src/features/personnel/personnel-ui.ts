@@ -2,6 +2,7 @@ import { CheckCircleIcon, PauseCircleIcon, ProhibitIcon } from "@/components/ui/
 import type { Language } from "@/lib/i18n";
 import type { Personnel } from "./personnel-storage";
 import { defineVocabulary } from "@/lib/vocabulary";
+import { DEFAULT_STAFF_COLOR } from "@/shared/calendar";
 import { PERSONNEL_EMPLOYMENT_TYPES, PERSONNEL_PAY_TYPES, PERSONNEL_STATUSES } from "@/shared/vocabularies";
 
 // These labels are the enum codes' own translation keys ("full_time" → "Full-time").
@@ -12,9 +13,6 @@ export const PERSONNEL_EMPLOYMENT_TYPE = defineVocabulary(PERSONNEL_EMPLOYMENT_T
 export const PERSONNEL_STATUS = defineVocabulary(PERSONNEL_STATUSES.entries, { active: CheckCircleIcon, on_leave: PauseCircleIcon, offboarded: ProhibitIcon });
 
 export const PERSONNEL_PAY_TYPE = defineVocabulary(PERSONNEL_PAY_TYPES.entries);
-
-/** A staff member's colour when they have not picked one. */
-export const DEFAULT_STAFF_COLOR = "#3b82f6";
 
 /** An ESCO title's name in the window language: the Greek label in Greek, the English one otherwise (the dataset has only those two). */
 export function officialTitleLabel(labels: { en?: string | null; el?: string | null }, language: Language): string {

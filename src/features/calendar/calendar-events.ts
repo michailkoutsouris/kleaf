@@ -1,6 +1,7 @@
 import type { EventInput } from "@fullcalendar/core";
 import { t } from "@/lib/i18n";
 import type { RpcResult } from "@/lib/rpc-api";
+import { MODULES } from "@/lib/modules";
 import { resolveLink } from "@/lib/toast-actions";
 import { BUILT_IN_CALENDARS, DEFAULT_CALENDAR_COLOR, type BuiltInCalendarId } from "@/shared/calendar";
 import type { RecurrenceRule } from "@/shared/recurrence";
@@ -41,24 +42,17 @@ export type CalendarEventFormValues = {
 // A hex value, not a token: it is stored on the calendar or event and fills a colour input.
 export const CUSTOM_CALENDAR_COLOR = DEFAULT_CALENDAR_COLOR;
 
-/** Each built-in calendar's title (an English key) and colour (hex: FullCalendar and the colour input take it). */
-const BUILT_IN_LOOK: Record<BuiltInCalendarId, { title: string; color: string }> = {
-  accommodation: { title: "Accommodation", color: "#10b981" },
-  customers: { title: "Customers", color: "#06b6d4" },
-  sales: { title: "Sales", color: "#f43f5e" },
-  "register-closure": { title: "Register closure", color: "#22c55e" },
-  appointments: { title: "Appointments", color: "#f59e0b" },
-  vehicles: { title: "Vehicles", color: "#6366f1" },
-  custom: { title: "Custom Events", color: DEFAULT_CALENDAR_COLOR },
-};
+const builtInCalendar = (id: string) => BUILT_IN_CALENDARS.find((calendar) => calendar.id === id);
 
-const builtInLook = (id: string) => (Object.hasOwn(BUILT_IN_LOOK, id) ? BUILT_IN_LOOK[id as BuiltInCalendarId] : undefined);
+/** A built-in calendar's title (an English key): its module's label (every built-in id but custom is a ModuleId), or Custom Events. */
+const builtInTitle = (id: BuiltInCalendarId) => (id === "custom" ? "Custom Events" : MODULES[id].label);
+const isBuiltIn = (id: string): id is BuiltInCalendarId => builtInCalendar(id) !== undefined;
 
 /** A calendar as the window shows it: a built-in one gets its title and colour here. */
 export const withCalendarLook = (calendar: CalendarSourceData): CalendarSourceRecord => ({
   ...calendar,
-  title: calendar.title ?? builtInLook(calendar.id)?.title ?? calendar.id,
-  color: calendar.color ?? builtInLook(calendar.id)?.color ?? DEFAULT_CALENDAR_COLOR,
+  title: calendar.title ?? (isBuiltIn(calendar.id) ? builtInTitle(calendar.id) : calendar.id),
+  color: calendar.color ?? builtInCalendar(calendar.id)?.color ?? DEFAULT_CALENDAR_COLOR,
 });
 
 export function getDefaultVisibleCalendarIds(calendars: CalendarSourceRecord[]) {
@@ -109,7 +103,7 @@ export const withEventTitle = (event: CalendarEventRecord): CalendarEventRecord 
   ...event,
   ...(event.label ? { title: [t(event.label), event.title].filter(Boolean).join(" · ") } : {}),
   // An event in a built-in calendar takes the calendar's colour unless it has its own.
-  color: event.color ?? builtInLook(event.calendarId)?.color,
+  color: event.color ?? builtInCalendar(event.calendarId)?.color,
 });
 
 /** The in-app route of the event's record, if it has one. */
