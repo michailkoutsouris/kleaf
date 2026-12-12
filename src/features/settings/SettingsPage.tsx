@@ -1,4 +1,4 @@
-import { MODULES, useModuleTab } from "@/lib/modules";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 
 import { AboutSettingsCard } from "./AboutSettingsCard";
 import { ServicePageShell } from "@/components/ServicePageShell";
@@ -16,30 +16,14 @@ import { UpdateSettingsCard } from "./UpdateSettingsCard";
 import { PaymentSettingsCard } from "./PaymentSettingsCard";
 import { ProcurementSettingsCard } from "./ProcurementSettingsCard";
 import { TaxSettingsCard } from "./TaxSettingsCard";
-import { desktop } from "@/lib/desktop";
 import { t } from "@/lib/i18n";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const SettingsPage = () => {
-  // The open section is in the address (?tab=), so a link can land on it.
-  const [tab, setTab] = useModuleTab("settings");
+const TabsContent = moduleTabPanel("settings");
 
-  // Agents need the desktop app's local connector: the web dev build has no such section.
-  const groups = MODULES.settings.tabs.filter(({ id }) => desktop || id !== "agents");
-  const selectedTab = groups.some(({ id }) => id === tab) ? tab : groups[0].id;
-
-  return (
+const SettingsPage = () => (
     <ServicePageShell module="settings" className="kleaf-settings-page">
-      <Tabs orientation="vertical" className="kleaf-settings-layout" value={selectedTab}
-        onValueChange={setTab}
-      >
-        <TabsList macroKeys aria-label={t("Settings sections")}>
-          {groups.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id} title={t(label)}>
-              {t(label)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {/* The open section is in the address (?tab=), so a link can land on it. */}
+      <ModuleTabs module="settings" orientation="vertical" className="kleaf-settings-layout" label={t("Settings sections")}>
         <TabsContent value="business" keepMounted>
           <BusinessProfileSettingsCard />
 
@@ -77,17 +61,14 @@ const SettingsPage = () => {
           {/* The dangerous settings, last on the page. */}
           <BusinessFileKeys />
         </TabsContent>
-        {desktop ? (
-          <TabsContent value="agents" keepMounted>
-            <AgentAccessSettingsCard />
-          </TabsContent>
-        ) : null}
+        <TabsContent value="agents" keepMounted>
+          <AgentAccessSettingsCard />
+        </TabsContent>
         <TabsContent value="about">
           <AboutSettingsCard />
         </TabsContent>
-      </Tabs>
+      </ModuleTabs>
     </ServicePageShell>
-  );
-};
+);
 
 export default SettingsPage;

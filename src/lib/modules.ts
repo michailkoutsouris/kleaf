@@ -3,7 +3,7 @@
 // of its records is addressed, and where it sits in the sidebar. App's routes,
 // the sidebar, the command palette, the window title, toast and notification
 // links and History all read it, so a page is added or moved here once.
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 
@@ -35,11 +35,13 @@ import {
   BuildingsIcon,
   type PhosphorIcon,
 } from "@/components/ui/phosphor-icons";
+import { desktop } from "@/lib/desktop";
 
 /** What the command palette matches a page or tab by. */
 type PaletteEntry = { description?: string; keywords: readonly string[] };
 
-type ModuleTab = { id: string; label: string; palette?: PaletteEntry };
+/** `desktopOnly`: the tab needs the desktop shell, so the dev web build leaves it out. */
+type ModuleTab = { id: string; label: string; palette?: PaletteEntry; desktopOnly?: true };
 
 type ModuleDefinition = {
   path: string;
@@ -82,6 +84,11 @@ export const MODULES = {
     label: "Sales",
     icon: ShoppingCartIcon,
     group: "sales",
+    tabs: [
+      { id: "ledger", label: "Sales ledger" },
+      { id: "receivables", label: "Receivables" },
+      { id: "tax", label: "Tax summary" },
+    ],
     palette: { description: "Track and analyze customer sales transactions", keywords: ["sales", "operations", "revenue", "pos"] },
   },
   invoicing: {
@@ -127,6 +134,10 @@ export const MODULES = {
     label: "Products & Services",
     icon: StorefrontIcon,
     group: "stock",
+    tabs: [
+      { id: "catalog", label: "Store catalog" },
+      { id: "templates", label: "Template library" },
+    ],
     palette: { keywords: ["products", "services", "catalog", "prices"] },
   },
   inventory: {
@@ -136,6 +147,12 @@ export const MODULES = {
     group: "stock",
     // An item's lot register.
     record: { param: "lots" },
+    tabs: [
+      { id: "items", label: "Inventory Items" },
+      { id: "categories", label: "Categories" },
+      { id: "movements", label: "Stock movements" },
+      { id: "counts-due", label: "Counts due" },
+    ],
     palette: { description: "Manage inventory items", keywords: ["inventory", "stock", "items", "products"] },
   },
   "suppliers-orders": {
@@ -215,6 +232,11 @@ export const MODULES = {
     label: "Working Personnel",
     icon: IdentificationCardIcon,
     group: "business",
+    tabs: [
+      { id: "team", label: "Team" },
+      { id: "shifts", label: "Shifts" },
+      { id: "job-titles", label: "Job titles" },
+    ],
     palette: { keywords: ["personnel", "staff", "employees", "shifts"] },
   },
   locations: {
@@ -233,8 +255,8 @@ export const MODULES = {
       { id: "documents", label: "Documents and taxes" },
       { id: "computer", label: "This computer" },
       { id: "security", label: "Security and data" },
-      // Desktop only: the page leaves it out in the web dev build.
-      { id: "agents", label: "Agents" },
+      // Agents need the desktop app's local connector.
+      { id: "agents", label: "Agents", desktopOnly: true },
       { id: "about", label: "About" },
     ],
   },
@@ -367,16 +389,21 @@ export function useRequestedFilters(apply: (filters: ColumnFiltersState) => void
   }, [requested, navigate, location.pathname, location.search, location.key]);
 }
 
-const NO_TABS: readonly ModuleTab[] = [];
+/** The tabs a module shows here: a desktop-only tab is left out of the dev web build. */
+const shownTabs = (id: TabbedModuleId): readonly ModuleTab[] =>
+  (definition(id).tabs ?? []).filter((tab) => desktop || !tab.desktopOnly);
 
-/** The page's tab from `?tab=`, and the setter that keeps it there (an unknown tab reads as the default). */
+/**
+ * The page's tab from `?tab=`, the setter that keeps it there (an unknown or
+ * hidden tab reads as the default), and the tabs the page shows.
+ */
 export function useModuleTab<Id extends TabbedModuleId>(id: Id) {
-  const tabs: readonly ModuleTab[] = definition(id).tabs ?? NO_TABS;
+  const tabs = useMemo(() => shownTabs(id), [id]);
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab");
   const tab = (tabs.find((entry) => entry.id === requested) ?? tabs[0]).id as ModuleTabId<Id>;
   const setTab = useCallback(
-    (next: string) =>
+    (next: ModuleTabId<Id>) =>
       setSearchParams(
         (params) => {
           if (next === tabs[0].id) params.delete("tab");
@@ -387,7 +414,7 @@ export function useModuleTab<Id extends TabbedModuleId>(id: Id) {
       ),
     [setSearchParams, tabs],
   );
-  return [tab, setTab] as const;
+  return [tab, setTab, tabs as readonly (ModuleTab & { id: ModuleTabId<Id> })[]] as const;
 }
 
 /**

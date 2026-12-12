@@ -1,9 +1,9 @@
 import type { ColumnFiltersState } from "@tanstack/react-table";
-import { modulePath, useLinkedRecord, useQuickCreate } from "@/lib/modules";
+import { modulePath, useLinkedRecord, useQuickCreate, useModuleTab } from "@/lib/modules";
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { businessToday, formatNumber, useDisplayMemo } from "@/lib/formats";
 import { t } from "@/lib/i18n";
@@ -36,6 +36,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { errorToast } from "@/lib/errors";
+
+const TabsContent = moduleTabPanel("inventory");
 
 type InventoryPageMetrics = {
   totalItems: number;
@@ -289,7 +291,7 @@ const InventoryPage = () => {
   }, [items]);
 
   const { formatAmount: formatCurrency } = useBusinessCurrency();
-  const [tab, setTab] = useState("items");
+  const [, setTab] = useModuleTab("inventory");
   // A tile opens the items tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const showItems = (filters: ColumnFiltersState) => {
@@ -350,17 +352,7 @@ const InventoryPage = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList macroKeys>
-            <TabsTrigger value="items" count={metrics.totalItems}>
-              {t("Inventory Items")}
-            </TabsTrigger>
-            <TabsTrigger value="categories" count={categories.length}>
-              {t("Categories")}
-            </TabsTrigger>
-            <TabsTrigger value="movements">{t("Stock movements")}</TabsTrigger>
-            <TabsTrigger value="counts-due">{t("Counts due")}</TabsTrigger>
-          </TabsList>
+        <ModuleTabs module="inventory" counts={{ items: metrics.totalItems, categories: categories.length }}>
 
           {inventoryServerError && items.length > 0 ? <StaleDataNotice /> : null}
 
@@ -413,7 +405,7 @@ const InventoryPage = () => {
           <TabsContent value="counts-due">
             <CountDueTable onCount={handleCountDueItem} />
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <ImportDialog definition={OPENING_STOCK_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />

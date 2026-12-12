@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
-import { MODULES, useModuleTab, useQuickCreate, useRequestedFilters } from "@/lib/modules";
+import { useModuleTab, useQuickCreate, useRequestedFilters, type ModuleTabId } from "@/lib/modules";
 import { Button } from "@/components/ui/button";
 import { AnimatedAddIcon } from "@/components/ui/animated-action-icon";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatNumber, formatTotalsByCurrency } from "@/lib/formats";
@@ -31,6 +31,8 @@ import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRpcQuery } from "@/lib/rpc-hooks";
 import { api } from "@/lib/rpc-api";
 import { ACTIVE_PURCHASE_ORDER_STATUSES } from "@/shared/vocabularies";
+
+const TabsContent = moduleTabPanel("suppliers-orders");
 
 const SuppliersOrdersPage = () => {
   const { timeZone } = useBusiness();
@@ -183,8 +185,8 @@ const SuppliersOrdersPage = () => {
   }, [orders, procurementData?.metrics, currencyCode, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
-  const showTab = (tab: string, filters: ColumnFiltersState) => {
+  const [filterRequest, setFilterRequest] = useState<{ tab: ModuleTabId<"suppliers-orders">; filters: ColumnFiltersState }>();
+  const showTab = (tab: ModuleTabId<"suppliers-orders">, filters: ColumnFiltersState) => {
     handleTabChange(tab);
     setFilterRequest({ tab, filters });
   };
@@ -274,15 +276,7 @@ const SuppliersOrdersPage = () => {
           </div>
         }
       >
-        <Tabs
-          value={activeTab}
-          onValueChange={handleTabChange}
-        >
-          <TabsList macroKeys>
-            {MODULES["suppliers-orders"].tabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id}>{t(tab.label)}</TabsTrigger>
-            ))}
-          </TabsList>
+        <ModuleTabs module="suppliers-orders">
 
           {/* Stale suppliers feed every tab (orders and expenses name them), so the notice sits above the panels. */}
           {procurementError && suppliers.length > 0 ? <StaleDataNotice className="mt-4" /> : null}
@@ -376,7 +370,7 @@ const SuppliersOrdersPage = () => {
               />
             )}
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <BillDialog

@@ -19,7 +19,7 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
 import { SettingsStack } from "@/components/ui/settings-panel";
 import { StaleDataNotice } from "@/components/ui/state";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useSettings } from "@/context/BusinessContext";
 import { formatNumber, weekStartsOn, useDisplayMemo } from "@/lib/formats";
@@ -30,6 +30,8 @@ import type { StaffAvailabilityRecord } from "./staff-availability-storage";
 import { readScheduleSettings } from "@/shared/schedule";
 import { api } from "@/lib/rpc-api";
 import { PageSkeleton } from "@/components/ui/skeleton";
+
+const TabsContent = moduleTabPanel("appointments");
 
 
 const AppointmentsPage = () => {
@@ -166,21 +168,7 @@ const AppointmentsPage = () => {
       >
         {appointmentsError && appointmentsPageData !== undefined ? <StaleDataNotice /> : null}
         <div className="space-y-4">
-          <Tabs
-            value={activeTab}
-            onValueChange={handleTabChange}
-          >
-            <TabsList macroKeys>
-              <TabsTrigger value="appointments" count={appointments.length}>
-                {t("Appointments")}
-              </TabsTrigger>
-              <TabsTrigger value="topics" count={topicCount}>
-                {t("Appointment topics")}
-              </TabsTrigger>
-              <TabsTrigger value="schedule-settings">
-                {t("Schedule settings")}
-              </TabsTrigger>
-            </TabsList>
+          <ModuleTabs module="appointments" counts={{ appointments: appointments.length, topics: topicCount }}>
 
             <TabsContent value="appointments">
               <AppointmentSchedule
@@ -217,7 +205,7 @@ const AppointmentsPage = () => {
                 <AppointmentDurationsSettings services={catalog} />
               </SettingsStack>
             </TabsContent>
-          </Tabs>
+          </ModuleTabs>
         </div>
       </ServicePageShell>
 

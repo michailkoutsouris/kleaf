@@ -19,7 +19,7 @@ import { arrIncludesExact } from "@/components/ui/data-table/filters";
 import { Breakdown, Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { rowActionsColumn } from "@/components/ui/data-table-actions";
 import { IconActionButton } from "@/components/ui/icon-action-button";
@@ -42,7 +42,7 @@ import { useRowDelete } from "@/hooks/use-row-delete";
 import {
   ServicePageShell,
 } from "@/components/ServicePageShell";
-import { MODULES } from "@/lib/modules";
+import { MODULES, useModuleTab } from "@/lib/modules";
 import { type ProductServiceTemplate, type StoreCatalogItem, deleteCatalogItem, updateCatalogItem } from "./catalog-storage";
 import { NACE_SECTOR } from "./naceSectors";
 import { formatNumber, useDisplayMemo } from "@/lib/formats";
@@ -54,6 +54,8 @@ import { api } from "@/lib/rpc-api";
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
+
+const TabsContent = moduleTabPanel("products-services");
 
 const ProductsServicesIcon = MODULES["products-services"].icon;
 
@@ -74,7 +76,7 @@ const ProductsServicesPage = () => {
     type: [],
     sector: [],
   });
-  const [tab, setTab] = useState("catalog");
+  const [, setTab] = useModuleTab("products-services");
   const [selectedTemplate, setSelectedTemplate] =
     useState<ProductServiceTemplate | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -542,11 +544,7 @@ const ProductsServicesPage = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList macroKeys>
-            <TabsTrigger value="catalog">{t("Store catalog")}</TabsTrigger>
-            <TabsTrigger value="templates">{t("Template library")}</TabsTrigger>
-          </TabsList>
+        <ModuleTabs module="products-services">
 
           <TabsContent value="catalog">
             {/* No section label here: the tab already names the list. */}
@@ -619,7 +617,7 @@ const ProductsServicesPage = () => {
               </DataTable>
             )}
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <ImportDialog definition={CATALOG_IMPORT} open={importOpen} onClose={() => setImportOpen(false)} />

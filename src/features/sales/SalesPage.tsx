@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { useQuickCreate } from "@/lib/modules";
+import { useQuickCreate, useModuleTab } from "@/lib/modules";
 import { PlusIcon, UsersIcon, TrendUpIcon, CoinsIcon, CalculatorIcon, DownloadIcon } from "@/components/ui/phosphor-icons";
 import { LabelValue } from "@/components/ui/label-value";
 
@@ -22,7 +22,7 @@ import { DAY_PERIODS, dailySeries, type DayPeriod, monthlySeries, periodFigures 
 import { SectionHeader } from "@/components/ui/section-header";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useRowDelete } from "@/hooks/use-row-delete";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
@@ -44,6 +44,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+const TabsContent = moduleTabPanel("sales");
 
 // Ordinals differ by language ("1er trimestre", "1ο Τρίμηνο"), so each quarter is its own key.
 const QUARTERS = ["Quarter 1", "Quarter 2", "Quarter 3", "Quarter 4"] as const;
@@ -185,7 +187,7 @@ const SalesPage = () => {
       ];
     }),
   ) as Record<DayPeriod, MetricView>;
-  const [tab, setTab] = useState("ledger");
+  const [, setTab] = useModuleTab("sales");
 
   const vatQuarterSwitcher = (
     <Select value={String(vatQuarter)} onValueChange={(v) => setVatQuarter(Number(v))}>
@@ -259,14 +261,7 @@ const SalesPage = () => {
           </div>
         }
       >
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList macroKeys>
-            <TabsTrigger value="ledger">{t("Sales ledger")}</TabsTrigger>
-            <TabsTrigger value="receivables" count={owingCustomers > 0 ? formatNumber(owingCustomers) : undefined}>
-              {t("Receivables")}
-            </TabsTrigger>
-            <TabsTrigger value="tax">{t("Tax summary")}</TabsTrigger>
-          </TabsList>
+        <ModuleTabs module="sales" counts={{ receivables: owingCustomers > 0 ? formatNumber(owingCustomers) : undefined }}>
 
           {pageError && hasResolvedReportsPage ? <StaleDataNotice /> : null}
 
@@ -351,7 +346,7 @@ const SalesPage = () => {
               />
             )}
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <CustomerSaleDialog

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { MODULES, useModuleTab, type ModuleTabId } from "@/lib/modules";
+import { useModuleTab, type ModuleTabId } from "@/lib/modules";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { CalendarIcon, CarIcon, PlusIcon, TagIcon, WrenchIcon } from "@/components/ui/phosphor-icons";
 
@@ -13,12 +13,7 @@ import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
 import { thisWeekBars } from "@/lib/metric-series";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { StaleDataNotice, ZeroState } from "@/components/ui/state";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { useBusiness, useBusinessCurrency } from "@/context/BusinessContext";
 import { formatDate, formatNumber, RECORD_DATE, weekStartsOn } from "@/lib/formats";
@@ -47,6 +42,8 @@ import CloseRentalDialog from "./CloseRentalDialog";
 import { createRepairOrderInvoice } from "@/features/invoicing/invoices-storage";
 import { api } from "@/lib/rpc-api";
 import { OPEN_REPAIR_ORDER_STATUSES } from "@/shared/vocabularies";
+
+const TabsContent = moduleTabPanel("vehicles");
 
 /** A visit added here is a workshop visit; one kept stable so the form fills once. */
 const NEW_WORKSHOP_VISIT = { workshop: true };
@@ -80,12 +77,12 @@ const VehiclesPage = () => {
   const week = useMemo(() => thisWeekBars(appointments, timeZone), [appointments, timeZone]);
 
   // A tile opens its tab with the filters it stands for (each request is a new array).
-  const [filterRequest, setFilterRequest] = useState<{ tab: string; filters: ColumnFiltersState }>();
-  const showTab = (tab: string, filters: ColumnFiltersState) => {
+  const [filterRequest, setFilterRequest] = useState<{ tab: ModuleTabId<"vehicles">; filters: ColumnFiltersState }>();
+  const showTab = (tab: ModuleTabId<"vehicles">, filters: ColumnFiltersState) => {
     handleTabChange(tab);
     setFilterRequest({ tab, filters });
   };
-  const requested = (tab: string) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
+  const requested = (tab: ModuleTabId<"vehicles">) => (filterRequest?.tab === tab ? filterRequest.filters : undefined);
 
   const [vehicleDialogOpen, setVehicleDialogOpen] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<VehicleRecord>();
@@ -265,12 +262,7 @@ const VehiclesPage = () => {
           </div>
         }
       >
-        <Tabs value={activeTab} onValueChange={handleTabChange}>
-          <TabsList macroKeys>
-            {MODULES.vehicles.tabs.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id}>{t(tab.label)}</TabsTrigger>
-            ))}
-          </TabsList>
+        <ModuleTabs module="vehicles">
 
           {pageError && hasResolved ? <StaleDataNotice /> : null}
 
@@ -346,7 +338,7 @@ const VehiclesPage = () => {
           <TabsContent value="check-in-log">
             <CheckInLogTab checkInOpen={checkInOpen} onCheckInOpenChange={setCheckInOpen} />
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <>

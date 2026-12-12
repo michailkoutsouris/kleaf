@@ -10,8 +10,12 @@ import { queryClient } from "@/lib/query-client";
 vi.mock("@/components/documents/DocumentPdf", () => ({
   renderDocumentPdf: async () => ({ arrayBuffer: async () => new ArrayBuffer(4) }),
 }));
-const emailDraft = vi.hoisted(() => vi.fn(async () => ({ status: 200, body: { saved: true } })));
-vi.mock("@/lib/desktop", async (importOriginal) => ({ ...(await importOriginal<object>()), desktop: { emailDraft, onChanged: () => {} } }));
+// The desktop shell's preload API, in place before lib/desktop reads it.
+const emailDraft = vi.hoisted(() => {
+  const emailDraft = vi.fn(async () => ({ status: 200, body: { saved: true } }));
+  (globalThis as Record<string, unknown>).kleafDesktop = { emailDraft, onChanged: () => {}, setLanguage: () => {} };
+  return emailDraft;
+});
 
 /** What receivables.getReminder prepares, in the language asked for. */
 function prepared(args: { customerId: string; language: "el" | "en" }) {

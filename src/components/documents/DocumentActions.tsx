@@ -14,10 +14,8 @@ import { Button } from "@/components/ui/button";
 import { DownloadIcon, EnvelopeIcon, PrinterIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { downloadBlob } from "@/lib/download";
-import { desktop } from "@/lib/desktop";
+import { openEmailDraft } from "@/lib/desktop";
 import { errorText } from "@/lib/errors";
-import { mailtoUrl } from "@/shared/mailto";
-import { succeeded } from "@/shared/desktop-contract";
 import { blockedByDiscreetMode } from "@/lib/discreet-mode";
 import { t } from "@/lib/i18n";
 import type { PrintedDocument } from "@/lib/printed-document";
@@ -55,15 +53,8 @@ export function useDocumentActions() {
     emailDraft: (document: PrintedDocument) =>
       run("email", document, async (pdf) => {
         const { fileName, to, subject, body } = document;
-        // The dev web build has no desktop shell: download the PDF and open the draft in the browser's mail handler.
-        if (!desktop) {
-          downloadBlob(fileName, pdf);
-          window.location.href = mailtoUrl({ to, subject, body });
-          return;
-        }
-        const reply = await desktop.emailDraft({ fileName, to, subject, body, data: new Uint8Array(await pdf.arrayBuffer()) });
-        if (!succeeded(reply)) throw new Error(errorText(reply.body));
-        if (reply.body.saved) toast({ title: t("The document was saved and a draft opened in your mail app.") });
+        const { saved } = await openEmailDraft({ fileName, to, subject, body }, pdf);
+        if (saved) toast({ title: t("The document was saved and a draft opened in your mail app.") });
       }),
     print: async (document: PrintedDocument) => {
       if (blockedByDiscreetMode()) return;

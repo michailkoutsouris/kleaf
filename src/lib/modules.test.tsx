@@ -87,6 +87,12 @@ describe("what a page reads from its address", () => {
     expect(address).toBe("/operations/vehicles");
   });
 
+  it("leaves a desktop-only tab out of the dev web build and reads it as the default", () => {
+    const { result } = renderHook(() => useModuleTab("settings"), { wrapper: at("/settings/organization?tab=agents") });
+    expect(result.current[0]).toBe("business");
+    expect(result.current[2].map((tab) => tab.id)).not.toContain("agents");
+  });
+
   it("opens the quick-create form the page was reached for, once", () => {
     const bill = vi.fn();
     const { rerender } = renderHook(() => useQuickCreate({ bill }), {

@@ -13,7 +13,8 @@ import { StaleDataNotice, ZeroState } from "@/components/ui/state";
 import { StaticModuleIcon } from "@/components/ui/static-module-icon";
 import { Meter } from "@/components/ui/metric-charts";
 import { MetricTile, ofTotal } from "@/components/ui/metric-tile";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ModuleTabs, moduleTabPanel } from "@/components/ModuleTabs";
+import { useModuleTab } from "@/lib/modules";
 import { useSetPageActions } from "@/context/PageActionsContext";
 import { formatDate, formatNumber } from "@/lib/formats";
 import { useRpcQuery } from "@/lib/rpc-hooks";
@@ -21,6 +22,8 @@ import { t } from "@/lib/i18n";
 import type { OfficialJobTitle } from "./official-job-titles";
 import type { Personnel } from "./personnel-storage";
 import { api } from "@/lib/rpc-api";
+
+const TabsContent = moduleTabPanel("personnel");
 
 const PersonnelPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -48,7 +51,7 @@ const PersonnelPage = () => {
     };
   }, [pageData?.metrics, personnel]);
   const hasResolvedPersonnelPage = personnelRows !== undefined;
-  const [tab, setTab] = useState("team");
+  const [, setTab] = useModuleTab("personnel");
   // A tile opens the team tab with the filters it stands for (each request is a new array).
   const [filterRequest, setFilterRequest] = useState<ColumnFiltersState>();
   const showTeam = (filters: ColumnFiltersState) => {
@@ -132,14 +135,7 @@ const PersonnelPage = () => {
         }
       >
         {personnelServerError && personnel.length > 0 ? <StaleDataNotice /> : null}
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList macroKeys>
-            <TabsTrigger value="team" count={personnel.length}>
-              {t("Team")}
-            </TabsTrigger>
-            <TabsTrigger value="shifts">{t("Shifts")}</TabsTrigger>
-            <TabsTrigger value="job-titles">{t("Job titles")}</TabsTrigger>
-          </TabsList>
+        <ModuleTabs module="personnel" counts={{ team: personnel.length }}>
 
           <TabsContent value="team">
             {hasResolvedPersonnelPage && personnel.length === 0 ? (
@@ -166,7 +162,7 @@ const PersonnelPage = () => {
           <TabsContent value="job-titles">
             <OfficialJobTitleLibrary onAddWithTitle={handleAddPersonnel} />
           </TabsContent>
-        </Tabs>
+        </ModuleTabs>
       </ServicePageShell>
 
       <PersonnelDialog
