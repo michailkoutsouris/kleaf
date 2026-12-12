@@ -9,16 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountantExportDialog } from "./AccountantExportDialog";
 import type { AccountantExport } from "./accountant-storage";
 import { setFormatOverride } from "@/lib/formats";
-import { setLanguage } from "@/lib/i18n";
 
-const rpcQueryMock = vi.hoisted(() => vi.fn());
-const rpcMutationMock = vi.hoisted(() => vi.fn());
-
-vi.mock("@/lib/rpc-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/rpc-client")>()),
-  rpcQuery: (...args: unknown[]) => rpcQueryMock(...args),
-  rpcMutation: (...args: unknown[]) => rpcMutationMock(...args),
-}));
 vi.mock("@/lib/toast", () => ({ toast: vi.fn() }));
 
 const EXPORT: AccountantExport = {
@@ -44,26 +35,28 @@ const EXPORT: AccountantExport = {
 };
 
 const written: Array<{ filename: string; blob: Blob }> = [];
+// Every RPC the dialog calls: the local service answers accountant.getExport.
+const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => Response.json(EXPORT));
 
 beforeEach(() => {
-  setLanguage("en");
   written.length = 0;
-  rpcQueryMock.mockReset().mockResolvedValue(EXPORT);
-  rpcMutationMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  // jsdom has no object URLs: a URL class with them stands in, unstubbed after the test.
   let pending: Blob | null = null;
-  vi.stubGlobal("URL", Object.assign(URL, {
-    createObjectURL: (blob: Blob) => ((pending = blob), "blob:export"),
-    revokeObjectURL: () => {},
-  }));
+  vi.stubGlobal(
+    "URL",
+    Object.assign(class extends URL {}, {
+      createObjectURL: (blob: Blob) => ((pending = blob), "blob:export"),
+      revokeObjectURL: () => {},
+    }),
+  );
+  // The download is the link's click (jsdom cannot navigate).
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     written.push({ filename: this.download, blob: pending! });
   });
 });
 
-afterEach(() => {
-  setFormatOverride(null);
-  vi.restoreAllMocks();
-});
+afterEach(() => setFormatOverride(null));
 
 // jsdom's Blob has no text(); FileReader drops the byte-order mark as it decodes.
 const text = (blob: Blob) =>
@@ -82,9 +75,9 @@ const choose = async (user: ReturnType<typeof userEvent.setup>, field: string, o
 const pickDate = async (user: ReturnType<typeof userEvent.setup>, field: RegExp, date: string) => {
   const [year, month, day] = date.split("-").map(Number);
   await user.click(screen.getByRole("button", { name: field }));
-  const grid = screen.getByRole("grid").parentElement!.parentElement!;
-  await user.selectOptions(within(grid).getByRole("combobox", { name: "Choose the Year" }), String(year));
-  await user.selectOptions(within(grid).getByRole("combobox", { name: "Choose the Month" }), String(month - 1));
+  // One picker is open at a time: its year and month selects are the only ones.
+  await user.selectOptions(screen.getByRole("combobox", { name: "Choose the Year" }), String(year));
+  await user.selectOptions(screen.getByRole("combobox", { name: "Choose the Month" }), String(month - 1));
   await user.click(within(screen.getByRole("grid")).getByRole("button", { name: new RegExp(`\\b${day}, ${year}`) }));
 };
 
@@ -100,7 +93,10 @@ describe("the accountant export dialog", () => {
     await user.click(screen.getByRole("button", { name: /download csvs/i }));
 
     await waitFor(() => expect(written).toHaveLength(3));
-    expect(rpcQueryMock).toHaveBeenCalledWith("accountant.getExport", { from: "2026-05-01", to: "2026-05-31" });
+    // Nothing is sent: the one call reads the export for the period.
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String(init?.body))])).toEqual([
+      ["/api/rpc/accountant.getExport", { from: "2026-05-01", to: "2026-05-31" }],
+    ]);
     expect(written.map((f) => f.filename)).toEqual([
       "sales-2026-05-01_2026-05-31.csv",
       "expenses-2026-05-01_2026-05-31.csv",
@@ -109,9 +105,7 @@ describe("the accountant export dialog", () => {
     const sales = (await text(written[0].blob)).split("\r\n");
     expect(sales[0]).toMatch(/^Date;Document;Kind;/);
     expect(sales[1]).toBe("2026-05-04;INV-00001;invoice;Acme LLC;094014298;1234,56;296,29;1234,56;296,29;1530,85;EUR;;;");
-    // Nothing is sent: the dialog has no email field and makes no mutation.
     expect(screen.queryByRole("textbox", { name: /email/i })).not.toBeInTheDocument();
-    expect(rpcMutationMock).not.toHaveBeenCalled();
   });
 
   it("starts with the separator and decimal mark of the computer's number format", async () => {
