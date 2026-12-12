@@ -1,13 +1,13 @@
 import { LANGUAGE_CODES } from "../i18n-core";
-import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, idArg, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, quantity, taxGroupId, pickedId, z } from "./common";
 import { QUOTE_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
 import { CURRENCY_MAX } from "../field-limits";
 
-const quoteLine = z
+export const quoteLine = z
   .object({
     id: optionalIdArg,
-    catalogItemId: idArg, // conversion needs a catalog link
+    catalogItemId: pickedId("Select a catalog item"), // conversion needs a catalog link
     name: lineText.description.optional().nullable(),
     quantity,
     unitPrice: money.optional().nullable(),

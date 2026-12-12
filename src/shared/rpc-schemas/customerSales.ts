@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own catalog-item availability
 // checks, price/discount/line-total validation, quantity clamping, and stock-
 // availability errors.
-import { calendarDate, deleteArgs, discountWithinLine, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, lineText, money, mutationBase, noArgs, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { PAYMENT_STATUSES, PAYMENT_METHODS } from "../vocabularies";
 import type { RpcTable } from "../rpc-catalogue";
@@ -18,7 +18,7 @@ export const SALE_LINE_REFUSED = {
 export const saleItem = z
   .object({
     id: optionalIdArg,
-    catalogItemId: z.string().min(1, "Select a catalog item").max(64),
+    catalogItemId: pickedId("Select a catalog item"),
     quantity: z.number({ invalid_type_error: SALE_LINE_REFUSED.quantity }).min(0.0001, SALE_LINE_REFUSED.quantity).max(MONEY_MAX).optional().nullable(),
     unitPrice: z.number({ invalid_type_error: SALE_LINE_REFUSED.unitPrice }).min(0.0001, SALE_LINE_REFUSED.unitPrice).max(MONEY_MAX).optional().nullable(),
     discountAmount: z.number({ invalid_type_error: SALE_LINE_REFUSED.discountAmount }).min(0, SALE_LINE_REFUSED.discountAmount).max(MONEY_MAX).optional().nullable(),

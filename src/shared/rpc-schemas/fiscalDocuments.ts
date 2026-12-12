@@ -11,8 +11,8 @@ const upsert = z
     ...mutationBase,
     id: optionalIdArg,
     channel: z.enum(FISCAL_DOCUMENT_CHANNELS.values),
-    documentNumber: z.string().trim().min(1).max(FISCAL_DOCUMENT_MAX.documentNumber),
-    authorityMark: z.string().trim().min(1).max(FISCAL_DOCUMENT_MAX.authorityMark),
+    documentNumber: z.string().trim().min(1, "Document number is required").max(FISCAL_DOCUMENT_MAX.documentNumber),
+    authorityMark: z.string().trim().min(1, "Authority mark is required").max(FISCAL_DOCUMENT_MAX.authorityMark),
     saleId: optionalIdArg,
     invoiceId: optionalIdArg,
   })

@@ -1,11 +1,11 @@
-// The window's form schemas and the service's argument schemas read one
-// limit per field (src/shared/field-limits.ts); this keeps it that way for
-// every form, including a field added later on one side only.
+// The window's forms pick their fields from the argument schemas
+// (src/lib/validation.ts), so a form and its RPC share each limit by
+// construction. What is left to guard: the notes boxes that have no form
+// schema, and a text bound typed as a bare number instead of a named limit.
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
-import * as forms from "../../src/lib/validation";
 import { NOTES_MAX } from "../../src/shared/field-limits";
 import { rpcSchemas } from "../../src/shared/rpc-schemas";
 
@@ -35,52 +35,6 @@ function textLimits(type: unknown, path = "", out: Record<string, number> = {}):
   }
 }
 
-// Each window form and the RPC it saves through; `renamed` maps a form field to the argument it is sent as.
-const FORM_RPCS: Array<{ form: keyof typeof forms; rpc: keyof typeof rpcSchemas; renamed?: Record<string, string> }> = [
-  { form: "customerSchema", rpc: "customers.upsertCustomer" },
-  { form: "bookingSchema", rpc: "bookings.upsertBooking" },
-  { form: "inventoryCategorySchema", rpc: "inventory.upsertInventoryCategory" },
-  { form: "inventoryItemSchema", rpc: "inventory.upsertInventoryItem" },
-  { form: "purchaseOrderSchema", rpc: "purchaseOrders.upsertPurchaseOrder" },
-  { form: "purchaseOrderReceiptSchema", rpc: "purchaseOrders.receivePurchaseOrder", renamed: { receiptNotes: "notes" } },
-  { form: "inventorySupplierProfileSchema", rpc: "suppliers.upsertSupplier" },
-  { form: "customerSaleSchema", rpc: "customerSales.upsertCustomerSale" },
-  { form: "catalogItemSchema", rpc: "catalog.upsertCatalogItem" },
-  {
-    form: "catalogManualTemplateSchema",
-    rpc: "catalog.upsertCatalogItem",
-    renamed: {
-      categoryCode: "manualTemplate.categoryCode",
-      categoryLabel: "manualTemplate.categoryLabel",
-      templateName: "manualTemplate.templateName",
-      description: "manualTemplate.description",
-    },
-  },
-  { form: "registerClosureSchema", rpc: "registerClosures.upsertRegisterClosure" },
-  { form: "stockAdjustmentSchema", rpc: "inventory.createStockMovement" },
-  { form: "businessProfileSchema", rpc: "businessProfile.saveBusinessProfile" },
-  { form: "vehicleSchema", rpc: "vehicles.upsertVehicle" },
-  { form: "repairOrderSchema", rpc: "repairOrders.upsertRepairOrder" },
-  { form: "serviceAppointmentSchema", rpc: "serviceAppointments.upsertServiceAppointment" },
-  { form: "vehicleSalesListingSchema", rpc: "vehicleSalesListings.upsertVehicleSalesListing" },
-  { form: "rentalAgreementSchema", rpc: "rentalAgreements.upsertRentalAgreement" },
-  { form: "rentalAgreementCloseSchema", rpc: "invoices.createVehicleRentalInvoice" },
-  { form: "personnelSchema", rpc: "personnel.upsertPersonnel" },
-  { form: "taxCodeSchema", rpc: "settings.saveTaxCode", renamed: { name: "label", note: "note" } },
-  { form: "taxGroupSchema", rpc: "settings.saveTaxGroup", renamed: { name: "label" } },
-  { form: "fiscalDocumentSchema", rpc: "fiscalDocuments.upsertFiscalDocument" },
-  { form: "leadSchema", rpc: "crm.upsertLead" },
-  { form: "leadActivitySchema", rpc: "crm.addActivity" },
-  { form: "locationSchema", rpc: "locations.upsertLocation" },
-  { form: "checkInEntrySchema", rpc: "checkInLog.addEntry" },
-  { form: "deliveryNoteSchema", rpc: "invoices.createDeliveryNote" },
-  { form: "calendarSourceSchema", rpc: "calendar.upsertCalendar" },
-  { form: "calendarEventSchema", rpc: "calendar.upsertCalendarEvent" },
-  { form: "savedReportSchema", rpc: "reports.saveReport" },
-  { form: "recurringExpenseSchema", rpc: "recurringExpenses.upsertRecurringExpense" },
-  { form: "closureSchema", rpc: "staffAvailability.upsertStaffAvailability" },
-];
-
 // Notes the window caps at NOTES_MAX without a form schema (NotesSection or a plain
 // box), by the argument path each is sent as.
 const NOTES_RPCS: Array<{ rpc: keyof typeof rpcSchemas; fields: string[] }> = [
@@ -94,26 +48,7 @@ const NOTES_RPCS: Array<{ rpc: keyof typeof rpcSchemas; fields: string[] }> = [
   { rpc: "productBundles.upsertBundleComponent", fields: ["notes"] },
 ];
 
-/** A tax code's label and note are text in each language: compare each language's value. */
-function wordingLimit(rpc: z.ZodTypeAny, field: string): number | undefined {
-  const shape = (rpc as unknown as { _def: { schema?: z.AnyZodObject } })._def.schema?.shape ?? (rpc as z.AnyZodObject).shape;
-  const record = shape?.[field]?._def;
-  return record?.typeName === "ZodRecord" ? textLimits(record.valueType)[""] : undefined;
-}
-
 describe("field limits", () => {
-  it.each(FORM_RPCS)("$form takes no longer text than $rpc", ({ form, rpc, renamed = {} }) => {
-    const window = textLimits(forms[form]);
-    const service = textLimits(rpcSchemas[rpc]);
-    expect(Object.keys(window).length).toBeGreaterThan(0);
-    for (const [field, max] of Object.entries(window)) {
-      const sent = renamed[field] ?? field;
-      // Customers and suppliers have no region on file: the AddressFields group shows it, the service drops it.
-      if (field === "region" && !(sent in service)) continue;
-      expect({ field, max: service[sent] ?? wordingLimit(rpcSchemas[rpc], sent) }).toEqual({ field, max });
-    }
-  });
-
   it.each(NOTES_RPCS)("$rpc takes notes of NOTES_MAX", ({ rpc, fields }) => {
     const service = textLimits(rpcSchemas[rpc]);
     for (const field of fields) expect({ field, max: service[field] }).toEqual({ field, max: NOTES_MAX });

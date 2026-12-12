@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { setLanguage } from "./i18n";
 import { en } from "./translations/en";
@@ -18,9 +18,11 @@ import {
 } from "@/lib/validation";
 
 describe("validation messages", () => {
-  // Every message a schema here can show is a translation key, so all six languages carry it.
+  // Every message a form can show is a translation key, so all six languages carry it;
+  // forms pick their fields from the argument schemas, so those messages count too.
   it("are all keys of the translation files", () => {
-    const source = readFileSync("src/lib/validation.ts", "utf8");
+    const schemas = readdirSync("src/shared/rpc-schemas").map((file) => `src/shared/rpc-schemas/${file}`);
+    const source = ["src/lib/validation.ts", "src/shared/country-presets.ts", ...schemas].map((file) => readFileSync(file, "utf8")).join("\n");
     const messages = [...source.matchAll(/"((?:[^"\\]|\\.)*)"/g)]
       .map(([, text]) => JSON.parse(`"${text}"`) as string)
       .filter((text) => /^[A-Z].* /.test(text));

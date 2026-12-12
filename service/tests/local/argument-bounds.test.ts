@@ -11,7 +11,7 @@ describe("argument bounds", () => {
     const { service } = await freshBusinessFile();
     await expect(write(service, "locations.upsertLocation", { name: "   " })).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
-      message: expect.stringContaining("Location name is required"),
+      message: expect.stringContaining("name: Name is required"),
     });
     const saved = await write(service, "locations.upsertLocation", { name: "  Shop  " });
     expect(saved.name).toBe("Shop");

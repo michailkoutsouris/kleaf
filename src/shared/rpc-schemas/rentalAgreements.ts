@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors (vehicle/customer
 // lookup, rental-fleet guard, completed-state guards) and status-value
 // semantics.
-import { dateTime, deleteArgs, idArg, inOrder, mutationBase, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { dateTime, deleteArgs, idArg, inOrder, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { MILEAGE_MAX } from "../field-limits";
 import { RENTAL_PAYMENT_STATUSES, RENTAL_STATUSES } from "../vocabularies";
@@ -12,8 +12,8 @@ const upsertRentalAgreement = z
   .object({
     ...mutationBase,
     id: optionalIdArg,
-    vehicleId: z.string().min(1, "Vehicle is required").max(64),
-    customerId: z.string().min(1, "Customer is required").max(64),
+    vehicleId: pickedId("Vehicle is required"),
+    customerId: pickedId("Customer is required"),
     pickupAt: dateTime.optional().nullable(),
     expectedReturnAt: dateTime.optional().nullable(),
     pickupMileage: z.number().min(0, "Mileage cannot be negative").max(MILEAGE_MAX, "Mileage is too large").optional().nullable(),

@@ -1,7 +1,7 @@
 // Types and bounds only; the handler keeps its own errors
 // (vehicle/customer/product/inventory lookup, invoiced-state guards, stock
 // checks) and status-value semantics.
-import { calendarDate, deleteArgs, discountWithinLine, idArg, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, z } from "./common";
+import { calendarDate, deleteArgs, discountWithinLine, idArg, lineText, mutationBase, notesText, optionalIdArg, taxGroupId, pickedId, z } from "./common";
 import { MONEY_MAX } from "../currency";
 import { MILEAGE_MAX } from "../field-limits";
 import { REPAIR_ORDER_LINE_TYPES, REPAIR_ORDER_STATUSES } from "../vocabularies";
@@ -48,7 +48,7 @@ const upsertRepairOrder = z
     ...mutationBase,
     id: optionalIdArg,
     locationId: optionalIdArg,
-    vehicleId: z.string().min(1, "Vehicle is required").max(64),
+    vehicleId: pickedId("Vehicle is required"),
     customerId: optionalIdArg,
     status: z.enum(REPAIR_ORDER_STATUSES.values).optional().nullable(),
     openedAt: calendarDate.optional().nullable(),

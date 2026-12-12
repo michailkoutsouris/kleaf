@@ -13,26 +13,12 @@ import { orderLineItem, receiveItem } from "../shared/rpc-schemas/purchaseOrders
 import { supplierContact } from "../shared/rpc-schemas/suppliers";
 import { REPAIR_ORDER_LINES_MAX, repairLineNamed, repairOrderLineItem } from "../shared/rpc-schemas/repairOrders";
 import { customerOwned } from "../shared/rpc-schemas/vehicles";
+import { quoteLine } from "../shared/rpc-schemas/quotes";
+import { taxCodeSettings, taxGroupSettings } from "../shared/country-presets";
 import { normalizeCountryToAlpha3 } from "../shared/country";
 import { MONEY_MAX, normalizeCurrencyCode } from "../shared/currency";
 import { STOCK_ADJUSTMENT_REASONS } from "../shared/vocabularies";
-import {
-  ADDRESS_MAX,
-  CALENDAR_MAX,
-  CONTACT_MAX,
-  COUNTRY_MAX,
-  CURRENCY_MAX,
-  DELIVERY_ADDRESS_MAX,
-  FISCAL_DOCUMENT_MAX,
-  LEAD_MAX,
-  LOCATION_MAX,
-  MOVEMENT_PLATE_MAX,
-  NOTES_MAX,
-  RECURRING_EXPENSE_NAME_MAX,
-  REPORT_NAME_MAX,
-  SUPPLIER_MAX,
-  TAX_WORDING_MAX,
-  } from "../shared/field-limits";
+import { ADDRESS_MAX, COUNTRY_MAX, CURRENCY_MAX, SUPPLIER_MAX } from "../shared/field-limits";
 import {
   isPhonePrefixOnly,
   resolvePhoneInput,
@@ -150,7 +136,9 @@ export function maxLengths<S extends z.ZodTypeAny>(schema: S): Partial<Record<ke
         ? unwrap(type.unwrap())
         : type instanceof z.ZodDefault
           ? unwrap(type.removeDefault())
-          : type;
+          : type instanceof z.ZodPipeline
+            ? unwrap(type._def.out)
+            : type;
   const object = unwrap(schema);
   if (!(object instanceof z.ZodObject)) return {};
   const limits: Record<string, number> = {};
@@ -203,8 +191,6 @@ const regionField = z.string().trim().max(ADDRESS_MAX.region).optional();
 const withEmailShape = <S extends z.ZodTypeAny>(field: S) =>
   field.refine((value: unknown) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value)), "Invalid email format");
 
-/** Every record's notes: as long as NotesSection lets them be (NOTES_MAX). */
-const notesField = z.string().trim().max(NOTES_MAX).optional();
 
 export const customerSchema = argsOf("customers.upsertCustomer")
   .pick({
@@ -634,87 +620,60 @@ export const personnelSchema = personnelArgs
 
 
 // Settings → Tax codes and tax groups: a name in the business language; the rest are picked.
-const taxWordingName = z.string().trim().min(1, "Name is required").max(TAX_WORDING_MAX.name);
+// A tax code or group as the owner types it: its name and note in the language being edited
+// (the record keeps one per language), its rate as text.
+const taxWordingName = (label: z.ZodRecord<z.ZodString, z.ZodString>) => z.string().trim().min(1, "Name is required").pipe(label.valueSchema);
 const TAX_RATE_REFUSED = "Rate must be between 0 and 100";
 export const taxCodeSchema = z.object({
-  name: taxWordingName,
-  rate: numberString(
-    z
-      .number({ required_error: TAX_RATE_REFUSED, invalid_type_error: TAX_RATE_REFUSED })
-      .min(0, TAX_RATE_REFUSED)
-      .max(100, TAX_RATE_REFUSED),
-  ),
-  note: z.string().trim().max(TAX_WORDING_MAX.note),
+  name: taxWordingName(taxCodeSettings.shape.label),
+  rate: numberString(z.number({ required_error: TAX_RATE_REFUSED, invalid_type_error: TAX_RATE_REFUSED }).pipe(taxCodeSettings.shape.rate)),
+  note: z.string().trim().pipe(taxCodeSettings.shape.note.valueSchema),
 });
-export const taxGroupSchema = z.object({ name: taxWordingName });
+export const taxGroupSchema = z.object({ name: taxWordingName(taxGroupSettings.shape.label) });
 
 // A fiscal document the owner issued outside the app: its channel is picked, its number and mark typed.
-export const fiscalDocumentSchema = z.object({
-  channel: z.string(),
-  documentNumber: z.string().trim().min(1, "Document number is required").max(FISCAL_DOCUMENT_MAX.documentNumber),
-  authorityMark: z.string().trim().min(1, "Authority mark is required").max(FISCAL_DOCUMENT_MAX.authorityMark),
-});
+export const fiscalDocumentSchema = argsOf("fiscalDocuments.upsertFiscalDocument").pick({ channel: true, documentNumber: true, authorityMark: true });
 
 // CRM: a lead and an activity logged on it.
-export const leadSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(LEAD_MAX.title),
-  contactName: z.string().trim().max(LEAD_MAX.contactName),
-  companyName: z.string().trim().max(LEAD_MAX.companyName),
-  email: z.string().trim().max(CONTACT_MAX.email),
-  notes: z.string().trim().max(NOTES_MAX),
-});
-export const leadActivitySchema = z.object({
-  body: z.string().trim().min(1, "Say what happened.").max(NOTES_MAX),
-});
+export const leadSchema = argsOf("crm.upsertLead").pick({ title: true, contactName: true, companyName: true, email: true, notes: true });
+export const leadActivitySchema = argsOf("crm.addActivity").pick({ body: true });
 
 /** Operations → Locations: the address goes through AddressFields. */
-export const locationSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(LOCATION_MAX.name),
-  code: z.string().trim().max(LOCATION_MAX.code),
-  phone: z.string().trim().max(CONTACT_MAX.phone),
-});
+export const locationSchema = argsOf("locations.upsertLocation").pick({ name: true, code: true, phone: true });
 
-/** A vehicle's plate on a movement record (a check-in, a delivery note), as typed. */
-const movementPlate = z.string().trim().max(MOVEMENT_PLATE_MAX);
-export const checkInEntrySchema = z.object({
-  vehiclePlate: movementPlate.min(1, "Enter the vehicle's plate."),
-  notes: notesField,
-});
+export const checkInEntrySchema = argsOf("checkInLog.addEntry").pick({ vehiclePlate: true, notes: true });
 /** A delivery note: every field may be left empty, the service fills the addresses on file. */
-export const deliveryNoteSchema = z.object({
-  vehiclePlate: movementPlate,
-  loadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
-  unloadingAddress: z.string().trim().max(DELIVERY_ADDRESS_MAX),
-});
+export const deliveryNoteSchema = argsOf("invoices.createDeliveryNote").pick({ vehiclePlate: true, loadingAddress: true, unloadingAddress: true });
 
 /** A local calendar's name. */
-export const calendarSourceSchema = z.object({
-  title: z.string().trim().min(1, "Calendar name is required.").max(CALENDAR_MAX.title),
-});
+export const calendarSourceSchema = argsOf("calendar.upsertCalendar").pick({ title: true });
 
 /** A saved report's name (SaveReportDialog). */
-export const savedReportSchema = z.object({
-  name: z.string().trim().min(1, "Report name is required").max(REPORT_NAME_MAX),
-});
+export const savedReportSchema = argsOf("reports.saveReport").pick({ name: true });
 
 /** A recurring expense; the amount stays as MoneyInput gives it. */
-export const recurringExpenseSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(RECURRING_EXPENSE_NAME_MAX),
-  nextDueDate: z.string().min(1, "Next due date is required"),
+const recurringExpenseArgs = argsOf("recurringExpenses.upsertRecurringExpense");
+export const recurringExpenseSchema = recurringExpenseArgs.pick({ name: true }).extend({
+  nextDueDate: requiredDate(recurringExpenseArgs.shape.nextDueDate, "Next due date is required"),
 });
 
 /** One of the owner's own calendar events; the repeat is checked by RecurrenceFields. */
-export const calendarEventSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(CALENDAR_MAX.eventTitle),
-  description: z.string().max(CALENDAR_MAX.eventDescription).optional(),
-  startAt: z.string().min(1, "Start date is required."),
+const calendarEventArgs = argsOf("calendar.upsertCalendarEvent");
+export const calendarEventSchema = calendarEventArgs.pick({ title: true, description: true }).extend({
+  startAt: requiredDate(calendarEventArgs.shape.startAt, "Start date is required."),
 });
 
-/** A quote line that is complete: a quote needs one, and saves only those. */
-export const quoteLineSchema = z.object({
-  catalogItemId: z.string().min(1, "Select a catalog item"),
-  quantity: z.number({ invalid_type_error: "Quantity must be greater than zero" }).gt(0, "Quantity must be greater than zero"),
-  unitPrice: z.number({ invalid_type_error: "Unit price must be valid" }).gt(0, "Unit price must be valid"),
+/**
+ * A quote line that is complete: a quote needs one, and saves only those. A
+ * line with nothing to sell or no price is the window's notion of incomplete;
+ * an agent may still save one.
+ */
+const quoteLineForm = formObject(quoteLine);
+const QUANTITY_REFUSED = "Quantity must be greater than zero";
+const UNIT_PRICE_REFUSED = "Unit price must be valid";
+export const quoteLineSchema = quoteLineForm.pick({ catalogItemId: true }).extend({
+  quantity: z.number({ invalid_type_error: QUANTITY_REFUSED }).gt(0, QUANTITY_REFUSED).pipe(quoteLineForm.shape.quantity),
+  unitPrice: z.number({ invalid_type_error: UNIT_PRICE_REFUSED }).gt(0, UNIT_PRICE_REFUSED).pipe(quoteLineForm.shape.unitPrice.unwrap()),
 });
 
 /**
@@ -731,7 +690,7 @@ export const closureSchema = z
     startTime: z.string(),
     endTime: z.string(),
     allDay: z.boolean(),
-    notes: notesField,
+    notes: argsOf("staffAvailability.upsertStaffAvailability").shape.notes,
   })
   .superRefine((data, ctx) => {
     const pickTimes = "Pick a start and end time for the closure.";

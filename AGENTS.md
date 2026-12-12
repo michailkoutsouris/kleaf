@@ -74,34 +74,56 @@ Read before you change anything:
   rules across fields or records stay in the handler, and so do the checks
   in a fields builder an import shares (`customerFields`, `importedSupplier`):
   import rows reach it without the RPC schema.
-- **A form's limits come from its schema.** A window form with a zod schema in
-  `src/lib/validation.ts` reads its inputs' `maxLength` from it
+- **A form is its RPC's arguments.** The argument schemas live in
+  `src/shared/rpc-schemas` (pure, so the window imports them too). A window
+  form in `src/lib/validation.ts` picks its fields from the RPC it saves
+  through: `argsOf("module.fn").pick({...}).extend({...})`, or
+  `formObject(lineSchema)` for an exported line, contact or link schema
+  (`saleItem`, `orderLineItem`, `repairOrderLineItem`, `supplierContact`,
+  `itemSupplierLink`, `manualTemplate`, `quoteLine`). `formObject` drops each
+  field's `.nullable()` (a form leaves a blank out), so a form whose dialog
+  sends `null` to clear an id re-adds `.nullable()` in `extend`. A field's
+  limit, enum, trimming, "is required" message and range are therefore
+  written once, in the argument schema; the form adds only how the window
+  reads what was typed: `required(field, msg)` for a field optional on the
+  RPC but required in the dialog, `requiredDate(field, msg)` for a date
+  picker left blank, `numberString` for a number typed as text, a country
+  or currency name, a phone read in the record's country (the business
+  country when it has none), `withEmailShape`. When the two disagree, the
+  argument schema takes the stricter rule and its message, unless the
+  service itself accepts records without it (an agent, an import, the sample
+  business): then the rule stays in the form with a comment saying so (the
+  17-character VIN shape, the note for a cash drawer off by 1 or more, a
+  quote line with nothing to sell or no price). A rule across fields that
+  both apply is one exported refinement in `rpc-schemas`, spread into both:
+  `.refine(...inOrder("startDate", "endDate", msg))` (`{ strictly: true }`
+  for a strict order), `discountWithinLine`, `salesAddUp`, `customerOwned`,
+  `repairLineNamed`. An id the owner picks takes `pickedId(msg)`. Every
+  message in either file is a translation key (`validation.test.ts`).
+  A form reads its inputs' `maxLength` from its schema
   (`maxLengths(schema)`, `maxLengths(schema.shape.items.element)` for a
   line, or a shared group's record such as `ADDRESS_MAX`,
   `TAX_IDENTITY_MAX`, `SUPPLIER_CONTACT_MAX`, `SUPPLIER_LINK_MAX`). Each
   text field's longest length is ONE value in `src/shared/field-limits.ts`
-  (`CUSTOMER_MAX.fullName`, `NOTES_MAX`, `LINE_MAX`, …), read by the form
-  schema and by the service's argument schema alike (the service's
-  `notesText` / `lineText` in `rpc-schemas/common.ts` wrap the shared
-  ones); never a number on one side only. A phone, an email or notes on any
-  record use `CONTACT_MAX` and `NOTES_MAX`, a document line `LINE_MAX`; the
-  other shared bounds live there too (`NAME_MIN`, `SEARCH_QUERY_LIMITS`,
-  `LIST_MAX` for list reads' page caps, `PRICE_LIST_MAX.adjustment`).
-  Text no one types (an id, a key, a code, a colour, a reference) takes
-  `idArg`, `keyText` or `referenceText` from `rpc-schemas/common.ts`.
-  `service/tests/field-limits.test.ts`
-  compares every form schema with the RPC it saves through, and fails on a
-  `z.string().max(<number>)` in any argument schema outside `common.ts`. A settings
-  field with no form schema whose bound the service schema holds too reads
-  one constant in `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,
+  (`CUSTOMER_MAX.fullName`, `NOTES_MAX`, `LINE_MAX`, …); the shared groups
+  in `rpc-schemas/common.ts` (`notesText`, `lineText`, `addressArgs`,
+  `taxIdentityArgs`, `phoneArg`, `emailArg`) wrap them. A phone, an email or
+  notes on any record use `CONTACT_MAX` and `NOTES_MAX`, a document line
+  `LINE_MAX`; the other shared bounds live there too (`NAME_MIN`,
+  `SEARCH_QUERY_LIMITS`, `LIST_MAX` for list reads' page caps,
+  `PRICE_LIST_MAX.adjustment`). Text no one types (an id, a key, a code, a
+  colour, a reference) takes `idArg`, `keyText` or `referenceText` from
+  `rpc-schemas/common.ts`. `service/tests/field-limits.test.ts` fails on a
+  `z.string().max(<number>)` in any argument schema outside `common.ts`, and
+  checks the notes boxes with no form schema. A settings field with no form
+  schema whose bound the service schema holds too reads one constant in
+  `src/shared` (`PAYMENT_ACCOUNT_MAX`, `DOCUMENT_PREFIX_MAX`,
   `AGENT_NAME_MAX`, `SHIFT_BREAK_MINUTES`). Never a number typed on the
-  input (ESLint flags `maxLength={20}`). Required flags and their messages
-  likewise come from the schema: the form saves through
-  `useFormErrors().check(schema, values)`, never a hand-written "is required"
-  map beside it. A record's notes use the schema's `notesField` (NOTES_MAX).
-  `refuse(map)` is left for a form with no schema to check: pickers left
-  empty and nothing else (`ShiftsSection`), or a rule a screen outside a
-  dialog shares (the new passphrase, `lib/passphrase.ts`).
+  input (ESLint flags `maxLength={20}`). The form saves through
+  `useFormErrors().check(schema, values)`, never a hand-written "is
+  required" map beside it. `refuse(map)` is left for a form with no schema
+  to check: pickers left empty and nothing else (`ShiftsSection`), or a rule
+  a screen outside a dialog shares (the new passphrase, `lib/passphrase.ts`).
 - **Database:** the encrypted SQLite business file (ADR-0002) through Drizzle
   ORM's SQLite dialect: the tables are `service/src/local/schema.ts`, the
   migrations `service/drizzle/` (see "Local service" below).
@@ -2037,7 +2059,7 @@ half-away-from-zero rounder, and `roundMoney` for two decimals, imported
 under those names) and the shared limits (`MONEY_MAX` in `currency.ts`,
 which `MoneyInput` applies by default and the service's `money`/`amount`
 argument rules read; quantities and computed totals keep the wider `quantity`
-rule, rates and discounts the `percent` one, all in `src/shared/rpc-schemas/common.ts`; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
+rule, rates and discounts the `percent` one, all in `src/shared/rpc-schemas/common.ts`; the RPC argument schemas themselves in `src/shared/rpc-schemas`, which the window's forms pick from; `IMPORT_LIMITS`; `APPOINTMENT_MINUTES`;
 `DEFAULT_UNIT` in `units.ts`; `NOTES_MAX`, `MILEAGE_MAX` and
 `PAYMENT_ACCOUNT_MAX` in `field-limits.ts`; `SHIFT_BREAK_MINUTES` in
 `schedule.ts`; `DOCUMENT_PREFIX_MAX` in `business-documents.ts`;

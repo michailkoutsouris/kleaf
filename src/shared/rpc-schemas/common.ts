@@ -19,6 +19,8 @@ import { RECURRENCE_FREQUENCIES } from "../vocabularies";
 /** A publicId-style identifier ("CUS-…"). */
 export const idArg = z.string().min(1).max(64);
 export const optionalIdArg = idArg.optional().nullable();
+/** An id the owner must pick, refused with `message` (shown under the picker) when left out. */
+export const pickedId = (message: string) => z.string().min(1, message).max(64);
 
 const clientMutationId = z.string().max(200).optional();
 const expectedVersion = z.number().int().positive().optional();
