@@ -3,8 +3,7 @@ import { useState, useId } from "react";
 import { useLocationPicker } from "@/features/locations/location-picker";
 import { EntityPicker } from "@/components/ui/entity-picker";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
-import { NOTES_MAX } from "@/shared/field-limits";
+import { Field, FieldError, FieldLabel, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "./StockFigures";
 import { ArrowsLeftRightIcon, XIcon } from "@/components/ui/phosphor-icons";
 import {
@@ -189,17 +188,7 @@ const StockTransferDialog = ({
           <LotRows id={`${uid}-transfer-lots`} rows={lotRows} onChange={setLotRows} newQuantity={String(qty || "")} required />
         ) : null}
 
-        <Field>
-          <FieldLabel htmlFor={`${uid}-transfer-notes`}>{t("Notes")}</FieldLabel>
-          <Textarea
-            id={`${uid}-transfer-notes`}
-            value={notes}
-            placeholder={t("Optional")}
-            onChange={(e) => setNotes(e.target.value)}
-            maxLength={NOTES_MAX}
-            rows={2}
-          />
-        </Field>
+        <NotesSection value={notes} onChange={setNotes} />
       </div>
 
       <FormDialogFooter>

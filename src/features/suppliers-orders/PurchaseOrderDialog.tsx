@@ -19,7 +19,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ProductPicker } from "@/components/ui/product-picker";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
 import {
@@ -31,7 +31,6 @@ import {
   LineItemTotal,
 } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { formatUnitLabel } from "@/lib/unit-options";
 import { PlusIcon, TrashIcon, SlidersHorizontalIcon, XIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
 import { labelValue, t } from "@/lib/i18n";
@@ -622,33 +621,21 @@ const PurchaseOrderDialog = ({
             </FieldRow>
           </FieldSection>
 
-          <FieldSection title={t("Notes")}>
-            <Field>
-              <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-notes`}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t("Notes visible to supplier")}
-                maxLength={MAX.notes}
-                rows={2}
-                disabled={isReadOnly}
-              />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor={`${uid}-internalNotes`}>{t("Internal Notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-internalNotes`}
-                value={internalNotes}
-                onChange={(e) => setInternalNotes(e.target.value)}
-                placeholder={t("Internal notes (not visible to supplier)")}
-                maxLength={MAX.internalNotes}
-                rows={2}
-                disabled={isReadOnly}
-              />
-            </Field>
-          </FieldSection>
+          <NotesSection
+            value={notes}
+            onChange={setNotes}
+            placeholder={t("Notes visible to supplier")}
+            maxLength={MAX.notes}
+            disabled={isReadOnly}
+          />
+          <NotesSection
+            title={t("Internal Notes")}
+            value={internalNotes}
+            onChange={setInternalNotes}
+            placeholder={t("Internal notes (not visible to supplier)")}
+            maxLength={MAX.internalNotes}
+            disabled={isReadOnly}
+          />
         </div>
       )}
 

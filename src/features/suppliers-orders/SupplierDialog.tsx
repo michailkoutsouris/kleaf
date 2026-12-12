@@ -8,10 +8,9 @@ import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -336,6 +335,10 @@ const SupplierDialog = ({
               if (patch.taxOffice !== undefined) setTaxOffice(patch.taxOffice);
             }}
           />
+          <Field>
+            <FieldLabel>{t("Rating")}</FieldLabel>
+            <SupplierRating rating={rating} onChange={setRating} />
+          </Field>
         </FieldSection>
 
         <FieldSection title={t("Contact details")}>
@@ -563,24 +566,7 @@ const SupplierDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Field>
-            <FieldLabel>{t("Rating")}</FieldLabel>
-            <SupplierRating rating={rating} onChange={setRating} />
-          </Field>
-
-          <Field>
-            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-notes`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t("Enter any additional notes")}
-              maxLength={MAX.notes}
-              rows={3}
-            />
-          </Field>
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button

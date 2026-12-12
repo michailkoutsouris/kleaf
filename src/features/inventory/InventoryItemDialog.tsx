@@ -9,7 +9,7 @@ import {
 import { LabelValue } from "@/components/ui/label-value";
 import { Button } from "@/components/ui/button";
 import { Input, NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Textarea } from "@/components/ui/textarea";
@@ -741,19 +741,9 @@ const InventoryItemDialog = ({
               />
             </Field>
           </FieldRow>
-
-          <Field>
-            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-notes`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t("Enter any additional notes")}
-              maxLength={MAX.notes}
-              rows={2}
-            />
-          </Field>
         </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>

@@ -7,7 +7,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import {
   FormDialogFooter,
@@ -21,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { XIcon, FloppyDiskIcon, PlusIcon } from "@/components/ui/phosphor-icons";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
@@ -542,15 +541,7 @@ const VehicleDialog = ({
           </FieldRow>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Textarea
-            aria-label={t("Notes")}
-            rows={3}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            maxLength={MAX.notes}
-          />
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { DatePickerField } from "@/components/ui/date-picker-field";
 import { type SidecarAction } from "@/components/ui/dialog-sidecar";
 import { CollapsibleRegion } from "@/components/ui/collapsible";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input, NumberInput } from "@/components/ui/input";
@@ -798,15 +798,7 @@ const RepairOrderDialog = ({
           </FieldToggle>
         </FieldSection>
 
-        <FieldSection title={t("Notes")}>
-          <Textarea
-            aria-label={t("Notes")}
-            rows={2}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            maxLength={MAX.notes}
-          />
-        </FieldSection>
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>

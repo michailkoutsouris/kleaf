@@ -380,6 +380,7 @@ FieldSection.displayName = "FieldSection";
  * children (a notice about the whole form) under that.
  */
 function NotesSection({
+  title = t("Notes"),
   value,
   onChange,
   name,
@@ -389,7 +390,9 @@ function NotesSection({
   error,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name"> & {
+}: Omit<React.ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name" | "title"> & {
+  /** The section's heading and the box's label: "Notes" unless a form keeps two (a purchase order's internal notes). */
+  title?: string;
   error?: React.ReactNode;
   value: string;
   onChange: (value: string) => void;
@@ -398,10 +401,10 @@ function NotesSection({
 }) {
   const id = React.useId();
   return (
-    <FieldSection title={t("Notes")}>
+    <FieldSection title={title}>
       <Field name={name}>
         <FieldLabel htmlFor={id} className="sr-only">
-          {t("Notes")}
+          {title}
         </FieldLabel>
         <Textarea
           id={id}

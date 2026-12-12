@@ -8,7 +8,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import {
   type SidecarAction,
 } from "@/components/ui/dialog-sidecar";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { XIcon, PlusIcon, FloppyDiskIcon } from "@/components/ui/phosphor-icons";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/toast";
 import { toastLinks } from "@/lib/toast-actions";
 import { findOfficialJobTitleByUri, type OfficialJobTitle } from "./official-job-titles";
@@ -413,17 +412,9 @@ const PersonnelDialog = ({
               />
             </Field>
           </FieldRow>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-personnel-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-personnel-notes`}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              maxLength={MAX.notes}
-              rows={3}
-            />
-          </Field>
         </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>

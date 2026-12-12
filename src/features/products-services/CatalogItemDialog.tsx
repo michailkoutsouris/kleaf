@@ -4,9 +4,8 @@ import {
 } from "@/components/ui/dialog-sidecar";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FactList, type Fact } from "@/components/ui/page-header";
 import { Switch } from "@/components/ui/switch";
@@ -396,18 +395,6 @@ const CatalogItemDialog = ({
             label={t("Location")}
             required
           />
-
-          <Field>
-            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes / description")}</FieldLabel>
-            <Textarea
-              id={`${uid}-notes`}
-              value={formState.notes}
-              onChange={(event) => handleInputChange("notes", event.target.value)}
-              placeholder={t("Optional notes that appear when selecting the item")}
-              maxLength={MAX.notes}
-              rows={3}
-            />
-          </Field>
         </FieldSection>
 
         {isManualCreate ? (
@@ -463,6 +450,14 @@ const CatalogItemDialog = ({
             <ProductSuppliersManager product={item} />
           </FieldSection>
         ) : null}
+
+        <NotesSection
+          title={t("Notes / description")}
+          value={formState.notes}
+          onChange={(value) => handleInputChange("notes", value)}
+          placeholder={t("Optional notes that appear when selecting the item")}
+          maxLength={MAX.notes}
+        />
 
         <FormDialogFooter>
           <Button

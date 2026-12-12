@@ -4,8 +4,7 @@ import { AddressFields } from "@/components/ui/address-fields";
 import { TaxIdFields } from "@/components/ui/tax-id-fields";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
-import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldError, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -377,21 +376,9 @@ const CustomerDialog = ({
               onCheckedChange={setMarketingConsent}
             />
           </FieldToggle>
-
-          <Field>
-            <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
-            <Textarea
-              id={`${uid}-notes`}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t(
-                "Enter any additional notes about this customer"
-              )}
-              maxLength={MAX.notes}
-              rows={3}
-            />
-          </Field>
         </FieldSection>
+
+        <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
         <FormDialogFooter>
           <Button

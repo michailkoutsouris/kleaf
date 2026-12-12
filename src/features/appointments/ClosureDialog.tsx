@@ -10,7 +10,7 @@ import { DatePickerField } from "@/components/ui/date-picker-field";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { DateTimePickerField, TimePickerField } from "@/components/ui/datetime-picker-field";
 import { EntityPicker } from "@/components/ui/entity-picker";
-import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, useFormFill } from "@/components/ui/field";
+import { Field, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection, useFormFill } from "@/components/ui/field";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { InsetList, ListRow } from "@/components/ui/list";
@@ -18,7 +18,6 @@ import { FloppyDiskIcon, TrashIcon, UsersThreeIcon, XIcon } from "@/components/u
 import { RecurrenceFields, recurrenceError, type RecurrenceDraft } from "@/components/ui/recurrence-fields";
 import { Select, SelectContent, SelectOptions, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { formatDate, parseDateTimeValue, RECORD_DATE_TIME, toDateTimeValue, toDateValue } from "@/lib/formats";
 import { t, useLanguage } from "@/lib/i18n";
 import type { Personnel } from "@/features/personnel/personnel-storage";
@@ -317,18 +316,9 @@ export default function ClosureDialog({ open, onClose, closure, personnel, initi
               weekdays
               error={errors.repeatUntil}
             />
-            <Field>
-              <FieldLabel htmlFor={`${uid}-notes`}>{t("Notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-notes`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                rows={3}
-                maxLength={MAX.notes}
-                placeholder={t("Optional closure notes")}
-              />
-            </Field>
           </FieldSection>
+
+          <NotesSection value={notes} onChange={setNotes} maxLength={MAX.notes} />
 
           <FormDialogFooter>
             {closure ? (

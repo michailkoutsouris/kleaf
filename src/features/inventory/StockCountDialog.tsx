@@ -2,9 +2,8 @@ import { useState, type FormEvent, useId } from "react";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
 import { Button } from "@/components/ui/button";
 import { NumberInput } from "@/components/ui/input";
-import { Field, FieldError, FieldLabel, useFieldRegistry, useFormFill } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, NotesSection, useFieldRegistry, useFormFill } from "@/components/ui/field";
 import { StockFigures } from "./StockFigures";
-import { Textarea } from "@/components/ui/textarea";
 import { formatNumber } from "@/lib/formats";
 import { reconcileInventoryStockCount, type InventoryItem } from "./inventory-storage";
 import { toast } from "@/lib/toast";
@@ -14,7 +13,6 @@ import { formatQuantity, formatUnitLabel } from "@/lib/unit-options";
 import { itemTitle } from "./inventory-ui";
 import { XIcon, CheckIcon } from "@/components/ui/phosphor-icons";
 import { errorToast } from "@/lib/errors";
-import { NOTES_MAX } from "@/shared/field-limits";
 
 interface StockCountDialogProps {
   open: boolean;
@@ -138,19 +136,7 @@ const StockCountDialog = ({
               ) : null}
             </Field>
 
-            <Field>
-              <FieldLabel htmlFor={`${uid}-stockCountNotes`}>
-                {t("Notes")}
-              </FieldLabel>
-              <Textarea
-                id={`${uid}-stockCountNotes`}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder={t("Optional")}
-                rows={2}
-                maxLength={NOTES_MAX}
-              />
-            </Field>
+            <NotesSection value={notes} onChange={setNotes} />
           </div>
 
           <FormDialogFooter>

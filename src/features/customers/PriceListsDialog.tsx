@@ -7,7 +7,7 @@ import DeleteConfirmDialog from "@/components/DeleteConfirmDialog";
 import { EmptyState } from "@/components/ui/state";
 import { InsetList, ListRow } from "@/components/ui/list";
 import { useRowDelete } from "@/hooks/use-row-delete";
-import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle } from "@/components/ui/field";
+import { Field, FieldHint, FieldLabel, FieldRow, FieldSection, FieldToggle, NotesSection } from "@/components/ui/field";
 import { LineItemActions, LineItemFields, LineItemList, LineItemRow } from "@/components/ui/line-items";
 import { ProductPicker } from "@/components/ui/product-picker";
 import { FormDialogFooter, FormDialogShell } from "@/components/ui/form-dialog-shell";
@@ -15,7 +15,6 @@ import { Input, NumberInput } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ArrowLeftIcon, PencilIcon, PlusIcon, FloppyDiskIcon, TrashIcon, XIcon } from "@/components/ui/phosphor-icons";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { useTaxSettings } from "@/hooks/use-tax-settings";
 import { toast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
@@ -263,15 +262,7 @@ export function PriceListsDialog({
               </Button>
             </FieldSection>
 
-            <Field>
-              <FieldLabel htmlFor={`${uid}-pls-notes`}>{t("Notes")}</FieldLabel>
-              <Textarea
-                id={`${uid}-pls-notes`}
-                rows={2}
-                value={editor.notes}
-                onChange={(e) => patch({ notes: e.target.value })}
-              />
-            </Field>
+            <NotesSection value={editor.notes} onChange={(notes) => patch({ notes })} />
           </div>
         ) : (
           <div className="space-y-1">
