@@ -124,8 +124,8 @@ describe("InventoryItemDialog", () => {
     // No tabs: pricing, stock and suppliers are all there, filled in.
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     // The item's own cost comes first; the supplier link below has one too.
-    await waitFor(() => expect(screen.getAllByLabelText(/Cost Price/)[0]).toHaveValue(10));
-    expect(screen.getByLabelText(/Selling Price/)).toHaveValue(16);
+    await waitFor(() => expect(screen.getAllByLabelText(/Unit cost/)[0]).toHaveValue(10));
+    expect(screen.getByLabelText(/Selling price/)).toHaveValue(16);
     expect(screen.getByLabelText("Minimum Stock")).toHaveValue(1);
     expect(screen.getByLabelText("Reorder Quantity")).toHaveValue(2);
     // Options that load after the dialog opens still show the saved choice.
@@ -141,7 +141,7 @@ describe("InventoryItemDialog", () => {
     expect(await screen.findByText("SKU is required")).toBeInTheDocument();
     expect(screen.getByText("Item name is required")).toBeInTheDocument();
     // An emptied cost price is refused, as the form refused it: it is never read as zero.
-    fireEvent.change(screen.getByLabelText(/Cost Price/), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText(/Unit cost/), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: /add item/i }));
     expect(screen.getByText("Cost price is required")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /SKU/ })).toHaveAttribute("aria-invalid", "true");

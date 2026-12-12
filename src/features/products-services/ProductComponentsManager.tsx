@@ -24,6 +24,7 @@ import { inventoryPickerItem } from "@/features/inventory/inventory-picker";
 import { QUANTITY_INPUT } from "@/shared/rounding";
 import { PercentInput } from "@/components/ui/percent-input";
 import { PERCENT } from "@/shared/rounding";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 interface ProductComponentsManagerProps {
   product: StoreCatalogItem;
@@ -100,7 +101,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
                 </div>
                 <div className="truncate text-xs text-muted-foreground">
                   {component.sku ? <><Code>{component.sku}</Code> · </> : null}
-                  <LabelValue label={t("Unit cost")}>
+                  <LabelValue label={t(FIELD_LABELS.unitCost)}>
                     <Figure>{formatCurrency(component.unitCost)}</Figure>
                   </LabelValue>
                 </div>
@@ -156,7 +157,7 @@ const ProductComponentsManager = ({ product }: ProductComponentsManagerProps) =>
           <FactList
             items={[
               { label: t("Component Cost"), value: <Figure>{formatCurrency(totalComponentCost)}</Figure> },
-              { label: t("Selling Price"), value: <Figure>{formatCurrency(product.defaultPrice)}</Figure> },
+              { label: t(FIELD_LABELS.sellingPrice), value: <Figure>{formatCurrency(product.defaultPrice)}</Figure> },
               { label: t("Gross Profit"), value: <Figure negative={grossProfit < 0}>{formatCurrency(grossProfit)}</Figure> },
               { label: t("Profit Margin"), value: <MarginFigure price={product.defaultPrice} cost={totalComponentCost} /> },
             ]}

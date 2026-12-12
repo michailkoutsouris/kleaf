@@ -64,6 +64,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { maxLengths } from "@/lib/validation";
 import { checkInEntrySchema } from "./form-schemas";
 import { RECORD_WORDING } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const MAX = maxLengths(checkInEntrySchema);
 
@@ -155,7 +156,7 @@ export function CheckInLogTab({
         ),
         enableSorting: false,
         meta: {
-          label: t("Plate"),
+          label: t(FIELD_LABELS.licensePlate),
           variant: "text",
           placeholder: t(RECORD_WORDING.vehicle_check_in.search),
           search: (entry) => [entry.vehiclePlate, entry.relatedId, entry.notes],

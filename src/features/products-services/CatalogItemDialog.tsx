@@ -69,6 +69,7 @@ import { Figure } from "@/components/ui/figure";
 import { recordSavedToast } from "@/lib/record-toasts";
 import type { CatalogItemType } from "@/shared/vocabularies";
 import { dialogWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const MAX = maxLengths(catalogItemSchema);
 
@@ -356,7 +357,7 @@ const CatalogItemDialog = ({
 
           <FieldRow>
             <Field name="defaultPrice">
-              <FieldLabel htmlFor={`${uid}-defaultPrice`}>{t("Default price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-defaultPrice`}>{t(FIELD_LABELS.sellingPrice)}</FieldLabel>
               <MoneyInput
                 id={`${uid}-defaultPrice`}
                 value={formState.defaultPrice}

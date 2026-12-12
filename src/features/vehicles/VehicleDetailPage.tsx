@@ -49,6 +49,7 @@ import { Figure, Code } from "@/components/ui/figure";
 import { customerDisplayName } from "@/shared/customer-name";
 import { OPEN_REPAIR_ORDER_STATUSES, UPCOMING_APPOINTMENT_STATUSES } from "@/shared/vocabularies";
 import { RECORD_WORDING } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const VehicleDetailPage = () => {
   const { timeZone } = useBusiness();
@@ -143,7 +144,7 @@ const VehicleDetailPage = () => {
             items={[
               { label: t("Code"), value: <Figure>{vehicle.publicId}</Figure> },
               ...(vehicle.licensePlate
-                ? [{ label: t("License Plate"), value: <Code>{vehicle.licensePlate}</Code> }]
+                ? [{ label: t(FIELD_LABELS.licensePlate), value: <Code>{vehicle.licensePlate}</Code> }]
                 : []),
               ...(vehicle.vin ? [{ label: t("VIN"), value: <Code>{vehicle.vin}</Code> }] : []),
               ...(owner

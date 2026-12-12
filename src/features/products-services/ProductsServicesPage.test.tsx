@@ -335,10 +335,10 @@ describe("/operations/products-services", () => {
     const storeCatalogSection = screen.getByRole("tabpanel", { name: "Store catalog" });
     const catalogTable = within(storeCatalogSection).getByRole("table");
 
-    await user.click(within(catalogTable).getByRole("button", { name: "Price" }));
+    await user.click(within(catalogTable).getByRole("button", { name: "Selling price" }));
     expect(getFirstDataRowText(catalogTable)).toContain("Apple Juice");
 
-    await user.click(within(catalogTable).getByRole("button", { name: "Price" }));
+    await user.click(within(catalogTable).getByRole("button", { name: "Selling price" }));
     expect(getFirstDataRowText(catalogTable)).toContain("Cleaning Service");
   });
 

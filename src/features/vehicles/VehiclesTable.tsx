@@ -35,6 +35,7 @@ import type { Customer } from "@/features/customers/customers-storage";
 import { customerDisplayName } from "@/shared/customer-name";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 interface VehiclesTableProps {
   vehicles: VehicleRecord[];
@@ -96,7 +97,7 @@ const VehiclesTable = ({
           ) : (
             <DataTablePlaceholder />
           ),
-        meta: { label: t("License Plate") },
+        meta: { label: t(FIELD_LABELS.licensePlate) },
       },
       {
         // Off until asked for in Columns: the plate identifies a car day to day.

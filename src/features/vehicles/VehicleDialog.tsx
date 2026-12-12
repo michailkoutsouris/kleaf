@@ -59,6 +59,7 @@ import { errorToast } from "@/lib/errors";
 import { numberOrUndefined, useDisplayMemo } from "@/lib/formats";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const MAX = maxLengths(vehicleSchema);
 
@@ -345,7 +346,7 @@ const VehicleDialog = ({
           </FieldRow>
           <FieldRow columns={3}>
             <Field>
-              <FieldLabel htmlFor={`${uid}-vehicle-plate`}>{t("License Plate")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-vehicle-plate`}>{t(FIELD_LABELS.licensePlate)}</FieldLabel>
               <Input
                 id={`${uid}-vehicle-plate`}
                 value={licensePlate}

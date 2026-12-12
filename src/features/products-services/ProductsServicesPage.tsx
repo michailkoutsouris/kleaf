@@ -60,6 +60,7 @@ import { CATALOG_ITEM_TYPE } from "./catalog-ui";
 import { errorToast } from "@/lib/errors";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const TabsContent = moduleTabPanel("products-services");
 
@@ -357,7 +358,7 @@ const ProductsServicesPage = () => {
         cell: ({ row }) => (
           <DataTableAmountText>{formatAmount(row.original.defaultPrice)}</DataTableAmountText>
         ),
-        meta: { label: t("Price"), align: "right" },
+        meta: { label: t(FIELD_LABELS.sellingPrice), align: "right" },
       },
       {
         id: "vat",

@@ -27,6 +27,7 @@ import {
 import { useBusinessCurrency } from "@/context/BusinessContext";
 import { RECORD_WORDING } from "@/lib/record-wording";
 import { SEARCH_FIELDS } from "@/shared/search";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 /** The filters a metric tile opens this table with (useTileFilters). */
 export const INVENTORY_ITEM_FILTERS = {
@@ -180,7 +181,7 @@ const InventoryItemsTable = ({
         cell: ({ row }) => (
           <DataTableAmountText>{formatCurrency(row.original.costPrice)}</DataTableAmountText>
         ),
-        meta: { label: t("Cost Price"), align: "right", money: true },
+        meta: { label: t(FIELD_LABELS.unitCost), align: "right", money: true },
       },
       {
         id: "sellingPrice",
@@ -193,7 +194,7 @@ const InventoryItemsTable = ({
             <DataTablePlaceholder />
           )
         ),
-        meta: { label: t("Selling Price"), align: "right", money: true },
+        meta: { label: t(FIELD_LABELS.sellingPrice), align: "right", money: true },
       },
       {
         id: "status",

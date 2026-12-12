@@ -20,6 +20,7 @@ import { chooseOnly, removeKeepingChoice } from "@/lib/single-choice";
 import { SUPPLIER_LINK_MAX } from "@/shared/field-limits";
 import type { InventorySupplier } from "./suppliers-storage";
 import { RECORD_WORDING, pickerWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 /** One supplier an inventory item or a catalog entry is bought from, as both save it (supplierLinkFields). */
 export type SupplierLinkDraft = {
@@ -197,7 +198,7 @@ function SupplierLinkCard({
 
       <FieldRow columns={3}>
         <Field>
-          <FieldLabel htmlFor={`${uid}-cost`}>{t("Cost Price")}</FieldLabel>
+          <FieldLabel htmlFor={`${uid}-cost`}>{t(FIELD_LABELS.unitCost)}</FieldLabel>
           <MoneyInput
             id={`${uid}-cost`}
             value={link.costPrice || ""}

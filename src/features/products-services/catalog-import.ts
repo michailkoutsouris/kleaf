@@ -3,6 +3,7 @@ import { api } from "@/lib/rpc-api";
 import { CATALOG_IMPORT_FIELDS } from "@/shared/import-fields";
 
 import { CATALOG_ITEM_TYPE } from "./catalog-ui";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 export const CATALOG_IMPORT: ImportDefinition = {
   module: "products-services",
@@ -13,7 +14,7 @@ export const CATALOG_IMPORT: ImportDefinition = {
     { key: "name", label: "Name" },
     { key: "itemType", label: "Item type", value: CATALOG_ITEM_TYPE.label },
     { key: "categoryCode", label: "Classification code" },
-    { key: "defaultPrice", label: "Price" },
+    { key: "defaultPrice", label: FIELD_LABELS.sellingPrice },
     { key: "locationName", label: "Location" },
   ],
   toImport: "Catalog items to import: {{count}}",

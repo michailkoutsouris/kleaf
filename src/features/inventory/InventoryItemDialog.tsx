@@ -64,6 +64,7 @@ import { QUANTITY_INPUT } from "@/shared/rounding";
 import { Count } from "@/components/ui/count";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { dialogWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 const MAX = maxLengths(inventoryItemSchema);
 
@@ -375,7 +376,7 @@ const InventoryItemDialog = ({
           <FieldRow>
             <Field name="costPrice">
               <FieldLabel htmlFor={`${uid}-costPrice`} required>
-                {t("Cost Price")}
+                {t(FIELD_LABELS.unitCost)}
               </FieldLabel>
               <MoneyInput
                 id={`${uid}-costPrice`}
@@ -392,7 +393,7 @@ const InventoryItemDialog = ({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor={`${uid}-sellingPrice`}>{t("Selling Price")}</FieldLabel>
+              <FieldLabel htmlFor={`${uid}-sellingPrice`}>{t(FIELD_LABELS.sellingPrice)}</FieldLabel>
               <MoneyInput
                 id={`${uid}-sellingPrice`}
                 value={sellingPrice}

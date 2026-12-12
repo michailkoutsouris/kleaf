@@ -11,6 +11,7 @@ import type { VehicleRecord } from "./vehicles-storage";
 
 import { vehicleHeadline } from "@/shared/vehicle-label";
 import { SEARCH_FIELDS } from "@/shared/search";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 type VehicleLookup = ReadonlyMap<string, VehicleRecord>;
 interface VehicleReference {
@@ -72,7 +73,7 @@ export function vehicleColumns<T extends VehicleReference>(
       cell: ({ getValue }) =>
         getValue<string>() ? <DataTableCodeText>{getValue<string>()}</DataTableCodeText> : <DataTablePlaceholder />,
       enableSorting: false,
-      meta: { label: t("License Plate") },
+      meta: { label: t(FIELD_LABELS.licensePlate) },
     },
   ];
 }

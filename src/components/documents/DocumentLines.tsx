@@ -4,6 +4,7 @@ import { DataTableExpandedTable, DataTableExpandedTableHead, DataTableExpandedTa
 import { DataTablePrimaryText, DataTableSecondaryText } from "@/components/ui/data-table-content";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { t } from "@/lib/i18n";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 /** One line of a document's read-only line list, named by lineName (src/shared/document-wording.ts). */
 export interface DocumentLineRow {
@@ -51,7 +52,7 @@ export function DocumentLines({
       <Head align="right">{columns.received ? t("Ordered") : t("Quantity")}</Head>
       {columns.received ? <Head align="right">{t("Received")}</Head> : null}
       {columns.received ? <Head align="right">{t("Remaining")}</Head> : null}
-      <Head align="right">{cost ? t("Unit cost") : t("Unit price")}</Head>
+      <Head align="right">{cost ? t(FIELD_LABELS.unitCost) : t("Unit price")}</Head>
       {columns.discount ? <Head align="right">{t("Discount")}</Head> : null}
       {columns.tax ? <Head align="right">{t("Tax")}</Head> : null}
       <Head align="right">{t("Line total")}</Head>

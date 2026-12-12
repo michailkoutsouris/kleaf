@@ -71,6 +71,7 @@ import { percentLineAmount } from "@/shared/tax-engine";
 import { recordSavedToast } from "@/lib/record-toasts";
 import { PercentInput } from "@/components/ui/percent-input";
 import { dialogWording } from "@/lib/record-wording";
+import { FIELD_LABELS } from "@/shared/field-labels";
 
 
 const MAX = maxLengths(purchaseOrderSchema);
@@ -399,7 +400,7 @@ const PurchaseOrderDialog = ({
                           </p>
                         </div>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t("Qty")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-po-line-qty-${lineId}`}>{t(FIELD_LABELS.quantity)}</FieldLabel>
                           <NumberInput
                             id={`${uid}-po-line-qty-${lineId}`}
                             {...QUANTITY_INPUT}
@@ -409,7 +410,7 @@ const PurchaseOrderDialog = ({
                           />
                         </Field>
                         <Field>
-                          <FieldLabel htmlFor={`${uid}-po-line-price-${lineId}`}>{t("Unit cost")}</FieldLabel>
+                          <FieldLabel htmlFor={`${uid}-po-line-price-${lineId}`}>{t(FIELD_LABELS.unitCost)}</FieldLabel>
                           <MoneyInput
                             id={`${uid}-po-line-price-${lineId}`}
                             currencyCode={currency}

@@ -216,7 +216,7 @@ describe("catalog import wizard", () => {
     render(<ImportDialog definition={CATALOG_IMPORT} open onClose={vi.fn()} />);
 
     await user.upload(screen.getByLabelText("File"), CATALOG_FILE);
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Price" })).toHaveTextContent("Price"));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Selling price" })).toHaveTextContent("Price"));
     await user.click(screen.getByRole("button", { name: "Preview" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Choose product or service");
     expect(service.calls()).toEqual([]);

@@ -55,7 +55,7 @@ test("the owner creates, edits, searches and deletes products and services, seei
   await tableRow(page, "Wiper blade").getByRole("button", { name: "Edit catalog item" }).click();
   const edit = page.getByRole("dialog", { name: "Edit catalog item" });
   await expect(edit.getByRole("combobox", { name: "Item type" })).toHaveText("Product");
-  await edit.getByLabel("Default price").fill("12.50");
+  await edit.getByLabel("Selling price").fill("12.50");
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(edit).toBeHidden();
   await expect(tableRow(page, "Wiper blade")).toContainText(/12[.,]50/);
@@ -107,7 +107,7 @@ test("the Greek starter templates are searched, filtered by sector and added to 
   const dialog = page.getByRole("dialog", { name: "Add catalog item" });
   await expect(dialog.getByRole("combobox", { name: "Item type" })).toHaveText("Service");
   await dialog.getByRole("textbox", { name: /Display name/ }).fill("Haircut");
-  await dialog.getByLabel("Default price").fill("15");
+  await dialog.getByLabel("Selling price").fill("15");
   await dialog.getByRole("button", { name: "Add catalog item" }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole("tab", { name: "Store catalog" }).click();

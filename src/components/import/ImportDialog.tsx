@@ -25,11 +25,11 @@ const NOT_IMPORTED = "none";
 const columnLabel = (name: string, index: number) => name.trim() || t("Column {{number}}", { number: index + 1 });
 const comparable = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Each field whose name a column has (in English or the UI language) takes that column. */
+/** Each field whose name a column has (in English or the UI language, or one of its aliases) takes that column. */
 function guessMapping(fields: readonly ImportField[], columns: string[]) {
   const mapping: ImportRequest["mapping"] = {};
-  for (const { field, label } of fields) {
-    const names = new Set([comparable(field), comparable(label), comparable(t(label))]);
+  for (const { field, label, aliases = [] } of fields) {
+    const names = new Set([comparable(field), comparable(label), comparable(t(label)), ...aliases.map(comparable)]);
     const index = columns.findIndex((column) => names.has(comparable(column)));
     if (index >= 0) mapping[field] = index;
   }

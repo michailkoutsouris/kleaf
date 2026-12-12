@@ -51,7 +51,7 @@ test("the owner keeps items, categories and item suppliers, moves and transfers 
   await add.getByRole("textbox", { name: /Item Name/ }).fill("Bolt M8");
   await choose(add.getByRole("combobox", { name: "Category" }), "Engine parts");
   // One page of sections: pricing, stock and suppliers are further down, not behind tabs.
-  await add.getByLabel(/Cost Price/).fill("1.25");
+  await add.getByLabel(/Unit cost/).fill("1.25");
   await add.getByLabel("Initial Stock").fill("10");
   await add.getByLabel("Minimum Stock").fill("2");
   await add.getByRole("button", { name: "Add supplier" }).click();
